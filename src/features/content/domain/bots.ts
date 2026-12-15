@@ -7,7 +7,7 @@
    Then a small classifier of form features (§4.3): a logistic regression trained on all chapters but one, tested on the one
    left out; if it predicts the key of unseen chapters well above chance, the bank leaks in a way no single rule names. */
 import { LEAKS } from './leak_rules.ts';
-import { choiceItems, leakContext, surface, type ChoiceItem, type LeakContext, type Surface } from './leaks.ts';
+import { choiceItems, leakContext, leaksHard, surface, type ChoiceItem, type LeakContext, type Surface } from './leaks.ts';
 import { isObj, list, obj, objs, s, type Obj } from './util.ts';
 
 export type Band = 'low' | 'watch' | 'review' | 'high';
@@ -26,6 +26,8 @@ export interface BotResult {
   readonly band: Band;
   /** n >= LEAKS.minItems, significant after Holm, band review or high */
   readonly flagged: boolean;
+  /** the questions it gets right outright (at most 40): what to rewrite */
+  readonly wins: readonly string[];
   readonly note?: string;
 }
 export interface ClassifierResult {
@@ -69,7 +71,13 @@ const r1 = (x: number): number => Math.round(x * 10) / 10;
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 
 /** a sample of expected scores against their chances → the result row (p not yet corrected) */
-function tally(id: string, name: string, does: string, xs: readonly { got: number; chance: number }[], note?: string): BotResult {
+function tally(
+  id: string,
+  name: string,
+  does: string,
+  xs: readonly { got: number; chance: number; id?: string }[],
+  note?: string,
+): BotResult {
   const n = xs.length,
     got = xs.reduce((a, x) => a + x.got, 0),
     ch = xs.reduce((a, x) => a + x.chance, 0),
@@ -87,6 +95,7 @@ function tally(id: string, name: string, does: string, xs: readonly { got: numbe
     p,
     band: bandOf(adv),
     flagged: false,
+    wins: xs.flatMap(x => (x.got >= 1 && x.id ? [x.id] : [])).slice(0, 40),
     ...(note ? { note } : {}),
   };
 }
@@ -314,7 +323,7 @@ function hotItems(c: Obj, media: Obj): HotItem[] {
 }
 
 /** the bank of one language: its chapters (and the pack's media for the picture bots) */
-export function runBank(chapters: readonly unknown[], lang: string, media: Obj = {}): LeakBank {
+export function runBank(chapters: readonly unknown[], lang: string, media: Obj = {}, opts: { classifier?: boolean } = {}): LeakBank {
   const qs: Q[] = [];
   const tf: TfItem[] = [],
     hot: HotItem[] = [];
@@ -344,7 +353,7 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
         b.id,
         b.name,
         b.does,
-        sq.map((q, k) => ({ got: at(got, k), chance: single(q) })),
+        sq.map((q, k) => ({ got: at(got, k), chance: single(q), id: q.it.id })),
         b.authored
           ? 'reads the order as written; the app shuffles the options, so this measures a habit of the writer, not a leak the learner sees'
           : undefined,
@@ -494,21 +503,22 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
     lang,
     items: qs.length + tf.length + hot.length,
     bots,
-    classifier: classify(qs),
+    classifier: opts.classifier === false ? null : classify(qs),
     positions: Array.from({ length: positions.length }, (_, i) => at(positions, i)),
     insufficient: { right: iRight, wrong: iWrong },
     suspects,
   };
 }
 
-/** every bank of a pack: its own language, then each translation */
-export function runBots(pack: unknown): LeakBank[] {
+/** every bank of a pack: its own language, then each translation (classifier: false skips training the form classifier,
+    for the gate, which reads only the bots) */
+export function runBots(pack: unknown, opts: { classifier?: boolean } = {}): LeakBank[] {
   const p = obj(pack),
     sj = obj(p.subject),
     media = obj(p.media);
-  const out = [runBank(objs(p.chapters), typeof sj.language === 'string' && sj.language ? sj.language : 'en', media)];
+  const out = [runBank(objs(p.chapters), typeof sj.language === 'string' && sj.language ? sj.language : 'en', media, opts)];
   for (const [loc, t] of Object.entries(obj(p.translations)))
-    if (isObj(t) && Array.isArray(t.chapters)) out.push(runBank(objs(t.chapters), loc.split('-')[0] ?? loc, media));
+    if (isObj(t) && Array.isArray(t.chapters)) out.push(runBank(objs(t.chapters), loc.split('-')[0] ?? loc, media, opts));
   const files = Object.entries(obj(p.translations))
     .filter(([, t]) => !(isObj(t) && Array.isArray(t.chapters)))
     .map(([loc]) => loc);
@@ -552,4 +562,38 @@ export function botReport(banks: readonly LeakBank[], opts: { suspects?: number 
     }
   }
   return out.join('\n');
+}
+
+/** The bots as a gate (rule leak.bots, docs/ANSWER_LEAKS.md §14): a bot with no knowledge that beats chance by more than
+    LEAKS.bands.watch points (significant after Holm, enough items) is an error for a new Claude- or Gemini-made pack, or one
+    coming through the connector (leaksHard); a warning for older packs. Run where the pack is checked before it is written
+    (make_pack.py, through checkPack) and again at upload, on the same verdict, so a package that left the sandbox passes. */
+export function botIssues(pack: unknown, fresh = false): { errors: string[]; warnings: string[] } {
+  return gate(runBots(pack, { classifier: false }), leaksHard(pack, fresh));
+}
+
+/** the same gate on one translation file (noema-translation), with its pack's policy: a translation whose keys are the
+    longest is caught when it is checked, in make_pack.py and at upload */
+export function translationBotIssues(tr: unknown, pack: unknown, fresh = false): { errors: string[]; warnings: string[] } {
+  const t = obj(tr),
+    loc = typeof t.locale === 'string' && t.locale ? t.locale : '?';
+  const bank = runBank(objs(t.chapters), loc.split('-')[0] ?? loc, obj(obj(pack).media), { classifier: false });
+  return gate([bank], leaksHard(pack, fresh));
+}
+
+function gate(banks: readonly LeakBank[], hard: boolean): { errors: string[]; warnings: string[] } {
+  const E: string[] = [],
+    W: string[] = [];
+  const pc = (x: number): string => `${String(Math.round(x * 100))} %`;
+  for (const b of banks)
+    for (const r of b.bots.filter(x => x.flagged)) {
+      const how =
+        r.id === 'error' || r.id === 'noerror'
+          ? 'balance the true/false statements: about as many true as false in the chapter'
+          : `rewrite the questions it wins — give the wrong options the same length, care, terms and wording as the key${r.wins.length ? ` (${r.wins.slice(0, 12).join(', ')}${r.wins.length > 12 ? ', …' : ''})` : ''}`;
+      (hard ? E : W).push(
+        `[leak.bots] ${b.lang}: ${r.name} (${r.does}) gets ${pc(r.score)} right with no knowledge, chance is ${pc(r.chance)} (+${String(r.advantage)} points on ${String(r.n)} questions): ${how}. scripts/audit.py lists every bot and the questions to read first`,
+      );
+    }
+  return { errors: E, warnings: W };
 }

@@ -203,7 +203,7 @@ export async function translationStatus(
       });
       continue;
     }
-    const r = f ? ctx.engine.content.checkTranslation(f, p) : { errors: ['not valid JSON'] };
+    const r = f ? ctx.engine.content.checkTranslation(f, p, { fresh: true }) : { errors: ['not valid JSON'] };
     if (!r.errors.length) {
       const k = remember(o, tag);
       if (k) {

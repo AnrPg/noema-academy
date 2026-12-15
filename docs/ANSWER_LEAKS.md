@@ -294,8 +294,16 @@ deterministic checks and the bots hold every generated exercise to the same bar 
 - **Errors** (refused at upload): `leak.same` and `leak.position` — exact, with no false alarm in the Databricks pack — for
   packs built since `LEAKS.since` by Claude or Gemini or through the connector.
 - **Warnings**: every other rule, every pack; older packs get every rule as a warning, so no bank disappears.
-- **Automatic revision**: a flagged bot or a high classifier keeps the audit from rating the pack "high"; the agent revises
-  the questions it wins. No step needs a person.
+- **The bots are a gate** (`leak.bots`): a bot with no knowledge that beats chance by more than 7 points (significant after
+  Holm, >= 20 questions) is an error for those same new packs, a warning for older ones. The message names the bot and the
+  questions it wins; the agent rewrites them. A high classifier alone keeps the audit from rating the pack "high". No step
+  needs a person.
+- **Checked once, before the package leaves the sandbox.** `make_pack.py` runs the upload's own check (`checkPack` with
+  `requireQuality`, `checkTranslation` for each translation file: the same code as `noema_finish_upload`) on the finished
+  pack before it writes anything, and refuses on any leak error. The upload checks again, because it cannot trust a file it
+  did not check, but a package that left the sandbox passes, so the learner's storage serves the pack once instead of once
+  per rejected attempt (Supabase egress). `make_pack.py` also prints any other error the upload would give (`UPLOAD WILL
+  REFUSE`), so it is fixed before the upload too. `noema_check_pack` is not needed before an upload.
 
 ## 15. Where it lives
 

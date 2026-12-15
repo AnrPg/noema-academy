@@ -778,6 +778,10 @@
         },
         "unfit": { "type": "object", "additionalProperties": { "type": "string" } },
         "sequenceWhy": { "type": "object", "additionalProperties": { "type": "string" } },
+        "noGame": {
+          "type": "string",
+          "description": "rule pack.games (tools/CONTENT_SPEC.md Q10): why no minigame would teach anything in this chapter (a real reason, >= 20 characters); the chapter still has its other activities"
+        },
         "concepts": {
           "description": "Q0 (tools/CONTENT_SPEC.md): every concept the chapter introduces, in the order it teaches them: the words, units and symbols the learner meets (terms; a trailing * is a stem for inflected languages), the section that introduces it (in), its definition (def) and the concepts it is built on (needs). The checker reads the text against it: nothing is used before it is introduced (src/features/content/domain/gradual.ts).",
           "type": "array",

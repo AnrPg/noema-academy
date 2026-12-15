@@ -166,16 +166,19 @@ export function auditChapter(
   const all = suggest ? suggest(textOfChapter(c)) : [],
     top = all[0]?.score ?? 0,
     hints = all.filter(h => h.score >= Math.max(1.5, top / 3)); // the engines that clearly fit, not a stray word
-  const iScore = avg([part(inter, B.interactivePerChapter * Math.max(1, Math.ceil(secs.length / 3))), part(pics, B.picturesPerChapter)]);
+  const iScore = avg([
+    part(inter, B.interactivePerChapter * Math.max(QUALITY.games.minUses, Math.ceil(secs.length / QUALITY.games.perSections))),
+    part(pics, B.picturesPerChapter),
+  ]);
   const iTodo = [
-    ...(inter < Math.max(1, Math.ceil(secs.length / 3))
+    ...(inter < Math.max(QUALITY.games.minUses, Math.ceil(secs.length / QUALITY.games.perSections))
       ? [
           hints.length
-            ? `an educational minigame where playing teaches (one per ~3 sections: a world that acts and answers the learner, with a goal, rule pack.games), driven by an engine of the library: ${hints
+            ? `activities where trying teaches (at least 2 per chapter and one per 3 sections, at least one an educational minigame: a world that acts and answers the learner, with a goal, rule pack.games), driven by an engine of the library: ${hints
                 .slice(0, 3)
                 .map(h => `${h.id}${ENGINE_PURPOSE[h.id] ? ` — ${ENGINE_PURPOSE[h.id]}` : ''} (fits: ${h.hits.slice(0, 3).join(', ')})`)
                 .join('; ')} — or noema_request_engine when none fits`
-            : 'an educational minigame where playing teaches (one per ~3 sections: a world that acts and answers the learner, with a goal, rule pack.games), driven by an engine of the library (docs/INTERACTIVE_LIBRARY.md) — or noema_request_engine when none fits',
+            : 'activities where trying teaches (at least 2 per chapter and one per 3 sections, at least one an educational minigame: a world that acts and answers the learner, with a goal, rule pack.games), driven by an engine of the library (docs/INTERACTIVE_LIBRARY.md) — or noema_request_engine when none fits',
         ]
       : []),
     ...(pics < B.picturesPerChapter

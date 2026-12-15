@@ -225,8 +225,8 @@ Each chapter has "diagrams": 0–2 objects — only a diagram with real teaching
         validate: d => {
           if (d.id !== id) return [`"id" must be "${id}"`];
           let m; try { m = materialize(d, prefix); } catch (e) { return [e.message]; }
-          const pack = { format: 'noema-pack', subject: { id: packId, title: 'x', features: { math: !!run.meta?.math, code: !!run.meta?.code } }, chapters: [m.chapter], media: m.media };
-          const r = window.NoemaCore.content.checkPack(pack, null, { strict: true });
+          const pack = { format: 'noema-pack', subject: { id: packId, title: 'x', features: { math: !!run.meta?.math, code: !!run.meta?.code } }, chapters: [m.chapter], media: m.media, builtAt: new Date().toISOString(), generatedBy: 'gemini' };
+          const r = window.NoemaCore.content.checkPack(pack, null, { strict: true, bots: true });   // answer leaks and the no-knowledge bots are errors for a new Gemini pack (docs/ANSWER_LEAKS.md §14): Gemini repairs the chapter here, where a repair is possible
           return [...r.errors, ...quality(d)].slice(0, 30);
         }, onRepair: e => onLog('   ↻ ' + rt('roadmap.fixing', { n: e.length })) });
       /* i18n-ignore-end */
@@ -249,7 +249,7 @@ Each chapter has "diagrams": 0–2 objects — only a diagram with real teaching
           system: `You are a professional translator of course material. Translate one chapter of a study pack from ${lang} into ${loc} (${name}), naturally and precisely, with the subject's established terms in ${loc}. Answer in JSON only.`,
           prompt: `Translate every text the learner reads in this chapter (titles, theory, questions, options, explanations, feedback, cards, playbooks, pitfalls) into ${loc}. Keep EXACTLY: every "id", "type", "section", "media", "t", "kind", "answer", "ok", "bucket", "to", numbers, the order and length of every list, every code block and inline code, formulas and LaTeX, and the [[…]] gaps of cloze texts (translate the words inside them). Return the whole chapter.\n\n${JSON.stringify(src)}`,
           schema: { type: 'object', required: ['id', 'sections', 'exercises'] },
-          validate: d => window.NoemaCore.content.checkTranslation({ format: 'noema-translation', v: 1, pack: packId, locale: loc, chapters: [d] }, { subject: { id: packId, language: c.language || 'en' }, chapters: [src] }).errors.slice(0, 30),
+          validate: d => window.NoemaCore.content.checkTranslation({ format: 'noema-translation', v: 1, pack: packId, locale: loc, chapters: [d] }, { subject: { id: packId, language: c.language || 'en' }, chapters: [src], builtAt: new Date().toISOString(), generatedBy: 'gemini' }).errors.slice(0, 30),
           onRepair: e => onLog('   ↻ ' + rt('roadmap.fixing', { n: e.length })) });
         /* i18n-ignore-end */
         add(usage); done.push({ ...data, id: src.id, src: src.src, ...(src.sources ? { sources: src.sources } : {}) }); await keep();

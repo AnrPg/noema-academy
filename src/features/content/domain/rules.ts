@@ -115,17 +115,23 @@ export interface Quality {
     readonly since: string;
     readonly what: string;
   };
-  /** pack.games (user rule 2026-11-29): the activities of a new pack are educational minigames — worlds that act and answer the
-      learner, with a goal (an html-app@1 item with "game", activities/registry.ts isGame / gameUses), not sliders feeding a plot;
-      errors for packs built since `since` (the connector, and Claude- or Gemini-made packs), warnings for older and learner-made ones */
+  /** pack.games (user rules 2026-11-29, 2026-12-15): every chapter has an educational minigame — a world that acts and answers
+      the learner, with a goal (an html-app@1 item with "game", activities/registry.ts isGame / gameUses) — unless its map says
+      why none fits (map.noGame); its other activities are any engine that fits best (pack.engines keeps them varied), and there
+      are many of them. Errors for packs built since `since` (the connector, and Claude- or Gemini-made packs), warnings for older
+      and learner-made ones; `every` is when every chapter (not only one with an activity) needs them */
   readonly games: {
     readonly id: string;
     readonly level: 'error' | 'warn';
-    /** at least this share of the uses (each interactive block and sim exercise) are minigames */
-    readonly minShare: number;
-    /** every chapter with an activity has at least this many minigame uses */
+    /** every chapter has at least this many minigame uses (unless map.noGame says why none fits) */
     readonly perChapter: number;
+    /** a map.noGame reason has at least this many characters */
+    readonly reason: number;
+    /** every chapter has at least this many activity uses (interactive blocks and sim exercises), and one per `perSections` sections */
+    readonly minUses: number;
+    readonly perSections: number;
     readonly since: string;
+    readonly every: string;
     readonly what: string;
   };
 }
@@ -573,10 +579,13 @@ export const QUALITY: Quality = {
   games: {
     id: 'pack.games',
     level: 'error',
-    minShare: 0.8,
     perChapter: 1,
+    reason: 20,
+    minUses: 2,
+    perSections: 3,
     since: '2026-11-29T12:00:00Z',
-    what: 'educational minigames, not knob-and-plot explorers: every new activity is a small game in a 2D or 3D world (an html-app@1 mini-app with "game": {goal, teaches, play, world, levels}) whose things ACT on their own (move, fall, grow, spread, collide, decay, react, by the model of an engine of the library the mini-app lists in "engines" and calls with noema.engine) and RESPOND to what the learner does in the world itself (aim, launch, build, connect, route, steer, place, sort, treat, argue… — never "move a slider and watch a curve"), with a GOAL stated in the world (land the probe, stop the outbreak, get the current to the lamp), feedback in the world (it flies, breaks, heals, lights up), levels from the section\'s idea alone up to the hardest case (Q0: each level uses only what the theory has taught by then), and a score it reports (noema.result; graded sim exercises: grade "reported"). >= 80 % of the uses (each interactive block and sim exercise) are minigames and every chapter with an activity has one; a sim-spec@1, py-module@1, H5P or outside-page explorer is the exception, for where reading the plot itself is the skill. When no engine of the library models the world, ask for one with noema_request_engine and build the game on the closest engine meanwhile',
+    every: '2026-12-16T00:00:00Z',
+    what: 'educational minigames, and many varied activities: every chapter has at least one minigame — a small game in a 2D or 3D world (an html-app@1 mini-app with "game": {goal, teaches, play, world, levels}) whose things ACT on their own (move, fall, grow, spread, collide, decay, react, by the model of an engine of the library the mini-app lists in "engines" and calls with noema.engine) and RESPOND to what the learner does in the world itself (aim, launch, build, connect, route, steer, place, sort, treat, argue… — never "move a slider and watch a curve"), with a GOAL stated in the world, feedback in the world, levels from the section\'s idea alone up to the hardest case (Q0), and a score it reports (noema.result; graded sim exercises: grade "reported"). A chapter where no game would teach anything says why in map.noGame (a real reason, >= 20 characters) and still has its other activities. The other activities are whatever engine fits each idea best (a sim-spec@1 explorer where reading the plot is the skill, Python, H5P, the circuit bench, an outside page…), varied across the pack (pack.engines) and many: every chapter has >= 2 activity uses (interactive blocks and sim exercises) and at least one per 3 sections. When no engine of the library models the world, ask for one with noema_request_engine and build the game on the closest engine meanwhile',
   },
 };
 

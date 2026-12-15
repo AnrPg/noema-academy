@@ -85,8 +85,8 @@ think-first blocks, focus), **gradual** (the concept ladder and its Q0 issues), 
 than one type, flashcards, pitfalls, self-explanation), **interactivity** (activities, simulations, picture exercises — and the
 engines of the library that fit the chapter, or `noema_request_engine`; every pack — every Roadmap node — must use a heterogeneous
 mix of engines, each the best fit for its idea after reading the full list: ≥ 5 kinds (the floor; aim for 8 or more), none over 35 % of the uses, ≥ 4 kinds
-in effect; rule `pack.engines`, Q9 of CONTENT_SPEC.md — and every new activity is an educational minigame driven by those engines, ≥ 80 %
-of the uses and one in every chapter with an activity; rule `pack.games`, Q10), **variety** (exercise types, kinds of thinking,
+in effect; rule `pack.engines`, Q9 of CONTENT_SPEC.md — and a minigame driven by those engines in every chapter (or `map.noGame` says why), with
+many other activities: ≥ 2 per chapter and one per 3 sections; rule `pack.games`, Q10), **variety** (exercise types, kinds of thinking,
 paradigms, focus tags, block kinds). Then the judgement questions only a reader can answer (correctness, from zero, one idea
 per page, why before how, examples, misconceptions, pictures that teach, exercises that need thinking, retention, engagement),
 answered in `review/chNN.json`. Verdict `high` = no rule error and ≥ 85 (exit 0). It saves nothing.
@@ -192,7 +192,7 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | explain.depth, mcq.why | explanations ≥ 2 sentences; a why for every option |
 | trivial.answer, trivial.longest (warning) | the answer is not in the question, nor by far the longest option (the longest-option warning skips exercises of the sources, `cite.sq`, which keep their options) |
 | review.done | the blind re-solve and the rubric are done |
-| leak.same, leak.position (errors for packs built since LEAKS.since); leak.* (warnings) | no answer leaks: no option twice, no "all of the above", the key not marked by its length, care, numbers, terms or words of the question or the lesson, word banks with extra words, no key written in another question (docs/ANSWER_LEAKS.md); the audit's bots beat chance by at most 7 points |
+| leak.same, leak.position (errors for packs built since LEAKS.since); leak.* (warnings) | no answer leaks: no option twice, no "all of the above", the key not marked by its length, care, numbers, terms or words of the question or the lesson, word banks with extra words, no key written in another question (docs/ANSWER_LEAKS.md); the bots beat chance by at most 7 points (`leak.bots`: an error for new packs, checked by make_pack.py before the package is written and again at upload) |
 | example.restated (warning) | no exercise points at a lesson's example ("the example above"); it writes the example out and asks a question that needs thinking (CONTENT_SPEC Q5b) |
 | figure.explained (warning) | every `figure` / `diagram` is explained in detail right after it: what it shows, how to read it, what it teaches (Q7b) |
 | sequence.arrows (warning) | an `img_sequence` names why tracing teaches on that picture in `map.sequenceWhy`; on a diagram whose arrows show the order it rarely does (Q5c) |

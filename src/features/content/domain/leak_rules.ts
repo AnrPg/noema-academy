@@ -137,6 +137,12 @@ export const LEAKS: Leaks = {
       ratio: 1.35,
       what: 'a translation does not lengthen the right option much more than the wrong ones (an explanation added only to the key)',
     },
+    {
+      id: 'leak.bots',
+      q: ['Q01', 'Q39', 'Q38'],
+      level: 'error',
+      what: 'no bot with no knowledge beats chance by more than bands.watch points on the bank (significant after Holm, >= minItems questions): checked before the pack is written and at upload',
+    },
   ],
   bands: { low: 3, watch: 7, review: 12 },
   minItems: 20,
