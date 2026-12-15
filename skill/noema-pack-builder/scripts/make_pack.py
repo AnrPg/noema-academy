@@ -93,9 +93,16 @@ for loc, chs in translations.items():
         src = next((x for x in chapters if x['id'] == c.get('id')), None)
         if src is None: errs.append(f'ERROR translations/{loc}/{c.get("id")}: not a chapter of the subject'); continue
         jobs.append(('chapter.check', c, {**base, 'source': src})); what.append(('translation', f'translations/{loc}/{c["id"]}'))
+# answer leaks (docs/ANSWER_LEAKS.md): the pack as it will be uploaded, its translations inline, at the server's level (fresh)
+jobs.append(('leaks.check', {'subject': meta, 'chapters': chapters, 'translations': {loc: {'chapters': chs} for loc, chs in translations.items()}}, auth.get('by', 'claude') in ('claude', 'gemini'))); what.append(('leaks', 'answer leaks'))
 try: results = noema_core.batch(jobs)
 except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
 for (kind, w), r in zip(what, results):
+    if kind == 'leaks':
+        for m in r['warnings'][:40]: print(f'WARN: {m}')
+        if len(r['warnings']) > 40: print(f"WARN: … +{len(r['warnings']) - 40} more answer-leak warnings (scripts/audit.py lists the bots' findings)")
+        errs += [f'ERROR: {m}' for m in r['errors']]
+        continue
     if kind != 'subject':
         S = r['summary']; print(f"{'translations/' + w.split('/')[1] + ': ' if kind == 'translation' else ''}== {w.split('/')[-1]}: {S['sections']} sections, {S['exercises']} exercises ({S['visual']} visual, {S['figures']} figures), {S['playbooks']} playbooks, {S['flashcards']} flashcards, {S['pitfalls']} pitfalls")
     for m in r['warnings']:

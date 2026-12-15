@@ -2,7 +2,7 @@
    that does not, the levels by age of the pack, and the pack check that carries them. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLeaks, choiceItems, leakIssues, translationIssues } from './leaks.ts';
+import { checkLeaks, checkTranslationLeaks, choiceItems, leakIssues, translationIssues } from './leaks.ts';
 import { LEAKS } from './leak_rules.ts';
 
 const mcq = (id: string, q: string, options: string[], answer: number | number[], extra: Record<string, unknown> = {}) => ({
@@ -189,4 +189,76 @@ test('checkLeaks: errors only for new Claude-made packs; older packs get warning
   const tr = { ...old, translations: { el: { chapters: [ch] } } };
   assert.ok(checkLeaks(tr).warnings.some(w => w.startsWith('translations/el/ch01-e1: [leak.same]')));
   assert.ok(LEAKS.since > '2026-12-15');
+});
+
+test('review fixes: code kept exact, letters the question names, post-answer text and hidden blanks are not clues', () => {
+  // `x_y` and `xy` differ in code
+  assert.deepEqual(rules([mcq('e1', 'Which name?', ['`x_y`', '`xy`', '`a*b`', '`ab`'], 0)]), []);
+  assert.deepEqual(rules([mcq('e1', 'Which name?', ['`x_y`', '`x_y`', '`a`', '`b`'], 0)]), ['e1 leak.same']);
+  // sets A and B named by the question: "Both A and B" is an answer, not a place
+  assert.deepEqual(
+    rules([mcq('e1', 'Set A holds 1, set B holds 2. Which contain a number?', ['Both A and B', 'Only A', 'Only B'], 0)]),
+    [],
+  );
+  // a predict's outcome is shown after the answer: not part of the question
+  const p = choiceItems(
+    chapter([{ id: 'e1', type: 'predict', q: 'What prints?', outcome: 'It prints 3 because x grows', options: ['3', '2'], answer: 0 }]),
+  );
+  assert.equal(p[0]?.stem, 'What prints?');
+  // a cloze's blanks are hidden: its answer is not "written" in its text
+  assert.deepEqual(
+    rules([
+      mcq(
+        'e1',
+        'Where does it run?',
+        ['in the customer cloud account', 'in the vendor data centre', 'on a laptop of the team', 'in a shared test region'],
+        0,
+      ),
+      { id: 'e2', type: 'cloze', q: 'Fill', text: 'The data plane runs [[in the customer cloud account]].', bank: ['x'] },
+    ]),
+    [],
+  );
+  // flaw reasons and tree nodes are shown as written; a tree node off the right path is marked
+  const t = choiceItems(
+    chapter([
+      {
+        id: 'e3',
+        type: 'tree',
+        q: 'T',
+        start: 'a',
+        nodes: {
+          a: {
+            q: 'n',
+            options: [
+              { text: 'yes', ok: true, to: null },
+              { text: 'no', fb: 'f', to: 'b' },
+            ],
+          },
+          b: {
+            q: 'm',
+            options: [
+              { text: 'back', ok: true, to: 'a' },
+              { text: 'stop', fb: 'f' },
+            ],
+          },
+        },
+      },
+    ]),
+  );
+  assert.deepEqual(
+    t.map(i => [i.id, i.shuffled, i.onPath]),
+    [
+      ['e3#a', false, true],
+      ['e3#b', false, false],
+    ],
+  );
+});
+
+test("checkTranslationLeaks: a translation file is held to the checks at its pack's level", () => {
+  const src = chapter([mcq('ch01-e1', 'Q?', ['one', 'two', 'three'], 0)]);
+  const pack = { builtAt: '2027-01-01T00:00:00Z', subject: { language: 'en', authoring: { by: 'claude' } }, chapters: [src] };
+  const tr = { locale: 'el', chapters: [chapter([mcq('ch01-e1', 'Ε;', ['ένα', 'ένα', 'τρία'], 0)])] };
+  const r = checkTranslationLeaks(tr, pack);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0] ?? '', /^translations\/el\/ch01-e1: \[leak\.same\]/);
 });

@@ -103,3 +103,46 @@ test('runBots: one bank per language', () => {
     ['en', 'el', 'pt'],
   );
 });
+
+test('multiple response: chance is one set of the size the app announces', () => {
+  const ch = {
+    id: 'ch01',
+    exercises: Array.from({ length: 25 }, (_, k) => ({
+      id: `e${k}`,
+      type: 'mcq',
+      q: `Q${k}?`,
+      options: ['alpha', 'bravo', 'delta', 'gamma'],
+      answer: [0, 1],
+      multi: true,
+    })),
+  };
+  const b = runBank([ch], 'en');
+  const half = bot(b, 'half');
+  assert.equal(half.chance, 0.167);
+  assert.equal(half.advantage, 0);
+  assert.equal(bot(b, 'all').flagged, false);
+});
+
+test('choices shown as written: a key always in first place is flagged there', () => {
+  const ch = {
+    id: 'ch01',
+    exercises: Array.from({ length: 25 }, (_, k) => ({
+      id: `e${k}`,
+      type: 'flaw',
+      q: `F${k}`,
+      lines: ['l1', 'l2', 'l3'],
+      flaws: [0],
+      reasons: ['alpha', 'bravo', 'delta'],
+      reason: 0,
+    })),
+  };
+  const b = runBank([ch], 'en');
+  assert.equal(bot(b, 'first').flagged, false);
+  assert.equal(bot(b, 'first.fixed').flagged, true);
+});
+
+test('runBots names translations stored as separate files', () => {
+  const b = runBots({ subject: { language: 'en' }, chapters: bank(false, 2), translations: { el: { file: true, chapters: 3 } } });
+  assert.deepEqual(b[0]?.notAudited, ['el']);
+  assert.match(botReport(b), /Not run: the translations el are separate files/);
+});

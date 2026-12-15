@@ -49,6 +49,8 @@ export interface LeakBank {
   readonly insufficient: { readonly right: number; readonly wrong: number };
   /** the questions most surface bots answer right: the first the LLM reviewer reads (ANSWER_LEAKS.md §5) */
   readonly suspects: readonly string[];
+  /** translations stored as their own files (not in the pack given): their banks were not run (ANSWER_LEAKS.md §9) */
+  readonly notAudited?: readonly string[];
 }
 
 /* ---------- statistics ---------- */
@@ -318,7 +320,8 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
     hot: HotItem[] = [];
   for (const c of chapters.map(obj)) {
     const ctx: LeakContext = leakContext(c, lang);
-    for (const it of choiceItems(c)) qs.push({ it, f: it.options.map(o => surface(o, it.stem, ctx)) });
+    // a tree node off the right path is reached only after a mistake: never scored
+    for (const it of choiceItems(c).filter(x => x.onPath)) qs.push({ it, f: it.options.map(o => surface(o, it.stem, ctx)) });
     tf.push(...tfItems(c));
     hot.push(...hotItems(c, media));
   }
@@ -347,6 +350,9 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
           : undefined,
       ),
     );
+    // the choices the app shows as written (flaw reasons, tree nodes): there a place IS what the learner sees
+    const fixed = sq.flatMap((q, k) => (q.it.shuffled ? [] : [{ got: at(got, k), chance: single(q) }]));
+    if (b.authored && fixed.length) rows.push(tally(`${b.id}.fixed`, `${b.name} (choices shown as written)`, b.does, fixed));
   }
   // Pattern Bot: the authored place most often right so far
   {
@@ -392,7 +398,8 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
     for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
     return r;
   };
-  const mChance = (q: Q): number => 1 / (2 ** q.it.options.length - 1);
+  // the app says how many to tick ("select N"), so chance is one set of that size among all of them
+  const mChance = (q: Q): number => 1 / binom(q.it.options.length, q.it.right.length);
   rows.push(
     tally(
       'all',
@@ -502,7 +509,10 @@ export function runBots(pack: unknown): LeakBank[] {
   const out = [runBank(objs(p.chapters), typeof sj.language === 'string' && sj.language ? sj.language : 'en', media)];
   for (const [loc, t] of Object.entries(obj(p.translations)))
     if (isObj(t) && Array.isArray(t.chapters)) out.push(runBank(objs(t.chapters), loc.split('-')[0] ?? loc, media));
-  return out;
+  const files = Object.entries(obj(p.translations))
+    .filter(([, t]) => !(isObj(t) && Array.isArray(t.chapters)))
+    .map(([loc]) => loc);
+  return files.length && out[0] ? [{ ...out[0], notAudited: files }, ...out.slice(1)] : out;
 }
 
 /** the banks as text, for an agent (the audit report) */
@@ -511,6 +521,10 @@ export function botReport(banks: readonly LeakBank[], opts: { suspects?: number 
   const pc = (x: number): string => `${Math.round(x * 100)} %`;
   for (const b of banks) {
     out.push(`\n## Answer leaks — ${b.lang} (${b.items} questions; bots with no knowledge, docs/ANSWER_LEAKS.md §4)`);
+    if (b.notAudited?.length)
+      out.push(
+        `- Not run: the translations ${b.notAudited.join(', ')} are separate files, not in this pack — run audit.py on the work folder (it reads them) or check each file`,
+      );
     const live = b.bots.filter(r => r.n > 0);
     for (const r of b.bots.filter(x => x.n === 0 && x.id === 'default')) out.push(`- ${r.name}: ${r.note ?? ''}`);
     for (const r of live)

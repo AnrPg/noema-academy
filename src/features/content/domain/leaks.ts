@@ -25,6 +25,10 @@ export interface ChoiceItem {
   readonly fromSource: boolean;
   /** the step of a sequential exercise (scenario, tree): the path is graded as a whole */
   readonly step: number | null;
+  /** the app shows the options in a new order each time (false: flaw reasons and tree nodes, shown as written) */
+  readonly shuffled: boolean;
+  /** on the path a learner who answers right walks (a tree node off it is reached only after a mistake) */
+  readonly onPath: boolean;
 }
 
 const txt = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -44,6 +48,7 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
     right: number[],
     multi: boolean,
     step: number | null,
+    fixed?: { shuffled?: boolean; onPath?: boolean },
   ): void => {
     const opts = list(options).map(txt);
     const r = right.filter(i => i < opts.length);
@@ -59,6 +64,8 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
       multi,
       fromSource: isObj(e.cite) && e.cite.sq != null,
       step,
+      shuffled: fixed?.shuffled ?? true,
+      onPath: fixed?.onPath ?? true,
     });
   };
   for (const e of objs(c.exercises)) {
@@ -71,7 +78,7 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
         push(e, id, s(e.type), q, e.options, ints(e.answer), e.multi === true || Array.isArray(e.answer), null);
         break;
       case 'predict':
-        if (Array.isArray(e.options)) push(e, id, 'predict', [q, txt(e.outcome)].join('\n'), e.options, ints(e.answer), false, null);
+        if (Array.isArray(e.options)) push(e, id, 'predict', q, e.options, ints(e.answer), false, null); // outcome is shown only after the answer
         break;
       case 'inquiry': {
         const sc = list(e.scores).map(x => (typeof x === 'number' ? x : -1));
@@ -89,7 +96,9 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
         break;
       }
       case 'flaw':
-        push(e, `${id}#reason`, 'flaw', [q, ...list(e.lines).map(txt)].join('\n'), e.reasons, ints(e.reason), false, null);
+        push(e, `${id}#reason`, 'flaw', [q, ...list(e.lines).map(txt)].join('\n'), e.reasons, ints(e.reason), false, null, {
+          shuffled: false,
+        });
         break;
       case 'debate':
         objs(e.sides).forEach((sd, i) => {
@@ -126,8 +135,16 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
           );
         });
         break;
-      case 'tree':
-        Object.entries(obj(e.nodes)).forEach(([k, n], i) => {
+      case 'tree': {
+        // the right path from start (the options' "to" of the ok option); the other nodes come only after a mistake
+        const N = obj(e.nodes),
+          path = new Set<string>();
+        let at: unknown = e.start;
+        while (typeof at === 'string' && at in N && !path.has(at)) {
+          path.add(at);
+          at = objs(obj(N[at]).options).find(x => x.ok === true)?.to;
+        }
+        Object.entries(N).forEach(([k, n], i) => {
           const o = objs(obj(n).options);
           push(
             e,
@@ -138,9 +155,11 @@ export function choiceItems(chapter: unknown): ChoiceItem[] {
             o.flatMap((x, j) => (x.ok === true ? [j] : [])),
             false,
             i,
+            { shuffled: false, onPath: path.has(k) },
           );
         });
         break;
+      }
       default:
     }
   }
@@ -328,7 +347,10 @@ export function itemIssues(it: ChoiceItem, ctx: LeakContext): LeakIssue[] {
   };
   const ns = it.options.map(norm);
   // "the same" keeps the punctuation (`:x` and `@x` differ in code); only case, spaces, marks and a final stop are ignored
-  const same = it.options.map(o => plain(o).toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').trim());
+  // an option with code is compared as written (`x_y` and `xy`, `a*b` and `ab` differ)
+  const same = it.options.map(o =>
+    o.includes('`') ? o.replace(/\s+/g, ' ').trim() : plain(o).toLowerCase().replace(/\s+/g, ' ').replace(/[.!]$/, '').trim(),
+  );
   // Q23: the same option twice
   for (let i = 0; i < ns.length; i++)
     for (let j = i + 1; j < ns.length; j++)
@@ -349,9 +371,11 @@ export function itemIssues(it: ChoiceItem, ctx: LeakContext): LeakIssue[] {
   const posAll = [...new Set([...(L?.position ?? []), ...(LEXICON.en?.position ?? [])])];
   // "A and B" is a place only when the question names no A, B, … of its own (statements, files, sets labelled by letters)
   const lettered = /(?<![\p{L}])[A-F](?![\p{L}])/u.test(it.stem);
+  const byLetter = (p: string): boolean => /(?<![\p{L}\p{N}])[\p{L}\d](?![\p{L}\p{N}])/u.test(p);
+  const phrases = lettered ? posAll.filter(p => !byLetter(p)) : posAll;
   it.options.forEach((o, i) => {
     if (
-      count(plain(o).toLowerCase(), posAll) ||
+      count(plain(o).toLowerCase(), phrases) ||
       (!lettered && /^\s*(?:both|neither)\s+[A-D]\b|\b[A-D]\s+(?:and|&)\s+[A-D]\b/.test(plain(o)))
     )
       add(
@@ -445,7 +469,11 @@ function bankIssues(c: Obj): LeakIssue[] {
 function crossIssues(c: Obj, items: readonly ChoiceItem[]): LeakIssue[] {
   const out: LeakIssue[] = [];
   const exs = objs(c.exercises);
-  const stems = exs.map(e => ({ id: s(e.id), type: s(e.type), n: ' ' + norm([txt(e.q), txt(e.text), txt(e.code)].join(' ')) + ' ' }));
+  const stems = exs.map(e => ({
+    id: s(e.id),
+    type: s(e.type),
+    n: ' ' + norm([txt(e.q), txt(e.text).replace(/\[\[[^\]]*\]\]/g, ' … '), txt(e.code)].join(' ')) + ' ',
+  }));
   const min = leakCheck('leak.cross').min ?? 4;
   const seen = new Set<string>();
   for (const it of items) {
@@ -514,28 +542,58 @@ export function translationIssues(src: unknown, tr: unknown, loc: string): LeakI
   return out;
 }
 
-/** the pack's leak issues as errors and warnings: errors only for packs built since LEAKS.since that are Claude- or Gemini-made
-    or come through the connector (fresh); older packs get warnings, so no existing bank disappears */
-export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { errors: string[]; warnings: string[] } {
+/** whether a pack's leak errors are errors: built since LEAKS.since and Claude- or Gemini-made, or coming through the connector
+    (fresh); older packs get warnings, so no existing bank disappears */
+export function leaksHard(pack: unknown, fresh = false): boolean {
   const p = obj(pack),
-    sj = obj(p.subject),
-    auth = obj(sj.authoring),
-    own = txt(sj.language) || 'en';
+    auth = obj(obj(p.subject).authoring);
   const built = !p.builtAt || s(p.builtAt) >= LEAKS.since;
-  const hard = built && (opts.fresh === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
-  const E: string[] = [],
-    W: string[] = [];
-  const put = (i: LeakIssue, where: string): void => {
+  return built && (fresh || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
+}
+type Put = (i: LeakIssue, where: string) => void;
+const putter =
+  (hard: boolean, E: string[], W: string[]): Put =>
+  (i, where) => {
     (leakCheck(i.rule).level === 'error' && hard ? E : W).push(`${where}${i.at}: [${i.rule}] ${i.message}`);
   };
+/** the leak issues of a translation's chapters (in its own language) and against the pack's chapters (Q113) */
+function translationLeaks(loc: string, chapters: readonly Obj[], source: ReadonlyMap<unknown, Obj>, put: Put): void {
+  for (const c of chapters) {
+    for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
+    const src = source.get(c.id);
+    if (src) for (const i of translationIssues(src, c, loc)) put(i, '');
+  }
+}
+
+/** the pack's leak issues as errors and warnings (leaksHard decides the level); translations stored inline are checked
+    here, translation files by checkTranslationLeaks when they are checked */
+export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { errors: string[]; warnings: string[] } {
+  const p = obj(pack),
+    own = txt(obj(p.subject).language) || 'en';
+  const E: string[] = [],
+    W: string[] = [];
+  const put = putter(leaksHard(p, opts.fresh === true), E, W);
   const chapters = objs(p.chapters);
   for (const c of chapters) for (const i of leakIssues(c, own)) put(i, i.at.startsWith(s(c.id)) ? '' : `${s(c.id)}: `);
   const byId = new Map(chapters.map(c => [c.id, c]));
-  for (const [loc, t] of Object.entries(obj(p.translations)))
-    for (const c of objs(obj(t).chapters)) {
-      for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
-      const src = byId.get(c.id);
-      if (src) for (const i of translationIssues(src, c, loc)) put(i, '');
-    }
+  for (const [loc, t] of Object.entries(obj(p.translations))) translationLeaks(loc, objs(obj(t).chapters), byId, put);
+  return { errors: E, warnings: W };
+}
+
+/** the leak issues of one translation file (noema-translation) against its pack, at the pack's level */
+export function checkTranslationLeaks(
+  tr: unknown,
+  pack: unknown,
+  opts: { fresh?: boolean } = {},
+): { errors: string[]; warnings: string[] } {
+  const E: string[] = [],
+    W: string[] = [];
+  const t = obj(tr);
+  translationLeaks(
+    txt(t.locale) || '?',
+    objs(t.chapters),
+    new Map(objs(obj(pack).chapters).map(c => [c.id, c])),
+    putter(leaksHard(pack, opts.fresh === true), E, W),
+  );
   return { errors: E, warnings: W };
 }
