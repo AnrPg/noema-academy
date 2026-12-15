@@ -30,6 +30,7 @@ import {
 } from './packfiles.ts';
 import { lineUpChapters, roadmapTodoText, scopeOfPack } from './roadmap.ts';
 import { type UploadChapter } from '../../features/roadmaps/domain/index.ts';
+import { ragGate } from './raggate.ts';
 import { sagaKey } from './sagas.ts';
 import { nameOf } from './supabase.ts';
 
@@ -96,6 +97,9 @@ export async function completePack(
   attach: { curriculum_id: string; step: string },
   content: string,
 ): Promise<ToolResult> {
+  // the 20-page gate (ADR 008): big new sources go through the index and a closed reading job first
+  const gate = await ragGate(ctx, sid, p);
+  if (gate) return fail(gate);
   const need = packaged(p),
     CJ = ctx.engine.curJobs,
     CUR = ctx.engine.curriculum;

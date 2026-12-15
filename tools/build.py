@@ -8,6 +8,7 @@ Every file it writes is GENERATED and never committed (.gitignore, "generated"):
   python3 tools/build.py site            # + dist/site/  (what the website serves: no PDFs, no private packs, no backups)
   python3 tools/build.py skill           # + dist/noema-pack-builder.zip  (the Claude skill users add to their own Claude)
                                          #   + dist/noema-language-builder.zip  (a whole language in one prompt, docs/LANGUAGES.md §10.2)
+  python3 tools/build.py plugins         # + dist/plugins/noema-lite-{claude,codex}-plugin.zip  (connector + every skill: tools/plugins.py)
   python3 tools/build.py bundle [--subjects a,b] [--with-local-config]
                                          # + dist/noema-lite.html  (one self-contained file, e.g. for phone/offline)
   python3 tools/build.py --no-validate   # skip validation (faster)
@@ -358,6 +359,11 @@ def build_site(metas):
             for f in (e['file'], e['map']): shutil.copy(os.path.join(BUILD, f), os.path.join(out, 'build', f))
     # the installable app (PWA): the web manifest and its icons
     shutil.copy(os.path.join(ROOT, 'manifest.webmanifest'), out)
+    # /policy and /terms (legal/: the data policy and the terms of the shared index of sources, docs/RAG.md §7) and the
+    # extraction script of the index for agents without the skill (noema_source_index links it)
+    for f in ('policy.html', 'terms.html'): shutil.copy(os.path.join(ROOT, 'legal', f), out)
+    os.makedirs(os.path.join(out, 'downloads'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'skill', 'noema-pack-builder', 'scripts', 'source_pages.py'), os.path.join(out, 'downloads', 'source_pages.py'))
     shutil.copytree(os.path.join(ROOT, 'icons'), os.path.join(out, 'icons'))
     shutil.copytree(os.path.join(ENGINE, 'vendor'), os.path.join(out, 'engine', 'vendor'))
     for f in ENGINES_LICENSES: shutil.copy(os.path.join(ROOT, f), os.path.join(out, 'engine', 'vendor', os.path.basename(f)))   # the licences of the vendored code inside build/app.js (map@1)
@@ -381,6 +387,8 @@ def build_site(metas):
     wt(os.path.join(out, 'oauth', 'consent', 'index.html'), '<!doctype html><meta charset="utf-8"><title>noema-lite</title><script>location.replace("/" + location.search + "#/connect-claude")</script>')
     build_skill(os.path.join(out, 'downloads', 'noema-pack-builder.zip'))
     build_lang_skill(os.path.join(out, 'downloads', 'noema-language-builder.zip'))
+    from plugins import build_plugins   # the plugin packages beside the skills (tools/plugins.py)
+    build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(out, 'downloads', 'noema-pack-builder.zip'), os.path.join(out, 'downloads', 'noema-language-builder.zip'), os.path.join(out, 'downloads'))
     build_mcp_function(metas, os.path.join(ROOT, 'dist', 'functions'))
     build_img_function(os.path.join(ROOT, 'dist', 'functions'))
     wt(os.path.join(out, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/engine/*\n  Cache-Control: public, max-age=300\n/build/*\n  Cache-Control: public, max-age=300\n/engine/vendor/pdfjs/*.mjs\n  Content-Type: text/javascript; charset=utf-8\n/engine/vendor/pdfjs/wasm/*.wasm\n  Content-Type: application/wasm\n/library/*\n  Cache-Control: public, max-age=300\n  Access-Control-Allow-Origin: *\n/build.json\n  Cache-Control: no-store\n/fonts/*\n  Cache-Control: public, max-age=604800\n'
@@ -695,6 +703,9 @@ if __name__ == '__main__':
     wt(os.path.join(LIB, 'registry.js'), build_registry(metas))
     print(f'registry: {len(metas)} subjects')
     if 'site' in args: build_site(metas)
-    if 'skill' in args: build_skill(os.path.join(ROOT, 'dist', 'noema-pack-builder.zip')); build_lang_skill(os.path.join(ROOT, 'dist', 'noema-language-builder.zip'))
+    if 'skill' in args or 'plugins' in args: build_skill(os.path.join(ROOT, 'dist', 'noema-pack-builder.zip')); build_lang_skill(os.path.join(ROOT, 'dist', 'noema-language-builder.zip'))
+    if 'plugins' in args:
+        from plugins import build_plugins   # tools/plugins.py: the Claude and Codex plugin packages (docs/RAG.md §10)
+        build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(ROOT, 'dist', 'noema-pack-builder.zip'), os.path.join(ROOT, 'dist', 'noema-language-builder.zip'), os.path.join(ROOT, 'dist', 'plugins'))
     if 'bundle' in args: build_bundle(metas)
     if failed: print('FAILED:', ', '.join(failed)); sys.exit(1)

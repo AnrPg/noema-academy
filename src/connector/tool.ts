@@ -2,7 +2,9 @@
    and its handler. The handler gets arguments that passed the schema (validate.ts) and a context bound to the signed-in user. */
 import type { ConnectorEnv } from './env.ts';
 import type { EngineApi } from './engine/api.ts';
+import type { Embedder } from './services/embed.ts';
 import type { KvStore } from './services/kv.ts';
+import type { RagStore } from './services/rag.ts';
 import type { Bridges, SourceFiles } from './services/rows.ts';
 import type { Sagas } from './services/sagas.ts';
 import type { Storage } from './services/storage.ts';
@@ -33,6 +35,10 @@ export interface ToolContext {
   sourceFiles: SourceFiles;
   bridges: Bridges;
   sagas: Sagas;
+  /** the index of study sources (RAG, docs/RAG.md) */
+  rag: RagStore;
+  /** the Gemini embeddings (null: the server has no key — lexical search only) */
+  embedder: Embedder | null;
 }
 
 /** Arguments as the schema let them through: properties of the declared types, nothing required missing. */

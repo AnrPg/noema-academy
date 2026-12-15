@@ -20,3 +20,13 @@
 [build.environment]
   PYTHON_VERSION = "3.11"
   NODE_VERSION = "22"   # tools/i18n/build.js (the UI catalogs) and tools/lang_stamp.js run in the build
+
+# /policy and /terms (legal/*.html, copied by tools/build.py site): the policy and terms of the shared index of sources (docs/RAG.md §7)
+[[redirects]]
+  from = "/policy"
+  to = "/policy.html"
+  status = 200
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 200

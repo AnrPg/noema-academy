@@ -1,0 +1,174 @@
+/**
+ * The chunker `c1` (ADR 007 §10): a source's pages → chunks of ~450 tokens that follow its structure. Deterministic and
+ * pure, so the same file always gives the same chunks (the server runs it; the agent never chunks).
+ *
+ *   · a heading (numbered "2.3 …", "Chapter 4", "Κεφάλαιο 4", "Глава 4", an all-capitals line) closes the chunk before it
+ *     and becomes part of the heading path of the chunks after it ("Κεφάλαιο 4 › 4.2 Ροή");
+ *   · paragraphs are packed up to TARGET characters, never over MAX; a long paragraph is split at sentence ends;
+ *   · one sentence (≤ OVERLAP characters) of the chunk before starts the next one, inside the same section;
+ *   · every chunk keeps the pages it comes from, so a citation opens the original page.
+ */
+import type { SourcePage } from './pages.ts';
+
+export const CHUNKER = 'c1';
+/** the size a chunk is packed up to (characters, ≈ 450 tokens) */
+export const TARGET = 1800;
+/** never larger */
+export const MAX = 3000;
+/** a chunk shorter than this is not closed by a heading (it joins the next section instead) */
+export const MIN = 350;
+/** the overlap carried into the next chunk, at most */
+export const OVERLAP = 240;
+
+export interface Chunk {
+  /** its place in the source, from 0 */
+  readonly ord: number;
+  readonly pageFrom: number;
+  readonly pageTo: number;
+  /** the heading path, outermost first, joined by " › " ('' before the first heading) */
+  readonly heading: string;
+  readonly text: string;
+  readonly chars: number;
+  /** ≈ tokens (characters / 4) */
+  readonly tokens: number;
+}
+
+type Block = { kind: 'h'; level: number; text: string; page: number } | { kind: 'p'; text: string; page: number };
+
+const WORD_HEAD =
+  /^(chapter|part|section|unit|lesson|appendix|κεφάλαιο|κεφ\.|μέρος|ενότητα|μάθημα|παράρτημα|глава|часть|раздел|урок|приложение|kapitel|teil|abschnitt|lektion|anhang|chapitre|partie|leçon|annexe)\s+([0-9]+|[ivxlcdm]+|[α-ω]{1,3}'?)\b/iu;
+const NUM_HEAD = /^(\d{1,2}(?:\.\d{1,3}){0,3})\.?\s+(\S.*)$/u;
+const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
+const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
+
+/** A line that is a heading → its level (1 outermost), else 0. */
+export function headingLevel(line: string): number {
+  const s = line.trim();
+  if (s.length < 3 || s.length > 110 || letters(s) < 3) return 0;
+  if (WORD_HEAD.test(s) && words(s) <= 14) return 1;
+  const m = NUM_HEAD.exec(s);
+  if (m) {
+    const rest = m[2] ?? '';
+    // "3 apples were …" is a sentence, "3.2 Flow control" a heading: a capital first, short, not ending like a sentence
+    if (/^\p{Lu}/u.test(rest) && words(rest) <= 12 && !/[.,;:!?]$/.test(rest) && letters(rest) >= 3) return (m[1] ?? '').split('.').length;
+  }
+  // an all-capitals line in any cased script (ΕΙΣΑΓΩΓΗ, INTRODUCTION), short, not a sentence
+  if (s === s.toUpperCase() && s !== s.toLowerCase() && words(s) <= 10 && !/[.,;:]$/.test(s) && letters(s) >= 4) return 2;
+  return 0;
+}
+
+/** The text of a page cleaned: line-end hyphenation joined, page-number lines and runs of spaces dropped. */
+function clean(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/­/g, '')
+    .replace(/(\p{Ll})-\n(\p{Ll})/gu, '$1$2')
+    .replace(/[ \t ]+/g, ' ')
+    .split('\n')
+    .filter(l => !/^\s*(\d{1,4}|-\s*\d{1,4}\s*-|page \d+( of \d+)?|σελ(ίδα|\.)\s*\d+)\s*$/iu.test(l))
+    .join('\n');
+}
+
+/** Pages → headings and paragraphs (a paragraph ends at a blank line or a heading). */
+function blocks(pages: readonly SourcePage[]): Block[] {
+  const out: Block[] = [];
+  for (const p of pages) {
+    let para: string[] = [];
+    const flush = (): void => {
+      const t = para.join(' ').replace(/\s+/g, ' ').trim();
+      if (t) out.push({ kind: 'p', text: t, page: p.n });
+      para = [];
+    };
+    for (const line of clean(p.text).split('\n')) {
+      const l = line.trim();
+      if (!l) {
+        flush();
+        continue;
+      }
+      const lv = headingLevel(l);
+      if (lv) {
+        flush();
+        out.push({ kind: 'h', level: lv, text: l.replace(/\s+/g, ' '), page: p.n });
+      } else para.push(l);
+    }
+    flush();
+  }
+  return out;
+}
+
+/** A paragraph → sentences (". ", "? ", "! ", Greek ";", "…"), each ≤ MAX (a longer one is cut at a space). */
+export function sentences(text: string): string[] {
+  const parts = text.split(/(?<=[.!?;;…])\s+(?=[\p{Lu}\p{N}"«“(\[])/u).filter(Boolean);
+  const out: string[] = [];
+  for (const s of parts) {
+    let rest = s;
+    while (rest.length > MAX) {
+      const cut = rest.lastIndexOf(' ', MAX);
+      const at = cut > MAX / 2 ? cut : MAX;
+      out.push(rest.slice(0, at).trim());
+      rest = rest.slice(at).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+}
+
+/** The pages of a source → its chunks. */
+export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
+  const out: Chunk[] = [];
+  const path: { level: number; text: string }[] = [];
+  let buf: { text: string; page: number }[] = [],
+    len = 0,
+    heading = '';
+  const pathText = (): string => path.map(h => h.text).join(' › ');
+  const close = (carry: boolean): void => {
+    if (!buf.length) return;
+    const text = buf.map(b => b.text).join(' ');
+    const pagesOf = buf.map(b => b.page);
+    out.push({
+      ord: out.length,
+      pageFrom: Math.min(...pagesOf),
+      pageTo: Math.max(...pagesOf),
+      heading,
+      text,
+      chars: text.length,
+      tokens: Math.ceil(text.length / 4),
+    });
+    const last = buf[buf.length - 1];
+    const tail = carry && last ? sentences(last.text).pop() : undefined;
+    buf = tail && tail.length <= OVERLAP && tail.length < text.length ? [{ text: tail, page: last?.page ?? 0 }] : [];
+    len = buf.reduce((a, b) => a + b.text.length + 1, 0);
+  };
+  const add = (text: string, page: number): void => {
+    if (len + text.length > TARGET && len >= MIN) close(true);
+    else if (len + text.length > MAX) close(true);
+    buf.push({ text, page });
+    len += text.length + 1;
+  };
+  for (const b of blocks(pages)) {
+    if (b.kind === 'h') {
+      // a new section: close what was before it (unless it is tiny, then it rides along with the new heading)
+      const onlyOverlap = buf.length === 1 && out.length > 0 && len <= OVERLAP + 1;
+      if (onlyOverlap) {
+        buf = [];
+        len = 0;
+      } else if (len >= MIN) close(false);
+      while (path.length && (path[path.length - 1]?.level ?? 0) >= b.level) path.pop();
+      path.push({ level: b.level, text: b.text.slice(0, 120) });
+      if (!buf.length) heading = pathText();
+      continue;
+    }
+    if (!buf.length) heading = pathText();
+    if (b.text.length <= TARGET) add(b.text, b.page);
+    else for (const s of sentences(b.text)) add(s, b.page);
+  }
+  // the last chunk: only overlap carried from the one before → nothing new to keep
+  if (!(buf.length === 1 && out.length > 0 && len <= OVERLAP + 1)) close(false);
+  return out;
+}
+
+/** The text a chunk is embedded and indexed with: the cheap form of contextual retrieval (ADR 007 §5). */
+export function contextualText(c: Pick<Chunk, 'heading' | 'pageFrom' | 'pageTo' | 'text'>, title: string): string {
+  const pages = c.pageFrom === c.pageTo ? `p. ${String(c.pageFrom)}` : `pp. ${String(c.pageFrom)}–${String(c.pageTo)}`;
+  return `title: ${title || 'none'} | text: ${c.heading ? c.heading + ' — ' : ''}(${pages}) ${c.text}`;
+}

@@ -91,6 +91,219 @@
       },
       "required": ["subject_id"]
     },
+    "noema_sources_indexed": {
+      "description": "List the study sources already indexed on the noema-lite server (books, notes, slides — shared by every account, plus the learner's private ones): title, authors, language, pages, chunks, status, whether search is hybrid or lexical only, id and sha256. Call it FIRST whenever the learner attaches or names a source, or asks what the app already \"knows\": an indexed file needs no extraction or indexing again (compare the sha256), and a book on the topic may already be there to search (noema_source_search) or read (noema_source_read).",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "words of the title, authors or file name (optional)"
+        },
+        "mine": {
+          "type": "boolean",
+          "description": "only the sources this account indexed"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "at most this many (default 50, ≤ 200)"
+        }
+      }
+    },
+    "noema_source_index": {
+      "description": "Index ONE study source (a book, notes, slides — a file the learner attached) on the noema-lite server, once and for good, so it can be searched (noema_source_search) and read chunk by chunk (noema_source_read). REQUIRED before building or enriching lessons when the attached sources together have more than 20 pages (noema_finish_upload refuses otherwise). First check noema_sources_indexed: the file may be indexed already. Call it with the file's sha256 (+ title, filename, pages, language the first time) and follow each answer: (1) it gives the command that extracts the text in your sandbox (scripts/source_pages.py) and uploads pages.json; (2) it returns the EXTRACTION REPORT — scanned pages, tables, figures, what may be lost — which you MUST tell the learner before going on, then call again with acknowledged: true; (3) it chunks and embeds; call again while it says \"call again\" until it is ✅ ready. Indexed sources are kept and shared with every account (visibility \"private\" keeps one to yours).",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "description": "the SHA-256 of the file (64 hex characters; source_pages.py prints it; make_pack.py records it as the source's sha256)"
+        },
+        "title": {
+          "type": "string",
+          "description": "the first call: the title of the book / document"
+        },
+        "filename": {
+          "type": "string",
+          "description": "the first call: the file name"
+        },
+        "pages": {
+          "type": "integer",
+          "description": "the first call: its pages (a PDF), or its page equivalents (source_pages.py prints them)"
+        },
+        "language": {
+          "type": "string",
+          "description": "the first call: its main language, ISO 639-1 (el, en, ru, de, fr …) — it decides the full-text stemming"
+        },
+        "authors": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string",
+          "description": "its licence if known: public-domain, cc-by, cc-by-sa, own-notes, publisher … (default unknown)"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["shared", "private"],
+          "description": "shared (default): every account may use the index; private: only yours. Also changes it later (owner only)."
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "mime": {
+          "type": "string"
+        },
+        "acknowledged": {
+          "type": "boolean",
+          "description": "true once you have told the learner what the extraction report says"
+        },
+        "reindex": {
+          "type": "boolean",
+          "description": "start again from step 1 (a better extraction, OCR, or embeddings added)"
+        },
+        "delete": {
+          "type": "boolean",
+          "description": "remove this source and its chunks from the index (owner only)"
+        }
+      },
+      "required": ["sha256"]
+    },
+    "noema_source_job": {
+      "description": "Start a READING JOB over indexed sources — required (with a closed ledger) before noema_finish_upload saves a pack whose new sources pass 20 pages. Pick the mode from what the learner wants: \"whole\" — a subject or Roadmap step from the whole source (every chunk must be read and then covered or set aside with a reason); \"range\" — the same for some pages (ranges); \"enrich\" — find what helps existing lessons (search; every relevant excerpt found must be used or rejected with a reason, and unused relevant ones are reported to the learner). Give subject_id when the result is a pack. Returns the job id and the plan: read with noema_source_read / search with noema_source_search (both with job_id, which logs what you received), record each chunk in noema_source_ledger, close it there.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["whole", "range", "enrich"]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the indexed sources: id or sha256 (noema_sources_indexed)"
+        },
+        "ranges": {
+          "type": "array",
+          "description": "mode range: the pages to cover, per source",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "from_page": {
+                "type": "integer"
+              },
+              "to_page": {
+                "type": "integer"
+              }
+            },
+            "required": ["source", "from_page", "to_page"]
+          }
+        },
+        "goal": {
+          "type": "string",
+          "description": "what the learner asked for, in one or two sentences (enrich: which lessons, which topics)"
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "the subject (pack id) this job is for — required for the 20-page gate of noema_finish_upload"
+        }
+      },
+      "required": ["mode", "sources"]
+    },
+    "noema_source_search": {
+      "description": "Search indexed sources for a topic, concept, term or question: hybrid retrieval — full-text search in the source's language (exact terms, codes, names) and meaning-based search (Gemini embeddings), fused by reciprocal rank — returning whole chunks with their pages and heading. Use several phrasings for one need (the learner's words, the book's terms). Without sources: every source of the job, else every READY source this account can see. With job_id each hit is logged as received and, in an enrich job, becomes a candidate that the ledger must decide (used / rejected).",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ids or sha256 of indexed sources (optional)"
+        },
+        "job_id": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "hits (default 8, ≤ 20)"
+        }
+      },
+      "required": ["query"]
+    },
+    "noema_source_read": {
+      "description": "Read an indexed source chunk by chunk, in order: chunks [from, from + count) with their pages and heading (≤ 15 a call, ~27 000 characters). With job_id (noema_source_job) every chunk returned is logged as read for that job — the ledger accepts only chunks you received. Start at a page with page instead of from. The answer ends with the next \"from\" and, in a job, how much is still unread.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "id or sha256 of the indexed source (optional in a job with one source)"
+        },
+        "from": {
+          "type": "integer",
+          "description": "the first chunk (default 0)"
+        },
+        "page": {
+          "type": "integer",
+          "description": "start at the first chunk of this page (instead of from)"
+        },
+        "count": {
+          "type": "integer",
+          "description": "how many chunks (default 10, ≤ 15)"
+        },
+        "job_id": {
+          "type": "string",
+          "description": "the reading job this is for"
+        }
+      }
+    },
+    "noema_source_ledger": {
+      "description": "Record what you did with the chunks of a reading job (noema_source_job), then close it. Each entry: source, chunks (\"0-14,17\"), status and its justification — whole/range: covered (target: the chapter / section / exercise id of the pack that teaches it) or out_of_scope (reason: why it is left out); enrich: used (target: the lesson / section it went into) or rejected (reason). Only chunks the job returned to you (noema_source_read / noema_source_search with job_id) are accepted. Answers what is still open. close: true closes the job only when nothing is open and returns the REPORT — show it to the learner (what was left out and why; for enrich, the relevant excerpts that were found but not used).",
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "id or sha256 of the source"
+              },
+              "chunks": {
+                "type": "string",
+                "description": "chunk numbers and ranges, e.g. \"0-14,17\""
+              },
+              "status": {
+                "type": "string",
+                "enum": ["covered", "out_of_scope", "used", "rejected"]
+              },
+              "target": {
+                "type": "string",
+                "description": "covered / used: where it is taught (ids of the pack, or the lesson)"
+              },
+              "reason": {
+                "type": "string",
+                "description": "out_of_scope / rejected: why (≥ 12 characters)"
+              }
+            },
+            "required": ["source", "chunks", "status"]
+          }
+        },
+        "close": {
+          "type": "boolean",
+          "description": "close the job (refused while chunks are unread or undecided)"
+        }
+      },
+      "required": ["job_id"]
+    },
     "noema_save_pack": {
       "description": "Save a SMALL pack (≤ 1.5 MB of JSON) passed inline as text. For bigger packs (pictures!) use noema_start_upload + noema_finish_upload.",
       "type": "object",

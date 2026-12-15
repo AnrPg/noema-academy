@@ -1489,5 +1489,191 @@ grant usage on sequence public.noema_settings_seq to authenticated;
 grant execute on function public.noema_events_since(text, int)   to authenticated;
 grant execute on function public.noema_settings_since(text, int) to authenticated;
 
--- 14) Check: should list the 32 noema_ tables with rls_enabled = true
+-- 20) 📚 THE INDEX OF STUDY SOURCES (RAG — docs/RAG.md, docs/adr/007–009). A source (a book, notes, slides) is indexed ONCE,
+--     by the SHA-256 of its file: the connector chunks its extracted text (noema_source_index) and embeds every chunk with
+--     Gemini (768 dimensions); search is hybrid — Postgres full text in the source's language + cosine distance — fused by
+--     reciprocal rank (noema_rag_search). Shared by default (ADR 009): every signed-in account reads a shared source; only its
+--     owner changes or deletes it (admins may delete). Reading jobs and their ledger (ADR 008) are the reader's own rows.
+--       noema_rag_sources    one row per indexed file (status awaiting_text → awaiting_ack → indexing → ready | failed)
+--       noema_rag_chunks     its chunks (page_from/to, the heading path, the text, tsv, the embedding)
+--       noema_rag_jobs       a reading job: whole · range · enrich, the goal, the subject it is for, open | closed
+--       noema_rag_job_items  one row per chunk a job covers or found: read_at, its best rank, its disposition
+create extension if not exists vector with schema extensions;
+create table if not exists public.noema_rag_sources (
+  id          uuid primary key default gen_random_uuid(),
+  sha256      text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  owner_name  text,
+  visibility  text not null default 'shared' check (visibility in ('shared', 'private')),
+  title       text not null check (char_length(title) between 1 and 300),
+  authors     text check (char_length(authors) <= 300),
+  language    text not null default 'en' check (char_length(language) between 2 and 12),
+  lang        regconfig not null default 'simple',             -- the full-text configuration of the language (greek, english, …)
+  filename    text check (char_length(filename) <= 300),
+  mime        text check (char_length(mime) <= 120),
+  bytes       bigint check (bytes is null or bytes >= 0),
+  pages       int check (pages is null or pages between 1 and 5000),
+  chars       bigint check (chars is null or chars >= 0),
+  license     text not null default 'unknown' check (char_length(license) <= 120),
+  extraction  jsonb not null default '{}'::jsonb check (jsonb_typeof(extraction) = 'object' and pg_column_size(extraction) <= 100000),
+  status      text not null default 'awaiting_text' check (status in ('awaiting_text', 'awaiting_ack', 'indexing', 'ready', 'failed')),
+  chunker     text check (char_length(chunker) <= 20),
+  chunks      int not null default 0,
+  embedded    int not null default 0,
+  embed_model text check (char_length(embed_model) <= 80),     -- null: lexical search only
+  embed_dims  int,
+  error       text check (char_length(error) <= 1000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create unique index if not exists noema_rag_sources_shared on public.noema_rag_sources (sha256) where visibility = 'shared';
+create unique index if not exists noema_rag_sources_mine on public.noema_rag_sources (owner, sha256);
+create index if not exists noema_rag_sources_list on public.noema_rag_sources (status, updated_at desc);
+create or replace function public.noema_rag_source_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    new.owner := auth.uid(); new.owner_name := public.noema_vault_name(new.owner); new.created_at := now();
+  else
+    new.id := old.id; new.owner := old.owner; new.owner_name := old.owner_name; new.sha256 := old.sha256; new.created_at := old.created_at;
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists noema_rag_source_guard on public.noema_rag_sources;
+create trigger noema_rag_source_guard before insert or update on public.noema_rag_sources for each row execute function public.noema_rag_source_guard();
+alter table public.noema_rag_sources enable row level security;
+drop policy if exists "rag sources: shared or mine" on public.noema_rag_sources;
+drop policy if exists "rag sources: add mine"       on public.noema_rag_sources;
+drop policy if exists "rag sources: change mine"    on public.noema_rag_sources;
+drop policy if exists "rag sources: delete"         on public.noema_rag_sources;
+create policy "rag sources: shared or mine" on public.noema_rag_sources for select to authenticated using (visibility = 'shared' or owner = (select auth.uid()));
+create policy "rag sources: add mine"       on public.noema_rag_sources for insert to authenticated with check (owner = (select auth.uid()));
+create policy "rag sources: change mine"    on public.noema_rag_sources for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "rag sources: delete"         on public.noema_rag_sources for delete to authenticated using (owner = (select auth.uid()) or public.noema_is_admin());
+
+create table if not exists public.noema_rag_chunks (
+  source_id  uuid not null references public.noema_rag_sources(id) on delete cascade,
+  ord        int not null check (ord >= 0),
+  page_from  int not null,
+  page_to    int not null,
+  heading    text not null default '' check (char_length(heading) <= 1000),
+  content    text not null check (char_length(content) between 1 and 4000),
+  tokens     int not null default 0,
+  lang       regconfig not null default 'simple',
+  tsv        tsvector generated always as (
+               setweight(to_tsvector(lang, heading), 'A') || setweight(to_tsvector(lang, content), 'B')
+               || to_tsvector('simple'::regconfig, heading || ' ' || content)) stored,
+  embedding  extensions.vector(768),
+  primary key (source_id, ord)
+);
+create index if not exists noema_rag_chunks_tsv on public.noema_rag_chunks using gin (tsv);
+-- no ANN index yet (ADR 007 §9): every search is scoped to a task's few sources, where an exact scan is fast and loses nothing
+alter table public.noema_rag_chunks enable row level security;
+drop policy if exists "rag chunks: of sources I see" on public.noema_rag_chunks;
+drop policy if exists "rag chunks: of my sources"    on public.noema_rag_chunks;
+create policy "rag chunks: of sources I see" on public.noema_rag_chunks for select to authenticated
+  using (exists (select 1 from public.noema_rag_sources s where s.id = source_id and (s.visibility = 'shared' or s.owner = (select auth.uid()))));
+create policy "rag chunks: of my sources" on public.noema_rag_chunks for all to authenticated
+  using (exists (select 1 from public.noema_rag_sources s where s.id = source_id and s.owner = (select auth.uid())))
+  with check (exists (select 1 from public.noema_rag_sources s where s.id = source_id and s.owner = (select auth.uid())));
+
+create table if not exists public.noema_rag_jobs (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  mode       text not null check (mode in ('whole', 'range', 'enrich')),
+  goal       text not null default '' check (char_length(goal) <= 2000),
+  subject_id text check (subject_id is null or subject_id ~ '^[a-z0-9][a-z0-9-]{0,79}$'),
+  sources    jsonb not null default '[]'::jsonb check (jsonb_typeof(sources) = 'array' and pg_column_size(sources) <= 100000),
+  status     text not null default 'open' check (status in ('open', 'closed')),
+  report     text check (char_length(report) <= 20000),
+  created_at timestamptz not null default now(),
+  closed_at  timestamptz
+);
+create index if not exists noema_rag_jobs_mine on public.noema_rag_jobs (user_id, subject_id, status);
+alter table public.noema_rag_jobs enable row level security;
+drop policy if exists "rag jobs: mine" on public.noema_rag_jobs;
+create policy "rag jobs: mine" on public.noema_rag_jobs for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+create table if not exists public.noema_rag_job_items (
+  job_id    uuid not null references public.noema_rag_jobs(id) on delete cascade,
+  user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  source_id uuid not null references public.noema_rag_sources(id) on delete cascade,
+  ord       int not null,
+  page_from int not null,
+  page_to   int not null,
+  read_at   timestamptz,
+  rank      int,
+  score     float8,
+  status    text check (status in ('covered', 'out_of_scope', 'used', 'rejected')),
+  target    text check (char_length(target) <= 300),
+  reason    text check (char_length(reason) <= 600),
+  primary key (job_id, source_id, ord)
+);
+alter table public.noema_rag_job_items enable row level security;
+drop policy if exists "rag job items: mine" on public.noema_rag_job_items;
+create policy "rag job items: mine" on public.noema_rag_job_items for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- the chunks a job covers (whole / range): one item per chunk of the source whose pages meet [page_lo, page_hi] (null: all)
+create or replace function public.noema_rag_job_scope(job uuid, src uuid, page_lo int default null, page_hi int default null)
+returns int language sql security invoker set search_path = public as $$
+  with ins as (
+    insert into public.noema_rag_job_items (job_id, user_id, source_id, ord, page_from, page_to)
+    select job, (select auth.uid()), c.source_id, c.ord, c.page_from, c.page_to from public.noema_rag_chunks c
+    where c.source_id = src and (page_lo is null or c.page_to >= page_lo) and (page_hi is null or c.page_from <= page_hi)
+      and exists (select 1 from public.noema_rag_jobs j where j.id = job and j.user_id = (select auth.uid()) and j.status = 'open')
+    on conflict do nothing returning 1)
+  select count(*)::int from ins
+$$;
+-- chunks returned to the agent (a read, or a search with its rank): read_at stamped, the best rank kept
+create or replace function public.noema_rag_job_seen(job uuid, items jsonb)
+returns int language sql security invoker set search_path = public as $$
+  with x as (
+    select (e->>'source_id')::uuid as source_id, (e->>'ord')::int as ord, (e->>'page_from')::int as page_from,
+           (e->>'page_to')::int as page_to, (e->>'rank')::int as rank, (e->>'score')::float8 as score
+    from jsonb_array_elements(items) e),
+  up as (
+    insert into public.noema_rag_job_items as t (job_id, user_id, source_id, ord, page_from, page_to, read_at, rank, score)
+    select job, (select auth.uid()), x.source_id, x.ord, x.page_from, x.page_to, now(), x.rank, x.score from x
+    where exists (select 1 from public.noema_rag_jobs j where j.id = job and j.user_id = (select auth.uid()) and j.status = 'open')
+    on conflict (job_id, source_id, ord) do update set
+      read_at = coalesce(t.read_at, excluded.read_at),
+      rank = case when t.rank is null then excluded.rank when excluded.rank is null then t.rank else least(t.rank, excluded.rank) end,
+      score = greatest(t.score, excluded.score)
+    returning 1)
+  select count(*)::int from up
+$$;
+-- hybrid search over the given sources: full text (the source's language + 'simple') and cosine distance, fused by RRF
+create or replace function public.noema_rag_search(q text, q_embedding text, q_model text, source_ids uuid[], match_count int default 10,
+  rrf_k int default 60, full_text_weight float8 default 1, semantic_weight float8 default 1)
+returns table (source_id uuid, ord int, page_from int, page_to int, heading text, content text, score float8, lexical_rank int, semantic_rank int)
+language sql stable security invoker set search_path = public, extensions as $$
+  with src as (
+    select s.id, s.lang from public.noema_rag_sources s where s.id = any(source_ids) and s.status in ('indexing', 'ready')),
+  lexical as (
+    select c.source_id, c.ord,
+           row_number() over (order by ts_rank_cd(c.tsv, websearch_to_tsquery(src.lang, q) || websearch_to_tsquery('simple'::regconfig, q), 32) desc, c.ord) as r
+    from public.noema_rag_chunks c join src on src.id = c.source_id
+    where coalesce(trim(q), '') <> '' and c.tsv @@ (websearch_to_tsquery(src.lang, q) || websearch_to_tsquery('simple'::regconfig, q))
+    order by r limit least(greatest(match_count, 1), 50) * 4),
+  semantic as (
+    select c.source_id, c.ord, row_number() over (order by c.embedding <=> q_embedding::extensions.vector, c.ord) as r
+    from public.noema_rag_chunks c join public.noema_rag_sources s on s.id = c.source_id
+    where q_embedding is not null and s.id = any(source_ids) and s.embed_model = q_model and c.embedding is not null
+    order by r limit least(greatest(match_count, 1), 50) * 4),
+  fused as (
+    select coalesce(l.source_id, m.source_id) as source_id, coalesce(l.ord, m.ord) as ord, l.r as lr, m.r as mr,
+           coalesce(full_text_weight / (rrf_k + l.r), 0.0) + coalesce(semantic_weight / (rrf_k + m.r), 0.0) as score
+    from lexical l full outer join semantic m on l.source_id = m.source_id and l.ord = m.ord)
+  select c.source_id, c.ord, c.page_from, c.page_to, c.heading, c.content, f.score, f.lr::int, f.mr::int
+  from fused f join public.noema_rag_chunks c on c.source_id = f.source_id and c.ord = f.ord
+  order by f.score desc, c.source_id, c.ord limit least(greatest(match_count, 1), 50)
+$$;
+revoke execute on function public.noema_rag_job_scope(uuid, uuid, int, int) from anon;
+revoke execute on function public.noema_rag_job_seen(uuid, jsonb) from anon;
+revoke execute on function public.noema_rag_search(text, text, text, uuid[], int, int, float8, float8) from anon;
+grant execute on function public.noema_rag_job_scope(uuid, uuid, int, int) to authenticated;
+grant execute on function public.noema_rag_job_seen(uuid, jsonb) to authenticated;
+grant execute on function public.noema_rag_search(text, text, text, uuid[], int, int, float8, float8) to authenticated;
+
+-- 14) Check: should list the 36 noema_ tables with rls_enabled = true
 select tablename, rowsecurity as rls_enabled from pg_tables where schemaname = 'public' and tablename like 'noema_%' order by 1;

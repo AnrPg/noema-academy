@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""The noema-lite plugin packages (docs/RAG.md §10, docs/CLAUDE_CONNECTOR.md): the connector + every skill in one install.
+
+  python3 tools/build.py plugins      → dist/plugins/noema-lite-claude-plugin.zip   (Claude Code / Claude Desktop plugin)
+                                        dist/plugins/noema-lite-codex-plugin.zip    (OpenAI Codex plugin + a local marketplace)
+  (python3 tools/build.py site puts both in the website's downloads/ too)
+
+Each holds the MCP connector (https://noema-lite.netlify.app/mcp — sign-in by OAuth on first use) and the skills
+noema-pack-builder, noema-language-builder (both as tools/build.py builds them) and noema-sources (skill/noema-sources +
+the extraction script scripts/source_pages.py).
+"""
+import json, os, zipfile
+
+PLUGIN_VERSION = '1.3.0'
+DESCRIPTION = ('noema-lite: turn study sources into interactive subject packs and Roadmaps, index large books once on the server '
+               '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '
+               'into your noema-lite account through the noema-lite connector.')
+
+
+def _skill_files(zip_path, name):
+    """(path inside the skill folder, bytes) of a built skill zip whose top folder is `name`."""
+    out = []
+    with zipfile.ZipFile(zip_path) as z:
+        for n in z.namelist():
+            if n.endswith('/') or not n.startswith(name + '/'): continue
+            out.append((n[len(name) + 1:], z.read(n)))
+    return out
+
+
+def _sources_skill(root):
+    src = os.path.join(root, 'skill', 'noema-sources')
+    files = []
+    for dp, _, fs in os.walk(src):
+        for f in fs:
+            p = os.path.join(dp, f)
+            files.append((os.path.relpath(p, src).replace(os.sep, '/'), open(p, 'rb').read()))
+    files.append(('scripts/source_pages.py', open(os.path.join(root, 'skill', 'noema-pack-builder', 'scripts', 'source_pages.py'), 'rb').read()))
+    return files
+
+
+def _write(z, path, data):
+    zi = zipfile.ZipInfo(path, date_time=(2026, 12, 15, 0, 0, 0))
+    zi.compress_type = zipfile.ZIP_DEFLATED
+    zi.external_attr = (0o755 if path.endswith('.py') else 0o644) << 16
+    z.writestr(zi, data if isinstance(data, bytes) else data.encode('utf-8'))
+
+
+def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
+    """→ the two zip paths."""
+    os.makedirs(out_dir, exist_ok=True)
+    mcp_url = site_url.rstrip('/') + '/mcp'
+    skills = {
+        'noema-pack-builder': _skill_files(pack_zip, 'noema-pack-builder'),
+        'noema-language-builder': _skill_files(lang_zip, 'noema-language-builder'),
+        'noema-sources': _sources_skill(root),
+    }
+    meta = {'name': 'noema-lite', 'version': PLUGIN_VERSION, 'description': DESCRIPTION,
+            'author': {'name': 'noema-lite'}, 'homepage': site_url, 'license': 'proprietary',
+            'keywords': ['study', 'education', 'rag', 'flashcards', 'courses']}
+    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and three skills:\n'
+                          '- **noema-pack-builder** — sources → interactive subject packs and Roadmaps\n'
+                          '- **noema-language-builder** — a whole new language for a language course\n'
+                          '- **noema-sources** — the index of study sources: list what is indexed, index a book once, read it completely '
+                          'or search it with a checked coverage ledger (mandatory past 20 pages of sources)\n\n'
+                          f'## Install\n{how}\n\nOn first use the connector asks you to sign in to your noema-lite account (OAuth).\n')
+    # Claude Code / Claude Desktop: .claude-plugin/plugin.json + .mcp.json + skills/
+    claude = os.path.join(out_dir, 'noema-lite-claude-plugin.zip')
+    with zipfile.ZipFile(claude + '.tmp', 'w') as z:
+        _write(z, 'noema-lite/.claude-plugin/plugin.json', json.dumps(meta, indent=2, ensure_ascii=False) + '\n')
+        _write(z, 'noema-lite/.mcp.json', json.dumps({'mcpServers': {'noema-lite': {'type': 'http', 'url': mcp_url}}}, indent=2) + '\n')
+        _write(z, 'noema-lite/README.md', readme('Claude Code: unzip, then `/plugin marketplace add ./noema-lite` … or `claude --plugin-dir ./noema-lite`.\n'
+                                                 'Claude Desktop / claude.ai: Settings › Connectors › Add custom connector with the URL above, '
+                                                 'and Settings › Skills › upload each skill folder (zipped) from skills/.'))
+        for name, files in skills.items():
+            for rel, data in files: _write(z, f'noema-lite/skills/{name}/{rel}', data)
+    os.replace(claude + '.tmp', claude)
+    # OpenAI Codex: the portable layout (plugin.json + mcp.json + skills/), the .codex-plugin/plugin.json fallback, and a local
+    # marketplace (.agents/plugins/marketplace.json) that points at it
+    codex = os.path.join(out_dir, 'noema-lite-codex-plugin.zip')
+    portable = {'$schema': 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', **meta,
+                'repository': 'https://github.com/AnrPg/noema-lite',
+                'extensions': {'com.openai': {'interface': {'displayName': 'noema-lite', 'shortDescription': 'Study packs, Roadmaps and an index of your study sources',
+                                                            'category': 'Education', 'websiteURL': site_url}}}}
+    mcp_portable = {'$schema': 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+                    'mcpServers': {'noema-lite': {'type': 'streamable-http', 'url': mcp_url}}}
+    legacy = {**meta, 'skills': './skills/', 'mcpServers': './.mcp.json',
+              'interface': {'displayName': 'noema-lite', 'shortDescription': 'Study packs, Roadmaps and an index of your study sources', 'category': 'Education'}}
+    market = {'name': 'noema-lite-local', 'interface': {'displayName': 'noema-lite'},
+              'plugins': [{'name': 'noema-lite', 'source': {'source': 'local', 'path': './plugins/noema-lite'},
+                           'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'}, 'category': 'Education'}]}
+    with zipfile.ZipFile(codex + '.tmp', 'w') as z:
+        base = 'plugins/noema-lite/'
+        _write(z, base + 'plugin.json', json.dumps(portable, indent=2, ensure_ascii=False) + '\n')
+        _write(z, base + 'mcp.json', json.dumps(mcp_portable, indent=2) + '\n')
+        _write(z, base + '.codex-plugin/plugin.json', json.dumps(legacy, indent=2, ensure_ascii=False) + '\n')
+        _write(z, base + '.mcp.json', json.dumps({'mcpServers': {'noema-lite': {'type': 'streamable-http', 'url': mcp_url}}}, indent=2) + '\n')
+        _write(z, '.agents/plugins/marketplace.json', json.dumps(market, indent=2) + '\n')
+        _write(z, 'README.md', readme('Unzip into your repository (or your home folder: then the marketplace is ~/.agents/plugins/marketplace.json '
+                                      'and the plugin ~/.codex/plugins/noema-lite), restart Codex, and enable it in `.codex/config.toml`:\n\n'
+                                      '```toml\n[plugins."noema-lite@noema-lite-local"]\nenabled = true\n```\n\n'
+                                      'Without plugins: `codex mcp add noema-lite --url ' + mcp_url + '` and copy skills/* into ~/.codex/skills/.'))
+        for name, files in skills.items():
+            for rel, data in files: _write(z, f'{base}skills/{name}/{rel}', data)
+    os.replace(codex + '.tmp', codex)
+    for p in (claude, codex): print('plugin →', os.path.relpath(p, root), f'({os.path.getsize(p) / 1e6:.1f} MB)')
+    return claude, codex

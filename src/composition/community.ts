@@ -20,6 +20,8 @@ import { supabaseRest, type Rest } from '../adapters/supabase/rest.ts';
 import { supabaseReports, supabaseEngineRequests } from '../adapters/supabase/reports.ts';
 import { supabaseSocial } from '../adapters/supabase/social.ts';
 import { supabaseVault } from '../adapters/supabase/vault.ts';
+import { supabaseSourceIndex } from '../adapters/supabase/source-index.ts';
+import { libraryService, type LibraryService } from '../features/rag/application/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import { err, type AsyncResult, type Result } from '../kernel/result.ts';
 import * as reportsDomain from '../features/reports/domain/index.ts';
@@ -39,6 +41,7 @@ export const REST = token<Rest>('community.rest', 'PostgREST, RPC and Storage of
 export const VAULT = token<VaultService>('community.vault', 'the vault: shared study files (docs/VAULT.md)');
 export const SOCIAL = token<SocialService>('community.social', 'people, buddies, conversations, study groups (docs/SOCIAL.md)');
 export const REPORTS = token<ReportService>('community.reports', 'problem reports ⚑ (docs/REPORTS.md)');
+export const SOURCE_LIBRARY = token<LibraryService>('community.sourceLibrary', 'the indexed study sources (docs/RAG.md §7)');
 export const ENGINE_REQUESTS = token<EngineRequestService>(
   'community.engineRequests',
   'requests for new engines (docs/INTERACTIVE_LIBRARY.md §3)',
@@ -68,6 +71,7 @@ export const COMMUNITY_REGISTRATIONS: readonly Registration[] = [
     ),
   c => c.register(SOCIAL, r => socialService({ server: supabaseSocial(r.get(REST)), errors: r.get(ERRORS), newId: randomId })),
   c => c.register(REPORTS, r => reportService({ server: supabaseReports(r.get(REST)), kv: r.get(STORAGE).kv })),
+  c => c.register(SOURCE_LIBRARY, r => libraryService(supabaseSourceIndex(r.get(REST)))),
   c =>
     c.register(ENGINE_REQUESTS, r => {
       const catalog = r.get(ENGINES).catalog;

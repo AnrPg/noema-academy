@@ -262,6 +262,9 @@
   PAGES.vault = () => communityPage('vault', L('vault'));
   for (const k of ['people', 'chat', 'group', 'join']) PAGES[k] = () => communityPage('people', L('people'));
   PAGES.explore = ([kind] = []) => communityPage('discover', L(kind === 'subjects' ? 'exploreShared' : 'exploreRoadmaps'));
+  // 📚 the indexed study sources (docs/RAG.md §7): src/features/rag/ui
+  const RL = k => window.NoemaI18n ? NoemaI18n.t('engine.ragLibrary.' + k) : k;
+  PAGES['indexed-sources'] = () => communityPage('discover', RL('title'));
 
   /* ---------- Discover: everything that adds something new ---------- */
   PAGES.discover = () => {
@@ -280,7 +283,8 @@
       h('span', { class: 'ns-label' }, L('withClaude')),
       h('div', { class: 'ns-list' },
         item('chat', 4, L('claudeApp'), L('claudeAppSub'), () => N().claudeSetupView?.(acc(), { open: 'B' })),
-        item('key', 2, L('claudeKey'), L('claudeKeySub'), () => go('#/me/ai'))));
+        item('key', 2, L('claudeKey'), L('claudeKeySub'), () => go('#/me/ai')),
+        w !== 'lang' ? item('search', 3, RL('title'), RL('discoverSub'), () => go('#/indexed-sources'), 'ns-indexed') : null));
   };
 
   /* ---------- 🛠️ admin pages (#/admin/reports[/<id>]): src/features/reports/ui ---------- */
