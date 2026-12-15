@@ -112,6 +112,13 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   `language_help` (**+ → noema-lite → Language help for a noema-lite subject**). Any pack language into any other.
   Without the connector: the learner imports the built file with 📥.
 
+### Large sources: the index of sources (docs/RAG.md)
+When the sources of a task add up to more than 20 pages, the agent uses the index of sources: `noema_sources_indexed` →
+`noema_source_index` (extraction in the sandbox, the extraction report told to the learner, then chunks and Gemini
+embeddings) → `noema_source_job` (whole · range · enrich) → `noema_source_read` / `noema_source_search` → `noema_source_ledger`
+(close → the report). `noema_finish_upload` / `noema_save_pack` refuse a pack whose new sources pass 20 pages without a closed
+job (ADR 008). The connector's one secret is the Gemini key, `NOEMA_GEMINI_API_KEY` (Netlify environment variable).
+
 ## C. Curricula with the Claude plan (connector)
 
 The same connector lets the learner's Claude do a **curriculum's** work — the four agents, the chapter plans and the

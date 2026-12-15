@@ -155,29 +155,29 @@ export class NoemaIndexedSourcesPage extends CommunityScreen<IndexedSourcesDeps>
         ${r.license && r.license !== 'unknown' ? html`<span class="nc-muted">${this.#T('license', { license: r.license })}</span>` : nothing}
         ${r.updated_at ? html`<span class="nc-muted">${r.updated_at.slice(0, 10)}</span>` : nothing}
       </div>
-      ${risks.length
-        ? html`<details>
-            <summary class="nc-tiny">${this.#T('risks', { n: risks.length })}</summary>
-            <ul class="nc-tiny">
-              ${risks.map(x => html`<li>${x}</li>`)}
-            </ul>
-          </details>`
-        : nothing}
+      ${
+        risks.length
+          ? html`<details>
+              <summary class="nc-tiny">${this.#T('risks', { n: risks.length })}</summary>
+              <ul class="nc-tiny">
+                ${risks.map(x => html`<li>${x}</li>`)}
+              </ul>
+            </details>`
+          : nothing
+      }
       <p class="nc-tiny nc-muted"><code>sha256 ${r.sha256.slice(0, 16)}…</code></p>
-      ${mine
-        ? html`<div class="rag-acts">
-            <noema-button
-              size="sm"
-              variant="secondary"
-              data-act="visibility"
-              @click=${(e: Event) => void this.#share(r, e.currentTarget)}
-              >${this.#T(r.visibility === 'shared' ? 'makePrivate' : 'makeShared')}</noema-button
-            >
-            <noema-button size="sm" variant="quiet" data-act="remove" @click=${(e: Event) => void this.#remove(r, e.currentTarget)}
-              >${this.#T('remove')}</noema-button
-            >
-          </div>`
-        : nothing}
+      ${
+        mine
+          ? html`<div class="rag-acts">
+              <noema-button size="sm" variant="secondary" data-act="visibility" @click=${(e: Event) => void this.#share(r, e.currentTarget)}
+                >${this.#T(r.visibility === 'shared' ? 'makePrivate' : 'makeShared')}</noema-button
+              >
+              <noema-button size="sm" variant="quiet" data-act="remove" @click=${(e: Event) => void this.#remove(r, e.currentTarget)}
+                >${this.#T('remove')}</noema-button
+              >
+            </div>`
+          : nothing
+      }
     </li>`;
   }
 
@@ -190,48 +190,52 @@ export class NoemaIndexedSourcesPage extends CommunityScreen<IndexedSourcesDeps>
         ${this.#rows ? html`<span class="nc-tiny nc-muted">${this.#T('count', { n: this.#rows.length })}</span>` : nothing}
       </div>
       <p class="nc-muted rag-intro">${this.#T('intro')}</p>
-      ${!uid
-        ? html`<p>${this.#T('signIn')}</p>
-            <noema-button
-              variant="primary"
-              @click=${() => {
-                this.host.signIn();
-              }}
-              >${this.#T('signInButton')}</noema-button
-            >`
-        : html`<div class="rag-tools">
-              <input
-                class="nc-input"
-                type="search"
-                .value=${this.#q}
-                placeholder=${this.#T('search')}
-                aria-label=${this.#T('search')}
-                @input=${(e: Event) => {
-                  this.#q = (e.target as HTMLInputElement).value;
-                  this.requestUpdate();
+      ${
+        !uid
+          ? html`<p>${this.#T('signIn')}</p>
+              <noema-button
+                variant="primary"
+                @click=${() => {
+                  this.host.signIn();
                 }}
-              />
-              <label class="nc-tiny"
-                ><input
-                  type="checkbox"
-                  .checked=${this.#mine}
-                  @change=${(e: Event) => {
-                    this.#mine = (e.target as HTMLInputElement).checked;
+                >${this.#T('signInButton')}</noema-button
+              >`
+          : html`<div class="rag-tools">
+                <input
+                  class="nc-input"
+                  type="search"
+                  .value=${this.#q}
+                  placeholder=${this.#T('search')}
+                  aria-label=${this.#T('search')}
+                  @input=${(e: Event) => {
+                    this.#q = (e.target as HTMLInputElement).value;
                     this.requestUpdate();
                   }}
                 />
-                ${this.#T('onlyMine')}</label
-              >
-            </div>
-            ${this.#failed
-              ? html`<p class="nc-tiny nc-muted">${this.#T('listFailed')}</p>`
-              : rows === null
-                ? html`<p class="nc-tiny nc-muted">${this.#T('loading')}</p>`
-                : rows.length
-                  ? html`<ul class="rag-list">
-                      ${rows.map(r => this.#row(r, uid))}
-                    </ul>`
-                  : html`<p class="nc-muted">${this.#T(this.#rows?.length ? 'noMatch' : 'empty')}</p>`}`}
+                <label class="nc-tiny"
+                  ><input
+                    type="checkbox"
+                    .checked=${this.#mine}
+                    @change=${(e: Event) => {
+                      this.#mine = (e.target as HTMLInputElement).checked;
+                      this.requestUpdate();
+                    }}
+                  />
+                  ${this.#T('onlyMine')}</label
+                >
+              </div>
+              ${
+                this.#failed
+                  ? html`<p class="nc-tiny nc-muted">${this.#T('listFailed')}</p>`
+                  : rows === null
+                    ? html`<p class="nc-tiny nc-muted">${this.#T('loading')}</p>`
+                    : rows.length
+                      ? html`<ul class="rag-list">
+                          ${rows.map(r => this.#row(r, uid))}
+                        </ul>`
+                      : html`<p class="nc-muted">${this.#T(this.#rows?.length ? 'noMatch' : 'empty')}</p>`
+              }`
+      }
       <p class="nc-tiny nc-muted rag-legal">
         ${this.#T('legal')} <a href="/policy" target="_blank" rel="noopener">${this.#T('policy')}</a> ·
         <a href="/terms" target="_blank" rel="noopener">${this.#T('terms')}</a>

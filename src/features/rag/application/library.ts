@@ -18,11 +18,7 @@ export interface LibraryService {
   remove(id: string): AsyncResult<void>;
 }
 
-const fold = (s: string): string =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The rows to show: every word of q in the title, authors or language; only mine when asked; ready first, then newest. */
 export function filterSources(rows: readonly IndexedSourceRow[], f: LibraryFilter, uid: string | null): IndexedSourceRow[] {
@@ -39,7 +35,8 @@ export function filterSources(rows: readonly IndexedSourceRow[], f: LibraryFilte
 }
 
 export function libraryService(server: SourceIndexServer | null): LibraryService {
-  const none = (): AsyncResult<never> => Promise.resolve(err(new NoemaError('auth.not_signed_in', 'the index of sources needs a cloud account')));
+  const none = (): AsyncResult<never> =>
+    Promise.resolve(err(new NoemaError('auth.not_signed_in', 'the index of sources needs a cloud account')));
   if (!server) return { uid: () => null, list: none, setVisibility: none, remove: none };
   return {
     uid: () => server.uid(),
