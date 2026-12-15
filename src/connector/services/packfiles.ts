@@ -7,6 +7,7 @@ import type { Pack, PackActivity, PackSource } from '../engine/api.ts';
 import type { ToolContext } from '../tool.ts';
 import { extOf, lang0, safeSeg, sha256Hex } from '../util.ts';
 import type { SourceFileMeta } from './rows.ts';
+import type { StorageObject } from './storage.ts';
 
 /** The pack's own source files (make_pack.py packages them: file "sources/<name>" + size + sha256). */
 export const packaged = (p: Pack): PackSource[] => (p.sources?.sources ?? []).filter(x => x.sha256 && /^sources\//.test(x.file ?? ''));
@@ -108,6 +109,32 @@ export const trCurl = async (ctx: ToolContext, sid: string, loc: string): Promis
 /** A pack version as text (a string; anything else as JSON; none: —). */
 export const verStr = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '—' : JSON.stringify(v));
 
+/* ---------- files read once: what a finish_upload already verified is not downloaded again ----------
+   noema_finish_upload runs again and again on the same pack (a missing file uploaded, the time budget, a fix), and each run
+   used to download the pack's every translation and .h5p file in full, past the CDN — the account's egress. Now a file that
+   passed is remembered by its storage eTag and size (checks/<subject>.files.json, beside the pack's kept check) and the
+   expectation it passed against; while a listing (no bytes) shows the same eTag and size, it is not read again. */
+interface FileCheck {
+  etag: string;
+  size: number;
+  /** what it was checked against: the pack's content (translations) or the activity's sha256 */
+  for: string;
+}
+type FileChecks = Record<string, FileCheck>;
+const fileChecksPath = (uid: string, sid: string): string => `${uid}/checks/${sid}.files.json`;
+async function loadFileChecks(ctx: ToolContext, sid: string): Promise<FileChecks> {
+  const j = await ctx.storage.json<FileChecks>(fileChecksPath(ctx.uid, sid)).catch(() => null);
+  return j && typeof j === 'object' && !Array.isArray(j) ? j : {};
+}
+async function saveFileChecks(ctx: ToolContext, sid: string, c: FileChecks): Promise<void> {
+  await ctx.storage.writeJson(fileChecksPath(ctx.uid, sid), JSON.stringify(c), { noCache: true }).catch(() => undefined);
+}
+const etagOf = (o: StorageObject | undefined): string => (typeof o?.metadata?.eTag === 'string' ? o.metadata.eTag : '');
+const passed = (k: FileCheck | undefined, o: StorageObject | undefined, want: string): boolean =>
+  !!k && !!etagOf(o) && k.etag === etagOf(o) && k.size === (o?.metadata?.size ?? -1) && k.for === want;
+const remember = (o: StorageObject | undefined, want: string): FileCheck | null =>
+  etagOf(o) ? { etag: etagOf(o), size: o?.metadata?.size ?? -1, for: want } : null;
+
 /** The translation file in the account → its SHA-256 over the exact bytes (a byte-order mark included, as make_pack.py
     hashes the file) and its JSON (null: not JSON) — or null when there is none. */
 export async function readTr(
@@ -142,7 +169,18 @@ export async function translationStatus(
   p: Pack,
 ): Promise<{ missing: string[]; stale: { loc: string; why: string }[]; bad: string[] }> {
   const out = { missing: [] as string[], stale: [] as { loc: string; why: string }[], bad: [] as string[] };
-  for (const loc of trNamed(p)) {
+  const locs = trNamed(p);
+  if (!locs.length) return out;
+  const known = await loadFileChecks(ctx, sid),
+    listed = new Map((await ctx.storage.list(`${ctx.uid}/packs/`, 100, `${sid}.tr.`)).map(o => [o.name, o])),
+    packTag = (await sha256Hex(new TextEncoder().encode(JSON.stringify(p)))).slice(0, 32);
+  let learned = false;
+  for (const loc of locs) {
+    const name = `${sid}.tr.${loc}.json`,
+      o = listed.get(name),
+      stamp = p.translations?.[loc]?.sha256,
+      tag = `${packTag}:${typeof stamp === 'string' ? stamp : ''}`;
+    if (passed(known[name], o, tag)) continue; // the very file that passed against this very pack: not read again
     const got = await readTr(ctx, sid, loc),
       f = got?.json ?? null;
     if (!got) {
@@ -166,11 +204,19 @@ export async function translationStatus(
       continue;
     }
     const r = f ? ctx.engine.content.checkTranslation(f, p) : { errors: ['not valid JSON'] };
-    if (!r.errors.length) continue;
+    if (!r.errors.length) {
+      const k = remember(o, tag);
+      if (k) {
+        known[name] = k;
+        learned = true;
+      }
+      continue;
+    }
     // without the stamp, a file that no longer fits the pack is most likely the one before the rebuild: re-upload it first
     if (typeof want === 'string' && want) out.bad.push(`${loc}: ${r.errors.slice(0, 6).join('; ')}`);
     else out.stale.push({ loc, why: `the file in the account does not fit the pack (${r.errors.slice(0, 3).join('; ')})` });
   }
+  if (learned) await saveFileChecks(ctx, sid, known);
   return out;
 }
 /** The pack with its translations inline (a shared copy stands alone). */
@@ -202,8 +248,12 @@ export const actCurl = async (ctx: ToolContext, sid: string, a: PackActivity): P
     src/runtimes/h5p through checkActivityPackages, the same rules as make_pack.py) → { missing: [item], errors: [text] } */
 export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack): Promise<{ missing: PackActivity[]; errors: string[] }> {
   const out = { missing: [] as PackActivity[], errors: [] as string[] },
-    bytes: Record<string, Uint8Array> = {};
-  for (const a of actItems(p)) {
+    bytes: Record<string, Uint8Array> = {},
+    seen: Record<string, StorageObject> = {};
+  const items = actItems(p);
+  if (!items.length) return out;
+  const known = await loadFileChecks(ctx, sid);
+  for (const a of items) {
     const path = actPath(ctx.uid, sid, a),
       dir = path.replace(/[^/]+$/, ''),
       name = String(a.entry).split('/').pop();
@@ -212,19 +262,32 @@ export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack)
       out.missing.push(a);
       continue;
     }
+    if (passed(known[`act:${a.entry}`], o, `${a.sha256 ?? ''}:${a.bytes ?? ''}`)) continue; // passed before, unchanged: not read again
+    seen[a.id] = o;
     try {
       bytes[a.id] = new Uint8Array(await (await ctx.storage.readFresh(path)).arrayBuffer());
     } catch {
       out.missing.push(a);
     }
   }
-  const have = actItems(p).filter(a => bytes[a.id]);
+  const have = items.filter(a => bytes[a.id]);
   if (have.length) {
     const r = await ctx.engine.content.checkActivityPackages(
       { activities: { items: have } },
       a => (typeof a.id === 'string' ? bytes[a.id] : undefined) ?? null,
     );
     out.errors.push(...r.errors);
+    if (!r.errors.length) {
+      let learned = false;
+      for (const a of have) {
+        const k = remember(seen[a.id], `${a.sha256 ?? ''}:${a.bytes ?? ''}`);
+        if (k) {
+          known[`act:${a.entry}`] = k;
+          learned = true;
+        }
+      }
+      if (learned) await saveFileChecks(ctx, sid, known);
+    }
   }
   return out;
 }

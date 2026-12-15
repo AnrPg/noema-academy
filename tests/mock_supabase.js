@@ -399,7 +399,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       }
       // ---- Storage subset
       let m;
-      if ((m = p.match(/^\/storage\/v1\/object\/list\/noema-private$/))) { const pre = data.prefix.replace(/\/+$/, '') + '/'; if (pre.split('/')[0] !== uid) return json(res, 200, []); return json(res, 200, Object.keys(files).filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map(k => ({ name: k.slice(pre.length), metadata: { size: files[k].data.length } }))); }
+      if ((m = p.match(/^\/storage\/v1\/object\/list\/noema-private$/))) { const pre = data.prefix.replace(/\/+$/, '') + '/'; if (pre.split('/')[0] !== uid) return json(res, 200, []); return json(res, 200, Object.keys(files).filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/') && (!data.search || k.slice(pre.length).includes(data.search))).map(k => ({ name: k.slice(pre.length), metadata: { size: files[k].data.length, eTag: '"' + crypto.createHash('md5').update(files[k].data).digest('hex') + '"' } }))); }
       if (p === '/storage/v1/object/list/noema-shared') return json(res, 200, []);
       if ((m = p.match(/^\/storage\/v1\/object\/(noema-private|noema-public|noema-shared)$/)) && req.method === 'DELETE') {
         for (const k of data.prefixes || []) {

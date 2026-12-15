@@ -341,6 +341,12 @@ everything waiting goes up together at the end (below).
   each stale step names exactly the entities that changed — redo only those (their translations in every language, their
   blind re-solve in `review/chNN.json`; the checks insist), the rest passes as it is. Then `make_pack.py` and upload again
   (same id). `noema_check_pack` shows every issue at once if you want it; it is optional, the upload checks anyway.
+- **Spare the learner's storage traffic** (their Supabase plan counts every byte the connector or the app reads back):
+  check in the sandbox, upload when it is green. `scripts/audit.py`, `make_pack.py` (it runs the pack checks) and
+  `pipeline.py status` cost nothing; `noema_quality_audit` / `noema_check_pack` with a `subject_id` and every
+  `noema_finish_upload` read the stored pack back: run every command a `noema_finish_upload` answer gives before you call
+  it again, and never use it as a checker in a loop (files that passed are not read again; a changed pack is).
+  `noema_roadmap_map` reads earlier steps' packs: call it once per Roadmap change and keep its answer, never per step.
 - **The hosts** your sandbox must reach: the learner's storage `awlvbxlpvjkhkreumfln.supabase.co` (every download and upload
   link) and `noema-lite.netlify.app` (the connector, library packs, pictures) — docs/CLAUDE_CONNECTOR.md "Network". A
   reconnect of the connector loses nothing: load its tools again and repeat the last call (every save is safe to repeat).
