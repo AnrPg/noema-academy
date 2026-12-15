@@ -118,8 +118,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
       - name: Chromium (downloaded only when not cached) and its system libraries
+        # the runner's packages.microsoft.com source is not needed here and can answer 403 when 12 runners ask at once (that
+        # fails apt-get update): drop it, and try the install up to 3 times
         run: |
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then cmd="npx playwright install-deps chromium"; else cmd="npx playwright install --with-deps chromium"; fi
+          for i in 1 2 3; do $cmd && exit 0; echo "::warning::attempt $i failed: $cmd"; sleep $((i * 15)); done; exit 1
       - name: the suites of this shard
         run: bash tests/run_e2e.sh   # builds the repo first, then the suites of this shard (the accessibility check tests/a11y.js among them)
         env:
@@ -134,7 +138,7 @@ jobs:
     # measured times into the artifact e2e-timings — commit it as tests/e2e_timings.json when the shards drift apart
     name: browser tests (Linux)
     needs: e2e
-    if: always()
+    if: ${{ !cancelled() }}   # runs after failed shards too (a run cancelled by a newer push reports nothing)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
