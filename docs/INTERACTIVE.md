@@ -1,7 +1,7 @@
 # Interactive activities — the contract (noema.activities/v1)
 
 An **activity** is a small interactive program inside a pack: a **minigame** in the theory (a 2D or 3D world that acts and
-answers the learner, with a goal: every new activity is one, rule `pack.games` — `docs/INTERACTIVE_AUTHORING.md` "Every activity is a
+answers the learner, with a goal: every chapter has one, rule `pack.games` — `docs/INTERACTIVE_AUTHORING.md` "Every activity is a
 minigame") or a graded **sim** exercise (reach a goal in the activity; the activity reports whether it was reached, or the app
 checks it). Older activities may be explorers (move a slider, watch what changes); they keep working.
 The decisions and the spikes behind this page are in `docs/adr/001-interactive-activities.md`. How to write one well:
@@ -12,8 +12,9 @@ engines): `docs/INTERACTIVE_LIBRARY.md`. Python (`py-module@1`): `docs/INTERACTI
 `docs/INTERACTIVE_H5P.md`. The game kits of minigames (2D/3D physics, three.js, Blender models): `docs/INTERACTIVE_GAMEKIT.md`. WebAssembly modules: `docs/INTERACTIVE_WASM.md`. Outside pages (PhET, GeoGebra, Desmos):
 `docs/INTERACTIVE_EMBED.md`. The learning record export: `docs/INTERACTIVE_XAPI.md`.
 
-Activities are optional. A chapter without them is complete; a chapter with them still needs every rule of
-`tools/CONTENT_SPEC.md` (Q1–Q8). An activity never replaces the theory: the text explains the idea, the activity lets the
+Activities are not optional: every chapter has a minigame (unless its `map.noGame` says why none would teach) and at least 2
+activities, one per 3 sections (rule `pack.games`, CONTENT_SPEC Q10), on a varied mix of engines (`pack.engines`, Q9). A chapter
+with them still needs every rule of `tools/CONTENT_SPEC.md` (Q1–Q8). An activity never replaces the theory: the text explains the idea, the activity lets the
 learner try it.
 
 ## 1. Runtimes (tiers)

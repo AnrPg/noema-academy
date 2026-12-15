@@ -1,7 +1,7 @@
 # Writing an interactive activity — the playbook
 
-The contract is `docs/INTERACTIVE.md`; this page is how to make one that teaches. **Every new activity is an educational
-minigame** (rule `pack.games`, CONTENT_SPEC Q10, user rule 2026-11-29): the reference is `tools/activities_examples/newton-cannon/`
+The contract is `docs/INTERACTIVE.md`; this page is how to make one that teaches. **Every chapter has an educational
+minigame** (rule `pack.games`, CONTENT_SPEC Q10, user rules 2026-11-29 and 2026-12-15; its other activities use the engine that fits each idea best, varied and many): the reference is `tools/activities_examples/newton-cannon/`
 (Newton's cannonball: the learner aims and fires from a mountain, `ode@1` flies each shot, three levels from hitting a beacon to
 putting the ball in orbit) and `cheapest-route/` (a route game on `graph@1`). The older reference activities below are explorers
 and benches; they keep working and show each engine's model, but a new pack builds its activities as games on those engines.
@@ -18,7 +18,9 @@ Russian). For a WebAssembly module (`wasm-module@1`, `docs/INTERACTIVE_WASM.md`)
 ## Every activity is a minigame (rule `pack.games`, CONTENT_SPEC Q10)
 
 Sliders that redraw a curve rarely teach: the learner moves a knob, watches a line bend and learns little they could not read.
-From now on every activity Claude or Gemini makes is a **small educational game in a 2D or 3D world**:
+Every chapter Claude or Gemini makes has at least one **small educational game in a 2D or 3D world** (a chapter where no game would
+teach says why in `map.noGame`); the chapter's other activities are whatever engine fits each idea best — a game again, or an
+explorer where reading the plot is the skill — at least 2 per chapter and one per 3 sections. A minigame is:
 
 * **Things act on their own.** The world moves, falls, grows, spreads, collides, decays, reacts — by the model of an **engine of the
   library** (`ode@1` flies the cannonball, `agents@1` moves the crowd, `des@1` runs the queue, `graph@1` routes the parcels,

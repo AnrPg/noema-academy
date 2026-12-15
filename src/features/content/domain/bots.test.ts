@@ -2,7 +2,7 @@
    passed by the Longest Bot and the classifier, a fair bank by none; ties are split; the bands; the true/false bots. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bandOf, botIssues, botReport, runBank, runBots, type BotResult, type LeakBank } from './bots.ts';
+import { bandOf, botIssues, botReport, runBank, runBots, translationBotIssues, type BotResult, type LeakBank } from './bots.ts';
 
 const bot = (b: LeakBank | undefined, id: string): BotResult => {
   const r = b?.bots.find(x => x.id === id);
@@ -159,4 +159,18 @@ test('leak.bots: a flagged bot is an error for a new Claude-made pack, a warning
   assert.deepEqual(old.errors, []);
   assert.ok(old.warnings.length > 0);
   assert.deepEqual(botIssues({ ...fresh, chapters: bank(false) }).errors, []);
+});
+
+test('the gate skips the classifier; translations and Gemini packs go through it too', () => {
+  assert.equal(runBank(bank(true), 'en', {}, { classifier: false }).classifier, null);
+  const pack = { subject: { id: 'x', language: 'en' }, chapters: bank(false), builtAt: '2027-01-01T00:00:00Z' };
+  const tr = { format: 'noema-translation', v: 1, pack: 'x', locale: 'de', chapters: bank(true) };
+  const hard = translationBotIssues(tr, pack, true);
+  assert.ok(
+    hard.errors.some(m => m.startsWith('[leak.bots] de: Longest Bot')),
+    hard.errors.join('\n'),
+  );
+  assert.deepEqual(translationBotIssues(tr, pack).errors, []);
+  assert.ok(translationBotIssues(tr, { ...pack, generatedBy: 'gemini' }).errors.length > 0);
+  assert.deepEqual(translationBotIssues({ ...tr, chapters: bank(false) }, pack, true).errors, []);
 });

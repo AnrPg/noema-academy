@@ -323,7 +323,7 @@ function hotItems(c: Obj, media: Obj): HotItem[] {
 }
 
 /** the bank of one language: its chapters (and the pack's media for the picture bots) */
-export function runBank(chapters: readonly unknown[], lang: string, media: Obj = {}): LeakBank {
+export function runBank(chapters: readonly unknown[], lang: string, media: Obj = {}, opts: { classifier?: boolean } = {}): LeakBank {
   const qs: Q[] = [];
   const tf: TfItem[] = [],
     hot: HotItem[] = [];
@@ -503,21 +503,22 @@ export function runBank(chapters: readonly unknown[], lang: string, media: Obj =
     lang,
     items: qs.length + tf.length + hot.length,
     bots,
-    classifier: classify(qs),
+    classifier: opts.classifier === false ? null : classify(qs),
     positions: Array.from({ length: positions.length }, (_, i) => at(positions, i)),
     insufficient: { right: iRight, wrong: iWrong },
     suspects,
   };
 }
 
-/** every bank of a pack: its own language, then each translation */
-export function runBots(pack: unknown): LeakBank[] {
+/** every bank of a pack: its own language, then each translation (classifier: false skips training the form classifier,
+    for the gate, which reads only the bots) */
+export function runBots(pack: unknown, opts: { classifier?: boolean } = {}): LeakBank[] {
   const p = obj(pack),
     sj = obj(p.subject),
     media = obj(p.media);
-  const out = [runBank(objs(p.chapters), typeof sj.language === 'string' && sj.language ? sj.language : 'en', media)];
+  const out = [runBank(objs(p.chapters), typeof sj.language === 'string' && sj.language ? sj.language : 'en', media, opts)];
   for (const [loc, t] of Object.entries(obj(p.translations)))
-    if (isObj(t) && Array.isArray(t.chapters)) out.push(runBank(objs(t.chapters), loc.split('-')[0] ?? loc, media));
+    if (isObj(t) && Array.isArray(t.chapters)) out.push(runBank(objs(t.chapters), loc.split('-')[0] ?? loc, media, opts));
   const files = Object.entries(obj(p.translations))
     .filter(([, t]) => !(isObj(t) && Array.isArray(t.chapters)))
     .map(([loc]) => loc);
@@ -568,11 +569,23 @@ export function botReport(banks: readonly LeakBank[], opts: { suspects?: number 
     coming through the connector (leaksHard); a warning for older packs. Run where the pack is checked before it is written
     (make_pack.py, through checkPack) and again at upload, on the same verdict, so a package that left the sandbox passes. */
 export function botIssues(pack: unknown, fresh = false): { errors: string[]; warnings: string[] } {
+  return gate(runBots(pack, { classifier: false }), leaksHard(pack, fresh));
+}
+
+/** the same gate on one translation file (noema-translation), with its pack's policy: a translation whose keys are the
+    longest is caught when it is checked, in make_pack.py and at upload */
+export function translationBotIssues(tr: unknown, pack: unknown, fresh = false): { errors: string[]; warnings: string[] } {
+  const t = obj(tr),
+    loc = typeof t.locale === 'string' && t.locale ? t.locale : '?';
+  const bank = runBank(objs(t.chapters), loc.split('-')[0] ?? loc, obj(obj(pack).media), { classifier: false });
+  return gate([bank], leaksHard(pack, fresh));
+}
+
+function gate(banks: readonly LeakBank[], hard: boolean): { errors: string[]; warnings: string[] } {
   const E: string[] = [],
     W: string[] = [];
-  const hard = leaksHard(pack, fresh);
   const pc = (x: number): string => `${String(Math.round(x * 100))} %`;
-  for (const b of runBots(pack))
+  for (const b of banks)
     for (const r of b.bots.filter(x => x.flagged)) {
       const how =
         r.id === 'error' || r.id === 'noerror'

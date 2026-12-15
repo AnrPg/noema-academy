@@ -42,7 +42,7 @@ ok(D("--sources", "3", "--topics", "5") == "1" and D("--goal") == "1b" and D("--
 # ---- flow 4 end to end, with the scripts as the skill ships them (tools/build.py SKILL_TOOLS + pipelines/) ----
 import re
 work = tempfile.mkdtemp(prefix="pipe-"); sk = os.path.join(work, "_skill"); os.makedirs(os.path.join(sk, "pipelines"))
-for f in os.listdir(SCRIPTS): shutil.copy(os.path.join(SCRIPTS, f), sk) if f.endswith(".py") else None
+for f in os.listdir(SCRIPTS): shutil.copy(os.path.join(SCRIPTS, f), sk) if f.endswith((".py", ".js")) else None   # the scripts and the activity harness
 for t in re.search(r"SKILL_TOOLS = \[([^\]]*)\]", open(os.path.join(TOOLS, "build.py"), encoding="utf-8").read()).group(1).replace("'", "").split(", "): shutil.copy(os.path.join(TOOLS, t), sk)
 shutil.copy(os.path.join(ROOT, "build", "noema-tools.cjs"), sk)   # the content checks the scripts call (tools/noema_core.py), as build_skill puts them in scripts/
 for f in os.listdir(pipeline.PIPES): shutil.copy(os.path.join(pipeline.PIPES, f), os.path.join(sk, "pipelines"))
@@ -98,7 +98,9 @@ try:
     rv["rubric"] = [{"lr": f"ch01-l{i + 1:02d}", "ok": True} for i in range(15)]; json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
     ok(P("check", d, "review").returncode == 0, "review: rubric on 15 learnables")
     ok(P("done", d, "pictures", "--note", "no picture teaches here; none kept").returncode == 0, "pictures: a judgement, recorded with a note")
-    r = P("check", d, "activities"); ok(r.returncode == 0 and "optional" in r.stdout, "activities: none is fine (they are optional; with activities/ the lint and the browser test run)" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))
+    a = subprocess.run([sys.executable, os.path.join(SCRIPTS, "activity_new.py"), d, "orbit", "--from", "newton-cannon"], capture_output=True, text=True)
+    r = P("check", d, "activities"); ok(a.returncode == 0 and r.returncode == 0, "activities: with a minigame (activity_new.py --from newton-cannon) the lint and the browser test run and pass" + ("" if r.returncode == 0 else "\n" + a.stdout + a.stderr + r.stdout))
     # the languages every new pack gets (the pack rules' languages): an English pack → translations el, ru, de, fr; bridges el, ru, ar, de, fr
     r = P("check", d, "translate"); ok(r.returncode == 1 and all(f"{l}: missing ch01" in r.stdout for l in ("el", "ru", "de", "fr")) and "en:" not in r.stdout, "translate: an English pack needs el, ru, de and fr (never its own language)")
     for loc in ("el", "ru"):

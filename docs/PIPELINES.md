@@ -85,8 +85,8 @@ think-first blocks, focus), **gradual** (the concept ladder and its Q0 issues), 
 than one type, flashcards, pitfalls, self-explanation), **interactivity** (activities, simulations, picture exercises — and the
 engines of the library that fit the chapter, or `noema_request_engine`; every pack — every Roadmap node — must use a heterogeneous
 mix of engines, each the best fit for its idea after reading the full list: ≥ 5 kinds (the floor; aim for 8 or more), none over 35 % of the uses, ≥ 4 kinds
-in effect; rule `pack.engines`, Q9 of CONTENT_SPEC.md — and every new activity is an educational minigame driven by those engines, ≥ 80 %
-of the uses and one in every chapter with an activity; rule `pack.games`, Q10), **variety** (exercise types, kinds of thinking,
+in effect; rule `pack.engines`, Q9 of CONTENT_SPEC.md — and a minigame driven by those engines in every chapter (or `map.noGame` says why), with
+many other activities: ≥ 2 per chapter and one per 3 sections; rule `pack.games`, Q10), **variety** (exercise types, kinds of thinking,
 paradigms, focus tags, block kinds). Then the judgement questions only a reader can answer (correctness, from zero, one idea
 per page, why before how, examples, misconceptions, pictures that teach, exercises that need thinking, retention, engagement),
 answered in `review/chNN.json`. Verdict `high` = no rule error and ≥ 85 (exit 0). It saves nothing.

@@ -99,7 +99,7 @@ export const tool: Tool = {
       raw = JSON.stringify(f);
     }
     const tr: Translation = f;
-    const r = ctx.engine.content.checkTranslation(tr, p);
+    const r = ctx.engine.content.checkTranslation(tr, p, { fresh: true });
     if (r.errors.length)
       return fail(
         `${r.errors.length} error(s):\n- ${r.errors.slice(0, 40).join('\n- ')}` +

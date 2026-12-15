@@ -548,7 +548,8 @@ export function leaksHard(pack: unknown, fresh = false): boolean {
   const p = obj(pack),
     auth = obj(obj(p.subject).authoring);
   const built = !p.builtAt || s(p.builtAt) >= LEAKS.since;
-  return built && (fresh || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
+  const by = auth.by ?? (p.generatedBy === 'gemini' ? 'gemini' : undefined); // the app's Gemini generator marks its packs generatedBy
+  return built && (fresh || ((by === 'claude' || by === 'gemini') && !!p.builtAt));
 }
 type Put = (i: LeakIssue, where: string) => void;
 const putter =

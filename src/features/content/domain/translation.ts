@@ -2,6 +2,7 @@
    i18n, noema.pack.v3 translations, noema.translation.v1): never the pack's own language; a translation keeps the pack's
    structure, its answers and its code, only the words change. And the languages every new pack gets (requiredLocales). */
 import { shapeOf } from './exercise.ts';
+import { translationBotIssues } from './bots.ts';
 import { checkTranslationLeaks } from './leaks.ts';
 import { LANGUAGES } from './rules.ts';
 import { has, isObj, lang0, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
@@ -150,8 +151,9 @@ export function requiredLocales(own?: unknown, scope?: unknown): RequiredLocales
   return { translations, bridges: LANGUAGES.bridges.filter(l => lang0(l) !== o), bridgePairs };
 }
 
-/** checkTranslation(t, pack) → one noema-translation file (docs/i18n.md §10) against its pack */
-export function checkTranslation(t: unknown, pack?: unknown): Counted {
+/** checkTranslation(t, pack, {fresh}) → one noema-translation file (docs/i18n.md §10) against its pack; fresh: the connector's
+    upload, which holds a new file's answer leaks and bots to errors like its pack's (checkPack with requireQuality) */
+export function checkTranslation(t: unknown, pack?: unknown, opts: { fresh?: boolean } = {}): Counted {
   const W: string[] = [];
   if (!isObj(t)) return { errors: ['not a JSON object'], warnings: W, counts: {} };
   const E = shapeOf('noema.translation.v1', t);
@@ -195,9 +197,10 @@ export function checkTranslation(t: unknown, pack?: unknown): Counted {
   }
   // answer leaks in the translation's own language, and a key the translation explains more than the others (docs/ANSWER_LEAKS.md)
   if (pk) {
-    const L = checkTranslationLeaks(t, pk);
-    E.push(...L.errors);
-    W.push(...L.warnings);
+    const L = checkTranslationLeaks(t, pk, { fresh: opts.fresh === true }),
+      B = translationBotIssues(t, pk, opts.fresh === true);
+    E.push(...L.errors, ...B.errors);
+    W.push(...L.warnings, ...B.warnings);
   }
   return { errors: E, warnings: W, counts: { chapters: Array.isArray(t.chapters) ? t.chapters.length : 0 } };
 }

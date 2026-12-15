@@ -7,7 +7,7 @@ an exact model the library does not have, anyone can **request a new engine** fr
 (`circuit-mna@1`, `thermal@1`, `pid@1`, `rf@1`, `twin@1`, `wasm@1`) stay as they are (`docs/INTERACTIVE_CIRCUIT.md`,
 `docs/INTERACTIVE_ENGINES.md`, `docs/INTERACTIVE_WASM.md`). Every change is **additive**: no existing spec, message or engine changes.
 
-**Since 2026-11-29 every new activity is an educational minigame** (rule `pack.games`, `tools/CONTENT_SPEC.md` Q10,
+**Every chapter has an educational minigame** (since 2026-11-29; rule `pack.games`, `tools/CONTENT_SPEC.md` Q10,
 `docs/INTERACTIVE_AUTHORING.md` "Every activity is a minigame"): the engines of this library are what **drive the games' worlds** —
 a mini-app lists them in `"engines"` and calls them with `noema.engine(id).run({model, outputs}, inputs)` (`docs/INTERACTIVE.md`
 §8.1), so a cannonball flies by `ode@1`, a crowd moves by `agents@1`, a queue grows by `des@1`. The models in each chapter below

@@ -82,7 +82,7 @@ const OPS: Readonly<Record<string, Op>> = {
     return { banks, report: C.botReport(banks) };
   },
   'balance.check': (chapter, subject, min) => C.checkBalance(chapter, subject, { min: typeof min === 'number' ? min : undefined }),
-  'translation.check': (t, pack) => C.checkTranslation(t, pack),
+  'translation.check': (t, pack, opts) => C.checkTranslation(t, pack, { fresh: isObj(opts) && opts.fresh === true }),
   'bridge.check': (b, pack) => C.checkBridge(b, pack),
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),

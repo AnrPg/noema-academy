@@ -309,17 +309,23 @@ test('pack.games: educational minigames, not knob-and-plot explorers', () => {
       { id: 'ch02', total: 1, games: 1 },
     ],
   });
-  // four games and one explorer: 80 %, every chapter has a game — passes
-  assert.deepEqual(issues(pack(['g', 'g', 'plot'], ['g', 'g'])).E, []);
-  // mostly plots, and a chapter with plots only: refused for a pack Claude built since the rule
+  // a game in every chapter with an activity, explorers beside it: passes (no share of games to reach)
+  assert.deepEqual(issues(pack(['g', 'plot', 'plot'], ['g'])).E, []);
+  // a chapter with plots only: refused for a pack Claude built since the rule
   const plots = issues(pack(['g', 'plot'], ['plot']));
   assert.equal(plots.E.length, 1);
-  assert.match(plots.E[0] ?? '', /1 of the 3 uses are minigames \(33 %\), at least 80 %; no minigame in ch02/);
+  assert.match(plots.E[0] ?? '', /no minigame in ch02 \(or say why none fits in its map\.noGame\)/);
   // older packs: a warning only (activities made before the rule keep working)
-  assert.equal(
-    issues(pack(['plot'], [], { builtAt: '2026-11-20T00:00:00Z' })).W.filter(m => m.includes('explorers more than games')).length,
-    1,
-  );
+  assert.equal(issues(pack(['plot'], [], { builtAt: '2026-11-20T00:00:00Z' })).W.filter(m => m.includes('no minigame in ch01')).length, 1);
+  // since 2026-12-16 every chapter needs a game (or a reason in map.noGame) and at least 2 activities
+  const late = { builtAt: '2026-12-20T00:00:00Z' };
+  const bareCh = issues(pack(['g', 'plot'], [], late)).E.join(' ');
+  assert.match(bareCh, /no minigame in ch02/);
+  assert.match(bareCh, /too few activities \(uses\/needed\): ch02 0\/2/);
+  const why = pack(['g', 'plot'], ['plot', 'plot'], late);
+  assert.match(issues(why).E.join(' '), /no minigame in ch02/);
+  (why.chapters[1] as Record<string, unknown>).map = { noGame: 'a list of dates to remember: nothing here acts or moves' };
+  assert.deepEqual(issues(why).E, []);
   // a game that lists no engine is warned: an engine should drive the world
   assert.match(issues(pack(['h'])).W.join(' '), /the minigame h lists no engine/);
 });

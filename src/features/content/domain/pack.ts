@@ -191,20 +191,30 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
   if (qual) {
     const G = QUALITY.games,
       gu = gameUses(p);
+    const after = (t: string): boolean => !p.builtAt || s(p.builtAt) >= t;
+    const every = after(G.every); // since 2026-12-16 every chapter, not only one with an activity, needs a game and enough activities
     const why: string[] = [];
-    if (gu.total && gu.games / gu.total < G.minShare)
-      why.push(
-        `${String(gu.games)} of the ${String(gu.total)} uses are minigames (${String(Math.round((gu.games / gu.total) * 100))} %), at least ${String(Math.round(G.minShare * 100))} %`,
-      );
-    const bare = gu.chapters.filter(c => c.total > 0 && c.games < G.perChapter).map(c => c.id);
-    if (bare.length) why.push(`no minigame in ${bare.join(', ')}`);
+    const maps = new Map(objs(p.chapters).map(c => [s(c.id), c]));
+    const noGame = (id: string): boolean => {
+      const r = obj(obj(maps.get(id)).map).noGame;
+      return typeof r === 'string' && r.trim().length >= G.reason;
+    };
+    const bare = gu.chapters.filter(c => (every || c.total > 0) && c.games < G.perChapter && !noGame(c.id)).map(c => c.id);
+    if (bare.length) why.push(`no minigame in ${bare.join(', ')} (or say why none fits in its map.noGame)`);
+    if (every) {
+      const few = gu.chapters
+        .map(c => ({ ...c, need: Math.max(G.minUses, Math.ceil(objs(obj(maps.get(c.id)).sections).length / G.perSections)) }))
+        .filter(c => c.total < c.need)
+        .map(c => `${c.id} ${String(c.total)}/${String(c.need)}`);
+      if (few.length) why.push(`too few activities (uses/needed): ${few.join(', ')}`);
+    }
     if (why.length) {
       const hard =
         G.level === 'error' &&
-        ((opts.requireQuality === true && (!p.builtAt || s(p.builtAt) >= G.since)) ||
-          ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt && s(p.builtAt) >= G.since));
+        after(G.since) &&
+        (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
       (hard ? E : W).push(
-        `[${G.id}] the activities are explorers more than games: ${why.join('; ')}. Make each one an educational minigame (docs/INTERACTIVE_AUTHORING.md "Minigames"): a mini-app (html-app@1) with "game" {goal, teaches, play, world, levels}, a 2D or 3D world whose things act by the model of an engine of the library and answer what the learner does in it, a goal, levels and a reported score — or ask for a missing engine with noema_request_engine`,
+        `[${G.id}] ${why.join('; ')}. Every chapter gets an educational minigame (docs/INTERACTIVE_AUTHORING.md "Minigames"): a mini-app (html-app@1) with "game" {goal, teaches, play, world, levels}, a 2D or 3D world whose things act by the model of an engine of the library and answer what the learner does in it, a goal, levels and a reported score — or ask for a missing engine with noema_request_engine; its other activities are the engine that fits each idea best, varied and many (at least ${String(G.minUses)} per chapter and one per ${String(G.perSections)} sections)`,
       );
     }
     const loose = objs(obj(p.activities).items)

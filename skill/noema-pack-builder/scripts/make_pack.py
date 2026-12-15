@@ -115,15 +115,13 @@ pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {
 counts['sourceFiles'] = len(files)
 jout = os.path.join(sdir, 'build', meta['id'] + '.json'); os.makedirs(os.path.dirname(jout), exist_ok=True)
 trfiles = {loc: translation_file(pack, loc, chs) for loc, chs in translations.items()}
-for loc, t in trfiles.items():   # build/<id>.tr.<locale>.json: what noema_finish_upload asks for, one file per language
-    b = json.dumps(t, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-    with open(os.path.join(sdir, 'build', f"{meta['id']}.tr.{loc}.json"), 'wb') as f: f.write(b)
-    pack['translations'][loc]['sha256'] = hashlib.sha256(b).hexdigest()   # the exact file this pack goes with: a stored one that differs is stale (noema_finish_upload re-issues its upload)
+trbytes = {loc: json.dumps(t, ensure_ascii=False, separators=(',', ':')).encode('utf-8') for loc, t in trfiles.items()}   # written after the check below: a refused rebuild leaves the last good package whole
+for loc, b in trbytes.items(): pack['translations'][loc]['sha256'] = hashlib.sha256(b).hexdigest()   # the exact file this pack goes with: a stored one that differs is stale (noema_finish_upload re-issues its upload)
 # THE UPLOAD'S OWN CHECK, here, before anything is written: the pack and each translation file get the verdict
 # noema_finish_upload will give them (checkPack with requireQuality, checkTranslation — the same code), answer leaks and the
 # no-knowledge bots included (docs/ANSWER_LEAKS.md §14). A package that leaves the sandbox passes the upload the first time:
 # no rejected upload, no second upload and server read of the same pack.
-try: final = noema_core.batch([('pack.check', pack, None, {'requireQuality': True})] + [('translation.check', t, pack) for t in trfiles.values()])
+try: final = noema_core.batch([('pack.check', pack, None, {'requireQuality': True})] + [('translation.check', t, pack, {'fresh': True}) for t in trfiles.values()])
 except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
 allerr = [f'ERROR: {m}' for m in final[0]['errors']] + [f'translations/{loc}: ERROR: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['errors']]
 ferrs = [m for m in allerr if '[leak.' in m]   # answer leaks and the bots: mandatory here
@@ -136,6 +134,8 @@ if later: print('⚠ fix the lines above before uploading: noema_finish_upload r
 if ferrs:
     print('\n'.join(dict.fromkeys(ferrs))); print(f'\n✗ {len(set(ferrs))} error(s) the upload would refuse — pack NOT written.'); sys.exit(1)
 with open(jout, 'w', encoding='utf-8') as f: json.dump(pack, f, ensure_ascii=False, separators=(',', ':'))
+for loc, b in trbytes.items():   # build/<id>.tr.<locale>.json: what noema_finish_upload asks for, one file per language
+    with open(os.path.join(sdir, 'build', f"{meta['id']}.tr.{loc}.json"), 'wb') as f: f.write(b)
 os.makedirs(out_dir, exist_ok=True)
 out = os.path.join(out_dir, meta['id'] + '.noema.zip')
 write_bundle(out, pack, files, {**{f'translations/{loc}.json': t for loc, t in trfiles.items()}, **h5p_files})
