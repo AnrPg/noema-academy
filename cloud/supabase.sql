@@ -1498,6 +1498,7 @@ grant execute on function public.noema_settings_since(text, int) to authenticate
 --       noema_rag_chunks     its chunks (page_from/to, the heading path, the text, tsv, the embedding)
 --       noema_rag_jobs       a reading job: whole · range · enrich, the goal, the subject it is for, open | closed
 --       noema_rag_job_items  one row per chunk a job covers or found: read_at, its best rank, its disposition
+create schema if not exists extensions;   -- Supabase has it already; a plain PostgreSQL (the tests) does not
 create extension if not exists vector with schema extensions;
 create table if not exists public.noema_rag_sources (
   id          uuid primary key default gen_random_uuid(),
