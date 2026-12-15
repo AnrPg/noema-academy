@@ -124,6 +124,10 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then cmd="npx playwright install-deps chromium"; else cmd="npx playwright install --with-deps chromium"; fi
           for i in 1 2 3; do $cmd && exit 0; echo "::warning::attempt $i failed: $cmd"; sleep $((i * 15)); done; exit 1
+      - name: pgvector for the runner's PostgreSQL (tests/sql_policies.py loads cloud/supabase.sql, whose §20 needs it)
+        run: |
+          v=$(ls /usr/lib/postgresql | sort -n | tail -1)
+          for i in 1 2 3; do sudo apt-get install -y "postgresql-$v-pgvector" && exit 0; echo "::warning::attempt $i failed"; sudo apt-get update || true; sleep $((i * 15)); done; exit 1
       - name: the suites of this shard
         run: bash tests/run_e2e.sh   # builds the repo first, then the suites of this shard (the accessibility check tests/a11y.js among them)
         env:

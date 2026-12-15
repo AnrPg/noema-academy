@@ -10,6 +10,7 @@
  *   #/people · #/chat/<room> · #/group/<room> · #/join/<code>   👥 people     (src/features/social/ui)
  *   #/profile · #/u/<id>            the page others see: mine, somebody's  (src/features/social/ui/profile.ts)
  *   #/explore[/subjects]            🧭 Explore: Roadmaps, shared subjects  (src/features/sharing/ui)
+ *   #/indexed-sources               📚 the indexed study sources (RAG)     (src/features/rag/ui, docs/RAG.md §7)
  *   (no address)                    🔎 the quick sheet · ⚑ the report dialog · 🔗 the share dialog · 🔔 the bell's rows, the banner
  */
 import { EXPLORE_DONE, NoemaExplorePage } from '../features/sharing/ui/explore.ts';
@@ -25,6 +26,7 @@ import { openReport } from '../features/reports/ui/dialog.ts';
 import { openDialog } from '../features/community/ui/dialogs.ts';
 import { NoemaEnginesPage, type EnginesDeps } from '../features/reports/ui/engines.ts';
 import type { CatalogEntry } from '../engines/types.ts';
+import { NoemaIndexedSourcesPage } from '../features/rag/ui/page.ts';
 import { NoemaSearchPage } from '../features/search/ui/page.ts';
 import { NoemaSearchQuick, quickSearch, type SearchScreenDeps } from '../features/search/ui/quick.ts';
 import { NoemaVaultForm, type VaultScreenDeps } from '../features/vault/ui/form.ts';
@@ -40,7 +42,7 @@ import { provideServices, requestServices } from '../ui/core/services.ts';
 import { defineUi } from '../ui/index.ts';
 import { defineRoutes, type RouteMatch } from '../ui/router/routes.ts';
 import type { CommunityApp } from './community-app.ts';
-import { ENGINE_REQUESTS } from './community.ts';
+import { ENGINE_REQUESTS, SOURCE_LIBRARY } from './community.ts';
 import { oldAppProfile } from './profile-host.ts';
 import { CLOCK, ENGINES } from './tokens.ts';
 
@@ -56,6 +58,7 @@ export const COMMUNITY_ROUTES = defineRoutes({
   explore: '/explore/:kind?',
   profile: '/profile',
   person: '/u/:id',
+  indexedSources: '/indexed-sources',
 });
 type R = typeof COMMUNITY_ROUTES.table;
 type Match = RouteMatch<R>;
@@ -81,6 +84,7 @@ export const COMMUNITY_ELEMENTS = {
   'noema-share-bar': NoemaShareBar,
   'noema-profile-page': NoemaProfilePage,
   'noema-person-profile': NoemaPersonProfile,
+  'noema-indexed-sources-page': NoemaIndexedSourcesPage,
 } as const;
 
 export interface CommunityScreens {
@@ -194,6 +198,11 @@ export function communityScreens(app: CommunityApp, win: Window): CommunityScree
         const el = doc.createElement('noema-person-profile');
         el.deps = profileDeps;
         el.person = m.params.id;
+        return el;
+      }
+      case 'indexedSources': {
+        const el = doc.createElement('noema-indexed-sources-page');
+        el.deps = { host: app.host, notify: app.notify, library: app.r.get(SOURCE_LIBRARY) };
         return el;
       }
       case 'explore': {

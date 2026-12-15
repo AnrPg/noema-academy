@@ -8,6 +8,12 @@ import { tool as getPackUrl } from './get_pack_url.ts';
 import { tool as startUpload } from './start_upload.ts';
 import { tool as startSourceUpload } from './start_source_upload.ts';
 import { tool as finishUpload } from './finish_upload.ts';
+import { tool as sourcesIndexed } from './sources_indexed.ts';
+import { tool as sourceIndex } from './source_index.ts';
+import { tool as sourceJob } from './source_job.ts';
+import { tool as sourceSearch } from './source_search.ts';
+import { tool as sourceRead } from './source_read.ts';
+import { tool as sourceLedger } from './source_ledger.ts';
 import { tool as savePack } from './save_pack.ts';
 import { tool as checkPack } from './check_pack.ts';
 import { tool as qualityAudit } from './quality_audit.ts';
@@ -55,6 +61,12 @@ export const TOOLS: readonly Tool[] = [
   startUpload,
   startSourceUpload,
   finishUpload,
+  sourcesIndexed,
+  sourceIndex,
+  sourceJob,
+  sourceSearch,
+  sourceRead,
+  sourceLedger,
   savePack,
   checkPack,
   qualityAudit,

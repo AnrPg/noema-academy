@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>noema-lite · Policy</title>
+<style>
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.8rem; } small, .muted { color: #666; }
+  @media (prefers-color-scheme: dark) { body { background: #15161a; color: #e8e8ea; } small, .muted { color: #a0a0a8; } a { color: #8ab4ff; } }
+</style>
+</head>
+<body>
+<p><a href="/">← noema-lite</a> · <a href="/terms">Terms</a></p>
+<h1>Policy: your data and the shared index of sources</h1>
+<p class="muted">Last changed 15 December 2026.</p>
+
+<h2>What noema-lite keeps</h2>
+<ul>
+  <li><b>Your account:</b> your e-mail address, display name and what you write about yourself.</li>
+  <li><b>Your study:</b> subjects, Roadmaps, progress, settings and conversations with the tutor, synced between your devices.</li>
+  <li><b>Your files:</b> the original source files you attach (PDFs, slides, documents) are kept in your private storage. Only you can open them, unless you share a subject.</li>
+</ul>
+
+<h2>The index of study sources</h2>
+<p>When Claude (or another AI agent) uses a source through the noema-lite connector to build or enrich lessons, the source is
+<b>indexed</b>: its extracted text is cut into small parts ("chunks"), each turned into a list of numbers (an "embedding") that
+lets the app search by meaning as well as by words. This is done once per file and kept, so the same book is never processed again.</p>
+<ul>
+  <li><b>What is stored:</b> the text of the chunks, their page numbers and headings, the embeddings, and a description of the
+  source (title, authors, language, pages, the licence you stated, the file's SHA-256 fingerprint, what the extraction may have
+  lost) with the name of the account that indexed it. The <b>original file is not shared</b>: it stays in your private storage.</li>
+  <li><b>Who sees it:</b> indexed sources are <b>shared with every signed-in account</b> by default, so anyone who studies the same
+  material can use it at once. You can make any source you indexed <b>private</b> (only your account), or remove it, on the
+  <a href="/#/indexed-sources">Indexed sources</a> page or by asking Claude.</li>
+  <li><b>How long:</b> until the account that indexed it removes it, or deletes the account. Removing a source removes its chunks
+  and embeddings for everyone; lessons already made from it stay.</li>
+  <li><b>Who processes it:</b> the text of each chunk is sent once to Google's Gemini API to compute its embedding, and each
+  search sends the search words. The data is stored in the app's Supabase database.</li>
+</ul>
+
+<h2>Your choices</h2>
+<ul>
+  <li>Keep a source private when you index it, or later.</li>
+  <li>Remove a source you indexed at any time.</li>
+  <li>Report a source you think should not be shared with the ⚑ button; its owner or an admin removes it.</li>
+  <li>Delete your account: everything you indexed goes with it.</li>
+</ul>
+
+<h2 lang="el">Στα ελληνικά, σύντομα</h2>
+<p lang="el">Όταν ο Claude χρησιμοποιεί μια πηγή μέσω του connector, το κείμενό της ευρετηριάζεται μία φορά (κομμάτια, σελίδες,
+embeddings μέσω του Gemini) και φυλάγεται. Οι ευρετηριασμένες πηγές <b>μοιράζονται με κάθε λογαριασμό</b>, εκτός αν τις κάνεις
+ιδιωτικές· το αρχικό αρχείο μένει στον ιδιωτικό σου χώρο. Μπορείς να κάνεις μια πηγή ιδιωτική ή να την αφαιρέσεις όποτε θέλεις,
+στη σελίδα «Ευρετηριασμένες πηγές».</p>
+</body>
+</html>

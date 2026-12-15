@@ -61,8 +61,17 @@ export interface ConnectorData {
   docs: ConnectorDocs;
 }
 
+/** The server's own secrets (Netlify environment variables, read by the composition root only — docs/RAG.md §8). */
+export interface ConnectorSecrets {
+  /** NOEMA_GEMINI_API_KEY: the embeddings of the index of sources (none: lexical search only) */
+  geminiKey?: string;
+  /** NOEMA_EMBED_MODEL (default gemini-embedding-2) */
+  embedModel?: string;
+}
+
 export interface ConnectorEnv extends ConnectorData {
   engine: EngineApi;
+  secrets?: ConnectorSecrets;
   /** the network (tests replace it); defaults to the runtime's fetch */
   fetch: typeof fetch;
 }

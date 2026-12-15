@@ -50,8 +50,8 @@ alter default privileges in schema public grant all on tables to anon, authentic
     ok(True, 'cloud/supabase.sql runs, and runs again (idempotent); so does the seed of the vault fields')
     tables = psql("select tablename from pg_tables where schemaname='public' and tablename like 'noema_%' and rowsecurity order by 1")
     ok(tables == ['noema_admins', 'noema_blocks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_kv',
-                  'noema_message_reports', 'noema_messages', 'noema_people', 'noema_profiles', 'noema_public_packs', 'noema_public_profiles', 'noema_room_members', 'noema_room_roadmaps',
-                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 32 noema_ tables, all with row-level security: ' + ', '.join(tables))
+                  'noema_message_reports', 'noema_messages', 'noema_people', 'noema_profiles', 'noema_public_packs', 'noema_public_profiles', 'noema_rag_chunks', 'noema_rag_job_items', 'noema_rag_jobs', 'noema_rag_sources', 'noema_room_members', 'noema_room_roadmaps',
+                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 36 noema_ tables, all with row-level security: ' + ', '.join(tables))
     A, B, C = (str(uuid.uuid4()) for _ in range(3)); EA, EB, EC = 'anna@example.com', 'bob@example.com', 'carl@example.com'
     psql(f"insert into auth.users values ('{A}','{EA}'),('{B}','{EB}'),('{C}','{EC}')")
     # own data
@@ -288,6 +288,22 @@ alter default privileges in schema public grant all on tables to anon, authentic
     ok(psql("select count(*) from noema_error_reports", role='anon', expect_error=True) or psql("select count(*) from noema_error_reports", role='anon') == ['0'], 'signed-out visitors read no reports')
     q('a', f"delete from noema_error_reports where id = '{rid}'")
     ok(q('d', f"select count(*) from noema_error_reports where id = '{rid}'") == ['0'], 'an admin deletes a report')
+    # 20) the index of sources (RAG): shared or mine, the jobs and their items are the reader's own, revisions
+    sha = 'e' * 64
+    sidr = psql(f"insert into noema_rag_sources (sha256, title, status) values ('{sha}', 'Book', 'ready') returning id", A, EA)[0]
+    ok(psql(f"select count(*) from noema_rag_sources where id = '{sidr}'", B, EB) == ['1'], 'rag: a shared source is seen by every account')
+    psql("insert into noema_rag_chunks (source_id, ord, page_from, page_to, content) select '" + sidr + "', g, g + 1, g + 1, 'chunk ' || g from generate_series(0, 3) g", A, EA)
+    ok(psql(f"insert into noema_rag_chunks (source_id, ord, page_from, page_to, content) values ('{sidr}', 9, 1, 1, 'x')", B, EB, expect_error=True), 'rag: only the owner writes its chunks')
+    job = psql("insert into noema_rag_jobs (mode) values ('range') returning id", A, EA)[0]
+    ok(psql(f"select public.noema_rag_job_scope('{job}', '{sidr}', 1, 2)", A, EA) == ['2'], 'rag: a range job covers the chunks of its pages')
+    ok(psql(f"insert into noema_rag_job_items (job_id, source_id, ord, page_from, page_to) values ('{job}', '{sidr}', 3, 4, 4)", B, EB, expect_error=True), 'rag: nobody adds items to another account’s job')
+    psql(f"""select public.noema_rag_job_seen('{job}', '[{{"source_id":"{sidr}","ord":0,"page_from":1,"page_to":1}},{{"source_id":"{sidr}","ord":3,"page_from":4,"page_to":4}}]'::jsonb)""", A, EA)
+    ok(psql(f"select ord, read_at is not null from noema_rag_job_items where job_id = '{job}' order by ord", A, EA) == ['0|t', '1|f'], 'rag: a range job stamps its own chunks only (no new items outside its pages)')
+    ok(psql(f"select public.noema_rag_job_seen('{job}', '[{{\"source_id\":\"{sidr}\",\"ord\":1,\"page_from\":2,\"page_to\":2}}]'::jsonb)", B, EB) == ['0'], 'rag: nobody stamps another account’s job')
+    psql(f"update noema_rag_sources set status = 'awaiting_text' where id = '{sidr}'", A, EA); psql(f"update noema_rag_sources set status = 'ready', revision = 99 where id = '{sidr}'", A, EA)
+    ok(psql(f"select revision from noema_rag_sources where id = '{sidr}'", A, EA) == ['2'], 'rag: back to step 1 is a new revision (and nobody sets it by hand)')
+    psql(f"update noema_rag_sources set visibility = 'private' where id = '{sidr}'", A, EA)
+    ok(psql(f"select count(*) from noema_rag_sources where id = '{sidr}'", B, EB) == ['0'] and psql(f"select count(*) from noema_rag_chunks where source_id = '{sidr}'", B, EB) == ['0'], 'rag: a private source and its chunks are the owner’s only')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'immediate'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

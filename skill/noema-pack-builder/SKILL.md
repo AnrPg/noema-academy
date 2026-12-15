@@ -70,6 +70,15 @@ When the message already carries **“The learner confirmed this chapter plan”
 write exactly those chapters, in that order, each from the pages it names.
 
 ## 1. Read every source completely
+- **More than 20 pages in all (the sum of every source; a non-PDF counts one page per 3 000 characters) → the index of
+  sources is MANDATORY** (docs/RAG.md; the skill `noema-sources` if installed, else this): `noema_sources_indexed` first (the
+  file may be indexed already — compare its sha256); else `python3 scripts/source_pages.py FILE --out pages.json` and
+  `noema_source_index` (title, filename, pages, language) → upload → the **extraction report: tell the learner which pages
+  are scanned and what tables / figures may lose BEFORE indexing**, then `acknowledged: true` until ✅ ready. Then
+  `noema_source_job` (mode `whole` | `range` | `enrich` as the learner wants, `subject_id` = the pack id) → read every chunk
+  with `noema_source_read` (job_id; ≤ 15 a call) or, for `enrich`, `noema_source_search` (job_id) → `noema_source_ledger`:
+  every chunk `covered` (target: the chapter / section / exercise id that teaches it) or `out_of_scope` (a reason) → close
+  it and show the learner the report. `noema_finish_upload` refuses the pack otherwise. Build the outline from the chunks.
 - PDFs: `python3 scripts/pdf_text.py FILE.pdf > text.txt` (page-numbered). Read all of it, in chunks.
 - Files of any size are fine (the app and the connector store big files in parts). Split a PDF only when you WANT the
   parts as separate sources (e.g. a whole book treated chapter by chapter):
