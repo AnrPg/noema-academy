@@ -1,0 +1,10 @@
+# The Python packages of the e2e suites (tests/run_e2e.sh) and of the tools job in CI — one file, so that
+# actions/setup-python can key its pip cache on it (.github/workflows/ci.yml).
+pillow
+pymupdf
+pypdf
+pypdfium2
+reportlab
+python-docx
+openpyxl
+python-pptx
