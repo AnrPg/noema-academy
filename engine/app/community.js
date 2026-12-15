@@ -81,7 +81,7 @@
   /** every public subject (library + published by users) and how to study one: the shell's Explore page and the dialog below */
   async function publicSubjects(acc) {
     let pub = [];
-    try { if (window.NoemaCloud && CFG.supabaseUrl) pub = (await NoemaCloud.listPublic()) || []; } catch (e) { console.warn('[explore]', e.message); }
+    try { if (window.NoemaCloud && CFG.supabaseUrl) pub = (await Promise.race([NoemaCloud.listPublic(), new Promise((_, rej) => setTimeout(() => rej(new Error('the cloud did not answer in 6 s')), 6000))])) || []; } catch (e) { console.warn('[explore]', e.message); }   // a cloud that does not answer never holds the library's own subjects back
     const mine = new Map((await subjectsFor(acc)).map(s => [s.id, s]));
     const lib = (REG.subjects || []).filter(s => !s.owner).map(localizedSubject).map(s => ({ kind: 'library', id: s.id, title: s.title, emoji: s.emoji, description: s.description, language: s.language, contentLang: s.contentLang, counts: s.counts, meta: { counts: s.counts, chapters: s.chapters, sources: s.sources, language: s.language } }));
     const users = pub.map(r => { const L = localizedSubject({ title: r.title, description: r.description, language: r.language || undefined, i18n: r.meta?.i18n, contentLocales: r.meta?.contentLocales });
