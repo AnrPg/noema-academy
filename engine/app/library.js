@@ -95,7 +95,7 @@
     if (!ok(f)) f = await IDB.get('packs', trKey(acc, id, loc)).catch(() => null);
     if ((!ok(f) || (pack.version && f.version && f.version !== pack.version)) && isCloudAcc(acc)) {   // none here, or made for another version: the account's copy
       const r = await NoemaCloud.downloadObject(`packs/${id}.tr.${loc}.json`).then(x => x.json()).catch(() => null);
-      if (ok(r)) { f = r; keepCopy(acc, id, r, loc); }
+      if (ok(r)) { f = r; keepCopy(acc, id, r, loc, { fromCloud: true }); }
     }
     if (!ok(f)) { console.warn('[noema] translation not found', id, loc); return false; }
     pack.translations[loc] = { ...t, chapters: f.chapters };
@@ -106,8 +106,8 @@
     for (const [loc, t] of Object.entries(p.translations || {})) {
       if (!t || !Array.isArray(t.chapters)) continue;
       const f = { format: 'noema-translation', v: 1, pack: p.subject.id, locale: loc, source: p.subject.language || 'en', version: p.version || null, chapters: t.chapters };
-      await IDB.put('packs', trKey(acc, p.subject.id, loc), f).catch(caught('loader.translation.cache'));
-      if (isCloudAcc(acc)) await NoemaCloud.uploadObject(`packs/${p.subject.id}.tr.${loc}.json`, new Blob([JSON.stringify(f)], { type: 'application/json' }), 'application/json').catch(e => console.warn(e));
+      await Promise.resolve(keepCopy(acc, p.subject.id, f, loc, { fromCloud: false })).catch(caught('loader.translation.cache'));
+      if (isCloudAcc(acc)) await NoemaCloud.uploadObject(`packs/${p.subject.id}.tr.${loc}.json`, new Blob([JSON.stringify(f)], { type: 'application/json' }), 'application/json').then(() => markCopy(acc, p.subject.id, loc, true)).catch(e => console.warn(e));
       p.translations[loc] = { file: true, chapters: t.chapters.length };
     }
     return p;
@@ -127,17 +127,18 @@
     await NoemaCore.contracts.ready();   // the content checks come with the contracts' validators (build/contracts.js)
     const pack = await getPack(acc, meta), r = NoemaCore.content.checkTranslation(f, pack);
     if (r.errors.length) throw new Error(tr('loader.tr.invalid', { list: r.errors.slice(0, 3).join('; ') }));   // the errors: English diagnostics (src/features/content)
-    await IDB.put('packs', trKey(acc, f.pack, f.locale), f);
-    if (isCloudAcc(acc)) await NoemaCloud.uploadObject(`packs/${f.pack}.tr.${f.locale}.json`, new Blob([JSON.stringify(f)], { type: 'application/json' }), 'application/json').catch(e => console.warn(e));
+    await keepCopy(acc, f.pack, f, f.locale, { fromCloud: false });
+    forgetFetched(acc, f.pack);
+    if (isCloudAcc(acc)) await NoemaCloud.uploadObject(`packs/${f.pack}.tr.${f.locale}.json`, new Blob([JSON.stringify(f)], { type: 'application/json' }), 'application/json').then(() => markCopy(acc, f.pack, f.locale, true)).catch(e => console.warn(e));
     if (meta.origin === 'imported') {   // the subject now names it, on every device
       const p = { ...pack, translations: { ...(pack.translations || {}), [f.locale]: { file: true, chapters: f.chapters.length } },
         ...(f.subject && typeof f.subject === 'object' ? { subject: { ...pack.subject, i18n: { ...(pack.subject.i18n || {}), [f.locale]: { ...(pack.subject.i18n?.[f.locale] || {}), ...f.subject } } } } : {}) };   // its name in that language too
       for (const [loc, t] of Object.entries(p.translations)) if (Array.isArray(t?.chapters)) p.translations[loc] = { file: true, chapters: t.chapters.length };
-      await IDB.put('packs', acc + '|' + p.subject.id, p);
+      await keepCopy(acc, p.subject.id, p, 'pack', { fromCloud: false });
       const pm = KV.accountKey('packmeta:' + p.subject.id, acc), cur = jget(pm, null) || {};
       KV.set(pm, JSON.stringify({ ...cur, contentLocales: Object.keys(p.translations), ...(p.subject.i18n ? { i18n: p.subject.i18n } : {}) }));
-      if (isCloudAcc(acc)) await NoemaCloud.uploadPack(p).catch(e => console.warn(e));
-      if (window.NOEMA_PACKS) delete window.NOEMA_PACKS[p.subject.id];
+      if (isCloudAcc(acc)) await NoemaCloud.uploadPack(p).then(() => markCopy(acc, p.subject.id, 'pack', true)).catch(e => console.warn(e));
+      forgetFetched(acc, p.subject.id);
     }
     return { title: meta.title || meta.id, locale: f.locale };
   }
@@ -230,33 +231,37 @@
      and offline. Safari is the strictest browser (at most about 1 GB a site, much less in an iPhone's web views, and a site
      unused for 7 days loses it all), so the copies stay under a budget (PACK_BUDGET, or a quarter of what the browser grants
      when that is less): the least recently opened leave first, and a write the device refuses as full makes room and tries
-     once more. The learner never meets "storage is full" for something that comes back by itself; a copy leaves only when
-     the account's storage lists it, and the only copy of anything (a local profile's packs) is never touched.
-     The index ('packs' key cache|<account>): { [packId]: { at: last opened, b: { pack|<locale>: bytes } } }. */
+     once more. A copy leaves only when it is known to be what the account's storage holds: it came down from there, or its
+     upload from here succeeded (ok), or (a copy kept before this index) the stored file has its very size. A copy written
+     here and not uploaded yet is the only one: it stays. A local profile's packs never enter the cache.
+     The index ('packs' key cache|<account>): { [packId]: { at: last opened, b: { pack|<locale>: bytes }, ok: { part: bool } } }. */
   const PACK_BUDGET = 150 * 1024 * 1024;
   const cacheKey = acc => 'cache|' + acc;
+  const partKey = (acc, id, part) => part === 'pack' ? acc + '|' + id : trKey(acc, id, part);
+  const partName = (id, part) => part === 'pack' ? id + '.json' : `${id}.tr.${part}.json`;   // its file in the account's packs/
   const isQuota = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
-  const sizeOf = v => { try { return JSON.stringify(v).length; } catch (e) { return 0; } };
+  const sizeOf = v => { try { return new Blob([JSON.stringify(v)]).size; } catch (e) { return 0; } };   // bytes, as uploaded
   const bytesOf = e => Object.values(e?.b || {}).reduce((a, n) => a + (n || 0), 0);
   let budgetNow = null;
   async function cacheBudget() {
     if (budgetNow == null) { let q = 0; try { q = (await navigator.storage?.estimate?.())?.quota || 0; } catch (e) { /* no estimate here: the budget alone */ } budgetNow = Math.min(PACK_BUDGET, q ? Math.floor(q / 4) : PACK_BUDGET); }
     return budgetNow;
   }
-  let inCloud = null;   // what the account's storage lists, read once a session and only when a copy may have to leave
-  async function cloudHas(acc, name) {
-    if (!isCloudAcc(acc)) return false;
-    inCloud ||= NoemaCloud.listPacks().then(l => new Set(l)).catch(() => null);
-    const set = await inCloud; if (!set) inCloud = null;   // could not be listed: nothing leaves now, asked again next time
-    return !!set?.has(name);
+  let inCloud = null;   // the account's packs/ listing (name → size), read once a session and only when a copy may have to leave
+  async function cloudSize(acc, name) {
+    if (!isCloudAcc(acc)) return null;
+    inCloud ||= NoemaCloud.listObjects('packs/').then(l => new Map((l || []).map(o => [o.name, o.metadata?.size ?? -1]))).catch(() => null);
+    const m = await inCloud; if (!m) inCloud = null;   // could not be listed: nothing leaves now, asked again next time
+    return m?.has(name) ? m.get(name) : null;
   }
   let cacheQ = Promise.resolve();   // one change of the index at a time
   function cacheEdit(acc, f) {
     const run = cacheQ.then(async () => {
       const ix = (await IDB.get('packs', cacheKey(acc)).catch(() => null)) || {};
-      if (!ix['@adopted']) {   // copies kept before the index: known, oldest of all, so they are the first to make room
-        for (const k of await IDB.keys?.('packs', acc + '|').catch(() => []) || []) { const id = k.slice(acc.length + 1); ix[id] ||= { at: 0, b: { pack: 0 } }; }
-        for (const k of await IDB.keys?.('packs', 'tr|' + acc + '|').catch(() => []) || []) { const [id, loc] = k.slice(acc.length + 4).split('|'); if (id && loc) { const e = (ix[id] ||= { at: 0, b: {} }); e.b[loc] ??= 0; } }
+      if (!ix['@adopted']) {   // copies kept before the index, measured once (one at a time): the oldest of all, first to make room
+        const adopt = async (k, id, part) => { const e = (ix[id] ||= { at: 0, b: {}, ok: {} }); if (e.b[part] == null) e.b[part] = sizeOf(await IDB.get('packs', k).catch(() => null)); };
+        for (const k of await IDB.keys?.('packs', acc + '|').catch(() => []) || []) await adopt(k, k.slice(acc.length + 1), 'pack');
+        for (const k of await IDB.keys?.('packs', 'tr|' + acc + '|').catch(() => []) || []) { const [id, loc] = k.slice(acc.length + 4).split('|'); if (id && loc) await adopt(k, id, loc); }
         ix['@adopted'] = 1;
       }
       const r = await f(ix);
@@ -267,13 +272,18 @@
     return run;
   }
   const entriesOf = ix => Object.entries(ix).filter(([id]) => id !== '@adopted');
+  /** Every part of the copy is what the account holds → it may leave (and does). */
   async function dropCopy(acc, ix, id) {
-    for (const part of Object.keys(ix[id]?.b || {})) {
-      const name = part === 'pack' ? id : `${id}.tr.${part}`;
-      if (!(await cloudHas(acc, name))) return false;   // not in the account's storage (yet): this copy is the only one, it stays
+    const e = ix[id];
+    for (const part of Object.keys(e?.b || {})) {
+      const size = await cloudSize(acc, partName(id, part));
+      if (size == null) return false;   // not in the account's storage: this copy is the only one, it stays
+      const ok = e.ok?.[part];
+      if (ok === false || (ok !== true && size !== e.b[part])) return false;   // changed here since, or not known to be the same file
     }
-    for (const part of Object.keys(ix[id]?.b || {})) await IDB.del('packs', part === 'pack' ? acc + '|' + id : trKey(acc, id, part)).catch(() => {});
+    for (const part of Object.keys(e?.b || {})) await IDB.del('packs', partKey(acc, id, part)).catch(() => {});
     if (window.NOEMA_PACKS) delete window.NOEMA_PACKS[id];
+    fetchedNow.delete(acc + '|' + id);
     delete ix[id];
     return true;
   }
@@ -290,21 +300,28 @@
     }
     return freed;
   }
-  /** Keep a copy (part: 'pack' or a locale) of a cloud account's subject on this device, inside the budget. A local
-      profile's pack is the only copy: written as before. */
-  function keepCopy(acc, id, value, part = 'pack') {
-    const key = part === 'pack' ? acc + '|' + id : trKey(acc, id, part);
+  /** Keep a copy (part: 'pack' or a locale) of a cloud account's subject on this device, inside the budget.
+      fromCloud: it came down from the account (it may leave later); otherwise it is pinned until markCopy(…, true) says
+      its upload succeeded; left out: unchanged (the same pack with its web pictures embedded). A local profile's pack is the
+      only copy: written as before. Throws only on a local profile. */
+  function keepCopy(acc, id, value, part = 'pack', { fromCloud } = {}) {
+    const key = partKey(acc, id, part);
     if (!isCloudAcc(acc)) return IDB.put('packs', key, value);
     const bytes = sizeOf(value);
     return cacheEdit(acc, async ix => {
-      await makeRoom(acc, ix, bytes, id);
+      const en = (ix[id] ||= { at: 0, b: {}, ok: {} }), more = bytes - (en.b[part] || 0);   // a replacement needs only the difference
+      if (more > 0) await makeRoom(acc, ix, more, id);
       try { await IDB.put('packs', key, value); }
-      catch (e) { if (!isQuota(e) || !(await makeRoom(acc, ix, bytes, id, true))) throw e; await IDB.put('packs', key, value); }
-      const en = (ix[id] ||= { at: 0, b: {} }); en.at = Date.now(); en.b[part] = bytes;
+      catch (e) { if (!isQuota(e) || !(await makeRoom(acc, ix, Math.max(more, 0), id, true))) throw e; await IDB.put('packs', key, value); }
+      en.at = Date.now(); en.b[part] = bytes; en.ok ||= {}; en.ok[part] = fromCloud ?? en.ok[part] ?? false;   // undefined: the same file with more in it (web pictures)
     }).catch(e => { console.warn('[noema] no room on this device for a copy of', id, part, e); });   // it stays in memory and in the account: nothing to tell the learner
   }
+  /** Its upload succeeded (true: it may leave later) or it was changed here (false: pinned). */
+  const markCopy = (acc, id, part, ok) => isCloudAcc(acc) ? cacheEdit(acc, ix => { const en = (ix[id] ||= { at: Date.now(), b: {}, ok: {} }); (en.ok ||= {})[part] = ok; }).catch(() => {}) : Promise.resolve();
   /** A copy was opened: it is the last to leave. */
   const touchCopy = (acc, id) => { if (isCloudAcc(acc)) cacheEdit(acc, ix => { if (ix[id]) ix[id].at = Date.now(); }).catch(() => {}); };
+  /** A subject changed here (imported again, a translation attached): what this session downloaded is not it any more. */
+  const forgetFetched = (acc, id) => { fetchedNow.delete(acc + '|' + id); if (window.NOEMA_PACKS) delete window.NOEMA_PACKS[id]; };
 
   /* ---------------- pack loading ---------------- */
   function loadScript(src) { return new Promise((res, rej) => { const s = el('script', { src }); s.onload = res; s.onerror = () => rej(new Error(tr('loader.err.loadScript', { file: src }))); document.head.append(s); }); }
@@ -314,7 +331,7 @@
   const needsPictures = p => Object.values(p?.media || {}).some(m => m.fetch === 'app' && !m.data);
   async function embedWebPictures(acc, p, { wait = 20000 } = {}) {
     if (!needsPictures(p) || !window.NoemaClaude) return p;
-    const job = NoemaClaude.fillWebPictures(p).then(r => { if (r.embedded) keepCopy(acc, p.subject.id, p); });
+    const job = NoemaClaude.fillWebPictures(p).then(r => { if (r.embedded) keepCopy(acc, p.subject.id, p); });   // the same pack with its web pictures: whether it may leave does not change
     await Promise.race([job, new Promise(r => setTimeout(r, wait))]).catch(caught('loader.pictures'));
     return p;
   }
@@ -339,7 +356,7 @@
     if (meta.path) { await loadScript(meta.path); if (window.NOEMA_PACKS[meta.id]) return window.NOEMA_PACKS[meta.id]; }
     if (window.NoemaCloud && NoemaCloud.session()) {
       let err = null; const p = await NoemaCloud.downloadPack(meta.id).catch(e => { err = e; return null; });
-      if (p) { fetchedNow.set(acc + '|' + meta.id, { card: cardOf(meta), p }); await keepCopy(acc, meta.id, p); if (cached) toastL('✨ ' + tr('loader.pack.upToDate', { title: meta.title || meta.id }), 3000); return embedWebPictures(acc, p); }
+      if (p) { fetchedNow.set(acc + '|' + meta.id, { card: cardOf(meta), p }); await keepCopy(acc, meta.id, p, 'pack', { fromCloud: true }); if (cached) toastL('✨ ' + tr('loader.pack.upToDate', { title: meta.title || meta.id }), 3000); return embedWebPictures(acc, p); }
       if (cached && err) { console.warn('[noema] the new version could not be downloaded', err); toastL('⚠️ ' + tr('loader.pack.newFailed', { title: meta.title || meta.id, error: (err.message || err.code ? errMsg(err) : '') || tr('loader.pack.network') }), 7000); }
     }
     if (cached) return cached;
@@ -565,6 +582,9 @@
   let subjCache = null;
   APP.subjects = async force => { if (!subjCache || force) subjCache = await subjectsFor(N.account?.id || KV.acc).catch(() => []); return subjCache; };
   APP.dropSubjects = () => { subjCache = null; };
+  Object.assign(APP, { keepCopy, markCopy, forgetFetched });   // community.js imports a subject through the same cache
+  /** The subjects whose device copy is known to be the account's file (a restore point needs no copy of those). */
+  APP.confirmedCopies = async acc => isCloudAcc(acc) ? cacheEdit(acc, ix => new Set(entriesOf(ix).filter(([, e]) => e.ok?.pack === true).map(([id]) => id))).catch(() => new Set()) : new Set();
   /** The device said it is full: the older half of this account's copies of cloud subjects leave (never the open one) →
       bytes freed (0: nothing could go, the learner is told) */
   APP.freeDeviceSpace = async () => {

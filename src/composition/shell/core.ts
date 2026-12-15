@@ -56,6 +56,13 @@ const KEEP = '[class*="emo"],[data-emoji],.md,.lesson,.ns-ico,script,style,texta
     stores as NoemaCore's (src/adapters/browser/storage.ts APP_DB: the sync's outbox, the learning log), so both use it at once. */
 /** The restore points of one account together stay under this (a learner's data is a few MB; the newest point is always kept). */
 const RESTORE_BUDGET = 40 * 1024 * 1024;
+/** The device's cache of a cloud account's subjects (engine/app/library.js), when the library area is loaded. */
+interface CacheHooks {
+  confirmedCopies?: (acc: string) => Promise<Set<string>>;
+  keepCopy?: (acc: string, id: string, value: unknown, part: string, o: { fromCloud?: boolean }) => Promise<void>;
+  forgetFetched?: (acc: string, id: string) => void;
+}
+const cacheHooks = (): CacheHooks | undefined => (globalThis as { Noema?: { app?: CacheHooks } }).Noema?.app;
 
 export const IDB = {
   db: null as IDBDatabase | null,
@@ -432,9 +439,15 @@ export function createCore(core0: NoemaCoreBridge) {
     },
     async restorePoint(acc: string, label: string, words?: { k?: string; p?: Json }): Promise<string> {
       const full = await this.collect(acc, { includeSecrets: true });
-      // a cloud account's subjects live in its storage and come down again whenever they are needed: a restore point keeps
-      // the learner's data, not a copy of every pack (12 points × every Roadmap's packs filled the device — Safari first)
-      const snap = isCloudAccount(acc) ? { ...full, importedPacks: [] } : full;
+      // a cloud account's subjects whose copy here is known to be the account's file come down again whenever they are
+      // needed: a restore point keeps the learner's data and only the packs that exist nowhere else (12 points × every
+      // Roadmap's packs filled the device — Safari first)
+      const confirmed = isCloudAccount(acc)
+        ? ((await cacheHooks()
+            ?.confirmedCopies?.(acc)
+            .catch(() => null)) ?? new Set<string>())
+        : null;
+      const snap = confirmed ? { ...full, importedPacks: (full.importedPacks ?? []).filter(p => !confirmed.has(p.id)) } : full;
       const key = acc + '|' + String(Date.now());
       // label: the words of now; k, p: a catalog key, shown in the UI language of later
       await IDB.put('restore', key, { label, at: Date.now(), snap, ...(words?.k ? { k: words.k, p: words.p ?? {} } : {}) });
@@ -487,7 +500,12 @@ export function createCore(core0: NoemaCoreBridge) {
         }
         KV.set(pre + suf, typeof v === 'string' ? v : JSON.stringify(v));
       }
-      for (const p of obj.importedPacks ?? []) await IDB.put('packs', targetAcc + '|' + p.id, p.pack);
+      for (const p of obj.importedPacks ?? []) {
+        const keep = cacheHooks()?.keepCopy; // a cloud account's copies are counted (and pinned until uploaded)
+        if (keep) await keep(targetAcc, p.id, p.pack, 'pack', { fromCloud: false });
+        else await IDB.put('packs', targetAcc + '|' + p.id, p.pack);
+        cacheHooks()?.forgetFetched?.(targetAcc, p.id);
+      }
       await core.learning.restore(Array.isArray(obj.events) ? obj.events : [], {
         mode,
         madeAt: Date.parse(obj.createdAt ?? '') || Date.now(),

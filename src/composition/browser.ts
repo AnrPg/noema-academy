@@ -255,30 +255,25 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     });
     // the learner's "storage is full" warning (loader.storage.full, assertive live region), throttled by the reporter.
     // The diagnostics' own writes (the journal, the counters) are left out: reporting them would report again, forever.
-    // First the copies that come back by themselves (a cloud account's subjects: engine/app/library.js freeDeviceSpace) make
-    // room; the learner is told only when nothing could go.
-    let freeing: Promise<number> | null = null;
+    // The copies that come back by themselves (a cloud account's subjects: engine/app/library.js freeDeviceSpace) make room
+    // first, so the next write fits; the learner is still told, since the write that failed is not saved by that.
+    let freeing = false;
     r.get(STORAGE).onFull(e => {
       if (DIAGNOSTIC_KEYS.has(e.key)) return;
-      const tell = (freed: number): void => {
-        errors.report(new NoemaError('storage.quota', 'the browser storage for this site is full', { params: { key: e.key } }), {
-          where: 'storage.' + e.store,
-          severity: freed > 0 ? 'warning' : 'error',
-          notify: freed <= 0,
-          context: { key: e.key, freed },
-        });
-      };
+      errors.report(new NoemaError('storage.quota', 'the browser storage for this site is full', { params: { key: e.key } }), {
+        where: 'storage.' + e.store,
+        severity: 'error',
+        notify: true,
+        context: { key: e.key },
+      });
       const free = (globalThis as { Noema?: { app?: { freeDeviceSpace?: () => Promise<number> } } }).Noema?.app?.freeDeviceSpace;
-      if (!free) {
-        tell(0);
-        return;
-      }
-      freeing ??= free()
+      if (!free || freeing) return;
+      freeing = true;
+      void free()
         .catch(() => 0)
         .finally(() => {
-          freeing = null;
+          freeing = false;
         });
-      void freeing.then(tell);
     });
     return errors;
   });

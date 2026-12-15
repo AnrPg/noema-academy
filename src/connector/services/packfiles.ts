@@ -249,7 +249,8 @@ export const actCurl = async (ctx: ToolContext, sid: string, a: PackActivity): P
 export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack): Promise<{ missing: PackActivity[]; errors: string[] }> {
   const out = { missing: [] as PackActivity[], errors: [] as string[] },
     bytes: Record<string, Uint8Array> = {},
-    seen: Record<string, StorageObject> = {};
+    seen: Record<string, StorageObject> = {},
+    tags: Record<string, string> = {};
   const items = actItems(p);
   if (!items.length) return out;
   const known = await loadFileChecks(ctx, sid);
@@ -262,7 +263,9 @@ export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack)
       out.missing.push(a);
       continue;
     }
-    if (passed(known[`act:${a.entry}`], o, `${a.sha256 ?? ''}:${a.bytes ?? ''}`)) continue; // passed before, unchanged: not read again
+    const tag = (await sha256Hex(new TextEncoder().encode(JSON.stringify(a)))).slice(0, 32); // every input of its check (h5pByLocale too)
+    tags[a.id] = tag;
+    if (passed(known[`act:${a.entry}`], o, tag)) continue; // passed before, unchanged: not read again
     seen[a.id] = o;
     try {
       bytes[a.id] = new Uint8Array(await (await ctx.storage.readFresh(path)).arrayBuffer());
@@ -280,7 +283,7 @@ export async function activityFileStatus(ctx: ToolContext, sid: string, p: Pack)
     if (!r.errors.length) {
       let learned = false;
       for (const a of have) {
-        const k = remember(seen[a.id], `${a.sha256 ?? ''}:${a.bytes ?? ''}`);
+        const k = remember(seen[a.id], tags[a.id] ?? '');
         if (k) {
           known[`act:${a.entry}`] = k;
           learned = true;
