@@ -11,6 +11,7 @@
 import { teachingWords } from './gradual.ts';
 import { ENGINE_PURPOSE } from './engine_purpose.ts';
 import { QUALITY } from './rules.ts';
+import { botReport, runBots, type LeakBank } from './bots.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
 export interface EngineHint {
@@ -41,6 +42,8 @@ export interface PackAudit {
   readonly warnings: readonly string[];
   readonly chapters: readonly ChapterAudit[];
   readonly judgement: readonly string[];
+  /** the no-knowledge bots, one bank per language (docs/ANSWER_LEAKS.md §4) */
+  readonly leaks: readonly LeakBank[];
 }
 
 /** the measures' bars (what a high-quality chapter reaches) */
@@ -68,6 +71,7 @@ export const JUDGEMENT: readonly string[] = Object.freeze([
   'Misconceptions: the usual wrong ideas and confusable pairs are named and taken apart (pitfalls, distinguish exercises, compare tables).',
   'Pictures and activities teach: each figure, diagram and simulation is explained right after it and asks the learner to do or predict something.',
   'Exercises need thinking: plausible distractors, every option explained, feedback that teaches; application and transfer to new cases, not recall of the page.',
+  'No answer leaks (docs/ANSWER_LEAKS.md, the LLM checks): read the questions the bots flag first, then the rest; for each, cover the key and ask whether a test-wise learner could still pick it — one option that alone is fully right (Q24), every distractor a real misconception attractive to someone with partial knowledge (Q21, Q38), all options at one level and answering the same question (Q31, Q32), no tone, grammar, register or agreement with the question that marks the key (Q06, Q07, Q14, Q19), every reading of the question graded fairly (Q33), no hint or explanation shown before the answer (Q72, Q88), the same key and the same misconception in every translation (Q111–Q116). Record what you read and fixed in review/chNN.json "leaks".',
   'Retention: each idea comes back later (spaced exercises, flashcards, a later chapter building on it); the chapter ends with a summary and a self-test.',
   'Engagement: hooks, questions before answers, real-world stakes; short blocks; varied ways in (text, table, picture, activity, story, debate).',
 ]);
@@ -255,9 +259,13 @@ export function auditPack(
 ): PackAudit {
   const chapters = isObj(p) ? objs(p.chapters).map(c => auditChapter(c, rules, suggest)) : [];
   const score = rules.errors.length ? Math.min(avg(chapters.map(c => c.score)), AUDIT_BARS.poor - 1) : avg(chapters.map(c => c.score));
+  const leaks = isObj(p) ? runBots(p) : [];
+  // a bank that a bot with no knowledge passes well above chance is never "high", whatever its other measures
+  const leaky = leaks.some(b => b.bots.some(r => r.flagged) || (b.classifier && b.classifier.band === 'high'));
   return {
+    leaks,
     score,
-    verdict: score >= AUDIT_BARS.high && !rules.errors.length ? 'high' : score >= AUDIT_BARS.poor ? 'needs work' : 'poor',
+    verdict: score >= AUDIT_BARS.high && !rules.errors.length && !leaky ? 'high' : score >= AUDIT_BARS.poor ? 'needs work' : 'poor',
     errors: rules.errors,
     warnings: rules.warnings,
     chapters,
@@ -287,6 +295,7 @@ export function auditReport(a: PackAudit, opts: { limit?: number } = {}): string
       for (const t of m.todo.slice(0, 15)) out.push(`- ${t}`);
     }
   }
+  if (a.leaks.length) out.push('\n# Answer leaks: can a learner with no knowledge pass? (docs/ANSWER_LEAKS.md)', botReport(a.leaks));
   out.push(
     '\n# Judgement (read every section and exercise with these; write the answers and fixes in review/chNN.json)',
     ...a.judgement.map((q, i) => `${i + 1}. ${q}`),

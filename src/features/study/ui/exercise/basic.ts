@@ -4,7 +4,7 @@
  * and code to write. Each is a light-DOM Lit element on ExerciseWidget (widget.ts); the verdict is the study domain's.
  */
 import type { Exercise } from '../../domain/pack.ts';
-import { letter, replay, shuffle } from '../dom.ts';
+import { letter, replay, shuffle, unsolved } from '../dom.ts';
 import { codeT, F, html, M, nothing, tag, type TemplateResult } from '../lit/base.ts';
 import type { StudyApp } from '../app.ts';
 import { guessLang, highlight } from '../text.ts';
@@ -140,7 +140,7 @@ export const tf: Renderer = c => new TfWidget(c).redraw();
 /* ---------- 🔢 order ---------- */
 class OrderWidget extends ExerciseWidget {
   readonly #texts = strings(this.ex.items);
-  readonly #items = shuffle(this.#texts.map((_, i) => i));
+  readonly #items = unsolved(this.#texts.length);
   readonly #picked: number[] = [];
   answer(): { order: number[] } {
     return { order: [...this.#picked] };
@@ -212,7 +212,7 @@ const PAIR_COLOURS = [7, 1, 4, 8, 5, 3, 2];
 
 class MatchWidget extends ExerciseWidget {
   readonly #pairs = (this.ex.pairs ?? []).map(p => [p[0], p[1]] as const);
-  readonly #right = shuffle(this.#pairs.map((_, i) => i));
+  readonly #right = unsolved(this.#pairs.length);
   readonly #link = new Map<number, number>();
   #selL: number | null = 0;
   #links(): (number | null)[] {
@@ -474,9 +474,11 @@ class ClozeWidget extends ExerciseWidget {
         >${v === null ? ' ' : (this.#words[v] ?? '')}${mark === ' wrong' ? html`<span class="corr">→ ${alts[0] ?? ''}</span>` : nothing}</span
       >`;
     }
+    // the same width for every blank, growing with what is typed: its width never tells the length of its answer (Q55,
+    // docs/ANSWER_LEAKS.md)
     return html`<input
         class="blank${mark}"
-        style=${`width:${String(Math.max(80, Math.min(300, (alts[0]?.length ?? 0) * 10 + 30)))}px`}
+        style="min-width:160px;max-width:100%;field-sizing:content"
         autocapitalize="off"
         autocomplete="off"
         spellcheck="false"

@@ -75,6 +75,12 @@ const OPS: Readonly<Record<string, Op>> = {
   'lint.python': (src, packages) => C.lintPython(src, packages),
   'h5p.file': file => h5pFile(str(file)),
   'quality.check': (chapter, subject, place) => C.checkQuality(chapter, subject, isObj(place) ? place : undefined),
+  /** answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of a pack, and the no-knowledge bots with their report */
+  'leaks.check': (pack, fresh) => C.checkLeaks(pack, { fresh: fresh === true }),
+  'leaks.bots': pack => {
+    const banks = C.runBots(pack);
+    return { banks, report: C.botReport(banks) };
+  },
   'balance.check': (chapter, subject, min) => C.checkBalance(chapter, subject, { min: typeof min === 'number' ? min : undefined }),
   'translation.check': (t, pack) => C.checkTranslation(t, pack),
   'bridge.check': (b, pack) => C.checkBridge(b, pack),

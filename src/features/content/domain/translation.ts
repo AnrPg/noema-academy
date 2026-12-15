@@ -2,6 +2,7 @@
    i18n, noema.pack.v3 translations, noema.translation.v1): never the pack's own language; a translation keeps the pack's
    structure, its answers and its code, only the words change. And the languages every new pack gets (requiredLocales). */
 import { shapeOf } from './exercise.ts';
+import { checkTranslationLeaks } from './leaks.ts';
 import { LANGUAGES } from './rules.ts';
 import { has, isObj, lang0, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
 
@@ -191,6 +192,12 @@ export function checkTranslation(t: unknown, pack?: unknown): Counted {
       j = '';
     }
     if (/<script|javascript:/i.test(j)) E.push(`translation ${s(t.locale)}/${s(c.id)}: no script or javascript: links`);
+  }
+  // answer leaks in the translation's own language, and a key the translation explains more than the others (docs/ANSWER_LEAKS.md)
+  if (pk) {
+    const L = checkTranslationLeaks(t, pk);
+    E.push(...L.errors);
+    W.push(...L.warnings);
   }
   return { errors: E, warnings: W, counts: { chapters: Array.isArray(t.chapters) ? t.chapters.length : 0 } };
 }

@@ -4,6 +4,7 @@
 import { checkBalance } from './balance.ts';
 import { checkExercise, shapeOf } from './exercise.ts';
 import { checkQuality } from './quality.ts';
+import { checkLeaks } from './leaks.ts';
 import { engineSpread, engineUses, gameUses, isGame } from './activities/registry.ts';
 import { QUALITY } from './rules.ts';
 import { checkI18n, type Counted } from './translation.ts';
@@ -215,6 +216,13 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
       W.push(
         `[${G.id}] the minigame${loose.length === 1 ? '' : 's'} ${loose.join(', ')} list${loose.length === 1 ? 's' : ''} no engine: let an engine of the library drive the world ("engines", noema.engine) or a physics kit ("kits": physics2d, physics3d) so that what happens in the game is the tested model, not hand-written rules — or ask for one with noema_request_engine`,
       );
+  }
+  // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack
+  // (checkLeaks makes errors only of new Claude- or Gemini-made packs; older packs get warnings)
+  {
+    const L = checkLeaks(p, { fresh: opts.requireQuality === true });
+    E.push(...L.errors);
+    W.push(...L.warnings);
   }
   checkI18n(p, chapters, E, W);
   const A = activities(p);

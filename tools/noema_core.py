@@ -95,6 +95,14 @@ def audit_pack(pack):
     """the deep audit: every rule at today's strictness + the learning report per chapter → {audit, report (text)}"""
     return call('pack.audit', pack)
 
+def check_leaks(pack, fresh=False):
+    """the answer-leak checks of a pack and its translations (docs/ANSWER_LEAKS.md) → {errors, warnings}"""
+    return call('leaks.check', pack, fresh)
+
+def leak_bots(pack):
+    """the no-knowledge bots on every bank (language) of a pack → {banks, report (text)}"""
+    return call('leaks.bots', pack)
+
 def check_quality(chapter, subject, place=None):
     """the quality rules Q0–Q8 of one chapter → [{level, rule, msg}]; place = {before, after}: the pack's other chapters
     (at least {id, map}), which Q0 reads for the concepts they introduce"""

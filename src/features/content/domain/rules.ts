@@ -4,7 +4,9 @@
    Each check has an id, a level (error | warn) and what it asks; the Python tools, make_pack.py and build.py get the same verdicts.
    · RULES: the quantity rules of packs with subject.authoring.minPerKind (the Gemini generator; older packs).
    · QUALITY: the full rules Q1–Q8 of packs with subject.authoring.rules >= 2 (quality.ts runs them as specifications).
-   · LANGUAGES: the translations and 文A bridges every new pack gets (docs/PIPELINES.md §4b). */
+   · LANGUAGES: the translations and 文A bridges every new pack gets (docs/PIPELINES.md §4b).
+   · LEAKS: the answer-leak checks and bots (leak_rules.ts, docs/ANSWER_LEAKS.md). */
+import { LEAKS } from './leak_rules.ts';
 
 export interface BalanceRule {
   readonly id: string;
@@ -607,4 +609,6 @@ export const PACK_RULES = {
   notes: RULES_NOTES,
   quality: QUALITY,
   languages: LANGUAGES,
+  /** answer leaks: the deterministic checks, the bots' bands and the word lists (docs/ANSWER_LEAKS.md) */
+  leaks: LEAKS,
 } as const;
