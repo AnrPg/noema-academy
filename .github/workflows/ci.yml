@@ -1,6 +1,8 @@
 # Checks the TypeScript (types, lint, format, unit tests, the bundles and their size budgets), proves the tools work on Windows,
 # macOS and Linux, and runs the browser tests on Linux — on every pull request (so a red check is seen before the merge) and on
-# main. Runs only when code changes (not for content-only changes), to keep minutes low. The generated files (engine.js, the
+# main. Speed: every job runs side by side; the e2e suites (tests/run_e2e.sh, ~70 min one after another) are split into
+# E2E shards of about the same time (tests/e2e_shard.js + tests/e2e_timings.json) on as many runners, so the whole run takes
+# ~10 min; npm, pip and the Playwright browser are cached; a newer push cancels the older run. Runs only when code changes (not for content-only changes), to keep minutes low. The generated files (engine.js, the
 # UI catalogs, the packs, the registry, build/) are never committed: every job builds them.
 name: ci
 on:
@@ -10,6 +12,7 @@ on:
     branches: [main]
     paths: ['src/**', 'package*.json', 'tsconfig.json', 'eslint.config.js', '.prettier*', 'manifest.webmanifest', 'icons/**', 'tools/**', 'skill/**', 'engine/**', 'i18n/**', 'tests/**', 'cloud/img/**', 'cloud/supabase.sql', 'index.html', '.github/workflows/ci.yml']
   workflow_dispatch: {}
+permissions: { contents: read }
 concurrency:   # a newer push to the same pull request cancels the run still going for the older one
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -17,6 +20,7 @@ jobs:
   typescript:
     name: typescript · lint · unit tests · bundles
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -40,10 +44,11 @@ jobs:
         os: [ubuntu-24.04, macos-latest, windows-latest]
         py: ['3.10', '3.12']
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: { python-version: '${{ matrix.py }}' }
+        with: { python-version: '${{ matrix.py }}', cache: pip, cache-dependency-path: tests/requirements-e2e.txt }
       - uses: actions/setup-node@v5
         with: { node-version: '22', cache: npm }
       - run: npm ci --no-audit --no-fund
@@ -83,16 +88,67 @@ jobs:
           E._has_pymupdf = lambda: False   # the pypdf + pypdfium2 path (what Claude's API sandbox has)
           assert E.scan(pdf, os.path.join(d, 'scan2')), 'no picture found (pypdf)'
           E.crop(pdf, 1, 10, 10, 50, 50, os.path.join(d, 'c2.png'), 120); print('pypdf/pypdfium2 extraction OK on', sys.platform)
-  browser:
-    name: browser tests (Linux)
+  e2e:
+    # the e2e suites split over E2E runners (change the list to change the number: SHARD is i/<its length>). Each runner
+    # prepares the repo itself (~3.5 min, in parallel: faster than one preparing job + passing ~400 MB on), then runs only its
+    # suites (tests/e2e_shard.js: longest first, each to the least loaded shard, from the times measured on main).
+    name: e2e · ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false   # every shard reports its failures, even after another one failed
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: { python-version: '3.12' }
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: tests/requirements-e2e.txt }
       - uses: actions/setup-node@v5
         with: { node-version: '22', cache: npm }
       - run: npm ci --no-audit --no-fund
-      - run: python -m pip install pillow pypdf reportlab python-docx openpyxl python-pptx && npm install --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium
-      - run: bash tests/run_e2e.sh   # builds the repo first, then every suite (the accessibility check tests/a11y.js among them)
-        env: { PW: '${{ github.workspace }}/node_modules/playwright' }
+      - run: python -m pip install pillow pypdf reportlab python-docx openpyxl python-pptx
+      - name: Playwright (not a dependency of the app; its version keys the browser cache)
+        id: pw
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Chromium (downloaded only when not cached) and its system libraries
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
+      - name: the suites of this shard
+        run: bash tests/run_e2e.sh   # builds the repo first, then the suites of this shard (the accessibility check tests/a11y.js among them)
+        env:
+          PW: '${{ github.workspace }}/node_modules/playwright'
+          SHARD: '${{ matrix.shard }}/${{ strategy.job-total }}'
+          E2E_TIMINGS_OUT: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'e2e-timings-${{ matrix.shard }}', path: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json', retention-days: 7, if-no-files-found: ignore }
+  browser:
+    # one check for all the shards (the name the browser tests always had): green only when every shard is; it also merges the
+    # measured times into the artifact e2e-timings — commit it as tests/e2e_timings.json when the shards drift apart
+    name: browser tests (Linux)
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'e2e-timings-*', path: t, merge-multiple: true }
+        continue-on-error: true
+      - name: the times of the suites (slowest first)
+        run: |
+          if ls t/*.json >/dev/null 2>&1; then
+            jq -s 'add' t/*.json | jq -S . > e2e_timings.json
+            { echo '### e2e suites, slowest first (seconds)'; echo; echo '| suite | s |'; echo '|---|---|'
+              jq -r 'to_entries | sort_by(-.value) | .[:25][] | "| \(.key) | \(.value) |"' e2e_timings.json; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: e2e-timings, path: e2e_timings.json, retention-days: 30, if-no-files-found: ignore }
+      - name: every shard passed
+        run: '[ "${{ needs.e2e.result }}" = success ] || { echo "::error::e2e shards: ${{ needs.e2e.result }}"; exit 1; }'
