@@ -304,6 +304,10 @@ to) and give `img_sequence` a reason in `unfit`.
 2. Review ≥ 15 learnables (all of them if fewer) in `rubric`: are their exercises self-contained, deep enough, with real
    distractors and teaching explanations? Rewrite what is not. If you can start a sub-agent, let one that has not read
    the sources do it.
+3. **No answer leaks** (docs/ANSWER_LEAKS.md, CONTENT_SPEC Q8b): fix every `[leak.*]` issue of the checks, then run
+   `python3 scripts/audit.py work/<id>` and rewrite the questions each flagged bot (⚠) wins — give the wrong options the
+   same length, care and terms as the key — until no bot is flagged. Read the audit's suspects first with an options-only
+   pass (can you pick the key without the question?), then the leak rubric; record it in `leaks` of `review/chNN.json`.
 
 ## 5. Validate and build — must pass
 ```bash

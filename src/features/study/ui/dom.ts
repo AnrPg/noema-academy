@@ -69,4 +69,15 @@ export function shuffle<T>(list: readonly T[]): T[] {
   return a;
 }
 
+/** The indices 0 … n−1 shuffled, never in the order that solves the exercise (an order or a match never starts solved:
+    docs/ANSWER_LEAKS.md Q64, the Default Bot). With n < 2 there is no other order. */
+export function unsolved(n: number): number[] {
+  const id = Array.from({ length: n }, (_, i) => i);
+  if (n < 2) return id;
+  for (;;) {
+    const a = shuffle(id);
+    if (a.some((x, i) => x !== i)) return a;
+  }
+}
+
 export const letter = (i: number): string => String.fromCharCode(65 + i);

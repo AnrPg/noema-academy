@@ -12,6 +12,9 @@ import { envOf, type CheckEnv, type EngineSource, type RuntimeCheckers, type Run
 import { checkExercise } from '../domain/exercise.ts';
 import { checkPack, BLOCKS, ID_RE, TYPES, type PackCheckOptions } from '../domain/pack.ts';
 import { checkQuality } from '../domain/quality.ts';
+import { checkLeaks, leakIssues } from '../domain/leaks.ts';
+import { botReport, runBots } from '../domain/bots.ts';
+import { LEAKS } from '../domain/leak_rules.ts';
 import { LANGUAGES, PACK_RULES, QUALITY, RULES } from '../domain/rules.ts';
 import { checkTranslation, parsePair, requiredLocales, scopeOf } from '../domain/translation.ts';
 
@@ -130,6 +133,12 @@ export function createContentChecks(env: CheckEnv) {
     checkExercise,
     checkBalance,
     checkQuality,
+    /** answer leaks (docs/ANSWER_LEAKS.md): checkLeaks(pack) → {errors, warnings}; leakIssues(chapter, lang); runBots(pack) → the banks; botReport(banks) → text */
+    checkLeaks,
+    leakIssues,
+    runBots,
+    botReport,
+    LEAKS,
     checkBridge,
     checkTranslation,
     requiredLocales,

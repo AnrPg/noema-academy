@@ -241,6 +241,15 @@ tempting wrong one is wrong (≥ 2 sentences); every `mcq` has `why` for every o
 every exercise without looking at its key; fix or rewrite every one where you disagree with the key or found it ambiguous.
 Then **review** a sample (below).
 
+**Q8b · No answer leaks** ([docs/ANSWER_LEAKS.md](../docs/ANSWER_LEAKS.md)). A question must not give its key away by its
+form: the key is not the longest, the only careful, numbered, technical or explained option, does not repeat the question or
+copy the lesson; distractors get the same length, care and terms; no option points at others by place ("all of the
+above", "A and B": the app shuffles options, so these are refused); a word bank has extra words; one exercise's key is
+never written in another's question; true/false statements are about as often true as false. The checks (`[leak.*]`) run
+with the others; the deep audit (`audit.py`, `noema_quality_audit`) runs 25 bots with no knowledge on the bank and fails
+it when one beats chance by more than 7 points. The blind reviewer reads the questions the bots flag first, then records
+its leak pass in `review/chNN.json` `leaks`.
+
 **Q9 · Heterogeneous activities and simulations in every pack — each on the engine that fits it best** (`pack.engines`, user rule 2026-11-21). It holds for every pack, so for **every Roadmap node** on its own. The goal is variety chosen on merit, not a quota met with token uses:
 1. **Explore the full list of engines first**, before planning any activity: docs/INTERACTIVE_LIBRARY.md and every chapter of docs/library/ (in the skill: references/INTERACTIVE_LIBRARY.md and references/LIBRARY_ENGINES.md), the circuit engine, the P6 engines (docs/INTERACTIVE_ENGINES.md: thermal, pid, rf, twin), Python (`py-module@1`), H5P, mini-apps, WebAssembly, outside pages. The deep audit (audit.py, `noema_quality_audit`) also names the engines of the library that fit each chapter.
 2. **For each idea where trying teaches, choose the engine that fits it best** — the one whose model is that idea (a process over time → ode or des; chance → prob; a network → graph; a shape → geom; inheritance → genetics; a sequence of events → timeline; a place → map; an argument → logic, rhetoric, philo or law; a diagnosis → clinic or med…) — never the familiar engine out of habit, never `formula@1` when a specific engine models the idea. Plan the activities of the pack across its chapters before writing.
@@ -342,12 +351,16 @@ stays in (Q2): the mix is reached by adding exercises or lightly adjusting sourc
 ```json
 { "format": "noema.review/v1", "chapter": "ch03",
   "rubric": [ { "lr": "ch03-l01", "ok": true, "notes": "distractor C was implausible — rewritten" } ],
-  "blind": { "solved": 312, "mismatches": [ { "id": "ch03-e044", "fixed": true } ] } }
+  "blind": { "solved": 312, "mismatches": [ { "id": "ch03-e044", "fixed": true } ] },
+  "leaks": { "read": 48, "suspects": 12, "fixed": ["ch03-e051"], "notes": "e051: the key was the only hedged option" } }
 ```
 - `blind`: you answered every exercise without its key; every disagreement is listed and fixed (key corrected or the
   exercise rewritten until unambiguous).
 - `rubric`: ≥ 15 learnables (all of them if fewer) checked for self-containment, depth, real distractors and teaching
   explanations; whatever falls short is rewritten. If you can start a sub-agent, let one that has not read the sources do it.
+- `leaks`: the leak pass (docs/ANSWER_LEAKS.md §11): fix every `[leak.*]` issue and every question a flagged bot of the
+  audit wins, read the audit's suspects first (an options-only pass: can the key be picked without the question?), then
+  the leak rubric on a sample; record what you read and rewrote.
 - `make_pack.py` embeds the map and a summary of the review in the chapter (`chapter.map`, `chapter.review`).
 
 ## Inline text format (all text fields)

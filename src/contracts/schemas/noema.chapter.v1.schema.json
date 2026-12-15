@@ -860,6 +860,16 @@
               "items": { "type": "object", "properties": { "id": { "type": "string" }, "fixed": { "type": "boolean" } } }
             }
           }
+        },
+        "leaks": {
+          "description": "The blind reviewer's leak pass (docs/ANSWER_LEAKS.md §11): questions read, the bots' suspects among them, the ids rewritten.",
+          "type": "object",
+          "properties": {
+            "read": { "type": "integer", "minimum": 0 },
+            "suspects": { "type": "integer", "minimum": 0 },
+            "fixed": { "type": "array", "items": { "type": "string" } },
+            "notes": { "type": "string" }
+          }
         }
       }
     },
