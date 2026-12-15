@@ -10,7 +10,8 @@ MODE=list; NAMES=()
 run() {
   local name="$1"; shift
   if [ "$MODE" = list ]; then NAMES+=("$name"); return 0; fi
-  if [ -n "${ONLY:-}" ] && ! [[ "$name" =~ ^(${ONLY})$ ]]; then return 0; fi
+  local alias="$name"; [[ "$name" == i18n_runtime_? ]] && alias=i18n_runtime   # ONLY=i18n_runtime still selects all six parts
+  if [ -n "${ONLY:-}" ] && ! [[ "$name" =~ ^(${ONLY})$ ]] && ! [[ "$alias" =~ ^(${ONLY})$ ]]; then return 0; fi
   if [ -n "${SHARD:-}" ] && [[ "$PICKED" != *" $name "* ]]; then return 0; fi
   RAN=$((RAN+1)); echo; echo "▶ $name"; local t0=$SECONDS; "$@"; local rc=$?
   [ -n "${E2E_TIMINGS_OUT:-}" ] && echo "$name $((SECONDS-t0))" >> "$TIMES"
@@ -105,7 +106,7 @@ suites() {
   run lang_package node "$ROOT/tests/lang_package.js" "$T"   # a whole language in one prompt: the package, the connector's guide / start / finish, the app on two devices (§10.2)
   run i18n node "$ROOT/tests/i18n.js"   # the interface languages: runtime, plurals per CLDR, drafts, pseudo-locales, catalog checks (docs/i18n.md)
   run i18n_errors node "$ROOT/tests/i18n_errors.js"   # error-code contract, Auth mapping, account locale, e-mail templates (docs/i18n.md §6)
-  for p in A B C D E F; do run "i18n_runtime_$p" env I18N_ONLY="$p" node "$ROOT/tests/i18n_runtime.js" "$T"; done   # the runtime audit, its six parts as six suites (they are independent; tests/i18n_runtime.js A classic · B frame + Roadmaps · C language course · D cloud · E Create with Claude · F right to left): every surface in the pseudo-locale en-XA — no untranslated interface text; ar-XB right to left (docs/i18n.md §5.3)
+  for p in A B C D E F; do [[ "${I18N_ONLY:-ABCDEF}" == *"$p"* ]] || continue; run "i18n_runtime_$p" env I18N_ONLY="$p" node "$ROOT/tests/i18n_runtime.js" "$T"; done   # the runtime audit, its six parts as six suites (they are independent; a caller's I18N_ONLY=E keeps only those parts; tests/i18n_runtime.js A classic · B frame + Roadmaps · C language course · D cloud · E Create with Claude · F right to left): every surface in the pseudo-locale en-XA — no untranslated interface text; ar-XB right to left (docs/i18n.md §5.3)
   run mt node "$ROOT/tests/mt.js" "$T"   # machine translation of shared content: policy, cache, caps, toggle (docs/i18n.md §11; provider mocked)
   run weblate_tools python3 "$ROOT/tests/weblate_tools.py"   # Weblate tools: facade round trip, prune_drafts, draft-import and setup plans (no network)
   run i18n_rtl node "$ROOT/tests/i18n_rtl.js" "$T"   # RTL (ar-XB): dir switching, mirroring, bidi isolation, LTR islands, self-hosted script fonts
