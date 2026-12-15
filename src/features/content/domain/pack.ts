@@ -5,6 +5,7 @@ import { checkBalance } from './balance.ts';
 import { checkExercise, shapeOf } from './exercise.ts';
 import { checkQuality } from './quality.ts';
 import { checkLeaks } from './leaks.ts';
+import { botIssues } from './bots.ts';
 import { engineSpread, engineUses, gameUses, isGame } from './activities/registry.ts';
 import { QUALITY } from './rules.ts';
 import { checkI18n, type Counted } from './translation.ts';
@@ -63,6 +64,8 @@ export interface PackCheckOptions {
   /** the connector: a pack built since QUALITY.since (or with no builtAt) must have subject.authoring.rules >= QUALITY.version;
       one built since QUALITY.gradual.since rules >= QUALITY.gradual.rules, its quality issues errors whatever authoring.by says */
   readonly requireQuality?: boolean;
+  /** run the no-knowledge bots as a gate (leak.bots) without requireQuality; requireQuality runs them anyway */
+  readonly bots?: boolean;
 }
 
 /** checkPack(p, expectId, opts, activities) → { errors, warnings, counts }; activities: the activity checks (activities/registry.ts) */
@@ -223,6 +226,13 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     const L = checkLeaks(p, { fresh: opts.requireQuality === true });
     E.push(...L.errors);
     W.push(...L.warnings);
+  }
+  // the no-knowledge bots as a gate, where a pack is checked before it is written or saved (make_pack.py, the upload): not
+  // when the app opens a pack
+  if (opts.requireQuality === true || opts.bots === true) {
+    const B = botIssues(p, opts.requireQuality === true);
+    E.push(...B.errors);
+    W.push(...B.warnings);
   }
   checkI18n(p, chapters, E, W);
   const A = activities(p);

@@ -247,7 +247,7 @@ copy the lesson; distractors get the same length, care and terms; no option poin
 above", "A and B": the app shuffles options, so these are refused); a word bank has extra words; one exercise's key is
 never written in another's question; true/false statements are about as often true as false. The checks (`[leak.*]`) run
 with the others; the deep audit (`audit.py`, `noema_quality_audit`) runs 25 bots with no knowledge on the bank and fails
-it when one beats chance by more than 7 points. The blind reviewer reads the questions the bots flag first, then records
+it when one beats chance by more than 7 points; `make_pack.py` (and the upload) refuse a new pack while one does (`[leak.bots]`). The blind reviewer reads the questions the bots flag first, then records
 its leak pass in `review/chNN.json` `leaks`.
 
 **Q9 · Heterogeneous activities and simulations in every pack — each on the engine that fits it best** (`pack.engines`, user rule 2026-11-21). It holds for every pack, so for **every Roadmap node** on its own. The goal is variety chosen on merit, not a quota met with token uses:

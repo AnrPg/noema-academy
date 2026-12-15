@@ -308,6 +308,8 @@ to) and give `img_sequence` a reason in `unfit`.
    `python3 scripts/audit.py work/<id>` and rewrite the questions each flagged bot (⚠) wins — give the wrong options the
    same length, care and terms as the key — until no bot is flagged. Read the audit's suspects first with an options-only
    pass (can you pick the key without the question?), then the leak rubric; record it in `leaks` of `review/chNN.json`.
+   This is mandatory: `make_pack.py` runs the upload's own check, bots included (`[leak.bots]`), and writes no package while
+   a leak error stands — and the upload would refuse it the same way. Fix lines marked `UPLOAD WILL REFUSE` before uploading.
 
 ## 5. Validate and build — must pass
 ```bash
@@ -344,7 +346,7 @@ everything waiting goes up together at the end (below).
   `noema_get_pack_url` → curl → `python3 scripts/unpack.py PACK.json work --repair`), then `pipeline.py status work/<id>`:
   each stale step names exactly the entities that changed — redo only those (their translations in every language, their
   blind re-solve in `review/chNN.json`; the checks insist), the rest passes as it is. Then `make_pack.py` and upload again
-  (same id). `noema_check_pack` shows every issue at once if you want it; it is optional, the upload checks anyway.
+  (same id). `make_pack.py` already gives the upload's verdict; do not call `noema_check_pack` before an upload (it reads the stored pack back).
 - **Spare the learner's storage traffic** (their Supabase plan counts every byte the connector or the app reads back):
   check in the sandbox, upload when it is green. `scripts/audit.py`, `make_pack.py` (it runs the pack checks) and
   `pipeline.py status` cost nothing; `noema_quality_audit` / `noema_check_pack` with a `subject_id` and every

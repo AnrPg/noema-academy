@@ -93,16 +93,9 @@ for loc, chs in translations.items():
         src = next((x for x in chapters if x['id'] == c.get('id')), None)
         if src is None: errs.append(f'ERROR translations/{loc}/{c.get("id")}: not a chapter of the subject'); continue
         jobs.append(('chapter.check', c, {**base, 'source': src})); what.append(('translation', f'translations/{loc}/{c["id"]}'))
-# answer leaks (docs/ANSWER_LEAKS.md): the pack as it will be uploaded, its translations inline, at the server's level (fresh)
-jobs.append(('leaks.check', {'subject': meta, 'chapters': chapters, 'translations': {loc: {'chapters': chs} for loc, chs in translations.items()}}, auth.get('by', 'claude') in ('claude', 'gemini'))); what.append(('leaks', 'answer leaks'))
 try: results = noema_core.batch(jobs)
 except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
 for (kind, w), r in zip(what, results):
-    if kind == 'leaks':
-        for m in r['warnings'][:40]: print(f'WARN: {m}')
-        if len(r['warnings']) > 40: print(f"WARN: … +{len(r['warnings']) - 40} more answer-leak warnings (scripts/audit.py lists the bots' findings)")
-        errs += [f'ERROR: {m}' for m in r['errors']]
-        continue
     if kind != 'subject':
         S = r['summary']; print(f"{'translations/' + w.split('/')[1] + ': ' if kind == 'translation' else ''}== {w.split('/')[-1]}: {S['sections']} sections, {S['exercises']} exercises ({S['visual']} visual, {S['figures']} figures), {S['playbooks']} playbooks, {S['flashcards']} flashcards, {S['pitfalls']} pitfalls")
     for m in r['warnings']:
@@ -126,6 +119,22 @@ for loc, t in trfiles.items():   # build/<id>.tr.<locale>.json: what noema_finis
     b = json.dumps(t, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     with open(os.path.join(sdir, 'build', f"{meta['id']}.tr.{loc}.json"), 'wb') as f: f.write(b)
     pack['translations'][loc]['sha256'] = hashlib.sha256(b).hexdigest()   # the exact file this pack goes with: a stored one that differs is stale (noema_finish_upload re-issues its upload)
+# THE UPLOAD'S OWN CHECK, here, before anything is written: the pack and each translation file get the verdict
+# noema_finish_upload will give them (checkPack with requireQuality, checkTranslation — the same code), answer leaks and the
+# no-knowledge bots included (docs/ANSWER_LEAKS.md §14). A package that leaves the sandbox passes the upload the first time:
+# no rejected upload, no second upload and server read of the same pack.
+try: final = noema_core.batch([('pack.check', pack, None, {'requireQuality': True})] + [('translation.check', t, pack) for t in trfiles.values()])
+except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
+allerr = [f'ERROR: {m}' for m in final[0]['errors']] + [f'translations/{loc}: ERROR: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['errors']]
+ferrs = [m for m in allerr if '[leak.' in m]   # answer leaks and the bots: mandatory here
+later = [m for m in allerr if '[leak.' not in m]   # the upload's other pack-level rules: shown, so the package is fixed before it is sent
+leakw = [m for r in final for m in r['warnings'] if '[leak.' in m]
+for m in leakw[:30]: print(f'WARN: {m}')
+if len(leakw) > 30: print(f'WARN: … +{len(leakw) - 30} more answer-leak warnings (scripts/audit.py lists them with the bots)')
+for m in dict.fromkeys(later): print(f'UPLOAD WILL REFUSE: {m}')
+if later: print('⚠ fix the lines above before uploading: noema_finish_upload refuses the pack with them')
+if ferrs:
+    print('\n'.join(dict.fromkeys(ferrs))); print(f'\n✗ {len(set(ferrs))} error(s) the upload would refuse — pack NOT written.'); sys.exit(1)
 with open(jout, 'w', encoding='utf-8') as f: json.dump(pack, f, ensure_ascii=False, separators=(',', ':'))
 os.makedirs(out_dir, exist_ok=True)
 out = os.path.join(out_dir, meta['id'] + '.noema.zip')

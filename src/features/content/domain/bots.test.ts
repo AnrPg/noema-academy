@@ -2,7 +2,7 @@
    passed by the Longest Bot and the classifier, a fair bank by none; ties are split; the bands; the true/false bots. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bandOf, botReport, runBank, runBots, type BotResult, type LeakBank } from './bots.ts';
+import { bandOf, botIssues, botReport, runBank, runBots, type BotResult, type LeakBank } from './bots.ts';
 
 const bot = (b: LeakBank | undefined, id: string): BotResult => {
   const r = b?.bots.find(x => x.id === id);
@@ -145,4 +145,18 @@ test('runBots names translations stored as separate files', () => {
   const b = runBots({ subject: { language: 'en' }, chapters: bank(false, 2), translations: { el: { file: true, chapters: 3 } } });
   assert.deepEqual(b[0]?.notAudited, ['el']);
   assert.match(botReport(b), /Not run: the translations el are separate files/);
+});
+
+test('leak.bots: a flagged bot is an error for a new Claude-made pack, a warning for an older one, and names what to rewrite', () => {
+  const chapters = bank(true);
+  const fresh = { builtAt: '2027-01-01T00:00:00Z', subject: { language: 'en', authoring: { by: 'claude' } }, chapters };
+  const r = botIssues(fresh);
+  assert.ok(
+    r.errors.some(m => m.startsWith('[leak.bots] en: Longest Bot') && /ch01-e0/.test(m)),
+    r.errors.join('\n'),
+  );
+  const old = botIssues({ ...fresh, builtAt: '2026-01-01T00:00:00Z' });
+  assert.deepEqual(old.errors, []);
+  assert.ok(old.warnings.length > 0);
+  assert.deepEqual(botIssues({ ...fresh, chapters: bank(false) }).errors, []);
 });
