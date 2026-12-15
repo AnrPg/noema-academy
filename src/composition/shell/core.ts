@@ -8,6 +8,7 @@
  */
 import { CHARACTER_EMOJI } from '../../features/shell/domain/characters.ts';
 import { APP_DB } from '../../adapters/browser/storage.ts';
+import { isCloudAccount } from '../../features/sync/application/outbox.ts';
 import {
   AccountKv,
   GeminiKey,
@@ -53,6 +54,16 @@ const KEEP = '[class*="emo"],[data-emoji],.md,.lesson,.ns-ico,script,style,texta
 
 /** The app's IndexedDB (imported packs, folder handles, restore points, conversations): the same database, version and
     stores as NoemaCore's (src/adapters/browser/storage.ts APP_DB: the sync's outbox, the learning log), so both use it at once. */
+/** The restore points of one account together stay under this (a learner's data is a few MB; the newest point is always kept). */
+const RESTORE_BUDGET = 40 * 1024 * 1024;
+/** The device's cache of a cloud account's subjects (engine/app/library.js), when the library area is loaded. */
+interface CacheHooks {
+  confirmedCopies?: (acc: string) => Promise<Set<string>>;
+  keepCopy?: (acc: string, id: string, value: unknown, part: string, o: { fromCloud?: boolean }) => Promise<void>;
+  forgetFetched?: (acc: string, id: string) => void;
+}
+const cacheHooks = (): CacheHooks | undefined => (globalThis as { Noema?: { app?: CacheHooks } }).Noema?.app;
+
 export const IDB = {
   db: null as IDBDatabase | null,
   open(): Promise<IDBDatabase> {
@@ -112,6 +123,28 @@ export const IDB = {
           };
           t.onerror = () => {
             rej(t.error ?? new Error('del'));
+          };
+        }),
+    );
+  },
+  /** The keys of a store that start with `prefix`, without reading a value (a key cursor: cheap however big the values). */
+  keys(store: string, prefix = ''): Promise<string[]> {
+    return this.open().then(
+      d =>
+        new Promise((res, rej) => {
+          const out: string[] = [];
+          const r = d.transaction(store).objectStore(store).openKeyCursor();
+          r.onsuccess = () => {
+            const c = r.result;
+            if (!c) {
+              res(out);
+              return;
+            }
+            if (typeof c.key === 'string' && c.key.startsWith(prefix)) out.push(c.key);
+            c.continue();
+          };
+          r.onerror = () => {
+            rej(r.error ?? new Error('keys'));
           };
         }),
     );
@@ -405,14 +438,27 @@ export function createCore(core0: NoemaCoreBridge) {
       throw new Error(tr('loader.backup.notBackup'));
     },
     async restorePoint(acc: string, label: string, words?: { k?: string; p?: Json }): Promise<string> {
-      const snap = await this.collect(acc, { includeSecrets: true });
+      const full = await this.collect(acc, { includeSecrets: true });
+      // a cloud account's subjects whose copy here is known to be the account's file come down again whenever they are
+      // needed: a restore point keeps the learner's data and only the packs that exist nowhere else (12 points × every
+      // Roadmap's packs filled the device — Safari first)
+      const confirmed = isCloudAccount(acc)
+        ? ((await cacheHooks()
+            ?.confirmedCopies?.(acc)
+            .catch(() => null)) ?? new Set<string>())
+        : null;
+      const snap = confirmed ? { ...full, importedPacks: (full.importedPacks ?? []).filter(p => !confirmed.has(p.id)) } : full;
       const key = acc + '|' + String(Date.now());
       // label: the words of now; k, p: a catalog key, shown in the UI language of later
       await IDB.put('restore', key, { label, at: Date.now(), snap, ...(words?.k ? { k: words.k, p: words.p ?? {} } : {}) });
-      const all = (await IDB.entries<{ at: number }>('restore', acc + '|')).sort((x, y) => x[1].at - y[1].at);
-      while (all.length > 12) {
-        const first = all.shift();
-        if (first) await IDB.del('restore', first[0]);
+      // at most 12 points and RESTORE_BUDGET bytes (the newest is always kept): the oldest go first
+      const all = (await IDB.entries<{ at: number; snap: unknown }>('restore', acc + '|'))
+        .map(([k, v]) => ({ k, at: v.at, size: JSON.stringify(v.snap ?? null).length }))
+        .sort((x, y) => y.at - x.at);
+      let used = 0;
+      for (const [i, r] of all.entries()) {
+        used += r.size;
+        if (i > 0 && (i >= 12 || used > RESTORE_BUDGET)) await IDB.del('restore', r.k);
       }
       return key;
     },
@@ -454,7 +500,12 @@ export function createCore(core0: NoemaCoreBridge) {
         }
         KV.set(pre + suf, typeof v === 'string' ? v : JSON.stringify(v));
       }
-      for (const p of obj.importedPacks ?? []) await IDB.put('packs', targetAcc + '|' + p.id, p.pack);
+      for (const p of obj.importedPacks ?? []) {
+        const keep = cacheHooks()?.keepCopy; // a cloud account's copies are counted (and pinned until uploaded)
+        if (keep) await keep(targetAcc, p.id, p.pack, 'pack', { fromCloud: false });
+        else await IDB.put('packs', targetAcc + '|' + p.id, p.pack);
+        cacheHooks()?.forgetFetched?.(targetAcc, p.id);
+      }
       await core.learning.restore(Array.isArray(obj.events) ? obj.events : [], {
         mode,
         madeAt: Date.parse(obj.createdAt ?? '') || Date.now(),

@@ -122,7 +122,9 @@ node $T/scripts/lang_readback.js work/lang/<course> --lang <code> --package work
 connector: **`noema_lang_package_start`** (course id, language code) → run the `curl` it returns (it PUTs the package into
 the learner's private storage) → **`noema_lang_package_finish`** (same arguments): it checks the package exactly as the
 app does and records it in the learner's account, or lists every problem — fix them in `work/lang/<course>`, package
-again, upload again. Without the connector, give the learner `work/<code>.langpack.json` and say it needs the connector
+again, upload again. Each `noema_lang_package_finish` reads the whole package back from the learner's storage (their
+Supabase plan counts those bytes): run every check above until it is clean **before** the first upload, and call it again
+only after a real fix, never as a checker in a loop. Without the connector, give the learner `work/<code>.langpack.json` and say it needs the connector
 (or the repository) to reach the app.
 
 ## 6. Report to the learner (short)

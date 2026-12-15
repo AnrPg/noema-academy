@@ -61,9 +61,10 @@
     if (p.sharedFiles) { Object.defineProperty(p, '_sharedFiles', { value: p.sharedFiles, enumerable: false, configurable: true }); delete p.sharedFiles; }   // fetched by the caller (attachShared), not stored
     await embedWebPictures(acc, p);
     await storeTranslations(acc, p);   // translations in their own files (docs/i18n.md §10)
-    await IDB.put('packs', acc + '|' + p.subject.id, p);
+    await APP.keepCopy(acc, p.subject.id, p, 'pack', { fromCloud: false });   // pinned on this device until its upload succeeds
+    APP.forgetFetched(acc, p.subject.id);
     KV.set(KV.accountKey('packmeta:' + p.subject.id, acc), JSON.stringify({ ...p.subject, counts: p.counts, version: p.version || null, ...(p.translations ? { contentLocales: Object.keys(p.translations) } : {}), ...extra }));
-    if (isCloudAcc(acc)) await NoemaCloud.uploadPack(p).catch(e => console.warn(e));
+    if (isCloudAcc(acc)) await NoemaCloud.uploadPack(p).then(() => APP.markCopy(acc, p.subject.id, 'pack', true)).catch(e => console.warn(e));
     window.NoemaCurriculum?.Edit?.refreshAssigned?.(acc, p.subject.id, p);   // 📦 a new version of a subject that teaches steps: those steps follow it
     return { ...p.subject, origin: 'imported', counts: p.counts, ...extra };
   }

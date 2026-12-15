@@ -255,6 +255,9 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
     });
     // the learner's "storage is full" warning (loader.storage.full, assertive live region), throttled by the reporter.
     // The diagnostics' own writes (the journal, the counters) are left out: reporting them would report again, forever.
+    // The copies that come back by themselves (a cloud account's subjects: engine/app/library.js freeDeviceSpace) make room
+    // first, so the next write fits; the learner is still told, since the write that failed is not saved by that.
+    let freeing = false;
     r.get(STORAGE).onFull(e => {
       if (DIAGNOSTIC_KEYS.has(e.key)) return;
       errors.report(new NoemaError('storage.quota', 'the browser storage for this site is full', { params: { key: e.key } }), {
@@ -263,6 +266,14 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
         notify: true,
         context: { key: e.key },
       });
+      const free = (globalThis as { Noema?: { app?: { freeDeviceSpace?: () => Promise<number> } } }).Noema?.app?.freeDeviceSpace;
+      if (!free || freeing) return;
+      freeing = true;
+      void free()
+        .catch(() => 0)
+        .finally(() => {
+          freeing = false;
+        });
     });
     return errors;
   });
