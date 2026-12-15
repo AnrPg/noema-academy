@@ -240,3 +240,95 @@ test('the 20-page gate of noema_finish_upload', async () => {
   const job2 = await call(ctx, 'noema_source_job', { mode: 'whole', sources: [SHA], subject_id: 'net2' });
   assert.match(job2.text, /for subject "net2"/);
 });
+
+/** a closed whole job for subject sid over the test book, every chunk covered with target → the job id */
+async function closedWholeJob(w: World, uid: string, id: string, sid: string, target: string): Promise<string> {
+  const ctx = w.ctx(uid);
+  const job = await call(ctx, 'noema_source_job', { mode: 'whole', sources: [id], subject_id: sid });
+  const jobId = /Reading job (\S+)/.exec(job.text)?.[1] ?? '';
+  const n = w.rag.sources.get(id)?.chunks ?? 0;
+  for (let from = 0; from < n; from += 15) await call(ctx, 'noema_source_read', { job_id: jobId, from, count: 15 });
+  const r = await call(ctx, 'noema_source_ledger', {
+    job_id: jobId,
+    entries: [{ source: id, chunks: `0-${String(n - 1)}`, status: 'covered', target }],
+    close: true,
+  });
+  assert.ok(!r.error, r.text);
+  return jobId;
+}
+const bigPack = (): Pack =>
+  ({
+    subject: { id: 'net', title: 'Networks' },
+    chapters: [{ id: 'ch01', sections: [{ id: 's1' }] }],
+    sources: {
+      sources: [
+        { id: 'book', file: 'sources/net.pdf', fileName: 'net.pdf', size: 1000, sha256: SHA, mime: 'application/pdf', pageCount: 30 },
+      ],
+    },
+  }) as unknown as Pack;
+
+test('the gate uses the newest closed job of each source: a corrected ledger replaces a mistyped one', async () => {
+  const w = world();
+  const id = await indexBook(w, 'ada');
+  await closedWholeJob(w, 'ada', id, 'net', 'lesson about windows');
+  assert.match((await ragGate(w.ctx('ada'), 'net', bigPack())) ?? '', /name nothing in this pack/);
+  const again = await call(w.ctx('ada'), 'noema_source_ledger', { job_id: [...w.rag.jobs.keys()][0] ?? '' });
+  assert.match(again.text, /NEWEST closed job/);
+  await closedWholeJob(w, 'ada', id, 'net', 'ch01');
+  assert.equal(await ragGate(w.ctx('ada'), 'net', bigPack()), null);
+});
+
+test('reindexing: a fresh upload link, and the jobs of the old text no longer count', async () => {
+  const w = world();
+  const id = await indexBook(w, 'ada');
+  await closedWholeJob(w, 'ada', id, 'net', 'ch01');
+  const ctx = w.ctx('ada');
+  const open = await call(ctx, 'noema_source_job', { mode: 'whole', sources: [id], subject_id: 'net' });
+  const openId = /Reading job (\S+)/.exec(open.text)?.[1] ?? '';
+  const re = await call(ctx, 'noema_source_index', { sha256: SHA, reindex: true });
+  assert.match(re.text, /step 1 of 3/, 'a new upload link');
+  assert.match(re.text, /just call noema_source_index/);
+  await call(ctx, 'noema_source_index', { sha256: SHA });
+  await call(ctx, 'noema_source_index', { sha256: SHA, acknowledged: true });
+  assert.equal(w.rag.sources.get(id)?.status, 'ready');
+  assert.match((await ragGate(ctx, 'net', bigPack())) ?? '', /no closed reading job/, 'the old job is of the old text');
+  const stale = await call(ctx, 'noema_source_read', { job_id: openId, from: 0 });
+  assert.ok(stale.error);
+  assert.match(stale.text, /indexed again/);
+  await closedWholeJob(w, 'ada', id, 'net', 'ch01');
+  assert.equal(await ragGate(ctx, 'net', bigPack()), null);
+});
+
+test('a range job: reading outside its pages adds nothing to close; ranges only in mode range', async () => {
+  const w = world();
+  const id = await indexBook(w, 'ada');
+  const ctx = w.ctx('ada');
+  const bad = await call(ctx, 'noema_source_job', { mode: 'whole', sources: [id], ranges: [{ source: id, from_page: 1, to_page: 2 }] });
+  assert.ok(bad.error);
+  assert.match(bad.text, /ranges belong to mode range/);
+  const job = await call(ctx, 'noema_source_job', { mode: 'range', sources: [id], ranges: [{ source: id, from_page: 1, to_page: 2 }] });
+  const jobId = /Reading job (\S+)/.exec(job.text)?.[1] ?? '';
+  const scoped = (w.rag.items.get(jobId) ?? []).length;
+  assert.ok(scoped > 0);
+  await call(ctx, 'noema_source_read', { job_id: jobId, from: 0, count: 15 });
+  await call(ctx, 'noema_source_search', { job_id: jobId, query: 'routing table' });
+  assert.equal((w.rag.items.get(jobId) ?? []).length, scoped, 'no new mandatory items outside its pages');
+});
+
+test('an embedding failure leaves the source ready for full-text search; the next call finishes the embeddings', async () => {
+  const w = world();
+  const ctx = w.ctx('ada');
+  await call(ctx, 'noema_source_index', { sha256: SHA, title: 'Networks', filename: 'net.pdf', pages: 6, language: 'en' });
+  w.files.set(`ada/rag/${SHA}/pages.json`, JSON.stringify(PAGES));
+  await call(ctx, 'noema_source_index', { sha256: SHA });
+  const failing = { ...hashEmbedder(), documents: () => Promise.reject(new Error('quota')) };
+  const paused = await call({ ...ctx, embedder: failing }, 'noema_source_index', { sha256: SHA, acknowledged: true });
+  assert.match(paused.text, /paused at 0 of/);
+  const s = [...w.rag.sources.values()][0];
+  assert.ok(s);
+  assert.equal(s.status, 'ready');
+  assert.ok((await call(ctx, 'noema_source_job', { mode: 'whole', sources: [SHA] })).text.includes('Reading job'), 'usable at once');
+  const done = await call(ctx, 'noema_source_index', { sha256: SHA });
+  assert.match(done.text, /hybrid search/);
+  assert.equal(w.rag.sources.get(s.id)?.embedded, s.chunks);
+});

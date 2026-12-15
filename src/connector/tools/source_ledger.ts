@@ -2,7 +2,7 @@
    used / rejected (enrich), checked against what the job returned; close: true refuses while anything is open, then reports */
 import { dispositionFor, gaps, itemRanges, jobReport, parseOrds, type LedgerEntry } from '../../features/rag/domain/index.ts';
 import { argFlag, argStr, fail, text, type Tool } from '../tool.ts';
-import { findSource, ragFailure } from '../services/ragops.ts';
+import { findSource, ragFailure, staleJobSource } from '../services/ragops.ts';
 
 export const tool: Tool = {
   definition: {
@@ -37,7 +37,15 @@ export const tool: Tool = {
     try {
       const job = jobId ? await ctx.rag.getJob(jobId) : null;
       if (!job) return fail(`no reading job "${jobId}" of this account (noema_source_job starts one)`);
-      if (job.status === 'closed') return text(`Job ${job.id} is already closed.\n\n${job.report ?? ''}`);
+      if (job.status === 'closed')
+        return text(
+          `Job ${job.id} is already closed (a closed ledger does not change).\n\n${job.report ?? ''}\n\nTo correct it, start a new job with noema_source_job for the same subject and sources: the gate of noema_finish_upload uses the NEWEST closed job of each source, so the new ledger replaces this one.`,
+        );
+      for (const x of job.sources) {
+        const cur = await ctx.rag.get(x.id);
+        const stale = cur ? staleJobSource(job, cur) : null;
+        if (stale) return fail(stale);
+      }
       const entries = Array.isArray(args['entries']) ? (args['entries'] as LedgerEntry[]) : [];
       const titles = new Map<string, string>();
       const problems: string[] = [];

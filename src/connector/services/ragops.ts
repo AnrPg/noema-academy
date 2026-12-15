@@ -13,7 +13,7 @@ import { siteFile } from '../env.ts';
 import type { ToolContext } from '../tool.ts';
 import { message } from '../util.ts';
 import { EMBED_BATCH, EmbedError } from './embed.ts';
-import { notInstalled, type RagChunk, type RagSource } from './rag.ts';
+import { notInstalled, type RagChunk, type RagJob, type RagSource } from './rag.ts';
 
 /** how long one call may index before it answers "call again" (Netlify's synchronous limit, with room to answer) */
 export const INDEX_BUDGET_MS = 18_000;
@@ -45,7 +45,7 @@ export const showChunk = (c: RagChunk, extra = ''): string =>
   `[#${String(c.ord)} · ${pagesOf(c)}${c.heading ? ' · ' + c.heading : ''}${extra}]\n${c.content}`;
 
 export const sourceLine = (s: RagSource, uid: string): string =>
-  `• ${s.title}${s.authors ? ` — ${s.authors}` : ''} · id ${s.id} · sha256 ${s.sha256.slice(0, 12)}… · ${s.language} · ${s.pages ? String(s.pages) + ' pages · ' : ''}${String(s.chunks)} chunks · ${s.status}${s.status === 'ready' ? (s.embed_model ? ' (hybrid search)' : ' (lexical search only)') : ''} · ${s.visibility}${s.owner === uid ? ' (yours)' : s.owner_name ? ` (by ${s.owner_name})` : ''}${s.license && s.license !== 'unknown' ? ` · licence ${s.license}` : ''}`;
+  `• ${s.title}${s.authors ? ` — ${s.authors}` : ''} · id ${s.id} · sha256 ${s.sha256.slice(0, 12)}… · ${s.language} · ${s.pages ? String(s.pages) + ' pages · ' : ''}${String(s.chunks)} chunks · ${s.status}${s.status === 'ready' ? (s.embed_model ? (s.embedded < s.chunks ? ` (hybrid search; ${String(s.embedded)} of ${String(s.chunks)} chunks embedded)` : ' (hybrid search)') : ' (lexical search only)') : ''} · ${s.visibility}${s.owner === uid ? ' (yours)' : s.owner_name ? ` (by ${s.owner_name})` : ''}${s.license && s.license !== 'unknown' ? ` · licence ${s.license}` : ''}`;
 
 export function reportText(s: RagSource, r: ExtractionReport): string {
   return (
@@ -146,10 +146,11 @@ export async function indexStep(ctx: ToolContext, s: RagSource, t0: number): Pro
     }
   } catch (e) {
     const why = e instanceof EmbedError ? e.message : message(e);
-    await ctx.rag.update(src.id, { embedded, error: why.slice(0, 900) });
+    // its chunks are stored: it is usable now with full-text search (ADR 007 §7); the next call goes on embedding
+    await ctx.rag.update(src.id, { status: 'ready', embedded, error: why.slice(0, 900) });
     return {
       done: false,
-      text: `⏸ Embedding “${src.title}” paused at ${String(embedded)} of ${String(src.chunks)} chunks (${why.slice(0, 200)}). Lexical search already works on it. Call noema_source_index with sha256 "${src.sha256}" again in a minute to continue.`,
+      text: `⏸ Embedding “${src.title}” paused at ${String(embedded)} of ${String(src.chunks)} chunks (${why.slice(0, 200)}). It is ready for full-text search and reading jobs already; meaning-based search covers the embedded chunks only. Call noema_source_index with sha256 "${src.sha256}" again later to finish the embeddings.`,
     };
   }
   const done = embedded >= src.chunks;
@@ -164,6 +165,15 @@ export async function indexStep(ctx: ToolContext, s: RagSource, t0: number): Pro
         text: `⏳ “${src.title}”: ${String(embedded)} of ${String(src.chunks)} chunks embedded. Call noema_source_index with sha256 "${src.sha256}" again now to continue (each call goes on where the last one stopped). Lexical search already works.`,
       };
 }
+
+/** A job's source was indexed again since the job started (its text, chunks and their numbers may differ): the job is of the old
+    text and no longer counts (ADR 008 §5) → why, or null. */
+export const staleJobSource = (job: RagJob, s: RagSource): string | null => {
+  const x = job.sources.find(y => y.id === s.id);
+  return x && (x.revision ?? 1) !== s.revision
+    ? `“${s.title}” was indexed again after job ${job.id} started, so this job is of its old text — start a new one with noema_source_job`
+    : null;
+};
 
 /** A failure of the index's tables → the install hint; anything else → its message. */
 export const ragFailure = (e: unknown): string => (notInstalled(e) ? INSTALL_HINT : message(e).slice(0, 300));

@@ -1,6 +1,6 @@
 /* noema_source_search — hybrid search (full text + embeddings, fused by RRF) over indexed sources; in a job, hits are candidates */
 import { argStr, fail, text, type Tool } from '../tool.ts';
-import { findSource, ragFailure, showChunk } from '../services/ragops.ts';
+import { findSource, ragFailure, showChunk, staleJobSource } from '../services/ragops.ts';
 import { EmbedError } from '../services/embed.ts';
 import type { RagSource } from '../services/rag.ts';
 
@@ -40,8 +40,14 @@ export const tool: Tool = {
           srcs.push(s);
         }
       } else if (job) srcs = (await Promise.all(job.sources.map(x => ctx.rag.get(x.id)))).filter((s): s is RagSource => s !== null);
-      else srcs = (await ctx.rag.list({ limit: 200 })).filter(s => s.status === 'ready');
-      if (job) srcs = srcs.filter(s => job.sources.some(x => x.id === s.id));
+      else srcs = await ctx.rag.list({ ready: true });
+      if (job) {
+        srcs = srcs.filter(s => job.sources.some(x => x.id === s.id));
+        for (const s of srcs) {
+          const stale = staleJobSource(job, s);
+          if (stale) return fail(stale);
+        }
+      }
       if (!srcs.length) return fail('no indexed source to search (noema_sources_indexed; noema_source_index indexes one)');
       const limit = typeof args['limit'] === 'number' ? Math.max(1, Math.min(SEARCH_MAX, args['limit'])) : 8;
       let embedding: number[] | null = null,

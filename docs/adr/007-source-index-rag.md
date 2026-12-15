@@ -50,7 +50,9 @@ The learner asked for a retrieval approach that the agents must use when the mat
    they are stored. The model name and dimension are kept per source; a source embedded with another model is searched
    lexically only, until it is embedded again.
 7. **Lexical only is a valid state.** Without the key (or when Gemini fails) a source is still indexed, with full text
-   only, and every tool works. The gates of ADR 008 never depend on Gemini.
+   only, and every tool works. The gates of ADR 008 never depend on Gemini. When embedding fails half way (a quota, an
+   outage, a bad key) the source becomes `ready` at once, with the chunks embedded so far; the next
+   `noema_source_index` call for it goes on embedding the rest.
 8. **Work in steps that fit one call.** A tool call may take at most ~20 s (Netlify answers within its synchronous
    limit). Indexing embeds in batches of 50 chunks until the budget is spent and answers "call again"; each call
    continues where the last one stopped (state in `noema_rag_sources`: `awaiting_text → awaiting_ack → indexing → ready`).

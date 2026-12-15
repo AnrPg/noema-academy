@@ -147,12 +147,9 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
   };
   for (const b of blocks(pages)) {
     if (b.kind === 'h') {
-      // a new section: close what was before it (unless it is tiny, then it rides along with the new heading)
-      const onlyOverlap = buf.length === 1 && out.length > 0 && len <= OVERLAP + 1;
-      if (onlyOverlap) {
-        buf = [];
-        len = 0;
-      } else if (len >= MIN) close(false);
+      // a new section: close what was before it (unless it is tiny, then it rides along with the new heading). The overlap that
+      // close(true) carries is always followed at once by new text (it is only called from add), so buf never holds overlap alone.
+      if (len >= MIN) close(false);
       while (path.length && (path[path.length - 1]?.level ?? 0) >= b.level) path.pop();
       path.push({ level: b.level, text: b.text.slice(0, 120) });
       if (!buf.length) heading = pathText();
@@ -162,8 +159,7 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
     if (b.text.length <= TARGET) add(b.text, b.page);
     else for (const s of sentences(b.text)) add(s, b.page);
   }
-  // the last chunk: only overlap carried from the one before → nothing new to keep
-  if (!(buf.length === 1 && out.length > 0 && len <= OVERLAP + 1)) close(false);
+  close(false);
   return out;
 }
 

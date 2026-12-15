@@ -158,7 +158,7 @@ export async function completePack(
       async s => {
         if (need.length)
           await s.step('sources', async () => {
-            await ctx.sourceFiles.put(sid, sourceFileRows(ctx, need, known));
+            await ctx.sourceFiles.put(sid, sourceFileRows(ctx, need, known, await ctx.sourceFiles.of(sid).catch(() => ({}))));
             return need.length;
           });
         await s.step('register', () =>

@@ -1,6 +1,6 @@
 /* noema_source_read — the chunks of an indexed source in order (≤ 15 a call); within a job each one is logged as read */
 import { argStr, fail, text, type Tool } from '../tool.ts';
-import { findSource, ragFailure, showChunk } from '../services/ragops.ts';
+import { findSource, ragFailure, showChunk, staleJobSource } from '../services/ragops.ts';
 import type { RagSource } from '../services/rag.ts';
 
 export const READ_MAX = 15;
@@ -33,6 +33,8 @@ export const tool: Tool = {
       else if (job && job.sources.length === 1) s = await ctx.rag.get(job.sources[0]?.id ?? '');
       if (!s) return fail(ref ? `no indexed source "${ref}"` : 'source: the id or sha256 of the indexed source');
       if (job && !job.sources.some(x => x.id === s.id)) return fail(`“${s.title}” is not a source of job ${job.id}`);
+      const stale = job ? staleJobSource(job, s) : null;
+      if (stale) return fail(stale);
       const count = typeof args['count'] === 'number' ? Math.max(1, Math.min(READ_MAX, args['count'])) : 10;
       let from = typeof args['from'] === 'number' ? Math.max(0, args['from']) : 0;
       if (typeof args['page'] === 'number') {

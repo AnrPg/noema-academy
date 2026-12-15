@@ -29,6 +29,8 @@ export interface RagSource {
   embed_model: string | null;
   embed_dims: number | null;
   error: string | null;
+  /** +1 each time its text is replaced (reindex); a reading job is of one revision */
+  revision: number;
   created_at: string;
   updated_at: string;
 }
@@ -72,7 +74,8 @@ export interface RagJob {
   mode: JobMode;
   goal: string;
   subject_id: string | null;
-  sources: { id: string; from_page?: number | null; to_page?: number | null }[];
+  /** revision: of the source when the job started — a job of an older revision no longer counts */
+  sources: { id: string; from_page?: number | null; to_page?: number | null; revision?: number }[];
   status: 'open' | 'closed';
   report: string | null;
   created_at: string;
@@ -93,8 +96,8 @@ export interface RagStore {
   /** the sources of these files (ready or not), keyed by sha256 */
   byShas(sha256s: readonly string[]): Promise<Map<string, RagSource>>;
   get(id: string): Promise<RagSource | null>;
-  /** what I can see: shared + mine, newest first; q: in the title, authors or file name */
-  list(o: { q?: string; mine?: boolean; limit?: number }): Promise<RagSource[]>;
+  /** what I can see: shared + mine, newest first; q: in the title, authors or file name; limit ≤ 200 (ready: every ready one) */
+  list(o: { q?: string; mine?: boolean; limit?: number; ready?: boolean }): Promise<RagSource[]>;
   create(row: NewRagSource): Promise<RagSource>;
   update(id: string, patch: RagSourcePatch): Promise<void>;
   remove(id: string): Promise<void>;
@@ -129,7 +132,7 @@ export interface RagStore {
     d: { status: Disposition; target: string | null; reason: string | null },
   ): Promise<number[]>;
   closeJob(jobId: string, report: string): Promise<void>;
-  /** the closed jobs for a subject, with their items */
+  /** the closed jobs for a subject, newest first, with their items */
   closedJobs(subjectId: string): Promise<{ job: RagJob; items: JobItem[] }[]>;
 }
 
@@ -140,7 +143,7 @@ export const notInstalled = (e: unknown): boolean =>
 
 const enc = encodeURIComponent;
 const SOURCE_COLS =
-  'id,sha256,owner,owner_name,visibility,title,authors,language,lang,filename,mime,bytes,pages,chars,license,extraction,status,chunker,chunks,embedded,embed_model,embed_dims,error,created_at,updated_at';
+  'id,sha256,owner,owner_name,visibility,title,authors,language,lang,filename,mime,bytes,pages,chars,license,extraction,status,chunker,chunks,embedded,embed_model,embed_dims,error,revision,created_at,updated_at';
 const CHUNK_COLS = 'source_id,ord,page_from,page_to,heading,content,tokens';
 const JOB_COLS = 'id,mode,goal,subject_id,sources,status,report,created_at,closed_at';
 const ITEM_COLS = 'source_id,ord,page_from,page_to,read_at,rank,status,target,reason';
@@ -202,6 +205,10 @@ export function supabaseRag(sb: Supabase, uid: string): RagStore {
     async list(o) {
       const q = (o.q ?? '').replace(/[*,()"\\]/g, ' ').trim();
       const filter = q ? `&or=(title.ilike.*${enc(q)}*,authors.ilike.*${enc(q)}*,filename.ilike.*${enc(q)}*)` : '';
+      if (o.ready)
+        return all<RagSource>(
+          `/rest/v1/noema_rag_sources?select=${SOURCE_COLS}&status=eq.ready${o.mine ? `&owner=eq.${enc(uid)}` : ''}${filter}&order=updated_at.desc,id`,
+        );
       return rows<RagSource>(
         `/rest/v1/noema_rag_sources?select=${SOURCE_COLS}${o.mine ? `&owner=eq.${enc(uid)}` : ''}${filter}&order=updated_at.desc&limit=${String(Math.min(o.limit ?? 50, 200))}`,
       );

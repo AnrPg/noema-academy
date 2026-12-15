@@ -1524,18 +1524,22 @@ create table if not exists public.noema_rag_sources (
   embed_model text check (char_length(embed_model) <= 80),     -- null: lexical search only
   embed_dims  int,
   error       text check (char_length(error) <= 1000),
+  revision    int not null default 1,                           -- +1 each time its text is replaced (a reading job is of one revision)
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+alter table public.noema_rag_sources add column if not exists revision int not null default 1;
 create unique index if not exists noema_rag_sources_shared on public.noema_rag_sources (sha256) where visibility = 'shared';
 create unique index if not exists noema_rag_sources_mine on public.noema_rag_sources (owner, sha256);
 create index if not exists noema_rag_sources_list on public.noema_rag_sources (status, updated_at desc);
 create or replace function public.noema_rag_source_guard() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
-    new.owner := auth.uid(); new.owner_name := public.noema_vault_name(new.owner); new.created_at := now();
+    new.owner := auth.uid(); new.owner_name := public.noema_vault_name(new.owner); new.created_at := now(); new.revision := 1;
   else
     new.id := old.id; new.owner := old.owner; new.owner_name := old.owner_name; new.sha256 := old.sha256; new.created_at := old.created_at;
+    -- back to step 1 (reindex): its chunks will be replaced, so the reading jobs of the old text no longer count (ADR 008 §5)
+    new.revision := old.revision + case when new.status = 'awaiting_text' and old.status <> 'awaiting_text' then 1 else 0 end;
   end if;
   new.updated_at := now();
   return new;
@@ -1612,7 +1616,9 @@ create table if not exists public.noema_rag_job_items (
 );
 alter table public.noema_rag_job_items enable row level security;
 drop policy if exists "rag job items: mine" on public.noema_rag_job_items;
-create policy "rag job items: mine" on public.noema_rag_job_items for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "rag job items: mine" on public.noema_rag_job_items for all to authenticated
+  using (user_id = (select auth.uid()) and exists (select 1 from public.noema_rag_jobs j where j.id = job_id and j.user_id = (select auth.uid())))
+  with check (user_id = (select auth.uid()) and exists (select 1 from public.noema_rag_jobs j where j.id = job_id and j.user_id = (select auth.uid())));
 
 -- the chunks a job covers (whole / range): one item per chunk of the source whose pages meet [page_lo, page_hi] (null: all)
 create or replace function public.noema_rag_job_scope(job uuid, src uuid, page_lo int default null, page_hi int default null)
@@ -1625,7 +1631,8 @@ returns int language sql security invoker set search_path = public as $$
     on conflict do nothing returning 1)
   select count(*)::int from ins
 $$;
--- chunks returned to the agent (a read, or a search with its rank): read_at stamped, the best rank kept
+-- chunks returned to the agent (a read, or a search with its rank): read_at stamped, the best rank kept. A whole / range job
+-- stamps only the chunks of its scope (no new mandatory items outside it); an enrich job adds every chunk as a candidate.
 create or replace function public.noema_rag_job_seen(job uuid, items jsonb)
 returns int language sql security invoker set search_path = public as $$
   with x as (
@@ -1635,7 +1642,9 @@ returns int language sql security invoker set search_path = public as $$
   up as (
     insert into public.noema_rag_job_items as t (job_id, user_id, source_id, ord, page_from, page_to, read_at, rank, score)
     select job, (select auth.uid()), x.source_id, x.ord, x.page_from, x.page_to, now(), x.rank, x.score from x
-    where exists (select 1 from public.noema_rag_jobs j where j.id = job and j.user_id = (select auth.uid()) and j.status = 'open')
+    where exists (select 1 from public.noema_rag_jobs j where j.id = job and j.user_id = (select auth.uid()) and j.status = 'open'
+                  and (j.mode = 'enrich' or exists (select 1 from public.noema_rag_job_items i
+                                                     where i.job_id = job and i.source_id = x.source_id and i.ord = x.ord)))
     on conflict (job_id, source_id, ord) do update set
       read_at = coalesce(t.read_at, excluded.read_at),
       rank = case when t.rank is null then excluded.rank when excluded.rank is null then t.rank else least(t.rank, excluded.rank) end,

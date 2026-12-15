@@ -59,10 +59,10 @@ export function fakeRag(): FakeRag {
       list: o =>
         Promise.resolve(
           [...sources.values()]
-            .filter(s => visible(s) && (!o.mine || s.owner === uid))
+            .filter(s => visible(s) && (!o.mine || s.owner === uid) && (!o.ready || s.status === 'ready'))
             .filter(s => !o.q || `${s.title} ${s.authors ?? ''} ${s.filename ?? ''}`.toLowerCase().includes(o.q.toLowerCase()))
             .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-            .slice(0, o.limit ?? 50),
+            .slice(0, o.ready ? undefined : (o.limit ?? 50)),
         ),
       create(row) {
         if (row.visibility === 'shared' && [...sources.values()].some(s => s.sha256 === row.sha256 && s.visibility === 'shared'))
@@ -87,6 +87,7 @@ export function fakeRag(): FakeRag {
           embed_model: null,
           embed_dims: null,
           error: null,
+          revision: 1,
           created_at: now(),
           updated_at: now(),
           ...row,
@@ -95,7 +96,10 @@ export function fakeRag(): FakeRag {
         return Promise.resolve({ ...s });
       },
       update(sid, patch) {
-        sources.set(sid, { ...mine(sid), ...patch, updated_at: now() });
+        const old = mine(sid);
+        // the guard trigger of §20: back to step 1 → a new revision
+        const revision = old.revision + (patch.status === 'awaiting_text' && old.status !== 'awaiting_text' ? 1 : 0);
+        sources.set(sid, { ...old, ...patch, revision, updated_at: now() });
         return Promise.resolve();
       },
       remove(sid) {
@@ -201,9 +205,12 @@ export function fakeRag(): FakeRag {
         return Promise.resolve(added);
       },
       seen(jid, list) {
+        const job = jobs.get(jid);
+        if (job?.user !== uid || job.status !== 'open') return Promise.resolve();
         const arr = items.get(jid) ?? [];
         for (const x of list) {
           const i = arr.findIndex(y => y.sourceId === x.source_id && y.ord === x.ord);
+          if (i < 0 && job.mode !== 'enrich') continue; // whole / range: only the chunks of its scope
           const had = i >= 0 ? arr[i] : undefined;
           const rank = had?.rank == null ? x.rank : x.rank == null ? had.rank : Math.min(had.rank, x.rank);
           const row = {
@@ -254,7 +261,9 @@ export function fakeRag(): FakeRag {
         return Promise.resolve();
       },
       async closedJobs(subject) {
-        const list = [...jobs.values()].filter(j => j.user === uid && j.subject_id === subject && j.status === 'closed');
+        const list = [...jobs.values()]
+          .filter(j => j.user === uid && j.subject_id === subject && j.status === 'closed')
+          .sort((a, b) => (b.closed_at ?? '').localeCompare(a.closed_at ?? '')); // newest first, as services/rag.ts
         return Promise.all(list.map(async job => ({ job, items: await st.items(job.id) })));
       },
     };

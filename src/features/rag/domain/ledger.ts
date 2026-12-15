@@ -43,7 +43,7 @@ export function parseOrds(spec: string | readonly number[]): { ok: true; value: 
   const out = new Set<number>();
   if (Array.isArray(spec)) {
     for (const n of spec as readonly unknown[])
-      if (typeof n === 'number' && Number.isInteger(n) && n >= 0) out.add(n);
+      if (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 1_000_000) out.add(n);
       else return { ok: false, problem: `chunk numbers are whole numbers ≥ 0 (got ${JSON.stringify(n)})` };
   } else {
     for (const part of String(spec).split(',')) {
@@ -53,6 +53,8 @@ export function parseOrds(spec: string | readonly number[]): { ok: true; value: 
       if (!m) return { ok: false, problem: `"${p}" is not a chunk number or range like 0-14` };
       const a = Number(m[1]),
         b = m[2] === undefined ? a : Number(m[2]);
+      if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || b > 1_000_000)
+        return { ok: false, problem: `"${p}": chunk numbers stop at 1 000 000` };
       if (b < a) return { ok: false, problem: `"${p}": a range goes up` };
       if (out.size + (b - a) > 5000) return { ok: false, problem: 'at most 5 000 chunks in one entry' };
       for (let i = a; i <= b; i++) out.add(i);

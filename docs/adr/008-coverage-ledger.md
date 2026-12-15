@@ -37,7 +37,16 @@ Instructions in a skill can be ignored. A rule that the server checks cannot.
    more than **20 pages** (the sum of all sources; a non-paged file counts one page per 3 000 characters of its text, or
    one per 60 KB when its text is unknown) unless every such file is indexed (its SHA-256 is in `noema_rag_sources`,
    status `ready`) and a **closed** job for this subject covers it. `covered` targets must exist in the pack. Files that
-   were in the learner's account before the gate existed (2026-12-15) are not re-checked.
+   were in the learner's account before the gate existed (2026-12-15) are not re-checked; an unchanged file (the same
+   SHA-256) keeps its first `added` date when the pack is saved again, so its exemption lasts.
+   * **The newest closed job of each source counts**, and only its targets are checked. A closed ledger never changes:
+     to correct one (a mistyped target), the agent closes a new job for the same subject and source, which replaces it.
+   * **A job is of one text.** Every source has a `revision`, raised by the server whenever the source goes back to
+     step 1 (`reindex`). A job records the revision of each source when it starts; a job of an older revision no longer
+     counts for the gate, and reading, searching or recording in it is refused — a better extraction may have changed
+     the chunks and their numbers.
+   * A `whole` / `range` job's ledger is its scope: reading or searching outside its pages stamps nothing new.
+     `ranges` are accepted only in mode `range`.
 6. **Below the threshold** the tools are optional; an agent may still use them.
 
 ## Consequences

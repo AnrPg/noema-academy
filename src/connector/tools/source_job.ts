@@ -55,12 +55,16 @@ export const tool: Tool = {
         if (!found.some(x => x.id === s.id)) found.push(s);
       }
       const rangeArgs = Array.isArray(args['ranges']) ? (args['ranges'] as { source: string; from_page: number; to_page: number }[]) : [];
+      if (rangeArgs.length && mode !== 'range')
+        return fail(
+          `ranges belong to mode range: a ${mode} job covers ${mode === 'whole' ? 'every page of its sources' : 'what its searches find'} (use mode range for some pages)`,
+        );
       const ranges = new Map<string, { from: number; to: number }>();
       for (const r of rangeArgs) {
         const s = await findSource(ctx, r.source);
         const of = s ? found.find(x => x.id === s.id) : undefined;
         if (!of) return fail(`ranges: "${r.source}" is not one of the job's sources`);
-        if (r.from_page < 1 || r.to_page < r.from_page)
+        if (!Number.isSafeInteger(r.from_page) || !Number.isSafeInteger(r.to_page) || r.from_page < 1 || r.to_page < r.from_page)
           return fail(`ranges: ${r.source} ${String(r.from_page)}–${String(r.to_page)} is not a page range`);
         ranges.set(of.id, { from: r.from_page, to: r.to_page });
       }
@@ -69,6 +73,7 @@ export const tool: Tool = {
         id: s.id,
         from_page: ranges.get(s.id)?.from ?? null,
         to_page: ranges.get(s.id)?.to ?? null,
+        revision: s.revision,
       }));
       const job = await ctx.rag.createJob({ mode, goal, subject_id: sid || null, sources });
       const lines: string[] = [];

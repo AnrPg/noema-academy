@@ -77,7 +77,14 @@ export async function uploadCommands(ctx: ToolContext, sid: string, srcs: PackSo
 }
 
 /** The rows of the learner's source-file index for these files (noema_source_files): every device shows 👁 for them. */
-export function sourceFileRows(ctx: ToolContext, srcs: PackSource[], known: Known = new Map()): Record<string, SourceFileMeta> {
+/** had: the rows saved before — an unchanged file (the same sha256) keeps its first `added` date (the 20-page gate exempts
+    files added before it, src/connector/services/raggate.ts). */
+export function sourceFileRows(
+  ctx: ToolContext,
+  srcs: PackSource[],
+  known: Known = new Map(),
+  had: Record<string, { added?: string; sha256?: string }> = {},
+): Record<string, SourceFileMeta> {
   const now = new Date().toISOString(),
     out: Record<string, SourceFileMeta> = {};
   for (const x of srcs) {
@@ -89,7 +96,7 @@ export function sourceFileRows(ctx: ToolContext, srcs: PackSource[], known: Know
       type: x.mime || '',
       size: x.size,
       sha256: x.sha256 ?? '',
-      added: now,
+      added: (x.sha256 && had[x.id]?.sha256 === x.sha256 ? had[x.id]?.added : undefined) ?? now,
       cloud: true,
       via: 'claude',
       ...(ref ? { ref } : n ? { chunks: n } : {}),

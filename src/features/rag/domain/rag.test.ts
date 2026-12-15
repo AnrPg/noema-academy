@@ -146,6 +146,18 @@ test('chunkPages: follows headings, keeps pages, stays within the sizes, determi
   assert.ok(contextualText(first, 'Book').startsWith('title: Book | text: Chapter 1 Basics — (p'));
 });
 
+test('chunkPages: a short paragraph between headings, or at the end, is kept', () => {
+  const a = chunkPages([
+    page(
+      1,
+      `Chapter 1 Long\n\n${para('Long', 30)}\n\n1.1 Short\n\nA short note.\n\n1.2 Next\n\n${para('Next', 30)}\n\n1.3 Tail\n\nThe last word.`,
+    ),
+  ]);
+  const all = a.map(c => c.text).join(' ');
+  assert.ok(all.includes('A short note.'), 'the short section between headings');
+  assert.ok(all.includes('The last word.'), 'the short final section');
+});
+
 test('chunkPages: empty and scanned pages give no chunks', () => {
   assert.deepEqual(chunkPages([page(1, ''), page(2, '   \n ')]), []);
 });
@@ -174,6 +186,8 @@ test('parseOrds and dispositionFor', () => {
   assert.ok(!parseOrds('3-1').ok);
   assert.ok(!parseOrds('x').ok);
   assert.ok(parseOrds([1, 2]).ok);
+  assert.ok(!parseOrds('0-9007199254740992').ok, 'no unsafe integers (the loop would never end)');
+  assert.ok(!parseOrds([2 ** 53]).ok);
   assert.ok(!dispositionFor('whole', { source: 's', chunks: '1', status: 'covered' }).ok, 'covered needs a target');
   assert.ok(!dispositionFor('whole', { source: 's', chunks: '1', status: 'out_of_scope', reason: 'no' }).ok, 'a real reason');
   const e = dispositionFor('enrich', { source: 's', chunks: '1', status: 'covered', target: 'lesson 3' });

@@ -107,7 +107,12 @@ export const tool: Tool = {
       if (argFlag(args, 'reindex')) {
         await ctx.rag.clearChunks(s.id);
         await ctx.rag.update(s.id, { status: 'awaiting_text', chunks: 0, embedded: 0, embed_model: null, embed_dims: null, error: null });
-        s = { ...s, status: 'awaiting_text', chunks: 0, embedded: 0 };
+        s = { ...s, status: 'awaiting_text', chunks: 0, embedded: 0, revision: s.revision + 1 };
+        // a fresh upload link: a better extraction (OCR) replaces pages.json; to keep the text (only add embeddings) call again
+        return text(
+          (await uploadStep(ctx, s)) +
+            `\n\nTo index the SAME text again (for example only to add embeddings), skip the upload and just call noema_source_index with sha256 "${sha}" again. Reading jobs of the old text no longer count: start new ones once it is ready.`,
+        );
       }
       if (s.status === 'awaiting_text' || s.status === 'failed') {
         const raw = await ctx.storage.text(pagesPath(ctx.uid, sha));
@@ -140,6 +145,7 @@ export const tool: Tool = {
           `📋 Waiting for acknowledged: true.${r ? '\n' + reportText(s, r) : ''}\n\nTell the learner what this report says first, then call noema_source_index with sha256 "${sha}" and acknowledged: true.`,
         );
       }
+      if (s.status === 'ready' && s.embed_model && s.embedded < s.chunks && ctx.embedder) return text((await indexStep(ctx, s, t0)).text); // embeddings paused earlier (a quota, an outage): go on
       if (s.status === 'ready')
         return text(
           `✅ Indexed and ready.\n${sourceLine(s, ctx.uid)}${!s.embed_model && ctx.embedder ? '\nLexical search only: call with reindex: true to add embeddings (meaning-based search).' : ''}`,

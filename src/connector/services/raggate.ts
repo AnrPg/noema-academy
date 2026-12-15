@@ -1,6 +1,14 @@
 /* The 20-page gate of noema_finish_upload / noema_save_pack (ADR 008 §5, src/features/rag/domain/gate.ts): the pack's NEW source
    files past 20 pages must be indexed and covered by a closed reading job for the subject, with every covered target in the pack. */
-import { gateProblems, gateScope, packIds, RAG_GATE_SINCE, RAG_PAGE_THRESHOLD, type GateSource } from '../../features/rag/domain/index.ts';
+import {
+  gateProblems,
+  gateScope,
+  packIds,
+  RAG_GATE_SINCE,
+  RAG_PAGE_THRESHOLD,
+  type GateSource,
+  type JobItem,
+} from '../../features/rag/domain/index.ts';
 import type { Pack } from '../engine/api.ts';
 import type { ToolContext } from '../tool.ts';
 import { notInstalled } from './rag.ts';
@@ -23,12 +31,22 @@ export async function ragGate(ctx: ToolContext, sid: string, p: Pack): Promise<s
     const shas = scope.sources.map(s => (s.sha256 ?? '').toLowerCase()).filter(Boolean);
     const found = await ctx.rag.byShas(shas);
     const indexed = new Map([...found].map(([sha, s]) => [sha, { id: s.id, status: s.status }]));
+    const revision = new Map([...found.values()].map(s => [s.id, s.revision]));
+    // each source counts with its NEWEST closed job of its current text (a newer ledger replaces an older one; a job of an
+    // earlier revision — the source was indexed again since — no longer counts), and only the targets of those jobs are checked
     const covering = new Map<string, string[]>();
+    const chosen = new Map<string, { mode: string; items: JobItem[] }>();
+    for (const { job, items } of await ctx.rag.closedJobs(sid))
+      // newest first
+      for (const x of job.sources) {
+        if (covering.has(x.id) || !revision.has(x.id) || (x.revision ?? 1) !== revision.get(x.id)) continue;
+        covering.set(x.id, [job.id]);
+        chosen.set(job.id, { mode: job.mode, items });
+      }
     const targets: string[] = [];
-    for (const { job, items } of await ctx.rag.closedJobs(sid)) {
-      for (const x of job.sources) covering.set(x.id, [...(covering.get(x.id) ?? []), job.id]);
-      if (job.mode !== 'enrich') for (const i of items) if (i.status === 'covered' && i.target) targets.push(i.target);
-    }
+    for (const [jobId, { mode, items }] of chosen)
+      if (mode !== 'enrich')
+        for (const i of items) if (i.status === 'covered' && i.target && covering.get(i.sourceId)?.[0] === jobId) targets.push(i.target);
     const problems = gateProblems(scope, indexed, { covering, targets }, packIds(p));
     if (!problems.length) return null;
     return (

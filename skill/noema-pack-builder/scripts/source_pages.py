@@ -11,7 +11,7 @@ text layer, tables, figures) — tell the learner that BEFORE indexing (the serv
 PDF text: pdftotext (poppler) → PyMuPDF → pypdf, whichever is installed. --ocr: pages without text are read with Tesseract
 (PyMuPDF + pytesseract, or the pdftoppm + tesseract commands); --lang takes Tesseract's language codes (ell = Greek).
 """
-import sys, os, re, json, hashlib, subprocess, zipfile, html, collections, tempfile, shutil
+import sys, os, re, json, hashlib, subprocess, zipfile, html, collections, tempfile, shutil, urllib.parse
 
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(encoding='utf-8', errors='replace')
@@ -116,43 +116,88 @@ def ocr_pages(path, pages, lang):
     return done
 
 
+EDGE = 2   # running headers / footers: the first and last 2 non-empty lines of a page
+
+
+def _edge_key(line):
+    return line.strip()   # exact: "Chapter 3" at the top of many pages is not one running line (page numbers: the chunker)
+
+
 def strip_running(pages):
-    """Lines repeated on many pages (running headers, footers) are dropped."""
+    """Running headers and footers are dropped: a line at the top or bottom of a page (its first / last EDGE non-empty lines)
+    that repeats at the top or bottom of many pages. A line repeated in the BODY (table column labels, an instruction) stays."""
     n = len(pages)
     if n < 4: return
-    count = collections.Counter(l.strip() for p in pages for l in set(p[0].splitlines()) if l.strip())
-    noise = {l for l, c in count.items() if c > max(5, n * 0.3) and len(l) < 120}
+    def edges(t):
+        idx = [i for i, l in enumerate(t.splitlines()) if l.strip()]
+        return set(idx[:EDGE] + idx[-EDGE:])
+    count = collections.Counter()
     for p in pages:
-        p[0] = '\n'.join(l for l in p[0].splitlines() if l.strip() not in noise)
+        lines = p[0].splitlines()
+        count.update({_edge_key(lines[i]) for i in edges(p[0])})
+    noise = {k for k, c in count.items() if c > max(5, n * 0.3) and len(k) < 120}
+    for p in pages:
+        lines, at = p[0].splitlines(), edges(p[0])
+        p[0] = '\n'.join(l for i, l in enumerate(lines) if not (i in at and _edge_key(l) in noise))
+
+
+IMG, TBL = '\ue000IMG\ue000', '\ue000TBL\ue000'   # where a picture / table was in the markup: counted per page, then removed
 
 
 def paginate(text):
-    """A text without pages → pages of ~3 000 characters, cut at paragraph ends."""
+    """A text without pages → pages of ~3 000 characters, cut at paragraph ends; the IMG / TBL marks → pictures and tables per page."""
     paras, pages, cur = re.split(r'\n\s*\n', text), [], ''
     for para in paras:
         if cur and len(cur) + len(para) > CHARS_PER_PAGE: pages.append(cur); cur = ''
         cur = (cur + '\n\n' + para) if cur else para
         while len(cur) > CHARS_PER_PAGE * 2: pages.append(cur[:CHARS_PER_PAGE]); cur = cur[CHARS_PER_PAGE:]
     if cur.strip() or not pages: pages.append(cur)
-    return [[p, 0, 0] for p in pages]
+    return [[p.replace(IMG, ' ').replace(TBL, ' '), p.count(IMG), p.count(TBL)] for p in pages]
 
 
 def html_text(s):
     s = re.sub(r'(?is)<(script|style)\b.*?</\1>', ' ', s)
+    s = re.sub(r'(?i)<(img|svg|figure)\b', lambda m: ' ' + IMG + ' <' + m.group(1), s)
+    s = re.sub(r'(?i)<table\b', ' ' + TBL + ' <table', s)
     s = re.sub(r'(?i)<\s*(br|/p|/div|/h[1-6]|/li|/tr)\s*/?>', '\n\n', s)
     s = re.sub(r'(?i)<h([1-6])[^>]*>', '\n\n', s)
     return html.unescape(re.sub(r'<[^>]+>', ' ', s))
+
+
+def epub_spine(z):
+    """The EPUB's documents in reading order: the spine of the package (META-INF/container.xml → the .opf); without one, the
+    (X)HTML files in natural order (chapter2 before chapter10)."""
+    import posixpath
+    from xml.etree import ElementTree as ET
+    names = set(z.namelist())
+    try:
+        c = ET.fromstring(z.read('META-INF/container.xml'))
+        opf = next(e.get('full-path') for e in c.iter() if e.tag.endswith('rootfile') and e.get('full-path'))
+        root, base = ET.fromstring(z.read(opf)), posixpath.dirname(opf)
+        manifest = {e.get('id'): e.get('href') for e in root.iter() if e.tag.endswith('}item') or e.tag == 'item'}
+        out = []
+        for e in root.iter():
+            if e.tag.endswith('itemref') and e.get('linear', 'yes') != 'no':
+                href = manifest.get(e.get('idref'))
+                if not href: continue
+                n = posixpath.normpath(posixpath.join(base, urllib.parse.unquote(href.split('#')[0])))
+                if n in names and n not in out: out.append(n)
+        if out: return out
+    except Exception: pass
+    natural = lambda n: [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', n)]
+    return sorted((n for n in names if re.search(r'\.x?html?$', n, re.I)), key=natural)
 
 
 def other_pages(path):
     ext = os.path.splitext(path)[1].lower()
     if ext == '.epub':
         with zipfile.ZipFile(path) as z:
-            names = sorted(n for n in z.namelist() if re.search(r'\.x?html?$', n, re.I))
+            names = epub_spine(z)
             text = '\n\n'.join(html_text(z.read(n).decode('utf-8', 'replace')) for n in names)
         return paginate(text), 'epub'
     if ext == '.docx':
         with zipfile.ZipFile(path) as z: x = z.read('word/document.xml').decode('utf-8', 'replace')
+        x = re.sub(r'<w:(drawing|pict)\b', ' ' + IMG + r' <w:\1', x); x = re.sub(r'<w:tbl>', ' ' + TBL + ' <w:tbl>', x)
         x = re.sub(r'</w:p>', '\n\n', x); x = re.sub(r'<w:tab/>', '\t', x)
         return paginate(html.unescape(re.sub(r'<[^>]+>', '', x))), 'docx'
     if ext in ('.html', '.htm'):
