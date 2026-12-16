@@ -17,7 +17,7 @@
      · every other option of every choice, each with the rest recommended: an option that fails is refused.
    verify() is what the app runs again with the learner's picks just before it saves. */
 import { isObj, list, obj, objs, s, type MutObj, type Obj } from '../../content/domain/util.ts';
-import { applyUpdate, chapterHash, chapterOf } from './apply.ts';
+import { applyGlossaryTr, applyUpdate, chapterHash, chapterOf, opsFor } from './apply.ts';
 import {
   isItemOp,
   shapeProblems,
@@ -106,10 +106,12 @@ export function mergeBridges(bridges: Readonly<Record<string, Obj>>, adds: Bridg
 
 export function applyAll(b: Base, u: LessonUpdate, picks: Picks = {}): Result {
   const a = applyUpdate(b.pack, trChapters(b, u.chapter), u, picks);
+  const ops = opsFor(u, picks);
   const translations: Record<string, MutObj> = {};
   for (const [loc, f] of Object.entries(b.translations)) {
     const c = a.translations[loc];
-    translations[loc] = c ? { ...f, chapters: objs(f.chapters).map(x => (x.id === u.chapter ? c : x)) } : { ...f };
+    const g = applyGlossaryTr(f, ops, loc, b.pack); // the new glossary cards in that language
+    translations[loc] = c ? { ...g, chapters: objs(f.chapters).map(x => (x.id === u.chapter ? c : x)) } : g;
   }
   return { pack: a.pack, translations, bridges: mergeBridges(b.bridges ?? {}, u.bridges) };
 }
@@ -256,7 +258,8 @@ export function prepare(checks: Checks, b: Base, raw: unknown): Prepared {
   if (!ch) return { update: null, problems: [`chapter "${chapter}" is not a chapter of the pack`], fixed: [] };
   const sj = obj(b.pack.subject);
   const locales = localesOf(b, chapter);
-  const P = shapeProblems(raw, ids(ch), locales);
+  const cards = [...objs(obj(b.pack.glossary).entries), ...objs(obj(b.pack.ontology).nodes)].map(x => s(x.id));
+  const P = shapeProblems(raw, ids(ch), locales, cards);
   if (isObj(raw) && raw.pack !== sj.id) P.push(`pack is "${s(raw.pack)}" but the lesson is in "${s(sj.id)}"`);
   if (P.length) return { update: null, problems: P, fixed: [] };
   const given = raw as LessonUpdate;
@@ -271,7 +274,7 @@ export function prepare(checks: Checks, b: Base, raw: unknown): Prepared {
   // 1. a repetition of what the lesson has goes to the learner as a choice of kind "duplicate"
   const dupChoices = new Set((u.choices ?? []).filter(c => c.kind === 'duplicate').map(c => c.id));
   u.ops.forEach((op, i) => {
-    if (op.op === 'map') return;
+    if (op.op === 'map' || op.op === 'glossary') return;
     const o = overlap(op.op === 'section' ? op.section : op.op === 'blocks' ? op.blocks : op.items, ch);
     if (o.share >= DUPLICATE_SHARE)
       P.push(
@@ -282,7 +285,7 @@ export function prepare(checks: Checks, b: Base, raw: unknown): Prepared {
     if (!dupChoices.has(c.id))
       for (const o of c.options)
         o.ops.forEach((op, j) => {
-          if (op.op === 'map' || op.op === 'replace') return;
+          if (op.op === 'map' || op.op === 'glossary' || op.op === 'replace') return;
           const ov = overlap(op.op === 'section' ? op.section : op.op === 'blocks' ? op.blocks : op.items, ch);
           if (ov.share >= DUPLICATE_SHARE)
             P.push(

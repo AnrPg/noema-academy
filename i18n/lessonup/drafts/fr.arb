@@ -69,6 +69,8 @@
   "lu.n.blocks": "{n, plural, one {# bloc de théorie} many {# blocs de théorie} other {# blocs de théorie}}",
   "lu.n.exercises": "{n, plural, one {# exercice} many {# exercices} other {# exercices}}",
   "lu.n.cards": "{n, plural, one {# carte} many {# cartes} other {# cartes}}",
+  "lu.n.glossary": "{n, plural, one {# fiche de glossaire} many {# fiches de glossaire} other {# fiches de glossaire}}",
+  "lu.review.glossary": "Nouvelles fiches du glossaire",
   "lu.appliedMany": "{n, plural, one {# leçon contient maintenant les changements} many {# leçons contiennent maintenant les changements} other {# leçons contiennent maintenant les changements}}",
   "lu.undoneMany": "{n, plural, one {# leçon est revenue comme avant} many {# leçons sont revenues comme avant} other {# leçons sont revenues comme avant}}",
   "lu.review.titleMany": "{n, plural, one {Changements dans # leçon} many {Changements dans # leçons} other {Changements dans # leçons}}",
