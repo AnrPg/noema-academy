@@ -3,8 +3,8 @@
 window.NOEMA_CONFIG = {
   appName: 'noema-lite',
   siteUrl: 'https://noema-lite.netlify.app',   // the website address (shown in the setup guides)
-  supabaseUrl: 'https://awlvbxlpvjkhkreumfln.supabase.co',              // Supabase project URL (= https://<project-ref>.supabase.co)
-  supabaseKey: 'sb_publishable_dsXV2ViLUJV3jOuuctz5ng_MYfQ2H_Z',         // the project's PUBLISHABLE key (public by design; RLS protects data)
+  supabaseUrl: 'https://noema-api.4kq.net',              // Supabase project URL (= https://<project-ref>.supabase.co)
+  supabaseKey: 'sb_publishable_S_atGDBBQBhEMyhOvFaXFE_rcCmG2UM',         // the project's PUBLISHABLE key (public by design; RLS protects data)
   autoBackupMinutes: 5,     // folder auto-backup interval (Chrome/Edge)
   askSubjectOnStart: false, // true: show the subject picker every time the app opens (each profile can change this)
   // onboarding: false,     // skip the first-time questions (what do you learn, which character)
