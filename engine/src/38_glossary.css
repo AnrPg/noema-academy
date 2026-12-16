@@ -135,3 +135,5 @@ blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid
 .ontograph .onode.k-symbol circle{fill:var(--violet)}
 .ontograph .onode.k-domain circle{fill:var(--ink3)}
 .ontosel{margin-top:10px}
+/* the lesson head row (chapter pill, 📖 terms, 文A help) keeps clear of the head's 💡 explain button at its top end */
+.sechead.xable>.row{padding-inline-end:32px}

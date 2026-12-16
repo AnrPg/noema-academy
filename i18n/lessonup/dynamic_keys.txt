@@ -1,3 +1,4 @@
 lu.err.*
 lu.kind.*
 lu.n.*
+lu.review.glossary   # T(deps, 'review.glossary') in ui/screens.ts
