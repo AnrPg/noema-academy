@@ -303,11 +303,12 @@
     const localKeys = () => NoemaCore.storage.kv.keys(pre).map(k => k.slice(pre.length)).filter(tabled);
     for (const [t, d] of Object.entries(ROWS)) {
       const rows = (await call(`/rest/v1/${d.path}?select=${cols(d)},meta&order=${cols(d)}`)) || [];
-      const have = {}, there = new Set(), first = firstOf(t);
-      for (const r of rows) { const k = d.key(r[d.a]); d.set(have[k] = have[k] || {}, r[d.a], bOf(d, r), r.meta); there.add(boxId(t, r[d.a], bOf(d, r))); }
+      const have = {}, there = new Map(), first = firstOf(t);
+      for (const r of rows) { const k = d.key(r[d.a]); d.set(have[k] = have[k] || {}, r[d.a], bOf(d, r), r.meta); there.set(boxId(t, r[d.a], bOf(d, r)), r.meta); }
       const mine = localKeys().filter(d.mine);
       if (first) for (const k of mine) for (const [a, b, m] of d.entries(k, jget(pre + k, {}))) {   // never lose an entry made before the tables
-        if (!there.has(boxId(t, a, b)) && !(boxId(t, a, b) in meta(acc, 'rowbox')) && isObj(m)) rowOp(acc, t, a, b, { op: 'put', meta: m });
+        const id = boxId(t, a, b), up = there.get(id);   // a copy here that is newer than the table's (an edit made offline before the move) is sent too
+        if (isObj(m) && !(id in meta(acc, 'rowbox')) && (!there.has(id) || (DIFFED.includes(t) && String(m.upd || '') > String(up?.upd || '')))) rowOp(acc, t, a, b, { op: 'put', meta: m });
       }
       for (const op of Object.values(meta(acc, 'rowbox'))) if (op.t === t) {   // what this device changed and has not sent yet
         const k = d.key(op.a); have[k] = have[k] || {};

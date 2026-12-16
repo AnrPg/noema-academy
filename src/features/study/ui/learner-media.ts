@@ -82,7 +82,9 @@ export class StudyLearnerMedia extends StudyElement {
   async #load(): Promise<void> {
     const blob = await this.#app.host.learnerMedia?.getFile(fileKey(this.#m.id)).catch(() => null);
     if (blob) {
-      this.#url = URL.createObjectURL(blob);
+      const svg = blob.type === 'image/svg+xml' || /\.svg$/i.test(this.#m.file?.name ?? '');
+      // an SVG as a data: URI, so that the animation player can sandbox it and drive it (pause, speed)
+      this.#url = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await blob.text()) : URL.createObjectURL(blob);
       this.#state = 'ok';
     } else this.#state = 'gone';
     this.redraw();
@@ -193,7 +195,7 @@ class StudyAddMedia extends StudyElement {
         kind: p.kind,
         title:
           this.#title.trim() || (p.kind === 'youtube' ? 'YouTube' : p.kind === 'vimeo' ? 'Vimeo' : this.#url.split('/').pop() || this.#url),
-        url: this.#url.trim(),
+        url: p.yt ? `https://www.youtube.com/watch?v=${p.yt}` : this.#url.trim(), // youtu.be/… and http:// links are kept as the https page
         ...(p.yt ? { yt: p.yt } : {}),
         ...(p.vimeo ? { vimeo: p.vimeo } : {}),
         ...(p.stream ? { stream: p.stream } : {}),

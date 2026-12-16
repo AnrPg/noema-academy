@@ -17,6 +17,7 @@ import {
   edit,
   filter,
   parseStore,
+  put,
   remove,
   type Bookmark,
   type BookmarkKind,
@@ -177,7 +178,7 @@ export class NoemaBookmarksPage extends CommunityScreen {
   #sj = '';
   #editing: string | null = null;
   #draft = '';
-  #undo: { store: BookmarkStore; title: string } | null = null;
+  #undo: { bookmark: Bookmark; title: string } | null = null;
   #onRemote = (e: Event): void => {
     const keys = (e as CustomEvent<{ keys?: string[] }>).detail.keys ?? [];
     if (keys.some(k => k.endsWith(':a:bookmarks'))) this.requestUpdate();
@@ -215,9 +216,8 @@ export class NoemaBookmarksPage extends CommunityScreen {
     else this.host.openSubject(b.sj, b.h);
   }
   #remove(b: Bookmark): void {
-    const st = this.#store();
-    this.#undo = { store: st, title: b.title };
-    this.#save(remove(st, b.id, this.#now()));
+    this.#undo = { bookmark: b, title: b.title };
+    this.#save(remove(this.#store(), b.id, this.#now()));
   }
   #saveNote(b: Bookmark): void {
     this.#save(edit(this.#store(), b.id, { note: this.#draft }, this.#now()));
@@ -328,7 +328,7 @@ export class NoemaBookmarksPage extends CommunityScreen {
                 @click=${() => {
                   const u = this.#undo;
                   this.#undo = null;
-                  if (u) this.#save(u.store);
+                  if (u) this.#save(put(this.#store(), u.bookmark, this.#now())); // only that bookmark, newer than its tombstone
                 }}
                 >${this.#T('undo')}</noema-button
               >

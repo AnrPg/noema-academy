@@ -397,6 +397,16 @@ def _mm_seconds(v):
     if m and any(m.groups()): return (int(m.group(1) or 0) * 60 + int(m.group(2) or 0)) * 60 + int(m.group(3) or 0)
     return None
 
+def multimedia_version(mm):
+    """What of pack.multimedia goes into pack.version: every field of every item (its clip, title, caption, credit…),
+    with the embedded files by their hash: data by its sha, each frame's caption and duration with its sha, the poster's content."""
+    h = lambda s: hashlib.sha256(s.encode('utf-8')).hexdigest() if isinstance(s, str) else None
+    return {k: {x: y for x, y in v.items() if x not in ('data', 'frames', 'poster')}
+               | ({'f': [{x: y for x, y in f.items() if x != 'data'} | ({} if f.get('sha') else {'d': h(f.get('data'))}) for f in v['frames']]} if v.get('frames') else {})
+               | ({'p': h(v['poster'])} if v.get('poster') else {})
+               | ({'d': h(v['data'])} if v.get('data') and not v.get('sha') else {})
+            for k, v in mm.items()}
+
 def load_multimedia(sdir, embed=True):
     """media/multimedia.json → ({id: item as built}, report). Videos (youtube, vimeo, a file, a web file), audio and animations
     (a file, or frames: [{file, caption, ms}]); files are embedded as data: URIs (embed=True), with their sha256."""

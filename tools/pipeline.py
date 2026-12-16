@@ -75,7 +75,7 @@ def hashes(files): return {os.path.basename(os.path.dirname(f)) + "/" + os.path.
 # ── what a step saw: every entity of the subject folder, hashed one by one ───────────────────────────────────────────────
 # A check records the hash of every section, exercise, flashcard, pitfall, playbook, map point and concept (by id) and of each
 # translated one; later only what changed since is stale — for that step and the steps after it, never the untouched rest.
-FAMILIES = ("subject.json", "map/", "chapters/", "review/", "translations/", "media/media.json", "activities/activities.json")
+FAMILIES = ("subject.json", "map/", "chapters/", "review/", "translations/", "media/media.json", "media/multimedia.json", "activities/activities.json")
 LISTS = ("sections", "exercises", "debug", "flashcards", "pitfalls", "points", "concepts", "known", "learnables", "sourceQuestions")
 
 def _h(x): return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
@@ -84,7 +84,7 @@ def entities(d):
     """{"chapters/ch03#ch03-e004": hash, "translations/el/ch03#ch03-s02": hash, "map/ch03#concepts:current": hash, "chapters/ch03#flashcards[2]": …,
     "chapters/ch03#": the rest of the file, "subject.json#": …}"""
     out = {}
-    for f in ["subject.json", "media/media.json", "activities/activities.json"] + [os.path.relpath(x, d) for x in sorted(
+    for f in ["subject.json", "media/media.json", "media/multimedia.json", "activities/activities.json"] + [os.path.relpath(x, d) for x in sorted(
             glob.glob(os.path.join(d, "map", "ch*.json")) + glob.glob(os.path.join(d, "chapters", "ch*.json"))
             + glob.glob(os.path.join(d, "review", "ch*.json")) + glob.glob(os.path.join(d, "translations", "*", "ch*.json")))]:
         full = os.path.join(d, f)

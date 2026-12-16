@@ -120,14 +120,25 @@ def text_of(b):
     return ' '.join(parts).strip()
 
 
+def merged_chapters(course):
+    """→ [(chapter id, chapter)]: the chapters as the pack will have them, base files plus patches/*.json (appendBlocks,
+    appendExercises, reviseBlocks…), when the course is a whole subject; the raw chapter files otherwise."""
+    if os.path.isfile(os.path.join(course, 'subject.json')):
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            from noema_lib import load_subject
+            return [(c.get('id'), c) for c in load_subject(course)[2]]
+        except Exception as e: print(f'(patches not merged: {e})', file=sys.stderr)
+    return [(os.path.basename(f)[:-5], rj(f, {}) or {}) for f in sorted(glob.glob(os.path.join(course, 'chapters', 'ch*.json')))]
+
+
 def audit(course):
     """→ (ok, lines) for a course folder (chapters/, map/, media/multimedia.json)."""
     L, ok, lim = [], True, limits()
     reg = {it.get('id'): it for it in (rj(os.path.join(course, 'media', 'multimedia.json'), {}) or {}).get('items', []) if isinstance(it, dict)}
-    chs = sorted(glob.glob(os.path.join(course, 'chapters', 'ch*.json')))
+    chs = merged_chapters(course)
     if not chs: return False, ['no chapters/chNN.json yet']
-    for f in chs:
-        cid = os.path.basename(f)[:-5]; c = rj(f, {}) or {}
+    for cid, c in chs:
         m = rj(os.path.join(course, 'map', cid + '.json'), None) or c.get('map') or {}
         shown, anims, bare, probs = set(), 0, [], []
         for s in c.get('sections') or []:

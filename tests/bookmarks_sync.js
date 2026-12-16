@@ -78,6 +78,17 @@ const until = async (f, ms = 10000) => { const end = Date.now() + ms; for (;;) {
     await useHere(A);
     await A.evaluate(() => NoemaCloud.pull(Noema.account.id));
     ok(await A.evaluate(b => JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks')))[b].note, b1) === 'from B', 'a later change on the other device arrives');
+    // a device that has not yet moved to the tables (its first pull of noema_bookmarks) with a copy newer than the row: the copy wins
+    await A.evaluate(({ b1, at }) => {
+      const acc = Noema.account.id, key = 'noema1:' + acc + ':a:bookmarks', st = JSON.parse(NoemaCore.storage.kv.get(key));
+      st[b1] = { ...st[b1], note: 'offline, newer', upd: at };
+      NoemaCore.storage.kv.set(key, JSON.stringify(st));   // as an older version of the app left it, nothing queued
+      const rk = 'noema1:' + acc + ':meta:rowsync', rs = JSON.parse(NoemaCore.storage.kv.get(rk) || '{}');
+      delete (rs.tables || {}).bookmarks; NoemaCore.storage.kv.set(rk, JSON.stringify(rs));
+    }, { b1, at: t(30) });
+    await A.evaluate(() => NoemaCloud.pull(Noema.account.id).then(() => NoemaCloud.push(Noema.account.id)));
+    ok(srv.bookmarks(uid)[b1]?.note === 'offline, newer' && (await A.evaluate(b => JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks')))[b].note, b1)) === 'offline, newer',
+      'the first pull of the table keeps a copy here that is newer than the row, and sends it');
     // a tombstone compacted away on a device removes its row
     await A.evaluate(() => { const k = Noema.kv.accountKey('bookmarks'), st = JSON.parse(Noema.kv.get(k)); delete st.bx; Noema.kv.set(k, JSON.stringify(st)); return NoemaCloud.push(Noema.account.id); });
     ok(!('bx' in srv.bookmarks(uid)) && Object.keys(srv.bookmarks(uid)).length === 1, 'an old tombstone compacted away on a device: its row goes too');

@@ -43,6 +43,8 @@ export class StudyMedia extends StudyElement {
   readonly #m: MultimediaItem | null;
   readonly #o: MediaOptions;
   #live = false;
+  /** a Vimeo clip with an end: its player reports the time by messages and is paused there (YouTube's embed takes end=) */
+  #vimeoEnd: ((e: MessageEvent) => void) | null = null;
   constructor(app: StudyApp, m: MultimediaItem | null, o: MediaOptions = {}) {
     super();
     this.#app = app;
@@ -71,6 +73,9 @@ export class StudyMedia extends StudyElement {
             referrerpolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowfullscreen
+            ${ref(e => {
+              if (e instanceof HTMLIFrameElement && m.kind === 'vimeo' && m.end) this.#watchVimeo(e, m.end);
+            })}
           ></iframe>
         </div>`;
       }
@@ -113,6 +118,33 @@ export class StudyMedia extends StudyElement {
       @loadedmetadata=${seek}
       @timeupdate=${stop}
     ></video>`;
+  }
+
+  #watchVimeo(frame: HTMLIFrameElement, end: number): void {
+    if (this.#vimeoEnd) return;
+    const send = (msg: Record<string, unknown>): void => {
+      frame.contentWindow?.postMessage(JSON.stringify(msg), 'https://player.vimeo.com');
+    };
+    this.#vimeoEnd = (e: MessageEvent): void => {
+      if (e.source !== frame.contentWindow || e.origin !== 'https://player.vimeo.com') return;
+      let d: { event?: string; data?: { seconds?: number } } = {};
+      try {
+        d = (typeof e.data === 'string' ? JSON.parse(e.data) : e.data) as typeof d;
+      } catch {
+        return;
+      }
+      if (d.event === 'ready') send({ method: 'addEventListener', value: 'timeupdate' });
+      else if (d.event === 'timeupdate' && (d.data?.seconds ?? 0) >= end) send({ method: 'pause' });
+    };
+    addEventListener('message', this.#vimeoEnd);
+    frame.addEventListener('load', () => {
+      send({ method: 'addEventListener', value: 'timeupdate' });
+    });
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.#vimeoEnd) removeEventListener('message', this.#vimeoEnd);
+    this.#vimeoEnd = null;
   }
 
   override render(): TemplateResult {
@@ -167,7 +199,13 @@ tag('study-media', StudyMedia);
 /* ---------- the animation player ---------- */
 type AnimSource = 'frames' | 'svg' | 'video' | 'img';
 const sourceOf = (m: MultimediaItem): AnimSource =>
-  m.frames?.length ? 'frames' : /^data:image\/svg\+xml/.test(m.data ?? '') ? 'svg' : /^data:video\//.test(m.data ?? '') ? 'video' : 'img';
+  m.frames?.length
+    ? 'frames'
+    : /^data:image\/svg\+xml/.test(m.data ?? '')
+      ? 'svg'
+      : /^data:video\//.test(m.data ?? '') || /^video\//.test(m.mime ?? '')
+        ? 'video'
+        : 'img';
 /** the text of an SVG data: URI */
 function svgText(uri: string): string {
   const comma = uri.indexOf(',');
@@ -212,6 +250,8 @@ export class StudyAnimation extends StudyElement {
   #video: HTMLVideoElement | null = null;
   #img: HTMLImageElement | null = null;
   #svg: string | null = null;
+  /** an animated picture (GIF, WebP, APNG) is paused by showing its current frame, drawn once */
+  #frozen = false;
   constructor(app: StudyApp, m: MultimediaItem) {
     super();
     this.#app = app;
@@ -250,7 +290,10 @@ export class StudyAnimation extends StudyElement {
       this.#tick();
     } else if (this.#src === 'svg') this.#post('play');
     else if (this.#src === 'video') void this.#video?.play().catch(() => undefined);
-    else if (this.#img && !this.#img.getAttribute('src')) this.#img.src = this.#m.data ?? '';
+    else if (this.#img && (this.#frozen || !this.#img.getAttribute('src'))) {
+      this.#frozen = false;
+      this.#img.src = this.#m.data ?? '';
+    }
     this.redraw();
   }
   #pause(): void {
@@ -259,7 +302,22 @@ export class StudyAnimation extends StudyElement {
     this.#timer = null;
     if (this.#src === 'svg') this.#post('pause');
     else if (this.#src === 'video') this.#video?.pause();
+    else if (this.#src === 'img') this.#freeze();
     if (this.isConnected) this.redraw();
+  }
+  #freeze(): void {
+    const img = this.#img;
+    if (!img || this.#frozen || !img.getAttribute('src')) return;
+    this.#frozen = true;
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+      img.src = c.toDataURL();
+    } catch {
+      img.removeAttribute('src'); // a picture that cannot be drawn: hidden until ▶
+    }
   }
   #restart(): void {
     this.#k = 0;
@@ -267,6 +325,7 @@ export class StudyAnimation extends StudyElement {
     else if (this.#src === 'video' && this.#video) this.#video.currentTime = 0;
     else if (this.#src === 'img' && this.#img) {
       const s = this.#m.data ?? '';
+      this.#frozen = false;
       this.#img.src = '';
       this.#img.src = s;
     }
@@ -367,7 +426,6 @@ export class StudyAnimation extends StudyElement {
     const app = this.#app,
       m = this.#m;
     const n = m.frames?.length ?? 0;
-    const canPause = this.#src !== 'img';
     return html`<div class="mm-stage">${this.#stage()}</div>
       <div class="mm-ctl" role="group" aria-label=${app.L('mm_animation')}>
         <button
@@ -375,7 +433,7 @@ export class StudyAnimation extends StudyElement {
           class="btn small mm-pp"
           aria-pressed=${String(this.#playing)}
           @click=${() => {
-            if (this.#playing && canPause) {
+            if (this.#playing) {
               this.#userPaused = true;
               this.#pause();
             } else {
@@ -384,7 +442,7 @@ export class StudyAnimation extends StudyElement {
             }
           }}
         >
-          ${this.#playing && canPause ? `⏸ ${app.L('mm_pause')}` : `▶ ${app.L('mm_play')}`}
+          ${this.#playing ? `⏸ ${app.L('mm_pause')}` : `▶ ${app.L('mm_play')}`}
         </button>
         <button
           type="button"

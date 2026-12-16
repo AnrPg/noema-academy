@@ -125,6 +125,8 @@ function popover(at: Element | DOMRect, body: (close: () => void) => TemplateRes
   el.setAttribute('aria-label', label);
   document.body.append(el);
   const close = (): void => {
+    const f = document.activeElement;
+    if (f instanceof HTMLElement && el.contains(f)) f.blur(); // a note being edited is saved by its blur handler before it goes
     el.remove();
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', esc, true);

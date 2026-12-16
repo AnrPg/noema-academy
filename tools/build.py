@@ -19,7 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT
+from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT
 from bridge import build_library as build_bridges
 import noema_core   # the content checks (src/features/content) through the Node bridge build/noema-tools.cjs
 
@@ -172,7 +172,7 @@ def build_packs():
         ae += he
         if ae: print('\n'.join(f'ERROR {meta["id"]}: activities: {x}' for x in ae)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
-        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': {k: {x: y for x, y in v.items() if x not in ('data', 'frames', 'poster')} | {'f': [f.get('sha') for f in v.get('frames', [])]} for k, v in mmedia.items()}} if mmedia else {})})
+        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': multimedia_version(mmedia)} if mmedia else {})})
         try:   # unchanged content → keep the previous build time so git sees no change
             prev = rj(os.path.join(sdir, 'pack.json'))
             if prev.get('version') == pack['version']: pack['builtAt'] = prev.get('builtAt', pack['builtAt'])

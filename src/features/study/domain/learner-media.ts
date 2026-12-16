@@ -126,6 +126,7 @@ export function asItem(m: LearnerMedia, local?: string): MultimediaItem {
     ...(m.yt ? { yt: m.yt } : {}),
     ...(m.vimeo ? { vimeo: m.vimeo } : {}),
     ...(m.start ? { start: m.start } : {}),
+    ...(m.file?.type ? { mime: m.file.type } : {}),
     ...(local ? (kind === 'video' || kind === 'audio' ? { stream: local } : { data: local }) : m.stream ? { stream: m.stream } : {}),
     display: m.display,
   };
