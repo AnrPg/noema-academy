@@ -19,8 +19,8 @@
   /* i18n-ignore-start */   // patterns and CSS selectors
   const WORD = /[\p{L}\p{M}\p{N}]+(?:['’\-‐][\p{L}\p{M}\p{N}]+)*/gu;
   const GAP = /^[ \t ]+$/;   // between the words of one entry: spaces only (never across a line or punctuation)
-  /** Where words are never linked: code, maths, controls, links, the learner's own input, exercises (no answer may leak). */
-  const SKIP = 'code, pre, kbd, samp, .pre, .katex, .katex-display, svg, math, button, a, input, textarea, select, option, label, '
+  /** Where words are never linked: code, maths, controls, links (but a glossary term's link, docs/GLOSSARY.md: its words keep their language help), the learner's own input, exercises (no answer may leak). */
+  const SKIP = 'code, pre, kbd, samp, .pre, .katex, .katex-display, svg, math, button, a:not(.glink), input, textarea, select, option, label, '
     + '.diagram, .nw, .nw-rt, [data-nowl], .quickzone, .excard, .ex, .opts, .opt, .fb, .sectools, .secnav, .continue';
   /* i18n-ignore-end */
 

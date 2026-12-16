@@ -135,8 +135,34 @@ def pack_i18n(pack, translations, external=False):
     if translations: pack['translations'] = {loc: ({'file': True, 'chapters': len(chs)} if external else {'chapters': chs}) for loc, chs in translations.items()}
     return translations or None
 
+def load_glossary(sdir):
+    """glossary.json and ontology.json of a subject folder (src/contracts/schemas/noema.glossary.v1.schema.json, docs/GLOSSARY.md)
+    → (glossary, ontology, {locale: translated glossary}, problems). Each translation's cards are translations/<locale>/glossary.json
+    (same ids, the words in that language). Missing files are None / {}: the app then derives a glossary from the knowledge maps."""
+    probs = []
+    def read(f, what):
+        if not os.path.exists(f): return None
+        try: x = rj(f)
+        except Exception as e: probs.append(f'ERROR {what}: invalid JSON ({e})'); return None
+        if not isinstance(x, dict): probs.append(f'ERROR {what}: must be a JSON object'); return None
+        return x
+    g = read(os.path.join(sdir, 'glossary.json'), 'glossary.json')
+    o = read(os.path.join(sdir, 'ontology.json'), 'ontology.json')
+    if g is not None and not g.get('entries'): g = None   # an empty glossary.json (a new subject) is no glossary yet
+    if o is not None and not (o.get('nodes') or o.get('relations')): o = None
+    tr = {}
+    for f in sorted(glob.glob(os.path.join(sdir, 'translations', '*', 'glossary.json'))):
+        loc = os.path.basename(os.path.dirname(f)); x = read(f, f'translations/{loc}/glossary.json')
+        if x and x.get('entries'): tr[loc] = {'entries': x['entries']}
+    return g, o, tr, probs
+
+def glossary_part(glossary, ontology, tr_glossaries=None):
+    """what the content hash adds for a glossary (None without one, so older hashes stay the same)"""
+    if not glossary and not ontology: return None
+    return {'g': glossary, 'o': ontology, **({'t': tr_glossaries} if tr_glossaries else {})}
+
 SUBJECT_I18N = ('title', 'appTitle', 'description', 'searchExamples', 'hero', 'tutor')
-def translation_file(pack, loc, chapters):
+def translation_file(pack, loc, chapters, glossary=None):
     """One noema-translation file: the chapters of one language, with the pack's ids (docs/i18n.md §10), and the subject's
     name in it ("subject" = subject.i18n.<loc>: title, description, hero, …) — saved with it, the pack's card, title and
     tagline are in that language too."""
@@ -144,6 +170,7 @@ def translation_file(pack, loc, chapters):
          'version': pack.get('version'), 'chapters': chapters}
     sub = {k: v for k, v in (((pack['subject'].get('i18n') or {}).get(loc)) or {}).items() if k in SUBJECT_I18N and v}
     if sub: t['subject'] = sub
+    if glossary and glossary.get('entries'): t['glossary'] = {'entries': glossary['entries']}   # the glossary cards in that language (docs/GLOSSARY.md)
     return t
 
 def content_hash(obj):

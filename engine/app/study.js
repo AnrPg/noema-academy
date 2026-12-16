@@ -94,6 +94,7 @@
     return {
       subject: SUBJ, account: { id: ACCOUNT.id, name: ACCOUNT.name || '', kind: ACCOUNT.kind || 'local' },
       chapters: FULL_COURSE, media: MEDIA, multimedia: MULTIMEDIA, sources: window.SOURCES || null,
+      lexicon: { glossary: Noema.pack?.glossary || null, ontology: Noema.pack?.ontology || null, translated: Noema.glossaryTr || null },   // docs/GLOSSARY.md
       bookmarks: accountRecord('bookmarks'),   // 🔖 a:bookmarks (src/features/bookmarks, docs/BOOKMARKS.md)
       learnerMedia: {   // 🎬 what the learner adds (src/features/study/ui/learner-media.ts): a:usermedia:<subject>, its files with the subject's files
         ...accountRecord('usermedia:' + SUBJ.id),

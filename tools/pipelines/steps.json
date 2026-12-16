@@ -209,6 +209,22 @@
    "gate": "strict",
    "per": "chapter"
   },
+  "glossary": {
+   "title": "Glossary, acronym appendix and ontology map",
+   "what": "glossary.json and ontology.json, after the chapters and their review, before the translations (rule pack.glossary, CONTENT_SPEC.md Q11, references/GLOSSARY.md): a card for EVERY term, acronym and symbol the lessons use — every map.concepts entry, every map.known one the learner may have forgotten (an earlier step @id, not everyday life), every terms-block term, every acronym of the text and every subject.authoring.known term the chapters use — each with kind, term, aliases, a summary \"short\" (30–320 characters: what the drills test), an \"explain\" of >= 60 words (what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, concepts (the map ids it stands for), related, confusedWith [{id, why}], a mnemonic where one helps, and >= 3 drills of its own [{q, a, options?, why}] that test the card itself, independently of the lesson. An acronym (the separate appendix the app shows first) has its expansion and EVERY part explained [{part, stands, what, ref}]; a part that is itself an acronym or a term gets its own card, linked with ref (CMG = Cdc45–MCM–GINS: cards for CMG, Cdc45, MCM and GINS). ontology.json places every card in the map of the pack's field, which may be broader than the pack but is focused on what it teaches: nodes = the broader ideas (the science, its branch, the classes its terms are kinds or parts of, >= 2), relations [{from, rel, to}] of the known kinds (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds, measures, unit_of, contrasts_with, related_to …), every card in at least one, one connected map. Translated with the pack: translations/<locale>/glossary.json (same ids and order; term, expansion, short, explain, parts, drills in that language).",
+   "needs": [
+    "review"
+   ],
+   "produces": [
+    "glossary.json",
+    "ontology.json"
+   ],
+   "check": {
+    "local": "glossary"
+   },
+   "doc": "references/GLOSSARY.md, references/CONTENT_SPEC.md Q11",
+   "gate": "strict"
+  },
   "checks": {
    "title": "Every check (make_pack.py)",
    "what": "python3 scripts/make_pack.py work/<id>: the quality rules (CONTENT_SPEC.md Q1–Q8) on every chapter, every translation against its chapter. Never deliver a pack that fails. It needs only the review: it may run (and the upload after it) while the translations and bridges are still being made — each translation added later makes it stale, so it runs again on the finished pack; status stays open until translate and bridges are done too.",
@@ -239,7 +255,7 @@
   },
   "translate": {
    "title": "Translations (en, el, ru, de, fr), the subject's name included",
-   "what": "A full translation of every chapter into each of English, Greek, Russian, German and French other than the pack's language (translations/<locale>/chNN.json: same ids, sections, answers and code; only the words change — terms in brackets are translated too), AND the subject's name in each (subject.json \"i18n\": {\"<locale>\": {title, appTitle, description, searchExamples, hero, tutor}} — the card, the title and the tagline the learner sees). In a Roadmap, the step's own words go with it: its title, summary, learning goals, domains and every chapter's title, teaching goals and coverage (noema_save_roadmap_translation). make_pack.py writes each translation as its own file (build/<id>.tr.<locale>.json, with the subject's name) and noema_finish_upload asks for them; a translation never needs the pack uploaded first.",
+   "what": "A full translation of every chapter into each of English, Greek, Russian, German and French other than the pack's language (translations/<locale>/chNN.json: same ids, sections, answers and code; only the words change — terms in brackets are translated too), AND the glossary cards (translations/<locale>/glossary.json: every card, same ids and order — term, expansion, short, explain, parts, drills in that language), AND the subject's name in each (subject.json \"i18n\": {\"<locale>\": {title, appTitle, description, searchExamples, hero, tutor}} — the card, the title and the tagline the learner sees). In a Roadmap, the step's own words go with it: its title, summary, learning goals, domains and every chapter's title, teaching goals and coverage (noema_save_roadmap_translation). make_pack.py writes each translation as its own file (build/<id>.tr.<locale>.json, with the subject's name) and noema_finish_upload asks for them; a translation never needs the pack uploaded first.",
    "produces": [
     "translations/{locale}/{ch}.json"
    ],

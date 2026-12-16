@@ -430,6 +430,7 @@ export async function openReview(deps: LessonUiDeps, id: string): Promise<void> 
           blocks: sum(x => x.diff.added.blocks),
           exercises: sum(x => x.diff.added.exercises),
           cards: sum(x => x.diff.added.flashcards + x.diff.added.pitfalls),
+          glossary: preview.glossary.length,
           removed: sum(x => x.diff.removed),
         }
       : null;
@@ -450,6 +451,7 @@ export async function openReview(deps: LessonUiDeps, id: string): Promise<void> 
                         ['blocks', counts.blocks],
                         ['exercises', counts.exercises],
                         ['cards', counts.cards],
+                        ['glossary', counts.glossary],
                       ] as const
                     )
                       .filter(([, n]) => n > 0)
@@ -529,6 +531,21 @@ export async function openReview(deps: LessonUiDeps, id: string): Promise<void> 
                   </div>`,
               )
             : html`<p class="lu-muted" role="status">${T(deps, 'review.checking')}</p>`
+        }
+        ${
+          preview?.glossary.length
+            ? html`<section class="lu-sec new lu-gloss">
+                <h4>📖 ${T(deps, 'review.glossary')}</h4>
+                ${preview.glossary.map(
+                  e =>
+                    html`<div class="lu-blk added lu-item">
+                      <b>${typeof e['term'] === 'string' ? e['term'] : ''}</b
+                      >${typeof e['expansion'] === 'string' && e['expansion'] ? html` = ${e['expansion']}` : nothing}
+                      ${typeof e['short'] === 'string' && e['short'] ? html`<div>${deps.md(e['short'])}</div>` : nothing}
+                    </div>`,
+                )}
+              </section>`
+            : nothing
         }
         ${state === 'applied' ? html`<p class="lu-ok" role="status">${T(deps, 'review.isApplied')}</p>` : nothing}
         ${state === 'declined' || state === 'undone' ? html`<p class="lu-muted">${T(deps, 'review.closed')}</p>` : nothing} ${problems}

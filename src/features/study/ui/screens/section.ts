@@ -15,6 +15,7 @@ import { drillTile } from './cards.ts';
 import { blockTarget, bmButton, drawHighlights, secPath, watchSelection } from '../bookmarks.ts';
 import { addMediaDialog, canAddMedia, learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
 import { multimediaBlock } from '../media.ts';
+import { decorateSection, sectionTerms, termsButtonT } from '../glossary.ts';
 import { openSearch, sprintEntry } from './home.ts';
 
 const CALLOUT_IC: Readonly<Record<string, string>> = {
@@ -414,6 +415,8 @@ export class StudySection extends StudyScreen {
   #head: HTMLElement | null = null;
   #unwatch: (() => void) | null = null;
   #bms = new Map<string, HTMLElement>();
+  /** the glossary cards whose first use on this page is linked already */
+  readonly #linked = new Set<string>();
 
   constructor(app: StudyApp, s: Section, c: Chapter, bid?: string) {
     super(app);
@@ -504,6 +507,7 @@ export class StudySection extends StudyScreen {
             () => ({ kind: 'section', key: `section:${s.id}`, h: `#/s/${s.id}`, title: s.title, path: secPath(c, s), sec: s.id }),
             'bm-sec',
           )}
+          ${termsButtonT(app, sectionTerms(app, s.id), s.title)}
         </div>
         <h1 style="margin-top:10px">${s.title}</h1>
         ${s.hook ? html`<p class="hook">${F(s.hook)}</p>` : nothing}
@@ -609,6 +613,8 @@ export class StudySection extends StudyScreen {
       const els = this.#body.querySelectorAll('.blk');
       els[els.length - (this.#chunks[this.#shown - 1]?.length ?? 1)]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // 📖 the first use of each term of the lesson: a link to its glossary card, its card in a popover (docs/GLOSSARY.md)
+    decorateSection(app, s, this.#body, this.#linked);
     // 文A language help: the words of the theory in the learner's language (docs/BRIDGE.md)
     app.host.bridge.section({ sid: s.id, body: this.#body, head: this.#head ?? this.#body });
   }

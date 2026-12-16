@@ -223,7 +223,7 @@ original is not packaged next to its parts). In each chapter write `"sources": [
 timestamps (the app shows them as chips and opens the file at that page), and keep `sourcePages` as one
 short human line built from the same parts joined by " · ".
 
-## 3c. Knowledge map — before writing each chapter (CONTENT_SPEC "Quality rules Q0–Q10")
+## 3c. Knowledge map — before writing each chapter (CONTENT_SPEC "Quality rules Q0–Q11")
 For every chapter, before any theory or exercise, write `work/<id>/map/chNN.json` (format in CONTENT_SPEC):
 0. **The concept ladder (Q0) first.** `concepts`: every concept the chapter introduces, in the order it will teach them,
    each with `terms` (every word, unit and symbol the learner will meet: `["current", "ampere"]`, `units: ["A"]`,
@@ -337,6 +337,24 @@ display and privacy: `references/MULTIMEDIA.md`.
    pass (can you pick the key without the question?), then the leak rubric; record it in `leaks` of `review/chNN.json`.
    This is mandatory: `make_pack.py` runs the upload's own check, bots included (`[leak.bots]`), and writes no package while
    a leak error stands — and the upload would refuse it the same way. Fix lines marked `UPLOAD WILL REFUSE` before uploading.
+
+## 4c. Glossary, acronym appendix and ontology map — mandatory (flow step `glossary`; references/GLOSSARY.md, CONTENT_SPEC Q11)
+After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`:
+- **a card for EVERY term, acronym and symbol the lessons use**: every `map.concepts` entry, every `map.known` one from an
+  earlier step (`@id`), every terms-block term, every acronym of the text, every `subject.authoring.known` term the chapters
+  use. Each card: `id`, `kind` (term · acronym · symbol), `term`, `aliases`, `short` (30–320 characters: what the drills
+  test), `explain` (≥ 60 words: what it is, why it matters, how it works, real sizes or an example, what it is confused
+  with), `category`, `concepts` (the map ids it stands for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one
+  helps, and **≥ 3 drills of its own** `[{q, a, options?, why}]` that test the card independently of the lesson;
+- **every acronym expanded part by part**: `expansion` and `parts [{part, stands, what, ref}]` for every part; a part that is
+  itself an acronym or a term gets its own card, linked with `ref` (CMG = Cdc45–MCM–GINS → cards for CMG, Cdc45, MCM, GINS);
+- **ontology.json**: the broader ideas of the field as `nodes` (≥ 2: the science, its branch, the classes its terms are
+  kinds or parts of — broader than the pack where it helps, focused on what it teaches) and `relations [{from, rel, to}]`
+  (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds,
+  measures, unit_of, contrasts_with, related_to …) that place every card, in one connected map;
+- then translate the cards with the chapters: `translations/<locale>/glossary.json` (same ids and order, the words only).
+`python3 scripts/pipeline.py check work/<id> glossary` lists every term without a card (and fails while one is missing);
+`make_pack.py` lists the same lines as `UPLOAD WILL REFUSE`, and the upload refuses the pack until they are fixed.
 
 ## 5. Validate and build — must pass
 ```bash
@@ -519,7 +537,7 @@ earlier topic goes there, and never uses what a later chapter teaches): clearer 
 (`lr`, `think`, `cite: {"src": "chat:<request id>"}`), cards, pitfalls and the knowledge-map entries they need, every text
 in the pack's language and in each of its translations (same structure), bridge entries for new words. Every rule of the
 pack still holds (Q0 first: a term is never used before the section that teaches it; one focus per section, ≤ 3 new
-concepts; Q1–Q10; recall ≤ 25 %). A section already full or an addition that repeats the lesson is a `choice` for the
+concepts; Q1–Q11 — a new term, symbol or acronym brings its glossary card with the op `glossary`; recall ≤ 25 %). A section already full or an addition that repeats the lesson is a `choice` for the
 learner (options with their own ops, one `recommended`), never decided silently. Refused problems come back to fix; the
 learner approves the result in the app (docs/LESSON_UPDATES.md).
 

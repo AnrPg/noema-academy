@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scaffold a new subject.
   python3 tools/new_subject.py cell-biology "Cell Biology" --group life-sciences --emoji 🧬 [--math] [--code] [--lang en] [--private anr]
-Creates library/subjects/<id>/ (or accounts/<profile>/packs/<id>/ with --private) with subject.json, sources.json, media/media.json and empty folders.
+Creates library/subjects/<id>/ (or accounts/<profile>/packs/<id>/ with --private) with subject.json, sources.json, glossary.json, ontology.json, media/media.json and empty folders.
 Every chapter must then carry >= 3 visual exercises + a figure (docs/VISUAL.md)."""
 import os, sys, json
 for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux alike
@@ -25,4 +25,6 @@ wj(os.path.join(d, 'subject.json'), {'id': sid, 'title': title, 'appTitle': f'{t
    'tutor': {'name': 'Brick', 'avatar': '🦉', 'domain': title, 'prior': '', 'examples': '', 'interviewer': f'an examiner for {title}', 'simulation': '', 'terminology': '', 'examinerRole': f'{title} examiner'}})
 wj(os.path.join(d, 'media', 'media.json'), {'format': 'noema.media/v1', 'items': []})
 wj(os.path.join(d, 'sources.json'), {'sources': [], 'chapters': {}, 'patches': {}})
+wj(os.path.join(d, 'glossary.json'), {'format': 'noema-glossary', 'entries': []})   # every term and acronym of the lessons (tools/CONTENT_SPEC.md Q11, docs/GLOSSARY.md)
+wj(os.path.join(d, 'ontology.json'), {'nodes': [], 'relations': []})
 print('created', d)

@@ -155,6 +155,25 @@ export interface Quality {
     readonly since: string;
     readonly what: string;
   };
+  /** pack.glossary (user rule 2026-12-16, CONTENT_SPEC.md Q11, docs/GLOSSARY.md): every pack has a glossary of every term,
+      acronym and symbol its lessons use — each acronym expanded and every part of it explained, a card's own drills — and an
+      ontology of its field that places every card. Errors for packs built since `since` (the connector, and Claude- or
+      Gemini-made packs), warnings for older and learner-made ones (glossary.ts checkGlossary) */
+  readonly glossary: {
+    readonly id: string;
+    readonly level: 'error' | 'warn';
+    /** a card's summary (short): at least / at most this many characters */
+    readonly shortMin: number;
+    readonly shortMax: number;
+    /** a card's explanation (explain): at least this many words */
+    readonly explainWords: number;
+    /** every card has at least this many drills of its own (the app generates more from the cards and the ontology) */
+    readonly drills: number;
+    /** the ontology has at least this many nodes besides the cards: the broader ideas of the field */
+    readonly domainNodes: number;
+    readonly since: string;
+    readonly what: string;
+  };
 }
 export const QUALITY: Quality = {
   version: 2,
@@ -585,6 +604,7 @@ export const QUALITY: Quality = {
     'pack.games (user rule 2026-11-29): the interactive activities of every new pack are educational MINIGAMES — a 2D or 3D world whose things act on their own (move, grow, collide, spread, decay, by the model of an engine of the library) and answer what the learner does in it directly (aim, launch, build, route, steer, place, treat…), with a goal, levels from the section\'s idea alone to the hardest case, and a score it reports — not sliders that redraw a plot. At least games.minShare of the uses and games.perChapter in every chapter with an activity are minigames (html-app@1 items with "game", checked by checkGame); a knob-and-plot explorer (sim-spec@1, py-module@1, an H5P quiz, an outside page) is the exception, kept for where reading the plot itself is the skill. Activities made before the rule keep working unchanged. It is an error for packs built since games.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones.',
     'pack.animations and pack.mediaSearch (user rule 2026-12-16): every chapter (lesson) has at least one animation explained right after it, and records its search for videos and other media in map.mediaSearch (docs/MULTIMEDIA.md). Errors for packs built since their since through the connector or made by Claude or Gemini, warnings for older packs and learner-made ones.',
     'Counts are never checked: about 2 versions per learnable is the core set; there is no upper limit (docs/PIPELINES.md §4, a mild suggestion only).',
+    'pack.glossary (user rule 2026-12-16, Q11): every pack has its glossary.json — a card for every term, acronym and symbol the lessons use, each acronym expanded with every part explained (and a part that is itself an acronym or a term with a card of its own), a summary and a whole explanation per card, >= glossary.drills drills of its own per card — and its ontology.json, the map of the field that places every card among the broader ideas of the field. The app shows the terms of each lesson at its start (a button), links the first use of each in the text to its card (a popover on hover), drills chosen cards until they are known and draws the ontology in several views (docs/GLOSSARY.md). It is an error for packs built since glossary.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones; a pack without one gets a glossary derived from its knowledge maps in the app.',
   ],
   since: '2026-10-22T00:00:00Z',
   gradual: { rules: 3, since: '2026-11-19T12:00:00Z' },
@@ -624,6 +644,17 @@ export const QUALITY: Quality = {
     reason: 30,
     since: '2026-12-16T14:00:00Z',
     what: 'every chapter (lesson) CONSIDERS videos and other media: search for videos that teach its ideas (YouTube first, then Vimeo, open video/audio collections; the skill noema-media-scout) and record the search in map.mediaSearch: {"queries": ["what was searched", …], "verdict": "used" | "none", "why": "what each kept video teaches that the text cannot, or why none helped (too long, off-topic, wrong level, wrong language, poor quality)", "used": ["<multimedia id>", …]}. A video is kept only if it really helps: watched first (its transcript or description read), correct, at the chapter\'s level, on the point (use start/end to show only the part that teaches), with its credit, licence and address. Kept items are shown where they teach: a media block in the theory (inline or in a frame) or an exercise\'s attach',
+  },
+  glossary: {
+    id: 'pack.glossary',
+    level: 'error',
+    shortMin: 30,
+    shortMax: 320,
+    explainWords: 60,
+    drills: 3,
+    domainNodes: 2,
+    since: '2026-12-16T14:00:00Z',
+    what: "a glossary, an acronym appendix and an ontology in every pack (Q11): glossary.json (→ pack.glossary) has a card for EVERY term, acronym and symbol the lessons use — every concept of every chapter's map.concepts, every map.known that is not everyday life (what earlier Roadmap steps taught too: the learner may have forgotten it), every term of a terms block and every acronym of the text. A card: id, kind (term · acronym · symbol), term as the text writes it, aliases (other forms in the text), short (the summary the drills test, 30–320 characters), explain (>= 60 words of Markdown: what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, related, confusedWith, mnemonic and >= 3 drills of its own ({q, a, options?, why}: questions that test the card itself, independently of the lesson — never with the answer in the question). An acronym also has its expansion and parts: every letter or piece, what it stands for and what that is ({part, stands, what, ref}); a part that is itself an acronym or a term (Cdc45, MCM, GINS in CMG) has its own card (ref). ontology.json (→ pack.ontology): every card is a node (by its id), >= 2 broader ideas of the field as extra nodes (the science and branch it belongs to, the classes its terms are kinds of), relations {from, rel, to} of the kinds of RELATIONS (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, consumes, requires, enables, catalyzes, regulates, activates, inhibits, binds, loads, measures, unit_of, property_of, contrasts_with, synonym_of, related_to) that place every card, one connected map",
   },
 };
 

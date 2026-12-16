@@ -70,7 +70,9 @@ with the connector, `noema_get_pack_url` gives the full pack). One part:
            { "op": "blocks", "section": "ch03-s04", "at": 2, "blocks": [ … ], "i18n": { … } },
            { "op": "exercises", "items": [ … ], "i18n": { … } },
            { "op": "flashcards" | "pitfalls", … },
-           { "op": "map", "concepts": [ … ], "learnables": [ … ], "points": [ … ], "known": [ … ] } ],
+           { "op": "map", "concepts": [ … ], "learnables": [ … ], "points": [ … ], "known": [ … ] },
+           { "op": "glossary", "entries": [ { "id": "…", "kind": "term" | "acronym" | "symbol", … } ],
+             "nodes": [ … ], "relations": [ … ], "i18n": { "el": [ …the same cards translated… ] } } ],
   "choices": [ { "id": "c1", "kind": "full" | "duplicate" | "other", "question": "…", "why": "…",
                  "options": [ { "id": "new", "label": "…", "ops": [ … ] }, … ], "recommended": "new" } ],
   "bridges": { "<pair>": [ { "k": "…", … } ] } }
@@ -80,6 +82,13 @@ Every op only **adds**. The one change that is not an addition, `replace` (block
 option of a choice. Every text comes in the pack's language and in each language the pack is translated into (the same
 structure, only the words differ), so the translations stay whole. New exercises carry `lr`, `think` and
 `cite: {src: "chat:<request id>"}` like any other (CONTENT_SPEC Q1–Q9).
+
+A new term, symbol or acronym brings its **glossary card** (CONTENT_SPEC Q11, docs/GLOSSARY.md) with the op `glossary`:
+cards with new ids only (`entries`, the card format of `noema.glossary.v1`), the broader ideas of the field they need
+(`nodes`) and their place in the map (`relations`), each card translated in `i18n` like any other text. It grows
+`pack.glossary`, `pack.ontology` and each translation file's `glossary`; nothing there is changed or removed
+(`applyGlossary`, `applyGlossaryTr` in `domain/apply.ts`). The review lists the new cards under “New glossary cards”. A pack
+built since the glossary rule refuses an update whose new term has no card (the gate below: the coverage check of Q11).
 
 ## 4. The gate: what is fixed silently, what is moved, what the learner chooses
 

@@ -104,3 +104,14 @@ export function chapterDiff(before: Obj, after: Obj): ChapterDiff {
   });
   return { sections, added, removed };
 }
+
+/** the glossary cards an update adds (docs/GLOSSARY.md), in the language shown: the source card with the words of the
+    translation (tr: the translation file shown, before and after; none: the pack's own language) */
+export function glossaryAdded(before: Obj, after: Obj, tr?: { readonly before: Obj; readonly after: Obj }): Obj[] {
+  const entries = (x: Obj): Obj[] => objs((x.glossary as Obj | undefined)?.entries);
+  const had = new Set(entries(before).map(e => s(e.id)));
+  const words = new Map(entries(tr?.after ?? {}).map(e => [s(e.id), e]));
+  return entries(after)
+    .filter(e => !had.has(s(e.id)))
+    .map(e => ({ ...e, ...(words.get(s(e.id)) ?? {}) }));
+}

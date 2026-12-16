@@ -214,6 +214,9 @@ export interface StudyHost {
   /** 🎬 the media the learner adds (none: no "Add a video or media") */
   readonly learnerMedia?: LearnerMediaPort;
   readonly sources: SourceRegistry | null;
+  /** the pack's glossary and ontology (pack.glossary, pack.ontology; docs/GLOSSARY.md) and the glossary of the translation read;
+      a pack without them gets a glossary derived from its knowledge maps */
+  readonly lexicon?: { readonly glossary?: unknown; readonly ontology?: unknown; readonly translated?: unknown };
   /** the learner's progress in this subject: the fold of the learning log, live (an event recorded folds in at once) */
   readonly state: StudyState;
   /** records one learning event of this subject in the account's log (src/features/study/domain/events) */

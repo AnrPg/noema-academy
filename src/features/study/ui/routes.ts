@@ -16,6 +16,9 @@ import { runView } from './screens/round.ts';
 import { searchRunView } from './screens/search-round.ts';
 import { sectionView } from './screens/section.ts';
 import { whatsNewView } from './screens/whats-new.ts';
+import { glossaryView } from './screens/glossary.ts';
+import { termDrillView } from './screens/termdrill.ts';
+import { ontologyView } from './screens/ontology.ts';
 import { STUDY_ROUTES, type StudyRoutes } from './route-table.ts';
 
 export type StudyRoute = RouteMatch<StudyRoutes>;
@@ -33,6 +36,7 @@ const LOCKED: ReadonlySet<StudyRouteName> = new Set([
   'drills',
   'drill',
   'mistakes',
+  'termdrill',
   'exercise',
 ]);
 
@@ -96,6 +100,15 @@ export function showStudyRoute(app: StudyApp, hash: string): boolean {
       break;
     case 'mistakes':
       mistakesView(app);
+      break;
+    case 'glossary':
+      glossaryView(app, m.params.id, m.query['due'] === '1');
+      break;
+    case 'termdrill':
+      termDrillView(app);
+      break;
+    case 'ontology':
+      ontologyView(app, m.params.id, m.query['view']);
       break;
     case 'whatsNew':
       whatsNewView(app);

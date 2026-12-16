@@ -6,7 +6,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_authoring_guide',
     description:
-      'The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), quantities, pack format.',
+      'The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11), quantities, pack format.',
     inputSchema: {
       type: 'object',
       properties: {

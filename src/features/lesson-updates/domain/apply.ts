@@ -5,7 +5,7 @@
    blocks other ops add before it; new sections go after the section named (a new one included); exercises, cards and
    pitfalls go at the end of their lists. So the result does not depend on the order Claude wrote the ops in. */
 import { copy, isObj, list, obj, objs, s, type MutObj, type Obj } from '../../content/domain/util.ts';
-import type { AddOp, LessonUpdate, Op, Picks, SectionOp } from './model.ts';
+import type { AddOp, GlossaryOp, LessonUpdate, Op, Picks, SectionOp } from './model.ts';
 
 /** a stable text of JSON data (keys sorted), so the same chapter hashes the same wherever it was read */
 export function canonical(v: unknown): string {
@@ -133,10 +133,58 @@ export interface Applied {
   /** the chapter's translations, changed the same way, by locale (only those that had the chapter) */
   readonly translations: Readonly<Record<string, MutObj>>;
 }
+const isGlossaryOp = (o: Op): o is GlossaryOp => o.op === 'glossary';
+/** The glossary ops on the pack: its glossary and ontology grown by the new cards, nodes and relations (a card or node whose
+    id is there already is left as it is). */
+export function applyGlossary(pack: Obj, ops: readonly Op[]): MutObj {
+  const gs = ops.filter(isGlossaryOp);
+  const p = { ...pack };
+  if (!gs.length) return p;
+  const g = obj(pack.glossary),
+    o = obj(pack.ontology);
+  const cards = objs(g.entries),
+    nodes = objs(o.nodes),
+    rels = objs(o.relations);
+  const have = new Set([...cards, ...nodes].map(x => s(x.id)));
+  const fresh = <T extends Obj>(xs: readonly T[]): T[] =>
+    xs.filter(x => {
+      const id = s(x.id);
+      if (!id || have.has(id)) return false;
+      have.add(id);
+      return true;
+    });
+  const addC = gs.flatMap(op => fresh(op.entries.map(x => copy(x))));
+  const addN = gs.flatMap(op => fresh((op.nodes ?? []).map(x => copy(x))));
+  const addR = gs.flatMap(op => (op.relations ?? []).map(x => copy(x)));
+  p.glossary = { ...g, entries: [...cards, ...addC] };
+  if (addN.length || addR.length || isObj(pack.ontology)) p.ontology = { ...o, nodes: [...nodes, ...addN], relations: [...rels, ...addR] };
+  return p;
+}
+/** The glossary ops on a translation file: its glossary grown by the new cards in its language (the source's when an op
+    has none for it). pack: the pack before the update (a card it had already is not the update's). */
+export function applyGlossaryTr(file: Obj, ops: readonly Op[], loc: string, pack: Obj): MutObj {
+  const gs = ops.filter(isGlossaryOp);
+  const f = { ...file };
+  if (!gs.length) return f;
+  const g = obj(file.glossary);
+  const cards = objs(g.entries);
+  const have = new Set([...cards, ...objs(obj(pack.glossary).entries)].map(x => s(x.id)));
+  const add: Obj[] = [];
+  for (const op of gs)
+    op.entries.forEach((own, i) => {
+      const id = s(own.id);
+      if (!id || have.has(id)) return;
+      have.add(id);
+      add.push({ ...copy(obj(trOf(op, loc, op.entries)[i] ?? own)), id });
+    });
+  f.glossary = { ...g, entries: [...cards, ...add] };
+  return f;
+}
+
 /** The update with these picks on a pack and the chapter's translations (by locale; null: that translation lacks it). */
 export function applyUpdate(pack: Obj, trChapters: Readonly<Record<string, Obj | null>>, u: LessonUpdate, picks: Picks = {}): Applied {
   const ops = opsFor(u, picks);
-  const p = { ...pack };
+  const p = applyGlossary(pack, ops);
   p.chapters = objs(pack.chapters).map(c => (c.id === u.chapter ? applyToChapter(c, ops, null) : c));
   const translations: Record<string, MutObj> = {};
   for (const [loc, c] of Object.entries(trChapters)) if (c) translations[loc] = applyToChapter(c, ops, loc);
@@ -158,6 +206,7 @@ export function countOps(ops: readonly Op[]): Record<string, number> {
     else if (op.op === 'replace') add('replaced', 1);
     else if (op.op === 'map')
       add('map', (op.concepts?.length ?? 0) + (op.points?.length ?? 0) + (op.learnables?.length ?? 0) + (op.known?.length ?? 0));
+    else if (op.op === 'glossary') add('glossary', op.entries.length);
     else add(op.op, op.items.length);
   }
   return n;

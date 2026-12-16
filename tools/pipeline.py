@@ -75,8 +75,8 @@ def hashes(files): return {os.path.basename(os.path.dirname(f)) + "/" + os.path.
 # ── what a step saw: every entity of the subject folder, hashed one by one ───────────────────────────────────────────────
 # A check records the hash of every section, exercise, flashcard, pitfall, playbook, map point and concept (by id) and of each
 # translated one; later only what changed since is stale — for that step and the steps after it, never the untouched rest.
-FAMILIES = ("subject.json", "map/", "chapters/", "review/", "translations/", "media/media.json", "media/multimedia.json", "activities/activities.json")
-LISTS = ("sections", "exercises", "debug", "flashcards", "pitfalls", "points", "concepts", "known", "learnables", "sourceQuestions")
+FAMILIES = ("subject.json", "map/", "chapters/", "review/", "glossary.json", "ontology.json", "translations/", "media/media.json", "media/multimedia.json", "activities/activities.json")
+LISTS = ("sections", "exercises", "debug", "flashcards", "pitfalls", "points", "concepts", "known", "learnables", "sourceQuestions", "entries", "nodes", "relations")
 
 def _h(x): return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
@@ -84,9 +84,10 @@ def entities(d):
     """{"chapters/ch03#ch03-e004": hash, "translations/el/ch03#ch03-s02": hash, "map/ch03#concepts:current": hash, "chapters/ch03#flashcards[2]": …,
     "chapters/ch03#": the rest of the file, "subject.json#": …}"""
     out = {}
-    for f in ["subject.json", "media/media.json", "media/multimedia.json", "activities/activities.json"] + [os.path.relpath(x, d) for x in sorted(
+    for f in ["subject.json", "media/media.json", "media/multimedia.json", "activities/activities.json", "glossary.json", "ontology.json"] + [os.path.relpath(x, d) for x in sorted(
             glob.glob(os.path.join(d, "map", "ch*.json")) + glob.glob(os.path.join(d, "chapters", "ch*.json"))
-            + glob.glob(os.path.join(d, "review", "ch*.json")) + glob.glob(os.path.join(d, "translations", "*", "ch*.json")))]:
+            + glob.glob(os.path.join(d, "review", "ch*.json")) + glob.glob(os.path.join(d, "translations", "*", "ch*.json"))
+            + glob.glob(os.path.join(d, "translations", "*", "glossary.json")))]:
         full = os.path.join(d, f)
         if not os.path.isfile(full): continue
         base = f[:-5] if f.endswith(".json") else f
@@ -212,11 +213,28 @@ def local_check(kind, d, run):
             L.append(f"{loc}: " + (f"missing {', '.join(miss)} (translations/{loc}/chNN.json)" if miss else f"all {len(chs)} chapters"))
             name = ((s.get("i18n") or {}).get(loc) or {})   # the subject's name in it: its card, title and tagline (subject.json "i18n")
             lack = [k for k in ("title", "appTitle", "description") if s.get(k) and not name.get(k)]
+            if os.path.exists(os.path.join(d, "glossary.json")) and ((rj(os.path.join(d, "glossary.json")) or {}).get("entries")) and not os.path.exists(os.path.join(d, "translations", loc, "glossary.json")):
+                ok = False; L.append(f"{loc}: the glossary is not translated (translations/{loc}/glossary.json: every card, same ids)")
             if lack: ok = False; L.append(f"{loc}: the subject's name is not translated — {', '.join(lack)} (subject.json \"i18n\": {{\"{loc}\": {{\"title\", \"description\", \"hero\", …}}}})")
         return ok, L + ["each is checked against its chapter by make_pack.py (step checks)"]
     if kind == "bridges":   # every pair (own language and each translation → en, el, ru, ar, de, fr minus the language read), with enough of the content and everyday words
         r = subprocess.run([sys.executable, find("bridge.py"), "require", d], capture_output=True, text=True)
         return r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-20:]
+    if kind == "glossary":   # the glossary and the acronym appendix, the ontology map (CONTENT_SPEC.md Q11): the rule pack.glossary of the app's own checks
+        from noema_lib import load_subject, load_glossary
+        meta, _src, chs, rep = load_subject(d)
+        if not chs: return False, ["no chapters yet: the glossary is written after the chapters"]
+        for c in chs:
+            m = rj(os.path.join(d, "map", c["id"] + ".json"))
+            if m: c["map"] = m
+        g, o, gtr, probs = load_glossary(d)
+        L += [x for x in probs if x.startswith("ERROR")]
+        pack = {"subject": meta, "chapters": chs, **({"glossary": g} if g else {}), **({"ontology": o} if o else {})}
+        msgs = noema_core.call("glossary.check", pack)
+        L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])
+        ok = not msgs and not probs
+        if ok: L.append(f"glossary.json: {len((g or {}).get('entries') or [])} cards ({sum(1 for e in (g or {}).get('entries') or [] if e.get('kind') == 'acronym')} acronyms) · ontology.json: {len((o or {}).get('nodes') or [])} broader ideas, {len((o or {}).get('relations') or [])} relations")
+        return ok, L
     if kind == "activities":   # interactive activities (docs/INTERACTIVE.md): every pack has them (rules pack.games, pack.engines): the lint, then the browser test where Node + Playwright are here
         if not os.path.exists(os.path.join(d, "activities", "activities.json")): return False, ["no activities: every pack has them — a minigame in every chapter (or map.noGame says why none fits), the other activities on the engine that fits each idea best, varied (>= 5 kinds of engine) and many (>= 2 per chapter, one per 3 sections): python3 scripts/activity_new.py (references/INTERACTIVE.md)"]
         r = subprocess.run([sys.executable, find("activity_lint.py"), d], capture_output=True, text=True)

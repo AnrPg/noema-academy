@@ -19,7 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT
+from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part
 from bridge import build_library as build_bridges
 import noema_core   # the content checks (src/features/content) through the Node bridge build/noema-tools.cjs
 
@@ -171,8 +171,17 @@ def build_packs():
         for w in hw: print(f'  WARN {meta["id"]}: activities: {w}')
         ae += he
         if ae: print('\n'.join(f'ERROR {meta["id"]}: activities: {x}' for x in ae)); failed.append(meta['id']); continue
+        gl, onto, gl_tr, gprobs = load_glossary(sdir)   # glossary.json + ontology.json (+ translations/<locale>/glossary.json): docs/GLOSSARY.md
+        if gl: pack['glossary'] = gl
+        if onto: pack['ontology'] = onto
+        gerr = [x for x in gprobs if x.startswith('ERROR')]
+        if int(auth.get('rules', 0)) >= 2:   # the glossary rule (CONTENT_SPEC.md Q11): an error once the subject has its glossary.json, a warning before
+            for m in noema_core.batch([('glossary.check', pack)] + [('glossary.translated', {'locale': loc, 'glossary': gl_tr.get(loc) or {'entries': []}}, pack) for loc in sorted(set(translations) | set(gl_tr))]):
+                for x in m: (gerr.append(f'ERROR {meta["id"]}: {x}') if gl else print(f'  WARN {meta["id"]}: {x}'))
+        if gerr: print('\n'.join(gerr)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
-        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': multimedia_version(mmedia)} if mmedia else {})})
+        gp = glossary_part(gl, onto, gl_tr)
+        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': multimedia_version(mmedia)} if mmedia else {}), **({'g': gp} if gp else {})})
         try:   # unchanged content → keep the previous build time so git sees no change
             prev = rj(os.path.join(sdir, 'pack.json'))
             if prev.get('version') == pack['version']: pack['builtAt'] = prev.get('builtAt', pack['builtAt'])
@@ -185,7 +194,7 @@ def build_packs():
         for f in glob.glob(os.path.join(sdir, 'tr.*.js')) + glob.glob(os.path.join(sdir, 'tr.*.json')):   # translations that are gone
             if f.split('.')[-2] not in translations: os.remove(f)
         for loc, chs in sorted(translations.items()):
-            tb = json.dumps(translation_file(pack, loc, chs), ensure_ascii=False, separators=(',', ':'))
+            tb = json.dumps(translation_file(pack, loc, chs, gl_tr.get(loc)), ensure_ascii=False, separators=(',', ':'))
             wt(os.path.join(sdir, f'tr.{loc}.json'), tb)
             wt(os.path.join(sdir, f'tr.{loc}.js'), f'/* GENERATED translation of {meta["id"]} into {loc} — edit translations/{loc}/*.json and run tools/build.py */\n(window.NOEMA_TRANSLATIONS = window.NOEMA_TRANSLATIONS || {{}})[{json.dumps(meta["id"] + "|" + loc)}] = ' + tb.replace('</', '<\\/') + ';\n')
             tr_locs[loc] = {'path': os.path.relpath(os.path.join(sdir, f'tr.{loc}.js'), ROOT).replace(os.sep, '/'), 'chapters': len(chs)}
@@ -524,6 +533,7 @@ def build_skill(out_zip):
         z.writestr('noema-pack-builder/references/LIBRARY_ENGINES.md', '# The chapters of the engine library (docs/library/*.md), one per engine\n\n' + ''.join(f'\n\n---\n\n<!-- docs/library/{f} -->\n\n' + open(os.path.join(ROOT, 'docs', 'library', f), encoding='utf-8').read() for f in LIB_DOCS))   # the engine library: every engine's chapter in ONE file (claude.ai accepts at most 200 files in a skill)
         if os.path.exists(os.path.join(ROOT, 'docs', 'PIPELINES.md')): z.write(os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'noema-pack-builder/references/PIPELINES.md')
         z.write(os.path.join(ROOT, 'tools', 'CONTENT_SPEC.md'), 'noema-pack-builder/references/CONTENT_SPEC.md')
+        if os.path.exists(os.path.join(ROOT, 'docs', 'GLOSSARY.md')): z.write(os.path.join(ROOT, 'docs', 'GLOSSARY.md'), 'noema-pack-builder/references/GLOSSARY.md')   # the glossary, acronym appendix and ontology map (Q11)
         z.write(os.path.join(ROOT, 'docs', 'VISUAL.md'), 'noema-pack-builder/references/VISUAL.md')
         # videos, audio and animations in every lesson (docs/MULTIMEDIA.md): the skill noema-media-scout as MEDIA_SCOUT.md (its helper is scripts/media_scout.py, SKILL_TOOLS)
         z.write(os.path.join(ROOT, 'skill', 'noema-media-scout', 'SKILL.md'), 'noema-pack-builder/MEDIA_SCOUT.md')
@@ -585,7 +595,7 @@ def build_mcp_function(metas, out_dir):
     cfg['library'] = [{**{k: m.get(k) for k in ('id', 'title', 'counts', 'version')}, **({'bridgeLocales': m['bridgeLocales']} if m.get('bridgeLocales') else {})} for m in metas if not m.get('owner')]
     cfg['languages'] = [{k: m.get(k) for k in ('id', 'title', 'languages', 'path', 'profiles')} for m in LANG_METAS]   # language courses (D13 peers, refills)
     rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
-    docs = {'workflow': rd('skill/noema-pack-builder/SKILL.md'), 'content': rd('tools/CONTENT_SPEC.md'), 'visual': rd('docs/VISUAL.md')}
+    docs = {'workflow': rd('skill/noema-pack-builder/SKILL.md'), 'content': rd('tools/CONTENT_SPEC.md') + ('\n\n---\n\n' + rd('docs/GLOSSARY.md') if os.path.exists(os.path.join(ROOT, 'docs', 'GLOSSARY.md')) else ''), 'visual': rd('docs/VISUAL.md')}   # content: the contract + the glossary rule (Q11, docs/GLOSSARY.md)
     if os.path.exists(os.path.join(ROOT, 'docs', 'INTERACTIVE.md')): docs['interactive'] = rd('docs/INTERACTIVE.md') + ''.join('\n\n---\n\n' + rd('docs/' + f) for f in ('INTERACTIVE_AUTHORING.md', 'INTERACTIVE_LIBRARY.md', *('library/' + g for g in LIB_DOCS), 'INTERACTIVE_SIMEXPR.md', 'INTERACTIVE_CIRCUIT.md', 'INTERACTIVE_ENGINES.md', 'INTERACTIVE_PYTHON.md', 'INTERACTIVE_H5P.md', 'INTERACTIVE_GAMEKIT.md') + INTERACTIVE_P6 if os.path.exists(os.path.join(ROOT, 'docs', f)))   # interactive activities: the contract + the playbook + the expression language
     if os.path.exists(os.path.join(ROOT, 'docs', 'BRIDGE.md')): docs['bridge'] = rd('docs/BRIDGE.md')   # 文A language bridges (noema_bridge_guide)
     # the content flows (noema_pipeline, docs/PIPELINES.md): the doc, the step library and every flow

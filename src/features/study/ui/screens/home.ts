@@ -60,6 +60,16 @@ export function practiceItems(app: StudyApp): (MenuEntry | null)[] {
       tone: 3,
     },
     { label: app.t('home.lightning'), sub: app.t('home.lightningSub'), icon: '⚡', href: '#/lightning' },
+    app.lexicon.entries.length
+      ? {
+          label: app.t('engine.gl.drillMenu'),
+          sub: app.t('engine.gl.drillMenuSub'),
+          icon: '🎯',
+          href: '#/glossary',
+          badge: termsDue(app) ? app.t('home.due', { n: termsDue(app) }) : null,
+          tone: 4,
+        }
+      : null,
     '-',
     {
       label: app.L('askTutor'),
@@ -71,6 +81,9 @@ export function practiceItems(app: StudyApp): (MenuEntry | null)[] {
     },
   ];
 }
+
+/** the glossary cards due again for a drill */
+const termsDue = (app: StudyApp): number => app.lexicon.entries.filter(e => app.termDue(e.id)).length;
 
 /** ⋮ of the subject: everything that is not studying itself */
 export function subjectMenu(app: StudyApp): () => (MenuEntry | null)[] {
@@ -91,6 +104,12 @@ export function subjectMenu(app: StudyApp): () => (MenuEntry | null)[] {
         app.sourcesUi.toggleDeck();
       },
     },
+    app.lexicon.entries.length
+      ? { label: app.t('engine.gl.title'), sub: app.t('engine.gl.menuSub'), icon: 'book', href: '#/glossary' }
+      : null,
+    app.lexicon.entries.length
+      ? { label: app.t('engine.onto.title'), sub: app.t('engine.onto.menuSub'), icon: 'map', href: '#/ontology' }
+      : null,
     app.course.chapters.some(c => c.map?.learnables?.length)
       ? {
           label: app.t('engine.kmap.title'),
@@ -342,6 +361,18 @@ export class StudyHome extends StudyScreen {
           }
           ${this.#practice} ${app.sourcesUi.whatsNewButton()}
         </div>
+        ${
+          app.lexicon.entries.length
+            ? html`<div class="row glhome">
+                <a class="btn small ghost" href="#/glossary"
+                  >📖
+                  ${app.t('engine.gl.homeGlossary', { n: app.lexicon.entries.filter(e => e.kind !== 'acronym').length, a: app.lexicon.entries.filter(e => e.kind === 'acronym').length })}</a
+                >
+                <a class="btn small ghost" href="#/glossary?due=1">🎯 ${app.t('engine.gl.drillMenu')}</a>
+                <a class="btn small ghost" href="#/ontology">🕸️ ${app.t('engine.onto.title')}</a>
+              </div>`
+            : nothing
+        }
       </section>
       <div class="row chlisthead">
         <h2 class="grow">${app.t('home.chapters')}</h2>

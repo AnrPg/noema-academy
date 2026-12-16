@@ -69,6 +69,8 @@
   "lu.n.blocks": "{n, plural, one {# κομμάτι θεωρίας} other {# κομμάτια θεωρίας}}",
   "lu.n.exercises": "{n, plural, one {# άσκηση} other {# ασκήσεις}}",
   "lu.n.cards": "{n, plural, one {# κάρτα} other {# κάρτες}}",
+  "lu.n.glossary": "{n, plural, one {# κάρτα γλωσσαρίου} other {# κάρτες γλωσσαρίου}}",
+  "lu.review.glossary": "Νέες κάρτες γλωσσαρίου",
   "lu.appliedMany": "{n, plural, one {# μάθημα έχει πλέον τις αλλαγές} other {# μαθήματα έχουν πλέον τις αλλαγές}}",
   "lu.undoneMany": "{n, plural, one {# μάθημα επανήλθε όπως ήταν} other {# μαθήματα επανήλθαν όπως ήταν}}",
   "lu.review.titleMany": "{n, plural, one {Αλλαγές σε # μάθημα} other {Αλλαγές σε # μαθήματα}}",

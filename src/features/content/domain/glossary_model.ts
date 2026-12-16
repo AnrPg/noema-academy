@@ -1,0 +1,411 @@
+/* noema-lite — the glossary, the acronyms and the ontology of a pack (docs/GLOSSARY.md, CONTENT_SPEC.md Q11): the model the
+   checks (glossary.ts) and the study pages (the terms button, the first-occurrence links and their cards, the term drills, the
+   ontology map) read. Pure.
+
+   pack.glossary = { entries: [GlossaryEntry] } — one card per term, acronym or symbol the lessons use: what it is in one line
+   (short, the drills' answer), the whole explanation (explain, Markdown), for an acronym what it stands for (expansion) and each
+   of its parts (parts: the letters, what they stand for, a link to their own card); drills of its own.
+   pack.ontology = { root?, nodes: [OntologyNode], relations: [OntologyRelation] } — every glossary entry is a node by itself
+   (its id); nodes adds the broader ideas of the field the pack belongs to; relations connect them (rel: RELATIONS).
+   A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
+   their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
+import { isStr, list, obj, objs, s, type Obj } from './util.ts';
+import { folded, termRe } from './termmatch.ts';
+
+export type EntryKind = 'term' | 'acronym' | 'symbol';
+export interface GlossaryPart {
+  /** the letters or the piece of the acronym ("C", "MCM", "Cdc") */
+  readonly part: string;
+  /** what it stands for ("Cdc45", "minichromosome maintenance") */
+  readonly stands: string;
+  /** one or two sentences on what that is */
+  readonly what?: string;
+  /** the glossary entry of that part, when it has its own */
+  readonly ref?: string;
+}
+export interface GlossaryDrill {
+  readonly q: string;
+  readonly a: string;
+  /** a choice question: the options (the right one is `a`, among them) */
+  readonly options?: readonly string[];
+  readonly why?: string;
+}
+export interface GlossaryEntry {
+  readonly id: string;
+  readonly kind: EntryKind;
+  /** the term as the lessons write it ("CMG", "Okazaki fragment") */
+  readonly term: string;
+  /** an acronym's full form ("Cdc45–MCM–GINS") */
+  readonly expansion?: string;
+  readonly parts?: readonly GlossaryPart[];
+  /** other forms that count as the term in the text ("CMG helicase", "Okazaki fragments") */
+  readonly aliases?: readonly string[];
+  /** the summary in one or two sentences: what the drills test */
+  readonly short: string;
+  /** the whole explanation (Markdown): what it is, why it matters, how it works, an example, what it is confused with */
+  readonly explain: string;
+  /** what kind of thing it is in the field (protein complex, enzyme, process, quantity, unit…) */
+  readonly category?: string;
+  /** the concept ids of the chapters' maps (map.concepts / map.known) the card stands for */
+  readonly concepts?: readonly string[];
+  readonly related?: readonly string[];
+  readonly confusedWith?: readonly { readonly id: string; readonly why: string }[];
+  readonly mnemonic?: string;
+  readonly drills?: readonly GlossaryDrill[];
+  /** a broader idea of the field that the lessons do not use themselves (shown in the ontology, drilled like the others) */
+  readonly domain?: boolean;
+  /** made by the app from the chapters' maps (a pack without a glossary of its own) */
+  readonly derived?: boolean;
+}
+export interface OntologyNode {
+  readonly id: string;
+  readonly label: string;
+  readonly kind?: string;
+  readonly note?: string;
+}
+export interface OntologyRelation {
+  readonly from: string;
+  readonly rel: string;
+  readonly to: string;
+  readonly note?: string;
+}
+export interface Ontology {
+  readonly root?: string;
+  readonly nodes: readonly OntologyNode[];
+  readonly relations: readonly OntologyRelation[];
+}
+
+/** the kinds of relation of an ontology, each with how it reads both ways; the first three make the outline's tree */
+export const RELATIONS: Readonly<Record<string, { readonly fwd: string; readonly back: string; readonly tree?: true }>> = {
+  is_a: { fwd: 'is a kind of', back: 'kinds', tree: true },
+  part_of: { fwd: 'is part of', back: 'parts', tree: true },
+  instance_of: { fwd: 'is an example of', back: 'examples', tree: true },
+  member_of: { fwd: 'is a member of', back: 'members', tree: true },
+  located_in: { fwd: 'is found in', back: 'contains' },
+  precedes: { fwd: 'comes before', back: 'comes after' },
+  causes: { fwd: 'causes', back: 'is caused by' },
+  produces: { fwd: 'produces', back: 'is produced by' },
+  consumes: { fwd: 'uses up', back: 'is used up by' },
+  requires: { fwd: 'requires', back: 'is required by' },
+  enables: { fwd: 'enables', back: 'is enabled by' },
+  catalyzes: { fwd: 'catalyses', back: 'is catalysed by' },
+  regulates: { fwd: 'regulates', back: 'is regulated by' },
+  activates: { fwd: 'activates', back: 'is activated by' },
+  inhibits: { fwd: 'inhibits', back: 'is inhibited by' },
+  binds: { fwd: 'binds', back: 'is bound by' },
+  loads: { fwd: 'loads', back: 'is loaded by' },
+  measures: { fwd: 'measures', back: 'is measured by' },
+  unit_of: { fwd: 'is the unit of', back: 'is measured in' },
+  property_of: { fwd: 'is a property of', back: 'has the property' },
+  contrasts_with: { fwd: 'contrasts with', back: 'contrasts with' },
+  synonym_of: { fwd: 'is another name for', back: 'is also called' },
+  related_to: { fwd: 'is related to', back: 'is related to' },
+};
+export const TREE_RELS: ReadonlySet<string> = new Set(Object.entries(RELATIONS).flatMap(([k, v]) => (v.tree ? [k] : [])));
+
+export const KINDS: ReadonlySet<string> = new Set(['term', 'acronym', 'symbol']);
+/** an acronym as the checks read one: two capitals or more (digits allowed), "Cdc45" is not one */
+export const ACRONYM_RE = /^[A-Z0-9][A-Z0-9-]*[A-Z][A-Z0-9-]*$/;
+
+export interface Lexicon {
+  readonly entries: readonly GlossaryEntry[];
+  readonly byId: ReadonlyMap<string, GlossaryEntry>;
+  readonly ontology: Ontology;
+  /** the glossary was derived from the knowledge maps (the pack has none of its own) */
+  readonly derived: boolean;
+}
+
+const strList = (v: unknown): string[] => list(v).filter(isStr);
+const entryOf = (x: Obj): GlossaryEntry | null => {
+  if (!isStr(x.id) || !isStr(x.term)) return null;
+  const kind: EntryKind = x.kind === 'acronym' || x.kind === 'symbol' ? x.kind : 'term';
+  const out: Record<string, unknown> = {
+    id: x.id,
+    kind,
+    term: x.term,
+    short: isStr(x.short) ? x.short : '',
+    explain: isStr(x.explain) ? x.explain : '',
+  };
+  if (isStr(x.expansion)) out.expansion = x.expansion;
+  const parts = objs(x.parts)
+    .filter(p => isStr(p.part) && isStr(p.stands))
+    .map(p => ({
+      part: s(p.part),
+      stands: s(p.stands),
+      ...(isStr(p.what) ? { what: p.what } : {}),
+      ...(isStr(p.ref) ? { ref: p.ref } : {}),
+    }));
+  if (parts.length) out.parts = parts;
+  for (const k of ['aliases', 'concepts', 'related'] as const) if (strList(x[k]).length) out[k] = strList(x[k]);
+  const cw = objs(x.confusedWith)
+    .filter(c => isStr(c.id))
+    .map(c => ({ id: s(c.id), why: isStr(c.why) ? c.why : '' }));
+  if (cw.length) out.confusedWith = cw;
+  for (const k of ['category', 'mnemonic'] as const) if (isStr(x[k])) out[k] = x[k];
+  const drills = objs(x.drills)
+    .filter(d => isStr(d.q) && isStr(d.a))
+    .map(d => ({
+      q: s(d.q),
+      a: s(d.a),
+      ...(strList(d.options).length >= 2 ? { options: strList(d.options) } : {}),
+      ...(isStr(d.why) ? { why: d.why } : {}),
+    }));
+  if (drills.length) out.drills = drills;
+  if (x.domain === true) out.domain = true;
+  return out as unknown as GlossaryEntry;
+};
+
+/** the ontology of a pack as data: its nodes and relations (anything malformed left out) */
+export function ontologyOf(v: unknown): Ontology {
+  const o = obj(v);
+  return {
+    ...(isStr(o.root) ? { root: o.root } : {}),
+    nodes: objs(o.nodes)
+      .filter(n => isStr(n.id))
+      .map(n => ({
+        id: s(n.id),
+        label: isStr(n.label) ? n.label : s(n.id),
+        ...(isStr(n.kind) ? { kind: n.kind } : {}),
+        ...(isStr(n.note) ? { note: n.note } : {}),
+      })),
+    relations: objs(o.relations)
+      .filter(r => isStr(r.from) && isStr(r.to) && isStr(r.rel))
+      .map(r => ({ from: s(r.from), rel: s(r.rel), to: s(r.to), ...(isStr(r.note) ? { note: r.note } : {}) })),
+  };
+}
+
+/** a translation's glossary over the pack's: the texts of each entry by id (term, expansion, aliases, short, explain, parts'
+    stands and what, mnemonic, drills, confusedWith's why), the structure and ids kept */
+export function translateEntries(entries: readonly GlossaryEntry[], tr: unknown): GlossaryEntry[] {
+  const by = new Map(objs(obj(tr).entries).map(x => [s(x.id), x]));
+  if (!by.size) return [...entries];
+  return entries.map(e => {
+    const t = by.get(e.id);
+    if (!t) return e;
+    const tp = objs(t.parts);
+    const td = objs(t.drills);
+    const tc = new Map(objs(t.confusedWith).map(c => [s(c.id), c]));
+    return {
+      ...e,
+      ...(isStr(t.term) ? { term: t.term } : {}),
+      ...(isStr(t.expansion) ? { expansion: t.expansion } : {}),
+      ...(strList(t.aliases).length ? { aliases: strList(t.aliases) } : {}),
+      ...(isStr(t.short) ? { short: t.short } : {}),
+      ...(isStr(t.explain) ? { explain: t.explain } : {}),
+      ...(isStr(t.category) ? { category: t.category } : {}),
+      ...(isStr(t.mnemonic) ? { mnemonic: t.mnemonic } : {}),
+      ...(e.parts
+        ? {
+            parts: e.parts.map((p, i) => {
+              const x = tp[i] ?? {};
+              return { ...p, ...(isStr(x.stands) ? { stands: x.stands } : {}), ...(isStr(x.what) ? { what: x.what } : {}) };
+            }),
+          }
+        : {}),
+      ...(e.drills
+        ? {
+            drills: e.drills.map((d, i) => {
+              const x = td[i] ?? {};
+              return {
+                ...d,
+                ...(isStr(x.q) ? { q: x.q } : {}),
+                ...(isStr(x.a) ? { a: x.a } : {}),
+                ...(strList(x.options).length === (d.options?.length ?? -1) ? { options: strList(x.options) } : {}),
+                ...(isStr(x.why) ? { why: x.why } : {}),
+              };
+            }),
+          }
+        : {}),
+      ...(e.confusedWith
+        ? { confusedWith: e.confusedWith.map(c => ({ ...c, ...(isStr(tc.get(c.id)?.why) ? { why: s(tc.get(c.id)?.why) } : {}) })) }
+        : {}),
+    };
+  });
+}
+
+/** a slug of a term for a derived entry's id */
+const slug = (x: string): string =>
+  x
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50) || 'term';
+
+/** a glossary made from the chapters' knowledge maps and terms blocks, for a pack without its own: each concept of map.concepts
+    (its first term, its definition), each map.known that is not everyday life, each term of a terms block — once by term */
+export function deriveGlossary(chapters: readonly unknown[]): { entries: GlossaryEntry[]; ontology: Ontology } {
+  const out = new Map<string, Record<string, unknown>>(),
+    byConcept = new Map<string, string>();
+  const ids = new Set<string>();
+  const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; chapter: string }): void => {
+    const t = term.replace(/\*$/, '').trim();
+    if (!t) return;
+    const key = t.toLowerCase();
+    const was = out.get(key);
+    if (was) {
+      if (!was.short && def) was.short = def;
+      if (o.concept) {
+        (was.concepts as string[]).push(o.concept);
+        byConcept.set(o.concept, s(was.id));
+      }
+      return;
+    }
+    let id = slug(t);
+    for (let n = 2; ids.has(id); n++) id = `${slug(t)}-${String(n)}`;
+    ids.add(id);
+    const e: Record<string, unknown> = {
+      id,
+      kind: ACRONYM_RE.test(t) ? 'acronym' : 'term',
+      term: t,
+      short: def,
+      explain: def,
+      concepts: o.concept ? [o.concept] : [],
+      aliases: (o.aliases ?? []).map(x => x.replace(/\*$/, '')).filter(x => x && x.toLowerCase() !== key),
+      category: o.chapter,
+      derived: true,
+    };
+    out.set(key, e);
+    if (o.concept) byConcept.set(o.concept, id);
+  };
+  const cs = objs(chapters);
+  for (const c of cs) {
+    const map = obj(c.map),
+      cid = s(c.id);
+    for (const x of objs(map.concepts)) {
+      const terms = strList(x.terms);
+      const first = terms[0] ?? strList(x.units)[0] ?? strList(x.symbols)[0];
+      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), chapter: cid });
+    }
+    for (const x of objs(map.known)) {
+      if (x.from === 'everyday') continue;
+      const terms = strList(x.terms);
+      const first = terms[0];
+      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), chapter: cid });
+    }
+    for (const sec of objs(c.sections))
+      for (const b of objs(sec.blocks))
+        if (b.t === 'terms')
+          for (const it of objs(b.items)) if (isStr(it.term)) add(it.term, isStr(it.def) ? it.def : '', { chapter: cid });
+  }
+  const entries = [...out.values()].map(x => entryOf(x)).filter((x): x is GlossaryEntry => x !== null);
+  // derived ontology: each chapter a topic, each entry part of the chapter that brings it, and what each concept needs
+  const nodes: OntologyNode[] = cs.map(c => ({ id: `@${s(c.id)}`, label: isStr(c.title) ? c.title : s(c.id), kind: 'chapter' }));
+  const relations: OntologyRelation[] = [];
+  for (const e of [...out.values()]) relations.push({ from: s(e.id), rel: 'part_of', to: `@${s(e.category)}` });
+  for (const c of cs)
+    for (const x of objs(obj(c.map).concepts)) {
+      const from = byConcept.get(s(x.id));
+      for (const n of strList(x.needs)) {
+        const to = byConcept.get(n);
+        if (from && to && from !== to) relations.push({ from, rel: 'requires', to });
+      }
+    }
+  const title = new Map(cs.map(c => [s(c.id), isStr(c.title) ? c.title : s(c.id)]));
+  return {
+    entries: entries.map(e => ({ ...e, derived: true, category: title.get(e.category ?? '') ?? e.category ?? '' })),
+    ontology: { nodes, relations },
+  };
+}
+
+/** the lexicon of a pack: its own glossary and ontology (in the language read, when a translation brings one), or the derived
+    one */
+export function lexiconOf(
+  pack: { readonly glossary?: unknown; readonly ontology?: unknown; readonly chapters?: unknown },
+  tr?: unknown,
+  /** false: the pack's own cards only (the checks); true: an older pack's derived cards fill what its cards do not cover (the app) */
+  supplement = true,
+): Lexicon {
+  const own = objs(obj(pack.glossary).entries)
+    .map(entryOf)
+    .filter((x): x is GlossaryEntry => x !== null);
+  if (own.length) {
+    // a partial glossary (an older pack that got its first cards from a lesson update) keeps the derived cards of the terms
+    // it does not cover yet, so nothing the learner had disappears
+    const ids = new Set(own.map(e => e.id)),
+      words = new Set(own.flatMap(e => entryWords(e).map(w => w.toLowerCase())));
+    const d = supplement ? deriveGlossary(list(pack.chapters)) : null;
+    const extra = (d?.entries ?? []).filter(e => !ids.has(e.id) && !entryWords(e).some(w => words.has(w.toLowerCase())));
+    const entries = [...(tr ? translateEntries(own, tr) : own), ...extra];
+    const onto = ontologyOf(pack.ontology);
+    const ontology = d && extra.length && !onto.nodes.length && !onto.relations.length ? d.ontology : onto;
+    return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
+  }
+  const d = deriveGlossary(list(pack.chapters));
+  return { entries: d.entries, byId: new Map(d.entries.map(e => [e.id, e])), ontology: d.ontology, derived: true };
+}
+
+/** the words that count as an entry in a text: its term and aliases (an acronym's expansion too) */
+export const entryWords = (e: GlossaryEntry): string[] => [e.term, ...(e.aliases ?? []), ...(e.expansion ? [e.expansion] : [])];
+
+const RES = new WeakMap<GlossaryEntry, RegExp[]>();
+/** the patterns of an entry's words (the Q0 matcher: whole words, Greek in every form, plural s) */
+export function entryPatterns(e: GlossaryEntry): RegExp[] {
+  let r = RES.get(e);
+  if (!r) {
+    r = entryWords(e)
+      .map(termRe)
+      .filter((x): x is RegExp => x !== null);
+    RES.set(e, r);
+  }
+  return r;
+}
+
+/** where an entry's words first appear in a text: [start, end) in the text as written, or null */
+export function firstIn(e: GlossaryEntry, text: string): readonly [number, number] | null {
+  const { f, at } = folded(text);
+  let best: [number, number] | null = null;
+  for (const r of entryPatterns(e)) {
+    const m = r.exec(f);
+    if (!m) continue;
+    const a = at[m.index] ?? 0,
+      b = at[m.index + m[0].length - 1] ?? a;
+    const end = b + ((text.codePointAt(b) ?? 0) > 0xffff ? 2 : 1);
+    if (!best || a < best[0] || (a === best[0] && end > best[1])) best = [a, end];
+  }
+  return best;
+}
+
+/** does the text use the entry? */
+export const usesEntry = (e: GlossaryEntry, text: string): boolean => firstIn(e, text) !== null;
+
+/** the entries a text uses, in the order of their first appearance */
+export function entriesIn(lex: Lexicon, text: string): GlossaryEntry[] {
+  return lex.entries
+    .map(e => ({ e, at: firstIn(e, text) }))
+    .filter((x): x is { e: GlossaryEntry; at: readonly [number, number] } => x.at !== null)
+    .sort((a, b) => a.at[0] - b.at[0])
+    .map(x => x.e);
+}
+
+/** the relations of a node both ways, read as sentences: [the relation, the other node, outgoing] */
+export function relationsOf(onto: Ontology, id: string): { readonly rel: string; readonly other: string; readonly out: boolean }[] {
+  return onto.relations.flatMap(r => [
+    ...(r.from === id ? [{ rel: r.rel, other: r.to, out: true }] : []),
+    ...(r.to === id && r.from !== id ? [{ rel: r.rel, other: r.from, out: false }] : []),
+  ]);
+}
+
+/** a node's label: its entry's term, the ontology node's label, else its id */
+export function labelOf(lex: Lexicon, id: string): string {
+  return lex.byId.get(id)?.term ?? lex.ontology.nodes.find(n => n.id === id)?.label ?? id;
+}
+
+/** every node of the ontology: the glossary's entries and the extra nodes, each once */
+export function ontologyNodes(
+  lex: Lexicon,
+): { readonly id: string; readonly label: string; readonly kind: string; readonly entry: boolean }[] {
+  const seen = new Set<string>();
+  const out: { id: string; label: string; kind: string; entry: boolean }[] = [];
+  for (const e of lex.entries) {
+    seen.add(e.id);
+    out.push({ id: e.id, label: e.term, kind: e.category ?? e.kind, entry: true });
+  }
+  for (const n of lex.ontology.nodes)
+    if (!seen.has(n.id)) {
+      seen.add(n.id);
+      out.push({ id: n.id, label: n.label, kind: n.kind ?? '', entry: false });
+    }
+  return out;
+}
