@@ -1,6 +1,7 @@
 # Handoff — glossary, acronym appendix, term drills and ontology map
 
-Branch: `claude/project-thread-4khtsz` (paused 2026-12-16 at the owner's request; no PR opened yet).
+Branch: `claude/project-thread-4khtsz` (paused 2026-12-16 at the owner's request; resumed and finished the same day: items 1–7
+of §4 are done and a pull request into `main` is open; item 8, the backfill, is the owner's call after the merge).
 
 ## 1. What the owner asked (the goal)
 
@@ -89,7 +90,18 @@ Study app (`src/features/study/`):
   `engine.gl.kind_*` in `dynamic_keys.txt`. `node tools/i18n/check.js` → 0 errors.
 - `npx tsc --noEmit` clean; eslint clean on src/features/study and src/features/content (at last run).
 
-## 4. Pending (in order)
+## 4. Pending (in order) — status 2026-12-16 evening
+
+Done since the pause: (1) checked in Chromium at 1280 px and 360 px with `tests/fixtures/demo-physics` (which now has a
+glossary.json, ontology.json and a French translation of the cards); fixed the drill's long-term result (FSRS 4/3/2/1 by
+misses), the first tap on touch (it left the lesson), the terms sheet layout, the relation tables, the graph's start zoom on
+phones, and the accessibility findings (tests/a11y.js now audits the glossary and the four views). (2) build tools:
+`noema_lib.load_glossary`, build.py, make_pack.py, unpack.py, start_subject.py, new_subject.py. (3) the lesson update op
+`glossary`. (4) the connector's instructions and tool texts, the pipeline step `glossary` (+ its check, and translate asks
+the cards' translations), SKILL.md 4c, CONTENT_SPEC Q11, docs/GLOSSARY.md, README, PIPELINES.md. (6) npm run check, build.py,
+tests/pipelines.py and the browser suites that touch packs. Still open: (5) the Gemini generator's own glossary step
+(optional; its packs get the derived glossary), and (8) the backfill below.
+
 
 1. **Verify in a real browser** (`npm run dev`, Playwright's preinstalled Chromium): add a small `glossary.json` +
    `ontology.json` to a test pack (or a fixture) and check the 📖 button, the links + popover (hover and touch), the glossary
