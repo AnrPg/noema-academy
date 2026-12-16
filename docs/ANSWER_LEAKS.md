@@ -291,6 +291,12 @@ deterministic checks and the bots hold every generated exercise to the same bar 
 
 ## 14. Levels and rollout (contract ΣΤ)
 
+> **Switched off since 2026-12-16, at the owner's request** (`LEAKS.enforced: false` in
+> `src/features/content/domain/leak_rules.ts`): until the owner turns it back on, every leak error — the deterministic
+> checks and the bots — is reported as a warning, so no pack is refused for leaks and CI's "skill round trip" passes. The
+> gate's own unit tests switch it on for themselves (`leakGate.enforced = true`). To turn it back on: `enforced: true`, and
+> update the test that asserts the switch is off.
+
 - **Errors** (refused at upload): `leak.same` and `leak.position` — exact, with no false alarm in the Databricks pack — for
   packs built since `LEAKS.since` by Claude or Gemini or through the connector.
 - **Warnings**: every other rule, every pack; older packs get every rule as a warning, so no bank disappears.

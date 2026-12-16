@@ -4,6 +4,7 @@ import { argStr, fail, text, type Tool, type ToolContext } from '../tool.ts';
 import { arr, str } from '../util.ts';
 import { ENTITY_KINDS, RELATIONS } from '../services/tutor.ts';
 import {
+  checkAnswers,
   checkDomainMap,
   checkPlan,
   directive,
@@ -142,6 +143,11 @@ export const tool: Tool = {
       const profile = await getProfile(ctx.kv);
       if (!profile)
         return fail('no profile yet: ask the opening questionnaire (noema_tutor_start) and save it with noema_tutor_profile first');
+      const old = checkAnswers(profile.answers).problems;
+      if (old.length)
+        return fail(
+          `The saved profile is from older rules and misses answers — ask the learner these questions, then save the profile again (noema_tutor_profile, ALL answers) and start:\n- ${old.join('\n- ')}`,
+        );
       const sessions = await listSessions(ctx.kv);
       const access = await tutorAccess(ctx, sessions.length, true);
       if (!access.ok) return fail(access.note);
@@ -215,7 +221,7 @@ export const tool: Tool = {
           ex
             .map(
               e =>
-                `### ${e.id}${s.open.some(o => o.id === e.id) ? '' : ' (closed)'} · ${e.kind} · ${e.difficulty} · ${e.concepts.join(', ')}\n**Prompt:** ${e.prompt}\n**Model solution:** ${e.solution}\n**Rubric:** ${e.rubric.map(r => `\n- ${r}`).join('')}${e.trap ? `\n**Trap:** ${e.trap}` : ''}`,
+                `### ${e.id}${s.open.some(o => o.id === e.id) ? '' : ' (closed)'} · ${e.kind} · ${e.difficulty} · ${e.answer_mode ?? 'reveal'} · ${e.concepts.join(', ')}\n**Prompt:** ${e.prompt}${e.options ? `\n**Options:** ${e.options.map((o, i) => `\n${String(i + 1)}. ${o}${e.correct?.includes(i + 1) ? ' ✔' : ''}`).join('')}` : ''}\n**Model solution:** ${e.solution}\n**Rubric (numbered: the learner ticks these after Reveal):** ${e.rubric.map((r, i) => `\n${String(i + 1)}. ${r}`).join('')}${e.trap ? `\n**Trap:** ${e.trap}` : ''}`,
             )
             .join('\n\n'),
       );
@@ -248,7 +254,7 @@ export const tool: Tool = {
                   .flatMap(c =>
                     (c.needs.length ? c.needs : [cur.map?.root ?? '']).map(n => ({
                       from: c.id,
-                      rel: (c.needs.length ? 'requires' : 'part_of') as 'requires' | 'part_of',
+                      rel: c.needs.length ? ('requires' as const) : ('part_of' as const),
                       to: n,
                       why: c.needs.length ? `${c.title} builds on it` : `${c.title} belongs to the domain`,
                     })),

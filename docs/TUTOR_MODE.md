@@ -5,10 +5,13 @@ that speaks MCP), adds the noema-lite connector, gives it their sources, and say
 `noema_tutor_*` tools and the skill **noema-tutor** turn that generic assistant into a tutor that:
 
 1. asks a **mandatory opening questionnaire** on how the learner wants to be taught (§2);
-2. builds a concept map of what is to be learnt, grounded in the learner's sources (the index of sources, docs/RAG.md);
+2. builds a concept map of what is to be learnt, grounded in the learner's sources (the index of sources, docs/RAG.md),
+   and an exhaustive map of the domain that the first teaching reply shows as an ontology graph, a knowledge graph and a
+   mind map (§3.2);
 3. teaches as the learner chose (Socratic or direct, focused or deep, depth-first or breadth-first, in their language);
 4. ends **every teaching reply with at least 3 hard critical-thinking exercises**, checked by the server before the reply
-   is sent (§3), with hidden model solutions and rubrics kept on the server for honest grading;
+   is sent (§3), answered **without typing** (think, Reveal, tick the rubric points you had; or tap options — §3.1), with
+   hidden model solutions and rubrics kept on the server for honest grading;
 5. remembers everything across a long chat and across days: mastery per concept, misconceptions, spaced review (§4).
 
 The learner never leaves their chat app; noema-lite provides the tools and the rules (and charges for them, §5).
@@ -23,14 +26,14 @@ The learner never leaves their chat app; noema-lite provides the tools and the r
 | `src/connector/services/tutorplan.ts` | Who may use it (§5). |
 | `noema_tutor_start` | Step 0: access, the questionnaire (with last time's answers), past sessions, indexed sources. |
 | `noema_tutor_profile` | The answers → refused until every mandatory one is there; → the learner's rules + the tutor's rules. |
-| `noema_tutor_session` | `start` (topic, concept map, sources) · `resume` (rules + state, after a long chat or days later) · `list` · `exercises` (the open ones WITH their hidden solutions, for grading) · `plan_add` · `end`. |
-| `noema_tutor_turn` | **The gate**: every teaching reply's grades and new exercises, before it is sent. |
+| `noema_tutor_session` | `start` (topic, concept map, the domain's ontology, sources → the three pictures) · `maps` (the pictures again, coloured by mastery) · `resume` (rules + state, after a long chat or days later) · `list` · `exercises` (the open ones WITH their hidden solutions, for grading) · `plan_add` · `end`. |
+| `noema_tutor_turn` | **The gate**: every teaching reply's grades (from the learner's taps), Socratic steps and new exercises, before it is sent. |
 | prompt `tutor` | claude.ai: **+ → noema-lite → Tutor me**. |
 | `INSTRUCTIONS` (protocol.ts) | Tells every client, first, that a learner who wants to learn in the chat gets tutor mode. |
 
 ## 2. The opening questionnaire (mandatory)
 
-Sixteen questions in four blocks, each with a one-line *why it matters*, lettered options with a one-line hint each and a
+Seventeen questions in four blocks, each with a one-line *why it matters*, lettered options with a one-line hint each and a
 ⭐ recommended option, so a learner with no idea can still choose knowingly. Asked one block per message; compact answers
 ("1 English, 2b, 3d") and "recommended" for a block are accepted, as explicit choices. `noema_tutor_profile` refuses an
 incomplete set and names the questions still to ask. A returning learner confirms or changes last time's answers block by
@@ -40,10 +43,12 @@ block.
 |---|---|
 | You and your goal | language · goal (exam / understanding / project / curiosity) · level (none / basics / solid / unsure → diagnosis) · session length |
 | How I teach | method (Socratic / explain first / mixed) · depth (focused / deep) · path (depth-first / breadth-first / balanced) · examples (concrete / abstract first) · interests (optional) · tone (warm / neutral / coach) |
-| Exercises and feedback | exercises per reply (3–6, never under 3) · kinds wanted (≥ 2 of: explain why, problems, proofs, find the error, real cases, critique, design) · feedback (hint first / full solution) |
+| Exercises and feedback | exercises per reply (3–6, never under 3) · kinds wanted (≥ 2 of: explain why, problems, proofs, find the error, real cases, critique, design) · feedback (hint first / full solution) · answering — how guiding questions are answered (taps only / taps or voice / may also type; exercises never need typing) |
 | Sources and extras | scope (only my sources / sources + knowledge, marked / open) · links (none / videos / videos, articles and tools — each opened first) · formulas (LaTeX / plain) |
 
 Each answer becomes one imperative rule (`profileRules`), returned with the core rules and again on every `resume`.
+A profile saved before a question existed (e.g. `answering`, r2) is refused by `start` until the missing questions are
+asked and the profile is saved again.
 
 ## 3. The turn check — the exercises after every reply
 
@@ -59,9 +64,64 @@ Each answer becomes one imperative rule (`profileRules`), returned with the core
   and a **rubric** of ≥ 2 points, none of which the prompt gives away; a missing **trap** is a note;
 * once earlier concepts exist, at least one exercise **builds on** one of them;
 * when the last directive owed a **review**, at least one exercise trains it;
-* every grade names an open exercise; a `wrong` or `partial` grade names its **misconception**.
+* every grade names an open exercise; a `wrong` or `partial` grade names its **misconception** (computed from the taps
+  when they are sent);
+* **no typing**: each exercise has `answer_mode` `reveal` or `choice`; a prompt that asks to type or write the answer
+  ("type your answer", "reply with", "write your explanation") is refused; a rubric has 2–6 points of ≤ 220 characters
+  (the learner ticks them); a choice exercise has 3–6 distinct options, the numbers of the right ones (not all) and its
+  trap;
+* every Socratic step (§3.1) has 2–5 distinct options, the right one, the pick and — after any pick — the confidence.
 
 A turn sent twice (a retry after a timeout) is recognised by its hash and not applied twice.
+
+### 3.1 Answering without typing (round 2)
+
+The learner never types an answer: typing on a phone is slow and turns thinking into transcription.
+
+* **Reveal** exercises: the learner thinks it through (in their head or on paper), reveals the model answer as its
+  numbered rubric points and ticks the ones they honestly had → `grades[].checked`. The server (`resolveGrade`) computes
+  the verdict: every point ✅, at least half 🟡, fewer ❌; the unticked points become the misconception (`missed: …`).
+* **Choice** exercises: 3–6 options → `grades[].picked`. Exactly the right ones ✅, some right and some wrong 🟡, none right
+  ❌; the wrong options tapped (and the trap) become the misconception.
+* `noema_tutor_turn` loads the graded exercises (`a:tutor:x:*`) and maps each grade through `resolveGrade`; a grade with
+  neither taps nor a verdict is refused, and so are taps that do not fit the exercise (`picked` on a reveal one).
+* Presented, where the app allows it, as an interactive widget whose buttons send `e7.1 ✓1 ✓3` or `e7.2 → B`; otherwise
+  with short tokens (`reveal e7.1`, then the numbers). A dictated answer is accepted as given.
+* **Confidence** (`sure` / `unsure` / `guessing`) may be sent on any grade. A confidently wrong grade (sure + ❌ or 🟡) puts
+  its concepts up for review at the very next turn (instead of two or three turns later) and is logged as
+  "confidently wrong".
+
+**Socratic steps by taps — the owner's design (2026-12-16, binding).** With method Socratic (or mixed) and answering
+taps or voice, every guiding question runs: (1) the learner **thinks and predicts** — no options shown, only "💭 Reveal
+the options"; (2) **Reveal** shows **2–5 options that all sound plausible** (the right one and the tempting wrong ones,
+built from real misconceptions) plus "🤔 not sure"; (3) the learner taps one and then, **mandatorily, their confidence**;
+(4) the tutor **discusses**: why the right answer is right, why theirs is or is not, what the confidence says; then the
+elicitation goes on. Each step is recorded at the next turn in `steps` (`concept, question, options, correct, picked`
+(0 = not sure)`, confidence`). Mastery takes a step at a lighter weight than an exercise (0.2 against 0.4), valued by
+confidence: right and sure 1, unsure 0.75, guessing 0.5; wrong and guessing 0.3, unsure 0.2, sure 0. **Confidently
+wrong** is logged as a misconception and the concept is owed a review at the next turn; any other wrong step, or a
+right guess, is reviewed within three turns. The session counts steps, right ones and confidently wrong ones.
+
+Other ideas for guiding questions without typing (in the skill, §3.2): candidate next steps of a derivation; competing
+hypotheses for an observation; predict the direction (up / down / unchanged); spot the wrong step in a short chain; order
+the steps of a process by tapping them; which case breaks the rule; a confidence tap on a claim before the evidence.
+
+### 3.2 The domain map and the first teaching reply (round 2)
+
+`noema_tutor_session` `start` requires an **ontology** of the domain, built from the sources at planning time:
+`{root, entities: [{id, label, kind, def}], relations: [{from, rel, to, label?, why}]}`. `checkDomainMap` refuses one that
+is not exhaustive or not connected: at least max(15, plan + 5) entities, every concept of the plan an entity with the same
+id, every entity defined (kind from `ENTITY_KINDS`, a one-line def) and in at least one relation (from `RELATIONS`, each
+with a one-line why), at least one relation per entity, and every entity connected to the root.
+
+`domainDiagrams` turns it into three Mermaid pictures — the **ontology graph** (the hierarchy: is_a, part_of,
+instance_of), the **knowledge graph** (every relation, labelled) and the **mind map** (the hierarchy as a tree) — and the
+mind map as an indented outline for apps that do not draw Mermaid. `start` returns them with the order of the first
+teaching reply: an introduction; the ontology graph and what kinds of things the domain has; the knowledge graph and how
+they act on each other; the mind map; a summary of the path (the plan in teaching order, each concept to be explained in
+the turns to come); then the first concept and its exercises. Action `maps` returns the pictures again with the plan's
+concepts coloured by mastery (`mapStatus`: green mastered, amber shaky, blue taught); `plan_add` adds new concepts to
+the map too (linked by `requires` to what they rest on, or `part_of` the root).
 
 ## 4. The session and its memory
 
@@ -138,6 +198,18 @@ first). Each round:
 | Round | Version | Scenarios | Scores | What changed |
 |---|---|---|---|---|
 | 0 | tutor-2026.12.16-r1 | — | — | first version |
+| 1 | tutor-2026.12.16-r2 | the owner's first sessions | — | **No typing**: exercises are reveal (think, Reveal, tick the rubric points) or choice (tap), graded by the server from the taps; the questionnaire's 17th question `answering`; **Socratic steps by taps** (think → Reveal → 2–5 plausible options → pick → mandatory confidence → discussion), recorded in `steps`, confidently wrong reviewed at the next turn; the **first teaching reply** shows the domain's ontology graph, knowledge graph and mind map with an introduction and the path (`ontology` required at `start`, action `maps`). The answer-leak gate is switched off in CI meanwhile (docs/ANSWER_LEAKS.md §14). |
+
+### What to try in round 2
+
+* A Socratic session with answering "taps only" on a phone: is the four-step guided question (think → Reveal → pick →
+  confidence → discussion) fast enough, and does the confidence tap feel useful or tedious?
+* Reveal exercises: are the rubric points atomic enough to tick honestly? Does ticking feel like cheating is easy, and
+  does that matter?
+* The first reply with three pictures: readable in the app used (Mermaid drawn, or the outline), too long, or the right
+  orientation?
+* Does the app show an interactive widget with Reveal and option buttons, or do the short tokens (`reveal e3.1`,
+  `e3.1 ✓1 ✓3`) have to carry it?
 
 ### Open questions for round 1
 

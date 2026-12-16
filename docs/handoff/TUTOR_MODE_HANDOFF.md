@@ -1,5 +1,8 @@
 # Handoff — tutor mode, round 2 (paused 2026-12-16 19:16 UTC)
 
+> **Status 2026-12-16 (later): finished.** Every pending item below is done on this branch and in its pull request into
+> `main`; this file is kept as the record of the round.
+
 Branch: `claude/project-thread-ot8xa3` (restarted from `main` after PR #96 merged). Nothing of this round is merged yet.
 Read first: `README.md`, `docs/TUTOR_MODE.md` (the design of tutor mode), `docs/CLAUDE_CONNECTOR.md` §E, and
 `skill/noema-tutor/SKILL.md` (the tutor's rules). Ignore `CLAUDE.md`'s language rules: they are for language courses only.

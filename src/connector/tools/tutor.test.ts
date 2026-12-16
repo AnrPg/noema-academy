@@ -51,6 +51,7 @@ const ANSWERS = {
   feedback: 'hint_first',
   scope: 'sources_plus',
   links: 'videos',
+  answering: 'taps',
   math: 'latex',
 };
 const PLAN = [
@@ -58,6 +59,46 @@ const PLAN = [
   { id: 'buoyancy', title: 'Buoyancy', needs: ['pressure'] },
   { id: 'floating', title: 'Why ships float', needs: ['buoyancy'] },
 ];
+/** The exhaustive map of the domain the first reply shows: ≥ 15 entities, the plan's ids among them, all connected. */
+const E = (id: string, kind: string, label = id): Record<string, string> => ({ id, label, kind, def: `what ${label} is, in one line` });
+const R = (from: string, rel: string, to: string): Record<string, string> => ({ from, rel, to, why: `${from} and ${to} are linked so` });
+const ONTOLOGY = {
+  root: 'fluids',
+  entities: [
+    E('fluids', 'domain', 'Fluid statics'),
+    E('pressure', 'concept'),
+    E('buoyancy', 'concept'),
+    E('floating', 'process'),
+    E('force', 'quantity'),
+    E('area', 'quantity'),
+    E('depth', 'quantity'),
+    E('fluid_density', 'property'),
+    E('weight', 'quantity'),
+    E('displaced_volume', 'quantity'),
+    E('archimedes', 'law'),
+    E('pascal', 'law'),
+    E('ship', 'example'),
+    E('balloon', 'example'),
+    E('manometer', 'tool'),
+  ],
+  relations: [
+    R('pressure', 'part_of', 'fluids'),
+    R('buoyancy', 'part_of', 'fluids'),
+    R('floating', 'part_of', 'fluids'),
+    R('pressure', 'derived_from', 'force'),
+    R('pressure', 'derived_from', 'area'),
+    R('depth', 'causes', 'pressure'),
+    R('fluid_density', 'has_property', 'fluids'),
+    R('weight', 'contrasts_with', 'buoyancy'),
+    R('displaced_volume', 'causes', 'buoyancy'),
+    R('archimedes', 'regulates', 'buoyancy'),
+    R('pascal', 'regulates', 'pressure'),
+    R('ship', 'example_of', 'floating'),
+    R('balloon', 'example_of', 'buoyancy'),
+    R('manometer', 'measures', 'pressure'),
+    R('buoyancy', 'enables', 'floating'),
+  ],
+};
 const long = (s: string, n = 30): string => `${s} ${Array.from({ length: n }, (_, i) => `word${String(i)}`).join(' ')}`;
 const ex = (
   concepts: string[],
@@ -73,6 +114,7 @@ const ex = (
   solution: long(`Step by step model solution for ${tag}.`),
   rubric: [`names the cause for ${tag}`, `gives the direction of change for ${tag}`],
   trap: 'thinks the balloon keeps its volume',
+  answer_mode: 'reveal',
   ...extra,
 });
 
@@ -106,7 +148,11 @@ test('a tutor session: questionnaire → profile → plan → turns checked, gra
   const ctx = world();
   const start = await call(ctx, 'noema_tutor_start', { topic: 'buoyancy' });
   assert.ok(!start.error && start.text.includes('The questionnaire (mandatory)') && start.text.includes('⭐ recommended'));
-  assert.ok((await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'x', plan: PLAN })).text.includes('no profile yet'));
+  assert.ok(
+    (await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'x', plan: PLAN, ontology: ONTOLOGY })).text.includes(
+      'no profile yet',
+    ),
+  );
   const part = await call(ctx, 'noema_tutor_profile', { answers: { language: 'English' } });
   assert.ok(part.error && part.text.includes('not complete') && part.text.includes('goal: not answered'));
   const prof = await call(ctx, 'noema_tutor_profile', { answers: ANSWERS });
@@ -117,7 +163,7 @@ test('a tutor session: questionnaire → profile → plan → turns checked, gra
   assert.ok(!prof.text.includes('name: noema-tutor'), 'the front matter is stripped');
   assert.ok((await call(ctx, 'noema_tutor_start', {})).text.includes("Last time's answers"));
 
-  const st = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN });
+  const st = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN, ontology: ONTOLOGY });
   assert.ok(!st.error, st.text);
   assert.ok(st.text.includes('Next concept: “Pressure as force per area”'));
 
@@ -259,10 +305,239 @@ test('the paywall switch: open by default; with it, a free trial then the plans 
   const ctx = world({ paywall: true });
   await call(ctx, 'noema_tutor_profile', { answers: ANSWERS });
   for (let i = 0; i < 3; i++) {
-    const r = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T' + String(i), plan: PLAN });
+    const r = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T' + String(i), plan: PLAN, ontology: ONTOLOGY });
     assert.ok(!r.error && r.text.includes('Free trial'), r.text);
   }
-  const no = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T4', plan: PLAN });
+  const no = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T4', plan: PLAN, ontology: ONTOLOGY });
   assert.ok(no.error && no.text.includes('/#/plans'));
   assert.ok((await call(ctx, 'noema_tutor_start', {})).text.includes('not open'));
+});
+
+test('the first reply: an exhaustive, connected ontology is required; maps; plan_add grows the map', async () => {
+  const ctx = world();
+  await call(ctx, 'noema_tutor_profile', { answers: ANSWERS });
+  const none = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T', plan: PLAN });
+  assert.ok(none.error && none.text.includes('ontology'), none.text);
+  const small = await call(ctx, 'noema_tutor_session', {
+    action: 'start',
+    topic: 'T',
+    plan: PLAN,
+    ontology: { ...ONTOLOGY, entities: ONTOLOGY.entities.slice(0, 10), relations: ONTOLOGY.relations.slice(0, 3) },
+  });
+  assert.ok(small.error && small.text.includes('at least 15'), small.text);
+  const unlinked = await call(ctx, 'noema_tutor_session', {
+    action: 'start',
+    topic: 'T',
+    plan: PLAN,
+    ontology: { ...ONTOLOGY, relations: ONTOLOGY.relations.filter(r => r.from !== 'manometer') },
+  });
+  assert.ok(unlinked.error && unlinked.text.includes('in no relation: manometer'), unlinked.text);
+  const cut = await call(ctx, 'noema_tutor_session', {
+    action: 'start',
+    topic: 'T',
+    plan: PLAN,
+    ontology: {
+      ...ONTOLOGY,
+      relations: [
+        ...ONTOLOGY.relations.filter(r => r.to !== 'floating' && r.from !== 'floating'),
+        R('ship', 'enables', 'floating'),
+        R('floating', 'produces', 'ship'),
+        R('ship', 'analogous_to', 'floating'),
+      ],
+    },
+  });
+  assert.ok(cut.error && cut.text.includes('not connected to the root') && cut.text.includes('floating'), cut.text);
+  const noPlanId = await call(ctx, 'noema_tutor_session', {
+    action: 'start',
+    topic: 'T',
+    plan: [...PLAN, { id: 'stability', title: 'Stability', needs: ['floating'] }],
+    ontology: ONTOLOGY,
+  });
+  assert.ok(noPlanId.error && noPlanId.text.includes('"stability" is no entity'), noPlanId.text);
+
+  const ok = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN, ontology: ONTOLOGY });
+  assert.ok(!ok.error, ok.text);
+  for (const want of [
+    'THE FIRST TEACHING REPLY',
+    '```mermaid\ngraph TD',
+    'graph LR',
+    'mindmap',
+    'Outline',
+    'manometer —measures→ pressure',
+  ])
+    assert.ok(ok.text.includes(want), want);
+  const maps = await call(ctx, 'noema_tutor_session', { action: 'maps' });
+  assert.ok(!maps.error && maps.text.includes('coloured') && maps.text.includes('classDef mastered'), maps.text);
+  const add = await call(ctx, 'noema_tutor_session', {
+    action: 'plan_add',
+    plan: [{ id: 'stability', title: 'Stability of a floating body', needs: ['floating'] }],
+  });
+  assert.ok(!add.error, add.text);
+  const maps2 = await call(ctx, 'noema_tutor_session', { action: 'maps' });
+  assert.ok(maps2.text.includes('Stability of a floating body') && maps2.text.includes('stability —requires→ floating'), maps2.text);
+});
+
+test('an older profile without the "answering" answer must be completed before a session starts', async () => {
+  const ctx = world();
+  const old: Record<string, unknown> = { ...ANSWERS };
+  delete old['answering'];
+  await ctx.kv.put('a:tutor:profile', { v: 'tutor-2026.12.16-r1', saved: '2026-12-16', answers: { ...old, method: 'socratic' } });
+  const r = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'T', plan: PLAN, ontology: ONTOLOGY });
+  assert.ok(r.error && r.text.includes('older rules') && r.text.includes('answering'), r.text);
+});
+
+test('the profile: guiding questions by taps run think → Reveal → options → pick + confidence → discussion', async () => {
+  const ctx = world();
+  const taps = await call(ctx, 'noema_tutor_profile', { answers: ANSWERS });
+  for (const want of [
+    'THINK and PREDICT',
+    'Reveal the options',
+    '2–5 options that ALL sound plausible',
+    'mandatorily',
+    'confidently wrong',
+  ])
+    assert.ok(taps.text.includes(want), want);
+  assert.ok(taps.text.includes('WITHOUT TYPING'));
+  const voice = await call(ctx, 'noema_tutor_profile', { answers: { ...ANSWERS, answering: 'voice' } });
+  assert.ok(voice.text.includes('microphone') && voice.text.includes('THINK and PREDICT'));
+  const typing = await call(ctx, 'noema_tutor_profile', { answers: { ...ANSWERS, answering: 'typing' } });
+  assert.ok(typing.text.includes('in their own words') && !typing.text.includes('THINK and PREDICT'));
+});
+
+test('no typing: reveal and choice exercises, graded from the taps; Socratic steps with a mandatory confidence', async () => {
+  const ctx = world();
+  await call(ctx, 'noema_tutor_profile', { answers: ANSWERS });
+  await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN, ontology: ONTOLOGY });
+  const four = ['names the cause', 'gives the direction', 'gives the size', 'names the limit'];
+  const choice = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+    ex(['pressure'], 'predict', 'very_hard', 'c', {
+      answer_mode: 'choice',
+      options: ['It keeps its volume', 'It shrinks', 'It grows', 'It bursts at once'],
+      correct: [2],
+      ...extra,
+    });
+
+  // a prompt that asks to type, a choice without trap / with too few options / without its right one, a mode that is not one
+  const bad = await call(ctx, 'noema_tutor_turn', {
+    taught: ['pressure'],
+    exercises: [
+      ex(['pressure'], 'predict', 'hard', 'a', {
+        prompt: long('A diver holds a sealed balloon at depth; type your answer in the chat below please.'),
+      }),
+      choice({ trap: '', options: ['Yes', 'No'], correct: [] }),
+      ex(['pressure'], 'transfer', 'hard', 'b', { options: ['x', 'y', 'z'] }),
+    ],
+  });
+  assert.ok(bad.error);
+  for (const why of [
+    'asks the learner to type',
+    'needs its trap',
+    '3–6 options',
+    'the 1-based numbers of the right options',
+    'only for answer_mode choice',
+  ])
+    assert.ok(bad.text.includes(why), why + '\n' + bad.text);
+  const essay = await call(ctx, 'noema_tutor_turn', { exercises: [ex(['pressure'], 'transfer', 'hard', 'b', { answer_mode: 'essay' })] });
+  assert.ok(essay.error && essay.text.includes('(got "essay")'), essay.text);
+  const tooMany = await call(ctx, 'noema_tutor_turn', {
+    taught: ['pressure'],
+    exercises: [
+      ex(['pressure'], 'predict', 'hard', 'a', { rubric: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'] }),
+      choice(),
+      ex(['pressure'], 'transfer', 'hard', 'b'),
+    ],
+  });
+  assert.ok(tooMany.error && tooMany.text.includes('at most 6 points'), tooMany.text);
+
+  const t1 = await call(ctx, 'noema_tutor_turn', {
+    taught: ['pressure'],
+    exercises: [
+      ex(['pressure'], 'explain_why', 'hard', 'a', { rubric: four }),
+      ex(['pressure'], 'transfer', 'hard', 'b', { rubric: four }),
+      choice(),
+      ex(['pressure'], 'error_hunt', 'hard', 'd', { rubric: four }),
+    ],
+  });
+  assert.ok(!t1.error, t1.text);
+  const hidden = await call(ctx, 'noema_tutor_session', { action: 'exercises', exercise_ids: ['e1.3', 'e1.1'] });
+  assert.ok(hidden.text.includes('2. It shrinks ✔') && hidden.text.includes('3. gives the size'), hidden.text);
+
+  const next = [
+    ex(['buoyancy'], 'explain_why', 'hard', 'e', { builds_on: ['pressure'] }),
+    ex(['buoyancy'], 'counterexample', 'challenge', 'f'),
+    ex(['pressure'], 'design', 'hard', 'g'),
+  ];
+  // taps that do not fit the exercise, a grade with neither verdict nor taps, a Socratic step without its confidence
+  const wrongTaps = await call(ctx, 'noema_tutor_turn', {
+    taught: ['buoyancy'],
+    grades: [{ exercise: 'e1.1', picked: [1] }, { exercise: 'e1.3', checked: [1] }, { exercise: 'e1.2' }],
+    steps: [
+      { concept: 'buoyancy', question: 'What pushes the balloon up?', options: ['The water above it'], correct: 1, picked: 1 },
+      {
+        concept: 'buoyancy',
+        question: 'Which side of a block has the higher pressure?',
+        options: ['Top', 'Bottom', 'Equal'],
+        correct: 2,
+        picked: 1,
+      },
+    ],
+    exercises: next,
+  });
+  assert.ok(wrongTaps.error);
+  for (const why of [
+    'e1.1 is a reveal exercise',
+    'e1.3 is a choice exercise',
+    'e1.2.verdict must be',
+    '2–5 plausible options',
+    'steps[1].confidence: mandatory',
+  ])
+    assert.ok(wrongTaps.text.includes(why), why + '\n' + wrongTaps.text);
+
+  const t2 = await call(ctx, 'noema_tutor_turn', {
+    taught: ['buoyancy'],
+    grades: [
+      { exercise: 'e1.1', checked: [1, 2, 3, 4] },
+      { exercise: 'e1.2', checked: [1, 3] },
+      { exercise: 'e1.3', picked: [1], confidence: 'sure' },
+      { exercise: 'e1.4', checked: [2] },
+    ],
+    steps: [
+      {
+        concept: 'buoyancy',
+        question: 'Which side of a submerged block feels the higher pressure?',
+        options: ['Top', 'Bottom', 'Equal on both'],
+        correct: 2,
+        picked: 3,
+        confidence: 'sure',
+      },
+      {
+        concept: 'buoyancy',
+        question: 'What sets the size of the upward push?',
+        options: ['The weight of the block', 'The weight of the water displaced'],
+        correct: 2,
+        picked: 2,
+        confidence: 'guessing',
+      },
+      { concept: 'buoyancy', question: 'Does a ship float higher in salt water?', options: ['Higher', 'Lower'], correct: 1, picked: 0 },
+    ],
+    exercises: next,
+  });
+  assert.ok(!t2.error, t2.text);
+  assert.ok(t2.text.includes('missed: gives the direction · names the limit'), t2.text);
+  assert.ok(t2.text.includes('confidently wrong: chose “It keeps its volume”') && t2.text.includes('(trap:'), t2.text);
+  assert.ok(t2.text.includes('confidently wrong: chose “Equal on both”'), t2.text);
+  // confidently wrong → due for review at the very next turn (a plain wrong waits two turns)
+  assert.ok(t2.text.includes('Review due') && t2.text.includes('[pressure]') && t2.text.includes('[buoyancy]'), t2.text);
+  const res = await call(ctx, 'noema_tutor_session', { action: 'resume' });
+  assert.ok(res.text.includes('✅ 1 · 🟡 1 · ❌ 2'), res.text);
+  assert.ok(res.text.includes('Socratic steps 3 (right 1, confidently wrong 1)'), res.text);
+  const t3 = await call(ctx, 'noema_tutor_turn', {
+    taught: ['floating'],
+    exercises: [
+      ex(['floating'], 'synthesis', 'hard', 'h', { builds_on: ['buoyancy'] }),
+      ex(['floating'], 'derive', 'very_hard', 'i'),
+      ex(['floating'], 'critique', 'hard', 'j'),
+    ],
+  });
+  assert.ok(!t3.error, 'buoyancy is built on, so the review owed is met: ' + t3.text);
 });
