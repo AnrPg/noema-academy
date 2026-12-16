@@ -532,6 +532,189 @@
       },
       "required": ["request_id", "update_json"]
     },
+    "noema_tutor_start": {
+      "description": "TUTOR MODE, step 0 — call it first whenever the learner wants to learn, study, revise or understand something in this chat (a subject, a book, a course, their notes), even if they never say \"tutor\". Returns whether tutor access is open for this account, the MANDATORY opening questionnaire (language, goal, level, Socratic or direct, depth, depth-first or breadth-first, exercises, feedback, sources, links, formulas) with the answers the learner gave last time, their tutor sessions to resume, and their indexed sources. Ask every question before teaching, then noema_tutor_profile.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "description": "what the learner wants to learn, in their words (optional)"
+        }
+      }
+    },
+    "noema_tutor_profile": {
+      "description": "TUTOR MODE, step 1 — save the learner's answers to the opening questionnaire of noema_tutor_start (every mandatory question, each as the learner chose it: an option id, its letter, its label, or \"recommended\"). Refuses an incomplete set and names the questions still to ask. Returns the tutor's rules and this learner's rules: follow both in every reply of the chat.",
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "object",
+          "description": "question id → answer: language (text), goal, level, session, method, depth, path, examples, interests (text, optional), tone, exercises, styles (list, ≥ 2), feedback, scope, links, math"
+        }
+      },
+      "required": ["answers"]
+    },
+    "noema_tutor_session": {
+      "description": "TUTOR MODE — the session the server remembers across a long chat and across days. action \"start\": topic + plan (the concept map: [{id, title, needs: [ids it rests on], tangent?}], bottom-up, 6–25 concepts) + sources (indexed source ids, optional) → the session id and the first directive (needs a saved profile: noema_tutor_profile). \"resume\" (session_id, or none for the newest): the tutor's rules, this learner's rules and the whole state — call it whenever the profile, the plan or the open exercises are no longer in front of you. \"list\": the learner's sessions. \"exercises\": the open exercises WITH their hidden model solutions, rubrics and traps (for grading; never show a solution before the learner tried). \"plan_add\": new concepts (a learner question, a tangent) before teaching them. \"end\": close with a summary.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["start", "resume", "list", "exercises", "plan_add", "end"]
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ids or sha256 of indexed sources (noema_sources_indexed)"
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tangent": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "exercise_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "exercises: only these (default: every open one)"
+        },
+        "summary": {
+          "type": "string",
+          "description": "end: what the learner mastered, what to review"
+        }
+      },
+      "required": ["action"]
+    },
+    "noema_tutor_turn": {
+      "description": "TUTOR MODE — call it for EVERY teaching reply, BEFORE you send it: the grades of the learner's answers since your last reply and the reply's NEW exercises (at least the learner's number, ≥ 3). Refused unless the exercises are hard (hard | very_hard | challenge, one at least very_hard), of mixed kinds, never recall, self-contained, each with its hidden step-by-step model solution and rubric, about concepts of the plan, at least one building on an earlier concept, and one on any review owed; every wrong or partial grade names its misconception. Fix what it lists and call again; show the learner only an accepted set (with the ids it returns, never the solutions). Returns the next directive: stay or move on, the reviews due, the recap.",
+      "type": "object",
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "description": "default: the newest session"
+        },
+        "taught": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "concept ids this reply teaches"
+        },
+        "focus": {
+          "type": "string",
+          "description": "the concept the session is on after this reply (default: the last taught)"
+        },
+        "grades": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exercise": {
+                "type": "string",
+                "description": "its id, e.g. e3.2"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": ["correct", "partial", "wrong", "skipped"]
+              },
+              "misconception": {
+                "type": "string",
+                "description": "for partial / wrong: the gap or wrong idea behind the answer"
+              }
+            }
+          }
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "concepts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "explain_why",
+                  "predict",
+                  "counterexample",
+                  "error_hunt",
+                  "transfer",
+                  "compare",
+                  "derive",
+                  "design",
+                  "estimate",
+                  "critique",
+                  "multi_step",
+                  "edge_case",
+                  "synthesis"
+                ]
+              },
+              "difficulty": {
+                "type": "string",
+                "enum": ["hard", "very_hard", "challenge"]
+              },
+              "prompt": {
+                "type": "string",
+                "description": "self-contained, every datum written out"
+              },
+              "solution": {
+                "type": "string",
+                "description": "the complete model solution, step by step (hidden)"
+              },
+              "rubric": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "2–5 points a full answer must contain"
+              },
+              "trap": {
+                "type": "string",
+                "description": "the tempting wrong answer and why it tempts"
+              },
+              "builds_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "earlier concepts it also needs"
+              }
+            }
+          }
+        }
+      },
+      "required": ["exercises"]
+    },
     "noema_image_search": {
       "description": "Search pictures for a pack on the whole web and in open collections at once: Bing Images and DuckDuckGo Images (any site — what a Google image search shows too), Wikimedia Commons, Openverse, NASA, iNaturalist, Wellcome Collection, Art Institute of Chicago. Returns candidates (image url, page, size, licence, credit). The packs are for the learner's personal study: any licence is fine, the source is recorded. Look at the best ones with noema_image_fetch.",
       "type": "object",
