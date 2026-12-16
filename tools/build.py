@@ -446,7 +446,7 @@ PY_HEADERS = ('/vendor/pyodide/manifest.json\n  Cache-Control: no-cache\n  Acces
               f'/vendor/pyodide/{PY_VERSION}/*.wasm\n  Content-Type: application/wasm\n'
               '/vendor/pywheels/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n  Cross-Origin-Resource-Policy: cross-origin\n')
 
-SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
+SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'media_scout.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
 LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_course.py', 'lang_script.py', 'lang_phenomena.py', 'lang_readback.js', 'lang_facade.py']
 # P6 runtimes and exports (docs/adr/001 D12): in the skill's references and the connector's guide part "interactive"
 INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md')
@@ -524,6 +524,9 @@ def build_skill(out_zip):
         if os.path.exists(os.path.join(ROOT, 'docs', 'PIPELINES.md')): z.write(os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'noema-pack-builder/references/PIPELINES.md')
         z.write(os.path.join(ROOT, 'tools', 'CONTENT_SPEC.md'), 'noema-pack-builder/references/CONTENT_SPEC.md')
         z.write(os.path.join(ROOT, 'docs', 'VISUAL.md'), 'noema-pack-builder/references/VISUAL.md')
+        # videos, audio and animations in every lesson (docs/MULTIMEDIA.md): the skill noema-media-scout as MEDIA_SCOUT.md (its helper is scripts/media_scout.py, SKILL_TOOLS)
+        z.write(os.path.join(ROOT, 'skill', 'noema-media-scout', 'SKILL.md'), 'noema-pack-builder/MEDIA_SCOUT.md')
+        if os.path.exists(os.path.join(ROOT, 'docs', 'MULTIMEDIA.md')): z.write(os.path.join(ROOT, 'docs', 'MULTIMEDIA.md'), 'noema-pack-builder/references/MULTIMEDIA.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'BRIDGE.md')): z.write(os.path.join(ROOT, 'docs', 'BRIDGE.md'), 'noema-pack-builder/references/BRIDGE.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'LANGUAGES.md')): z.write(os.path.join(ROOT, 'docs', 'LANGUAGES.md'), 'noema-pack-builder/references/LANGUAGES.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md')): z.write(os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md'), 'noema-pack-builder/references/LANGUAGE_RULES.md')

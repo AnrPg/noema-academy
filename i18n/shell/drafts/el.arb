@@ -258,6 +258,7 @@
   "sh.bm_k_drill": "άσκηση διάγνωσης",
   "sh.bm_k_media": "βίντεο",
   "sh.bm_k_subject": "μάθημα",
+  "sh.mm_from": "από {from}",
   "sh.mm_span": "από {from} έως {to}",
   "sh.mm_playOn": "Αναπαραγωγή «{title}» ({site})",
   "sh.mm_loadsFrom": "Φορτώνει από {site} μόλις πατήσεις αναπαραγωγή",

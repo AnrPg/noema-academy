@@ -135,8 +135,12 @@
   "activities": {
    "title": "Educational minigames (each driven by the engine that fits it best, a heterogeneous mix in every pack)",
    "what": "Every new activity is an EDUCATIONAL MINIGAME (rule pack.games, CONTENT_SPEC Q10; make_pack.py and the upload refuse a pack that fails it), not sliders feeding a plot: a small game in a 2D or 3D world (an html-app@1 mini-app with \"game\": {goal, teaches, play, world, levels}; activity_new.py --from newton-cannon) whose things act on their own by the model of an engine of the library it lists in \"engines\" and calls with noema.engine (run it at the learner's move for the whole stretch that follows, animate the samples), that answers what the learner does in the world itself (aim, launch, build, route, steer, place, treat…; keyboard and a number panel too), with a goal, feedback in the world, levels that follow the theory (Q0) and a score it reports (noema.result). >= 80 % of the uses and one in every chapter with an activity are minigames; an explorer (sim-spec@1, py-module@1, H5P, an outside page) only where reading the plot itself is the skill. No engine models the world: noema_request_engine, and build on the closest meanwhile. And every pack (every Roadmap node) uses a heterogeneous mix of engines, each the best fit for its idea (rule pack.engines, CONTENT_SPEC Q9): FIRST read the full list of engines (references/INTERACTIVE_LIBRARY.md, references/LIBRARY_ENGINES.md, the circuit, thermal, pid, rf, twin engines, Python, H5P, mini-apps; audit.py names the library engines that fit each chapter), give each idea the engine whose model is that idea, and plan them across the chapters: >= 5 kinds (a floor, never the target: aim for 8 or more, one for every idea whose best engine differs), none over 35 % of the uses, >= 4 kinds in effect (1 / sum of squared shares). Each game where playing teaches what reading and pictures cannot (a cause to feel, a trade-off to balance, a process to steer, a fault to hunt), used as an interactive theory block (explained right after it) and/or a graded sim exercise (grade reported, task.params picks the level; add \"sim\" to the map's fits.types). Every word in strings.<locale>.json for each language of the pack, a fallback picture + text.",
-   "needs": ["map"],
-   "check": {"local": "activities"},
+   "needs": [
+    "map"
+   ],
+   "check": {
+    "local": "activities"
+   },
    "doc": "references/INTERACTIVE.md, references/INTERACTIVE_AUTHORING.md",
    "gate": "review"
   },
@@ -155,6 +159,26 @@
    "doc": "references/CONTENT_SPEC.md",
    "gate": "strict",
    "per": "chapter"
+  },
+  "media": {
+   "title": "Videos and an explained animation in every lesson",
+   "what": "Skill noema-media-scout (references/MEDIA_SCOUT.md): for EVERY chapter search for videos that teach its ideas (YouTube first, then Vimeo, open courseware, simulations), check each candidate exists and embeds (media_scout.py oembed), keep only those that really help (watched first, correct, at the chapter's level, start/end on the part that teaches) in media/multimedia.json with credit, licence and address, placed as media blocks or exercise attach; ALWAYS record the search in map.mediaSearch (queries, verdict used|none, why), even when nothing fits. And at least one animation per chapter (tools/svgkit.py Anim or frames()) explained right after it (>= 200 characters). Rules pack.animations and pack.mediaSearch.",
+   "needs": [
+    "write"
+   ],
+   "produces": [
+    "media/multimedia.json"
+   ],
+   "check": {
+    "run": [
+     "python3",
+     "{lt}/media_scout.py",
+     "audit",
+     "{course}"
+    ]
+   },
+   "doc": "references/MEDIA_SCOUT.md, references/MULTIMEDIA.md",
+   "gate": "strict"
   },
   "blind_solve": {
    "title": "Blind re-solve",

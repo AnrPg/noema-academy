@@ -238,7 +238,7 @@ export class NoemaBookmarksPage extends CommunityScreen {
       >
         ${b.kind === 'text' ? html`<q class="bm-q"><mark>${b.quote ?? b.title}</mark></q>` : b.title}
       </button>
-      <span class="nc-tiny nc-muted">${[kind, ...(b.path ?? [])].join(' › ')} · ${this.host.ago(b.at)}</span>
+      <span class="nc-tiny nc-muted">${[kind, ...(b.path ?? [])].join(' › ')} · ${b.at ? this.host.ago(Date.parse(b.at)) : ''}</span>
       ${
         editing
           ? html`<div class="bm-edit">

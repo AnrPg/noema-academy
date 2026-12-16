@@ -278,7 +278,7 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
           .filter(Boolean)
           .join(
             '; ',
-          )}. Every chapter (lesson) has at least ${String(A.perChapter)} animation where seeing it move teaches — an animation block showing an item of kind animation (media/multimedia.json: an animated SVG from tools/svgkit.py anim, frames, a short MP4/WebM, a GIF/WebP) — explained right after it: what moves, what to watch, what it shows (docs/MULTIMEDIA.md §4)`,
+          )}. Every chapter (lesson) has at least ${String(A.perChapter)} animation where seeing it move teaches — an animation block showing an item of kind animation (media/multimedia.json: an animated SVG from tools/svgkit.py Anim, frames from its frames(), a short MP4/WebM, a GIF/WebP) — explained right after it: what moves, what to watch, what it shows (docs/MULTIMEDIA.md §4)`,
       );
     const M = QUALITY.mediaSearch;
     const miss = chapters

@@ -258,6 +258,7 @@
   "sh.bm_k_drill": "разбор неполадки",
   "sh.bm_k_media": "видео",
   "sh.bm_k_subject": "предмет",
+  "sh.mm_from": "с {from}",
   "sh.mm_span": "с {from} до {to}",
   "sh.mm_playOn": "Смотреть «{title}» ({site})",
   "sh.mm_loadsFrom": "Загрузится с {site}, когда вы нажмёте «воспроизвести»",

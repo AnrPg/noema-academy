@@ -270,3 +270,129 @@ class Plot(Diagram):
         if label: reg['label'] = label
         reg.update({k: v for k, v in (('note', note), ('q', q)) if v})
         self.regions.append(reg)
+
+
+MULTIMEDIA_FORMAT = 'noema.multimedia/v1'   # media/multimedia.json (docs/MULTIMEDIA.md)
+
+
+class Anim(Diagram):
+    """An animated diagram (docs/MULTIMEDIA.md §4): every chapter shows at least one animation, explained right after it.
+
+        a = Anim(800, 420, dur=9, title='A write to a Delta table')
+        a.cyl('files', 520, 260, 200, 110, 'Parquet files', color='teal')       # drawn the whole time
+        with a.step(0.10, 0.45):                                                 # shown from 10 % to 45 % of the loop
+            a.box('w', 60, 120, 180, 60, '1. write new files', color='blue')
+        with a.step(0.45):                                                       # from 45 % to the end of the loop
+            a.box('c', 60, 220, 180, 60, '2. commit to the log', color='violet')
+        with a.moving([(150, 180), (620, 300)], 0.15, 0.45):                     # drawn at the first point, then travels
+            a.raw('<circle cx="150" cy="180" r="9" fill="#3b82f6"/>')
+        item = a.save(media_dir, 'delta-write', title='…', alt='…', caption='…')
+        write_multimedia(media_dir, [item])
+
+    The motion is CSS (@keyframes) inside the SVG, so the app's player pauses, restarts and changes its speed; a learner who
+    asks for less motion gets it paused at its start. Times are fractions of the loop (0 … 1), the loop lasts `dur` seconds.
+    Keep it to one idea, 4–12 s, ≤ 6 steps; the text after it explains what moves and why (≥ 200 characters).
+    """
+
+    def __init__(self, w, h, dur=8, title=None, loop=True):
+        super().__init__(w, h, title=title)
+        self.dur, self.loop, self.css, self._n = dur, loop, [], 0
+
+    def _key(self):
+        self._n += 1
+        return f'k{self._n}'
+
+    @staticmethod
+    def _pc(t): return f'{max(0.0, min(100.0, t * 100)):.2f}%'
+
+    def step(self, start, end=None, fade=0.02):
+        """Shapes drawn inside the `with` appear at `start` and (with `end`) leave at `end` (fractions of the loop)."""
+        anim, k = self, self._key()
+        class _Step:
+            def __enter__(s): s.i = len(anim.parts); return anim
+            def __exit__(s, *exc):
+                body = ''.join(anim.parts[s.i:]); del anim.parts[s.i:]
+                anim.parts.append(f'<g class="{k}">{body}</g>')
+                frames = [f'0%,{anim._pc(start - fade)}{{opacity:0}}', f'{anim._pc(start)}{{opacity:1}}']
+                if end is not None and end < 1: frames += [f'{anim._pc(end)}{{opacity:1}}', f'{anim._pc(end + fade)},100%{{opacity:0}}']
+                else: frames += ['100%{opacity:1}']
+                anim.css.append(f'@keyframes {k}{{{" ".join(frames)}}}.{k}{{opacity:0;animation:{k} {anim.dur}s linear {"infinite" if anim.loop else "1 forwards"}}}')
+                return False
+        return _Step()
+
+    def moving(self, path, start=0.0, end=1.0):
+        """Shapes drawn inside the `with` (at path[0]) travel along the points of `path` between `start` and `end`."""
+        anim, k = self, self._key()
+        x0, y0 = path[0]
+        class _Move:
+            def __enter__(s): s.i = len(anim.parts); return anim
+            def __exit__(s, *exc):
+                body = ''.join(anim.parts[s.i:]); del anim.parts[s.i:]
+                anim.parts.append(f'<g class="{k}">{body}</g>')
+                n = len(path) - 1 or 1
+                stops = [f'0%,{anim._pc(start)}{{transform:translate(0px,0px)}}']
+                for j, (x, y) in enumerate(path[1:], 1):
+                    stops.append(f'{anim._pc(start + (end - start) * j / n)}{{transform:translate({x - x0:.1f}px,{y - y0:.1f}px)}}')
+                xl, yl = path[-1]
+                stops.append(f'100%{{transform:translate({xl - x0:.1f}px,{yl - y0:.1f}px)}}')
+                anim.css.append(f'@keyframes {k}{{{" ".join(stops)}}}.{k}{{animation:{k} {anim.dur}s ease-in-out {"infinite" if anim.loop else "1 forwards"}}}')
+                return False
+        return _Move()
+
+    def svg(self):
+        s = super().svg()
+        return s.replace('</defs>', '</defs><style>' + ''.join(self.css) + '</style>', 1) if self.css else s
+
+    def save(self, media_dir, mid, title, alt, credit='Drawn by noema-lite (original animation)', license='own', caption=None, display='frame', **more):
+        """Write <mid>.svg and return its media/multimedia.json item (kind animation)."""
+        os.makedirs(media_dir, exist_ok=True)
+        with open(os.path.join(media_dir, mid + '.svg'), 'w', encoding='utf-8') as f: f.write(self.svg())
+        item = {'id': mid, 'kind': 'animation', 'file': mid + '.svg', 'title': title, 'alt': alt, 'credit': credit, 'license': license, 'origin': 'drawn', 'loop': self.loop, 'display': display}
+        if caption: item['caption'] = caption
+        item.update(more)
+        return item
+
+
+def frames(media_dir, mid, pictures, title, alt, credit='Drawn by noema-lite (original animation)', license='own', ms=2500, caption=None, display='frame', **more):
+    """An animation of frames: pictures = [(Diagram, 'what this step shows'), …] (2–40) → media/<mid>/frame-N.svg and its
+    media/multimedia.json item. The app steps through them (◀ ▶, play, speed) and shows each frame's caption."""
+    if not 2 <= len(pictures) <= 40: raise ValueError('an animation of frames has 2–40 frames')
+    d = os.path.join(media_dir, mid); os.makedirs(d, exist_ok=True)
+    out = []
+    for n, (pic, cap) in enumerate(pictures, 1):
+        with open(os.path.join(d, f'frame-{n}.svg'), 'w', encoding='utf-8') as f: f.write(pic.svg())
+        out.append({'file': f'{mid}/frame-{n}.svg', 'caption': cap, 'ms': ms})
+    item = {'id': mid, 'kind': 'animation', 'frames': out, 'title': title, 'alt': alt, 'credit': credit, 'license': license, 'origin': 'drawn', 'display': display}
+    if caption: item['caption'] = caption
+    item.update(more)
+    return item
+
+
+def write_multimedia(media_dir, items):
+    """Merge items into media/multimedia.json (same id → replaced), keeping other entries."""
+    p = os.path.join(media_dir, 'multimedia.json')
+    reg = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {'format': MULTIMEDIA_FORMAT, 'items': []}
+    byid = {it['id']: it for it in reg.get('items', [])}
+    for it in items: byid[it['id']] = it
+    reg['format'], reg['items'] = MULTIMEDIA_FORMAT, sorted(byid.values(), key=lambda it: it['id'])
+    with open(p, 'w', encoding='utf-8') as f: json.dump(reg, f, ensure_ascii=False, indent=1)
+    return p
+
+
+if __name__ == '__main__':   # python3 tools/svgkit.py anim <media dir>: a sample animation and a sample of frames, to copy from
+    import sys
+    if len(sys.argv) != 3 or sys.argv[1] != 'anim': sys.exit('usage: python3 tools/svgkit.py anim <media dir>')
+    md = sys.argv[2]
+    a = Anim(720, 300, dur=6, title='A message travels, then is stored')
+    a.box('src', 40, 120, 150, 70, 'Sender', color='blue')
+    a.cyl('dst', 520, 105, 160, 110, 'Store', color='teal')
+    a.arrow('src', 'dst', dashed=True)
+    with a.moving([(205, 155), (505, 155)], 0.1, 0.6): a.raw('<circle cx="205" cy="155" r="10" fill="#f08c00"/>')
+    with a.step(0.6): a.text(600, 245, 'stored ✓', size=16, weight=700, anchor='middle', color='#2f9e44')
+    one = a.save(md, 'sample-anim', title='A message travels, then is stored', alt='An orange dot moves from the sender box along a dashed arrow to the store, then the word stored appears')
+    pics = []
+    for k, cap in enumerate(['The sender has the message', 'The message is on its way', 'The store keeps it']):
+        d = Diagram(720, 240); d.box('src', 40, 90, 150, 70, 'Sender', color='blue'); d.cyl('dst', 520, 75, 160, 110, 'Store', color='teal')
+        d.raw(f'<circle cx="{[115, 355, 600][k]}" cy="{[70, 125, 210][k]}" r="10" fill="#f08c00"/>'); pics.append((d, cap))
+    two = frames(md, 'sample-frames', pics, title='A message in three steps', alt='Three pictures: the message at the sender, on its way, then in the store')
+    print(write_multimedia(md, [one, two]))

@@ -3783,6 +3783,15 @@
   "@sh.bm_k_subject": {
     "description": "A kind of bookmark (the subject: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
   },
+  "sh.mm_from": "from {from}",
+  "@sh.mm_from": {
+    "description": "Under a video's title before it plays, when the author chose only where it starts: e.g. from 0:42 (to the end).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
   "sh.mm_span": "from {from} to {to}",
   "@sh.mm_span": {
     "description": "Under a video's title before it plays: the part of the video shown, e.g. from 0:30 to 1:35.",

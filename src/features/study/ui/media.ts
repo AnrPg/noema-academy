@@ -74,7 +74,11 @@ export class StudyMedia extends StudyElement {
           ></iframe>
         </div>`;
       }
-      const span = m.start || m.end ? app.L('mm_span', { from: clock(m.start ?? 0), to: m.end ? clock(m.end) : '…' }) : '';
+      const span = m.end
+        ? app.L('mm_span', { from: clock(m.start ?? 0), to: clock(m.end) })
+        : m.start
+          ? app.L('mm_from', { from: clock(m.start) })
+          : '';
       return html`<button
         type="button"
         class="mm-ratio mm-face"

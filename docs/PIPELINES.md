@@ -99,15 +99,15 @@ whether it was called or not.
 
 | Id | Flow | When | Steps |
 | --- | --- | --- | --- |
-| 1 | Sources → Roadmap → every step | a pile of material, several topics building on each other | classify → shape → dag → audit → expand → plan → start_subject → map → pictures → activities → write → blind_solve → review → translate → bridges → checks → upload → next |
+| 1 | Sources → Roadmap → every step | a pile of material, several topics building on each other | classify → shape → dag → audit → expand → plan → start_subject → map → pictures → activities → write → media → blind_solve → review → translate → bridges → checks → upload → next |
 | 1b | Goal → Roadmap | a goal and no sources | classify → shape → dag → audit → expand → plan → next |
-| 2 | A Roadmap step → its subject | `noema_curriculum_task` hands over one step | classify → start_subject → map → pictures → activities → write → blind_solve → review → translate → bridges → checks → upload → next |
+| 2 | A Roadmap step → its subject | `noema_curriculum_task` hands over one step | classify → start_subject → map → pictures → activities → write → media → blind_solve → review → translate → bridges → checks → upload → next |
 | 3 | Plan the chapters, fill the queue | the Roadmap exists | classify → plan → next |
-| 4 | Sources → one subject | the material fits one subject | classify → start_subject → map → pictures → activities → write → blind_solve → review → translate → bridges → checks → upload |
-| 5 | Add to an existing subject | new material (`unpack.py`, `patches/`) | classify → map → pictures → activities → write → blind_solve → review → translate → bridges → checks → upload |
+| 4 | Sources → one subject | the material fits one subject | classify → start_subject → map → pictures → activities → write → media → blind_solve → review → translate → bridges → checks → upload |
+| 5 | Add to an existing subject | new material (`unpack.py`, `patches/`) | classify → map → pictures → activities → write → media → blind_solve → review → translate → bridges → checks → upload |
 | 6 | Language help 文A | a bridge for a pack | classify → bridges |
 | 7 | Translate a pack | a pack into another language | classify → translate → bridges → checks → upload |
-| 9 | Grow a Roadmap: a new part | new material for a Roadmap that exists (`--grow`; the app's ⋮ → *Add a part with Claude*) | classify → read_map → grow → plan → start_subject → map → pictures → activities → write → blind_solve → review → translate → bridges → checks → upload → next |
+| 9 | Grow a Roadmap: a new part | new material for a Roadmap that exists (`--grow`; the app's ⋮ → *Add a part with Claude*) | classify → read_map → grow → plan → start_subject → map → pictures → activities → write → media → blind_solve → review → translate → bridges → checks → upload → next |
 | 8 | Import a map or a subject | a Roadmap file or a pack the learner made | classify → import |
 | L1 | Γ1 · A task of a language course | `noema_lang_task` | classify → L.brief → L.task → L.order → L.words → L.grammar → L.notes → L.sentences → L.exercises → L.green |
 | L2 | Γ2 · A new language in a course | "add Persian to my course" | classify → L.brief → L.phenomena → L.params → L.order → L.words → L.grounding → L.grammar → L.notes → L.sentences → L.exercises → L.package → L.facades → L.green |
@@ -137,6 +137,7 @@ exercises of the sources (`sourceQuestions`, Q3) and passes every check of §4 l
 | map | every `map/chNN.json` passes the map rules (`map.*`, known values in `fits` / `unfit`) |
 | pictures | judgement: every picture kept teaches what the text cannot (docs/VISUAL.md §5) |
 | write | `validate.py` on the chapters |
+| media | `media_scout.py audit`: every chapter has an animation explained right after it and a complete `map.mediaSearch`; every media block and `attach` names an item of `media/multimedia.json` (skill noema-media-scout, docs/MULTIMEDIA.md §4–§5) |
 | blind_solve | `review/chNN.json` `blind`: every exercise solved without the key, every mismatch fixed |
 | review | `review/chNN.json` `rubric` on ≥ 15 learnables (or all) |
 | translate | every chapter has its translation into each of en, el, ru, de, fr that is not the pack's language, and the subject's name in it (`subject.json` "i18n", §4b) |
@@ -196,6 +197,8 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | example.restated (warning) | no exercise points at a lesson's example ("the example above"); it writes the example out and asks a question that needs thinking (CONTENT_SPEC Q5b) |
 | figure.explained (warning) | every `figure` / `diagram` is explained in detail right after it: what it shows, how to read it, what it teaches (Q7b) |
 | sequence.arrows (warning) | an `img_sequence` names why tracing teaches on that picture in `map.sequenceWhy`; on a diagram whose arrows show the order it rarely does (Q5c) |
+| pack.animations (Q11) | ≥ 1 `animation` block per chapter, explained right after it by a `p` / `list` / `callout` of ≥ 200 characters (docs/MULTIMEDIA.md §4); errors for packs built since 2026-12-16 |
+| pack.mediaSearch (Q11) | every chapter records its search for videos in `map.mediaSearch` (queries, verdict `used` / `none`, why ≥ 30 characters, the ids kept and shown; docs/MULTIMEDIA.md §5); errors for packs built since 2026-12-16 |
 
 **Sizes are a mild suggestion only — never an error or a warning.** About 2 facades per learnable make the core set,
 plus a reserve without a cap. 40–70 learnables per node give ~80–140 core exercises and 160–280 in all; above ~180 in the

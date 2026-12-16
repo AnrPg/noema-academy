@@ -11,7 +11,7 @@ library/subjects/<subject-id>/          (shared library)   or   accounts/<profil
 ├── sources/          the original files (PDFs…) — archived, never published to the website
 ├── chapters/chNN.json   one file per chapter (schema below)
 ├── patches/*.json    ADDITIVE updates from later sources (never edit a published chapter; append)
-├── media/            pictures (svg/png/jpg/webp) + media.json registry — docs/VISUAL.md
+├── media/            pictures (svg/png/jpg/webp) + media.json registry — docs/VISUAL.md; videos, audio and animations + multimedia.json registry — docs/MULTIMEDIA.md
 ├── activities/       interactive activities (every pack has them: a minigame in every chapter and many varied others, Q10; every pack: a heterogeneous mix of engines, each the best fit, Q9): activities.json + <id>/app.html (html-app@1) or <id>/spec.json (sim-spec@1; a circuit with engine circuit-mna@1, docs/INTERACTIVE_CIRCUIT.md; heat, control loops, radio links and IoT nodes with thermal@1, pid@1, rf@1, twin@1, docs/INTERACTIVE_ENGINES.md) or <id>/module.wasm (+ spec.json; wasm-module@1, engine wasm@1, docs/INTERACTIVE_WASM.md) or <id>/main.py + <id>/spec.json (py-module@1, Python, docs/INTERACTIVE_PYTHON.md) or no file (external-embed@1: an allow-listed outside page, theory blocks only, docs/INTERACTIVE_EMBED.md) + <id>/strings.<locale>.json, or <id>/item.h5p (h5p@1, an H5P package; it travels beside the pack) + <id>/content.<locale>.json — docs/INTERACTIVE.md, docs/INTERACTIVE_H5P.md
 ├── coverage/*.md     coverage checklists (every heading/command/test question → section + exercise ids)
 ├── authoring/        scripts used to generate the content (provenance)
@@ -83,7 +83,7 @@ rule below (Q1–Q8) applies to it** — self-contained, explained, testing the 
 7. Diagrams redrawn cleanly (≤70 chars wide). Every diagram is explained in detail right after it (Q7b). Explanations teach (why right + why the tempting wrong answer is wrong). Every exercise type used several times per chapter.
 8. **Visual learning (docs/VISUAL.md §5–6) — only pictures with high teaching value.** A picture is used only when it teaches something the text alone cannot (where things are, what they look like, how they connect, how a quantity behaves); **no picture is better than a decorative or weak one**, and pictures are never added to meet a count. Look for them in three places: (a) the pictures of the sources (`tools/extract_images.py`), (b) the web — high-quality, information-rich photographs and diagrams, any licence for personal study, always with the source recorded (`tools/fetch_image.py`), (c) redrawn diagrams and **function graphs** where the subject has them (`tools/svgkit.py`). Verify each picture is correct, relevant and sharp. **Explain every picture in detail** right after it: what it shows, how to read it and what it teaches (Q7b). **Every picture gets ≥ 3 exercises of ≥ 2 visual types** and a `figure`; a chapter that has pictures has ≥ 3 visual exercises and every picture exercise type ≥ 3 times (the pack rules, `src/features/content/domain/rules.ts`). A chapter without a picture that teaches has none. Enforced by `"authoring": {"minVisualPerChapter": 3, "minExercisesPerPicture": 3, "minPerKind": 3}`.
 
-## Quality rules Q0–Q10 (binding for every chapter Claude or Gemini writes; Q0 first; Q9 and Q10 for the whole pack)
+## Quality rules Q0–Q11 (binding for every chapter Claude or Gemini writes; Q0 first; Q9 and Q10 for the whole pack)
 The learner never reads the sources. The app is the only place they learn from, so every lesson and exercise must stand
 on its own and train real understanding. Lineage stays, but as data, not as text the learner must decode.
 
@@ -268,6 +268,23 @@ Each activity is still placed only where trying teaches and explained right afte
 
 **Every chapter has at least one minigame.** A chapter where no game would teach anything (a list of dates, a glossary) says why in `map.noGame` (a real reason, ≥ 20 characters) and still has its other activities. **The other activities are whatever fits each idea best**: a minigame again, a sim-spec@1 explorer where reading the plot is the skill, Python, H5P, the circuit bench, an outside page. They are varied across the pack (Q9, `pack.engines`), well made (Q7b: placed where trying teaches and explained right after) and **many**: every chapter has ≥ 2 activity uses (interactive blocks and `sim` exercises) and at least one per 3 sections. There is no share of games to reach. The checker measures it with `gameUses`: an error for packs built since 2026-11-29 12:00 UTC by Claude or Gemini or through the connector, a warning for older and learner-made packs; since 2026-12-16 it holds for every chapter, not only one with an activity. Activities made before the rule keep working unchanged.
 
+**Q11 · An explained animation in every chapter, and a recorded search for videos** (`pack.animations`, `pack.mediaSearch`,
+user rule 2026-12-16; docs/MULTIMEDIA.md §4–§5; the skill noema-media-scout, flow step `media`).
+1. **Every chapter has at least one animation** where seeing it move teaches what a still picture cannot (a process
+   unfolding, a quantity changing, a mechanism at work, an algorithm running, a before/after): an `animation` block
+   showing an item of kind `animation` (`tools/svgkit.py` `Anim` or `frames()`, a short silent MP4/WebM, an animated GIF/WebP),
+   followed **directly** by a `p`, `list` or `callout` of ≥ 200 characters: what moves and why, what to watch at each
+   stage, what it shows about the idea and what it does not.
+2. **Every chapter considers videos** (YouTube first, then Vimeo, open courseware, open media collections) and records the
+   search in `map.mediaSearch`: `queries` (≥ 1), `verdict` (`used` | `none`), `why` (≥ 30 characters), `used` (the ids
+   kept, each shown in the chapter by a `media` block or an exercise's `attach`). A video is kept only where it teaches
+   something the text does not: checked to exist and embed (`media_scout.py oembed`), watched first, correct, at the
+   chapter's level, cut to the part that teaches (`start`/`end`), with credit, licence and address. "None" with a real
+   reason is a valid verdict.
+
+Both are errors for packs built since 2026-12-16T14:00Z by Claude or Gemini or through the connector, warnings for older
+packs and learner-made ones. `python3 tools/media_scout.py audit <subject>` checks a folder before `make_pack.py`.
+
 ### One learnable, many facades
 Several exercises may test the same learnable in different types — the same fact as an `mcq`, a `tf`, a `calc`, a `cloze`.
 This is wanted: write the learnables first, then the facades. Roughly 300 exercises per chapter is a good size; it is a
@@ -331,6 +348,8 @@ some learnable's `kp`.
   the learner meets; `in` = its section; `def`; `needs`), and every one it uses without introducing it (`from`: `chNN`,
   `@<step id>` or `everyday`). Written with the points, before the sections; the checker reads every text against it.
   `mentions` (Q0): a later concept a section only names (a forward reference), with `in` and `why` (Q0 rule 4).
+- `mediaSearch` (Q11): the chapter's search for videos and other media — `{"queries": […], "verdict": "used" | "none",
+  "why": "…", "used": ["<multimedia id>"], "considered": [{"url", "title", "kept", "why"}]}`.
 - `sequenceWhy` (Q5c): for every picture with an `img_sequence`, why tracing the order on it teaches something the
   picture does not already show (rarely true for a diagram with arrows).
 - Steps: (0) list the concepts in teaching order, each after what it needs (Q0); (1) list every point of the pages; (2) one pass per category; (3) list the source questions; (4) group the points
@@ -406,6 +425,8 @@ Math (subjects with `features.math`): `$…$` inline, `$$…$$` display (KaTeX).
 - `{"t":"ask","title":"Ask yourself when … ","questions":["Am I …?","Did …?"]}`
 - `{"t":"terms","items":[{"term":"Principal","def":"..."}]}`
 - `{"t":"figure","media":"heart-frontal","caption":"optional"}` — an explorable picture (docs/VISUAL.md §4); every `figure` and `diagram` is explained in detail right after it (Q7b)
+- `{"t":"media","media":"ch03-lagging","display":"frame|inline","caption":"optional"}` — a video or recording of `media/multimedia.json` (YouTube, Vimeo, a file, a web file; docs/MULTIMEDIA.md §3): in a frame with its title and source, or inline in the text; third-party players load only when the learner presses play
+- `{"t":"animation","media":"ch02-fork","caption":"optional"}` — an animation of `media/multimedia.json` (played with play/pause, restart, speed and steps), explained right after it in ≥ 200 characters (Q11)
 - `{"t":"interactive","activity":"newton-cannon","caption":"optional","height":"auto"}` — an interactive activity (a minigame to play, Q10, or an explorer; not graded; docs/INTERACTIVE.md §4), explained in detail right after it like a figure (Q7b)
 
 ## Exercise — common fields
@@ -416,6 +437,7 @@ Math (subjects with `features.math`): `$…$` inline, `$$…$$` display (KaTeX).
 ```
 `tags` ⊂ {concept, syntax, pitfall, debug, exam, interview, calc, compare}.
 Quality fields (Q1–Q8 above): `"lr": "ch05-l03"`, `"think": "apply"`, optional `"mode": "whatif"`, optional `"cite": {"src": "ecb", "loc": "p. 41", "sq": "ch05-q02"}`.
+Media (optional): `"attach": ["ch03-lagging", {"media": "ch03-fork", "display": "inline"}]` — up to 4 videos, recordings or animations of `media/multimedia.json` shown under the question (docs/MULTIMEDIA.md §3); never one that gives the answer away.
 IDs: `chNN-eNNN`, unique, sequential.
 
 ### Types (extra fields)

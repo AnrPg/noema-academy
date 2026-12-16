@@ -90,6 +90,18 @@ try:
           "debug": [], "pitfalls": [], "flashcards": [{"id": "ch01-f001", "q": "Force at twice the distance?", "a": "A quarter."}], "exercises": exs}
     json.dump(ch, open(os.path.join(d, "chapters", "ch01.json"), "w"))
     r = P("check", d, "write"); ok(r.returncode == 0, "write: the chapter is valid" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    # media (skill noema-media-scout, docs/MULTIMEDIA.md §4–§5): an explained animation in every chapter and the search for videos
+    r = P("check", d, "media"); ok(r.returncode == 1 and "no animation block" in r.stdout and "no map.mediaSearch" in r.stdout, "media: no animation and no recorded search → fails" + ("" if r.returncode == 1 else "\n" + r.stdout))
+    sys.path.insert(0, sk); import svgkit
+    an = svgkit.Anim(600, 240, dur=6, title="Twice as far")
+    with an.step(0.0, 0.5): an.text(300, 120, "F", size=40, anchor="middle")
+    with an.step(0.5): an.text(300, 120, "F / 4", size=40, anchor="middle")
+    svgkit.write_multimedia(os.path.join(d, "media"), [an.save(os.path.join(d, "media"), "inverse-square", title="Twice as far, a quarter of the force", alt="The force label shrinks from F to F over four as the distance doubles")])
+    ch["sections"][0]["blocks"][4:4] = [{"t": "animation", "media": "inverse-square"}, {"t": "p", "text": "What moves: the label of the force. At the start the two charges sit one unit apart and the force reads F; halfway through the loop the distance doubles and the label drops to F/4, not F/2, because the same influence now spreads over a sphere four times as large. Watch the moment of the change: nothing else differs."}]
+    m["mediaSearch"] = {"queries": ["coulomb law inverse square animation"], "verdict": "none", "why": "The videos found repeat the text at a slower pace and add nothing the animation does not show."}
+    json.dump(m, open(os.path.join(d, "map", "ch01.json"), "w")); json.dump(ch, open(os.path.join(d, "chapters", "ch01.json"), "w"))
+    ok(P("check", d, "map").returncode == 0 and P("check", d, "write").returncode == 0, "map, write: checked again after the media were added")
+    r = P("check", d, "media"); ok(r.returncode == 0, "media: an animation explained right after it (svgkit.Anim) and map.mediaSearch → passes" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P("check", d, "blind_solve"); ok(r.returncode == 1 and "review/ch01.json" in r.stdout, "blind_solve: no review file → fails")
     rv = {"format": "noema.review/v1", "chapter": "ch01", "rubric": [], "blind": {"solved": 40, "mismatches": [{"id": "ch01-e003", "fixed": True}]}}
     json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
@@ -171,11 +183,12 @@ try:
     ex = json.load(open(os.path.join(d, "chapters", "ch01.json"))); ex["exercises"][4]["q"] = "As in Q14 of the source, what happens?"; json.dump(ex, open(os.path.join(d, "chapters", "ch01.json"), "w"))
     st = P("status", d).stdout
     ok("write          stale" in st and "checks         stale" in st and "map            done" in st, "a change to the chapter makes write and every later step stale, not the map")
-    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 7 and "ch01-e004" not in st and "ch01-s01" not in st,
+    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 8 and "ch01-e004" not in st and "ch01-s01" not in st,
        "status: each stale step names exactly what changed since it was done (one exercise), nothing else is to redo" + ("" if "ch01-e005 — redo" in st else "\n" + st))
     r = P("next", d); ok("only what changed since it was done" in r.stdout and "ch01-e005" in r.stdout, "next: names only the changed exercise")
     r = P("check", d, "checks"); ok(r.returncode == 1 and r.stdout.startswith("first: review"), "checks: refused while an earlier step is stale")
     ok(P("check", d, "write").returncode == 0, "write: checked again")
+    ok(P("check", d, "media").returncode == 0, "media: checked again")
     ok(P("check", d, "blind_solve").returncode == 0, "blind_solve: checked again")
     r = P("check", d, "review"); ok(r.returncode == 1 and "ch01: exercises changed since the review (ch01-e005)" in r.stdout, "review: a changed exercise must be solved blind again (only it)" + ("" if "e005" in r.stdout else "\n" + r.stdout))
     rv["blind"]["mismatches"].append({"id": "ch01-e005", "fixed": True, "note": "re-solved after the change"}); json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
