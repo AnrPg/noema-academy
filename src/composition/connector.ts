@@ -19,8 +19,9 @@ import { bridgesDomain, roadmapsDomain } from './roadmaps.ts';
 function secretsFromEnv(): ConnectorSecrets {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
   const key = (env['NOEMA_GEMINI_API_KEY'] ?? '').trim(),
-    model = (env['NOEMA_EMBED_MODEL'] ?? '').trim();
-  return { ...(key ? { geminiKey: key } : {}), ...(model ? { embedModel: model } : {}) };
+    model = (env['NOEMA_EMBED_MODEL'] ?? '').trim(),
+    paywall = /^(1|true|on|yes)$/i.test((env['NOEMA_TUTOR_PAYWALL'] ?? '').trim());
+  return { ...(key ? { geminiKey: key } : {}), ...(model ? { embedModel: model } : {}), ...(paywall ? { tutorPaywall: true } : {}) };
 }
 
 export function register(d: ConnectorData = data, o: { fetch?: typeof fetch; secrets?: ConnectorSecrets } = {}): Router {
