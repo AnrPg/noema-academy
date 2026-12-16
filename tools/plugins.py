@@ -7,13 +7,14 @@
 
 Each holds the MCP connector (https://noema-lite.netlify.app/mcp — sign-in by OAuth on first use) and the skills
 noema-pack-builder, noema-language-builder (both as tools/build.py builds them), noema-sources (skill/noema-sources +
-the extraction script scripts/source_pages.py) and noema-media-scout (skill/noema-media-scout + scripts/media_scout.py and
+the extraction script scripts/source_pages.py), noema-tutor (skill/noema-tutor) and noema-media-scout (skill/noema-media-scout + scripts/media_scout.py and
 scripts/svgkit.py).
 """
 import json, os, zipfile
 
-PLUGIN_VERSION = '1.4.0'
-DESCRIPTION = ('noema-lite: turn study sources into interactive subject packs and Roadmaps, index large books once on the server '
+PLUGIN_VERSION = '1.5.0'
+DESCRIPTION = ('noema-lite: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
+               'interactive subject packs and Roadmaps, index large books once on the server '
                '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '
                'into your noema-lite account through the noema-lite connector.')
 
@@ -47,6 +48,22 @@ def _media_skill(root):
     return files
 
 
+def _tutor_skill(root):
+    src = os.path.join(root, 'skill', 'noema-tutor')
+    return [(os.path.relpath(os.path.join(dp, f), src).replace(os.sep, '/'), open(os.path.join(dp, f), 'rb').read())
+            for dp, _, fs in os.walk(src) for f in sorted(fs)]
+
+
+def build_tutor_skill(root, out_zip):
+    """The skill noema-tutor on its own (docs/TUTOR_MODE.md): claude.ai › Settings › Skills › upload."""
+    os.makedirs(os.path.dirname(out_zip), exist_ok=True)
+    with zipfile.ZipFile(out_zip + '.tmp', 'w') as z:
+        for rel, data in _tutor_skill(root): _write(z, 'noema-tutor/' + rel, data)
+    os.replace(out_zip + '.tmp', out_zip)
+    print('skill →', os.path.relpath(out_zip, root))
+    return out_zip
+
+
 def _write(z, path, data):
     zi = zipfile.ZipInfo(path, date_time=(2026, 12, 15, 0, 0, 0))
     zi.compress_type = zipfile.ZIP_DEFLATED
@@ -62,12 +79,15 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
         'noema-pack-builder': _skill_files(pack_zip, 'noema-pack-builder'),
         'noema-language-builder': _skill_files(lang_zip, 'noema-language-builder'),
         'noema-sources': _sources_skill(root),
+        'noema-tutor': _tutor_skill(root),
         'noema-media-scout': _media_skill(root),
     }
     meta = {'name': 'noema-lite', 'version': PLUGIN_VERSION, 'description': DESCRIPTION,
             'author': {'name': 'noema-lite'}, 'homepage': site_url, 'license': 'proprietary',
             'keywords': ['study', 'education', 'rag', 'flashcards', 'courses']}
-    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and four skills:\n'
+    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and five skills:\n'
+                          '- **noema-tutor** — a demanding personal tutor over your sources, in this chat: a questionnaire on how you '
+                          'want to be taught, then teaching with hard exercises after every reply, graded and remembered\n'
                           '- **noema-pack-builder** — sources → interactive subject packs and Roadmaps\n'
                           '- **noema-language-builder** — a whole new language for a language course\n'
                           '- **noema-sources** — the index of study sources: list what is indexed, index a book once, read it completely '

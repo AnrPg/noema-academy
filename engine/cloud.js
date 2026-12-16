@@ -223,7 +223,7 @@
   const SETTINGS = 'a:settings';
   const progressKey = k => k === 'a:stats' || (/^s:.+:state$/.test(k) && !k.startsWith('s:lang:'));   // a language course's progress stays here (mergeLang)
   const legacyKey = k => progressKey(k) || k === SETTINGS;
-  const remoteOnly = k => inboxKey(k) || k === 'a:inuse';
+  const remoteOnly = k => inboxKey(k) || k === 'a:inuse' || k.startsWith('a:tutor:');   // + tutor mode's rows (docs/TUTOR_MODE.md §4): the connector's, never mirrored here
   /** the local caches of the entry tables (below): kept from the tables' rows, never mirrored into noema_kv */
   const tabled = k => k.startsWith('a:srcfiles:') || k === 'a:bridges' || k === 'a:bookmarks' || k.startsWith('a:usermedia:');
   const kvSkip = k => remoteOnly(k) || tabled(k) || legacyKey(k);

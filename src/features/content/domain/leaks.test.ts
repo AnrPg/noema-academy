@@ -2,8 +2,11 @@
    that does not, the levels by age of the pack, and the pack check that carries them. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLeaks, checkTranslationLeaks, choiceItems, leakIssues, translationIssues } from './leaks.ts';
+import { checkLeaks, checkTranslationLeaks, choiceItems, leakGate, leakIssues, translationIssues } from './leaks.ts';
 import { LEAKS } from './leak_rules.ts';
+
+// the gate as it works when it is on (LEAKS.enforced; off for now at the owner's request: see the test of the switch below)
+leakGate.enforced = true;
 
 const mcq = (id: string, q: string, options: string[], answer: number | number[], extra: Record<string, unknown> = {}) => ({
   id,
@@ -173,6 +176,23 @@ test('leak.translation: a translation that explains only the key', () => {
   ]);
   assert.equal(translationIssues(src, tr, 'el')[0]?.rule, 'leak.translation');
   assert.deepEqual(translationIssues(src, src, 'el'), []);
+});
+
+test('the switch: with the gate off (LEAKS.enforced false) every leak error is a warning, for every pack', () => {
+  assert.equal(LEAKS.enforced, false, "turned off at the owner's request on 2026-12-16 — set it back to true to enforce the gate");
+  const ch = {
+    id: 'ch01',
+    exercises: [{ id: 'ch01-e1', type: 'mcq', q: 'Which one is right here?', options: ['Same', 'Same', 'Other', 'Else'], answer: 0 }],
+  };
+  const fresh = { builtAt: '2027-01-01T00:00:00Z', subject: { language: 'en', authoring: { by: 'claude' } }, chapters: [ch] };
+  leakGate.enforced = false;
+  try {
+    const r = checkLeaks(fresh, { fresh: true });
+    assert.deepEqual(r.errors, []);
+    assert.ok(r.warnings.some(w => w.includes('[leak.same]')));
+  } finally {
+    leakGate.enforced = true;
+  }
 });
 
 test('checkLeaks: errors only for new Claude-made packs; older packs get warnings, so no bank disappears', () => {

@@ -52,6 +52,8 @@ export interface ConnectorDocs {
   bridge?: string;
   pipelines?: string;
   languages?: string;
+  /** tutor mode's core rules: skill/noema-tutor/SKILL.md (docs/TUTOR_MODE.md) */
+  tutor?: string;
   pipelineSteps?: Record<string, PipelineStep>;
   pipelineFlows?: Record<string, PipelineFlow>;
 }
@@ -67,6 +69,8 @@ export interface ConnectorSecrets {
   geminiKey?: string;
   /** NOEMA_EMBED_MODEL (default gemini-embedding-2) */
   embedModel?: string;
+  /** NOEMA_TUTOR_PAYWALL=1: tutor mode needs a plan after the free trial (docs/TUTOR_MODE.md §5); off: open to every account */
+  tutorPaywall?: boolean;
 }
 
 export interface ConnectorEnv extends ConnectorData {
