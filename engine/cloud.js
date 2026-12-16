@@ -276,10 +276,11 @@
     const d = ROWS[t], sk = acc + '|' + k, now = jget('noema1:' + acc + ':' + k, {}), was = st.snap[sk];
     const before = new Map(was ? d.entries(k, was).map(([a, b, m]) => [boxId(t, a, b), m]) : []);
     for (const [a, b, m] of d.entries(k, now)) if (isObj(m) && JSON.stringify(before.get(boxId(t, a, b))) !== JSON.stringify(m)) rowOp(acc, t, a, b, { op: 'put', meta: m });
-    if (was) { const left = new Set(d.entries(k, now).map(([a, b]) => boxId(t, a, b))); for (const [a, b] of d.entries(k, was)) if (!left.has(boxId(t, a, b))) rowOp(acc, t, a, b, { op: 'del' }); }
+    if (was) { const left = new Set(d.entries(k, now).map(([a, b]) => boxId(t, a, b))); for (const [a, b, m] of d.entries(k, was)) if (!left.has(boxId(t, a, b))) rowOp(acc, t, a, b, { op: 'del', ...(isObj(m) && m.upd ? { upd: String(m.upd) } : {}) }); }   // only that version: a row another device changed since stays
     st.snap[sk] = now;
   }
   const boxId = (t, a, b) => JSON.stringify([t, a, b]);
+  const PAGE = 1000;   // rows asked for at a time (PostgREST's usual max-rows)
   /** Queue a change of one entry for the next push (put: its meta; del). */
   function rowOp(acc, t, a, b, op) {
     if (!ROWS[t]) throw new Error('no entry table ' + t);   // i18n-ignore (a programming error)
@@ -290,7 +291,7 @@
     for (const [id, op] of Object.entries(box)) {
       const d = ROWS[op.t];
       if (d && op.op === 'put') await call(`/rest/v1/${d.path}?on_conflict=user_id,${cols(d)}`, { method: 'POST', body: [{ user_id: uid(), [d.a]: op.a, ...(d.b ? { [d.b]: op.b } : {}), meta: op.meta }], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, keepalive });
-      else if (d && op.op === 'del') await call(`/rest/v1/${d.path}?${d.a}=eq.${enc(op.a)}${d.b ? `&${d.b}=eq.${enc(op.b)}` : ''}`, { method: 'DELETE', keepalive });
+      else if (d && op.op === 'del') await call(`/rest/v1/${d.path}?${d.a}=eq.${enc(op.a)}${d.b ? `&${d.b}=eq.${enc(op.b)}` : ''}${op.upd ? `&meta->>upd=eq.${enc(op.upd)}` : ''}`, { method: 'DELETE', keepalive });
       metaSet(acc, 'rowbox', m => { if (m[id] && m[id].mark === op.mark) delete m[id]; }); n++;   // only if not changed again meanwhile
     }
     return n;
@@ -302,7 +303,8 @@
     const firstOf = t => !(rs.tables || {})[t] && !(rs.at && (t === 'source_files' || t === 'bridges'));
     const localKeys = () => NoemaCore.storage.kv.keys(pre).map(k => k.slice(pre.length)).filter(tabled);
     for (const [t, d] of Object.entries(ROWS)) {
-      const rows = (await call(`/rest/v1/${d.path}?select=${cols(d)},meta&order=${cols(d)}`)) || [];
+      const rows = [];   // every page (the server caps one answer, usually at 1000 rows): a partial list would drop the rest here
+      for (let off = 0; ; off += PAGE) { const pg = (await call(`/rest/v1/${d.path}?select=${cols(d)},meta&order=${cols(d)}&limit=${PAGE}&offset=${off}`)) || []; rows.push(...pg); if (pg.length < PAGE) break; }
       const have = {}, there = new Map(), first = firstOf(t);
       for (const r of rows) { const k = d.key(r[d.a]); d.set(have[k] = have[k] || {}, r[d.a], bOf(d, r), r.meta); there.set(boxId(t, r[d.a], bOf(d, r)), r.meta); }
       const mine = localKeys().filter(d.mine);
@@ -312,7 +314,8 @@
       }
       for (const op of Object.values(meta(acc, 'rowbox'))) if (op.t === t) {   // what this device changed and has not sent yet
         const k = d.key(op.a); have[k] = have[k] || {};
-        if (op.op === 'put') d.set(have[k], op.a, op.b, op.meta); else d.del(have[k], op.a, op.b);
+        if (op.op === 'put') d.set(have[k], op.a, op.b, op.meta);
+        else if (!(op.upd && String(there.get(boxId(t, op.a, op.b))?.upd || '') > op.upd)) d.del(have[k], op.a, op.b);   // a row changed since the version removed here stays
       }
       for (const k of new Set([...Object.keys(have), ...mine])) {
         const v = have[k] && Object.keys(have[k]).length ? JSON.stringify(have[k]) : null, cur = NoemaCore.storage.kv.get(pre + k);

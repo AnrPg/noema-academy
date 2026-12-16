@@ -17,7 +17,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (uid && mems.some(m => m.curriculum === cid && m.email === em && m.status === 'pending')) return 'invited';
     return c.public || so.roadmapInMyRoom(cid, uid) ? 'public' : null;   // public, or shared in one of my rooms (§12)
   };
-  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const x = r[k];
+  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
     if (m[1] === 'eq' && String(x) !== m[2]) return false; if (m[1] === 'neq' && String(x) === m[2]) return false;
     if (m[1] === 'lt' && !(x != null && Date.parse(x) < Date.parse(m[2]))) return false; if (m[1] === 'gt' && !(x != null && Date.parse(x) > Date.parse(m[2]))) return false;
     if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false; } return true; });
@@ -125,7 +125,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (M === 'GET') {
       let rows = mine(); const ord = (u.searchParams.get('order') || '').split(',').filter(Boolean).map(o => o.split('.'));
       if (ord.length) rows = rows.slice().sort((a, b) => { for (const [k, d] of ord) { if (a[k] !== b[k]) return (String(a[k]) < String(b[k]) ? -1 : 1) * (d === 'desc' ? -1 : 1); } return 0; });
-      const lim = +u.searchParams.get('limit'); if (lim) rows = rows.slice(0, lim);
+      const off = +u.searchParams.get('offset') || 0, lim = Math.min(+u.searchParams.get('limit') || 1000, 1000); rows = rows.slice(off, off + lim);   // Supabase's max rows
       return json(res, 200, rows.map(pick));
     }
     if (M === 'POST') {
@@ -450,6 +450,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
   server.srcfiles = (uid, subj) => Object.fromEntries(entries.noema_source_files.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.source_id, r.meta]));
   server.bookmarks = uid => Object.fromEntries(entries.noema_bookmarks.filter(r => r.user_id === uid).map(r => [r.bookmark_id, r.meta]));
   server.usermedia = (uid, subj) => Object.fromEntries(entries.noema_user_media.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.media_id, r.meta]));
+  server.entries = entries;   // the tables of rows, for tests that change one as another device would
   server.bridges = uid => { const o = {}; for (const r of entries.noema_bridges.filter(x => x.user_id === uid)) (o[r.pack_id] = o[r.pack_id] || {})[r.pair] = r.meta; return o; };
   server.sagas = uid => entries.noema_sagas.filter(r => r.user_id === uid);
   return new Promise(r => server.listen(port, () => r(server)));

@@ -44,7 +44,7 @@ def _media_skill(root):
     """noema-media-scout (docs/MULTIMEDIA.md §5): its SKILL.md, the helper and the animation kit beside it."""
     src = os.path.join(root, 'skill', 'noema-media-scout')
     files = [(os.path.relpath(os.path.join(dp, f), src).replace(os.sep, '/'), open(os.path.join(dp, f), 'rb').read()) for dp, _, fs in os.walk(src) for f in fs]
-    for t in ('media_scout.py', 'svgkit.py'): files.append(('scripts/' + t, open(os.path.join(root, 'tools', t), 'rb').read()))
+    for t in ('media_scout.py', 'svgkit.py', 'noema_lib.py'): files.append(('scripts/' + t, open(os.path.join(root, 'tools', t), 'rb').read()))   # noema_lib: the audit reads chapters merged with their patches
     return files
 
 

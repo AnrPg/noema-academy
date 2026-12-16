@@ -45,7 +45,7 @@
         playbooks: ch.reduce((a, c) => a + (c.debug || []).length, 0), pictures: Object.keys(media).length },
       chapters: ch.map(c => ({ num: c.num, title: c.title, emoji: c.emoji || '', sections: (c.sections || []).length, exercises: (c.exercises || []).length })),
       sources: ((p.sources && p.sources.sources) || []).map(s => ({ title: s.title, subtitle: s.subtitle || '', pages: s.pages || '', url: /^https?:/.test(s.url || '') ? s.url : (/^https?:/.test(s.file || '') ? s.file : '') })),
-      restricted: Object.values(media).filter(m => m.restricted).length,
+      restricted: [...Object.values(media), ...Object.values(p.multimedia || {})].filter(m => m && m.restricted).length,   // pictures and embedded videos, audio, animations
       language: p.subject.language || '', version: p.version || null, sizeKB: Math.round(JSON.stringify(p).length / 1024),
       ownerName: (getAccount(acc) || {}).name || '', math: !!p.subject.features?.math, code: !!p.subject.features?.code,
       ...(p.subject.i18n ? { i18n: p.subject.i18n } : {}), ...(p.translations ? { contentLocales: Object.keys(p.translations) } : {}),   // docs/i18n.md §10

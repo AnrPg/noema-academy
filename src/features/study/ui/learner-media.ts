@@ -91,7 +91,12 @@ export class StudyLearnerMedia extends StudyElement {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    // the address stays valid while the element may come back (a redraw of the page moves it); the page's end frees it
+    // the address stays valid while the element may come back (a redraw of the page moves it); free() lets it go
+  }
+  /** the item was removed or changed: its file's address is let go (the browser can drop the file from memory) */
+  free(): void {
+    if (this.#url?.startsWith('blob:')) URL.revokeObjectURL(this.#url);
+    this.#url = null;
   }
   override render(): TemplateResult {
     const app = this.#app,
@@ -125,6 +130,14 @@ export function learnerMediaEls(app: StudyApp, list: readonly LearnerMedia[]): H
   if (!made) {
     made = new Map();
     MADE.set(app, made);
+  }
+  const live = new Set(learnerItems(store(app)).map(m => `${m.id}|${m.upd}`));
+  for (const [k, el] of made) {
+    // removed, changed (a newer copy is drawn instead) or of another subject: let it go
+    if (!live.has(k)) {
+      if (el instanceof StudyLearnerMedia) el.free();
+      made.delete(k);
+    }
   }
   return list.map(m => {
     const k = `${m.id}|${m.upd}`;

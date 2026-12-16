@@ -534,5 +534,5 @@ export function exerciseCard(app: StudyApp, ex: Exercise, o: CardOptions = {}): 
 
 /** the exercise as context for the AI (with its section's notes) */
 export function exerciseText(app: StudyApp, ex: Exercise): string {
-  return exerciseAsText(ex, app.host.media, app.course.section(ex.section), b => app.host.activities.asText(b));
+  return exerciseAsText(ex, app.host.media, app.course.section(ex.section), b => app.host.activities.asText(b), app.host.multimedia ?? {});
 }

@@ -92,6 +92,17 @@ const until = async (f, ms = 10000) => { const end = Date.now() + ms; for (;;) {
     // a tombstone compacted away on a device removes its row
     await A.evaluate(() => { const k = Noema.kv.accountKey('bookmarks'), st = JSON.parse(Noema.kv.get(k)); delete st.bx; Noema.kv.set(k, JSON.stringify(st)); return NoemaCloud.push(Noema.account.id); });
     ok(!('bx' in srv.bookmarks(uid)) && Object.keys(srv.bookmarks(uid)).length === 1, 'an old tombstone compacted away on a device: its row goes too');
+    // a tombstone compacted on one device while the other restored the bookmark since: the newer row stays
+    await A.evaluate(({ at }) => { const k = Noema.kv.accountKey('bookmarks'), st = JSON.parse(Noema.kv.get(k)); st.by = { id: 'by', del: true, upd: at }; Noema.kv.set(k, JSON.stringify(st)); return NoemaCloud.push(Noema.account.id); }, { at: t(40) });
+    srv.entries.noema_bookmarks.find(r => r.bookmark_id === 'by').meta = { id: 'by', kind: 'chapter', sj: 'databricks', h: '#/ch/ch02', title: 'Restored', key: 'chapter:ch02', at: t(41), upd: t(41) };   // the other device, meanwhile
+    await A.evaluate(() => { const k = Noema.kv.accountKey('bookmarks'), st = JSON.parse(Noema.kv.get(k)); delete st.by; Noema.kv.set(k, JSON.stringify(st)); return NoemaCloud.push(Noema.account.id); });
+    ok(srv.bookmarks(uid).by?.title === 'Restored', 'removing a compacted tombstone deletes only that version: a bookmark restored since on another device stays');
+    await A.evaluate(() => NoemaCloud.pull(Noema.account.id));
+    ok(await A.evaluate(() => JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks'))).by?.title) === 'Restored', '…and comes back to this device at its next pull');
+    // more rows than one answer holds (1000): every page is read
+    for (let i = 0; i < 1005; i++) srv.entries.noema_bookmarks.push({ user_id: uid, bookmark_id: 'p' + String(i).padStart(4, '0'), meta: { id: 'p' + i, del: true, upd: t(50) }, updated_at: new Date().toISOString() });
+    await A.evaluate(() => NoemaCloud.pull(Noema.account.id));
+    ok(await A.evaluate(() => Object.keys(JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks')))).filter(k => k.startsWith('p')).length) === 1005, 'a pull reads every page of a table with more than 1000 rows');
     ok(!E.length, 'no page errors' + (E.length ? ': ' + E.slice(0, 3).join(' | ') : ''));
   } catch (e) { console.log(e); fails++; }
   await browser.close(); srv.close?.();

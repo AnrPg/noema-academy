@@ -582,9 +582,9 @@
       }
     }
   },
-  "loader.info.restricted": "{n, plural, one {# picture(s) are} other {# picture(s) are}} not openly licensed (personal study use).",
+  "loader.info.restricted": "{n, plural, one {# picture(s) or media file(s) are} other {# picture(s) or media file(s) are}} not openly licensed (personal study use).",
   "@loader.info.restricted": {
-    "description": "In a subject’s info card: some pictures may only be used for personal study. English keeps “(s) are”; use the proper plural forms.",
+    "description": "In a subject’s info card: some pictures, videos, audio files or animations may only be used for personal study. English keeps “(s) are”; use the proper plural forms.",
     "placeholders": {
       "n": {
         "type": "int",
@@ -652,9 +652,9 @@
   "@loader.share.download": {
     "description": "Button in the sharing dialog of a local profile: save the subject as a file to send by other means."
   },
-  "loader.share.restricted": "{n, plural, one {# picture(s) in this subject are} other {# picture(s) in this subject are}} not openly licensed (fine for your own study). Sharing them may need the owners’ permission — I understand.",
+  "loader.share.restricted": "{n, plural, one {# picture(s) or media file(s) in this subject are} other {# picture(s) or media file(s) in this subject are}} not openly licensed (fine for your own study). Sharing them may need the owners’ permission — I understand.",
   "@loader.share.restricted": {
-    "description": "Checkbox the learner must tick before sharing a subject with pictures that are not openly licensed. English keeps “(s) … are”; use the proper plural forms.",
+    "description": "Checkbox the learner must tick before sharing a subject with pictures, videos, audio files or animations that are not openly licensed. English keeps “(s) … are”; use the proper plural forms.",
     "placeholders": {
       "n": {
         "type": "int",

@@ -2,6 +2,7 @@
  * The course as text for the AI's prompts (the tutor's context, a new question, a grade): English, never shown to the
  * learner. The search has its own shorter text (catalog/domain/records.ts blockText).
  */
+import { attachments } from '../../content/domain/multimedia.ts';
 import type { Block, Chapter, Exercise, Media, MultimediaItem, Region, Section } from './pack.ts';
 
 type MediaMap = Readonly<Record<string, Media>>;
@@ -116,8 +117,13 @@ export function blockText(
   }
 }
 
-export function sectionText(s: Section, media: MediaMap, interactive?: (b: Block) => string): string {
-  return `## ${s.title}\n${s.hook ?? ''}\n${s.blocks.map(b => blockText(b, media, interactive)).join('\n\n')}`;
+export function sectionText(
+  s: Section,
+  media: MediaMap,
+  interactive?: (b: Block) => string,
+  multimedia: Readonly<Record<string, MultimediaItem>> = {},
+): string {
+  return `## ${s.title}\n${s.hook ?? ''}\n${s.blocks.map(b => blockText(b, media, interactive, multimedia)).join('\n\n')}`;
 }
 
 export function chapterOutline(c: Chapter): string {
@@ -125,7 +131,13 @@ export function chapterOutline(c: Chapter): string {
 }
 
 /** the exercise as context for the AI, with its section's notes */
-export function exerciseAsText(ex: Exercise, media: MediaMap, sec: Section | undefined, interactive?: (b: Block) => string): string {
+export function exerciseAsText(
+  ex: Exercise,
+  media: MediaMap,
+  sec: Section | undefined,
+  interactive?: (b: Block) => string,
+  multimedia: Readonly<Record<string, MultimediaItem>> = {},
+): string {
   let t = `Exercise (${ex.type}): ${ex.q ?? ''}\n`;
   if (ex.code) t += `Code:\n${ex.code}\n`;
   if (ex.options)
@@ -152,5 +164,7 @@ export function exerciseAsText(ex: Exercise, media: MediaMap, sec: Section | und
   if (ex.model) t += `Model answer: ${ex.model}\n`;
   if (ex.solution) t += `Solution:\n${ex.solution}\n`;
   t += `Explanation: ${ex.explain ?? ''}`;
-  return `COURSE NOTES — exercise context:\n${t}${sec ? `\n\nSection notes:\n${sectionText(sec, media, interactive).slice(0, 7000)}` : ''}`;
+  const att = attachments(ex).flatMap(a => (multimedia[a.media] ? [multimedia[a.media]] : []));
+  if (att.length) t += `\nShown with it: ${att.map(m => `${m?.title ?? ''}${m?.alt ? ` — ${m.alt}` : ''}`).join('; ')}`;
+  return `COURSE NOTES — exercise context:\n${t}${sec ? `\n\nSection notes:\n${sectionText(sec, media, interactive, multimedia).slice(0, 7000)}` : ''}`;
 }
