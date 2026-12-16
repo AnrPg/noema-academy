@@ -95,7 +95,7 @@ test('a drill ends only when every card was answered right twice in a row; a mis
   assert.equal(d.done, true);
   assert.equal(d.progress.get('cmg')?.need, 3);
   assert.equal(d.progress.get('cmg')?.misses, 1);
-  assert.equal(d.rating('cmg'), 0);
-  assert.equal(d.rating('pcna'), 2);
+  assert.equal(d.rating('cmg'), 2);
+  assert.equal(d.rating('pcna'), 4);
   assert.equal(n, 1 + 3 + 2);
 });

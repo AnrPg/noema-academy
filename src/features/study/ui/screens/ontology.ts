@@ -36,6 +36,8 @@ export class StudyOntology extends StudyScreen {
   #focus: string | null;
   #selected: string | null;
   #q = '';
+  /** the outline's branches the learner folded or unfolded (the first two levels start open) */
+  readonly #flipped = new Set<string>();
   #zoom = 1;
   #pan: [number, number] = [0, 0];
   #pos: Map<string, LayoutNode> | null = null;
@@ -133,19 +135,37 @@ export class StudyOntology extends StudyScreen {
       const label = html`${nodeT(app, id)}
       ${others(id).map(r => html`<span class="ontochip"><i>${relWords(r)}</i> ${nodeT(app, r.to)}</span>`)}`;
       if (!ks.length) return html`<li>${label}</li>`;
+      // a toggle beside the label, not a <details>: the label holds links (a link inside a summary is a control in a control)
+      const open = !!q || depth < 2 !== this.#flipped.has(id);
       return html`<li>
-        <details ?open=${depth < 2 || !!q}>
-          <summary>${label} <small class="tiny">(${ks.length})</small></summary>
-          ${groups.map(
-            g =>
-              html`<div class="ontogrp">
-                <span class="tiny">${RELATIONS[g]?.back ?? g}</span>
-                <ul>
-                  ${ks.filter(r => r.rel === g).map(r => item(r.from, next, depth + 1))}
-                </ul>
-              </div>`,
-          )}
-        </details>
+        <div class="ontohead">
+          <button
+            class="ontotog"
+            type="button"
+            aria-expanded=${open ? 'true' : 'false'}
+            aria-label=${labelOf(lex, id)}
+            @click=${() => {
+              if (!this.#flipped.delete(id)) this.#flipped.add(id);
+              this.redraw();
+            }}
+          >
+            ${open ? '▾' : '▸'}
+          </button>
+          ${label} <small class="tiny">(${ks.length})</small>
+        </div>
+        ${
+          open
+            ? groups.map(
+                g =>
+                  html`<div class="ontogrp">
+                    <span class="tiny">${RELATIONS[g]?.back ?? g}</span>
+                    <ul>
+                      ${ks.filter(r => r.rel === g).map(r => item(r.from, next, depth + 1))}
+                    </ul>
+                  </div>`,
+              )
+            : nothing
+        }
       </li>`;
     };
     return html`<ul class="ontotree">
@@ -180,7 +200,8 @@ export class StudyOntology extends StudyScreen {
         { rnd, ...(this.#focus ? { root: this.#focus } : lex.ontology.root ? { root: lex.ontology.root } : {}) },
       );
       this.#posKey = key;
-      this.#zoom = 1;
+      // a phone: the whole map would draw its words a few pixels high; start closer (＋/－/⤢ and dragging move around)
+      this.#zoom = window.matchMedia('(max-width: 640px)').matches && ids.length > 6 ? 2 : 1;
       this.#pan = [0, 0];
     }
     const pos = this.#pos;
@@ -279,7 +300,7 @@ export class StudyOntology extends StudyScreen {
       <svg
         class="ontograph"
         viewBox="${vx} ${vy} ${vw} ${vh}"
-        role="img"
+        role="group"
         aria-label=${app.t('engine.onto.graphLabel', { n: nodes.length, r: rels.length })}
         @pointerdown=${(ev: PointerEvent) => {
           if (ev.target instanceof Element && ev.target.closest('g.onode')) return;

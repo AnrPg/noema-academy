@@ -1,0 +1,41 @@
+{
+ "entries": [
+  {
+   "id": "kinetic-energy",
+   "term": "énergie cinétique",
+   "short": "L'énergie qu'un corps possède parce qu'il se déplace : la moitié de sa masse fois le carré de sa vitesse.",
+   "explain": "L'**énergie cinétique** est l'énergie d'un corps en mouvement : $E_k = \\tfrac12 m v^2$, en joules. La vitesse étant au carré, doubler la vitesse multiplie l'énergie par quatre. Un corps au repos n'en a pas. On la confond souvent avec la quantité de mouvement, $p = mv$, qui ne croît que proportionnellement à la vitesse."
+  },
+  {
+   "id": "joule",
+   "term": "joule",
+   "short": "L'unité SI de l'énergie et du travail : un newton qui pousse sur un mètre, 1 J = 1 kg·m²/s².",
+   "explain": "Le **joule** (symbole J) est l'unité de toute énergie dans le SI : le travail d'une force d'un newton sur un mètre. Soulever une pomme d'un mètre demande environ un joule ; un kilowattheure vaut 3,6 millions de joules. À ne pas confondre avec le watt, un joule par seconde."
+  },
+  {
+   "id": "si",
+   "term": "SI",
+   "expansion": "Système international d'unités",
+   "short": "Le Système international d'unités : les sept unités de base (mètre, kilogramme, seconde…) de toute mesure.",
+   "explain": "Le **SI** est le système métrique moderne, fixé par traité et tenu par le Bureau international des poids et mesures. Ses sept unités de base sont le mètre, le kilogramme, la seconde, l'ampère, le kelvin, la mole et la candela ; toutes les autres en dérivent.",
+   "parts": [
+    {
+     "part": "S",
+     "stands": "Système",
+     "what": "un ensemble cohérent d’unités"
+    },
+    {
+     "part": "I",
+     "stands": "international",
+     "what": "adopté par les pays de la Convention du mètre"
+    }
+   ]
+  },
+  {
+   "id": "chemical-energy",
+   "term": "énergie chimique",
+   "short": "L'énergie stockée dans les liaisons entre atomes, libérée quand une réaction comme une combustion a lieu.",
+   "explain": "L'**énergie chimique** est stockée dans l'arrangement des atomes. Quand un combustible brûle, la différence d'énergie des liaisons sort sous forme de chaleur : dans une centrale, elle fait bouillir l'eau de la chaudière."
+  }
+ ]
+}

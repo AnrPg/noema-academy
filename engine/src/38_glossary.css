@@ -19,7 +19,7 @@ a.glink:hover,a.glink:focus-visible,a.glink[aria-expanded="true"]{background:var
 /* a card */
 .glcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:8px 0 14px}
 .glcard header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.glkind{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.glkind{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:color-mix(in srgb,var(--c) 65%,var(--ink))}
 .glcat{font-size:12.5px;color:var(--ink2);padding:2px 8px;border-radius:999px;background:var(--bg2)}
 .glcard header .gldots{margin-inline-start:auto}
 .glterm{margin:6px 0 2px;font-size:22px}
@@ -48,7 +48,8 @@ a.glink:hover,a.glink:focus-visible,a.glink[aria-expanded="true"]{background:var
 .glrow>summary::-webkit-details-marker{display:none}
 .glrow[open]>summary{border-bottom:1px solid var(--line)}
 .glrow .glcard{border:0;margin:0}
-.glsum{color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.glrow>summary>b{flex:0 0 auto;max-width:45%;overflow-wrap:normal;word-break:keep-all}
+.glsum{flex:1 1 auto;min-width:0;color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .gltools{gap:10px;flex-wrap:wrap;margin:10px 0}
 .glsearch{flex:1 1 220px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}
 .gltools select{padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);max-width:100%}
@@ -97,7 +98,8 @@ blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid
 .ontotree,.ontotree ul{list-style:none;padding-inline-start:18px;margin:4px 0}
 .ontotree{padding-inline-start:0}
 .ontotree li{margin:4px 0}
-.ontotree summary{cursor:pointer}
+.ontohead{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.ontotog{border:0;background:none;cursor:pointer;font:inherit;padding:0 4px;min-width:24px;min-height:24px;color:var(--ink2)}
 .ontogrp{margin-inline-start:8px;border-inline-start:2px solid var(--line);padding-inline-start:8px}
 .ontogrp>.tiny{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
 .ontochip{display:inline-flex;gap:4px;align-items:baseline;font-size:13px;padding:2px 8px;margin:2px 4px;border-radius:999px;background:var(--bg2)}
@@ -106,7 +108,8 @@ blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid
 .ontochips{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}
 .ontoch{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;background:var(--card)}
 .ontoch h3{margin:0 0 4px;font-size:16px}
-.ontorels{width:100%;border-collapse:collapse;font-size:14.5px}
+.ontorels{width:100%;border-collapse:collapse;font-size:14.5px;table-layout:fixed}
+.ontorels td:nth-child(2){width:26%}
 .ontorels td{padding:6px 8px;border-bottom:1px solid var(--line)}
 .ontobar{gap:6px;flex-wrap:wrap;margin:6px 0}
 .ontolegend{display:inline-flex;gap:6px;align-items:center;margin-inline-start:auto;flex-wrap:wrap}
@@ -123,10 +126,10 @@ blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid
 .ontograph .onode.sel circle{stroke:var(--ink);stroke-width:3}
 .ontograph .onode.root text{font-size:14px;font-weight:800}
 .ontograph .dim{opacity:.18}
-.k-acronym{fill:var(--c);background:var(--c)}
-.k-term{fill:var(--ok);background:var(--ok)}
-.k-symbol{fill:var(--violet);background:var(--violet)}
-.k-domain{fill:var(--ink3);background:var(--ink3)}
+.ontolegend .k-acronym{background:var(--c)}
+.ontolegend .k-term{background:var(--ok)}
+.ontolegend .k-symbol{background:var(--violet)}
+.ontolegend .k-domain{background:var(--ink3)}
 .ontograph .onode.k-acronym circle{fill:var(--c)}
 .ontograph .onode.k-term circle{fill:var(--ok)}
 .ontograph .onode.k-symbol circle{fill:var(--violet)}

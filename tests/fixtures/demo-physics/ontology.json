@@ -1,0 +1,77 @@
+{
+ "root": "physics",
+ "nodes": [
+  {
+   "id": "physics",
+   "label": "Physics",
+   "kind": "science"
+  },
+  {
+   "id": "energy",
+   "label": "Energy",
+   "kind": "quantity",
+   "note": "what can do work"
+  },
+  {
+   "id": "units",
+   "label": "Units of measurement"
+  },
+  {
+   "id": "mechanics",
+   "label": "Mechanics",
+   "kind": "branch"
+  }
+ ],
+ "relations": [
+  {
+   "from": "mechanics",
+   "rel": "part_of",
+   "to": "physics"
+  },
+  {
+   "from": "energy",
+   "rel": "part_of",
+   "to": "physics"
+  },
+  {
+   "from": "kinetic-energy",
+   "rel": "is_a",
+   "to": "energy"
+  },
+  {
+   "from": "chemical-energy",
+   "rel": "is_a",
+   "to": "energy"
+  },
+  {
+   "from": "kinetic-energy",
+   "rel": "part_of",
+   "to": "mechanics"
+  },
+  {
+   "from": "units",
+   "rel": "part_of",
+   "to": "physics"
+  },
+  {
+   "from": "si",
+   "rel": "is_a",
+   "to": "units"
+  },
+  {
+   "from": "joule",
+   "rel": "member_of",
+   "to": "si"
+  },
+  {
+   "from": "joule",
+   "rel": "unit_of",
+   "to": "energy"
+  },
+  {
+   "from": "chemical-energy",
+   "rel": "contrasts_with",
+   "to": "kinetic-energy"
+  }
+ ]
+}

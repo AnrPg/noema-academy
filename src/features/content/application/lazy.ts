@@ -38,6 +38,8 @@ const NAMES = Object.keys({
   runBots: true,
   botReport: true,
   LEAKS: true,
+  checkGlossary: true,
+  checkTrGlossary: true,
   checkBridge: true,
   checkTranslation: true,
   requiredLocales: true,

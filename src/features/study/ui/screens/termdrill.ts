@@ -5,7 +5,6 @@
  * soon and asks one more right answer in a row. ⏱️ timed: 20 seconds a question. At the end each card's result goes to its
  * long-term memory (FSRS: the glossary shows when it is due again).
  */
-import { cardRating } from '../../domain/events/types.ts';
 import { TermDrill, typedOk, type DrillQuestion } from '../../domain/termdrill.ts';
 import { StudyApp } from '../app.ts';
 import { cardT, wirePop } from '../glossary.ts';
@@ -102,7 +101,7 @@ export class StudyTermDrill extends StudyScreen {
   #record(id: string): void {
     if (this.#recorded.has(id)) return;
     this.#recorded.add(id);
-    this.app.host.learn('card.reviewed', StudyApp.termKey(id), { rating: cardRating(this.#d.rating(id)) });
+    this.app.host.learn('card.reviewed', StudyApp.termKey(id), { rating: this.#d.rating(id) });
   }
   #finish(): void {
     for (const c of this.#d.cards) if (this.#d.progress.get(c.id)?.mastered) this.#record(c.id);

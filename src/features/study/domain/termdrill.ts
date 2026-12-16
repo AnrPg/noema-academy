@@ -286,11 +286,12 @@ export class TermDrill {
     return { entry: q.entry, masteredNow: ok && p.mastered };
   }
 
-  /** a card's result for its long-term memory (FSRS): 0 again (missed at least once), 2 easy (right every time, no more
-      questions than it needed), 1 good otherwise */
-  rating(id: string): 0 | 1 | 2 {
+  /** a card's result for its long-term memory, as an FSRS rating: 4 easy (right every time, no more questions than it
+      needed), 3 good (right every time), 2 hard (known in the end after one miss), 1 again (missed twice or more) */
+  rating(id: string): 1 | 2 | 3 | 4 {
     const p = this.progress.get(id);
-    if (!p || p.misses > 0) return 0;
-    return p.seen <= p.need ? 2 : 1;
+    if (!p || p.misses >= 2) return 1;
+    if (p.misses === 1) return 2;
+    return p.seen <= p.need ? 4 : 3;
   }
 }

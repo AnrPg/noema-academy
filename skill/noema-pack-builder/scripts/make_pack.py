@@ -14,7 +14,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
 from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from noema_lib import load_subject, load_media, content_hash, package_sources, write_bundle, load_translations, pack_i18n, translation_file, \
-    load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT   # interactive activities (docs/INTERACTIVE.md): activities/activities.json + activities/<id>/
+    load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT, load_glossary, glossary_part   # interactive activities (docs/INTERACTIVE.md): activities/activities.json + activities/<id>/
 import noema_core   # the content checks: the app's and the connector's own code, run in node (scripts/noema-tools.cjs)
 a = sys.argv[1:]
 if not a: print(__doc__); sys.exit(1)
@@ -23,6 +23,7 @@ out_dir = a[1] if len(a) > 1 else ('/mnt/user-data/outputs' if os.path.isdir('/m
 meta, sources, chapters, report = load_subject(sdir)
 acts, arep = load_activities(sdir)   # None when the subject has no activities/ folder
 media, mrep = load_media(sdir, stills=fallback_media(acts))
+gl, onto, gl_tr, gprobs = load_glossary(sdir)   # glossary.json + ontology.json (+ translations/<locale>/glossary.json): every term and acronym of the lessons (CONTENT_SPEC.md Q11, references/GLOSSARY.md)
 translations = load_translations(sdir, chapters)   # optional: translations/<locale>/chNN.json (CONTENT_SPEC.md "Packs in several languages")
 base_ids, base_chapters = (), ()
 try:
@@ -30,7 +31,7 @@ try:
     base_ids, base_chapters = set(_u.get('sourcesWithFiles') or []), set(_u.get('chapters') or [])
 except Exception: pass
 sources, files, ferrs, fwarns = package_sources(sdir, sources, chapters, base_ids)
-errs = [r for r in report + mrep + arep if r.startswith('ERROR')] + ferrs
+errs = [r for r in report + mrep + arep + gprobs if r.startswith('ERROR')] + ferrs
 try:
     requires = noema_core.requires(acts)
     # activities: the registry, the blocks and sim exercises that use it (a block naming an activity that is not there too), and the strings in every language the pack is read in
@@ -109,12 +110,14 @@ counts = {'chapters': len(chapters), 'sections': sum(len(c['sections']) for c in
 meta = dict(meta); meta['owner'] = None
 pack = {'format': 'noema-pack', 'v': 3, 'subject': meta, 'sources': sources, 'chapters': chapters, 'media': media, 'counts': counts,
         'builtAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(), 'builtWith': 'noema-pack-builder skill'}
+if gl: pack['glossary'] = gl   # the glossary and the acronym appendix (the app shows the acronyms first)
+if onto: pack['ontology'] = onto   # the map of the field
 if acts and acts['items']: pack['activities'] = {'format': ACTIVITIES_FORMAT, 'items': acts['items'], **({'parts': acts['parts']} if acts.get('parts') else {})}; pack['requires'] = requires   # inline, like the pictures (docs/adr/001 D2); activities/_parts with them (§12.8)
 tr = pack_i18n(pack, translations, external=True)   # pack format v3; each translation in its own file (docs/i18n.md §10)
-pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {})})
+pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'g': glossary_part(gl, onto, gl_tr)} if gl or onto else {})})
 counts['sourceFiles'] = len(files)
 jout = os.path.join(sdir, 'build', meta['id'] + '.json'); os.makedirs(os.path.dirname(jout), exist_ok=True)
-trfiles = {loc: translation_file(pack, loc, chs) for loc, chs in translations.items()}
+trfiles = {loc: translation_file(pack, loc, chs, gl_tr.get(loc)) for loc, chs in translations.items()}
 trbytes = {loc: json.dumps(t, ensure_ascii=False, separators=(',', ':')).encode('utf-8') for loc, t in trfiles.items()}   # written after the check below: a refused rebuild leaves the last good package whole
 for loc, b in trbytes.items(): pack['translations'][loc]['sha256'] = hashlib.sha256(b).hexdigest()   # the exact file this pack goes with: a stored one that differs is stale (noema_finish_upload re-issues its upload)
 # THE UPLOAD'S OWN CHECK, here, before anything is written: the pack and each translation file get the verdict
@@ -124,8 +127,8 @@ for loc, b in trbytes.items(): pack['translations'][loc]['sha256'] = hashlib.sha
 try: final = noema_core.batch([('pack.check', pack, None, {'requireQuality': True})] + [('translation.check', t, pack, {'fresh': True}) for t in trfiles.values()])
 except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
 allerr = [f'ERROR: {m}' for m in final[0]['errors']] + [f'translations/{loc}: ERROR: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['errors']]
-ferrs = [m for m in allerr if '[leak.' in m]   # answer leaks and the bots: mandatory here
-later = [m for m in allerr if '[leak.' not in m]   # the upload's other pack-level rules: shown, so the package is fixed before it is sent
+ferrs = [m for m in allerr if '[leak.' in m or '[pack.glossary]' in m or '[glossary.translated]' in m]   # answer leaks, the bots and the glossary (Q11): mandatory here
+later = [m for m in allerr if m not in ferrs]   # the upload's other pack-level rules: shown, so the package is fixed before it is sent
 leakw = [m for r in final for m in r['warnings'] if '[leak.' in m]
 for m in leakw[:30]: print(f'WARN: {m}')
 if len(leakw) > 30: print(f'WARN: … +{len(leakw) - 30} more answer-leak warnings (scripts/audit.py lists them with the bots)')

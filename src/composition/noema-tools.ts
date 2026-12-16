@@ -83,6 +83,9 @@ const OPS: Readonly<Record<string, Op>> = {
   },
   'balance.check': (chapter, subject, min) => C.checkBalance(chapter, subject, { min: typeof min === 'number' ? min : undefined }),
   'translation.check': (t, pack, opts) => C.checkTranslation(t, pack, { fresh: isObj(opts) && opts.fresh === true }),
+  /** the glossary rule alone (Q11): build.py's warnings for the library's packs */
+  'glossary.check': pack => C.checkGlossary(pack).map(i => i.msg),
+  'glossary.translated': (t, pack) => C.checkTrGlossary(t, pack),
   'bridge.check': (b, pack) => C.checkBridge(b, pack),
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),

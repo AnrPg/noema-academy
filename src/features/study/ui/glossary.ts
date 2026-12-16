@@ -54,7 +54,9 @@ export const kindIcon = (e: GlossaryEntry): string => KIND_IC[e.kind] ?? '📖';
 /** the five dots of a card's mastery (its long-term memory after the drills) */
 export function dotsT(app: StudyApp, id: string): TemplateResult {
   const b = app.termBox(id);
-  return html`<span class="gldots" title=${app.t('engine.gl.mastery', { n: b })} aria-label=${app.t('engine.gl.mastery', { n: b })}
+  // drilled, but not held yet (the last drill needed several tries): not "never drilled"
+  const tip = b === 0 && !app.termNew(id) ? app.t('engine.gl.masteryWeak') : app.t('engine.gl.mastery', { n: b });
+  return html`<span class="gldots" role="img" title=${tip} aria-label=${tip}
     >${[1, 2, 3, 4, 5].map(i => html`<i class=${i <= b ? 'on' : ''}></i>`)}</span
   >`;
 }
@@ -262,13 +264,17 @@ export function wirePop(app: StudyApp, root: HTMLElement): void {
     if (linkOf(ev.target) && !(ev.relatedTarget instanceof Node && pop?.contains(ev.relatedTarget))) laterHide();
   });
   let touch = false;
+  /** was this link's popover open when the finger came down? (the tap's focus opens it before the click comes) */
+  let wasOpen = false;
   root.addEventListener('pointerdown', ev => {
     touch = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+    const a = linkOf(ev.target);
+    wasOpen = !!a && popFor === a && !!pop && !pop.hidden;
   });
   root.addEventListener('click', ev => {
     const a = linkOf(ev.target);
     if (!a || !touch) return;
-    if (popFor !== a || pop?.hidden) {
+    if (!wasOpen) {
       ev.preventDefault();
       showPop(app, a, a.dataset['gl'] ?? '');
     }
@@ -339,7 +345,14 @@ export function termsButtonT(app: StudyApp, cards: readonly GlossaryEntry[], tit
       termsSheet(app, cards, title);
     }}
   >
-    📖 ${app.t('engine.gl.termsButton', { n: cards.length - acr, a: acr })}
+    📖
+    ${
+      acr === 0
+        ? app.t('engine.gl.termsOnly', { n: cards.length })
+        : acr === cards.length
+          ? app.t('engine.gl.acronymsOnly', { a: acr })
+          : app.t('engine.gl.termsButton', { n: cards.length - acr, a: acr })
+    }
   </button>`;
 }
 /** the sheet: the acronyms first (each expanded), then the terms; every one opens its card; a drill of all of them */

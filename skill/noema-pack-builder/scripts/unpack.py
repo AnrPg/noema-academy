@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn an existing pack back into a subject folder: to REPAIR it (--repair) or for additive updates.
   python3 unpack.py PACK.noema.zip|PACK.json WORKDIR [--repair] [--languages JSON]
-      → WORKDIR/<id>/ (subject.json, sources.json, chapters/, map/, review/, media/, activities/, sources/, translations/)
+      → WORKDIR/<id>/ (subject.json, sources.json, glossary.json, ontology.json, chapters/, map/, review/, media/, activities/, sources/, translations/)
 --repair: a pack the upload refused, or one whose work folder is gone (noema_get_pack_url → curl): every chapter is yours to
 fix in place and is held to every rule again. Fix only what the errors name (chapters/chNN.json, map/chNN.json …), then
 pipeline.py start + check (each step passes at once where nothing is wrong; status names what changed), make_pack.py, upload.
@@ -50,6 +50,9 @@ for s in SRC.get('sources', []):
         open(dst, 'wb').write(bundle.read(f)); restored.append(f)
     else: kept.append(s['id'])
 json.dump(SRC, open(os.path.join(d, 'sources.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+# the glossary, the acronym appendix and the map of the field (CONTENT_SPEC.md Q11): glossary.json and ontology.json, read back by make_pack.py
+for k in ('glossary', 'ontology'):
+    if isinstance(p.get(k), dict): json.dump(p[k], open(os.path.join(d, k + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 # the chapters of an additive update are its base (make_pack.py keeps their checks as warnings); a repair has no base: every
 # chapter is checked as new
 json.dump({'from': os.path.basename(a[0]), 'sourcesWithFiles': kept, 'chapters': [] if repair else [c['id'] for c in p['chapters']], 'repair': repair}, open(os.path.join(d, '.unpacked.json'), 'w', encoding='utf-8'))
@@ -78,15 +81,19 @@ for c in p['chapters']:
     for k in ('map', 'review'):   # the knowledge map and the review go back to their own files (map/chNN.json, review/chNN.json; make_pack.py reads them with the quality rules, rules >= 2)
         if isinstance(c.get(k), dict) and int((subj.get('authoring') or {}).get('rules', 0) or 0) >= 2: json.dump(c.pop(k), open(os.path.join(d, k, c['id'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     json.dump(c, open(os.path.join(d, 'chapters', c['id'] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-def tr_chapters(loc, t):   # inline, or in its own file: translations/<locale>.json in the package, or <id>.tr.<locale>.json beside the .json
-    if isinstance(t.get('chapters'), list): return t['chapters']
-    if bundle and f'translations/{loc}.json' in bundle.namelist(): return json.loads(bundle.read(f'translations/{loc}.json').decode('utf-8')).get('chapters') or []
+def tr_file(loc, t):   # inline, or in its own file: translations/<locale>.json in the package, or <id>.tr.<locale>.json beside the .json
+    if isinstance(t.get('chapters'), list): return t
+    if bundle and f'translations/{loc}.json' in bundle.namelist(): return json.loads(bundle.read(f'translations/{loc}.json').decode('utf-8'))
     here = os.path.dirname(os.path.abspath(a[0])); f = os.path.join(here, f'{sid}.tr.{loc}.json')
     for g in (f, os.path.join(here, f'tr.{loc}.json')):   # (tr.<locale>.json: a library subject's, beside its pack.json)
-        if os.path.exists(g): return json.load(open(g, encoding='utf-8')).get('chapters') or []
-    print(f'⚠️ translation {loc}: its file is not here ({os.path.basename(f)}) — translate the chapters again or get the file'); return []
+        if os.path.exists(g): return json.load(open(g, encoding='utf-8'))
+    print(f'⚠️ translation {loc}: its file is not here ({os.path.basename(f)}) — translate the chapters again or get the file'); return {}
 for loc, t in (p.get('translations') or {}).items():   # a pack in several languages: translations/<locale>/chNN.json
-    for c in tr_chapters(loc, t):
+    tf = tr_file(loc, t)
+    if isinstance(tf.get('glossary'), dict):   # its glossary cards in that language: translations/<locale>/glossary.json
+        os.makedirs(os.path.join(d, 'translations', loc), exist_ok=True)
+        json.dump(tf['glossary'], open(os.path.join(d, 'translations', loc, 'glossary.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for c in tf.get('chapters') or []:
         c = {k: v for k, v in c.items() if not k.startswith('_')}
         for k, fid in fixed_cards.get(c.get('id'), []):   # the translation's card at the same place gets the same id
             cards = c.get('flashcards') if isinstance(c.get('flashcards'), list) else []
