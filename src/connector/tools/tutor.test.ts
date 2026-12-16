@@ -566,6 +566,13 @@ test('review fixes: duplicate right options, prompts about types, distinct Merma
       exercises: [ex(['pressure'], 'predict', 'hard', 'a', { prompt: long('Think hard, then type your answer below.') })],
     }).problems.some(p => p.includes('type or write')),
   );
+  for (const typing of ['Predict its volume change, then type the answer below.', 'Enter an explanation of the change below.'])
+    assert.ok(
+      turn({ exercises: [ex(['pressure'], 'predict', 'hard', 'a', { prompt: long(typing) })] }).problems.some(p =>
+        p.includes('type or write'),
+      ),
+      typing,
+    );
 
   const deep = Array.from({ length: 10 }, (_, i) => E(`l${String(i)}`, 'concept', `Level ${String(i)}`));
   const map = {

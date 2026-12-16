@@ -622,7 +622,7 @@ export function resolveGrade(g: Grade, e: Exercise | undefined): Grade {
 
 /** A prompt that asks the learner to type or write the answer in the chat (they never type: they reveal and tick, or tap). */
 const TYPE_RE =
-  /\b(?:(?:type|write|enter)(?: in| out| down)? your (?:answer|explanation|reasoning|solution|response)|reply with (?:your|the|a)\b|send (?:me )?your answer|answer in (?:the chat|writing))/i;
+  /\b(?:(?:type|write|enter)(?: in| out| down)? (?:your|the|an?) (?:answer|explanation|reasoning|solution|response)|reply with (?:your|the|a)\b|send (?:me )?your answer|answer in (?:the chat|writing))/i;
 /** A text that only asks to recall: "define X", "what is X?", "list the …", "name …" — not critical thinking. */
 const RECALL_RE =
   /^\s*(?:\d+[.)]\s*)?(?:define|state|list|name|recall|what is (?:the definition of|meant by)|give the definition|write down the formula)\b/i;
