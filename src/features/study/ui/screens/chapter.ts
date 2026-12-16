@@ -8,6 +8,7 @@ import type { Chapter, Exercise } from '../../domain/pack.ts';
 import type { StudyApp } from '../app.ts';
 import type { MenuEntry } from '../host.ts';
 import { knowledgeMap } from '../kmap.ts';
+import { chapterTerms, termsButtonT } from '../glossary.ts';
 import { F, html, nothing, show, StudyElement, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
 import { typeLabel } from '../exercise/card.ts';
@@ -57,6 +58,8 @@ function chapterMenu(app: StudyApp, c: Chapter): () => (MenuEntry | null)[] {
           },
         }
       : null,
+    { label: app.t('engine.gl.title'), sub: app.t('engine.gl.menuSub'), icon: 'book', href: '#/glossary' },
+    { label: app.t('engine.onto.title'), sub: app.t('engine.onto.menuSub'), icon: 'map', href: '#/ontology' },
     sprintEntry(app),
     '-',
     { label: app.L('allChapters'), icon: 'list', href: '#/subject' },
@@ -131,6 +134,7 @@ export class StudyChapter extends StudyScreen {
                 </button>`
               : nothing
           }
+          ${termsButtonT(app, chapterTerms(app, c), c.title)}
         </div>
         <div class="chring">
           ${ring((p.sr + p.ex) / 2, 76, 9)}

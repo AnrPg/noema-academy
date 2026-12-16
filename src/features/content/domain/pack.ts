@@ -5,6 +5,7 @@ import { checkBalance } from './balance.ts';
 import { checkExercise, shapeOf } from './exercise.ts';
 import { checkQuality } from './quality.ts';
 import { checkLeaks } from './leaks.ts';
+import { checkGlossary } from './glossary.ts';
 import { botIssues } from './bots.ts';
 import { engineSpread, engineUses, gameUses, isGame } from './activities/registry.ts';
 import { QUALITY } from './rules.ts';
@@ -229,6 +230,18 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
       W.push(
         `[${G.id}] the minigame${loose.length === 1 ? '' : 's'} ${loose.join(', ')} list${loose.length === 1 ? 's' : ''} no engine: let an engine of the library drive the world ("engines", noema.engine) or a physics kit ("kits": physics2d, physics3d) so that what happens in the game is the tested model, not hand-written rules — or ask for one with noema_request_engine`,
       );
+  }
+  // pack.glossary (user rule 2026-12-16, Q11): a card for every term, acronym and symbol of the lessons, every acronym's parts
+  // explained, each card's own drills, and an ontology that places every card (glossary.ts, docs/GLOSSARY.md)
+  if (qual) {
+    const G = QUALITY.glossary;
+    const issues = checkGlossary(p);
+    if (issues.length) {
+      const built = !p.builtAt || s(p.builtAt) >= G.since;
+      const hard =
+        G.level === 'error' && built && (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
+      for (const i of issues) (hard ? E : W).push(`[${G.id}] ${i.msg}`);
+    }
   }
   // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack
   // (checkLeaks makes errors only of new Claude- or Gemini-made packs; older packs get warnings)

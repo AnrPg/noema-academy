@@ -13,6 +13,7 @@
 import { spec, type RuleIssue, type Spec } from '../../../contracts/rules/spec.ts';
 import type { QualityCheck } from './rules.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
+import { esc, fold, folded, ROMAN, termRe } from './termmatch.ts';
 
 /** what the Q0 rules read of a chapter (quality.ts QualityContext has it all) */
 export interface GradualContext {
@@ -43,96 +44,6 @@ interface Entry {
 }
 
 const PREFIX = '[pnµμumkMG]?';
-const esc = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const L = '[\\p{L}\\p{N}]';
-/** text without its accents and other marks (ά → α, é → e), every character kept in its place: the words are matched on this,
-    so an inflection that moves the accent (στιγμιότυπο, στιγμιοτύπων) is the same word */
-const fold1 = (ch: string): string => ch.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
-const fold = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
-/** the folded text and, for each of its characters, where it is in the original (to quote the words as written) */
-let lastFold: { t: string; f: string; at: number[] } = { t: '', f: '', at: [] };
-const folded = (t: string): { f: string; at: number[] } => {
-  if (lastFold.t === t) return lastFold;
-  let f = '';
-  const at: number[] = [];
-  let i = 0;
-  for (const ch of t) {
-    const x = fold1(ch);
-    f += x;
-    for (let k = 0; k < x.length; k++) at.push(i);
-    i += ch.length;
-  }
-  lastFold = { t, f, at };
-  return lastFold;
-};
-/** the endings of Greek nouns and adjectives (folded): a Greek word of a term matches in every case and number, a multi-word
-    term only as the whole phrase (so “δομικό στιγμιότυπο” is not found in a bare “στιγμιότυπα”) */
-const GR_END = [
-  ...new Set([
-    'ος',
-    'ου',
-    'ο',
-    'ε',
-    'οι',
-    'ων',
-    'ους',
-    'ον',
-    'α',
-    'ας',
-    'ες',
-    'η',
-    'ης',
-    'ι',
-    'ιου',
-    'ια',
-    'ιων',
-    'ιας',
-    'ιες',
-    'ις',
-    'εις',
-    'εων',
-    'εως',
-    'ατα',
-    'ατος',
-    'ατων',
-    'ματα',
-    'ματος',
-    'ματων',
-    'ν',
-    'ς',
-    'ηδες',
-    'αδες',
-    'ουδες',
-    'ειο',
-    'εια',
-    'ειου',
-    'ειων',
-    'υ',
-  ]),
-].sort((a, b) => b.length - a.length);
-const GR_TAIL = `(?:${GR_END.join('|')})?`;
-const GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/u;
-/** one word of a term as a pattern (folded): a Greek word → its stem and any ending */
-const wordRe = (w: string): string => {
-  const f = fold(w).toLowerCase();
-  if (!GREEK.test(f) || f.length < 4 || /[^\p{L}]/u.test(f)) return esc(fold(w));
-  const e = GR_END.find(x => f.endsWith(x) && f.length - x.length >= 3) ?? '';
-  return esc(f.slice(0, f.length - e.length)) + GR_TAIL;
-};
-/** a term as a pattern, read on folded text (fold): words end where letters end; a trailing * is a stem (inflected languages);
-    each Greek word in all its forms; plural s/es */
-const termRe = (t: string): RegExp | null => {
-  const w = t.trim();
-  if (!w) return null;
-  const stem = w.endsWith('*'),
-    words = (stem ? w.slice(0, -1) : w).split(/\s+/);
-  const caps = /^[A-Z0-9][A-Z0-9-]*[A-Z][A-Z0-9-]*$/.test(w);
-  const last = words.length - 1,
-    lastGreek = !stem && GREEK.test(words[last] ?? '');
-  const core = words.map((x, i) => (i === last && stem ? esc(fold(x)) : wordRe(x))).join('\\s+');
-  const tail = stem ? '\\p{L}*' : caps ? 's?' : lastGreek ? '' : '(?:s|es)?';
-  return new RegExp(`(?<!${L})${core}${tail}(?!${L})`, caps ? 'u' : 'iu');
-};
 /** a unit after a number: the number starts a token (not the 0C of 0x0C, the 2 of R2), the unit ends one and is not a word's
     first letter before a hyphen (4 N-channel, 2 P-type) */
 const RE_CACHE = new Map<string, RegExp>();
@@ -548,6 +459,67 @@ export const conceptOrder = (chk: QualityCheck): Spec<GradualContext> =>
     }
   });
 
+/** the learner text of a chapter, part by part: [where, text] for each section (its blocks, title and hook), exercise, card,
+    pitfall and playbook */
+function learnerTexts(c: GradualContext): [string, string][] {
+  return [
+    ...c.sections.map((x): [string, string] => [
+      s(x.id),
+      objs(x.blocks).map(textOf).join('\n') + '\n' + s(x.title ?? '') + '\n' + s(x.hook ?? ''),
+    ]),
+    ...c.exercises.map((e): [string, string] => [s(e.id), textOf(e) + '\n' + unitField(e)]),
+    ...objs(c.chapter.flashcards).map((e, i): [string, string] => [s(e.id ?? `card ${i + 1}`), textOf(e)]),
+    ...objs(c.chapter.pitfalls).map((e, i): [string, string] => [`pitfall ${i + 1}`, textOf(e)]),
+    ...objs(c.chapter.debug).map((e, i): [string, string] => [s(e.id ?? `playbook ${i + 1}`), textOf(e)]),
+  ];
+}
+/** the acronyms of the texts, each once with where it first appears: words in capitals (2+ capitals, digits allowed, a plural s)
+    that are not a stop word, a roman numeral or a unit the checker knows */
+function acronymsIn(all: readonly (readonly [string, string])[], k: QualityCheck): [string, string][] {
+  const stop = new Set(k.stop ?? []);
+  const units = k.units ?? [];
+  const unitTok = new RegExp(`^${PREFIX}(?:${units.map(u => esc(u.sym)).join('|')})$`, 'u');
+  const seen = new Set<string>(),
+    out: [string, string][] = [];
+  for (const [where, t] of all)
+    for (const m of plain(t).matchAll(/(?<![\p{L}\p{N}])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?=s?(?![\p{L}\p{N}]))/gu)) {
+      const a = m[0];
+      if (seen.has(a) || stop.has(a) || ROMAN.test(a) || unitTok.test(a)) continue;
+      seen.add(a);
+      out.push([where, a]);
+    }
+  return out;
+}
+/** the acronyms a chapter's learner text uses, read as concept.undeclared reads them (without map.plainText and the look-alikes)
+    → [where it first appears, the acronym] — the glossary checks (glossary.ts) want an acronym card for each */
+export function chapterAcronyms(chapter: Obj, k: QualityCheck): [string, string][] {
+  const ctx: GradualContext = {
+    cid: s(chapter.id),
+    chapter,
+    sections: objs(chapter.sections),
+    exercises: objs(chapter.exercises),
+    map: obj(chapter.map),
+    before: null,
+    after: null,
+  };
+  return acronymsIn(learnerTexts(scrubbed(ctx)), k);
+}
+/** the whole learner text of a chapter (the glossary checks look for each concept's words in it) */
+export function chapterText(chapter: Obj): string {
+  const ctx: GradualContext = {
+    cid: s(chapter.id),
+    chapter,
+    sections: objs(chapter.sections),
+    exercises: objs(chapter.exercises),
+    map: obj(chapter.map),
+    before: null,
+    after: null,
+  };
+  return learnerTexts(scrubbed(ctx))
+    .map(x => plain(x[1]))
+    .join('\n');
+}
+
 /** concept.undeclared: what the checker can see by itself is in the list */
 export const conceptUndeclared = (chk: QualityCheck): Spec<GradualContext> =>
   rule(chk, (c, add, k) => {
@@ -560,16 +532,7 @@ export const conceptUndeclared = (chk: QualityCheck): Spec<GradualContext> =>
       const re = new RegExp(`^${PREFIX}${esc(u)}$`, 'u');
       return lex.some(en => en.units.some(x => re.test(x)));
     };
-    const all: [string, string][] = [
-      ...c.sections.map((x): [string, string] => [
-        s(x.id),
-        objs(x.blocks).map(textOf).join('\n') + '\n' + s(x.title ?? '') + '\n' + s(x.hook ?? ''),
-      ]),
-      ...c.exercises.map((e): [string, string] => [s(e.id), textOf(e) + '\n' + unitField(e)]),
-      ...objs(c.chapter.flashcards).map((e, i): [string, string] => [s(e.id ?? `card ${i + 1}`), textOf(e)]),
-      ...objs(c.chapter.pitfalls).map((e, i): [string, string] => [`pitfall ${i + 1}`, textOf(e)]),
-      ...objs(c.chapter.debug).map((e, i): [string, string] => [s(e.id ?? `playbook ${i + 1}`), textOf(e)]),
-    ];
+    const all = learnerTexts(c);
     // terms blocks
     for (const x of c.sections)
       for (const b of objs(x.blocks))
@@ -595,19 +558,12 @@ export const conceptUndeclared = (chk: QualityCheck): Spec<GradualContext> =>
       }
     }
     // acronyms
-    const stop = new Set(k.stop ?? []);
-    const unitTok = new RegExp(`^${PREFIX}(?:${units.map(u => esc(u.sym)).join('|')})$`, 'u');
-    const seen = new Set<string>();
-    for (const [where, t] of all)
-      for (const m of plain(t).matchAll(/(?<![\p{L}\p{N}])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?=s?(?![\p{L}\p{N}]))/gu)) {
-        const a = m[0];
-        if (seen.has(a) || stop.has(a) || /^[IVXLCDM]+$/.test(a) || unitTok.test(a)) continue;
-        seen.add(a);
-        if (!covers(a) && !lex.some(en => en.symbols.includes(a)))
-          add(
-            `${where}: the acronym ${a} is not in map.concepts or map.known (expand it where it is introduced; when it is not an acronym — a hex number, a part number —, list it in map.plainText)`,
-          );
-      }
+    for (const [where, a] of acronymsIn(all, k)) {
+      if (!covers(a) && !lex.some(en => en.symbols.includes(a)))
+        add(
+          `${where}: the acronym ${a} is not in map.concepts or map.known (expand it where it is introduced; when it is not an acronym — a hex number, a part number —, list it in map.plainText)`,
+        );
+    }
   });
 
 /** theory.focus: one idea per section */

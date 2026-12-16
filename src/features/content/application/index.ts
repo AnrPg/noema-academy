@@ -13,6 +13,7 @@ import { checkExercise } from '../domain/exercise.ts';
 import { checkPack, BLOCKS, ID_RE, TYPES, type PackCheckOptions } from '../domain/pack.ts';
 import { checkQuality } from '../domain/quality.ts';
 import { checkLeaks, leakIssues } from '../domain/leaks.ts';
+import { checkGlossary, checkTrGlossary } from '../domain/glossary.ts';
 import { botReport, runBots } from '../domain/bots.ts';
 import { LEAKS } from '../domain/leak_rules.ts';
 import { LANGUAGES, PACK_RULES, QUALITY, RULES } from '../domain/rules.ts';
@@ -139,6 +140,9 @@ export function createContentChecks(env: CheckEnv) {
     runBots,
     botReport,
     LEAKS,
+    /** the glossary rule alone (Q11, docs/GLOSSARY.md): checkGlossary(pack) → [{check, msg}]; checkTrGlossary(t, pack) → messages */
+    checkGlossary: (p: unknown) => (isObjLike(p) ? checkGlossary(p) : []),
+    checkTrGlossary: (t: unknown, p: unknown) => (isObjLike(t) && isObjLike(p) ? checkTrGlossary(t, p) : []),
     checkBridge,
     checkTranslation,
     requiredLocales,

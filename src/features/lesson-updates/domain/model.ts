@@ -76,6 +76,20 @@ export interface MapOp {
   readonly known?: readonly Obj[];
   readonly why?: string;
 }
+/** cards added to the pack's glossary and acronym appendix, with their place in the ontology (CONTENT_SPEC.md Q11,
+    docs/GLOSSARY.md): an update that brings a new term or acronym brings its card. New ids only; the pack's glossary,
+    ontology and each translation's glossary grow, nothing there changes. i18n: each card in each language (same ids and
+    order, the words only: term, expansion, short, explain, parts, drills…) */
+export interface GlossaryOp {
+  readonly op: 'glossary';
+  readonly entries: readonly Obj[];
+  /** broader ideas of the field the new cards need (ontology nodes {id, label, kind?, note?}) */
+  readonly nodes?: readonly Obj[];
+  /** the new cards placed in the map ({from, rel, to}) */
+  readonly relations?: readonly Obj[];
+  readonly i18n?: I18n<readonly Obj[]>;
+  readonly why?: string;
+}
 /** the one change that is not an addition: block `at` of a section replaced — only as an option of a choice */
 export interface ReplaceOp {
   readonly op: 'replace';
@@ -85,7 +99,7 @@ export interface ReplaceOp {
   readonly i18n?: I18n<Block>;
   readonly why?: string;
 }
-export type AddOp = SectionOp | BlocksOp | ItemsOp | MapOp;
+export type AddOp = SectionOp | BlocksOp | ItemsOp | MapOp | GlossaryOp;
 export type Op = AddOp | ReplaceOp;
 
 /** what a choice is about: a section already full, content the lesson already has, anything else */
@@ -187,7 +201,9 @@ export interface ProposalCard {
 
 const SEC_RE = /^ch[0-9]{2}-s[0-9]{2}$/;
 const EX_RE = /^ch[0-9]{2}-e[0-9]{3}$/;
-const OPS: ReadonlySet<string> = new Set(['section', 'blocks', 'exercises', 'flashcards', 'pitfalls', 'map', 'replace']);
+const OPS: ReadonlySet<string> = new Set(['section', 'blocks', 'exercises', 'flashcards', 'pitfalls', 'map', 'glossary', 'replace']);
+const CARD_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
+const CARD_KINDS: ReadonlySet<string> = new Set(['term', 'acronym', 'symbol']);
 const KINDS: ReadonlySet<string> = new Set(['full', 'duplicate', 'other']);
 const ITEM_OPS: ReadonlySet<string> = new Set(['exercises', 'flashcards', 'pitfalls']);
 export const isItemOp = (o: Op): o is ItemsOp => ITEM_OPS.has(o.op);
@@ -206,11 +222,13 @@ export function allOps(u: LessonUpdate): { op: Op; choice: string | null; option
 }
 
 /** The shape of an update (JSON as it came) against the chapter it is for → the problems (English, for Claude), all at once.
-    locales: the languages the pack is translated into — every added text must come in each of them. */
+    locales: the languages the pack is translated into — every added text must come in each of them.
+    cards: the ids of the pack's glossary cards and ontology nodes (a glossary op adds new ones only). */
 export function shapeProblems(
   raw: unknown,
   chapterIds: { sections: readonly string[]; exercises: readonly string[] },
   locales: readonly string[],
+  cards: readonly string[] = [],
 ): string[] {
   const P: string[] = [];
   if (!isObj(raw)) return ['the update is not a JSON object'];
@@ -227,6 +245,8 @@ export function shapeProblems(
     exs = new Set(chapterIds.exercises);
   const newSecs = new Set<string>(),
     newEx = new Set<string>();
+  const oldCards = new Set(cards),
+    newCards = new Set<string>();
   // the sections every op may name: the chapter's and the new ones (of the update's own ops and of any option)
   const every = [...ops, ...objs(raw.choices).flatMap(c => objs(c.options).flatMap(o => list(o.ops)))];
   for (const o of objs(every)) if (o.op === 'section') newSecs.add(s(obj(o.section).id));
@@ -305,6 +325,37 @@ export function shapeProblems(
     if (k === 'map') {
       if (![o.concepts, o.points, o.learnables, o.known].some(x => Array.isArray(x) && x.length))
         P.push(`${where}: map needs concepts, points, learnables or known`);
+    }
+    if (k === 'glossary') {
+      const es = list(o.entries);
+      if (!Array.isArray(o.entries) || !es.every(isObj)) P.push(`${where}: entries must be a list of glossary cards`);
+      if (!es.length && !list(o.nodes).length && !list(o.relations).length)
+        P.push(`${where}: glossary needs entries (new cards), nodes or relations`);
+      for (const e of objs(es)) {
+        const id = s(e.id);
+        if (!CARD_ID.test(id)) P.push(`${where}: card id "${id}" — lowercase letters, digits and -`);
+        else if (oldCards.has(id)) P.push(`${where}: card "${id}" is in the glossary already — an update adds new cards only`);
+        else if (newCards.has(id)) P.push(`${where}: card "${id}" comes twice`);
+        newCards.add(id);
+        if (!CARD_KINDS.has(s(e.kind))) P.push(`${where}: ${id}: kind must be term, acronym or symbol`);
+        if (!isStr(e.term)) P.push(`${where}: ${id}: term is required`);
+      }
+      for (const n of objs(o.nodes)) {
+        const id = s(n.id);
+        if (!CARD_ID.test(id) || !isStr(n.label)) P.push(`${where}: node "${id}" needs an id (lowercase, digits, -) and a label`);
+        else if (oldCards.has(id) || newCards.has(id)) P.push(`${where}: node "${id}" exists already`);
+        newCards.add(id);
+      }
+      for (const r of list(o.relations))
+        if (!isObj(r) || !isStr(r.from) || !isStr(r.rel) || !isStr(r.to)) P.push(`${where}: a relation is {from, rel, to}`);
+      if (es.length)
+        tr(where, o, (loc, v) => {
+          const bad = sameLen(es.length)(loc, v);
+          if (bad) return bad;
+          const empty = list(v).findIndex(x => !isObj(x) || !isStr(x.short) || !isStr(x.explain));
+          return empty < 0 ? null : `[${String(empty)}]: each translated card needs its short and its explain, in that language`;
+        });
+      else if (o.i18n !== undefined) P.push(`${where}: i18n translates entries — there are none`);
     }
   };
   ops.forEach((o, i) => {

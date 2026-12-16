@@ -20,6 +20,7 @@ import {
   beforePath,
   briefFor,
   chapterDiff,
+  glossaryAdded,
   chapterOf,
   chatFiles,
   chatMarkdown,
@@ -108,6 +109,8 @@ export interface Preview {
   readonly chapters: readonly ChapterChange[];
   /** the language the diff is in (the learner's when the pack has it, else the pack's) */
   readonly locale: string;
+  /** the glossary cards it adds (docs/GLOSSARY.md), in that language */
+  readonly glossary: readonly Obj[];
   readonly errors: readonly string[];
   readonly changed: boolean;
 }
@@ -272,9 +275,15 @@ export function createLessonUpdates(p: LessonPorts) {
         if (!x || !y) return err(fail('no_chapter'));
         chapters.push({ id: part.chapter, title: s(y['title'] ?? part.chapter), diff: chapterDiff(x, y) });
       }
+      const glossary = glossaryAdded(
+        b.pack,
+        r.pack,
+        shown ? { before: b.translations[shown] ?? {}, after: r.translations[shown] ?? {} } : undefined,
+      );
       return ok({
         chapters,
         locale: shown ?? s(b.pack['subject'] && (b.pack['subject'] as Obj)['language']),
+        glossary,
         errors: v.errors,
         changed: v.changed,
       });

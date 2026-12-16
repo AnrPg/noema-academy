@@ -134,6 +134,25 @@ export interface Quality {
     readonly every: string;
     readonly what: string;
   };
+  /** pack.glossary (user rule 2026-12-16, CONTENT_SPEC.md Q11, docs/GLOSSARY.md): every pack has a glossary of every term,
+      acronym and symbol its lessons use — each acronym expanded and every part of it explained, a card's own drills — and an
+      ontology of its field that places every card. Errors for packs built since `since` (the connector, and Claude- or
+      Gemini-made packs), warnings for older and learner-made ones (glossary.ts checkGlossary) */
+  readonly glossary: {
+    readonly id: string;
+    readonly level: 'error' | 'warn';
+    /** a card's summary (short): at least / at most this many characters */
+    readonly shortMin: number;
+    readonly shortMax: number;
+    /** a card's explanation (explain): at least this many words */
+    readonly explainWords: number;
+    /** every card has at least this many drills of its own (the app generates more from the cards and the ontology) */
+    readonly drills: number;
+    /** the ontology has at least this many nodes besides the cards: the broader ideas of the field */
+    readonly domainNodes: number;
+    readonly since: string;
+    readonly what: string;
+  };
 }
 export const QUALITY: Quality = {
   version: 2,
@@ -563,6 +582,7 @@ export const QUALITY: Quality = {
     'pack.engines (user rule 2026-11-21): every pack, so every Roadmap node, uses a heterogeneous mix of engines in its activities and simulations, each chosen as the best fit after reading the full list: at least engines.min kinds (the floor; engines.aim is the target, below it a warning), no kind over engines.maxShare of the uses, an effective number of kinds >= engines.minEffective (the check is engines.what; activities/registry.ts engineUses and engineSpread). It is an error for packs built since engines.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones. It overrides the opt-in of sim for the pack as a whole: a chapter still lists sim in fits.types only where an activity teaches.',
     'pack.games (user rule 2026-11-29): the interactive activities of every new pack are educational MINIGAMES — a 2D or 3D world whose things act on their own (move, grow, collide, spread, decay, by the model of an engine of the library) and answer what the learner does in it directly (aim, launch, build, route, steer, place, treat…), with a goal, levels from the section\'s idea alone to the hardest case, and a score it reports — not sliders that redraw a plot. At least games.minShare of the uses and games.perChapter in every chapter with an activity are minigames (html-app@1 items with "game", checked by checkGame); a knob-and-plot explorer (sim-spec@1, py-module@1, an H5P quiz, an outside page) is the exception, kept for where reading the plot itself is the skill. Activities made before the rule keep working unchanged. It is an error for packs built since games.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones.',
     'Counts are never checked: about 2 versions per learnable is the core set; there is no upper limit (docs/PIPELINES.md §4, a mild suggestion only).',
+    'pack.glossary (user rule 2026-12-16, Q11): every pack has its glossary.json — a card for every term, acronym and symbol the lessons use, each acronym expanded with every part explained (and a part that is itself an acronym or a term with a card of its own), a summary and a whole explanation per card, >= glossary.drills drills of its own per card — and its ontology.json, the map of the field that places every card among the broader ideas of the field. The app shows the terms of each lesson at its start (a button), links the first use of each in the text to its card (a popover on hover), drills chosen cards until they are known and draws the ontology in several views (docs/GLOSSARY.md). It is an error for packs built since glossary.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones; a pack without one gets a glossary derived from its knowledge maps in the app.',
   ],
   since: '2026-10-22T00:00:00Z',
   gradual: { rules: 3, since: '2026-11-19T12:00:00Z' },
@@ -586,6 +606,17 @@ export const QUALITY: Quality = {
     since: '2026-11-29T12:00:00Z',
     every: '2026-12-16T00:00:00Z',
     what: 'educational minigames, and many varied activities: every chapter has at least one minigame — a small game in a 2D or 3D world (an html-app@1 mini-app with "game": {goal, teaches, play, world, levels}) whose things ACT on their own (move, fall, grow, spread, collide, decay, react, by the model of an engine of the library the mini-app lists in "engines" and calls with noema.engine) and RESPOND to what the learner does in the world itself (aim, launch, build, connect, route, steer, place, sort, treat, argue… — never "move a slider and watch a curve"), with a GOAL stated in the world, feedback in the world, levels from the section\'s idea alone up to the hardest case (Q0), and a score it reports (noema.result; graded sim exercises: grade "reported"). A chapter where no game would teach anything says why in map.noGame (a real reason, >= 20 characters) and still has its other activities. The other activities are whatever engine fits each idea best (a sim-spec@1 explorer where reading the plot is the skill, Python, H5P, the circuit bench, an outside page…), varied across the pack (pack.engines) and many: every chapter has >= 2 activity uses (interactive blocks and sim exercises) and at least one per 3 sections. When no engine of the library models the world, ask for one with noema_request_engine and build the game on the closest engine meanwhile',
+  },
+  glossary: {
+    id: 'pack.glossary',
+    level: 'error',
+    shortMin: 30,
+    shortMax: 320,
+    explainWords: 60,
+    drills: 3,
+    domainNodes: 2,
+    since: '2026-12-16T14:00:00Z',
+    what: "a glossary, an acronym appendix and an ontology in every pack (Q11): glossary.json (→ pack.glossary) has a card for EVERY term, acronym and symbol the lessons use — every concept of every chapter's map.concepts, every map.known that is not everyday life (what earlier Roadmap steps taught too: the learner may have forgotten it), every term of a terms block and every acronym of the text. A card: id, kind (term · acronym · symbol), term as the text writes it, aliases (other forms in the text), short (the summary the drills test, 30–320 characters), explain (>= 60 words of Markdown: what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, related, confusedWith, mnemonic and >= 3 drills of its own ({q, a, options?, why}: questions that test the card itself, independently of the lesson — never with the answer in the question). An acronym also has its expansion and parts: every letter or piece, what it stands for and what that is ({part, stands, what, ref}); a part that is itself an acronym or a term (Cdc45, MCM, GINS in CMG) has its own card (ref). ontology.json (→ pack.ontology): every card is a node (by its id), >= 2 broader ideas of the field as extra nodes (the science and branch it belongs to, the classes its terms are kinds of), relations {from, rel, to} of the kinds of RELATIONS (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, consumes, requires, enables, catalyzes, regulates, activates, inhibits, binds, loads, measures, unit_of, property_of, contrasts_with, synonym_of, related_to) that place every card, one connected map",
   },
 };
 

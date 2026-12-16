@@ -17,6 +17,8 @@
     "version": { "type": ["string", "null"] },
     "translations": { "$ref": "#/$defs/translations" },
     "activities": { "type": "object" },
+    "glossary": { "$ref": "noema.glossary.v1.schema.json#/$defs/glossary" },
+    "ontology": { "$ref": "noema.glossary.v1.schema.json#/$defs/ontology" },
     "requires": { "type": "array", "items": { "type": "string" } },
     "generatedBy": { "type": "string" },
     "curriculum": {

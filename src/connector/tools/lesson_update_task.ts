@@ -8,7 +8,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_lesson_update_task',
     description:
-      'A chat with the tutor that the learner sent to improve a lesson ("Use this chat in a lesson" in the app): without request_id, the requests that wait (newest first); with it, the brief — the chat (the version the learner kept) as the SOURCE, links to its attachments, the chapter it is about and the other chapters of the subject as they are, the rules (Q0 and Q1–Q10 for each chapter with its addition, every text in each language of the pack) and the format of the answer. Write an ADDITIVE update — one part per chapter that gets something: each piece in the lesson whose topic it is — and send it with noema_lesson_update_submit; the learner reviews and approves it in the app.',
+      'A chat with the tutor that the learner sent to improve a lesson ("Use this chat in a lesson" in the app): without request_id, the requests that wait (newest first); with it, the brief — the chat (the version the learner kept) as the SOURCE, links to its attachments, the chapter it is about and the other chapters of the subject as they are, the rules (Q0 and Q1–Q10 for each chapter with its addition, every text in each language of the pack) and the format of the answer. Write an ADDITIVE update — one part per chapter that gets something: each piece in the lesson whose topic it is — and send it with noema_lesson_update_submit; the learner reviews and approves it in the app. A new term, symbol or acronym brings its glossary card (op "glossary", Q11).',
     inputSchema: {
       type: 'object',
       properties: {

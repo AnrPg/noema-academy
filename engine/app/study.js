@@ -85,6 +85,7 @@
     return {
       subject: SUBJ, account: { id: ACCOUNT.id, name: ACCOUNT.name || '', kind: ACCOUNT.kind || 'local' },
       chapters: FULL_COURSE, media: MEDIA, sources: window.SOURCES || null,
+      lexicon: { glossary: Noema.pack?.glossary || null, ontology: Noema.pack?.ontology || null, translated: Noema.glossaryTr || null },   // docs/GLOSSARY.md
       state: S, save, flush: () => flushSave(),
       learn: (type, item, data, more) => { learnt(type, item, data || {}, more || {}); },   // the learning log (10_core.js): S folds it in
       addXP(n) {

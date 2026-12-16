@@ -157,6 +157,21 @@ SIM_H5 = {'id': 'ch01-e910', 'type': 'sim', 'section': 'ch01-s01', 'difficulty':
 def put(ch):
     c = rj(ch); c['sections'][0]['blocks'] += [dict(BLOCK), dict(BLOCK2), dict(BLOCK3), dict(BLOCK4), dict(BLOCK5)] + [{'t': 'interactive', 'activity': a} for a in P6] + [dict(BLOCK_PY), dict(BLOCK_H5)]; c['exercises'] += [json.loads(json.dumps(x)) for x in (SIM, SIM2, SIM3, SIM4, SIM5, SIM6, SIM7, SIM8, SIM9, SIM_PY, SIM_H5)]; wj(ch, c)
 put(os.path.join(sd, 'chapters', 'ch01.json')); put(os.path.join(sd, 'translations', 'fr', 'ch01.json'))
+# the glossary (Q11): the activities bring acronyms of their own, each with its card (make_pack.py lists a missing one, the upload refuses it)
+ACR = {'RC': ('resistor–capacitor', [('R', 'resistor'), ('C', 'capacitor')]), 'LED': ('light-emitting diode', [('L', 'light'), ('E', 'emitting'), ('D', 'diode')]),
+       'H5P': ('hypertext markup language 5 package', [('H5', 'hypertext markup language 5'), ('P', 'package')]), 'GND': ('ground', [('GND', 'ground')]), 'TP3': ('test point 3', [('TP', 'test point'), ('3', 'its number')]),
+       'MOSFET': ('metal–oxide–semiconductor field-effect transistor', [('MOS', 'metal–oxide–semiconductor'), ('FET', 'field-effect transistor')]),
+       'SF': ('spreading factor', [('S', 'spreading'), ('F', 'factor')]), 'SF9': ('spreading factor 9', [('SF', 'spreading factor'), ('9', 'its value')]),
+       'SF10': ('spreading factor 10', [('SF', 'spreading factor'), ('10', 'its value')])}
+def card(a, fr=False):
+    exp, parts = ACR[a]; w = 'Une explication' if fr else 'An explanation'
+    return {'id': 'acr-' + a.lower(), 'kind': 'acronym', 'term': a, 'expansion': exp, 'short': f'{a} stands for {exp}, a name the bench activities use.',
+            'explain': f'{w} of {a} ({exp}) for the bench activities of this chapter. ' + ' '.join(['It names the part of the circuit or the setting the activity asks the learner to work with, so that the exercise reads the same everywhere.'] * 4),
+            'parts': [{'part': x, 'stands': y, 'what': f'{y}, one piece of {a}'} for x, y in parts],
+            'drills': [{'q': f'What does {a} stand for? ({i})', 'a': exp} for i in (1, 2, 3)]}
+for gp, fr in ((os.path.join(sd, 'glossary.json'), False), (os.path.join(sd, 'translations', 'fr', 'glossary.json'), True)):
+    g = rj(gp); g['entries'] += [card(a, fr) for a in ACR]; wj(gp, g)
+on = rj(os.path.join(sd, 'ontology.json')); on['nodes'].append({'id': 'bench', 'label': 'The bench'}); on['relations'] += [{'from': 'bench', 'rel': 'part_of', 'to': 'physics'}] + [{'from': 'acr-' + a.lower(), 'rel': 'part_of', 'to': 'bench'} for a in ACR]; wj(os.path.join(sd, 'ontology.json'), on)
 mk = lambda src, out: run(os.path.join(S, 'make_pack.py'), src, os.path.join(T, out))
 pk = lambda out: zipfile.ZipFile(os.path.join(T, out, 'demo-physics.noema.zip'))
 

@@ -275,3 +275,68 @@ test('the chat as a source: the active path, hidden turns left out, the newest k
   assert.match(t, /in their language \(el\)/);
   assert.match(t, /— el, under "i18n"|translated into — el/);
 });
+
+test('the glossary op (Q11): new cards only, in every language, grown into the pack, its ontology and each translation', () => {
+  const card = (id: string, term: string) => ({ id, kind: 'term', term, short: `${term}: what it is, in one short line.`, explain: 'x' });
+  const ids = { sections: ['ch01-s01'], exercises: [] };
+  const P = shapeProblems(
+    update([
+      { op: 'glossary', entries: [card('charge', 'charge'), { id: 'Bad Id', kind: 'word' }], i18n: { el: [card('charge', 'φορτίο')] } },
+      { op: 'glossary', entries: [] },
+    ]),
+    ids,
+    ['el'],
+    ['charge'],
+  );
+  assert.ok(
+    P.some(p => /card "charge" is in the glossary already/.test(p)),
+    'an update adds new cards only',
+  );
+  assert.ok(P.some(p => /card id "Bad Id"/.test(p)) && P.some(p => /kind must be term, acronym or symbol/.test(p)));
+  assert.ok(
+    P.some(p => /ops\[0\]: i18n\.el must have 2 entries/.test(p)),
+    'every card in each language',
+  );
+  assert.ok(P.some(p => /ops\[1\]: glossary needs entries/.test(p)));
+
+  const b0 = base();
+  const b = {
+    ...b0,
+    pack: {
+      ...b0.pack,
+      glossary: { entries: [card('charge', 'charge')] },
+      ontology: { nodes: [{ id: 'physics', label: 'Physics' }], relations: [{ from: 'charge', rel: 'part_of', to: 'physics' }] },
+    },
+  };
+  const u = update([
+    {
+      op: 'glossary',
+      entries: [card('current', 'current'), card('charge', 'again')],
+      nodes: [{ id: 'electricity', label: 'Electricity' }],
+      relations: [{ from: 'current', rel: 'part_of', to: 'electricity' }],
+      i18n: { el: [card('current', 'ρεύμα'), card('charge', 'ξανά')] },
+    },
+  ]) as unknown as LessonUpdate;
+  assert.deepEqual(
+    opsFor(u).map(o => o.op),
+    ['glossary'],
+  );
+  const r = applyAll(b, u);
+  const g = (x: Obj): Obj[] => ((x.glossary as Obj | undefined)?.entries ?? []) as Obj[];
+  assert.deepEqual(
+    g(r.pack).map(e => e.term),
+    ['charge', 'current'],
+    'a card the pack has is left as it is',
+  );
+  assert.deepEqual(
+    ((r.pack.ontology as Obj).nodes as Obj[]).map(n => n.id),
+    ['physics', 'electricity'],
+  );
+  assert.equal(((r.pack.ontology as Obj).relations as Obj[]).length, 2);
+  assert.deepEqual(
+    g(r.translations['el'] as Obj).map(e => e.term),
+    ['ρεύμα'],
+    'the translation gets the new card in its language',
+  );
+  assert.equal(g(b.pack).length, 1, 'the base is not changed');
+});

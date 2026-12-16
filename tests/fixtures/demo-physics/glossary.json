@@ -1,0 +1,183 @@
+{
+ "format": "noema-glossary",
+ "entries": [
+  {
+   "id": "kinetic-energy",
+   "kind": "term",
+   "term": "kinetic energy",
+   "aliases": [
+    "Ek"
+   ],
+   "category": "Energy",
+   "short": "The energy a body has because it moves: one half of its mass times the square of its speed.",
+   "explain": "**Kinetic energy** is the energy a body carries because it is moving. For a body of mass $m$ moving at speed $v$ it is $E_k = \\tfrac12 m v^2$, measured in joules. Because the speed is squared, doubling the speed makes the kinetic energy four times larger, which is why a car at 100 km/h needs four times the braking distance it needs at 50 km/h. A body at rest has none. It is often confused with momentum, $p = mv$, which grows only in proportion to the speed and has a direction, while kinetic energy has none.",
+   "related": [
+    "joule"
+   ],
+   "confusedWith": [
+    {
+     "id": "chemical-energy",
+     "why": "chemical energy is stored in bonds and needs no motion; kinetic energy exists only while the body moves"
+    }
+   ],
+   "mnemonic": "Half em vee squared: the speed counts twice.",
+   "drills": [
+    {
+     "q": "What happens to the energy of motion of a car when its speed doubles?",
+     "a": "It becomes four times larger",
+     "options": [
+      "It doubles",
+      "It becomes four times larger",
+      "It stays the same",
+      "It halves"
+     ],
+     "why": "The speed is squared in ½mv²."
+    },
+    {
+     "q": "Which formula gives the energy a moving body has because of its motion?",
+     "a": "½mv²",
+     "options": [
+      "mv",
+      "½mv²",
+      "mgh",
+      "mc²"
+     ],
+     "why": "mv is momentum; mgh is potential energy."
+    },
+    {
+     "q": "How much energy of motion does a parked car have?",
+     "a": "None",
+     "why": "v = 0, so ½mv² = 0."
+    }
+   ]
+  },
+  {
+   "id": "joule",
+   "kind": "term",
+   "term": "joule",
+   "aliases": [
+    "J"
+   ],
+   "category": "Units",
+   "short": "The SI unit of energy and work: one newton pushing through one metre, 1 J = 1 kg·m²/s².",
+   "explain": "The **joule** (symbol J) is the unit in which every kind of energy is counted in the SI. One joule is the work done when a force of one newton moves something by one metre, so in base units it is one kilogram times metre squared per second squared. It is small on everyday scales: lifting an apple by one metre takes about one joule, a food calorie is 4184 J, and a kilowatt-hour on an electricity bill is 3.6 million joules. It is easily confused with the watt, which is a joule per second: a rate, not an amount.",
+   "related": [
+    "si",
+    "kinetic-energy"
+   ],
+   "drills": [
+    {
+     "q": "Which unit counts an amount of energy in the international system?",
+     "a": "J",
+     "options": [
+      "J",
+      "W",
+      "N",
+      "Pa"
+     ],
+     "why": "W is a rate (J/s), N a force."
+    },
+    {
+     "q": "Write the unit of energy in base units of mass, length and time.",
+     "a": "kg·m²/s²",
+     "why": "Force (kg·m/s²) times distance (m)."
+    },
+    {
+     "q": "About how much energy does it take to lift an apple by one metre?",
+     "a": "About 1 J",
+     "options": [
+      "About 1 J",
+      "About 1 kJ",
+      "About 1 MJ"
+     ],
+     "why": "0.1 kg × 9.8 m/s² × 1 m ≈ 1 J."
+    }
+   ]
+  },
+  {
+   "id": "si",
+   "kind": "acronym",
+   "term": "SI",
+   "expansion": "Système international d'unités (International System of Units)",
+   "category": "Units",
+   "short": "The International System of Units: the seven base units (metre, kilogram, second…) every measurement is given in.",
+   "explain": "The **SI** is the modern metric system, agreed by international treaty and kept by the International Bureau of Weights and Measures near Paris. It has seven base units: the metre, the kilogram, the second, the ampere, the kelvin, the mole and the candela, and every other unit, the joule, the newton or the watt, is made from them. Since 2019 every base unit is defined by a fixed constant of nature, so no metal prototype is needed. The letters come from the French name, which is why it is SI and not ISU.",
+   "parts": [
+    {
+     "part": "S",
+     "stands": "Système",
+     "what": "the system: one coherent set of units that fit together without conversion factors"
+    },
+    {
+     "part": "I",
+     "stands": "international",
+     "what": "agreed by the nations of the Metre Convention and used worldwide"
+    }
+   ],
+   "related": [
+    "joule"
+   ],
+   "drills": [
+    {
+     "q": "What does the acronym of the metric system of units stand for?",
+     "a": "Système international d'unités",
+     "why": "The letters come from the French name."
+    },
+    {
+     "q": "How many base units does the international system have?",
+     "a": "7",
+     "options": [
+      "3",
+      "5",
+      "7",
+      "12"
+     ],
+     "why": "m, kg, s, A, K, mol, cd."
+    },
+    {
+     "q": "Why is the international system abbreviated with S before I?",
+     "a": "Its name is French: Système international",
+     "why": "Not English word order."
+    }
+   ]
+  },
+  {
+   "id": "chemical-energy",
+   "kind": "term",
+   "term": "chemical energy",
+   "category": "Energy",
+   "short": "Energy stored in the bonds between atoms, released when a reaction such as burning forms weaker-held products.",
+   "explain": "**Chemical energy** is the energy stored in the arrangement of atoms in molecules. When a fuel burns, its molecules and oxygen rearrange into carbon dioxide and water, whose bonds hold less energy, and the difference comes out as heat. In a power station that heat boils water in the boiler; the steam turns a turbine, and the generator turns the rotation into electricity. Food, batteries and fuels all store energy this way: a litre of petrol holds about 34 million joules. It is not motion, so a still lump of coal has chemical energy but no kinetic energy.",
+   "related": [
+    "kinetic-energy"
+   ],
+   "drills": [
+    {
+     "q": "In a coal power station, where is the energy stored in the fuel turned into heat?",
+     "a": "In the boiler",
+     "options": [
+      "In the boiler",
+      "In the turbine",
+      "In the generator",
+      "In the cooling tower"
+     ],
+     "why": "The fuel burns in the boiler."
+    },
+    {
+     "q": "Where is the energy of a fuel kept before it is burned?",
+     "a": "In the bonds between its atoms",
+     "why": "Burning rearranges them into bonds that hold less."
+    },
+    {
+     "q": "Does a lump of coal lying still have energy of motion?",
+     "a": "No",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "why": "It does not move: v = 0."
+    }
+   ]
+  }
+ ]
+}

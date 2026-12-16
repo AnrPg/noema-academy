@@ -276,6 +276,14 @@
   "@lu.n.cards": {
     "description": "Count in the “Adds …” line (flashcards and traps)."
   },
+  "lu.n.glossary": "{n, plural, one {# glossary card} other {# glossary cards}}",
+  "@lu.n.glossary": {
+    "description": "Count in the “Adds …” line: new cards of the subject’s glossary (terms and acronyms)."
+  },
+  "lu.review.glossary": "New glossary cards",
+  "@lu.review.glossary": {
+    "description": "Heading of the list of glossary cards an update adds."
+  },
   "lu.appliedMany": "{n, plural, one {# lesson now has the changes} other {# lessons now have the changes}}",
   "@lu.appliedMany": {
     "description": "Toast: several lessons now have the changes. {n} = how many."
