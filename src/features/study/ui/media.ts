@@ -99,8 +99,7 @@ export class StudyMedia extends StudyElement {
       const v = e.currentTarget as HTMLMediaElement;
       if (m.end && v.currentTime >= m.end && !v.paused) v.pause();
     };
-    if (m.kind === 'audio')
-      return html`<audio controls preload="metadata" src=${src} @loadedmetadata=${seek} @timeupdate=${stop}></audio>`;
+    if (m.kind === 'audio') return html`<audio controls preload="metadata" src=${src} @loadedmetadata=${seek} @timeupdate=${stop}></audio>`;
     return html`<video
       controls
       playsinline
@@ -123,7 +122,9 @@ export class StudyMedia extends StudyElement {
     const credit = html`<div class="mm-credit">
       ${m.credit ? html`<span>${m.credit}</span>` : nothing}${m.license ? html`<span>${m.license}</span>` : nothing}${
         link && !link.startsWith('data:')
-          ? html`<a href=${link} target="_blank" rel="noopener noreferrer">${site ? app.L('mm_openOn', { site }) : app.L('mm_source')} ↗</a>`
+          ? html`<a href=${link} target="_blank" rel="noopener noreferrer"
+              >${site ? app.L('mm_openOn', { site }) : app.L('mm_source')} ↗</a
+            >`
           : nothing
       }
     </div>`;
@@ -381,18 +382,40 @@ export class StudyAnimation extends StudyElement {
         >
           ${this.#playing && canPause ? `⏸ ${app.L('mm_pause')}` : `▶ ${app.L('mm_play')}`}
         </button>
-        <button type="button" class="btn small ghost" title=${app.L('mm_again')} @click=${() => {
-          this.#restart();
-        }}>⟲</button>
+        <button
+          type="button"
+          class="btn small ghost"
+          title=${app.L('mm_again')}
+          @click=${() => {
+            this.#restart();
+          }}
+        >
+          ⟲
+        </button>
         ${
           this.#src === 'frames'
-            ? html`<button type="button" class="btn small ghost" ?disabled=${this.#k === 0} aria-label=${app.L('mm_prev')} @click=${() => {
-                  this.#step(-1);
-                }}>◀</button
+            ? html`<button
+                  type="button"
+                  class="btn small ghost"
+                  ?disabled=${this.#k === 0}
+                  aria-label=${app.L('mm_prev')}
+                  @click=${() => {
+                    this.#step(-1);
+                  }}
+                >
+                  ◀</button
                 ><span class="mm-count">${app.L('mm_stepOf', { n: this.#k + 1, of: n })}</span
-                ><button type="button" class="btn small ghost" ?disabled=${this.#k >= n - 1} aria-label=${app.L('mm_next')} @click=${() => {
-                  this.#step(1);
-                }}>▶</button>`
+                ><button
+                  type="button"
+                  class="btn small ghost"
+                  ?disabled=${this.#k >= n - 1}
+                  aria-label=${app.L('mm_next')}
+                  @click=${() => {
+                    this.#step(1);
+                  }}
+                >
+                  ▶
+                </button>`
             : nothing
         }
         ${
@@ -415,7 +438,11 @@ export class StudyAnimation extends StudyElement {
 tag('study-animation', StudyAnimation);
 
 /** a media or animation block of the pack, drawn */
-export function multimediaBlock(app: StudyApp, mm: Readonly<Record<string, MultimediaItem>>, b: Readonly<Record<string, unknown>>): HTMLElement {
+export function multimediaBlock(
+  app: StudyApp,
+  mm: Readonly<Record<string, MultimediaItem>>,
+  b: Readonly<Record<string, unknown>>,
+): HTMLElement {
   const m = typeof b['media'] === 'string' ? (mm[b['media']] ?? null) : null;
   const display = b['display'] === 'inline' || b['display'] === 'frame' ? b['display'] : undefined;
   const caption = typeof b['caption'] === 'string' ? b['caption'] : undefined;

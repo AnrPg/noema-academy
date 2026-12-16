@@ -47,7 +47,11 @@ function save(app: StudyApp, st: LearnerStore): void {
   for (const f of fns(app)) f();
 }
 /** the learner's items at a place: a section's (after a block, or at its end: after = ''), an exercise's */
-export function learnerAt(app: StudyApp, p: { readonly sec?: string; readonly after?: string; readonly ex?: string }, bids?: readonly string[]): LearnerMedia[] {
+export function learnerAt(
+  app: StudyApp,
+  p: { readonly sec?: string; readonly after?: string; readonly ex?: string },
+  bids?: readonly string[],
+): LearnerMedia[] {
   return learnerItems(store(app)).filter(m => {
     if (p.ex) return m.at.ex === p.ex;
     if (m.at.sec !== p.sec) return false;
@@ -140,7 +144,7 @@ const plain = (t: string): string =>
     .trim();
 /** a block's few words, for "after: …" */
 function blockLabel(b: Block): string {
-  const t = plain(String(b.title ?? b.label ?? b.caption ?? b.text ?? (b.items ?? []).map(x => (typeof x === 'string' ? x : '')).join(' ')));
+  const t = plain(b.title ?? b.label ?? b.caption ?? b.text ?? (b.items ?? []).map(x => (typeof x === 'string' ? x : '')).join(' '));
   return (t || b.t).slice(0, 60);
 }
 
@@ -187,7 +191,8 @@ class StudyAddMedia extends StudyElement {
       m = {
         id,
         kind: p.kind,
-        title: this.#title.trim() || (p.kind === 'youtube' ? 'YouTube' : p.kind === 'vimeo' ? 'Vimeo' : this.#url.split('/').pop() || this.#url),
+        title:
+          this.#title.trim() || (p.kind === 'youtube' ? 'YouTube' : p.kind === 'vimeo' ? 'Vimeo' : this.#url.split('/').pop() || this.#url),
         url: this.#url.trim(),
         ...(p.yt ? { yt: p.yt } : {}),
         ...(p.vimeo ? { vimeo: p.vimeo } : {}),
@@ -326,24 +331,31 @@ class StudyAddMedia extends StudyElement {
       <fieldset class="mm-f mm-disp">
         <legend>${app.L('mm_display')}</legend>
         ${(['frame', 'inline'] as const).map(
-          d => html`<label
-            ><input
-              type="radio"
-              name="mm-disp"
-              .checked=${this.#display === d}
-              @change=${() => {
-                this.#display = d;
-              }}
-            />
-            ${app.L(d === 'frame' ? 'mm_inFrame' : 'mm_inline')}</label
-          >`,
+          d =>
+            html`<label
+              ><input
+                type="radio"
+                name="mm-disp"
+                .checked=${this.#display === d}
+                @change=${() => {
+                  this.#display = d;
+                }}
+              />
+              ${app.L(d === 'frame' ? 'mm_inFrame' : 'mm_inline')}</label
+            >`,
         )}
       </fieldset>
       ${this.#err ? html`<p class="mm-err" role="alert">⚠️ ${this.#err}</p>` : nothing}
       <div class="row" style="justify-content:flex-end;margin-top:12px">
-        <button type="button" class="btn ghost" @click=${() => {
-          this.#close();
-        }}>${app.t('engine.core.cancel')}</button>
+        <button
+          type="button"
+          class="btn ghost"
+          @click=${() => {
+            this.#close();
+          }}
+        >
+          ${app.t('engine.core.cancel')}
+        </button>
         <button type="button" class="btn primary" ?disabled=${this.#busy} @click=${() => void this.#save()}>
           ${this.#busy ? '⏳' : '＋'} ${app.L('mm_add')}
         </button>

@@ -18,7 +18,12 @@
       "additionalProperties": {
         "type": "object",
         "required": ["kind"],
-        "properties": { "kind": { "enum": ["youtube", "vimeo", "video", "audio", "animation"], "x-message": "kind is youtube, vimeo, video, audio or animation" } }
+        "properties": {
+          "kind": {
+            "enum": ["youtube", "vimeo", "video", "audio", "animation"],
+            "x-message": "kind is youtube, vimeo, video, audio or animation"
+          }
+        }
       }
     },
     "counts": { "type": "object", "additionalProperties": { "type": "number" } },

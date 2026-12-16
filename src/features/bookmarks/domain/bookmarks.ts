@@ -75,10 +75,11 @@ export function asBookmark(v: unknown): Bookmark | null {
     h = str(v.h),
     key = str(v.key);
   if (!id || !sj || !h.startsWith('#/') || !key || !BOOKMARK_KINDS.includes(kind)) return null;
-  const opt = <K extends keyof Bookmark>(k: K, x: Bookmark[K] | undefined): Partial<Bookmark> => (x === undefined || x === '' ? {} : { [k]: x });
+  const opt = <K extends keyof Bookmark>(k: K, x: Bookmark[K] | undefined): Partial<Bookmark> =>
+    x === undefined || x === '' ? {} : { [k]: x };
   const path = Array.isArray(v.path) ? v.path.map(str).filter(Boolean).slice(0, 4) : undefined;
   const color = COLORS.includes(str(v.color) as BookmarkColor) ? (str(v.color) as BookmarkColor) : undefined;
-  return {
+  const b: Bookmark = {
     id,
     kind,
     sj,
@@ -96,7 +97,8 @@ export function asBookmark(v: unknown): Bookmark | null {
     ...opt('sec', str(v.sec)),
     ...opt('note', clip(str(v.note), NOTE_MAX)),
     ...opt('color', color),
-  } as Bookmark;
+  };
+  return b;
 }
 
 /** the stored text → the store (anything else: an empty one) */
@@ -139,15 +141,20 @@ export function put(st: BookmarkStore, b: Bookmark, now: string): BookmarkStore 
   return out;
 }
 /** changes some fields of a kept bookmark (its note, its colour) */
-export function edit(st: BookmarkStore, id: string, patch: { readonly note?: string; readonly color?: BookmarkColor }, now: string): BookmarkStore {
+export function edit(
+  st: BookmarkStore,
+  id: string,
+  patch: { readonly note?: string; readonly color?: BookmarkColor },
+  now: string,
+): BookmarkStore {
   const b = st[id];
   if (!b || 'del' in b) return st;
   const note = patch.note === undefined ? b.note : clip(patch.note.trim(), NOTE_MAX);
-  const { note: _n, color: _c, ...rest } = b;
-  return {
-    ...st,
-    [id]: { ...rest, ...(note ? { note } : {}), ...((patch.color ?? b.color) ? { color: patch.color ?? b.color } : {}), upd: now },
-  };
+  const rest: Record<string, unknown> = { ...b };
+  delete rest['note'];
+  delete rest['color'];
+  const color = patch.color ?? b.color;
+  return { ...st, [id]: { ...(rest as unknown as Bookmark), ...(note ? { note } : {}), ...(color ? { color } : {}), upd: now } };
 }
 /** takes a bookmark away (a tombstone, so that the other devices take it away too) */
 export function remove(st: BookmarkStore, id: string, now: string): BookmarkStore {
@@ -171,7 +178,11 @@ export function merge(a: BookmarkStore, b: BookmarkStore): BookmarkStore {
 
 /** a new bookmark's id */
 export const newId = (rand: () => number, nowMs: number): string =>
-  'k' + nowMs.toString(36) + Math.floor(rand() * 36 ** 5).toString(36).padStart(5, '0');
+  'k' +
+  nowMs.toString(36) +
+  Math.floor(rand() * 36 ** 5)
+    .toString(36)
+    .padStart(5, '0');
 
 /* ---------- a quote in a block's text ---------- */
 /** white space folded, so a quote is found again after a reflow of its text */
@@ -233,11 +244,7 @@ export interface BookmarkFilter {
 }
 /** the bookmarks a filter keeps (the words in the title, the quote, the note or the path; accents and case ignored) */
 export function filter(list: readonly Bookmark[], f: BookmarkFilter): Bookmark[] {
-  const norm = (t: string): string =>
-    t
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase();
+  const norm = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const words = norm(f.q ?? '')
     .split(/\s+/)
     .filter(Boolean);

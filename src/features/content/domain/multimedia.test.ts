@@ -43,7 +43,10 @@ test('YouTube and Vimeo addresses, times', () => {
   });
   assert.equal(parseLink('http://insecure.org/a.mp4'), null);
   assert.equal(parseLink('https://example.com/page'), null);
-  assert.match(youtubeEmbed('dQw4w9WgXcQ', { start: 10, end: 70 }), /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?.*start=10.*end=70/);
+  assert.match(
+    youtubeEmbed('dQw4w9WgXcQ', { start: 10, end: 70 }),
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?.*start=10.*end=70/,
+  );
   assert.equal(watchUrl({ yt: 'dQw4w9WgXcQ', start: 5 }), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5s');
 });
 
@@ -80,9 +83,14 @@ test('the items of the registry', () => {
   assert.ok(checkMultimediaItem('Bad Id', anim).errors.some(e => e.includes('id')));
   assert.ok(checkMultimediaItem('x', { ...anim, kind: 'gif' }).errors.some(e => e.includes('kind')));
   assert.ok(
-    checkMultimediaItem('a', { kind: 'audio', title: 't', alt: 'a long enough description', credit: 'c', license: 'l', data: SVG }).errors.some(e =>
-      e.includes('not audio'),
-    ),
+    checkMultimediaItem('a', {
+      kind: 'audio',
+      title: 't',
+      alt: 'a long enough description',
+      credit: 'c',
+      license: 'l',
+      data: SVG,
+    }).errors.some(e => e.includes('not audio')),
   );
   assert.deepEqual(attachments({ attach: ['a', { media: 'b', display: 'inline' }, { nope: 1 }] }), [
     { media: 'a' },
@@ -92,13 +100,21 @@ test('the items of the registry', () => {
 
 const explain =
   'Watch the dots: at first every one is on the left, then each moves at random. Nothing pushes them to the right; there are simply more ways to be spread out than bunched up, so the spread wins. That is diffusion, and the same reasoning explains why a drop of ink colours a whole glass.';
-const chapter = (blocks: unknown[], map: unknown = undefined, attach: unknown = undefined) => ({
+const chapter = (blocks: unknown[], map?: unknown, attach?: unknown) => ({
   id: 'ch01',
   num: 1,
   title: 'Diffusion',
   sections: [{ id: 'ch01-s01', title: 'Spreading', blocks }],
   exercises: [
-    { id: 'ch01-e001', type: 'tf', section: 'ch01-s01', q: 'Do the dots spread?', answer: true, explain: 'Yes.', ...(attach ? { attach } : {}) },
+    {
+      id: 'ch01-e001',
+      type: 'tf',
+      section: 'ch01-s01',
+      q: 'Do the dots spread?',
+      answer: true,
+      explain: 'Yes.',
+      ...(attach ? { attach } : {}),
+    },
   ],
   debug: [],
   pitfalls: [],
@@ -107,7 +123,15 @@ const chapter = (blocks: unknown[], map: unknown = undefined, attach: unknown = 
 });
 
 test('uses: unknown ids, an animation block on a video', () => {
-  const p = { multimedia: { heart: yt, diffusion: anim }, chapters: [chapter([{ t: 'animation', media: 'heart' }, { t: 'media', media: 'nope' }])] };
+  const p = {
+    multimedia: { heart: yt, diffusion: anim },
+    chapters: [
+      chapter([
+        { t: 'animation', media: 'heart' },
+        { t: 'media', media: 'nope' },
+      ]),
+    ],
+  };
   const r = multimediaRefs(p);
   assert.equal(r.errors.length, 2);
   assert.ok(r.errors[0]?.includes('kind animation'));
@@ -119,20 +143,44 @@ test('uses: unknown ids, an animation block on a video', () => {
 
 test('pack.animations: an animation in every chapter, explained right after it', () => {
   const min = QUALITY.animations.minChars;
-  const ok = { multimedia: { diffusion: anim }, chapters: [chapter([{ t: 'animation', media: 'diffusion' }, { t: 'p', text: explain }])] };
+  const ok = {
+    multimedia: { diffusion: anim },
+    chapters: [
+      chapter([
+        { t: 'animation', media: 'diffusion' },
+        { t: 'p', text: explain },
+      ]),
+    ],
+  };
   assert.deepEqual(animationUses(ok, min), [{ id: 'ch01', animations: 1, explained: 1, bare: [] }]);
-  const bare = { multimedia: { diffusion: anim }, chapters: [chapter([{ t: 'animation', media: 'diffusion' }, { t: 'p', text: 'Look.' }])] };
+  const bare = {
+    multimedia: { diffusion: anim },
+    chapters: [
+      chapter([
+        { t: 'animation', media: 'diffusion' },
+        { t: 'p', text: 'Look.' },
+      ]),
+    ],
+  };
   assert.deepEqual(animationUses(bare, min)[0]?.bare, ['ch01-s01: diffusion']);
 });
 
 test('pack.mediaSearch: the search recorded, what was kept is shown', () => {
   const o = { reason: QUALITY.mediaSearch.reason, queries: QUALITY.mediaSearch.queries };
   const reg = { heart: yt };
-  assert.deepEqual(mediaSearchIssues(chapter([]), reg, o), ['no map.mediaSearch (the search for videos and other media: queries, verdict, why)']);
-  const none = { mediaSearch: { queries: ['diffusion animation'], verdict: 'none', why: 'The videos found were all far too long or wrong.' } };
+  assert.deepEqual(mediaSearchIssues(chapter([]), reg, o), [
+    'no map.mediaSearch (the search for videos and other media: queries, verdict, why)',
+  ]);
+  const none = {
+    mediaSearch: { queries: ['diffusion animation'], verdict: 'none', why: 'The videos found were all far too long or wrong.' },
+  };
   assert.deepEqual(mediaSearchIssues(chapter([], none), reg, o), []);
-  const used = { mediaSearch: { queries: ['heart valves'], verdict: 'used', why: 'Shows the valves moving, which the text cannot.', used: ['heart'] } };
-  assert.deepEqual(mediaSearchIssues(chapter([], used), reg, o), ['map.mediaSearch.used: "heart" is not shown in the chapter (a media block or an exercise\'s attach)']);
+  const used = {
+    mediaSearch: { queries: ['heart valves'], verdict: 'used', why: 'Shows the valves moving, which the text cannot.', used: ['heart'] },
+  };
+  assert.deepEqual(mediaSearchIssues(chapter([], used), reg, o), [
+    'map.mediaSearch.used: "heart" is not shown in the chapter (a media block or an exercise\'s attach)',
+  ]);
   assert.deepEqual(mediaSearchIssues(chapter([], used, ['heart']), reg, o), []);
 });
 

@@ -106,7 +106,10 @@ export function parseLink(u: unknown): ParsedLink | null {
   return null;
 }
 /** the privacy-friendly player address of a YouTube video (no cookies until it plays), from `start` to `end` seconds */
-export function youtubeEmbed(id: string, o: { readonly start?: number | null; readonly end?: number | null; readonly autoplay?: boolean } = {}): string {
+export function youtubeEmbed(
+  id: string,
+  o: { readonly start?: number | null; readonly end?: number | null; readonly autoplay?: boolean } = {},
+): string {
   const q = [
     'rel=0',
     'modestbranding=1',
@@ -150,10 +153,12 @@ export function checkMultimediaItem(id: string, m: unknown): Report {
     return { errors, warnings };
   }
   if (isStr(m.alt) && m.alt.trim().length < 20) E('alt (what it shows) has fewer than 20 characters: say what the learner sees and hears');
-  for (const k of ['start', 'end', 'duration'] as const) if (has(m, k) && !(isNum(m[k]) && m[k] >= 0)) E(`${k} must be a number of seconds`);
+  for (const k of ['start', 'end', 'duration'] as const)
+    if (has(m, k) && !(isNum(m[k]) && m[k] >= 0)) E(`${k} must be a number of seconds`);
   if (isNum(m.start) && isNum(m.end) && m.end <= m.start) E('end must come after start');
   const web = isStr(m.url) && /^https?:\/\//.test(m.url);
-  if (kind === 'youtube' && !(isStr(m.yt) && /^[\w-]{11}$/.test(m.yt))) E('a YouTube video needs its address (url) or its 11-character id (yt)');
+  if (kind === 'youtube' && !(isStr(m.yt) && /^[\w-]{11}$/.test(m.yt)))
+    E('a YouTube video needs its address (url) or its 11-character id (yt)');
   if (kind === 'vimeo' && !(isStr(m.vimeo) && /^\d{6,12}$/.test(m.vimeo))) E('a Vimeo video needs its address (url)');
   if ((kind === 'youtube' || kind === 'vimeo') && !web) E('url: the address of the video page');
   const data = isStr(m.data) ? m.data : null,
@@ -165,7 +170,8 @@ export function checkMultimediaItem(id: string, m: unknown): Report {
   }
   if (kind === 'animation') {
     if (!data && !frames.length) E('an animation needs its file (an animated SVG, GIF, WebP or PNG, or a short MP4/WebM) or its frames');
-    if (data && !/^data:(image\/(svg\+xml|gif|webp|png)|video\/(mp4|webm))[;,]/.test(data)) E('its file is not an animation (svg, gif, webp, png, mp4, webm)');
+    if (data && !/^data:(image\/(svg\+xml|gif|webp|png)|video\/(mp4|webm))[;,]/.test(data))
+      E('its file is not an animation (svg, gif, webp, png, mp4, webm)');
     if (frames.length) {
       if (frames.length < 2) E('frames: at least 2');
       if (frames.length > FRAMES_MAX) E(`frames: at most ${String(FRAMES_MAX)}`);
@@ -173,7 +179,8 @@ export function checkMultimediaItem(id: string, m: unknown): Report {
         if (!isObj(f) || !(isStr(f.data) && /^data:image\//.test(f.data))) E(`frame ${String(i + 1)}: needs its picture (file)`);
         else if (has(f, 'ms') && !(isNum(f.ms) && f.ms >= 100 && f.ms <= 20000)) E(`frame ${String(i + 1)}: ms from 100 to 20000`);
       });
-      if (!frames.some(f => isObj(f) && isStr(f.caption))) warnings.push(`multimedia ${id}: no frame has a caption (say what changes at each step)`);
+      if (!frames.some(f => isObj(f) && isStr(f.caption)))
+        warnings.push(`multimedia ${id}: no frame has a caption (say what changes at each step)`);
     }
   }
   if (m.origin === 'web' && !(web && isStr(m.retrieved))) E('a web file needs url and retrieved (always record where it came from)');
@@ -193,9 +200,12 @@ export function multimediaRefs(p: unknown): Report & { readonly used: ReadonlySe
         if (b.t !== 'media' && b.t !== 'animation') return;
         const id = s(b.media);
         const m = reg[id];
-        if (!isObj(m)) errors.push(`${s(sec.id)} block ${String(i)}: ${s(b.t)} ${qv(b.media)} not in pack.multimedia (media/multimedia.json)`);
+        if (!isObj(m))
+          errors.push(`${s(sec.id)} block ${String(i)}: ${s(b.t)} ${qv(b.media)} not in pack.multimedia (media/multimedia.json)`);
         else if (b.t === 'animation' && m.kind !== 'animation')
-          errors.push(`${s(sec.id)} block ${String(i)}: an animation block shows an item of kind animation, not ${s(m.kind)} (use a media block)`);
+          errors.push(
+            `${s(sec.id)} block ${String(i)}: an animation block shows an item of kind animation, not ${s(m.kind)} (use a media block)`,
+          );
         if (has(b, 'display') && !(DISPLAYS as readonly string[]).includes(s(b.display)))
           errors.push(`${s(sec.id)} block ${String(i)}: display is inline or frame`);
         used.add(id);
@@ -213,7 +223,9 @@ export function multimediaRefs(p: unknown): Report & { readonly used: ReadonlySe
 /** an exercise's attachments: "attach": ["id", {"media": "id", "display": "frame"}] */
 export function attachments(e: unknown): { media: string; display?: 'inline' | 'frame' }[] {
   return list(obj(e).attach)
-    .map(a => (typeof a === 'string' ? { media: a } : isObj(a) && typeof a.media === 'string' ? { media: a.media, display: a.display } : null))
+    .map(a =>
+      typeof a === 'string' ? { media: a } : isObj(a) && typeof a.media === 'string' ? { media: a.media, display: a.display } : null,
+    )
     .filter((a): a is { media: string; display?: unknown } => a !== null)
     .map(a => ({ media: a.media, ...(a.display === 'inline' || a.display === 'frame' ? { display: a.display } : {}) }));
 }
@@ -234,10 +246,7 @@ function explanationAfter(bs: readonly Obj[], i: number): string {
 }
 
 /** The animations of each chapter: how many, and which are not explained right after them (≥ minChars). */
-export function animationUses(
-  p: unknown,
-  minChars: number,
-): { id: string; animations: number; explained: number; bare: string[] }[] {
+export function animationUses(p: unknown, minChars: number): { id: string; animations: number; explained: number; bare: string[] }[] {
   const reg = obj(obj(p).multimedia);
   return objs(obj(p).chapters).map(c => {
     let animations = 0,
@@ -281,7 +290,8 @@ export function mediaSearchIssues(c: Obj, reg: Obj, o: { readonly reason: number
     for (const e of objs(c.exercises)) for (const a of attachments(e)) inCh.add(a.media);
     for (const id of ids) {
       if (!isObj(reg[id])) out.push(`map.mediaSearch.used: ${qv(id)} is not in pack.multimedia`);
-      else if (!inCh.has(id)) out.push(`map.mediaSearch.used: ${qv(id)} is not shown in the chapter (a media block or an exercise's attach)`);
+      else if (!inCh.has(id))
+        out.push(`map.mediaSearch.used: ${qv(id)} is not shown in the chapter (a media block or an exercise's attach)`);
     }
   }
   return out;

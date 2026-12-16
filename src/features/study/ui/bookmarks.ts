@@ -169,57 +169,78 @@ export function bookmarkPopover(app: StudyApp, at: Element | DOMRect, b: Bookmar
   };
   popover(
     at,
-    close => html`<div class="bm-pophd">
-        <span aria-hidden="true">🔖</span><b>${fresh ? app.L('bm_saved') : kindWord(app, b.kind)}</b>
-        <button type="button" class="bm-popx" aria-label=${app.L('bm_close')} @click=${() => {
-          saveNote();
-          close();
-        }}>✕</button>
-      </div>
-      <div class="bm-popt">${b.kind === 'text' ? html`<q>${firstWords(b.quote ?? '', 160)}</q>` : b.title}</div>
-      <textarea
-        class="bm-note"
-        rows="2"
-        maxlength="2000"
-        placeholder=${app.L('bm_notePh')}
-        aria-label=${app.L('bm_note')}
-        .value=${note}
-        @input=${(e: Event) => {
-          note = (e.currentTarget as HTMLTextAreaElement).value;
-        }}
-        @blur=${saveNote}
-      ></textarea>
-      ${
-        b.kind === 'text'
-          ? html`<div class="bm-colors" role="group" aria-label=${app.L('bm_color')}>
-              ${COLORS.map(
-                c => html`<button
-                  type="button"
-                  class=${`bm-sw bm-${c}${(K.get(b.id)?.color ?? 'yellow') === c ? ' on' : ''}`}
-                  aria-label=${app.L(`bm_c_${c}`)}
-                  @click=${(e: Event) => {
-                    K.edit(b.id, { color: c });
-                    (e.currentTarget as HTMLElement).parentElement?.querySelectorAll('.bm-sw').forEach(x => {
-                      x.classList.toggle('on', x === e.currentTarget);
-                    });
-                  }}
-                ></button>`,
-              )}
-            </div>`
-          : nothing
-      }
-      <div class="bm-popbtns">
-        <button type="button" class="btn small ghost" @click=${() => {
-          K.remove(b.id);
-          close();
-          app.toast(`🔖 ${app.L('bm_removed')}`, 2500);
-        }}>${app.L('bm_remove')}</button>
-        <button type="button" class="btn small" @click=${() => {
-          saveNote();
-          close();
-          app.go('#/bookmarks');
-        }}>${app.L('bm_all')} →</button>
-      </div>`,
+    close =>
+      html`<div class="bm-pophd">
+          <span aria-hidden="true">🔖</span><b>${fresh ? app.L('bm_saved') : kindWord(app, b.kind)}</b>
+          <button
+            type="button"
+            class="bm-popx"
+            aria-label=${app.L('bm_close')}
+            @click=${() => {
+              saveNote();
+              close();
+            }}
+          >
+            ✕
+          </button>
+        </div>
+        <div class="bm-popt">${b.kind === 'text' ? html`<q>${firstWords(b.quote ?? '', 160)}</q>` : b.title}</div>
+        <textarea
+          class="bm-note"
+          rows="2"
+          maxlength="2000"
+          placeholder=${app.L('bm_notePh')}
+          aria-label=${app.L('bm_note')}
+          .value=${note}
+          @input=${(e: Event) => {
+            note = (e.currentTarget as HTMLTextAreaElement).value;
+          }}
+          @blur=${saveNote}
+        ></textarea>
+        ${
+          b.kind === 'text'
+            ? html`<div class="bm-colors" role="group" aria-label=${app.L('bm_color')}>
+                ${COLORS.map(
+                  c =>
+                    html`<button
+                      type="button"
+                      class=${`bm-sw bm-${c}${(K.get(b.id)?.color ?? 'yellow') === c ? ' on' : ''}`}
+                      aria-label=${app.L(`bm_c_${c}`)}
+                      @click=${(e: Event) => {
+                        K.edit(b.id, { color: c });
+                        (e.currentTarget as HTMLElement).parentElement?.querySelectorAll('.bm-sw').forEach(x => {
+                          x.classList.toggle('on', x === e.currentTarget);
+                        });
+                      }}
+                    ></button>`,
+                )}
+              </div>`
+            : nothing
+        }
+        <div class="bm-popbtns">
+          <button
+            type="button"
+            class="btn small ghost"
+            @click=${() => {
+              K.remove(b.id);
+              close();
+              app.toast(`🔖 ${app.L('bm_removed')}`, 2500);
+            }}
+          >
+            ${app.L('bm_remove')}
+          </button>
+          <button
+            type="button"
+            class="btn small"
+            @click=${() => {
+              saveNote();
+              close();
+              app.go('#/bookmarks');
+            }}
+          >
+            ${app.L('bm_all')} →
+          </button>
+        </div>`,
     app.L('bm_title'),
   );
 }
@@ -413,46 +434,53 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
     const bid = blk.dataset['bid'] ?? '';
     popover(
       rect,
-      close => html`<div class="bm-selbar">
-        <button
-          type="button"
-          class="btn small primary"
-          @click=${() => {
-            const ctx = contextOf(text, a, e);
-            const b = K.keep({
-              kind: 'text',
-              key: `text:${s.id}/${bid}/${String(a)}`,
-              h: `#/s/${s.id}/${bid}`,
-              title: firstWords(quote, 90),
-              path: [`${String(c.num)}. ${c.title}`, s.title],
-              quote: quote.slice(0, 1200),
-              pre: ctx.pre,
-              post: ctx.post,
-              bid,
-              sec: s.id,
-              color: 'yellow',
-            });
-            close();
-            getSelection()?.removeAllRanges();
-            const m = body.querySelector(`mark[data-bm="${CSS.escape(b.id)}"]`);
-            bookmarkPopover(app, m ?? rect, b, true);
-          }}
-        >
-          🔖 ${app.L('bm_keepText')}
-        </button>
-        <button
-          type="button"
-          class="btn small ghost"
-          @click=${() => {
-            close();
-            const tmp = document.createElement('div');
-            app.tutor.explainable(tmp, () => ({ label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, sec: s, what: 'passage', bid }));
-            tmp.querySelector<HTMLButtonElement>('.xbtn')?.click();
-          }}
-        >
-          💡 ${app.L('bm_explain')}
-        </button>
-      </div>`,
+      close =>
+        html`<div class="bm-selbar">
+          <button
+            type="button"
+            class="btn small primary"
+            @click=${() => {
+              const ctx = contextOf(text, a, e);
+              const b = K.keep({
+                kind: 'text',
+                key: `text:${s.id}/${bid}/${String(a)}`,
+                h: `#/s/${s.id}/${bid}`,
+                title: firstWords(quote, 90),
+                path: [`${String(c.num)}. ${c.title}`, s.title],
+                quote: quote.slice(0, 1200),
+                pre: ctx.pre,
+                post: ctx.post,
+                bid,
+                sec: s.id,
+                color: 'yellow',
+              });
+              close();
+              getSelection()?.removeAllRanges();
+              const m = body.querySelector(`mark[data-bm="${CSS.escape(b.id)}"]`);
+              bookmarkPopover(app, m ?? rect, b, true);
+            }}
+          >
+            🔖 ${app.L('bm_keepText')}
+          </button>
+          <button
+            type="button"
+            class="btn small ghost"
+            @click=${() => {
+              close();
+              const tmp = document.createElement('div');
+              app.tutor.explainable(tmp, () => ({
+                label: quote,
+                text: `${quote}\n\n(In: ${text.slice(0, 1500)})`,
+                sec: s,
+                what: 'passage',
+                bid,
+              }));
+              tmp.querySelector<HTMLButtonElement>('.xbtn')?.click();
+            }}
+          >
+            💡 ${app.L('bm_explain')}
+          </button>
+        </div>`,
       app.L('bm_selection'),
     );
   };
@@ -467,7 +495,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
     if (e.shiftKey && body.contains(document.activeElement ?? null)) later();
   };
   const onMark = (e: Event): void => {
-    const m = (e.target as Element | null)?.closest?.('mark.bm-hl');
+    const m = (e.target instanceof Element ? e.target : null)?.closest('mark.bm-hl');
     if (!(m instanceof HTMLElement) || !body.contains(m)) return;
     const sel = getSelection();
     if (sel && !sel.isCollapsed) return;

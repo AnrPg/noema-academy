@@ -189,7 +189,13 @@ export class NoemaShellFrame extends ShellElement {
         >
           ${this.icon('search')}
         </button>
-        <button class="ns-iconbtn ns-bms" id="ns-bms" title=${this.L('bm_title')} aria-label=${this.L('bm_title')} @click=${() => this.emit('shell-go', '#/bookmarks')}>
+        <button
+          class="ns-iconbtn ns-bms"
+          id="ns-bms"
+          title=${this.L('bm_title')}
+          aria-label=${this.L('bm_title')}
+          @click=${() => this.emit('shell-go', '#/bookmarks')}
+        >
           ${this.icon('bookmark')}
         </button>
         <button

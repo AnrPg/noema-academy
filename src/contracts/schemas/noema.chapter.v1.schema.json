@@ -814,7 +814,15 @@
             "considered": {
               "description": "the candidates looked at: their address, title and why kept or left out",
               "type": "array",
-              "items": { "type": "object", "properties": { "url": { "type": "string" }, "title": { "type": "string" }, "kept": { "type": "boolean" }, "why": { "type": "string" } } }
+              "items": {
+                "type": "object",
+                "properties": {
+                  "url": { "type": "string" },
+                  "title": { "type": "string" },
+                  "kept": { "type": "boolean" },
+                  "why": { "type": "string" }
+                }
+              }
             }
           }
         },

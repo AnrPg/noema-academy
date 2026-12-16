@@ -171,7 +171,7 @@ const CSS = css`
   }
 `;
 
-export class NoemaBookmarksPage extends CommunityScreen<BookmarksDeps> {
+export class NoemaBookmarksPage extends CommunityScreen {
   #q = '';
   #kinds = new Set<BookmarkKind>();
   #sj = '';
@@ -368,29 +368,31 @@ export class NoemaBookmarksPage extends CommunityScreen<BookmarksDeps> {
               </div>
               <div class="bm-kinds" role="group" aria-label=${this.#T('kinds')}>
                 ${BOOKMARK_KINDS.filter(k => counts.get(k)).map(
-                  k => html`<button
-                    type="button"
-                    class="bm-chip"
-                    aria-pressed=${String(this.#kinds.has(k))}
-                    @click=${() => {
-                      if (this.#kinds.has(k)) this.#kinds.delete(k);
-                      else this.#kinds.add(k);
-                      this.requestUpdate();
-                    }}
-                  >
-                    ${ICON[k]} ${this.#T('k_' + k)} · ${counts.get(k) ?? 0}
-                  </button>`,
+                  k =>
+                    html`<button
+                      type="button"
+                      class="bm-chip"
+                      aria-pressed=${String(this.#kinds.has(k))}
+                      @click=${() => {
+                        if (this.#kinds.has(k)) this.#kinds.delete(k);
+                        else this.#kinds.add(k);
+                        this.requestUpdate();
+                      }}
+                    >
+                      ${ICON[k]} ${this.#T('k_' + k)} · ${counts.get(k) ?? 0}
+                    </button>`,
                 )}
               </div>
               ${
                 shown.length
                   ? bySubject(shown).map(
-                      g => html`<section class="bm-group" data-subject=${g.sj}>
-                        <h3>${g.title}</h3>
-                        <ul class="bm-list">
-                          ${g.items.map(b => this.#row(b))}
-                        </ul>
-                      </section>`,
+                      g =>
+                        html`<section class="bm-group" data-subject=${g.sj}>
+                          <h3>${g.title}</h3>
+                          <ul class="bm-list">
+                            ${g.items.map(b => this.#row(b))}
+                          </ul>
+                        </section>`,
                     )
                   : html`<p class="nc-muted">${this.#T('noMatch')}</p>`
               }`

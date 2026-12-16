@@ -271,10 +271,14 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
       (A.level === 'error' && after(A.since) && made ? E : W).push(
         `[${A.id}] ${[
           none.length ? `no animation in ${none.join(', ')}` : '',
-          bare.length ? `not explained right after it (a p, list or callout of >= ${String(A.minChars)} characters): ${bare.join('; ')}` : '',
+          bare.length
+            ? `not explained right after it (a p, list or callout of >= ${String(A.minChars)} characters): ${bare.join('; ')}`
+            : '',
         ]
           .filter(Boolean)
-          .join('; ')}. Every chapter (lesson) has at least ${String(A.perChapter)} animation where seeing it move teaches — an animation block showing an item of kind animation (media/multimedia.json: an animated SVG from tools/svgkit.py anim, frames, a short MP4/WebM, a GIF/WebP) — explained right after it: what moves, what to watch, what it shows (docs/MULTIMEDIA.md §4)`,
+          .join(
+            '; ',
+          )}. Every chapter (lesson) has at least ${String(A.perChapter)} animation where seeing it move teaches — an animation block showing an item of kind animation (media/multimedia.json: an animated SVG from tools/svgkit.py anim, frames, a short MP4/WebM, a GIF/WebP) — explained right after it: what moves, what to watch, what it shows (docs/MULTIMEDIA.md §4)`,
       );
     const M = QUALITY.mediaSearch;
     const miss = chapters
