@@ -10,7 +10,7 @@
       "properties": {}
     },
     "noema_authoring_guide": {
-      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), quantities, pack format.",
+      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11), quantities, pack format.",
       "type": "object",
       "properties": {
         "part": {
@@ -74,7 +74,7 @@
       "required": ["subject_id", "source_id", "filename"]
     },
     "noema_finish_upload": {
-      "description": "Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.",
+      "description": "Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Every term, acronym and symbol of the lessons needs its card in the glossary (glossary.json, each acronym expanded part by part) and its place in the ontology (ontology.json): rule pack.glossary, Q11. Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.",
       "type": "object",
       "properties": {
         "subject_id": {
@@ -508,7 +508,7 @@
       "required": ["curriculum_id", "locale", "translation_json"]
     },
     "noema_lesson_update_task": {
-      "description": "A chat with the tutor that the learner sent to improve a lesson (\"Use this chat in a lesson\" in the app): without request_id, the requests that wait (newest first); with it, the brief — the chat (the version the learner kept) as the SOURCE, links to its attachments, the chapter it is about and the other chapters of the subject as they are, the rules (Q0 and Q1–Q10 for each chapter with its addition, every text in each language of the pack) and the format of the answer. Write an ADDITIVE update — one part per chapter that gets something: each piece in the lesson whose topic it is — and send it with noema_lesson_update_submit; the learner reviews and approves it in the app.",
+      "description": "A chat with the tutor that the learner sent to improve a lesson (\"Use this chat in a lesson\" in the app): without request_id, the requests that wait (newest first); with it, the brief — the chat (the version the learner kept) as the SOURCE, links to its attachments, the chapter it is about and the other chapters of the subject as they are, the rules (Q0 and Q1–Q10 for each chapter with its addition, every text in each language of the pack) and the format of the answer. Write an ADDITIVE update — one part per chapter that gets something: each piece in the lesson whose topic it is — and send it with noema_lesson_update_submit; the learner reviews and approves it in the app. A new term, symbol or acronym brings its glossary card (op \"glossary\", Q11).",
       "type": "object",
       "properties": {
         "request_id": {
@@ -518,7 +518,7 @@
       }
     },
     "noema_lesson_update_submit": {
-      "description": "Send the update of the lessons made from a chat (noema_lesson_update_task gives the brief and the format \"noema-lesson-update\": one part per chapter that gets something). It is checked like a pack, part by part in the order of the chapters: every rule for each chapter WITH its addition (Q0 nothing before it is taught, one focus and ≤ 3 new concepts a section, Q1–Q10, the exercise mix), every translation (each added text in each language of the pack), the 文A bridges; a repetition of the lesson must be a choice of kind \"duplicate\". An addition that uses a term before the section that teaches it is placed after that section by itself (the learner sees it). Every problem comes back at once: fix them and send the whole update again. Accepted: the learner reviews it in the app (a diff, their choices) and nothing reaches the lesson until they approve it.",
+      "description": "Send the update of the lessons made from a chat (noema_lesson_update_task gives the brief and the format \"noema-lesson-update\": one part per chapter that gets something). It is checked like a pack, part by part in the order of the chapters: every rule for each chapter WITH its addition (Q0 nothing before it is taught, one focus and ≤ 3 new concepts a section, Q1–Q10, the exercise mix), every translation (each added text in each language of the pack), the 文A bridges; a repetition of the lesson must be a choice of kind \"duplicate\". An addition that uses a term before the section that teaches it is placed after that section by itself (the learner sees it). Every problem comes back at once: fix them and send the whole update again. A new term, symbol or acronym the addition uses without its glossary card (op \"glossary\": new cards, their place in the ontology, every language) is refused (Q11). Accepted: the learner reviews it in the app (a diff, their choices) and nothing reaches the lesson until they approve it.",
       "type": "object",
       "properties": {
         "request_id": {
@@ -894,7 +894,7 @@
       }
     },
     "noema_curriculum_task": {
-      "description": "The next piece of work on a curriculum, as complete instructions: an agent task of the map (answer with noema_curriculum_submit), a batch of chapter plans (same), or a step to prepare as a subject pack (build it with the noema-pack-builder workflow and save it with noema_start_upload/noema_finish_upload under the given subject_id). A step handed to you is claimed for you: other runs skip it until you save it (or for 4 hours; 72 hours once noema_start_upload was called for its pack, so a step whose upload waits is not built twice), so each queued step is prepared once — prepare the step you got. When the learner only asks what is next, pass peek = true. Call it again after each accepted answer or saved step — or after a step whose upload the network blocked (it waits; retry every waiting upload together at the end).",
+      "description": "The next piece of work on a curriculum, as complete instructions: an agent task of the map (answer with noema_curriculum_submit), a batch of chapter plans (same), or a step to prepare as a subject pack (build it with the noema-pack-builder workflow and save it with noema_start_upload/noema_finish_upload under the given subject_id). A step handed to you is claimed for you: other runs skip it until you save it (or for 4 hours; 72 hours once noema_start_upload was called for its pack, so a step whose upload waits is not built twice), so each queued step is prepared once — prepare the step you got. When the learner only asks what is next, pass peek = true. Call it again after each accepted answer or saved step — or after a step whose upload the network blocked (it waits; retry every waiting upload together at the end). Every step pack has its glossary (a card for every term, acronym and symbol its lessons use, every acronym expanded part by part) and its ontology map: glossary.json and ontology.json (rule pack.glossary, Q11).",
       "type": "object",
       "properties": {
         "curriculum_id": {
