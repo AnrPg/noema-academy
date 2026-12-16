@@ -82,7 +82,8 @@ and drills).
 
 **Errors** for packs built since `QUALITY.glossary.since` (2026-12-16 14:00 UTC) through the connector (`requireQuality`:
 `noema_finish_upload`, `noema_check_pack`, a lesson update) or made by Claude or Gemini; **warnings** for older packs and
-learner-made ones. `make_pack.py` writes no package while a glossary error stands; `tools/build.py` makes them errors once a
+learner-made ones. `make_pack.py` lists them as `UPLOAD WILL REFUSE` (like every pack rule but the answer leaks, which stop it), the
+pipeline's `glossary` step fails on them, and the upload refuses the pack; `tools/build.py` makes them errors once a
 library subject has its `glossary.json` (warnings before). The pipeline has a step `glossary` (after `review`, before
 `translate`; `pipeline.py check <dir> glossary`), and `translate` asks `translations/<locale>/glossary.json` too.
 

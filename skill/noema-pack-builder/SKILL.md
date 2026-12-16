@@ -338,8 +338,8 @@ After the chapters and their review, before the translations, write `work/<id>/g
   (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds,
   measures, unit_of, contrasts_with, related_to …) that place every card, in one connected map;
 - then translate the cards with the chapters: `translations/<locale>/glossary.json` (same ids and order, the words only).
-`python3 scripts/pipeline.py check work/<id> glossary` lists every term without a card; `make_pack.py` writes no package
-while a glossary error stands, and the upload refuses it the same way.
+`python3 scripts/pipeline.py check work/<id> glossary` lists every term without a card (and fails while one is missing);
+`make_pack.py` lists the same lines as `UPLOAD WILL REFUSE`, and the upload refuses the pack until they are fixed.
 
 ## 5. Validate and build — must pass
 ```bash

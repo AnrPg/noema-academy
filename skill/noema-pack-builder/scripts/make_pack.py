@@ -127,7 +127,7 @@ for loc, b in trbytes.items(): pack['translations'][loc]['sha256'] = hashlib.sha
 try: final = noema_core.batch([('pack.check', pack, None, {'requireQuality': True})] + [('translation.check', t, pack, {'fresh': True}) for t in trfiles.values()])
 except noema_core.CoreUnavailable as e: print(f'ERROR {e}'); print('\n✗ the checks could not run — pack NOT written.'); sys.exit(1)
 allerr = [f'ERROR: {m}' for m in final[0]['errors']] + [f'translations/{loc}: ERROR: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['errors']]
-ferrs = [m for m in allerr if '[leak.' in m or '[pack.glossary]' in m or '[glossary.translated]' in m]   # answer leaks, the bots and the glossary (Q11): mandatory here
+ferrs = [m for m in allerr if '[leak.' in m]   # answer leaks and the bots: mandatory here (the glossary, Q11, and the other pack rules: listed below, refused by the upload)
 later = [m for m in allerr if m not in ferrs]   # the upload's other pack-level rules: shown, so the package is fixed before it is sent
 leakw = [m for r in final for m in r['warnings'] if '[leak.' in m]
 for m in leakw[:30]: print(f'WARN: {m}')
