@@ -27,7 +27,7 @@ for sid, st in S.items():
     if "run" in ck:
         exe = ck["run"][1].replace("{lt}", TOOLS).replace("{root}", ROOT)
         ok(os.path.exists(exe), f"step {sid}: its command exists ({os.path.relpath(exe, ROOT)})")
-for k in ("map", "write", "pictures", "activities", "blind_solve", "review", "checks", "upload", "bridges"):
+for k in ("map", "write", "pictures", "activities", "blind_solve", "review", "glossary", "checks", "upload", "bridges"):
     ok(all(k in F[f]["steps"] for f in ("1", "2", "4")), f"the flows that build a pack all have the step {k}")
 ok([k for k, v in S.items() if v.get("deferrable")] == ["upload"] and not [k for k, v in S.items() if "upload" in v.get("needs", [])]
    and all(f["steps"].index("upload") > f["steps"].index(x) for f in F.values() if "upload" in f["steps"] for x in ("translate", "bridges", "checks") if x in f["steps"]),
@@ -97,6 +97,19 @@ try:
     ok(P("check", d, "review").returncode == 1, "review: an empty rubric fails")
     rv["rubric"] = [{"lr": f"ch01-l{i + 1:02d}", "ok": True} for i in range(15)]; json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
     ok(P("check", d, "review").returncode == 0, "review: rubric on 15 learnables")
+    # the glossary and the ontology map (Q11, docs/GLOSSARY.md): a card for every concept of the map, placed in the field
+    r = P("check", d, "glossary"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout, "glossary: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
+    DR = [{"q": "How does the force between two charges change when their distance doubles?", "a": "It falls to a quarter", "options": ["It halves", "It falls to a quarter", "It doubles"], "why": "Two squared is four."},
+          {"q": "Which power of the distance divides the electric force between two charges?", "a": "The second", "options": ["The first", "The second", "The third"], "why": "Square of the distance."},
+          {"q": "At three times the distance, what share of the force is left?", "a": "One ninth", "why": "Three squared is nine."}]
+    GL = {"format": "noema-glossary", "entries": [{"id": "inverse-square", "kind": "term", "term": "inverse square", "concepts": ["inverse-square"],
+          "short": "A quantity that falls with the square of the distance: twice as far, a quarter as strong.",
+          "explain": "An **inverse square** law says that a quantity falls with the square of the distance from its source. The reason is geometric: whatever spreads out evenly from a point is shared over a sphere whose area grows with the square of its radius, so twice as far means a quarter of the share and three times as far a ninth. Gravity, the electric force between charges, light and sound all follow it; a spring does not.",
+          "drills": DR}]}
+    json.dump(GL, open(os.path.join(d, "glossary.json"), "w"))
+    r = P("check", d, "glossary"); ok(r.returncode == 1 and "[ontology.map]" in r.stdout and "[glossary.coverage]" not in r.stdout, "glossary: every concept has its card, but the ontology is still missing" + ("" if "[ontology.map]" in r.stdout else "\n" + r.stdout))
+    json.dump({"root": "physics", "nodes": [{"id": "physics", "label": "Physics"}, {"id": "electrostatics", "label": "Electrostatics"}], "relations": [{"from": "electrostatics", "rel": "part_of", "to": "physics"}, {"from": "inverse-square", "rel": "part_of", "to": "electrostatics"}]}, open(os.path.join(d, "ontology.json"), "w"))
+    r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: every card whole, every concept covered, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(P("done", d, "pictures", "--note", "no picture teaches here; none kept").returncode == 0, "pictures: a judgement, recorded with a note")
     r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))
     a = subprocess.run([sys.executable, os.path.join(SCRIPTS, "activity_new.py"), d, "orbit", "--from", "newton-cannon"], capture_output=True, text=True)
@@ -108,6 +121,8 @@ try:
     r = P("check", d, "translate"); ok(r.returncode == 1 and "de: missing ch01" in r.stdout and "fr: missing ch01" in r.stdout and "el: missing" not in r.stdout, "translate: el and ru are not enough — de and fr too")
     for loc in ("de", "fr"):
         os.makedirs(os.path.join(d, "translations", loc), exist_ok=True); json.dump(ch, open(os.path.join(d, "translations", loc, "ch01.json"), "w"))
+    r = P("check", d, "translate"); ok(r.returncode == 1 and "el: the glossary is not translated" in r.stdout, "translate: the chapters alone are not enough — the glossary cards too" + ("" if "glossary is not translated" in r.stdout else "\n" + r.stdout))
+    for loc in ("el", "ru", "de", "fr"): json.dump({"entries": GL["entries"]}, open(os.path.join(d, "translations", loc, "glossary.json"), "w"))
     r = P("check", d, "translate"); ok(r.returncode == 0, "translate: every chapter and the subject's name in el, ru, de and fr" + ("" if r.returncode == 0 else "\n" + r.stdout))
     d2 = os.path.join(work, "noname"); shutil.copytree(d, d2); sj2 = dict(sj); sj2.pop("i18n", None); json.dump(sj2, open(os.path.join(d2, "subject.json"), "w", encoding="utf-8"))
     okk, L = pipeline.local_check("translations", d2, {}); ok(not okk and any("el: the subject's name is not translated" in x for x in L), "translate: the chapters alone are not enough — the subject's name too")
@@ -171,7 +186,7 @@ try:
     ex = json.load(open(os.path.join(d, "chapters", "ch01.json"))); ex["exercises"][4]["q"] = "As in Q14 of the source, what happens?"; json.dump(ex, open(os.path.join(d, "chapters", "ch01.json"), "w"))
     st = P("status", d).stdout
     ok("write          stale" in st and "checks         stale" in st and "map            done" in st, "a change to the chapter makes write and every later step stale, not the map")
-    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 7 and "ch01-e004" not in st and "ch01-s01" not in st,
+    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 8 and "ch01-e004" not in st and "ch01-s01" not in st,
        "status: each stale step names exactly what changed since it was done (one exercise), nothing else is to redo" + ("" if "ch01-e005 — redo" in st else "\n" + st))
     r = P("next", d); ok("only what changed since it was done" in r.stdout and "ch01-e005" in r.stdout, "next: names only the changed exercise")
     r = P("check", d, "checks"); ok(r.returncode == 1 and r.stdout.startswith("first: review"), "checks: refused while an earlier step is stale")
@@ -179,7 +194,7 @@ try:
     ok(P("check", d, "blind_solve").returncode == 0, "blind_solve: checked again")
     r = P("check", d, "review"); ok(r.returncode == 1 and "ch01: exercises changed since the review (ch01-e005)" in r.stdout, "review: a changed exercise must be solved blind again (only it)" + ("" if "e005" in r.stdout else "\n" + r.stdout))
     rv["blind"]["mismatches"].append({"id": "ch01-e005", "fixed": True, "note": "re-solved after the change"}); json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
-    ok(all(P("check", d, x).returncode == 0 for x in ("blind_solve", "review")), "blind_solve, review: pass once the review covers the changed exercise")
+    ok(all(P("check", d, x).returncode == 0 for x in ("blind_solve", "review", "glossary")), "blind_solve, review, glossary: pass once the review covers the changed exercise (it brings no new term)")
     r = P("check", d, "translate"); ok(r.returncode == 1 and all(f"{l}: ch01 ch01-e005 changed since it was translated" in r.stdout for l in ("el", "ru", "de", "fr")) and "ch01-e004" not in r.stdout,
        "translate: each translation of the changed exercise must be updated (only it, in every language)" + ("" if r.returncode else "\n" + r.stdout))
     for l in ("el", "ru", "de"):
