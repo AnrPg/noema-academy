@@ -99,4 +99,6 @@ pass, 0 fail. Not yet run: `node tools/i18n/check.js` (slow, >2 min), `npm run b
   same-origin access.
 - Bookmarks of text survive content edits through quote + context matching; if a quote cannot be found the bookmark
   still opens its section.
-- No server-side storage was added; everything rides the existing kv sync.
+- (Superseded 2026-12-16, at the owner's question.) Bookmarks and learner media first rode one `noema_kv` row each (the whole
+  list per row). They now have their own entry tables, `noema_bookmarks` and `noema_user_media` (cloud/supabase.sql §17c,
+  one row per entry, the later change wins), synced by `engine/cloud.js`; see docs/BOOKMARKS.md §4.

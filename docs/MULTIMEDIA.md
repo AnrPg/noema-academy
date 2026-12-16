@@ -115,8 +115,9 @@ audio file) or a file of their own (a video, a recording, a picture, an animated
 (what to watch for), where it goes (after a block of the section, or at its end) and how (in a frame or inline). The item
 is shown with the pack's own media, marked **Added by you**, with ✕ to remove it.
 
-* The list is the account's `a:usermedia:<subject>` (synced per entry, removals as stamped tombstones; `engine/cloud.js`
-  `mergeValue`). Files go with the subject's files (`NoemaSrcFiles`, key `um-<id>`: this device, then the private cloud
+* The list is the account's `a:usermedia:<subject>` on the device; in the cloud each item is its own row of
+  `noema_user_media` (subject × item, cloud/supabase.sql §17c, owner only), synced per entry like the bookmarks
+  (docs/BOOKMARKS.md §4): removals are stamped tombstones and the later change of an item wins. Files go with the subject's files (`NoemaSrcFiles`, key `um-<id>`: this device, then the private cloud
   folder) and are **never** part of a shared or exported copy of the subject.
 * Items at the end of a section show once the whole section is shown (after "Show all" in chunked reading).
 

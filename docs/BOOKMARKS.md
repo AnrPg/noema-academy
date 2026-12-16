@@ -39,9 +39,21 @@ subject opens at that place), **Add note / edit**, **Remove** (with Undo).
 
 ## 4. Storage and sync
 
-The account's record `a:bookmarks` (through `Noema.kv`, synced as a `noema_kv` row): an object keyed by bookmark id. Every
-entry carries `upd` (ISO time); a removal is a tombstone `{id, del: true, upd}` so it travels like any change.
-`engine/cloud.js` merges two copies **per entry** (the later `upd` wins, tombstones included); old tombstones are compacted.
+On the device the bookmarks are one object keyed by bookmark id, `a:bookmarks` (through `Noema.kv`): the study pages and
+the page read and write it whole. Every entry carries `upd` (ISO time); a removal is a tombstone `{id, del: true, upd}` so
+it travels like any change; tombstones older than 120 days are compacted away.
+
+In the cloud every bookmark is **its own row** of `noema_bookmarks` (cloud/supabase.sql §17c, an entry table like the source
+files and the bridges, docs/CLAUDE_CONNECTOR.md §Tables), owner only (row-level security):
+
+* `engine/cloud.js` compares each write of `a:bookmarks` with the copy before it and queues only the entries that changed
+  (a tombstone compacted away removes its row); a push sends them, a pull rebuilds the device's object from the rows plus
+  what it has not sent yet. A note edited on a phone sends one small row, not the whole list.
+* The server keeps the **later change of each entry**: an update whose `meta.upd` is earlier than the row's is ignored, so
+  a device that was offline cannot bring back a bookmark removed since, nor undo a later note.
+* §17c moves a list written before the table (a `noema_kv` row `a:bookmarks`) into rows; the first pull of each table on a
+  device also sends up entries only that device had.
+* Tested by `tests/bookmarks_sync.js` (two devices against the mock Supabase) and `tests/sql_policies.py`.
 
 ## 5. Text that moves
 

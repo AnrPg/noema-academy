@@ -117,8 +117,9 @@ export class StudyChapter extends StudyScreen {
     return html`<div class="chhead">
         <div class="emo">${c.emoji ?? ''}</div>
         <div class="grow">
-          <div class="num">
-            ${app.L('chOf', { n: c.num, of: app.course.chapters.length })}${(this.#bm ??= bmButton(
+          <div class="numrow">
+            <div class="num">${app.L('chOf', { n: c.num, of: app.course.chapters.length })}</div>
+            ${(this.#bm ??= bmButton(
               app,
               () => ({ kind: 'chapter', key: `chapter:${c.id}`, h: `#/ch/${c.id}`, title: `${String(c.num)}. ${c.title}` }),
               'bm-ch',

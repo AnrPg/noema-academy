@@ -1314,6 +1314,8 @@ begin
     if tg_table_name = 'noema_source_files' then new.subject_id := old.subject_id; new.source_id := old.source_id;
     elsif tg_table_name = 'noema_bridges' then new.pack_id := old.pack_id; new.pair := old.pair;
     elsif tg_table_name = 'noema_sagas' then new.key := old.key; new.kind := old.kind; new.created_at := old.created_at;
+    elsif tg_table_name = 'noema_bookmarks' then new.bookmark_id := old.bookmark_id;
+    elsif tg_table_name = 'noema_user_media' then new.subject_id := old.subject_id; new.media_id := old.media_id;
     end if;
     new.updated_at := greatest(date_trunc('milliseconds', clock_timestamp()), old.updated_at + interval '1 millisecond');
   else
@@ -1361,6 +1363,77 @@ begin
     else kept := kept + 1; raise notice 'noema: kv row % of % kept (not every entry fits the table)', r.key, r.user_id; end if;
   end loop;
   if moved + kept > 0 then raise notice 'noema: % kv map(s) moved into noema_source_files / noema_bridges, % kept', moved, kept; end if;
+end $$;
+
+-- 17c) BOOKMARKS and the MEDIA A LEARNER ADDS (docs/BOOKMARKS.md §4, docs/MULTIMEDIA.md §6): entry tables like §17, one
+--      row per entry instead of one kv row holding the whole list (a:bookmarks, a:usermedia:<subject>), so that a change
+--      sends one entry, not the whole list, and two writers never drop each other's entry.
+--      noema_bookmarks   bookmark_id → meta = the bookmark { id, kind, sj, h, title, path?, key, quote?, pre?, post?, bid?,
+--                        sec?, note?, color?, at, upd } or its tombstone { id, del: true, upd }
+--      noema_user_media  subject × item → meta = the item { id, kind, title, url?, yt?, vimeo?, stream?, start?, file?, note?,
+--                        display, at, added, upd } or its tombstone; the files stay in the account's storage (um-<id>)
+--      Owner only. An update whose meta.upd is earlier than the row's is ignored (the later change of an entry wins,
+--      whichever device sends it last).
+create table if not exists public.noema_bookmarks (
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  bookmark_id text not null check (char_length(bookmark_id) between 1 and 80),
+  meta        jsonb not null check (jsonb_typeof(meta) = 'object' and pg_column_size(meta) <= 16384),
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, bookmark_id)
+);
+create table if not exists public.noema_user_media (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  subject_id text not null check (char_length(subject_id) between 1 and 120),
+  media_id   text not null check (char_length(media_id) between 1 and 80),
+  meta       jsonb not null check (jsonb_typeof(meta) = 'object' and pg_column_size(meta) <= 16384),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, subject_id, media_id)
+);
+create index if not exists noema_bookmarks_changed on public.noema_bookmarks (user_id, updated_at);
+create index if not exists noema_user_media_changed on public.noema_user_media (user_id, updated_at);
+-- the later change of an entry wins: an update carrying an older meta.upd leaves the row as it is (ISO times compare as text)
+create or replace function public.noema_entry_newer() returns trigger language plpgsql set search_path = public as $$
+begin
+  if coalesce(old.meta->>'upd', '') > coalesce(new.meta->>'upd', '') then return null; end if;
+  return new;
+end $$;
+drop trigger if exists noema_bookmarks_newer on public.noema_bookmarks;
+create trigger noema_bookmarks_newer before update on public.noema_bookmarks for each row execute function public.noema_entry_newer();
+drop trigger if exists noema_user_media_newer on public.noema_user_media;
+create trigger noema_user_media_newer before update on public.noema_user_media for each row execute function public.noema_entry_newer();
+-- (the triggers of a table fire in the order of their names: *_newer before *_stamp)
+drop trigger if exists noema_bookmarks_stamp on public.noema_bookmarks;
+create trigger noema_bookmarks_stamp before insert or update on public.noema_bookmarks for each row execute function public.noema_entry_stamp();
+drop trigger if exists noema_user_media_stamp on public.noema_user_media;
+create trigger noema_user_media_stamp before insert or update on public.noema_user_media for each row execute function public.noema_entry_stamp();
+alter table public.noema_bookmarks  enable row level security;
+alter table public.noema_user_media enable row level security;
+drop policy if exists "own bookmarks"  on public.noema_bookmarks;
+drop policy if exists "own user media" on public.noema_user_media;
+create policy "own bookmarks"  on public.noema_bookmarks  for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own user media" on public.noema_user_media for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+-- moving kv rows written before these tables (a:bookmarks, a:usermedia:<subject>) into them, as in §17b: a row already in a
+-- table is kept; a kv row is deleted only once every entry of it is in; safe to run again
+do $$
+declare r record; e record; v jsonb; moved int := 0; kept int := 0; ok boolean;
+begin
+  for r in select user_id, key, value from public.noema_kv where key = 'a:bookmarks' or key like 'a:usermedia:%' loop
+    v := public.noema_try_jsonb(r.value); ok := v is not null and jsonb_typeof(v) = 'object';
+    if ok then
+      for e in select key as id, value as meta from jsonb_each(v) loop
+        if jsonb_typeof(e.meta) <> 'object' or char_length(e.id) not between 1 and 80 or pg_column_size(e.meta) > 16384
+           or (r.key <> 'a:bookmarks' and char_length(substr(r.key, 13)) not between 1 and 120) then ok := false; continue; end if;
+        if r.key = 'a:bookmarks' then
+          insert into public.noema_bookmarks (user_id, bookmark_id, meta) values (r.user_id, e.id, e.meta) on conflict (user_id, bookmark_id) do nothing;
+        else
+          insert into public.noema_user_media (user_id, subject_id, media_id, meta) values (r.user_id, substr(r.key, 13), e.id, e.meta) on conflict (user_id, subject_id, media_id) do nothing;
+        end if;
+      end loop;
+    end if;
+    if ok then delete from public.noema_kv where user_id = r.user_id and key = r.key and value = r.value; moved := moved + 1;
+    else kept := kept + 1; raise notice 'noema: kv row % of % kept (not every entry fits the table)', r.key, r.user_id; end if;
+  end loop;
+  if moved + kept > 0 then raise notice 'noema: % kv list(s) moved into noema_bookmarks / noema_user_media, % kept', moved, kept; end if;
 end $$;
 
 -- 18) SAGAS of the Claude connector (docs/CLAUDE_CONNECTOR.md §Sagas): one row per multi-step save, keyed by an idempotency

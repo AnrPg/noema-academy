@@ -24,6 +24,7 @@ can overwrite what another one did.
 | the settings (`a:settings`) | `noema_settings` — one row per field (`settings.<field>`) | **per field, the later stamp wins** (hybrid logical clock); a removal is a `null` value |
 | curricula, language courses (`s:lang:…`), other records (`a:…`) | `noema_kv` — one row per key | compare-and-swap on the row's version, two changed copies combined (below) |
 | the 👁 source files' and the 文A bridges' indexes | `noema_source_files`, `noema_bridges` — one row per entry | per entry (docs/CLAUDE_CONNECTOR.md §Tables) |
+| 🔖 bookmarks, 🎬 the media a learner adds (`a:bookmarks`, `a:usermedia:<subject>`) | `noema_bookmarks` (one row per bookmark), `noema_user_media` (subject × item) | per entry, the later change (`meta.upd`) wins; a removal is a stamped tombstone row (docs/BOOKMARKS.md §4) |
 | conversations | `noema_conversations` — one row each | the newer conversation wins |
 | who is using the account right now | `noema_kv` row `a:inuse` | compare-and-swap (the lease, below) |
 

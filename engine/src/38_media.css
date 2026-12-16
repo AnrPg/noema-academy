@@ -97,3 +97,4 @@ mark.bm-blue{background:rgba(96,165,250,.38)}
 mark.bm-pink{background:rgba(244,114,182,.36)}
 .bm-sw.bm-yellow{background:#facc15}.bm-sw.bm-green{background:#4ade80}.bm-sw.bm-blue{background:#60a5fa}.bm-sw.bm-pink{background:#f472b6}
 mark.bm-hl:focus-visible{outline:2px solid var(--violet,#6366f1);outline-offset:1px}
+.chhead .numrow{display:flex;align-items:center;gap:6px}   /* the kicker and the chapter's 🔖 beside it */
