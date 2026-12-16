@@ -299,9 +299,15 @@ test('the glossary op (Q11): new cards only, in every language, grown into the p
   );
   assert.ok(P.some(p => /ops\[1\]: glossary needs entries/.test(p)));
 
-  const b = base();
-  b.pack.glossary = { entries: [card('charge', 'charge')] };
-  b.pack.ontology = { nodes: [{ id: 'physics', label: 'Physics' }], relations: [{ from: 'charge', rel: 'part_of', to: 'physics' }] };
+  const b0 = base();
+  const b = {
+    ...b0,
+    pack: {
+      ...b0.pack,
+      glossary: { entries: [card('charge', 'charge')] },
+      ontology: { nodes: [{ id: 'physics', label: 'Physics' }], relations: [{ from: 'charge', rel: 'part_of', to: 'physics' }] },
+    },
+  };
   const u = update([
     {
       op: 'glossary',
