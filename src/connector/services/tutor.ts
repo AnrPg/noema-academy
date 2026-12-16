@@ -7,7 +7,7 @@ import { arr, isObject, rec, str } from '../util.ts';
 
 /** The version of the tutor's rules: stamped on every profile and session, so a transcript says which rules it ran on
     (the tuning rounds of docs/TUTOR_MODE.md §6 compare versions). Change it with every change to the rules or the skill. */
-export const TUTOR_VERSION = 'tutor-2026.12.16-r1';
+export const TUTOR_VERSION = 'tutor-2026.12.16-r2';
 
 /* ---------------- the questionnaire ---------------- */
 
@@ -250,6 +250,19 @@ export const QUESTIONS: readonly Question[] = [
     recommended: 'videos',
   },
   {
+    id: 'answering',
+    block: 'exercises',
+    ask: 'How do you want to answer my guiding questions while I teach? (exercises never need typing: you think, reveal, and tick or tap)',
+    why: 'Typing long answers on a phone is slow. Taps keep you thinking instead of typing; your voice works if your app has a microphone.',
+    kind: 'one',
+    choices: [
+      { id: 'taps', label: 'Taps only', hint: 'every question comes with options to tap — you never type' },
+      { id: 'voice', label: 'Taps, or my voice', hint: "options to tap, and you may answer aloud with your app's microphone" },
+      { id: 'typing', label: 'I may also type', hint: 'options to tap, and open questions you may answer in words' },
+    ],
+    recommended: 'taps',
+  },
+  {
     id: 'math',
     block: 'sources',
     ask: 'How should I write formulas?',
@@ -375,7 +388,7 @@ export function profileRules(p: TutorProfile): string {
   L.push(
     {
       socratic:
-        '- Method — Socratic: before you explain a step that can be reasoned out in 1–3 steps, ask ONE guiding question and wait. Each learner answer gets a clear verdict (✅/🟡/❌ + why). After two failed tries, or when the learner says "just tell me", give the complete answer. Facts, definitions and notation are told, never elicited. Every elicited thread ends with ✅ Answer + 📌 Lesson.',
+        '- Method — Socratic: before you explain a step that can be reasoned out in 1–3 steps, ask ONE guiding question (run as the guiding-questions rule below says) and wait. Each learner answer gets a clear verdict (✅/🟡/❌ + why). After two failed tries, or when the learner says "just tell me", give the complete answer. Facts, definitions and notation are told, never elicited. Every elicited thread ends with ✅ Answer + 📌 Lesson.',
       direct:
         '- Method — explain first: give the complete explanation at once (definition, mechanism, worked example, the usual confusion), then the exercises. No guessing games.',
       mixed:
@@ -412,6 +425,23 @@ export function profileRules(p: TutorProfile): string {
     }[one(a, 'tone')] ?? '',
   );
   L.push(`- Exercises: ${String(perTurn(p))} NEW exercises at the end of EVERY reply (noema_tutor_turn checks them before you send).`);
+  L.push(
+    '- Exercises are answered WITHOUT TYPING: "reveal" exercises — the learner works it out in their head or on paper, presses Reveal, and ticks the rubric points they honestly had; "choice" exercises — they tap options. Never ask them to type or write an answer.',
+  );
+  const answering = one(a, 'answering');
+  const method = one(a, 'method');
+  if (answering === 'taps' || answering === 'voice') {
+    L.push(
+      `- Guiding questions (Socratic steps, "before you read on…") are answered by TAPS${answering === 'voice' ? " (or aloud, with the app's microphone — then take the spoken option and confidence as given)" : ''} — never an open question to type. Every guiding question runs in four steps: (1) ask it and tell the learner to THINK and PREDICT first; show no options yet, only "💭 Reveal the options", and wait; (2) Reveal shows 2–5 options that ALL sound plausible — the right one and the tempting wrong ones built from real misconceptions, never a silly one — plus "🤔 not sure"; (3) the learner taps one option and THEN, mandatorily, their confidence: sure / unsure / guessing (ask for it if missing; never discuss before it); (4) you discuss: the right answer and why, why their option is or is not right, and what their confidence says — confidently wrong is the strongest signal: name the misconception plainly (it goes to review) — then the elicitation goes on. Record every such step in the next noema_tutor_turn (steps: concept, question, options, correct, picked, confidence).`,
+    );
+  } else if (answering === 'typing')
+    L.push(
+      '- Guiding questions: offer 2–5 plausible options to tap plus "🤔 not sure"; the learner may also answer in their own words. Ask their confidence (sure / unsure / guessing) after each answer; record tapped steps in noema_tutor_turn (steps).',
+    );
+  else if (method === 'socratic' || method === 'mixed')
+    L.push(
+      '- Guiding questions: this profile predates the question "type / dictate, or click on options?" — ask it now (question id answering) and save the profile again before the next guiding question.',
+    );
   const styles = many(a, 'styles');
   if (styles.length)
     L.push(
@@ -488,14 +518,111 @@ export interface Exercise {
   trap?: string;
   /** concepts of earlier turns it also needs */
   builds_on?: string[];
+  /** how the learner answers WITHOUT TYPING (rule of 2026-12-16): "reveal" — think it through (head or paper), reveal the model
+      answer, tick the rubric points they honestly had; "choice" — tap one or more of the options. Absent on exercises stored
+      under r1 (graded by the model's verdict). */
+  answer_mode?: AnswerMode;
+  /** choice: the options (3–6), shown in this order and tapped by number */
+  options?: string[];
+  /** choice: the 1-based numbers of the right options */
+  correct?: number[];
 }
+export type AnswerMode = 'reveal' | 'choice';
+export const ANSWER_MODES: readonly AnswerMode[] = ['reveal', 'choice'];
 export type Verdict = 'correct' | 'partial' | 'wrong' | 'skipped';
+/** How sure the learner was of a tapped answer (the owner's design of 2026-12-16): asked after every pick of a Socratic step,
+    optional on exercises. Confidently wrong is the strongest signal: a misconception, due for review at the next turn. */
+export type Confidence = 'sure' | 'unsure' | 'guessing';
+export const CONFIDENCE: readonly Confidence[] = ['sure', 'unsure', 'guessing'];
 export interface Grade {
   exercise: string;
+  /** given by the model, or computed from checked / picked */
   verdict: Verdict;
   misconception?: string;
+  /** reveal: the 1-based numbers of the rubric points the learner ticked */
+  checked?: number[];
+  /** choice: the 1-based numbers of the options the learner tapped */
+  picked?: number[];
+  /** the learner's confidence, tapped after their answer */
+  confidence?: Confidence;
 }
 
+/** A Socratic step answered by taps (method Socratic or mixed, answering taps / voice — the owner's design of 2026-12-16):
+    the learner thought and predicted, pressed Reveal, saw 2–5 plausible options (the right one and the tempting wrong ones),
+    tapped one (0 = "🤔 not sure") and then, mandatorily, their confidence. Recorded at the next noema_tutor_turn. */
+export interface Step {
+  concept: string;
+  question: string;
+  options: string[];
+  /** the 1-based number of the right option */
+  correct: number;
+  /** the 1-based number of the tapped option; 0 = "not sure" */
+  picked: number;
+  confidence?: Confidence;
+}
+
+/** Map every grade through resolveGrade against its stored exercise → the grades with their verdicts, and the problems of
+    taps that do not fit the exercise (picked on a reveal exercise, checked on a choice one). */
+export function resolveGrades(grades: readonly Grade[], stored: readonly Exercise[]): { grades: Grade[]; problems: string[] } {
+  const by = new Map(stored.map(e => [e.id, e]));
+  const problems: string[] = [];
+  const out = grades.map(g => {
+    const e = by.get(g.exercise);
+    if (e?.answer_mode === 'reveal' && g.picked && !g.checked)
+      problems.push(`grades: ${g.exercise} is a reveal exercise — send the rubric points the learner ticked (checked), not picked`);
+    if (e?.answer_mode === 'choice' && g.checked && !g.picked)
+      problems.push(`grades: ${g.exercise} is a choice exercise — send the options the learner tapped (picked), not checked`);
+    return resolveGrade(g, e);
+  });
+  return { grades: out, problems };
+}
+
+/** The learner's taps → the verdict and the gap (no typing): reveal — every rubric point ticked ✅, at least half 🟡, fewer ❌,
+    the unticked points are the gap; choice — exactly the right options ✅, some right and some wrong 🟡, none right ❌, the
+    tapped wrong options (and the trap) are the misconception. A grade without taps keeps the model's verdict. */
+export function resolveGrade(g: Grade, e: Exercise | undefined): Grade {
+  if (!e) return g;
+  const nums = (xs: number[] | undefined, n: number): number[] => [
+    ...new Set((xs ?? []).filter(x => Number.isInteger(x) && x >= 1 && x <= n)),
+  ];
+  if (e.answer_mode === 'reveal' && g.checked) {
+    const got = nums(g.checked, e.rubric.length),
+      missed = e.rubric.filter((_, i) => !got.includes(i + 1));
+    const verdict: Verdict = !missed.length ? 'correct' : got.length * 2 >= e.rubric.length ? 'partial' : 'wrong';
+    return {
+      ...g,
+      checked: got,
+      verdict,
+      ...(missed.length ? { misconception: g.misconception ?? `missed: ${missed.join(' · ')}`.slice(0, 400) } : {}),
+    };
+  }
+  if (e.answer_mode === 'choice' && g.picked && e.options && e.correct) {
+    const got = nums(g.picked, e.options.length),
+      right = got.filter(x => e.correct?.includes(x)),
+      wrong = got.filter(x => !e.correct?.includes(x));
+    const verdict: Verdict = !got.length
+      ? 'skipped'
+      : !wrong.length && right.length === e.correct.length
+        ? 'correct'
+        : right.length
+          ? 'partial'
+          : 'wrong';
+    const mis = wrong.map(x => `chose “${e.options?.[x - 1] ?? ''}”`).join(' · ');
+    return {
+      ...g,
+      picked: got,
+      verdict,
+      ...(verdict === 'partial' || verdict === 'wrong'
+        ? { misconception: g.misconception ?? `${mis || 'missed a right option'}${e.trap ? ` (trap: ${e.trap})` : ''}`.slice(0, 400) }
+        : {}),
+    };
+  }
+  return g;
+}
+
+/** A prompt that asks the learner to type or write the answer in the chat (they never type: they reveal and tick, or tap). */
+const TYPE_RE =
+  /\b(?:type (?:your|the|in|out)|reply with|write (?:down )?your (?:answer|explanation)|send (?:me )?your answer|answer in (?:the chat|writing))\b/i;
 /** A text that only asks to recall: "define X", "what is X?", "list the …", "name …" — not critical thinking. */
 const RECALL_RE =
   /^\s*(?:\d+[.)]\s*)?(?:define|state|list|name|recall|what is (?:the definition of|meant by)|give the definition|write down the formula)\b/i;
@@ -544,9 +671,13 @@ export interface TutorSession {
   /** the reviews the last directive asked for: the next turn must include one of them */
   owed: string[];
   counts: { exercises: number; correct: number; partial: number; wrong: number; skipped: number };
-  log: { turn: number; at: string; taught: string[]; exercises: number; graded: number }[];
+  /** Socratic steps answered by taps: how many, how many right, how many confidently wrong */
+  steps?: { n: number; right: number; sure_wrong: number };
+  log: { turn: number; at: string; taught: string[]; exercises: number; graded: number; steps?: number }[];
   ended?: string;
   summary?: string;
+  /** the domain map shown in the first turn (ontology, knowledge graph, mind map) */
+  map?: DomainMap;
 }
 
 export const CONCEPT_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
@@ -601,9 +732,11 @@ export function newSession(o: {
   sources: string[];
   profile: TutorProfile;
   plan: Concept[];
+  map?: DomainMap;
   now: string;
 }): TutorSession {
   return {
+    ...(o.map ? { map: o.map } : {}),
     id: o.id,
     v: TUTOR_VERSION,
     topic: o.topic,
@@ -628,6 +761,8 @@ export interface TurnInput {
   focus?: string;
   grades: Grade[];
   exercises: Omit<Exercise, 'id' | 'turn'>[];
+  /** the Socratic steps answered by taps since the last turn */
+  steps?: Step[];
 }
 
 /** Read a turn's raw arguments (shape only; the rules are checkTurn's). */
@@ -641,18 +776,43 @@ export function readTurn(args: Record<string, unknown>): TurnInput {
     ...(str(args['focus']).trim() ? { focus: str(args['focus']).trim() } : {}),
     grades: arr(args['grades']).map(g => {
       const o = rec(g),
-        m = str(o['misconception']).trim();
+        m = str(o['misconception']).trim(),
+        ints = (k: string): number[] | null => (Array.isArray(o[k]) ? arr(o[k]).map(Number).filter(Number.isInteger) : null),
+        checked = ints('checked'),
+        picked = ints('picked'),
+        conf = str(o['confidence']).trim();
       return {
         exercise: str(o['exercise']).trim(),
         verdict: str(o['verdict']).trim() as Verdict,
         ...(m ? { misconception: m.slice(0, 400) } : {}),
+        ...(checked ? { checked } : {}),
+        ...(picked ? { picked } : {}),
+        ...(conf ? { confidence: conf as Confidence } : {}),
+      };
+    }),
+    steps: arr(args['steps']).map(x => {
+      const o = rec(x),
+        conf = str(o['confidence']).trim();
+      return {
+        concept: str(o['concept']).trim(),
+        question: str(o['question']).trim().slice(0, 600),
+        options: strs(o['options']).map(y => y.slice(0, 300)),
+        correct: Number(o['correct']),
+        picked: o['picked'] == null || o['picked'] === '' ? NaN : Number(o['picked']),
+        ...(conf ? { confidence: conf as Confidence } : {}),
       };
     }),
     exercises: arr(args['exercises']).map(e => {
       const o = rec(e),
         trap = str(o['trap']).trim(),
-        builds = strs(o['builds_on']);
+        builds = strs(o['builds_on']),
+        mode = str(o['answer_mode']).trim() || 'reveal',
+        options = strs(o['options']),
+        correct = arr(o['correct']).map(Number).filter(Number.isInteger);
       return {
+        answer_mode: mode as AnswerMode,
+        ...(options.length ? { options } : {}),
+        ...(correct.length ? { correct } : {}),
         concepts: strs(o['concepts']),
         kind: str(o['kind']).trim(),
         difficulty: str(o['difficulty']).trim() as Difficulty,
@@ -688,10 +848,32 @@ export function checkTurn(s: TutorSession, t: TurnInput): { problems: string[]; 
     if (seen.has(g.exercise)) P.push(`grades: "${g.exercise}" graded twice`);
     seen.add(g.exercise);
     if (!['correct', 'partial', 'wrong', 'skipped'].includes(g.verdict))
-      P.push(`grades: ${g.exercise}.verdict must be correct | partial | wrong | skipped`);
+      P.push(
+        `grades: ${g.exercise}.verdict must be correct | partial | wrong | skipped — or send the learner's taps (checked for a reveal exercise, picked for a choice one) and the verdict is computed`,
+      );
+    if (g.confidence && !(CONFIDENCE as readonly string[]).includes(g.confidence))
+      P.push(`grades: ${g.exercise}.confidence "${g.confidence}": sure | unsure | guessing`);
     if ((g.verdict === 'wrong' || g.verdict === 'partial') && !g.misconception)
       P.push(`grades: ${g.exercise} is ${g.verdict} — say the misconception or gap behind it (misconception), so it gets reviewed`);
   }
+  (t.steps ?? []).forEach((st, i) => {
+    const at = `steps[${String(i)}]`;
+    if (!ids.has(st.concept)) P.push(`${at}.concept "${st.concept}" is not in the plan`);
+    if (words(st.question) < 4) P.push(`${at}.question: the guiding question as you asked it`);
+    if (st.options.length < 2 || st.options.length > 5)
+      P.push(`${at}.options: 2–5 plausible options (the right one and the tempting wrong ones; got ${String(st.options.length)})`);
+    if (new Set(st.options.map(norm)).size < st.options.length) P.push(`${at}.options: two options say the same thing`);
+    if (!Number.isInteger(st.correct) || st.correct < 1 || st.correct > st.options.length)
+      P.push(`${at}.correct: the 1-based number of the right option`);
+    if (!Number.isInteger(st.picked) || st.picked < 0 || st.picked > st.options.length)
+      P.push(`${at}.picked: the 1-based number of the option the learner tapped (0 = "not sure")`);
+    if (!st.confidence && st.picked !== 0)
+      P.push(
+        `${at}.confidence: mandatory after every pick — ask the learner to tap sure / unsure / guessing before you discuss the answer`,
+      );
+    else if (st.confidence && !(CONFIDENCE as readonly string[]).includes(st.confidence))
+      P.push(`${at}.confidence "${st.confidence}": sure | unsure | guessing`);
+  });
   const ex = t.exercises;
   if (ex.length < need)
     P.push(
@@ -726,6 +908,27 @@ export function checkTurn(s: TutorSession, t: TurnInput): { problems: string[]; 
       );
     if (e.solution.length > 8000) P.push(`${at}.solution: at most 8000 characters`);
     if (e.rubric.length < 2) P.push(`${at}.rubric: at least 2 points a full answer must contain`);
+    if (e.rubric.length > 6) P.push(`${at}.rubric: at most 6 points — the learner ticks them one by one`);
+    for (const r of e.rubric)
+      if (r.length > 220)
+        P.push(`${at}.rubric: "${r.slice(0, 40)}…" is too long to tick — one checkable claim per point (≤ 220 characters)`);
+    if (!(ANSWER_MODES as readonly string[]).includes(e.answer_mode ?? ''))
+      P.push(
+        `${at}.answer_mode "${e.answer_mode}": reveal (think, reveal, tick the rubric points) | choice (tap options) — the learner never types an answer`,
+      );
+    if (e.answer_mode === 'choice') {
+      const o = e.options ?? [],
+        c = e.correct ?? [];
+      if (o.length < 3 || o.length > 6) P.push(`${at}.options: 3–6 options to tap (got ${String(o.length)})`);
+      if (new Set(o.map(norm)).size < o.length) P.push(`${at}.options: two options say the same thing`);
+      if (!c.length || c.some(x => x < 1 || x > o.length)) P.push(`${at}.correct: the 1-based numbers of the right options`);
+      else if (c.length >= o.length) P.push(`${at}.correct: not every option can be right`);
+      if (!e.trap) P.push(`${at}.trap: a choice exercise needs its trap — the wrong option a learner with the misconception taps, and why`);
+    } else if (e.options?.length) P.push(`${at}.options: only for answer_mode choice`);
+    if (TYPE_RE.test(e.prompt))
+      P.push(
+        `${at}.prompt asks the learner to type or write their answer — they answer without typing: "work it out (in your head or on paper), then reveal", or options to tap`,
+      );
     for (const r of e.rubric)
       if (r.length > 12 && norm(e.prompt).includes(norm(r))) P.push(`${at}: the prompt gives a rubric point away ("${r.slice(0, 60)}")`);
     if (!e.trap) N.push(`${at}: no trap — name the tempting wrong answer, it makes grading sharper`);
@@ -748,6 +951,10 @@ export function checkTurn(s: TutorSession, t: TurnInput): { problems: string[]; 
 }
 
 const VAL: Record<Verdict, number | null> = { correct: 1, partial: 0.5, wrong: 0, skipped: null };
+/** a Socratic step's value for mastery, by its confidence: knowing it and knowing that you know it is worth the most;
+    confidently wrong the least */
+const STEP_RIGHT: Record<Confidence, number> = { sure: 1, unsure: 0.75, guessing: 0.5 };
+const STEP_WRONG: Record<Confidence, number> = { sure: 0, unsure: 0.2, guessing: 0.3 };
 
 /** Apply an accepted turn → the new session and the stored exercises (with their ids). */
 export function applyTurn(
@@ -762,6 +969,8 @@ export function applyTurn(
   for (const c of t.taught) m(c).taught ??= turn;
   // grades → mastery and misconceptions; then spaced review in turns, by each concept's WORST verdict of this turn
   const worst = new Map<string, number | null>();
+  /** concepts answered confidently wrong this turn: due for review at the very next turn */
+  const urgent = new Set<string>();
   for (const g of t.grades) {
     const o = s.open.find(x => x.id === g.exercise);
     if (!o) continue;
@@ -775,7 +984,36 @@ export function applyTurn(
       k.score = k.graded ? k.score * 0.6 + v * 0.4 : v;
       k.graded += 1;
     }
-    if (g.misconception) s.misconceptions.push({ concept: o.concepts[0] ?? '', text: g.misconception, turn });
+    const sureWrong = g.confidence === 'sure' && (g.verdict === 'wrong' || g.verdict === 'partial');
+    if (sureWrong) for (const c of o.concepts) urgent.add(c);
+    if (g.misconception)
+      s.misconceptions.push({ concept: o.concepts[0] ?? '', text: `${sureWrong ? 'confidently wrong: ' : ''}${g.misconception}`, turn });
+  }
+  // Socratic steps by taps: a lighter weight than an exercise (the step was guided), scaled by the learner's confidence;
+  // confidently wrong → a misconception due for review at the very next turn; a lucky guess → reviewed soon
+  for (const st of t.steps ?? []) {
+    const right = st.picked === st.correct,
+      conf = st.picked === 0 ? 'guessing' : (st.confidence ?? 'guessing');
+    const st0 = (s.steps ??= { n: 0, right: 0, sure_wrong: 0 });
+    st0.n += 1;
+    if (right) st0.right += 1;
+    const v = right ? STEP_RIGHT[conf] : STEP_WRONG[conf];
+    const k = m(st.concept);
+    k.score = k.graded ? k.score * 0.8 + v * 0.2 : v;
+    k.graded += 1;
+    if (!right && conf === 'sure') {
+      st0.sure_wrong += 1;
+      urgent.add(st.concept);
+    } else if (!right || conf === 'guessing') k.due = Math.min(k.due ?? Infinity, turn + 3);
+    if (!right && st.picked > 0)
+      s.misconceptions.push({
+        concept: st.concept,
+        text: `${conf === 'sure' ? 'confidently wrong' : `wrong (${conf})`}: chose “${st.options[st.picked - 1] ?? ''}” to “${st.question.slice(0, 120)}”`.slice(
+          0,
+          400,
+        ),
+        turn,
+      });
   }
   for (const [c, v] of worst) {
     const k = m(c);
@@ -787,6 +1025,11 @@ export function applyTurn(
       k.gap = Math.min(32, (k.gap ?? 2) * 2);
       k.due = turn + k.gap;
     }
+  }
+  for (const c of urgent) {
+    const k = m(c);
+    k.gap = 1;
+    k.due = turn + 1;
   }
   s.misconceptions = s.misconceptions.slice(-60);
   s.open = s.open.filter(o => !t.grades.some(g => g.exercise === o.id));
@@ -804,7 +1047,14 @@ export function applyTurn(
   else if (t.taught.length) s.focus = t.taught[t.taught.length - 1] ?? s.focus;
   s.owed = [];
   s.updated = now;
-  s.log.push({ turn, at: now, taught: t.taught, exercises: exercises.length, graded: t.grades.length });
+  s.log.push({
+    turn,
+    at: now,
+    taught: t.taught,
+    exercises: exercises.length,
+    graded: t.grades.length,
+    ...(t.steps?.length ? { steps: t.steps.length } : {}),
+  });
   s.log = s.log.slice(-80);
   return { session: s, exercises, expired: expired.map(o => o.id) };
 }
@@ -880,7 +1130,7 @@ export function sessionSummary(s: TutorSession): string {
           .join(' · ')}`
       : '',
     `Open exercises: ${s.open.map(o => `${o.id} (${o.concepts.join('+')})`).join(', ') || 'none'}`,
-    `Totals: ${String(s.counts.exercises)} exercises · ✅ ${String(s.counts.correct)} · 🟡 ${String(s.counts.partial)} · ❌ ${String(s.counts.wrong)} · skipped ${String(s.counts.skipped)}`,
+    `Totals: ${String(s.counts.exercises)} exercises · ✅ ${String(s.counts.correct)} · 🟡 ${String(s.counts.partial)} · ❌ ${String(s.counts.wrong)} · skipped ${String(s.counts.skipped)}${s.steps ? ` · Socratic steps ${String(s.steps.n)} (right ${String(s.steps.right)}, confidently wrong ${String(s.steps.sure_wrong)})` : ''}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -888,3 +1138,244 @@ export function sessionSummary(s: TutorSession): string {
 
 export const isSession = (x: unknown): x is TutorSession => isObject(x) && typeof x['id'] === 'string' && Array.isArray(x['plan']);
 export const isProfile = (x: unknown): x is TutorProfile => isObject(x) && isObject(x['answers']);
+
+/* ---------------- the domain map of the first turn: ontology, knowledge graph, mind map ---------------- */
+
+/** What kind of thing an entity of the domain is (the ontology's classes). */
+export const ENTITY_KINDS = [
+  'domain',
+  'concept',
+  'entity',
+  'structure',
+  'process',
+  'property',
+  'quantity',
+  'law',
+  'method',
+  'tool',
+  'event',
+  'person',
+  'example',
+  'other',
+] as const;
+/** The relations of the knowledge graph; is_a, part_of and instance_of are the ontology's hierarchy (and the mind map's branches). */
+export const RELATIONS = [
+  'is_a',
+  'part_of',
+  'instance_of',
+  'has_property',
+  'causes',
+  'enables',
+  'requires',
+  'produces',
+  'measures',
+  'regulates',
+  'used_for',
+  'derived_from',
+  'leads_to',
+  'contrasts_with',
+  'analogous_to',
+  'example_of',
+  'other',
+] as const;
+const HIERARCHY = new Set(['is_a', 'part_of', 'instance_of']);
+
+export interface Entity {
+  id: string;
+  label: string;
+  kind: (typeof ENTITY_KINDS)[number];
+  /** one line: what it is */
+  def: string;
+}
+export interface Relation {
+  from: string;
+  rel: (typeof RELATIONS)[number];
+  to: string;
+  /** relation "other": its own words */
+  label?: string;
+  /** one line: why or how they are related */
+  why: string;
+}
+export interface DomainMap {
+  root: string;
+  entities: Entity[];
+  relations: Relation[];
+}
+
+/** Check the domain map the model drew from the sources: exhaustive (every concept of the plan and more), every entity defined
+    and related, every relation explained, one connected graph under the root. → problems, and the clean map. */
+export function checkDomainMap(raw: unknown, plan: readonly Concept[]): { problems: string[]; map: DomainMap | null } {
+  const o = rec(raw),
+    P: string[] = [];
+  const root = str(o['root']).trim();
+  const entities: Entity[] = [],
+    ids = new Set<string>();
+  arr(o['entities']).forEach((x, i) => {
+    const e = rec(x),
+      id = str(e['id']).trim(),
+      label = str(e['label']).trim(),
+      kind = str(e['kind']).trim(),
+      def = str(e['def']).trim();
+    const at = `ontology.entities[${String(i)}]`;
+    if (!CONCEPT_ID_RE.test(id)) return P.push(`${at}.id "${id}": lowercase letters, digits, - and _ (≤ 48)`);
+    if (ids.has(id)) return P.push(`${at}.id "${id}" twice`);
+    ids.add(id);
+    if (!label) P.push(`${at} (${id}): label missing`);
+    if (!(ENTITY_KINDS as readonly string[]).includes(kind)) P.push(`${at} (${id}).kind "${kind}": one of ${ENTITY_KINDS.join(', ')}`);
+    if (words(def) < 4) P.push(`${at} (${id}).def: one line saying what it is`);
+    entities.push({ id, label: label.slice(0, 80), kind: kind as Entity['kind'], def: def.slice(0, 240) });
+  });
+  if (!ids.has(root)) P.push(`ontology.root "${root}": the id of the entity that is the whole domain (kind "domain")`);
+  const need = Math.max(15, plan.length + 5);
+  if (entities.length < need)
+    P.push(
+      `ontology: ${String(entities.length)} entities — an exhaustive map of the domain needs at least ${String(need)}: every concept of the plan, their parts, kinds, properties, quantities, laws, methods, tools and key examples`,
+    );
+  for (const c of plan) if (!ids.has(c.id)) P.push(`ontology: the plan's concept "${c.id}" is no entity — use the same ids`);
+  const relations: Relation[] = [];
+  arr(o['relations']).forEach((x, i) => {
+    const r = rec(x),
+      from = str(r['from']).trim(),
+      to = str(r['to']).trim(),
+      rel = str(r['rel']).trim(),
+      label = str(r['label']).trim(),
+      why = str(r['why']).trim();
+    const at = `ontology.relations[${String(i)}]`;
+    if (!ids.has(from) || !ids.has(to)) return P.push(`${at}: ${from} → ${to} names an entity that is not in the map`);
+    if (from === to) return P.push(`${at}: ${from} relates to itself`);
+    if (!(RELATIONS as readonly string[]).includes(rel)) return P.push(`${at}.rel "${rel}": one of ${RELATIONS.join(', ')}`);
+    if (rel === 'other' && !label) P.push(`${at}: rel "other" needs its label`);
+    if (words(why) < 4) P.push(`${at} (${from} ${rel} ${to}).why: one line explaining the link`);
+    relations.push({ from, rel: rel as Relation['rel'], to, ...(label ? { label: label.slice(0, 40) } : {}), why: why.slice(0, 240) });
+  });
+  if (relations.length < entities.length)
+    P.push(`ontology: ${String(relations.length)} relations for ${String(entities.length)} entities — at least one per entity`);
+  const linked = new Set(relations.flatMap(r => [r.from, r.to]));
+  const alone = entities.filter(e => !linked.has(e.id)).map(e => e.id);
+  if (alone.length) P.push(`ontology: entities in no relation: ${alone.slice(0, 12).join(', ')}`);
+  if (!P.length) {
+    const adj = new Map<string, string[]>();
+    for (const r of relations) {
+      adj.set(r.from, [...(adj.get(r.from) ?? []), r.to]);
+      adj.set(r.to, [...(adj.get(r.to) ?? []), r.from]);
+    }
+    const seen = new Set([root]),
+      todo = [root];
+    while (todo.length)
+      for (const n of adj.get(todo.pop() ?? '') ?? [])
+        if (!seen.has(n)) {
+          seen.add(n);
+          todo.push(n);
+        }
+    const cut = entities.filter(e => !seen.has(e.id)).map(e => e.id);
+    if (cut.length) P.push(`ontology: not connected to the root "${root}": ${cut.slice(0, 12).join(', ')} — relate them to the rest`);
+  }
+  return { problems: [...new Set(P)], map: P.length ? null : { root, entities, relations } };
+}
+
+const mid = (id: string): string => 'n_' + id.replace(/[^a-z0-9_]/g, '_');
+const mlabel = (t: string): string =>
+  t
+    .replace(/["[\](){}<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** The hierarchy as a tree under the root: each entity under its is_a / part_of / instance_of parent (the first one), the rest
+    under the root by kind. → children by parent id. */
+function tree(m: DomainMap): Map<string, string[]> {
+  const parent = new Map<string, string>();
+  for (const r of m.relations) if (HIERARCHY.has(r.rel) && !parent.has(r.from) && r.from !== m.root) parent.set(r.from, r.to);
+  // no cycles: a parent chain that comes back is cut
+  for (const id of [...parent.keys()]) {
+    const path = new Set<string>([id]);
+    let p = parent.get(id);
+    while (p && p !== m.root) {
+      if (path.has(p)) {
+        parent.delete(id);
+        break;
+      }
+      path.add(p);
+      p = parent.get(p);
+    }
+  }
+  const kids = new Map<string, string[]>();
+  for (const e of m.entities) {
+    if (e.id === m.root) continue;
+    const p = parent.get(e.id) ?? m.root;
+    kids.set(p, [...(kids.get(p) ?? []), e.id]);
+  }
+  return kids;
+}
+
+export interface MapStatus {
+  mastered: string[];
+  shaky: string[];
+  taught: string[];
+}
+
+/** The three pictures of the first turn, as Mermaid (rendered by many chat apps) and the mind map also as an indented outline
+    (readable everywhere). */
+export function domainDiagrams(
+  m: DomainMap,
+  status?: MapStatus,
+): { ontology: string; knowledge: string; mindmap: string; outline: string } {
+  const by = new Map(m.entities.map(e => [e.id, e]));
+  const lab = (id: string): string => mlabel(by.get(id)?.label ?? id);
+  const style = (lines: string[]): void => {
+    lines.push('  classDef domain fill:#1f3a5f,color:#fff,stroke:#1f3a5f');
+    lines.push('  classDef mastered fill:#d7f5dd,stroke:#2e7d32');
+    lines.push('  classDef shaky fill:#fff1cc,stroke:#b7791f');
+    lines.push('  classDef taught fill:#dbe9ff,stroke:#2b6cb0');
+    lines.push(`  class ${mid(m.root)} domain`);
+    if (status)
+      for (const k of ['mastered', 'shaky', 'taught'] as const) {
+        const ids = status[k].filter(id => by.has(id));
+        if (ids.length) lines.push(`  class ${ids.map(mid).join(',')} ${k}`);
+      }
+  };
+  const node = (id: string): string => `${mid(id)}["${lab(id)}<br/><i>${by.get(id)?.kind ?? ''}</i>"]`;
+  // ontology: the hierarchy only
+  const onto = ['graph TD'];
+  const hier = m.relations.filter(r => HIERARCHY.has(r.rel));
+  const inHier = new Set(hier.flatMap(r => [r.from, r.to]));
+  for (const id of [m.root, ...m.entities.map(e => e.id).filter(id => id !== m.root && inHier.has(id))]) onto.push(`  ${node(id)}`);
+  for (const r of hier) onto.push(`  ${mid(r.from)} -->|${r.rel.replace('_', ' ')}| ${mid(r.to)}`);
+  style(onto);
+  // knowledge graph: every relation, labelled
+  const kg = ['graph LR'];
+  for (const e of m.entities) kg.push(`  ${node(e.id)}`);
+  for (const r of m.relations) {
+    const l = mlabel(r.rel === 'other' ? (r.label ?? 'related') : r.rel.replace(/_/g, ' '));
+    kg.push(
+      r.rel === 'contrasts_with' || r.rel === 'analogous_to'
+        ? `  ${mid(r.from)} -.-|${l}| ${mid(r.to)}`
+        : `  ${mid(r.from)} -->|${l}| ${mid(r.to)}`,
+    );
+  }
+  style(kg);
+  // mind map + outline from the tree
+  const kids = tree(m);
+  const mm = ['mindmap', `  root((${lab(m.root)}))`],
+    out: string[] = [lab(m.root)];
+  const walk = (id: string, depth: number): void => {
+    for (const c of kids.get(id) ?? []) {
+      mm.push(`${'  '.repeat(depth + 2)}${lab(c)}`);
+      out.push(`${'  '.repeat(depth)}- ${lab(c)} — ${by.get(c)?.def ?? ''}`);
+      if (depth < 6) walk(c, depth + 1);
+    }
+  };
+  walk(m.root, 0);
+  return { ontology: onto.join('\n'), knowledge: kg.join('\n'), mindmap: mm.join('\n'), outline: out.join('\n') };
+}
+
+/** The status of the plan's concepts for the coloured map of a later turn. */
+export function mapStatus(s: TutorSession): MapStatus {
+  const st: MapStatus = { mastered: [], shaky: [], taught: [] };
+  for (const [id, k] of Object.entries(s.mastery)) {
+    if (k.taught == null) continue;
+    if (k.graded && k.score >= 0.7) st.mastered.push(id);
+    else if (k.graded) st.shaky.push(id);
+    else st.taught.push(id);
+  }
+  return st;
+}

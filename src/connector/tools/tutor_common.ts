@@ -9,5 +9,5 @@ export function coreRules(ctx: ToolContext): string {
   const body = md.replace(/^---\n[\s\S]*?\n---\n/, '').trim();
   return body
     ? `# THE TUTOR'S RULES (${TUTOR_VERSION}) — follow them in every reply of this chat\n\n${body}`
-    : `# THE TUTOR'S RULES (${TUTOR_VERSION})\nThe questionnaire first; ≥ 3 new hard exercises (no recall) after every teaching reply, checked by noema_tutor_turn before you send; never a solution before the learner tried; a verdict on every answer; cite the sources; nothing used before it is taught; never invent a citation, number or URL.`;
+    : `# THE TUTOR'S RULES (${TUTOR_VERSION})\nThe questionnaire first; ≥ 3 new hard exercises (no recall) after every teaching reply, checked by noema_tutor_turn before you send, answered without typing (think, Reveal, tick the rubric points; or tap options); never a solution before the learner tried; a verdict on every answer; cite the sources; nothing used before it is taught; never invent a citation, number or URL.`;
 }
