@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { callTool } from '../router.ts';
 import { KvStore } from '../services/kv.ts';
-import { checkAnswers, checkPlan, QUESTIONS } from '../services/tutor.ts';
+import { applyTurn, checkAnswers, checkPlan, checkTurn, domainDiagrams, newSession, QUESTIONS, readTurn } from '../services/tutor.ts';
 import { fakeRag } from '../testing/fake_rag.ts';
 import { fakeSupabase } from '../testing/fake_supabase.ts';
 import type { Tool, ToolContext } from '../tool.ts';
@@ -540,4 +540,70 @@ test('no typing: reveal and choice exercises, graded from the taps; Socratic ste
     ],
   });
   assert.ok(!t3.error, 'buoyancy is built on, so the review owed is met: ' + t3.text);
+});
+
+test('review fixes: duplicate right options, prompts about types, distinct Mermaid ids, every entity drawn, deep trees, step deadlines', () => {
+  const profile = { v: 'r2', saved: '', answers: checkAnswers(ANSWERS).answers };
+  const s0 = newSession({ id: 'tabcdefg', topic: 'T', sources: [], profile, plan: PLAN, now: '2026-12-16' });
+  const turn = (args: Record<string, unknown>): ReturnType<typeof checkTurn> => checkTurn(s0, readTurn(args));
+  const dup = turn({
+    exercises: [ex(['pressure'], 'predict', 'very_hard', 'a', { answer_mode: 'choice', options: ['w', 'x', 'y', 'z'], correct: [2, 2] })],
+  });
+  assert.ok(
+    dup.problems.some(p => p.includes('listed twice')),
+    dup.problems.join('\n'),
+  );
+  const types = turn({
+    exercises: [
+      ex(['pressure'], 'predict', 'hard', 'a', {
+        prompt: long('A developer uses a union type in TypeScript to model pressure readings; work it out, then reveal.'),
+      }),
+    ],
+  });
+  assert.ok(!types.problems.some(p => p.includes('type or write')), types.problems.join('\n'));
+  assert.ok(
+    turn({
+      exercises: [ex(['pressure'], 'predict', 'hard', 'a', { prompt: long('Think hard, then type your answer below.') })],
+    }).problems.some(p => p.includes('type or write')),
+  );
+
+  const deep = Array.from({ length: 10 }, (_, i) => E(`l${String(i)}`, 'concept', `Level ${String(i)}`));
+  const map = {
+    root: 'root',
+    entities: [
+      E('root', 'domain', 'Root'),
+      E('a-b', 'concept', 'Dash'),
+      E('a_b', 'concept', 'Underscore'),
+      E('lonely', 'tool', 'Lonely'),
+      ...deep,
+    ],
+    relations: [
+      R('a-b', 'part_of', 'root'),
+      R('a_b', 'part_of', 'root'),
+      R('lonely', 'used_for', 'a-b'),
+      R('l0', 'part_of', 'root'),
+      ...deep.slice(1).map((e, i) => R(e['id'] ?? '', 'part_of', `l${String(i)}`)),
+    ],
+  } as unknown as Parameters<typeof domainDiagrams>[0];
+  const d = domainDiagrams(map);
+  assert.ok(d.ontology.includes('n_a_2d_b[') && d.ontology.includes('n_a_5f_b['), d.ontology);
+  assert.ok(d.ontology.includes('Lonely'), 'an entity outside the hierarchy is still drawn');
+  assert.ok(d.outline.includes('Level 9') && d.mindmap.includes('Level 9'), 'the whole depth is walked');
+
+  // a wrong Socratic step keeps its three-turn deadline even when a correct exercise on the concept doubles its gap
+  const s1 = applyTurn(s0, readTurn({ taught: ['pressure'], exercises: [ex(['pressure'], 'predict', 'hard', 'a')] }), 'now').session;
+  const pr = s1.mastery['pressure'];
+  if (pr) Object.assign(pr, { due: 30, gap: 16 });
+  const s2 = applyTurn(
+    s1,
+    readTurn({
+      grades: [{ exercise: 'e1.1', verdict: 'correct' }],
+      steps: [
+        { concept: 'pressure', question: 'Which way does it go?', options: ['up', 'down'], correct: 1, picked: 2, confidence: 'unsure' },
+      ],
+      exercises: [],
+    }),
+    'now',
+  ).session;
+  assert.equal(s2.mastery['pressure']?.due, 2 + 3);
 });

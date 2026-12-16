@@ -622,7 +622,7 @@ export function resolveGrade(g: Grade, e: Exercise | undefined): Grade {
 
 /** A prompt that asks the learner to type or write the answer in the chat (they never type: they reveal and tick, or tap). */
 const TYPE_RE =
-  /\b(?:type (?:your|the|in|out)|reply with|write (?:down )?your (?:answer|explanation)|send (?:me )?your answer|answer in (?:the chat|writing))\b/i;
+  /\b(?:(?:type|write|enter)(?: in| out| down)? your (?:answer|explanation|reasoning|solution|response)|reply with (?:your|the|a)\b|send (?:me )?your answer|answer in (?:the chat|writing))/i;
 /** A text that only asks to recall: "define X", "what is X?", "list the …", "name …" — not critical thinking. */
 const RECALL_RE =
   /^\s*(?:\d+[.)]\s*)?(?:define|state|list|name|recall|what is (?:the definition of|meant by)|give the definition|write down the formula)\b/i;
@@ -922,6 +922,7 @@ export function checkTurn(s: TutorSession, t: TurnInput): { problems: string[]; 
       if (o.length < 3 || o.length > 6) P.push(`${at}.options: 3–6 options to tap (got ${String(o.length)})`);
       if (new Set(o.map(norm)).size < o.length) P.push(`${at}.options: two options say the same thing`);
       if (!c.length || c.some(x => x < 1 || x > o.length)) P.push(`${at}.correct: the 1-based numbers of the right options`);
+      else if (new Set(c).size < c.length) P.push(`${at}.correct: a right option is listed twice`);
       else if (c.length >= o.length) P.push(`${at}.correct: not every option can be right`);
       if (!e.trap) P.push(`${at}.trap: a choice exercise needs its trap — the wrong option a learner with the misconception taps, and why`);
     } else if (e.options?.length) P.push(`${at}.options: only for answer_mode choice`);
@@ -971,6 +972,8 @@ export function applyTurn(
   const worst = new Map<string, number | null>();
   /** concepts answered confidently wrong this turn: due for review at the very next turn */
   const urgent = new Set<string>();
+  /** concepts of a wrong or guessed Socratic step: reviewed within three turns, whatever the exercises of this turn say */
+  const soon = new Set<string>();
   for (const g of t.grades) {
     const o = s.open.find(x => x.id === g.exercise);
     if (!o) continue;
@@ -1004,7 +1007,7 @@ export function applyTurn(
     if (!right && conf === 'sure') {
       st0.sure_wrong += 1;
       urgent.add(st.concept);
-    } else if (!right || conf === 'guessing') k.due = Math.min(k.due ?? Infinity, turn + 3);
+    } else if (!right || conf === 'guessing') soon.add(st.concept);
     if (!right && st.picked > 0)
       s.misconceptions.push({
         concept: st.concept,
@@ -1025,6 +1028,10 @@ export function applyTurn(
       k.gap = Math.min(32, (k.gap ?? 2) * 2);
       k.due = turn + k.gap;
     }
+  }
+  for (const c of soon) {
+    const k = m(c);
+    k.due = Math.min(k.due ?? Infinity, turn + 3);
   }
   for (const c of urgent) {
     const k = m(c);
@@ -1273,7 +1280,8 @@ export function checkDomainMap(raw: unknown, plan: readonly Concept[]): { proble
   return { problems: [...new Set(P)], map: P.length ? null : { root, entities, relations } };
 }
 
-const mid = (id: string): string => 'n_' + id.replace(/[^a-z0-9_]/g, '_');
+/** a Mermaid node id, one per entity id ("a-b" and "a_b" stay apart: every character but a–z 0–9 is hex-escaped) */
+const mid = (id: string): string => 'n_' + id.replace(/[^a-z0-9]/g, ch => `_${ch.charCodeAt(0).toString(16)}_`);
 const mlabel = (t: string): string =>
   t
     .replace(/["[\](){}<>|]/g, ' ')
@@ -1337,8 +1345,8 @@ export function domainDiagrams(
   // ontology: the hierarchy only
   const onto = ['graph TD'];
   const hier = m.relations.filter(r => HIERARCHY.has(r.rel));
-  const inHier = new Set(hier.flatMap(r => [r.from, r.to]));
-  for (const id of [m.root, ...m.entities.map(e => e.id).filter(id => id !== m.root && inHier.has(id))]) onto.push(`  ${node(id)}`);
+  // every entity is a node (one in no hierarchy relation stands alone); only the hierarchy draws edges
+  for (const id of [m.root, ...m.entities.map(e => e.id).filter(id => id !== m.root)]) onto.push(`  ${node(id)}`);
   for (const r of hier) onto.push(`  ${mid(r.from)} -->|${r.rel.replace('_', ' ')}| ${mid(r.to)}`);
   style(onto);
   // knowledge graph: every relation, labelled
@@ -1361,7 +1369,7 @@ export function domainDiagrams(
     for (const c of kids.get(id) ?? []) {
       mm.push(`${'  '.repeat(depth + 2)}${lab(c)}`);
       out.push(`${'  '.repeat(depth)}- ${lab(c)} — ${by.get(c)?.def ?? ''}`);
-      if (depth < 6) walk(c, depth + 1);
+      walk(c, depth + 1); // tree() has cut every parent cycle, so the walk ends
     }
   };
   walk(m.root, 0);
