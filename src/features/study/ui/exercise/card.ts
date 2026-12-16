@@ -18,6 +18,10 @@ import * as basic from './basic.ts';
 import * as thinking from './thinking.ts';
 import { VISUAL_TYPES } from './visual.ts';
 import type { Renderer, Widget, WidgetApi } from './widget.ts';
+import { attachments } from '../../../content/domain/multimedia.ts';
+import { bmButton } from '../bookmarks.ts';
+import { addMediaDialog, canAddMedia, learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
+import { StudyMedia } from '../media.ts';
 
 const TYPE_ICON: Readonly<Record<string, string>> = {
   mcq: '🎯',
@@ -236,7 +240,7 @@ export class ExerciseCard extends StudyElement {
               ${codeT(ex.code, ex.lang ?? guessLang(ex.code), app.t('engine.core.copy'))}
             </div>`
           : nothing
-      }${ex._ai ? nothing : this.#confidence()}${w.el}
+      }${this.#media()}${ex._ai ? nothing : this.#confidence()}${w.el}
       <div class="actions">
         ${
           withCheck
@@ -253,6 +257,36 @@ export class ExerciseCard extends StudyElement {
         }
       </div>
       ${this.#explain()}`;
+  }
+
+  #mediaEls = new Map<string, HTMLElement>();
+  #bmEl: HTMLElement | null = null;
+  #offMedia: (() => void) | null = null;
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#offMedia = onLearnerMedia(this.#app, () => {
+      this.redraw();
+    });
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#offMedia?.();
+    this.#offMedia = null;
+  }
+  /** 🎬 the videos, audio and animations shown with the exercise: the pack's ("attach") and the learner's */
+  #media(): unknown {
+    const app = this.#app,
+      ex = this.#ex;
+    const pack = attachments(ex).map(a => {
+      let el = this.#mediaEls.get(a.media);
+      if (!el) {
+        el = new StudyMedia(app, app.host.multimedia?.[a.media] ?? null, a.display ? { display: a.display } : {}).redraw();
+        this.#mediaEls.set(a.media, el);
+      }
+      return el;
+    });
+    const mine = ex._ai ? [] : learnerMediaEls(app, learnerAt(app, { ex: ex.id }));
+    return pack.length || mine.length ? html`<div class="ex-media">${pack}${mine}</div>` : nothing;
   }
 
   #head(): TemplateResult {
@@ -289,7 +323,32 @@ export class ExerciseCard extends StudyElement {
           class="lbl"
           >${askLabel}</span
         ></button
-      >${ex._ai ? nothing : this.#flag()}
+      >${
+        ex._ai
+          ? nothing
+          : html`${(this.#bmEl ??= bmButton(app, () => ({
+              kind: 'exercise',
+              key: `exercise:${ex.id}`,
+              h: `#/ex/${ex.id}`,
+              title: ex.q ? ex.q.replace(/\s+/g, ' ').slice(0, 90) : typeLabel(app, ex.type),
+              path: ch ? [`${String(ch.num)}. ${ch.title}`, ...(sec ? [sec.title] : [])] : [],
+            })))}${
+              canAddMedia(app)
+                ? html`<button
+                    class="exmm"
+                    type="button"
+                    title=${app.L('mm_addEx')}
+                    aria-label=${app.L('mm_addEx')}
+                    @click=${(e: Event) => {
+                      e.stopPropagation();
+                      addMediaDialog(app, { ex: ex.id });
+                    }}
+                  >
+                    🎬
+                  </button>`
+                : nothing
+            }${this.#flag()}`
+      }
     </div>`;
   }
 

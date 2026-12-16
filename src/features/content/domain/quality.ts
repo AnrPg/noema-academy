@@ -423,7 +423,7 @@ export const figureExplained = rule('figure.explained', (c, add) => {
   for (const x of c.sections) {
     const bs = objs(x.blocks);
     bs.forEach((b, i) => {
-      if (!['figure', 'diagram', 'interactive'].includes(b.t as string)) return;
+      if (!['figure', 'diagram', 'interactive', 'media', 'animation'].includes(b.t as string)) return;
       const nx = bs[i + 1] ?? {};
       const txt = [
         ...strings(Object.fromEntries(Object.entries(nx).filter(([k]) => ['title', 'text', 'items'].includes(k))), new Set()),

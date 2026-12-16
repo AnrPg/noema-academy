@@ -11,6 +11,7 @@
  *   #/profile · #/u/<id>            the page others see: mine, somebody's  (src/features/social/ui/profile.ts)
  *   #/explore[/subjects]            🧭 Explore: Roadmaps, shared subjects  (src/features/sharing/ui)
  *   #/indexed-sources               📚 the indexed study sources (RAG)     (src/features/rag/ui, docs/RAG.md §7)
+ *   #/bookmarks                     🔖 everything the learner kept         (src/features/bookmarks/ui, docs/BOOKMARKS.md)
  *   (no address)                    🔎 the quick sheet · ⚑ the report dialog · 🔗 the share dialog · 🔔 the bell's rows, the banner
  */
 import { EXPLORE_DONE, NoemaExplorePage } from '../features/sharing/ui/explore.ts';
@@ -27,6 +28,7 @@ import { openDialog } from '../features/community/ui/dialogs.ts';
 import { NoemaEnginesPage, type EnginesDeps } from '../features/reports/ui/engines.ts';
 import type { CatalogEntry } from '../engines/types.ts';
 import { NoemaIndexedSourcesPage } from '../features/rag/ui/page.ts';
+import { NoemaBookmarksPage } from '../features/bookmarks/ui/page.ts';
 import { NoemaSearchPage } from '../features/search/ui/page.ts';
 import { NoemaSearchQuick, quickSearch, type SearchScreenDeps } from '../features/search/ui/quick.ts';
 import { NoemaVaultForm, type VaultScreenDeps } from '../features/vault/ui/form.ts';
@@ -59,6 +61,7 @@ export const COMMUNITY_ROUTES = defineRoutes({
   profile: '/profile',
   person: '/u/:id',
   indexedSources: '/indexed-sources',
+  bookmarks: '/bookmarks',
 });
 type R = typeof COMMUNITY_ROUTES.table;
 type Match = RouteMatch<R>;
@@ -85,6 +88,7 @@ export const COMMUNITY_ELEMENTS = {
   'noema-profile-page': NoemaProfilePage,
   'noema-person-profile': NoemaPersonProfile,
   'noema-indexed-sources-page': NoemaIndexedSourcesPage,
+  'noema-bookmarks-page': NoemaBookmarksPage,
 } as const;
 
 export interface CommunityScreens {
@@ -203,6 +207,11 @@ export function communityScreens(app: CommunityApp, win: Window): CommunityScree
       case 'indexedSources': {
         const el = doc.createElement('noema-indexed-sources-page');
         el.deps = { host: app.host, notify: app.notify, library: app.r.get(SOURCE_LIBRARY) };
+        return el;
+      }
+      case 'bookmarks': {
+        const el = doc.createElement('noema-bookmarks-page');
+        el.deps = { host: app.host, notify: app.notify };
         return el;
       }
       case 'explore': {

@@ -134,6 +134,27 @@ export interface Quality {
     readonly every: string;
     readonly what: string;
   };
+  /** pack.animations (user rule 2026-12-16): every chapter (lesson) has at least `perChapter` animation blocks, each explained
+      right after it (a p, list or callout of >= `minChars` characters: what moves, what to watch, what it shows). Errors for packs
+      built since `since` (the connector, and Claude- or Gemini-made packs), warnings for older and learner-made ones */
+  readonly animations: {
+    readonly id: string;
+    readonly level: 'error' | 'warn';
+    readonly perChapter: number;
+    readonly minChars: number;
+    readonly since: string;
+    readonly what: string;
+  };
+  /** pack.mediaSearch (user rule 2026-12-16): every chapter records its search for videos (YouTube first) and other media in
+      map.mediaSearch — the queries, the verdict (used | none), why — and shows what it kept; the same strictness as animations */
+  readonly mediaSearch: {
+    readonly id: string;
+    readonly level: 'error' | 'warn';
+    readonly queries: number;
+    readonly reason: number;
+    readonly since: string;
+    readonly what: string;
+  };
 }
 export const QUALITY: Quality = {
   version: 2,
@@ -492,7 +513,7 @@ export const QUALITY: Quality = {
       id: 'figure.explained',
       level: 'warn',
       minChars: 120,
-      what: 'every figure, diagram and interactive activity of the theory is explained in detail right after it (a p, list or callout block, >= 120 characters): what it shows (its parts, axes, symbols, arrows, colours; for an activity: its controls and what to try), how to read it and what it teaches; a caption alone is not enough (Q7b)',
+      what: 'every figure, diagram, interactive activity, video or animation of the theory is explained in detail right after it (a p, list or callout block, >= 120 characters): what it shows (its parts, axes, symbols, arrows, colours; for an activity: its controls and what to try), how to read it and what it teaches; a caption alone is not enough (Q7b)',
     },
     {
       id: 'sequence.arrows',
@@ -562,6 +583,7 @@ export const QUALITY: Quality = {
     'optIn: a value a chapter uses only where it teaches (sim, an interactive activity: docs/INTERACTIVE.md) needs no reason in unfit when it is left out; once listed in fits it counts like any other value, with its own minimum (fit.types minPerKind).',
     'pack.engines (user rule 2026-11-21): every pack, so every Roadmap node, uses a heterogeneous mix of engines in its activities and simulations, each chosen as the best fit after reading the full list: at least engines.min kinds (the floor; engines.aim is the target, below it a warning), no kind over engines.maxShare of the uses, an effective number of kinds >= engines.minEffective (the check is engines.what; activities/registry.ts engineUses and engineSpread). It is an error for packs built since engines.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones. It overrides the opt-in of sim for the pack as a whole: a chapter still lists sim in fits.types only where an activity teaches.',
     'pack.games (user rule 2026-11-29): the interactive activities of every new pack are educational MINIGAMES — a 2D or 3D world whose things act on their own (move, grow, collide, spread, decay, by the model of an engine of the library) and answer what the learner does in it directly (aim, launch, build, route, steer, place, treat…), with a goal, levels from the section\'s idea alone to the hardest case, and a score it reports — not sliders that redraw a plot. At least games.minShare of the uses and games.perChapter in every chapter with an activity are minigames (html-app@1 items with "game", checked by checkGame); a knob-and-plot explorer (sim-spec@1, py-module@1, an H5P quiz, an outside page) is the exception, kept for where reading the plot itself is the skill. Activities made before the rule keep working unchanged. It is an error for packs built since games.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones.',
+    'pack.animations and pack.mediaSearch (user rule 2026-12-16): every chapter (lesson) has at least one animation explained right after it, and records its search for videos and other media in map.mediaSearch (docs/MULTIMEDIA.md). Errors for packs built since their since through the connector or made by Claude or Gemini, warnings for older packs and learner-made ones.',
     'Counts are never checked: about 2 versions per learnable is the core set; there is no upper limit (docs/PIPELINES.md §4, a mild suggestion only).',
   ],
   since: '2026-10-22T00:00:00Z',
@@ -586,6 +608,22 @@ export const QUALITY: Quality = {
     since: '2026-11-29T12:00:00Z',
     every: '2026-12-16T00:00:00Z',
     what: 'educational minigames, and many varied activities: every chapter has at least one minigame — a small game in a 2D or 3D world (an html-app@1 mini-app with "game": {goal, teaches, play, world, levels}) whose things ACT on their own (move, fall, grow, spread, collide, decay, react, by the model of an engine of the library the mini-app lists in "engines" and calls with noema.engine) and RESPOND to what the learner does in the world itself (aim, launch, build, connect, route, steer, place, sort, treat, argue… — never "move a slider and watch a curve"), with a GOAL stated in the world, feedback in the world, levels from the section\'s idea alone up to the hardest case (Q0), and a score it reports (noema.result; graded sim exercises: grade "reported"). A chapter where no game would teach anything says why in map.noGame (a real reason, >= 20 characters) and still has its other activities. The other activities are whatever engine fits each idea best (a sim-spec@1 explorer where reading the plot is the skill, Python, H5P, the circuit bench, an outside page…), varied across the pack (pack.engines) and many: every chapter has >= 2 activity uses (interactive blocks and sim exercises) and at least one per 3 sections. When no engine of the library models the world, ask for one with noema_request_engine and build the game on the closest engine meanwhile',
+  },
+  animations: {
+    id: 'pack.animations',
+    level: 'error',
+    perChapter: 1,
+    minChars: 200,
+    since: '2026-12-16T14:00:00Z',
+    what: 'at least one animation in every chapter (lesson), where seeing it move teaches what a still picture cannot — a process unfolding step by step, a quantity changing, a mechanism at work, an algorithm running, a before/after: an animation block ({"t":"animation","media":"<id>"}) showing an item of kind animation in media/multimedia.json — an animated SVG drawn for the idea (tools/svgkit.py anim), frames (a step-by-step sequence of pictures, each with a caption), a short silent MP4/WebM, an animated GIF/WebP — and EXPLAINED right after it (a p, list or callout block of >= 200 characters: what moves and why, what to watch at each stage, how to read it, what it shows about the idea and what it does not). The app plays it with play/pause, restart, speed and steps, and starts it paused for learners who ask for less motion',
+  },
+  mediaSearch: {
+    id: 'pack.mediaSearch',
+    level: 'error',
+    queries: 1,
+    reason: 30,
+    since: '2026-12-16T14:00:00Z',
+    what: 'every chapter (lesson) CONSIDERS videos and other media: search for videos that teach its ideas (YouTube first, then Vimeo, open video/audio collections; the skill noema-media-scout) and record the search in map.mediaSearch: {"queries": ["what was searched", …], "verdict": "used" | "none", "why": "what each kept video teaches that the text cannot, or why none helped (too long, off-topic, wrong level, wrong language, poor quality)", "used": ["<multimedia id>", …]}. A video is kept only if it really helps: watched first (its transcript or description read), correct, at the chapter\'s level, on the point (use start/end to show only the part that teaches), with its credit, licence and address. Kept items are shown where they teach: a media block in the theory (inline or in a frame) or an exercise\'s attach',
   },
 };
 

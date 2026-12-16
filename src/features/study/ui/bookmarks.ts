@@ -1,0 +1,495 @@
+/**
+ * 🔖 Bookmarks in the study pages (docs/BOOKMARKS.md): the 🔖 of a whole thing — a theory block, a video or an animation, a
+ * section, a chapter, an exercise — and of a piece of text the learner selects in the theory. Keeping one shows a small
+ * popover (a note, a colour for a highlight, take it away, all bookmarks); a kept text is drawn as a highlight in its block,
+ * and tapping it opens the same popover. The bookmarks are the account's (a:bookmarks, synced: StudyHost.bookmarks); the
+ * page that lists them is #/bookmarks (src/features/bookmarks/ui).
+ */
+import {
+  bookmarks,
+  COLORS,
+  compact,
+  contextOf,
+  edit,
+  find,
+  firstWords,
+  locate,
+  newId,
+  parseStore,
+  put,
+  remove,
+  type Bookmark,
+  type BookmarkColor,
+  type BookmarkKind,
+  type BookmarkStore,
+} from '../../bookmarks/domain/bookmarks.ts';
+import type { Chapter, Section } from '../domain/pack.ts';
+import type { StudyApp } from './app.ts';
+import { html, nothing, render, StudyElement, tag, type TemplateResult } from './lit/base.ts';
+
+/** What a 🔖 keeps. */
+export interface BmTarget {
+  readonly kind: Exclude<BookmarkKind, 'text'>;
+  readonly key: string;
+  readonly h: string;
+  readonly title: string;
+  readonly path?: readonly string[];
+  readonly sec?: string;
+  readonly bid?: string;
+}
+
+/* ---------- the account's bookmarks, as this subject's pages use them ---------- */
+class Keeper {
+  readonly #app: StudyApp;
+  readonly #fns = new Set<() => void>();
+  constructor(app: StudyApp) {
+    this.#app = app;
+    app.host.bookmarks?.onChange(() => {
+      this.#emit();
+    });
+  }
+  get on(): boolean {
+    return !!this.#app.host.bookmarks;
+  }
+  #now(): string {
+    return new Date(this.#app.clock.now()).toISOString();
+  }
+  store(): BookmarkStore {
+    return parseStore(this.#app.host.bookmarks?.read() ?? null);
+  }
+  #save(st: BookmarkStore): void {
+    this.#app.host.bookmarks?.write(JSON.stringify(compact(st, this.#app.clock.now())));
+    this.#emit();
+  }
+  #emit(): void {
+    for (const f of this.#fns) f();
+  }
+  subscribe(fn: () => void): () => void {
+    this.#fns.add(fn);
+    return () => this.#fns.delete(fn);
+  }
+  find(key: string): Bookmark | null {
+    return find(this.store(), this.#app.host.subject.id, key);
+  }
+  get(id: string): Bookmark | null {
+    return bookmarks(this.store()).find(b => b.id === id) ?? null;
+  }
+  /** the text bookmarks of a section */
+  texts(sec: string): Bookmark[] {
+    const sj = this.#app.host.subject.id;
+    return bookmarks(this.store()).filter(b => b.kind === 'text' && b.sj === sj && b.sec === sec);
+  }
+  keep(t: Omit<Bookmark, 'id' | 'sj' | 'sjTitle' | 'at' | 'upd'>): Bookmark {
+    const app = this.#app,
+      now = this.#now();
+    const b: Bookmark = {
+      ...t,
+      id: newId(Math.random, app.clock.now()),
+      sj: app.host.subject.id,
+      sjTitle: app.host.subject.title,
+      at: now,
+      upd: now,
+    };
+    this.#save(put(this.store(), b, now));
+    return b;
+  }
+  edit(id: string, patch: { readonly note?: string; readonly color?: BookmarkColor }): void {
+    this.#save(edit(this.store(), id, patch, this.#now()));
+  }
+  remove(id: string): void {
+    this.#save(remove(this.store(), id, this.#now()));
+  }
+}
+const KEEPERS = new WeakMap<StudyApp, Keeper>();
+export function keeper(app: StudyApp): Keeper {
+  let k = KEEPERS.get(app);
+  if (!k) {
+    k = new Keeper(app);
+    KEEPERS.set(app, k);
+  }
+  return k;
+}
+
+/* ---------- the popover ---------- */
+let openPop: { el: HTMLElement; close: () => void } | null = null;
+/** closes the popover on screen (if any) */
+export function closePopover(): void {
+  openPop?.close();
+}
+/** a small popover next to a place on the page (an element or a rectangle): Escape, a tap elsewhere or a scroll closes it */
+function popover(at: Element | DOMRect, body: (close: () => void) => TemplateResult, label: string): void {
+  closePopover();
+  const el = document.createElement('div');
+  el.className = 'bm-pop';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', label);
+  document.body.append(el);
+  const close = (): void => {
+    el.remove();
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', esc, true);
+    removeEventListener('scroll', place, true);
+    if (openPop?.el === el) openPop = null;
+  };
+  const outside = (e: Event): void => {
+    if (!el.contains(e.target as Node)) close();
+  };
+  const esc = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') close();
+  };
+  const place = (): void => {
+    const r = at instanceof Element ? at.getBoundingClientRect() : at;
+    const w = el.offsetWidth,
+      h = el.offsetHeight;
+    const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const above = r.top - h - 10;
+    el.style.left = `${String(left + scrollX)}px`;
+    el.style.top = `${String((above > 8 ? above : r.bottom + 10) + scrollY)}px`;
+    el.classList.toggle('below', above <= 8);
+  };
+  render(body(close), el);
+  place();
+  setTimeout(() => {
+    document.addEventListener('pointerdown', outside, true);
+  }, 0);
+  document.addEventListener('keydown', esc, true);
+  addEventListener('scroll', place, true);
+  openPop = { el, close };
+  el.querySelector<HTMLElement>('[autofocus], button')?.focus({ preventScroll: true });
+}
+
+export const kindWord = (app: StudyApp, k: BookmarkKind): string => app.L(`bm_k_${k}`);
+
+/** the popover of a kept bookmark: what it is, a note, a colour (text), take it away, all bookmarks */
+export function bookmarkPopover(app: StudyApp, at: Element | DOMRect, b: Bookmark, fresh = false): void {
+  const K = keeper(app);
+  let note = b.note ?? '';
+  const saveNote = (): void => {
+    if (note.trim() !== (K.get(b.id)?.note ?? '')) K.edit(b.id, { note });
+  };
+  popover(
+    at,
+    close => html`<div class="bm-pophd">
+        <span aria-hidden="true">🔖</span><b>${fresh ? app.L('bm_saved') : kindWord(app, b.kind)}</b>
+        <button type="button" class="bm-popx" aria-label=${app.L('bm_close')} @click=${() => {
+          saveNote();
+          close();
+        }}>✕</button>
+      </div>
+      <div class="bm-popt">${b.kind === 'text' ? html`<q>${firstWords(b.quote ?? '', 160)}</q>` : b.title}</div>
+      <textarea
+        class="bm-note"
+        rows="2"
+        maxlength="2000"
+        placeholder=${app.L('bm_notePh')}
+        aria-label=${app.L('bm_note')}
+        .value=${note}
+        @input=${(e: Event) => {
+          note = (e.currentTarget as HTMLTextAreaElement).value;
+        }}
+        @blur=${saveNote}
+      ></textarea>
+      ${
+        b.kind === 'text'
+          ? html`<div class="bm-colors" role="group" aria-label=${app.L('bm_color')}>
+              ${COLORS.map(
+                c => html`<button
+                  type="button"
+                  class=${`bm-sw bm-${c}${(K.get(b.id)?.color ?? 'yellow') === c ? ' on' : ''}`}
+                  aria-label=${app.L(`bm_c_${c}`)}
+                  @click=${(e: Event) => {
+                    K.edit(b.id, { color: c });
+                    (e.currentTarget as HTMLElement).parentElement?.querySelectorAll('.bm-sw').forEach(x => {
+                      x.classList.toggle('on', x === e.currentTarget);
+                    });
+                  }}
+                ></button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      <div class="bm-popbtns">
+        <button type="button" class="btn small ghost" @click=${() => {
+          K.remove(b.id);
+          close();
+          app.toast(`🔖 ${app.L('bm_removed')}`, 2500);
+        }}>${app.L('bm_remove')}</button>
+        <button type="button" class="btn small" @click=${() => {
+          saveNote();
+          close();
+          app.go('#/bookmarks');
+        }}>${app.L('bm_all')} →</button>
+      </div>`,
+    app.L('bm_title'),
+  );
+}
+
+/* ---------- the 🔖 of a whole thing ---------- */
+/** 🔖 on a block, a section, a chapter, an exercise: keeps it (then its popover), or opens the popover of the one kept */
+export class StudyBm extends StudyElement {
+  readonly #app: StudyApp;
+  readonly #t: () => BmTarget;
+  #off: (() => void) | null = null;
+  constructor(app: StudyApp, t: () => BmTarget, cls = '') {
+    super();
+    this.#app = app;
+    this.#t = t;
+    this.className = 'bm-host' + (cls ? ' ' + cls : '');
+  }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#off = keeper(this.#app).subscribe(() => {
+      this.redraw();
+    });
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#off?.();
+  }
+  override render(): TemplateResult {
+    const app = this.#app,
+      K = keeper(app);
+    if (!K.on) return html``;
+    const t = this.#t();
+    const b = K.find(t.key);
+    const label = b ? app.L('bm_kept', { what: kindWord(app, t.kind) }) : app.L('bm_keep', { what: kindWord(app, t.kind) });
+    return html`<button
+      type="button"
+      class=${'bmbtn' + (b ? ' on' : '')}
+      title=${label}
+      aria-label=${label}
+      aria-pressed=${String(!!b)}
+      @click=${(e: Event) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const kept = K.find(t.key);
+        if (kept) bookmarkPopover(app, this, kept);
+        else {
+          const nb = K.keep({ ...t });
+          bookmarkPopover(app, this, nb, true);
+        }
+      }}
+    >
+      ${b ? '🔖' : '🏷️'}
+    </button>`;
+  }
+}
+tag('study-bm', StudyBm);
+
+/** the 🔖 of a thing, drawn */
+export const bmButton = (app: StudyApp, t: () => BmTarget, cls = ''): HTMLElement => new StudyBm(app, t, cls).redraw();
+
+const plain = (t: string): string =>
+  t
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[*_`#>]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+/** the path of a section: chapter › section */
+export const secPath = (c: Chapter, s: Section): string[] => [`${String(c.num)}. ${c.title}`, s.title];
+/** a theory block's 🔖 target */
+export function blockTarget(app: StudyApp, el: HTMLElement, s: Section, c: Chapter, label: string, media: boolean): BmTarget {
+  const bid = el.dataset['bid'] ?? '';
+  return {
+    kind: media ? 'media' : 'block',
+    key: `block:${s.id}/${bid}`,
+    h: `#/s/${s.id}/${bid}`,
+    title: firstWords(plain(label), 90) || s.title,
+    path: secPath(c, s),
+    sec: s.id,
+    bid,
+  };
+}
+
+/* ---------- a piece of text: the selection's popover, the highlights ---------- */
+const SKIP = '.xbtn, study-bm, .bm-host, .newtag, .copy, button, .nb-gloss, noema-bridge-prep';
+/** the text nodes of a block that are the lesson's words (not its buttons) */
+function textNodes(root: Element): Text[] {
+  const out: Text[] = [];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n as Text);
+  return out;
+}
+/** the position of (node, offset) in the joined text of the nodes (-1: not one of them) */
+function offsetIn(nodes: readonly Text[], node: Node, off: number): number {
+  let at = 0;
+  for (const t of nodes) {
+    if (t === node) return at + off;
+    at += t.data.length;
+  }
+  // an element boundary: the text before its off-th child
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    const child = node.childNodes[off] ?? null;
+    let n = 0;
+    for (const t of nodes) {
+      if (child && (child === t || child.contains(t) || child.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)) return n;
+      n += t.data.length;
+    }
+    return n;
+  }
+  return -1;
+}
+/** wraps [start, end) of the block's text in <mark> elements (one per text node it crosses) */
+function wrap(root: Element, start: number, end: number, make: () => HTMLElement): HTMLElement[] {
+  const marks: HTMLElement[] = [];
+  let at = 0;
+  for (const t of textNodes(root)) {
+    const a = at,
+      b = at + t.data.length;
+    at = b;
+    if (b <= start || a >= end) continue;
+    let node = t;
+    const s0 = Math.max(0, start - a),
+      e0 = Math.min(t.data.length, end - a);
+    if (s0 > 0) node = node.splitText(s0);
+    if (e0 - s0 < node.data.length) node.splitText(e0 - s0);
+    if (!node.data.trim()) continue;
+    const m = make();
+    node.replaceWith(m);
+    m.append(node);
+    marks.push(m);
+  }
+  return marks;
+}
+/** takes the highlights out of a block (its text as it was) */
+function unwrap(root: Element): void {
+  root.querySelectorAll('mark.bm-hl').forEach(m => {
+    const p = m.parentNode;
+    if (!p) return;
+    while (m.firstChild) p.insertBefore(m.firstChild, m);
+    m.remove();
+    p.normalize();
+  });
+}
+
+/** draws the section's text bookmarks as highlights in its blocks (again after every change of the bookmarks) */
+export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): void {
+  const K = keeper(app);
+  for (const blk of body.querySelectorAll<HTMLElement>(':scope > .blk')) unwrap(blk);
+  if (!K.on) return;
+  for (const b of K.texts(s.id)) {
+    const blk = body.querySelector<HTMLElement>(`:scope > .blk[data-bid="${CSS.escape(b.bid ?? '')}"]`);
+    if (!blk) continue;
+    const text = textNodes(blk)
+      .map(t => t.data)
+      .join('');
+    const r = locate(text, b.quote ?? '', b.pre, b.post);
+    if (!r) continue;
+    wrap(blk, r[0], r[1], () => {
+      const m = document.createElement('mark');
+      m.className = `bm-hl bm-${b.color ?? 'yellow'}`;
+      m.dataset['bm'] = b.id;
+      m.tabIndex = 0;
+      m.title = b.note ? `🔖 ${b.note}` : app.L('bm_hlTip');
+      return m;
+    });
+  }
+}
+
+/** Watches the learner's selections in a section's blocks: a popover offers 🔖 (and 💡 Explain); a tap on a highlight opens
+    its popover. → stop watching. */
+export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: Chapter): () => void {
+  const K = keeper(app);
+  if (!K.on) return () => undefined;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const offer = (): void => {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    const startEl = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+    const endEl = range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement;
+    const blk = startEl?.closest<HTMLElement>('.blk');
+    if (!blk || !body.contains(blk) || endEl?.closest('.blk') !== blk) return;
+    const nodes = textNodes(blk);
+    const text = nodes.map(t => t.data).join('');
+    const a = offsetIn(nodes, range.startContainer, range.startOffset),
+      e = offsetIn(nodes, range.endContainer, range.endOffset);
+    if (a < 0 || e <= a) return;
+    const quote = text.slice(a, e).replace(/\s+/g, ' ').trim();
+    if (quote.length < 2) return;
+    const rect = range.getBoundingClientRect();
+    const bid = blk.dataset['bid'] ?? '';
+    popover(
+      rect,
+      close => html`<div class="bm-selbar">
+        <button
+          type="button"
+          class="btn small primary"
+          @click=${() => {
+            const ctx = contextOf(text, a, e);
+            const b = K.keep({
+              kind: 'text',
+              key: `text:${s.id}/${bid}/${String(a)}`,
+              h: `#/s/${s.id}/${bid}`,
+              title: firstWords(quote, 90),
+              path: [`${String(c.num)}. ${c.title}`, s.title],
+              quote: quote.slice(0, 1200),
+              pre: ctx.pre,
+              post: ctx.post,
+              bid,
+              sec: s.id,
+              color: 'yellow',
+            });
+            close();
+            getSelection()?.removeAllRanges();
+            const m = body.querySelector(`mark[data-bm="${CSS.escape(b.id)}"]`);
+            bookmarkPopover(app, m ?? rect, b, true);
+          }}
+        >
+          🔖 ${app.L('bm_keepText')}
+        </button>
+        <button
+          type="button"
+          class="btn small ghost"
+          @click=${() => {
+            close();
+            const tmp = document.createElement('div');
+            app.tutor.explainable(tmp, () => ({ label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, sec: s, what: 'passage', bid }));
+            tmp.querySelector<HTMLButtonElement>('.xbtn')?.click();
+          }}
+        >
+          💡 ${app.L('bm_explain')}
+        </button>
+      </div>`,
+      app.L('bm_selection'),
+    );
+  };
+  const later = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(offer, 260);
+  };
+  const onUp = (e: Event): void => {
+    if (body.contains(e.target as Node)) later();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.shiftKey && body.contains(document.activeElement ?? null)) later();
+  };
+  const onMark = (e: Event): void => {
+    const m = (e.target as Element | null)?.closest?.('mark.bm-hl');
+    if (!(m instanceof HTMLElement) || !body.contains(m)) return;
+    const sel = getSelection();
+    if (sel && !sel.isCollapsed) return;
+    const b = K.get(m.dataset['bm'] ?? '');
+    if (b) bookmarkPopover(app, m, b);
+  };
+  const onMarkKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Enter') onMark(e);
+  };
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('keyup', onKey);
+  body.addEventListener('click', onMark);
+  body.addEventListener('keydown', onMarkKey);
+  const off = K.subscribe(() => {
+    drawHighlights(app, body, s);
+  });
+  return () => {
+    if (timer) clearTimeout(timer);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('keyup', onKey);
+    body.removeEventListener('click', onMark);
+    body.removeEventListener('keydown', onMarkKey);
+    off();
+  };
+}

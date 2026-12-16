@@ -31,6 +31,8 @@ export const APP_ROUTES = defineRoutes({
   group: '/group/:room',
   join: '/join/:code',
   connectClaude: '/connect-claude',
+  indexedSources: '/indexed-sources',
+  bookmarks: '/bookmarks',
 });
 export type AppRoutes = typeof APP_ROUTES.table;
 

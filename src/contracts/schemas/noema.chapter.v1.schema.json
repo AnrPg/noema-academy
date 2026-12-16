@@ -100,7 +100,9 @@
             "ask",
             "terms",
             "figure",
-            "interactive"
+            "interactive",
+            "media",
+            "animation"
           ],
           "x-message": "unknown block type"
         },
@@ -216,6 +218,14 @@
             "required": ["activity"],
             "properties": { "activity": { "type": "string" }, "height": { "type": ["string", "number"] } }
           }
+        },
+        {
+          "if": { "properties": { "t": { "enum": ["media", "animation"] } }, "required": ["t"] },
+          "then": {
+            "description": "a video, audio or animation of pack.multimedia (media/multimedia.json, docs/MULTIMEDIA.md): shown in the flow of the text (display inline) or in a frame with its title, credit and source (display frame, the default); explained right after it (Q7b)",
+            "required": ["media"],
+            "properties": { "media": { "type": "string", "minLength": 1 }, "display": { "enum": ["inline", "frame"] } }
+          }
         }
       ]
     },
@@ -275,7 +285,22 @@
         "think": { "type": "string" },
         "mode": { "type": "string" },
         "cite": { "$ref": "#/$defs/cite" },
-        "src": { "type": "string" }
+        "src": { "type": "string" },
+        "attach": {
+          "description": "videos, audio or animations of pack.multimedia shown with the exercise, under its question (docs/MULTIMEDIA.md §3): an id, or {media, display}",
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "required": ["media"],
+                "properties": { "media": { "type": "string", "minLength": 1 }, "display": { "enum": ["inline", "frame"] } }
+              }
+            ]
+          }
+        }
       },
       "allOf": [
         {
@@ -778,6 +803,21 @@
         },
         "unfit": { "type": "object", "additionalProperties": { "type": "string" } },
         "sequenceWhy": { "type": "object", "additionalProperties": { "type": "string" } },
+        "mediaSearch": {
+          "description": "rule pack.mediaSearch (docs/MULTIMEDIA.md §5): the chapter's search for videos (YouTube first) and other media: what was searched, the verdict, why, and the multimedia ids kept",
+          "type": "object",
+          "properties": {
+            "queries": { "type": "array", "items": { "type": "string" } },
+            "verdict": { "enum": ["used", "none"] },
+            "why": { "type": "string" },
+            "used": { "type": "array", "items": { "type": "string" } },
+            "considered": {
+              "description": "the candidates looked at: their address, title and why kept or left out",
+              "type": "array",
+              "items": { "type": "object", "properties": { "url": { "type": "string" }, "title": { "type": "string" }, "kept": { "type": "boolean" }, "why": { "type": "string" } } }
+            }
+          }
+        },
         "noGame": {
           "type": "string",
           "description": "rule pack.games (tools/CONTENT_SPEC.md Q10): why no minigame would teach anything in this chapter (a real reason, >= 20 characters); the chapter still has its other activities"

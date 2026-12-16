@@ -6,7 +6,8 @@
 import { check } from '../../../contracts/index.ts';
 import { checkBalance } from './balance.ts';
 import { checkQuality } from './quality.ts';
-import { isNum, isObj, isStr, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
+import { attachments } from './multimedia.ts';
+import { has, isNum, isObj, isStr, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
 
 export const VTYPES: ReadonlySet<string> = new Set([
   'img_hotspot',
@@ -80,6 +81,8 @@ const g = (n: unknown): string => s(n);
 /** the media of the pack ({id: {w, h, regions}}) and its activities ({id: item}) — each null when the caller has none */
 export interface ChapterContext {
   readonly media?: Obj | null;
+  /** media/multimedia.json as {id: {kind}} (videos, audio, animations: docs/MULTIMEDIA.md); null or absent: not checked */
+  readonly multimedia?: Obj | null;
   readonly activities?: Obj | null;
   /** the activity checks of an interactive block and of a sim exercise (activities/registry.ts) */
   readonly checkBlock?: (b: Obj, items: Obj) => string[];
@@ -364,6 +367,12 @@ export function checkChapter(chIn: unknown, o: ChapterOptions = {}): ChapterRepo
           checkRegions(`${sid} block ${i}`, b.regions, m.w, m.h);
         }
       }
+      if ((t === 'media' || t === 'animation') && o.multimedia) {
+        const m = typeof b.media === 'string' && has(o.multimedia, b.media) ? obj(o.multimedia[b.media]) : null;
+        if (!m) E(`${sid} block ${i}: ${t} '${pyStr(b.media)}' not in media/multimedia.json`);
+        else if (t === 'animation' && m.kind !== 'animation')
+          E(`${sid} block ${i}: an animation block shows an item of kind animation, not ${pyStr(m.kind)} (use a media block)`);
+      }
       if (t === 'interactive' && ACTIVITIES !== null && o.checkBlock)
         for (const m of o.checkBlock(b, ACTIVITIES)) E(`${sid} block ${i}: ${m}`);
     });
@@ -392,6 +401,8 @@ export function checkChapter(chIn: unknown, o: ChapterOptions = {}): ChapterRepo
     for (const x of list(e.tags)) inc(tagc, s(x));
     if (t === 'sim' && ACTIVITIES !== null && o.checkSim) for (const m of o.checkSim(e, ACTIVITIES)) E(`${eid}: ${m}`);
     exerciseRefs(eid, e);
+    if (o.multimedia)
+      for (const a of attachments(e)) if (!has(o.multimedia, a.media)) E(`${eid}: attach '${a.media}' not in media/multimedia.json`);
   }
   for (const d of objs(ch.debug)) {
     const did = 'id' in d ? pyStr(d.id) : '?';
@@ -510,6 +521,8 @@ function checkSame(tr: Obj, src: Obj, E: (m: string) => void, W: (m: string) => 
         const bb = objs(b.blocks);
         objs(a.blocks).forEach((x, i) => {
           const y = bb[i] ?? {};
+          if ((x.t === 'media' || x.t === 'animation') && !eq(x.media, y.media))
+            E(`translation ${s(a.id)} block ${i}: ${s(x.t)} '${pyStr(y.media)}' != source '${pyStr(x.media)}'`);
           if (x.t === 'figure' && !eq(x.media, y.media))
             E(`translation ${s(a.id)} block ${i}: figure media '${pyStr(y.media)}' != source '${pyStr(x.media)}'`);
           if (x.t === 'code' && !eq('code' in x ? x.code : x.text, 'code' in y ? y.code : y.text))

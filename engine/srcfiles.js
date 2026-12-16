@@ -264,7 +264,8 @@ window.NoemaSrcFiles = (() => {
       with the pack, also its h5p@1 items' .h5p files (srcId act:<id>, act: true), which attachShared keeps as activity files. */
   async function forSharing(acc, subj, { pack = null, sources = true, base = null } = {}) {
     const out = [];
-    if (sources) for (const [src, m] of Object.entries(index(acc, subj))) { const rec = await get(acc, subj, src).catch(() => null); if (rec?.blob) out.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' }); }
+    if (sources) for (const [src, m] of Object.entries(index(acc, subj))) { if (src.startsWith('um-')) continue;   // the learner's own media (docs/MULTIMEDIA.md §6) never travel with a shared copy
+      const rec = await get(acc, subj, src).catch(() => null); if (rec?.blob) out.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' }); }
     if (pack) out.push(...(await activityFilesForSharing(acc, pack, { base })).files);
     return out;
   }

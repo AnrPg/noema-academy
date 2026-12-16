@@ -364,6 +364,112 @@ def load_media(sdir, embed=True, stills=()):
         out[mid] = item
     return out, report
 
+# ---------------- videos, audio and animations (docs/MULTIMEDIA.md, noema.multimedia/v1) ----------------
+MULTIMEDIA_FORMAT = 'noema.multimedia/v1'
+MM_KINDS = ('youtube', 'vimeo', 'video', 'audio', 'animation')
+MM_MIME = {'.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.wav': 'audio/wav',
+           '.svg': 'image/svg+xml', '.gif': 'image/gif', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+MM_FILES = {'video': ('.mp4', '.webm'), 'audio': ('.mp3', '.m4a', '.ogg', '.oga', '.wav'), 'animation': ('.svg', '.gif', '.webp', '.png', '.mp4', '.webm')}
+MM_SIZE = {'video': (4 << 20, 12 << 20), 'audio': (3 << 20, 8 << 20), 'animation': (int(1.5 * (1 << 20)), 4 << 20)}   # (warn, max) bytes of an embedded file
+MM_FRAMES_MAX = 40
+
+def youtube_id(u):
+    """the 11-character id of a YouTube video in any of its addresses, or None (src/features/content/domain/multimedia.ts youtubeId)"""
+    import re
+    u = str(u or '').strip()
+    if re.fullmatch(r'[\w-]{11}', u): return u
+    m = re.search(r'(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/|v/))([\w-]{11})', u)
+    return m.group(1) if m else None
+
+def vimeo_id(u):
+    import re
+    m = re.search(r'vimeo\.com/(?:video/|channels/[\w-]+/|groups/[\w-]+/videos/)?(\d{6,12})(?:[/?#]|$)', str(u or '').strip())
+    return m.group(1) if m else None
+
+def _mm_seconds(v):
+    import re
+    if isinstance(v, (int, float)) and not isinstance(v, bool): return int(v) if v >= 0 else None
+    t = str(v or '').strip()
+    if re.fullmatch(r'\d+(\.\d+)?s?', t): return int(float(t.rstrip('s')))
+    m = re.fullmatch(r'(?:(\d+):)?(\d{1,2}):(\d{2})', t)
+    if m: return (int(m.group(1) or 0) * 60 + int(m.group(2))) * 60 + int(m.group(3))
+    m = re.fullmatch(r'(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?', t)
+    if m and any(m.groups()): return (int(m.group(1) or 0) * 60 + int(m.group(2) or 0)) * 60 + int(m.group(3) or 0)
+    return None
+
+def load_multimedia(sdir, embed=True):
+    """media/multimedia.json → ({id: item as built}, report). Videos (youtube, vimeo, a file, a web file), audio and animations
+    (a file, or frames: [{file, caption, ms}]); files are embedded as data: URIs (embed=True), with their sha256."""
+    import re
+    f0 = os.path.join(sdir, 'media', 'multimedia.json')
+    if not os.path.exists(f0): return {}, []
+    reg = rj(f0, {})
+    out, report = {}, []
+    if reg.get('format') != MULTIMEDIA_FORMAT: report.append(f'ERROR multimedia.json: format must be "{MULTIMEDIA_FORMAT}"')
+    pics = {it.get('id') for it in rj(os.path.join(sdir, 'media', 'media.json'), {'items': []}).get('items', [])}
+    def read_file(mid, name, kinds, what):
+        fp = os.path.join(sdir, 'media', name or '')
+        if not name or not os.path.isfile(fp): report.append(f'ERROR multimedia {mid}: {what} {name!r} not found in media/'); return None
+        ext = os.path.splitext(fp)[1].lower()
+        if ext not in kinds: report.append(f'ERROR multimedia {mid}: {what} {name}: a {ext or "file without extension"} does not fit (use ' + ', '.join(kinds) + ')'); return None
+        raw = open(fp, 'rb').read()
+        return {'mime': MM_MIME[ext], 'sha': hashlib.sha256(raw).hexdigest()[:16], 'size': len(raw), **({'data': f'data:{MM_MIME[ext]};base64,' + base64.b64encode(raw).decode('ascii')} if embed else {})}
+    for it in reg.get('items', []):
+        mid = it.get('id', '?')
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,60}', str(mid)): report.append(f'ERROR multimedia {mid}: the id must be lower-case letters, digits and hyphens'); continue
+        if mid in out: report.append(f'ERROR multimedia {mid}: duplicate id'); continue
+        if mid in pics: report.append(f'ERROR multimedia {mid}: the id of a picture of media.json too (ids are unique across both)'); continue
+        kind = it.get('kind')
+        if kind not in MM_KINDS: report.append(f'ERROR multimedia {mid}: kind {kind!r} is not one of ' + ', '.join(MM_KINDS)); continue
+        for k in ('title', 'alt', 'credit', 'license'):
+            if not str(it.get(k, '')).strip(): report.append(f'ERROR multimedia {mid}: missing {k}')
+        item = {k: v for k, v in it.items() if k not in ('file', 'frames', 'poster')}
+        for k in ('start', 'end'):
+            if k in it:
+                v = _mm_seconds(it[k])
+                if v is None: report.append(f'ERROR multimedia {mid}: {k} {it[k]!r} is not a time (seconds, "1:30" or "1m30s")')
+                else: item[k] = v
+        if kind in ('youtube', 'vimeo'):
+            vid = youtube_id(it.get('yt') or it.get('url')) if kind == 'youtube' else vimeo_id(it.get('url'))
+            if not vid: report.append(f'ERROR multimedia {mid}: url is not the address of a {"YouTube" if kind == "youtube" else "Vimeo"} video'); continue
+            item['yt' if kind == 'youtube' else 'vimeo'] = vid
+            if kind == 'youtube' and 'start' not in item:
+                m = re.search(r'[?&#](?:t|start)=([\dhms:.]+)', str(it.get('url', '')))
+                if m and _mm_seconds(m.group(1)): item['start'] = _mm_seconds(m.group(1))
+            if not str(it.get('url', '')).startswith('http'): item['url'] = (f'https://www.youtube.com/watch?v={vid}' if kind == 'youtube' else f'https://vimeo.com/{vid}')
+            if not str(it.get('retrieved', '')).strip(): report.append(f'WARN multimedia {mid}: no "retrieved" (the day you watched it)')
+        elif it.get('frames'):
+            if kind != 'animation': report.append(f'ERROR multimedia {mid}: frames are for an animation'); continue
+            fr = []
+            for k, F in enumerate(it['frames']):
+                F = F if isinstance(F, dict) else {'file': F}
+                got = read_file(mid, F.get('file'), ('.svg', '.png', '.jpg', '.jpeg', '.webp'), f'frame {k + 1}')
+                if not got: continue
+                fr.append({**{x: y for x, y in F.items() if x != 'file'}, **got})
+            if not 2 <= len(fr) <= MM_FRAMES_MAX: report.append(f'ERROR multimedia {mid}: an animation of frames has 2–{MM_FRAMES_MAX} frames')
+            if sum(x['size'] for x in fr) > MM_SIZE['animation'][1]: report.append(f'ERROR multimedia {mid}: its frames are {sum(x["size"] for x in fr) >> 10} KB (≤ {MM_SIZE["animation"][1] >> 20} MB: draw them as SVG)')
+            for x in fr: x.pop('size', None)
+            item['frames'] = fr
+        elif it.get('file'):
+            got = read_file(mid, it['file'], MM_FILES.get(kind, ()), 'file')
+            if not got: continue
+            warn, mx = MM_SIZE[kind]
+            if got['size'] > mx: report.append(f'ERROR multimedia {mid}: {got["size"] >> 10} KB is too big to travel in the pack (≤ {mx >> 20} MB): put it on the web (stream) or on YouTube'); continue
+            if got['size'] > warn: report.append(f'WARN multimedia {mid}: {got["size"] >> 10} KB (keep a {kind} ≤ {warn >> 10} KB: shorten it, lower the resolution or the bit rate)')
+            got.pop('size'); item.update(got)
+        elif kind in ('video', 'audio') and str(it.get('stream', '')).startswith('https://'):
+            if not str(it.get('url', '')).strip(): report.append(f'ERROR multimedia {mid}: a web file needs "url" (the page it comes from) and "retrieved"')
+        else:
+            report.append(f'ERROR multimedia {mid}: a {kind} needs its file' + (' or frames' if kind == 'animation' else ' (file) or its https address (stream)')); continue
+        if it.get('poster'):
+            got = read_file(mid, it['poster'], ('.svg', '.png', '.jpg', '.jpeg', '.webp'), 'poster')
+            if got: item['poster'] = got.get('data', '')
+        if it.get('origin') == 'web' and not (str(it.get('url', '')).strip() and str(it.get('retrieved', '')).strip()):
+            report.append(f'ERROR multimedia {mid}: a web file needs "url" and "retrieved" (always record where it came from)')
+        if not license_open(it.get('license')) and kind not in ('youtube', 'vimeo') and it.get('origin') in ('web', 'source'): item['restricted'] = True
+        out[mid] = item
+    return out, report
+
 # ---------------- source files packaged with the pack (docs/SOURCES.md §3) ----------------
 SOURCE_FILE_MAX = 2 * 1024 * 1024 * 1024  # a practical limit (the cloud stores big files in parts, so no 50 MB limit any more)
 def _mime(fn):

@@ -19,7 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT
+from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT
 from bridge import build_library as build_bridges
 import noema_core   # the content checks (src/features/content) through the Node bridge build/noema-tools.cjs
 
@@ -133,6 +133,7 @@ def build_packs():
     for sdir, owner in subject_dirs():
         meta, sources, chapters, report = load_subject(sdir)
         media, mrep = load_media(sdir)
+        mmedia, mmrep = load_multimedia(sdir); mrep += mmrep   # videos, audio, animations (docs/MULTIMEDIA.md)
         acts, arep = load_activities(sdir); mrep += arep
         for m in mrep:
             if m.startswith('WARN'): print('  ' + m)
@@ -155,6 +156,7 @@ def build_packs():
             balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats}
         else:   # older subjects: every exercise type, difficulty and focus tag >= minPerKind per chapter (the quantity rules)
             balance = {'balance': int(auth['minPerKind']), 'features': feats} if auth.get('minPerKind') else {}
+        if mmedia or os.path.exists(os.path.join(sdir, 'media', 'multimedia.json')): balance = {**balance, 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}
         if not validate(chapters, meta['id'], media, int(auth.get('minVisualPerChapter', 0)), sdir, translations, balance): failed.append(meta['id']); continue
         meta = dict(meta); meta['owner'] = owner
         counts = {'chapters': len(chapters), 'sections': sum(len(c['sections']) for c in chapters), 'exercises': sum(len(c['exercises']) for c in chapters),
@@ -162,6 +164,7 @@ def build_packs():
         counts['visual'] = sum(1 for c in chapters for e in c['exercises'] if e['type'].startswith('img_')); counts['media'] = len(media)
         pack = {'format': 'noema-pack', 'v': 3, 'subject': meta, 'sources': sources, 'chapters': chapters, 'media': media, 'counts': counts, 'builtAt': now_iso()}
         if acts and acts['items']: pack['activities'] = {'format': ACTIVITIES_FORMAT, 'items': acts['items']}; pack['requires'] = noema_core.requires(acts); counts['activities'] = len(acts['items'])
+        if mmedia: pack['multimedia'] = mmedia; counts['multimedia'] = len(mmedia)
         ae, aw = noema_core.check_activities(pack, list(translations))
         for w in aw: print(f'  WARN {meta["id"]}: activities: {w}')
         he, hw = noema_core.check_packages(pack, sdir)   # h5p@1: the .h5p files beside the pack
@@ -169,7 +172,7 @@ def build_packs():
         ae += he
         if ae: print('\n'.join(f'ERROR {meta["id"]}: activities: {x}' for x in ae)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
-        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {})})
+        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': {k: {x: y for x, y in v.items() if x not in ('data', 'frames', 'poster')} | {'f': [f.get('sha') for f in v.get('frames', [])]} for k, v in mmedia.items()}} if mmedia else {})})
         try:   # unchanged content → keep the previous build time so git sees no change
             prev = rj(os.path.join(sdir, 'pack.json'))
             if prev.get('version') == pack['version']: pack['builtAt'] = prev.get('builtAt', pack['builtAt'])

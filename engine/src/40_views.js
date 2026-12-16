@@ -23,6 +23,14 @@ const MEDIA = ((all, loc) => {
   for (const [k, m] of Object.entries(all)) { const L = m && m.i18n && m.i18n[loc]; out[k] = L && typeof L === 'object' ? { ...m, ...Object.fromEntries(['alt', 'caption', 'data'].filter(f => typeof L[f] === 'string' && L[f].trim() && (f !== 'data' || /^data:image\//.test(L[f]))).map(f => [f, L[f]])) } : m; }
   return out;
 })(Noema.pack?.media || {}, SUBJ.sourceLanguage ? SUBJ.language : null);
+/** the pack's videos, audio and animations by id (docs/MULTIMEDIA.md), their words (title, alt, caption) in the language the
+    content is shown in (i18n.<locale>) */
+const MULTIMEDIA = ((all, loc) => {
+  if (!loc) return all;
+  const out = {};
+  for (const [k, m] of Object.entries(all)) { const L = m && m.i18n && m.i18n[loc]; out[k] = L && typeof L === 'object' ? { ...m, ...Object.fromEntries(['title', 'alt', 'caption'].filter(f => typeof L[f] === 'string' && L[f].trim()).map(f => [f, L[f]])) } : m; }
+  return out;
+})(Noema.pack?.multimedia || {}, SUBJ.sourceLanguage ? SUBJ.language : null);
 const FULL_COURSE = COURSE.slice();   // the pack's chapters before the source filter (15_inbox.js, the tutor's host, 85_locate.js)
 FULL_COURSE.forEach(c => c.flashcards.forEach((f, k) => { f._key = f.id || f._key || c.id + '#' + k; }));   // SRS keys: the card's id (packs without ids: its position), independent of filtering
 { /* tell sibling apps (Meletee, a:caps) that card progress is keyed by card id; each feature merges only its own flag */

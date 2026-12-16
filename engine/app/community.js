@@ -265,6 +265,8 @@
   // 📚 the indexed study sources (docs/RAG.md §7): src/features/rag/ui
   const RL = k => window.NoemaI18n ? NoemaI18n.t('engine.ragLibrary.' + k) : k;
   PAGES['indexed-sources'] = () => communityPage('discover', RL('title'));
+  // 🔖 the bookmarks (docs/BOOKMARKS.md): src/features/bookmarks/ui
+  PAGES.bookmarks = () => communityPage(null, L('bm_title'));
 
   /* ---------- Discover: everything that adds something new ---------- */
   PAGES.discover = () => {

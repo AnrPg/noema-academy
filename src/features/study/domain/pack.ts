@@ -39,6 +39,33 @@ export interface Media {
   readonly regions?: readonly Region[];
 }
 
+/** A video, audio or animation of the pack (pack.multimedia, docs/MULTIMEDIA.md), or one the learner added. */
+export interface MultimediaItem {
+  /** image: only a picture a learner added (the pack's pictures are figures) */
+  readonly kind: 'youtube' | 'vimeo' | 'video' | 'audio' | 'animation' | 'image';
+  readonly title: string;
+  readonly alt?: string;
+  readonly caption?: string;
+  readonly credit?: string;
+  readonly license?: string;
+  /** the page it comes from */
+  readonly url?: string;
+  readonly yt?: string;
+  readonly vimeo?: string;
+  /** a file on the web (https) */
+  readonly stream?: string;
+  /** an embedded file (data: URI) */
+  readonly data?: string;
+  readonly mime?: string;
+  readonly poster?: string;
+  readonly frames?: readonly { readonly data: string; readonly caption?: string; readonly ms?: number }[];
+  readonly start?: number;
+  readonly end?: number;
+  readonly loop?: boolean;
+  readonly display?: 'inline' | 'frame';
+  readonly i18n?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
 export interface Block {
   readonly t: string;
   readonly src?: string;

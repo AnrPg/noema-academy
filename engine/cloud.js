@@ -161,6 +161,10 @@
       return { value, lost: !localNewer };
     }
     const a = pj(local), b = pj(remote);
+    if ((k === 'a:bookmarks' || k.startsWith('a:usermedia:')) && isObj(a) && isObj(b)) {   // 🔖 / 🎬 per entry: the later change wins, a removal (a stamped tombstone) included (docs/BOOKMARKS.md)
+      const out = { ...a }; for (const [f, e] of Object.entries(b)) { const x = out[f]; if (!x || String(e?.upd || '') > String(x?.upd || '')) out[f] = e; }
+      return { value: JSON.stringify(out), lost: false };
+    }
     if (k.startsWith('s:lang:') && isObj(a) && isObj(b)) { const m = mergeLang(k, a, b); if (m) return { value: JSON.stringify(m), lost: false }; }
     if (isObj(a) && isObj(b)) {   // records: every field of both, the newer copy wins where both set one
       const out = localNewer ? { ...b, ...a } : { ...a, ...b };

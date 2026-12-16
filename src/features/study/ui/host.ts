@@ -7,7 +7,7 @@
  * The screens never reach a global: what is not here, they do not use.
  */
 import type { Course } from '../domain/course.ts';
-import type { Chapter, Exercise, Media, StudyState, SubjectInfo } from '../domain/pack.ts';
+import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../domain/pack.ts';
 import type { SourceInfo, SourceRegistry } from '../domain/course.ts';
 import type { Widget, WidgetApi } from './exercise/widget.ts';
 
@@ -186,11 +186,33 @@ export type FileToOpen =
       readonly start: null;
     };
 
+/** 🔖 The account's bookmarks (a:bookmarks, synced; src/features/bookmarks): their stored text, and a change from another device. */
+export interface BookmarksPort {
+  read(): string | null;
+  write(value: string): void;
+  onChange(fn: () => void): () => void;
+}
+/** 🎬 The media the learner added to this subject (a:usermedia:<subject>, synced) and their files (with the subject's files). */
+export interface LearnerMediaPort {
+  read(): string | null;
+  write(value: string): void;
+  onChange(fn: () => void): () => void;
+  putFile(key: string, file: File): Promise<void>;
+  getFile(key: string): Promise<Blob | null>;
+  removeFile(key: string): Promise<void>;
+}
+
 export interface StudyHost {
   readonly subject: SubjectInfo;
   readonly account: { readonly id: string; readonly name: string; readonly kind: string };
   readonly chapters: readonly Chapter[];
   readonly media: Readonly<Record<string, Media>>;
+  /** the pack's videos, audio and animations (pack.multimedia, docs/MULTIMEDIA.md), in the language the content is shown in */
+  readonly multimedia?: Readonly<Record<string, MultimediaItem>>;
+  /** 🔖 the account's bookmarks (none: no 🔖 on the pages) */
+  readonly bookmarks?: BookmarksPort;
+  /** 🎬 the media the learner adds (none: no "Add a video or media") */
+  readonly learnerMedia?: LearnerMediaPort;
   readonly sources: SourceRegistry | null;
   /** the learner's progress in this subject: the fold of the learning log, live (an event recorded folds in at once) */
   readonly state: StudyState;
