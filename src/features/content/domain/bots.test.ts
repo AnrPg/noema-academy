@@ -3,6 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bandOf, botIssues, botReport, runBank, runBots, translationBotIssues, type BotResult, type LeakBank } from './bots.ts';
+import { leakGate } from './leaks.ts';
+
+// the gate as it works when it is on (LEAKS.enforced is off for now at the owner's request: leaks.test.ts tests the switch)
+leakGate.enforced = true;
 
 const bot = (b: LeakBank | undefined, id: string): BotResult => {
   const r = b?.bots.find(x => x.id === id);

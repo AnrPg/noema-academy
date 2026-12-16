@@ -2,7 +2,19 @@
    hidden solutions, plan_add, end */
 import { argStr, fail, text, type Tool, type ToolContext } from '../tool.ts';
 import { arr, str } from '../util.ts';
-import { checkPlan, directive, newSession, profileRules, sessionSummary } from '../services/tutor.ts';
+import { ENTITY_KINDS, RELATIONS } from '../services/tutor.ts';
+import {
+  checkDomainMap,
+  checkPlan,
+  directive,
+  domainDiagrams,
+  mapStatus,
+  newSession,
+  profileRules,
+  sessionSummary,
+  type DomainMap,
+  type MapStatus,
+} from '../services/tutor.ts';
 import {
   changeSession,
   createSession,
@@ -16,7 +28,25 @@ import {
 import { tutorAccess } from '../services/tutorplan.ts';
 import { coreRules } from './tutor_common.ts';
 
-const ACTIONS = ['start', 'resume', 'list', 'exercises', 'plan_add', 'end'] as const;
+const ACTIONS = ['start', 'resume', 'list', 'exercises', 'maps', 'plan_add', 'end'] as const;
+
+/** The first turn's pictures, ready to paste: Mermaid blocks (rendered by many chat apps) and the outline for apps that do not. */
+function mapsText(m: DomainMap, status?: MapStatus): string {
+  const d = domainDiagrams(m, status);
+  const fence = (t: string): string => '```mermaid\n' + t + '\n```';
+  return [
+    '### 1 · Ontology — what kinds of things the domain has (is-a, part-of, instance-of)',
+    fence(d.ontology),
+    '### 2 · Knowledge graph — how they act on each other (every relation, labelled)',
+    fence(d.knowledge),
+    '### 3 · Mind map',
+    fence(d.mindmap),
+    '### Outline (the mind map as text, for apps that do not draw Mermaid)',
+    d.outline,
+    '### The relations, one line each (explain them under the knowledge graph)',
+    m.relations.map(r => `- ${r.from} —${r.rel === 'other' ? (r.label ?? 'related') : r.rel}→ ${r.to}: ${r.why}`).join('\n'),
+  ].join('\n\n');
+}
 
 async function sourceIds(ctx: ToolContext, refs: string[]): Promise<{ ids: string[]; missing: string[] }> {
   const ids: string[] = [],
@@ -33,7 +63,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_tutor_session',
     description:
-      'TUTOR MODE — the session the server remembers across a long chat and across days. action "start": topic + plan (the concept map: [{id, title, needs: [ids it rests on], tangent?}], bottom-up, 6–25 concepts) + sources (indexed source ids, optional) → the session id and the first directive (needs a saved profile: noema_tutor_profile). "resume" (session_id, or none for the newest): the tutor\'s rules, this learner\'s rules and the whole state — call it whenever the profile, the plan or the open exercises are no longer in front of you. "list": the learner\'s sessions. "exercises": the open exercises WITH their hidden model solutions, rubrics and traps (for grading; never show a solution before the learner tried). "plan_add": new concepts (a learner question, a tangent) before teaching them. "end": close with a summary.',
+      'TUTOR MODE — the session the server remembers across a long chat and across days. action "start": topic + plan (the teaching order: [{id, title, needs: [ids it rests on], tangent?}], bottom-up, 6–25 concepts) + ontology (the EXHAUSTIVE map of the domain drawn from the sources: {root, entities: [{id, label, kind, def}], relations: [{from, rel, to, label?, why}]} — every plan concept is an entity with the same id, plus their parts, kinds, properties, quantities, laws, methods, tools, examples) + sources (indexed source ids, optional) → the session id, the ontology graph, the knowledge graph and the mind map (Mermaid + outline) to show in the FIRST teaching reply with an introduction and a summary of what is to come, and the first directive (needs a saved profile: noema_tutor_profile). "maps": the three pictures again, the plan\'s concepts coloured by mastery. "resume" (session_id, or none for the newest): the tutor\'s rules, this learner\'s rules and the whole state — call it whenever the profile, the plan or the open exercises are no longer in front of you. "list": the learner\'s sessions. "exercises": the open exercises WITH their hidden model solutions, rubrics and traps (for grading; never show a solution before the learner tried). "plan_add": new concepts (a learner question, a tangent) before teaching them. "end": close with a summary.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -50,6 +80,37 @@ export const tool: Tool = {
               title: { type: 'string' },
               needs: { type: 'array', items: { type: 'string' } },
               tangent: { type: 'boolean' },
+            },
+          },
+        },
+        ontology: {
+          type: 'object',
+          properties: {
+            root: { type: 'string', description: 'the id of the entity that is the whole domain (kind "domain")' },
+            entities: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  label: { type: 'string' },
+                  kind: { type: 'string', enum: [...ENTITY_KINDS] },
+                  def: { type: 'string', description: 'one line: what it is' },
+                },
+              },
+            },
+            relations: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  from: { type: 'string' },
+                  rel: { type: 'string', enum: [...RELATIONS] },
+                  to: { type: 'string' },
+                  label: { type: 'string', description: 'rel "other": its own words' },
+                  why: { type: 'string', description: 'one line: why or how they are related' },
+                },
+              },
             },
           },
         },
@@ -90,6 +151,9 @@ export const tool: Tool = {
       if (!concepts.length && !problems.length)
         problems.push('plan: the concept map, bottom-up — [{id, title, needs: [ids]}], 6–25 concepts');
       if (problems.length) return fail(`The plan is refused:\n- ${problems.join('\n- ')}`);
+      const dm = checkDomainMap(args['ontology'], concepts);
+      if (!dm.map)
+        return fail(`The ontology (the exhaustive map of the domain the first reply shows) is refused:\n- ${dm.problems.join('\n- ')}`);
       const { ids, missing } = await sourceIds(
         ctx,
         arr(args['sources'])
@@ -98,18 +162,21 @@ export const tool: Tool = {
       );
       if (missing.length)
         return fail(`sources: no indexed source ${missing.map(m => `"${m}"`).join(', ')} (noema_sources_indexed lists them)`);
-      const s = newSession({ id: newSessionId(), topic, sources: ids, profile, plan: concepts, now });
+      const s = newSession({ id: newSessionId(), topic, sources: ids, profile, plan: concepts, map: dm.map, now });
       const d = directive(s);
       await createSession(ctx.kv, { ...s, owed: d.owed });
       return text(
         [
           `✅ Session ${s.id} started: “${topic}”, ${String(concepts.length)} concepts.${access.note ? ` ${access.note}` : ''}`,
-          'Show the learner the plan in 5–10 lines (what they will be able to do at the end), then teach. Every teaching reply: grade → teach → exercises → noema_tutor_turn (before you send).',
+          "THE FIRST TEACHING REPLY shows, in this order: (1) a short introduction — what the domain is, why it matters, what the learner will be able to do at the end; (2) the ontology graph, then 3–6 lines explaining what kinds of things the domain has; (3) the knowledge graph, then how the things act on each other (the key relations, one line each); (4) the mind map (Mermaid, or the outline where the app does not draw Mermaid); (5) a summary of the path: the plan's concepts in teaching order, one line each, saying each will be explained in depth in the turns to come; (6) then the first concept and the exercises, as in every reply (noema_tutor_turn before you send).",
           '',
           '## Directive',
           d.text || '➡ Start with the first concept.',
           '',
           sessionSummary(s),
+          '',
+          '## The pictures for the first reply',
+          mapsText(dm.map),
         ].join('\n'),
       );
     }
@@ -153,12 +220,43 @@ export const tool: Tool = {
             .join('\n\n'),
       );
     }
+    if (action === 'maps') {
+      if (!s.map) return fail(`session ${s.id} has no domain map (it was started before maps existed)`);
+      return text(
+        `The domain map of “${s.topic}”, the plan's concepts coloured: green mastered, amber shaky, blue taught.\n\n${mapsText(s.map, mapStatus(s))}`,
+      );
+    }
     if (action === 'plan_add') {
       const r = await changeSession(ctx.kv, s.id, cur => {
         const { problems, concepts } = checkPlan(args['plan'], cur.plan);
         if (!concepts.length && !problems.length) return 'plan: the new concepts [{id, title, needs, tangent?}]';
         if (problems.length) return `The new concepts are refused:\n- ${problems.join('\n- ')}`;
-        return { ...cur, plan: [...cur.plan, ...concepts], updated: now };
+        // a new concept joins the domain map too: an entity, linked by "requires" to what it rests on (or to the root)
+        const map = cur.map
+          ? {
+              ...cur.map,
+              entities: [
+                ...cur.map.entities,
+                ...concepts
+                  .filter(c => !cur.map?.entities.some(e => e.id === c.id))
+                  .map(c => ({ id: c.id, label: c.title.slice(0, 80), kind: 'concept' as const, def: c.title })),
+              ],
+              relations: [
+                ...cur.map.relations,
+                ...concepts
+                  .filter(c => !cur.map?.entities.some(e => e.id === c.id))
+                  .flatMap(c =>
+                    (c.needs.length ? c.needs : [cur.map?.root ?? '']).map(n => ({
+                      from: c.id,
+                      rel: (c.needs.length ? 'requires' : 'part_of') as 'requires' | 'part_of',
+                      to: n,
+                      why: c.needs.length ? `${c.title} builds on it` : `${c.title} belongs to the domain`,
+                    })),
+                  ),
+              ],
+            }
+          : undefined;
+        return { ...cur, plan: [...cur.plan, ...concepts], ...(map ? { map } : {}), updated: now };
       });
       if ('refused' in r) return fail(r.refused);
       return text(`✅ Added to the plan of ${s.id}.\n\n${sessionSummary(r.session)}`);

@@ -542,9 +542,13 @@ export function translationIssues(src: unknown, tr: unknown, loc: string): LeakI
   return out;
 }
 
-/** whether a pack's leak errors are errors: built since LEAKS.since and Claude- or Gemini-made, or coming through the connector
+/** The gate's switch as the checks read it: LEAKS.enforced (the unit tests of the gate turn it on for themselves). */
+export const leakGate: { enforced: boolean } = { enforced: LEAKS.enforced };
+
+/** whether a pack's leak errors are errors: the gate is on (leakGate), and the pack is built since LEAKS.since and Claude- or Gemini-made, or coming through the connector
     (fresh); older packs get warnings, so no existing bank disappears */
 export function leaksHard(pack: unknown, fresh = false): boolean {
+  if (!leakGate.enforced) return false;
   const p = obj(pack),
     auth = obj(obj(p.subject).authoring);
   const built = !p.builtAt || s(p.builtAt) >= LEAKS.since;
