@@ -138,7 +138,7 @@ const isGlossaryOp = (o: Op): o is GlossaryOp => o.op === 'glossary';
     id is there already is left as it is). */
 export function applyGlossary(pack: Obj, ops: readonly Op[]): MutObj {
   const gs = ops.filter(isGlossaryOp);
-  const p = { ...pack } as MutObj;
+  const p = { ...pack };
   if (!gs.length) return p;
   const g = obj(pack.glossary),
     o = obj(pack.ontology);
@@ -164,7 +164,7 @@ export function applyGlossary(pack: Obj, ops: readonly Op[]): MutObj {
     has none for it). pack: the pack before the update (a card it had already is not the update's). */
 export function applyGlossaryTr(file: Obj, ops: readonly Op[], loc: string, pack: Obj): MutObj {
   const gs = ops.filter(isGlossaryOp);
-  const f = { ...file } as MutObj;
+  const f = { ...file };
   if (!gs.length) return f;
   const g = obj(file.glossary);
   const cards = objs(g.entries);

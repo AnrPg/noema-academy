@@ -539,8 +539,9 @@ export async function openReview(deps: LessonUiDeps, id: string): Promise<void> 
                 ${preview.glossary.map(
                   e =>
                     html`<div class="lu-blk added lu-item">
-                      <b>${String(e['term'] ?? '')}</b>${e['expansion'] ? html` = ${String(e['expansion'])}` : nothing}
-                      ${e['short'] ? html`<div>${deps.md(String(e['short']))}</div>` : nothing}
+                      <b>${typeof e['term'] === 'string' ? e['term'] : ''}</b
+                      >${typeof e['expansion'] === 'string' && e['expansion'] ? html` = ${e['expansion']}` : nothing}
+                      ${typeof e['short'] === 'string' && e['short'] ? html`<div>${deps.md(e['short'])}</div>` : nothing}
                     </div>`,
                 )}
               </section>`
