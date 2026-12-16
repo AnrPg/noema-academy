@@ -230,3 +230,17 @@ test('a pack without a glossary gets one derived from its maps', () => {
   assert.equal(lex.byId.get('cmg')?.short, 'the replicative helicase of eukaryotes');
   assert.ok(lex.ontology.relations.some(r => r.from === 'cmg' && r.rel === 'part_of' && r.to === '@ch01'));
 });
+
+test('an older pack that gets its first cards keeps its derived ones in the app (not in the checks)', () => {
+  const p = { ...pack({ entries: glossary.entries.filter(e => e.id === 'dna') }, null) };
+  const app = lexiconOf(p);
+  assert.ok(app.byId.has('dna') && app.entries.length > 1, 'the derived cards of the other terms stay');
+  assert.equal(lexiconOf(p, undefined, false).entries.length, 1, 'the checks see the own cards only');
+});
+
+test('a lesson acronym whose card is not kind acronym is named, and a broader node alone is a piece of the map', () => {
+  const asTerm = { entries: glossary.entries.map(e => (e.id === 'dna' ? { ...e, kind: 'term' } : e)) };
+  assert.ok(checks(pack(asTerm)).some(m => /\[glossary\.acronyms\].*“DNA” has the card dna of kind term/.test(m)));
+  const lonely = { ...ontology, nodes: [...ontology.nodes, { id: 'alone', label: 'Alone' }] };
+  assert.ok(checks(pack(glossary, lonely)).some(m => /\[ontology\.map\].*separate pieces/.test(m)));
+});

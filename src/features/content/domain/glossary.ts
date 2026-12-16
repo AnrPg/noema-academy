@@ -71,7 +71,7 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     );
     return out;
   }
-  const lex = lexiconOf(pack);
+  const lex = lexiconOf(pack, undefined, false);
   const entries = lex.entries;
   const ids = new Map<string, number>();
   for (const x of raw) ids.set(s(x.id), (ids.get(s(x.id)) ?? 0) + 1);
@@ -106,8 +106,9 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
   }
 
   // [glossary.acronyms] an acronym expanded, every part explained, a part with its own card when it is an acronym or a term
-  const acronymCard = (a: string): GlossaryEntry | undefined =>
-    entries.find(e => entryWords(e).some(w => w === a || w === a + 's' || w + 's' === a));
+  const named = (e: GlossaryEntry, a: string): boolean => entryWords(e).some(w => w === a || w === a + 's' || w + 's' === a);
+  /** the acronym's own card: kind acronym, so it gets the expansion and parts checks and its place in the appendix */
+  const acronymCard = (a: string): GlossaryEntry | undefined => entries.find(e => e.kind === 'acronym' && named(e, a));
   for (const e of entries) {
     if (e.kind !== 'acronym') continue;
     const at = `glossary ${e.id} (${e.term})`;
@@ -158,7 +159,16 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
           for (const it of objs(b.items))
             if (isStr(it.term) && !entries.some(e => entryWords(e).some(w => sameWord(w, s(it.term)) || sameWord(s(it.term), w))))
               missing(s(sec.id), s(it.term), 'the term');
-    for (const [where, a] of chapterAcronyms(c, undeclared)) if (!acronymCard(a)) missing(where, a, 'the acronym');
+    for (const [where, a] of chapterAcronyms(c, undeclared))
+      if (!acronymCard(a)) {
+        const other = entries.find(e => named(e, a));
+        if (other)
+          add(
+            'glossary.acronyms',
+            `${where}: the acronym “${a}” has the card ${other.id} of kind ${other.kind}: make it kind acronym, with its expansion and parts`,
+          );
+        else missing(where, a, 'the acronym');
+      }
     // what earlier Roadmap steps taught (subject.authoring.known) and this chapter uses
     if (inherited.length) {
       const text = chapterText(c);
@@ -233,9 +243,10 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     adj.set(r.to, [...(adj.get(r.to) ?? []), r.from]);
   }
   const seen = new Set<string>();
+  const cardIds = new Set(entries.map(e => e.id));
   let parts = 0;
   for (const id of nodeIds) {
-    if (seen.has(id) || !adj.has(id)) continue;
+    if (seen.has(id) || (!adj.has(id) && cardIds.has(id))) continue; // a card in no relation is reported above; a broader node alone is a piece of its own
     parts++;
     const stack = [id];
     while (stack.length) {

@@ -314,13 +314,23 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
 export function lexiconOf(
   pack: { readonly glossary?: unknown; readonly ontology?: unknown; readonly chapters?: unknown },
   tr?: unknown,
+  /** false: the pack's own cards only (the checks); true: an older pack's derived cards fill what its cards do not cover (the app) */
+  supplement = true,
 ): Lexicon {
   const own = objs(obj(pack.glossary).entries)
     .map(entryOf)
     .filter((x): x is GlossaryEntry => x !== null);
   if (own.length) {
-    const entries = tr ? translateEntries(own, tr) : own;
-    return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology: ontologyOf(pack.ontology), derived: false };
+    // a partial glossary (an older pack that got its first cards from a lesson update) keeps the derived cards of the terms
+    // it does not cover yet, so nothing the learner had disappears
+    const ids = new Set(own.map(e => e.id)),
+      words = new Set(own.flatMap(e => entryWords(e).map(w => w.toLowerCase())));
+    const d = supplement ? deriveGlossary(list(pack.chapters)) : null;
+    const extra = (d?.entries ?? []).filter(e => !ids.has(e.id) && !entryWords(e).some(w => words.has(w.toLowerCase())));
+    const entries = [...(tr ? translateEntries(own, tr) : own), ...extra];
+    const onto = ontologyOf(pack.ontology);
+    const ontology = d && extra.length && !onto.nodes.length && !onto.relations.length ? d.ontology : onto;
+    return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
   }
   const d = deriveGlossary(list(pack.chapters));
   return { entries: d.entries, byId: new Map(d.entries.map(e => [e.id, e])), ontology: d.ontology, derived: true };

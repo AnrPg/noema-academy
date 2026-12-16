@@ -153,6 +153,18 @@ let pop: HTMLElement | null = null;
 let popFor: HTMLElement | null = null;
 let hideTimer = 0,
   showTimer = 0;
+/** the term whose focus comes back from the popover (Escape): it does not open the popover again */
+let quiet: HTMLElement | null = null;
+/** Escape, from the popover or from its term: closed, the focus back on the term */
+function escapePop(): void {
+  const back = popFor;
+  hidePop();
+  if (back) {
+    quiet = back;
+    back.focus();
+    quiet = null;
+  }
+}
 function hidePop(): void {
   clearTimeout(showTimer);
   if (pop) pop.hidden = true;
@@ -195,13 +207,16 @@ export function showPop(app: StudyApp, link: HTMLElement, id: string): void {
     });
     pop.addEventListener('mouseleave', laterHide);
     pop.addEventListener('keydown', ev => {
-      if (ev.key === 'Escape') {
-        const back = popFor;
-        hidePop();
-        back?.focus();
-      }
+      if (ev.key === 'Escape') escapePop();
     });
-    document.addEventListener('scroll', hidePop, { passive: true, capture: true });
+    // the page scrolled: the popover would float away from its term (scrolling the card itself keeps it)
+    document.addEventListener(
+      'scroll',
+      ev => {
+        if (!(ev.target instanceof Node && pop?.contains(ev.target))) hidePop();
+      },
+      { passive: true, capture: true },
+    );
     addEventListener('hashchange', hidePop);
     document.body.append(pop);
   }
@@ -258,7 +273,14 @@ export function wirePop(app: StudyApp, root: HTMLElement): void {
   });
   root.addEventListener('focusin', ev => {
     const a = linkOf(ev.target);
-    if (a) showPop(app, a, a.dataset['gl'] ?? '');
+    if (a && a !== quiet) showPop(app, a, a.dataset['gl'] ?? '');
+  });
+  root.addEventListener('keydown', ev => {
+    const a = linkOf(ev.target);
+    if (a && ev.key === 'Escape' && popFor === a && pop && !pop.hidden) {
+      ev.preventDefault();
+      escapePop();
+    }
   });
   root.addEventListener('focusout', ev => {
     if (linkOf(ev.target) && !(ev.relatedTarget instanceof Node && pop?.contains(ev.relatedTarget))) laterHide();

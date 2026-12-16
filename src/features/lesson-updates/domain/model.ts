@@ -348,7 +348,13 @@ export function shapeProblems(
       }
       for (const r of list(o.relations))
         if (!isObj(r) || !isStr(r.from) || !isStr(r.rel) || !isStr(r.to)) P.push(`${where}: a relation is {from, rel, to}`);
-      if (es.length) tr(where, o, sameLen(es.length));
+      if (es.length)
+        tr(where, o, (loc, v) => {
+          const bad = sameLen(es.length)(loc, v);
+          if (bad) return bad;
+          const empty = list(v).findIndex(x => !isObj(x) || !isStr(x.short) || !isStr(x.explain));
+          return empty < 0 ? null : `[${String(empty)}]: each translated card needs its short and its explain, in that language`;
+        });
       else if (o.i18n !== undefined) P.push(`${where}: i18n translates entries — there are none`);
     }
   };

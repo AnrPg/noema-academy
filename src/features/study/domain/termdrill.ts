@@ -68,6 +68,12 @@ export function distance(a: string, b: string): number {
 /** a typed answer against the right one: accents, case, spaces and punctuation do not count, a small slip is forgiven
     (one edit in short words, about one in seven in long ones) and said */
 export function typedOk(given: string, right: string): { readonly ok: boolean; readonly exact: boolean } {
+  // a number, a formula or a symbol (-10, 1.5, ∑, E=mc²): every sign counts and nothing is fuzzy; spaces and case do not count
+  if (/[^\p{L}\s'’‐-]/u.test(right.normalize('NFD').replace(/\p{M}/gu, ''))) {
+    const strict = (t: string): string => t.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
+    const ok = !!strict(given) && strict(given) === strict(right);
+    return { ok, exact: ok };
+  }
   const g = fold(given),
     r = fold(right);
   if (!g) return { ok: false, exact: false };

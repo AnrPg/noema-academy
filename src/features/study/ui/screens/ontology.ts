@@ -40,6 +40,8 @@ export class StudyOntology extends StudyScreen {
   readonly #flipped = new Set<string>();
   #zoom = 1;
   #pan: [number, number] = [0, 0];
+  /** the drag that moves the graph: kept across redraws (each move redraws) until the pointer is up */
+  #drag: { x: number; y: number; px: number; py: number } | null = null;
   #pos: Map<string, LayoutNode> | null = null;
   #posKey = '';
   constructor(app: StudyApp, view: View, focus: string | null) {
@@ -223,7 +225,6 @@ export class StudyOntology extends StudyScreen {
       const e = lex.byId.get(id);
       return e ? (e.domain ? 'domain' : e.kind) : 'domain';
     };
-    let drag: { x: number; y: number; px: number; py: number } | null = null;
     const svgEl = (ev: Event): SVGSVGElement | null => (ev.currentTarget instanceof SVGSVGElement ? ev.currentTarget : null);
     const unit = (ev: Event): number => {
       const s = svgEl(ev);
@@ -304,17 +305,21 @@ export class StudyOntology extends StudyScreen {
         aria-label=${app.t('engine.onto.graphLabel', { n: nodes.length, r: rels.length })}
         @pointerdown=${(ev: PointerEvent) => {
           if (ev.target instanceof Element && ev.target.closest('g.onode')) return;
-          drag = { x: ev.clientX, y: ev.clientY, px: this.#pan[0], py: this.#pan[1] };
+          this.#drag = { x: ev.clientX, y: ev.clientY, px: this.#pan[0], py: this.#pan[1] };
           svgEl(ev)?.setPointerCapture(ev.pointerId);
         }}
         @pointermove=${(ev: PointerEvent) => {
+          const drag = this.#drag;
           if (!drag) return;
           const u = unit(ev);
           this.#pan = [drag.px + (ev.clientX - drag.x) * u, drag.py + (ev.clientY - drag.y) * u];
           this.redraw();
         }}
         @pointerup=${() => {
-          drag = null;
+          this.#drag = null;
+        }}
+        @pointercancel=${() => {
+          this.#drag = null;
         }}
         @wheel=${(ev: WheelEvent) => {
           ev.preventDefault();

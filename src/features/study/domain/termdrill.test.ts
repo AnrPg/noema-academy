@@ -56,6 +56,10 @@ test('typed answers: accents, case and spaces do not count; a small slip is forg
   assert.equal(typedOk('minichromosome maintenence', 'minichromosome maintenance').ok, true);
   assert.equal(typedOk('MCN', 'MCM').ok, false, 'a short acronym must be exact');
   assert.equal(typedOk('', 'MCM').ok, false);
+  assert.equal(typedOk('-10', '10').ok, false, 'a sign counts in a number');
+  assert.equal(typedOk('1.5', '15').ok, false, 'a decimal point counts');
+  assert.equal(typedOk('∑', '∑').ok, true, 'a symbol is an answer');
+  assert.equal(typedOk('cdc 45', 'Cdc45').ok, true, 'spaces and case do not count');
 });
 
 test('a summary with the term hidden', () => {

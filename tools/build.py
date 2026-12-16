@@ -173,7 +173,7 @@ def build_packs():
         if onto: pack['ontology'] = onto
         gerr = [x for x in gprobs if x.startswith('ERROR')]
         if int(auth.get('rules', 0)) >= 2:   # the glossary rule (CONTENT_SPEC.md Q11): an error once the subject has its glossary.json, a warning before
-            for m in noema_core.batch([('glossary.check', pack)] + [('glossary.translated', {'locale': loc, 'glossary': g}, pack) for loc, g in gl_tr.items()]):
+            for m in noema_core.batch([('glossary.check', pack)] + [('glossary.translated', {'locale': loc, 'glossary': gl_tr.get(loc) or {'entries': []}}, pack) for loc in sorted(set(translations) | set(gl_tr))]):
                 for x in m: (gerr.append(f'ERROR {meta["id"]}: {x}') if gl else print(f'  WARN {meta["id"]}: {x}'))
         if gerr: print('\n'.join(gerr)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
