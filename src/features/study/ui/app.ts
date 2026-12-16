@@ -32,6 +32,7 @@ import {
   type CardQueue,
 } from '../domain/queries.ts';
 import { roundMachine, startRound, type RoundActor } from '../domain/session.ts';
+import { lexiconOf, type Lexicon } from '../../content/domain/glossary_model.ts';
 import type { StudyHost } from './host.ts';
 import type { AiPort, TutorPort, ViewerPort } from './parts.ts';
 import { SourcesUi } from './sources.ts';
@@ -279,6 +280,34 @@ export class StudyApp {
   /** a drill's mastery 0–5 (its five dots) */
   drillBox(d: Drill): number {
     return masteryBox(cardMemoryOf(this.state.pb[d.id]));
+  }
+
+  /* ---------- the glossary, its drills and the ontology (docs/GLOSSARY.md) ---------- */
+  #lexicon: Lexicon | null = null;
+  /** the cards the learner picked for a term drill (#/termdrill) */
+  readonly termPicks = new Set<string>();
+  /** the pack's glossary and ontology in the language read (or derived from the knowledge maps) */
+  get lexicon(): Lexicon {
+    const L = this.host.lexicon;
+    return (this.#lexicon ??= lexiconOf(
+      { glossary: L?.glossary, ontology: L?.ontology, chapters: this.host.chapters },
+      L?.translated ?? undefined,
+    ));
+  }
+  /** a card's key among the flashcards' memories (state.fc): its long-term schedule after each drill */
+  static termKey = (id: string): string => `gl:${id}`;
+  /** a card's mastery 0–5 (its five dots) */
+  termBox(id: string): number {
+    return masteryBox(cardMemoryOf(this.state.fc[StudyApp.termKey(id)]));
+  }
+  /** a card drilled before and due again today */
+  termDue(id: string): boolean {
+    const raw = this.state.fc[StudyApp.termKey(id)];
+    return !!raw && isDue(raw, this.clock.today());
+  }
+  /** a card never drilled */
+  termNew(id: string): boolean {
+    return !this.state.fc[StudyApp.termKey(id)];
   }
 
   /* ---------- only my level ---------- */

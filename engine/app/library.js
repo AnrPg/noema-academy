@@ -98,14 +98,14 @@
       if (ok(r)) { f = r; keepCopy(acc, id, r, loc, { fromCloud: true }); }
     }
     if (!ok(f)) { console.warn('[noema] translation not found', id, loc); return false; }
-    pack.translations[loc] = { ...t, chapters: f.chapters };
+    pack.translations[loc] = { ...t, chapters: f.chapters, ...(f.glossary ? { glossary: f.glossary } : {}) };   // the glossary's cards in that language (docs/GLOSSARY.md)
     return true;
   }
   /** Keep a pack's translations in their own files (this device + the account), the pack only names them. */
   async function storeTranslations(acc, p) {
     for (const [loc, t] of Object.entries(p.translations || {})) {
       if (!t || !Array.isArray(t.chapters)) continue;
-      const f = { format: 'noema-translation', v: 1, pack: p.subject.id, locale: loc, source: p.subject.language || 'en', version: p.version || null, chapters: t.chapters };
+      const f = { format: 'noema-translation', v: 1, pack: p.subject.id, locale: loc, source: p.subject.language || 'en', version: p.version || null, chapters: t.chapters, ...(t.glossary ? { glossary: t.glossary } : {}) };
       await Promise.resolve(keepCopy(acc, p.subject.id, f, loc, { fromCloud: false })).catch(caught('loader.translation.cache'));
       if (isCloudAcc(acc)) await NoemaCloud.uploadObject(`packs/${p.subject.id}.tr.${loc}.json`, new Blob([JSON.stringify(f)], { type: 'application/json' }), 'application/json').then(() => markCopy(acc, p.subject.id, loc, true)).catch(e => console.warn(e));
       p.translations[loc] = { file: true, chapters: t.chapters.length };
@@ -544,6 +544,7 @@
     Noema.subjectMeta = meta;   // where it comes from (origin: library, private, shared, public…), for the subject's ⋮
     try { window.NoemaSrcFiles?.wireActivities(acc.id, meta, pack); } catch (e) { console.warn('[activity files]', e); }   // h5p@1: each item reads its .h5p file from beside the pack (fetched early)
     Noema.node = stepOf(acc.id, meta, pack);   // a curriculum step? (made for it, or 📦 attached to it)
+    Noema.glossaryTr = contentLoc ? pack.translations?.[contentLoc]?.glossary || null : null;   // the glossary in the language read (docs/GLOSSARY.md)
     window.COURSE = contentLoc ? translatedChapters(pack, contentLoc) : pack.chapters; window.SOURCES = pack.sources || { sources: [], chapters: {}, patches: {} };
     if (!background) document.title = `${Noema.subject.title} · ${CFG.appName}`;
     if (!window.NoemaShell?.mounted) document.documentElement.lang = Noema.subject.language || 'en';   // correct capitals, hyphenation and fonts for the subject's language (e.g. Greek without accents in CAPS); in the frame each route sets it

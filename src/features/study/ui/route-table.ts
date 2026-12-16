@@ -20,6 +20,9 @@ export const STUDY_ROUTES = defineRoutes({
   drills: '/drills',
   drill: '/drill/:id',
   mistakes: '/mistakes',
+  glossary: '/glossary/:id?',
+  termdrill: '/termdrill',
+  ontology: '/ontology/:id?',
   whatsNew: '/new',
   exercise: '/ex/:id',
 });
@@ -39,6 +42,9 @@ export const STUDY_SEGMENTS: ReadonlySet<string> = new Set([
   'drills',
   'drill',
   'mistakes',
+  'glossary',
+  'termdrill',
+  'ontology',
   'new',
   'ex',
 ]);

@@ -12,6 +12,7 @@ import { codeT, F, html, nothing, ref, render, show, StudyElement, StudyScreen, 
 import { setAccent } from '../parts.ts';
 import { explainable, lockNoteT, showHit } from '../view.ts';
 import { drillTile } from './cards.ts';
+import { decorateSection, sectionTerms, termsButtonT } from '../glossary.ts';
 import { openSearch, sprintEntry } from './home.ts';
 
 const CALLOUT_IC: Readonly<Record<string, string>> = {
@@ -385,6 +386,8 @@ export class StudySection extends StudyScreen {
   readonly #made = new Map<Block, HTMLElement>();
   #tail: StudySectionTail | null = null;
   #head: HTMLElement | null = null;
+  /** the glossary cards whose first use on this page is linked already */
+  readonly #linked = new Set<string>();
 
   constructor(app: StudyApp, s: Section, c: Chapter, bid?: string) {
     super(app);
@@ -437,6 +440,7 @@ export class StudySection extends StudyScreen {
           <span class="pill c"
             >${`${app.L('chOf', { n: c.num, of: app.course.chapters.length })} · ${app.L('secOf', { n: j + 1, of: c.sections.length })}`}</span
           >${S.read[s.id] ? html`<span class="pill" style="background:var(--ok-bg);color:var(--ok)">✓ ${app.L('read')}</span>` : nothing}
+          ${termsButtonT(app, sectionTerms(app, s.id), s.title)}
         </div>
         <h1 style="margin-top:10px">${s.title}</h1>
         ${s.hook ? html`<p class="hook">${F(s.hook)}</p>` : nothing}
@@ -530,6 +534,8 @@ export class StudySection extends StudyScreen {
       const els = this.#body.querySelectorAll('.blk');
       els[els.length - (this.#chunks[this.#shown - 1]?.length ?? 1)]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // 📖 the first use of each term of the lesson: a link to its glossary card, its card in a popover (docs/GLOSSARY.md)
+    decorateSection(app, s, this.#body, this.#linked);
     // 文A language help: the words of the theory in the learner's language (docs/BRIDGE.md)
     app.host.bridge.section({ sid: s.id, body: this.#body, head: this.#head ?? this.#body });
   }

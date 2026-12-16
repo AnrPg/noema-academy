@@ -1,0 +1,134 @@
+/* noema-lite — the glossary, its cards and popovers, the term drills and the ontology map (src/features/study/ui/glossary.ts,
+   screens/glossary.ts, termdrill.ts, ontology.ts; docs/GLOSSARY.md) */
+
+/* the first use of a term in a lesson: a link to its card */
+a.glink{color:inherit;text-decoration:underline dotted color-mix(in srgb,var(--c) 70%,transparent);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help;border-radius:4px}
+a.glink:hover,a.glink:focus-visible,a.glink[aria-expanded="true"]{background:var(--c-bg);text-decoration-style:solid}
+.glnode{font-weight:650}
+.glbtn{margin-inline-start:auto}
+.sechead .row .glbtn{margin-inline-start:auto}
+.chhead .glbtn{margin-top:10px}
+.glhome{margin-top:12px;gap:8px;flex-wrap:wrap}
+
+/* the popover */
+.glpop{position:fixed;z-index:120;overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22);padding:14px 16px;animation:fadeIn .14s both}
+.glpop[hidden]{display:none}
+.glpop .glcard{border:0;padding:0;box-shadow:none;background:none}
+.glpopfoot{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-14px;margin:12px -16px -14px;padding:10px 16px;background:var(--card);border-top:1px solid var(--line)}
+
+/* a card */
+.glcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:8px 0 14px}
+.glcard header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.glkind{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.glcat{font-size:12.5px;color:var(--ink2);padding:2px 8px;border-radius:999px;background:var(--bg2)}
+.glcard header .gldots{margin-inline-start:auto}
+.glterm{margin:6px 0 2px;font-size:22px}
+.glterm small{font-size:14px;font-weight:500;color:var(--ink2)}
+.glexp{margin:2px 0 10px;font-size:16px;font-weight:650;color:var(--ink2)}
+.glparts{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:14.5px}
+.glparts caption{text-align:start;font-size:12.5px;color:var(--ink2);padding-bottom:4px}
+.glparts th{font-family:var(--mono);font-size:17px;color:var(--c);width:3.2em;text-align:center;vertical-align:top;padding:6px 4px;background:var(--c-bg);border-radius:8px 0 0 8px}
+.glparts td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.glshort{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--c-bg);border-inline-start:4px solid var(--c);font-weight:600}
+.glexplain{line-height:1.6;margin:8px 0}
+.glmnem{margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--violet-bg);color:var(--ink)}
+.glconf,.glrels{margin:10px 0;font-size:14.5px}
+.glconf ul,.glrels ul{margin:4px 0;padding-inline-start:20px}
+.glrel{font-style:italic;color:var(--ink2)}
+.glsee,.glwhere{font-size:14px;color:var(--ink2);margin:8px 0 0}
+.glderived{color:var(--ink3)}
+.gldots{display:inline-flex;gap:3px;align-items:center}
+.gldots i{width:7px;height:7px;border-radius:50%;background:var(--bg2);border:1px solid var(--line)}
+.gldots i.on{background:var(--ok);border-color:var(--ok)}
+
+/* the terms sheet of a lesson and the glossary page */
+.glsheet h4{margin:16px 0 6px}
+.glrow{border:1px solid var(--line);border-radius:12px;margin:6px 0;background:var(--card)}
+.glrow>summary{cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:baseline;list-style:none}
+.glrow>summary::-webkit-details-marker{display:none}
+.glrow[open]>summary{border-bottom:1px solid var(--line)}
+.glrow .glcard{border:0;margin:0}
+.glsum{color:var(--ink2);font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gltools{gap:10px;flex-wrap:wrap;margin:10px 0}
+.glsearch{flex:1 1 220px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}
+.gltools select{padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);max-width:100%}
+.gltabs{margin-bottom:8px}
+.glsec{margin:22px 0 6px;font-size:19px}
+.glsec small{font-size:13px;color:var(--ink2);font-weight:600}
+.glitem{border:1px solid var(--line);border-radius:14px;margin:6px 0;background:var(--card)}
+.glitem.open{box-shadow:var(--shadow)}
+.glhead{display:flex;align-items:center;gap:10px;padding:6px 12px}
+.glhead input{width:18px;height:18px;flex:none;accent-color:var(--c)}
+.glopen{flex:1;display:flex;gap:10px;align-items:baseline;text-align:start;padding:6px 0;min-width:0}
+.glopen b{white-space:nowrap}
+.glic{flex:none}
+.glitem .glcard{border:0;border-top:1px solid var(--line);border-radius:0 0 14px 14px;margin:0}
+.gldock{position:sticky;bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow);z-index:5}
+
+/* the term drill */
+.tdbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.tdbar .bar{flex:1 1 180px}
+.tdbar .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.tdtimed{display:inline-flex;gap:6px;align-items:center}
+.tdchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tdchip{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--bg2);color:var(--ink2);font-weight:650}
+.tdchip.missed{background:var(--bad-bg);color:var(--bad)}
+.tdchip.done{background:var(--ok-bg);color:var(--ok)}
+.tdq{position:relative}
+.tdprompt{font-size:18px;margin-bottom:14px;line-height:1.5}
+.tdcue{font-size:20px}
+blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid var(--c);background:var(--c-bg);border-radius:10px;font-size:17px;font-weight:500}
+.tdq .opts{display:grid;gap:8px}
+.tdq .opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.tdtype{gap:8px;flex-wrap:wrap}
+.tdtype input{padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-width:200px;font-size:16px}
+.tdmodel{padding:12px 14px;border-radius:12px;background:var(--bg2);margin-bottom:10px}
+.tdfb{margin-top:14px;padding:12px 14px;border-radius:14px}
+.tdfb.ok{background:var(--ok-bg)}
+.tdfb.bad{background:var(--bad-bg)}
+.tdfb p{margin:6px 0}
+.tdfb details{margin:8px 0}
+.tdfb .tdnext{margin-top:6px}
+.tdclock{position:absolute;inset-inline-end:16px;top:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.tdclock.low{color:var(--bad)}
+
+/* the ontology */
+.onto{margin-top:8px}
+.ontotree,.ontotree ul{list-style:none;padding-inline-start:18px;margin:4px 0}
+.ontotree{padding-inline-start:0}
+.ontotree li{margin:4px 0}
+.ontotree summary{cursor:pointer}
+.ontogrp{margin-inline-start:8px;border-inline-start:2px solid var(--line);padding-inline-start:8px}
+.ontogrp>.tiny{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.ontochip{display:inline-flex;gap:4px;align-items:baseline;font-size:13px;padding:2px 8px;margin:2px 4px;border-radius:999px;background:var(--bg2)}
+.ontochip.acr{background:var(--c-bg)}
+.ontochip i{color:var(--ink2)}
+.ontochips{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}
+.ontoch{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;background:var(--card)}
+.ontoch h3{margin:0 0 4px;font-size:16px}
+.ontorels{width:100%;border-collapse:collapse;font-size:14.5px}
+.ontorels td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.ontobar{gap:6px;flex-wrap:wrap;margin:6px 0}
+.ontolegend{display:inline-flex;gap:6px;align-items:center;margin-inline-start:auto;flex-wrap:wrap}
+.ontolegend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ontograph{width:100%;height:min(70vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--card);touch-action:none;cursor:grab;user-select:none}
+.ontograph:active{cursor:grabbing}
+.ontograph line{stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:4 3}
+.ontograph .oedge.tree line{stroke:var(--ink2);stroke-dasharray:none}
+.ontograph marker path{fill:var(--ink3)}
+.ontograph .orel{font-size:10px;fill:var(--ink2);text-anchor:middle}
+.ontograph .onode{cursor:pointer}
+.ontograph .onode circle{stroke:var(--card);stroke-width:2}
+.ontograph .onode text{font-size:12px;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px;font-weight:600}
+.ontograph .onode.sel circle{stroke:var(--ink);stroke-width:3}
+.ontograph .onode.root text{font-size:14px;font-weight:800}
+.ontograph .dim{opacity:.18}
+.k-acronym{fill:var(--c);background:var(--c)}
+.k-term{fill:var(--ok);background:var(--ok)}
+.k-symbol{fill:var(--violet);background:var(--violet)}
+.k-domain{fill:var(--ink3);background:var(--ink3)}
+.ontograph .onode.k-acronym circle{fill:var(--c)}
+.ontograph .onode.k-term circle{fill:var(--ok)}
+.ontograph .onode.k-symbol circle{fill:var(--violet)}
+.ontograph .onode.k-domain circle{fill:var(--ink3)}
+.ontosel{margin-top:10px}

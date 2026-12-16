@@ -1,0 +1,201 @@
+/**
+ * #/glossary[/<card>]: the subject's glossary (docs/GLOSSARY.md) — the acronyms and abbreviations in their own part, every
+ * one expanded with each of its letters explained, then the terms and symbols; a search, a filter by chapter and by what is
+ * due; every row opens its card. The learner ticks the cards they want to know by heart and starts a term drill (#/termdrill)
+ * that tests them until each is mastered.
+ */
+import type { GlossaryEntry } from '../../../content/domain/glossary_model.ts';
+import { HOME, type StudyApp } from '../app.ts';
+import { cardT, dotsT, kindIcon, termIndex, wirePop } from '../glossary.ts';
+import { html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
+import { setAccent } from '../parts.ts';
+
+type Tab = 'all' | 'acronym' | 'term' | 'due' | 'new';
+
+export function glossaryView(app: StudyApp, id?: string, due = false): void {
+  setAccent(document.body, null);
+  app.tutor.setContext(null);
+  app.host.frame.chrome({ sub: true, crumbs: [[app.t('engine.gl.title')]], back: HOME });
+  const page = show(app, new StudyGlossary(app, id ?? null, due ? 'due' : 'all'));
+  wirePop(app, page);
+  if (id)
+    setTimeout(() => {
+      const el = page.querySelector(`[data-row="${CSS.escape(id)}"]`);
+      el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 60);
+}
+
+export class StudyGlossary extends StudyScreen {
+  #q = '';
+  #tab: Tab;
+  #chapter = '';
+  readonly #open = new Set<string>();
+  constructor(app: StudyApp, open: string | null, tab: Tab) {
+    super(app);
+    this.#tab = tab;
+    if (open) this.#open.add(open);
+  }
+
+  #shown(): GlossaryEntry[] {
+    const app = this.app;
+    const q = this.#q.trim().toLowerCase();
+    const inCh = this.#chapter ? new Set(app.course.chapter(this.#chapter)?.sections.map(s => s.id) ?? []) : null;
+    const idx = termIndex(app);
+    return app.lexicon.entries.filter(e => {
+      if (this.#tab === 'acronym' && e.kind !== 'acronym') return false;
+      if (this.#tab === 'term' && e.kind === 'acronym') return false;
+      if (this.#tab === 'due' && !(app.termDue(e.id) || app.termNew(e.id))) return false;
+      if (this.#tab === 'new' && !app.termNew(e.id)) return false;
+      if (inCh && !(idx.byEntry.get(e.id) ?? []).some(s => inCh.has(s))) return false;
+      if (q) return [e.term, e.expansion ?? '', e.short, ...(e.aliases ?? []), e.category ?? ''].join(' ').toLowerCase().includes(q);
+      return true;
+    });
+  }
+
+  #row(e: GlossaryEntry): TemplateResult {
+    const app = this.app,
+      picked = app.termPicks.has(e.id),
+      open = this.#open.has(e.id);
+    return html`<div class="glitem${open ? ' open' : ''}" data-row=${e.id}>
+      <div class="glhead">
+        <input
+          type="checkbox"
+          .checked=${picked}
+          aria-label=${app.t('engine.gl.pick', { term: e.term })}
+          @change=${(ev: Event) => {
+            if ((ev.target as HTMLInputElement).checked) app.termPicks.add(e.id);
+            else app.termPicks.delete(e.id);
+            this.redraw();
+          }}
+        />
+        <button
+          class="glopen"
+          type="button"
+          aria-expanded=${String(open)}
+          @click=${() => {
+            if (open) this.#open.delete(e.id);
+            else this.#open.add(e.id);
+            this.redraw();
+          }}
+        >
+          <span class="glic" aria-hidden="true">${kindIcon(e)}</span>
+          <b>${e.term}</b>
+          <span class="glsum">${e.kind === 'acronym' && e.expansion ? e.expansion : e.short}</span>
+        </button>
+        ${dotsT(app, e.id)}
+      </div>
+      ${open ? cardT(app, e) : nothing}
+    </div>`;
+  }
+
+  protected page(): TemplateResult {
+    const app = this.app,
+      lex = app.lexicon;
+    const shown = this.#shown();
+    const acr = shown.filter(e => e.kind === 'acronym'),
+      rest = shown.filter(e => e.kind !== 'acronym');
+    const tabs: [Tab, string][] = [
+      ['all', app.t('engine.gl.tabAll')],
+      ['acronym', app.t('engine.gl.acronyms')],
+      ['term', app.t('engine.gl.terms')],
+      ['due', app.t('engine.gl.tabDue')],
+      ['new', app.t('engine.gl.tabNew')],
+    ];
+    const n = app.termPicks.size;
+    return html`<h1>📖 ${app.t('engine.gl.title')}</h1>
+      <p class="muted">${app.t('engine.gl.intro')}</p>
+      ${lex.derived ? html`<p class="tiny glderived">${app.t('engine.gl.derived')}</p>` : nothing}
+      <div class="row gltools">
+        <input
+          class="glsearch"
+          type="search"
+          .value=${this.#q}
+          placeholder=${app.t('engine.gl.search')}
+          aria-label=${app.t('engine.gl.search')}
+          @input=${(ev: Event) => {
+            this.#q = (ev.target as HTMLInputElement).value;
+            this.redraw();
+          }}
+        />
+        <select
+          aria-label=${app.t('engine.gl.chapter')}
+          @change=${(ev: Event) => {
+            this.#chapter = (ev.target as HTMLSelectElement).value;
+            this.redraw();
+          }}
+        >
+          <option value="" ?selected=${!this.#chapter}>${app.t('engine.gl.allChapters')}</option>
+          ${app.course.chapters.map(c => html`<option value=${c.id} ?selected=${this.#chapter === c.id}>${c.num}. ${c.title}</option>`)}
+        </select>
+      </div>
+      <div class="ns-seg small gltabs" role="radiogroup" aria-label=${app.t('engine.gl.show')}>
+        ${tabs.map(
+          ([k, label]) =>
+            html`<button
+              type="button"
+              role="radio"
+              class=${this.#tab === k ? 'on' : ''}
+              aria-checked=${String(this.#tab === k)}
+              @click=${() => {
+                this.#tab = k;
+                this.redraw();
+              }}
+            >
+              ${label}
+            </button>`,
+        )}
+      </div>
+      ${
+        acr.length
+          ? html`<h2 class="glsec">🔤 ${app.t('engine.gl.acronymsTitle')} <small>${app.nf(acr.length)}</small></h2>
+              <p class="tiny">${app.t('engine.gl.acronymsIntro')}</p>
+              ${acr.map(e => this.#row(e))}`
+          : nothing
+      }
+      ${
+        rest.length
+          ? html`<h2 class="glsec">📖 ${app.t('engine.gl.termsTitle')} <small>${app.nf(rest.length)}</small></h2>
+              ${rest.map(e => this.#row(e))}`
+          : nothing
+      }
+      ${shown.length ? nothing : html`<div class="empty"><p>${app.t('engine.gl.none')}</p></div>`}
+      <div class="gldock" role="region" aria-label=${app.t('engine.gl.drillMenu')}>
+        <span class="grow">${app.t('engine.gl.picked', { n })}</span>
+        <button
+          class="btn small ghost"
+          type="button"
+          @click=${() => {
+            for (const e of shown) app.termPicks.add(e.id);
+            this.redraw();
+          }}
+        >
+          ${app.t('engine.gl.pickShown', { n: shown.length })}
+        </button>
+        ${
+          n
+            ? html`<button
+                class="btn small ghost"
+                type="button"
+                @click=${() => {
+                  app.termPicks.clear();
+                  this.redraw();
+                }}
+              >
+                ${app.t('engine.gl.clear')}
+              </button>`
+            : nothing
+        }
+        <button
+          class="btn small primary"
+          type="button"
+          ?disabled=${!n}
+          @click=${() => {
+            app.go('#/termdrill');
+          }}
+        >
+          🎯 ${app.t('engine.gl.drillPicked', { n })}
+        </button>
+      </div>`;
+  }
+}
+tag('study-glossary', StudyGlossary);
