@@ -225,7 +225,7 @@ network policy must allow these hosts — allow them up front, or every download
 
 | Host | Used by |
 |---|---|
-| `awlvbxlpvjkhkreumfln.supabase.co` (the `supabaseUrl` of `config.js`) | `noema_get_pack_url` (a signed download link of the learner's private storage), `noema_start_upload`, `noema_start_source_upload`, the source-file, translation and `.h5p` upload links of `noema_finish_upload`, `noema_save_translation`, `noema_lang_package_start` |
+| `noema-api.4kq.net` (the `supabaseUrl` of `config.js`) | `noema_get_pack_url` (a signed download link of the learner's private storage), `noema_start_upload`, `noema_start_source_upload`, the source-file, translation and `.h5p` upload links of `noema_finish_upload`, `noema_save_translation`, `noema_lang_package_start` |
 | `noema-lite.netlify.app` (the `siteUrl`) | the connector itself (`/mcp`), `noema_get_pack_url` of a library pack, `noema_get_toolkit` (the skill zip), `noema_image_fetch` (`/api/img`) |
 
 The connector reaches only these two (plus the image hosts `noema_image_search` names). Pictures from the web (`noema_image_fetch`)

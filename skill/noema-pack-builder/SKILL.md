@@ -365,7 +365,7 @@ everything waiting goes up together at the end (below).
   `noema_finish_upload` read the stored pack back: run every command a `noema_finish_upload` answer gives before you call
   it again, and never use it as a checker in a loop (files that passed are not read again; a changed pack is).
   `noema_roadmap_map` reads earlier steps' packs: call it once per Roadmap change and keep its answer, never per step.
-- **The hosts** your sandbox must reach: the learner's storage `awlvbxlpvjkhkreumfln.supabase.co` (every download and upload
+- **The hosts** your sandbox must reach: the learner's storage `noema-api.4kq.net` (every download and upload
   link) and `noema-lite.netlify.app` (the connector, library packs, pictures) — docs/CLAUDE_CONNECTOR.md "Network". A
   reconnect of the connector loses nothing: load its tools again and repeat the last call (every save is safe to repeat).
   `noema_finish_upload` on a big pack may answer "passed every check … call again": call it again, it saves at once.
