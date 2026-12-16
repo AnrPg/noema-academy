@@ -70,4 +70,13 @@ export const PROMPTS: readonly Prompt[] = [
     text: (a: PromptArgs) =>
       `Add ${a.language || 'a new language'} to my noema-lite language course${a.course ? ` “${a.course}”` : ''} — the whole language, in full, and upload it to the app when it is done.\nCall noema_language_package_guide${a.course ? ` with course_id "${a.course}" and` : ' with'} language "${a.language || ''}" and follow its instructions exactly — D19 first (the language is taught through each learner's native language: neutral texts that name no language outside the course, a contrast note for every supported native and type on every grammar page, every note structured; R3: first the exhaustive map of the word's parameters per part of speech, before any word) —, every step in order (as sub-agents if you can), every audit turn, every check, the progress file; then package it and save it with noema_lang_package_start → curl → noema_lang_package_finish. Never invent a form. If this environment cannot run long tasks with code execution, tell me what is needed instead of starting. Do not ask me other questions — choose sensible defaults.`,
   },
+  {
+    name: 'tutor',
+    title: 'Tutor me (noema-lite)',
+    description:
+      'Learn a subject in this chat with a demanding personal tutor over your own sources: a short questionnaire on how you want to be taught, then explanations and hard exercises after every reply, graded and remembered across long sessions.',
+    arguments: [{ name: 'topic', description: 'What you want to learn (e.g. "chapter 3 of my thermodynamics notes")', required: false }],
+    text: (a: PromptArgs) =>
+      `Be my tutor${a.topic ? ` for: ${a.topic}` : ''}. Use the noema-lite tutor mode: call noema_tutor_start first and follow it exactly — ask me every question of the opening questionnaire (in short blocks, with the options explained), save my answers with noema_tutor_profile, read my sources (the files in this chat, or my indexed sources with noema_source_search), plan the concepts with noema_tutor_session, then teach me following the rules it returns: after every teaching reply at least the number of hard, critical-thinking exercises I chose, checked with noema_tutor_turn before you send, graded against their hidden solutions when I answer.`,
+  },
 ];

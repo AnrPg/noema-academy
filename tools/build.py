@@ -387,7 +387,8 @@ def build_site(metas):
     wt(os.path.join(out, 'oauth', 'consent', 'index.html'), '<!doctype html><meta charset="utf-8"><title>noema-lite</title><script>location.replace("/" + location.search + "#/connect-claude")</script>')
     build_skill(os.path.join(out, 'downloads', 'noema-pack-builder.zip'))
     build_lang_skill(os.path.join(out, 'downloads', 'noema-language-builder.zip'))
-    from plugins import build_plugins   # the plugin packages beside the skills (tools/plugins.py)
+    from plugins import build_plugins, build_tutor_skill   # the plugin packages beside the skills (tools/plugins.py)
+    build_tutor_skill(ROOT, os.path.join(out, 'downloads', 'noema-tutor.zip'))   # tutor mode (docs/TUTOR_MODE.md)
     build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(out, 'downloads', 'noema-pack-builder.zip'), os.path.join(out, 'downloads', 'noema-language-builder.zip'), os.path.join(out, 'downloads'))
     build_mcp_function(metas, os.path.join(ROOT, 'dist', 'functions'))
     build_img_function(os.path.join(ROOT, 'dist', 'functions'))
@@ -586,6 +587,7 @@ def build_mcp_function(metas, out_dir):
     docs['pipelineSteps'] = rj(os.path.join(ROOT, 'tools', 'pipelines', 'steps.json'))['steps']
     docs['pipelineFlows'] = {f['id']: f for f in (rj(x) for x in sorted(glob.glob(os.path.join(ROOT, 'tools', 'pipelines', '*.json')))) if f.get('format') == 'noema.pipeline/v1'}
     if os.path.exists(os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md')): docs['languages'] = rd('docs/LANGUAGE_RULES.md') + ('\n\n---\n\n' + rd('skill/noema-pack-builder/LANGUAGES.md') if os.path.exists(os.path.join(ROOT, 'skill', 'noema-pack-builder', 'LANGUAGES.md')) else '') + ('\n\n---\n\n' + rd('docs/language-packs.md') if os.path.exists(os.path.join(ROOT, 'docs', 'language-packs.md')) else '')   # D19: the contract of the explanation layers   # language courses: the binding rules + how to answer a task
+    if os.path.exists(os.path.join(ROOT, 'skill', 'noema-tutor', 'SKILL.md')): docs['tutor'] = rd('skill/noema-tutor/SKILL.md')   # tutor mode's core rules (docs/TUTOR_MODE.md): the tools hand them to any LLM
     have = connector_engine_files()
     if have != CONNECTOR_ENGINE:
         sys.exit('✗ src/connector/engine/sources.ts does not load the engine files the connector needs, in order:\n  missing: '
@@ -703,7 +705,9 @@ if __name__ == '__main__':
     wt(os.path.join(LIB, 'registry.js'), build_registry(metas))
     print(f'registry: {len(metas)} subjects')
     if 'site' in args: build_site(metas)
-    if 'skill' in args or 'plugins' in args: build_skill(os.path.join(ROOT, 'dist', 'noema-pack-builder.zip')); build_lang_skill(os.path.join(ROOT, 'dist', 'noema-language-builder.zip'))
+    if 'skill' in args or 'plugins' in args:
+        build_skill(os.path.join(ROOT, 'dist', 'noema-pack-builder.zip')); build_lang_skill(os.path.join(ROOT, 'dist', 'noema-language-builder.zip'))
+        from plugins import build_tutor_skill; build_tutor_skill(ROOT, os.path.join(ROOT, 'dist', 'noema-tutor.zip'))   # tutor mode (docs/TUTOR_MODE.md)
     if 'plugins' in args:
         from plugins import build_plugins   # tools/plugins.py: the Claude and Codex plugin packages (docs/RAG.md §10)
         build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(ROOT, 'dist', 'noema-pack-builder.zip'), os.path.join(ROOT, 'dist', 'noema-language-builder.zip'), os.path.join(ROOT, 'dist', 'plugins'))

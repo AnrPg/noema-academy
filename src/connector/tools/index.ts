@@ -51,6 +51,10 @@ import { tool as engineRequestUpdate } from './engine_request_update.ts';
 import { tool as curriculumSubmit } from './curriculum_submit.ts';
 import { tool as lessonUpdateTask } from './lesson_update_task.ts';
 import { tool as lessonUpdateSubmit } from './lesson_update_submit.ts';
+import { tool as tutorStart } from './tutor_start.ts';
+import { tool as tutorProfile } from './tutor_profile.ts';
+import { tool as tutorSession } from './tutor_session.ts';
+import { tool as tutorTurn } from './tutor_turn.ts';
 
 export const TOOLS: readonly Tool[] = [
   whoami,
@@ -77,6 +81,10 @@ export const TOOLS: readonly Tool[] = [
   saveRoadmapTranslation,
   lessonUpdateTask,
   lessonUpdateSubmit,
+  tutorStart,
+  tutorProfile,
+  tutorSession,
+  tutorTurn,
   imageSearch,
   imageFetch,
   curricula,

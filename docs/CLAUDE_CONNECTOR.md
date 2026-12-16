@@ -173,6 +173,17 @@ The connector stores no secret and writes only the learner's own storage and key
 sub-agent with the audit turn) needs a sandbox that runs long tasks — Claude Code or the Claude app / Cowork with code
 execution; a plain chat cannot do it. Tested by `tests/lang_package.js`.
 
+## E. Tutor mode — a tutor in the learner's own chat (docs/TUTOR_MODE.md)
+
+The learner does not build anything: they want to **learn** in the chat app they use. `noema_tutor_start` (access, the
+mandatory questionnaire, past sessions, indexed sources) → `noema_tutor_profile` (the answers, refused until complete → the
+learner's rules + the tutor's rules from `skill/noema-tutor/SKILL.md`) → `noema_tutor_session` `start` (topic, concept map,
+sources) → for every teaching reply `noema_tutor_turn` **before it is sent** (the grades and at least 3 new hard,
+varied, non-recall exercises with hidden solutions and rubrics — refused otherwise) → `noema_tutor_session` `exercises`
+(the hidden solutions, for grading) / `resume` (rules + state after a long chat or days later) / `plan_add` / `end`.
+Prompt `tutor` (**+ → noema-lite → Tutor me**). Rows `a:tutor:*` in `noema_kv` (remote-only). Behind the switch
+`NOEMA_TUTOR_PAYWALL` (off by default): a free trial, then a plan (docs/TUTOR_MODE.md §5).
+
 ## The connector's code
 
 `src/connector` (TypeScript, strict), bundled with esbuild into the Netlify function `dist/functions/mcp.mjs`:
