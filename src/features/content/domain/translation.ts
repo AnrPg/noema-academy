@@ -76,6 +76,19 @@ export function checkTrChapters(where: string, chapters: readonly Obj[], byId: R
       b = code(c);
     if (a.length !== b.length || a.some((x, i) => x !== b[i]))
       E.push(`${where}/${cid}: code blocks must stay exactly as the source's (translate the comments around them, not the code)`);
+    // the videos and animations of the theory are the same in every language: their blocks stay, in the same sections and order
+    const mm = (x: Obj): string[] =>
+      objs(x.sections).flatMap(sc =>
+        objs(sc.blocks)
+          .filter(b => b.t === 'media' || b.t === 'animation')
+          .map(b => `${s(sc.id)}:${s(b.t)}:${s(b.media)}`),
+      );
+    const ma = mm(src),
+      mb = mm(c);
+    if (ma.join('|') !== mb.join('|'))
+      E.push(
+        `${where}/${cid}: media and animation blocks must stay as the source's (same media, same sections, same order; translate their captions)`,
+      );
   }
 }
 

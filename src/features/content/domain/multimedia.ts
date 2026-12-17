@@ -188,7 +188,8 @@ export function checkMultimediaItem(id: string, m: unknown): Report {
   if (lim) {
     const bytes: number = data
       ? dataBytes(data)
-      : frames.reduce<number>((n, f) => n + (isObj(f) && isStr(f.data) ? dataBytes(f.data) : 0), 0);
+      : frames.reduce<number>((n, f) => n + (isObj(f) && isStr(f.data) ? dataBytes(f.data) : 0), 0) +
+        (isStr(m.poster) ? dataBytes(m.poster) : 0); // the poster travels with it
     const mb = (n: number): string => (n / 1048576).toFixed(1);
     if (bytes > lim.max)
       E(
