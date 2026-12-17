@@ -8,6 +8,8 @@
      [glossary.coverage]  every concept, known concept (not everyday life), terms-block term and acronym of the text has a card
      [glossary.acronyms]  an acronym has its expansion and its parts; a part that is an acronym or a term has its own card
      [glossary.drills]    every card has its own drills, none with the answer in its question
+     [glossary.drillForm] many drills per card, at least half of them choices, a typed answer of a few words (the leak
+                          checks of leaks.ts read the choices as they read a lesson's)
      [ontology.map]       every card is a node with a relation, relations of the known kinds between nodes that exist, broader
                           ideas of the field, one connected map */
 import { chapterAcronyms, chapterText } from './gradual.ts';
@@ -199,6 +201,41 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
       if (leaks(d.q, d.a)) add('glossary.drills', `${at}: drills[${String(i)}]: the answer is written in the question`);
       if (d.options && !d.options.some(o => norm(o) === norm(d.a)))
         add('glossary.drills', `${at}: drills[${String(i)}]: the answer a is not among the options`);
+    });
+    // [glossary.drillForm] many drills, mostly tapped: choices with real options, typed answers of a few words
+    if (ds.length >= G.drills && ds.length < G.drillsNew)
+      add(
+        'glossary.drillForm',
+        `${at}: ${String(ds.length)} drills, needs >= ${String(G.drillsNew)} of its own, each asking something different about the card`,
+      );
+    // the drills as written: the model drops an options list of fewer than two (and a drill without q or a), the form counts it
+    const rd = objs(raw.find(x => s(x.id) === e.id)?.drills);
+    rd.forEach((d, i) => {
+      if (!isStr(d.q) || !isStr(d.a) || !d.q.trim() || !d.a.trim())
+        add('glossary.drills', `${at}: drills[${String(i)}] needs a question q and an answer a (text)`);
+    });
+    const optionsOf = (d: Obj): number => (Array.isArray(d.options) ? d.options.length : 0);
+    const choices = rd.filter(d => optionsOf(d) > 0).length;
+    if (rd.length && choices * 2 < rd.length)
+      add(
+        'glossary.drillForm',
+        `${at}: ${String(choices)} of ${String(rd.length)} drills are choices: at least half answer with a tap (options with the answer among them)`,
+      );
+    rd.forEach((d, i) => {
+      const n = optionsOf(d);
+      if (Array.isArray(d.options) && !list(d.options).every(o => isStr(o) && o.trim()))
+        add('glossary.drillForm', `${at}: drills[${String(i)}]: every option is a text`);
+      if (n > 0 && n < G.drillOptions)
+        add(
+          'glossary.drillForm',
+          `${at}: drills[${String(i)}] has ${String(n)} options, needs >= ${String(G.drillOptions)} (the answer and plausible wrong ones)`,
+        );
+      const a = isStr(d.a) ? d.a : '';
+      if (!n && wordCount(a) > G.drillWords)
+        add(
+          'glossary.drillForm',
+          `${at}: drills[${String(i)}]: a typed answer of ${String(wordCount(a))} words; ask for at most ${String(G.drillWords)} words, or give options to tap`,
+        );
     });
   }
 

@@ -2683,6 +2683,8 @@
   "engine.td.expand": "Τι σημαίνει:",
   "engine.td.acronym": "Ποιο ακρωνύμιο σημαίνει",
   "engine.td.part": "Στο {term}, τι σημαίνει το «{part}»;",
+  "engine.td.category": "Σε ποια κατηγορία ανήκει:",
+  "engine.td.confused": "Με ποιον όρο συχνά συγχέεται ο όρος",
   "engine.td.yourAnswer": "Η απάντησή σου",
   "engine.td.check": "Έλεγχος",
   "engine.td.dontKnow": "Δεν ξέρω",

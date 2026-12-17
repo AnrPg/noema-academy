@@ -5,8 +5,9 @@
  *
  * A card is mastered after `need` right answers in a row (2 at first); every wrong answer sets its streak back to 0, asks for
  * one more right answer in a row (at most 4) and brings the card back two or three questions later. The kind of question
- * changes from one time to the next, from recognising (choices) to recalling (typing) as the streak grows. Pure: the random
- * source comes in.
+ * changes from one time to the next, from recognising (choices) to harder choices and recalling as the streak grows; most
+ * questions are answered with a tap, and a typed answer is never longer than TYPE_WORDS words. Pure: the random source
+ * comes in.
  */
 import {
   entryPatterns,
@@ -18,7 +19,13 @@ import {
   type Lexicon,
 } from '../../content/domain/glossary_model.ts';
 
-export type QuestionKind = 'define' | 'name' | 'expand' | 'acronym' | 'part' | 'relation' | 'own' | 'recall' | 'spell';
+export type QuestionKind =
+  'define' | 'name' | 'expand' | 'acronym' | 'part' | 'relation' | 'category' | 'confused' | 'own' | 'recall' | 'spell';
+/** a typed answer has at most this many words; a longer one is a choice or judged by the learner (docs/GLOSSARY.md) */
+export const TYPE_WORDS = 3;
+const wordsIn = (t: string): number => t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+/** typed when the answer is short enough to type, else judged by the learner (reveal and tick) */
+const typedOrSelf = (a: string): 'typed' | 'self' => (wordsIn(a) <= TYPE_WORDS ? 'typed' : 'self');
 export interface DrillQuestion {
   readonly entry: GlossaryEntry;
   readonly kind: QuestionKind;
@@ -155,7 +162,7 @@ export function questionsFor(lex: Lexicon, e: GlossaryEntry, rnd: () => number):
         rnd,
       );
       if (n) out.push({ entry: e, kind: 'name', cue, ...n, mode: 'choice', why });
-      out.push({ entry: e, kind: 'spell', cue, answer: e.term, mode: 'typed', why });
+      if (wordsIn(e.term) <= TYPE_WORDS) out.push({ entry: e, kind: 'spell', cue, answer: e.term, mode: 'typed', why });
     }
     out.push({ entry: e, kind: 'recall', cue: e.term, answer: e.short, mode: 'self', why: e.explain });
   }
@@ -167,24 +174,34 @@ export function questionsFor(lex: Lexicon, e: GlossaryEntry, rnd: () => number):
       rnd,
     );
     if (c) out.push({ entry: e, kind: 'expand', cue: e.term, ...c, mode: 'choice', why });
-    else out.push({ entry: e, kind: 'expand', cue: e.term, answer: e.expansion, mode: 'typed', why });
+    else out.push({ entry: e, kind: 'expand', cue: e.term, answer: e.expansion, mode: typedOrSelf(e.expansion), why });
     const a = choice(
       e.term,
       acr.map(x => x.term),
       rnd,
     );
     if (a) out.push({ entry: e, kind: 'acronym', cue: e.expansion, ...a, mode: 'choice', why });
+    // a part: a choice among the card's other parts and the parts of its neighbours, else typed (short) or judged
+    const pool = [...(e.parts ?? []), ...acr.flatMap(x => x.parts ?? [])].map(x => x.stands);
     for (const p of e.parts ?? [])
-      if (p.part !== e.term || (e.parts?.length ?? 0) > 1)
+      if (p.part !== e.term || (e.parts?.length ?? 0) > 1) {
+        const pc = choice(
+          p.stands,
+          shuffle(
+            pool.filter(x => x !== p.stands),
+            rnd,
+          ),
+          rnd,
+        );
         out.push({
           entry: e,
           kind: 'part',
           cue: e.term,
           part: p.part,
-          answer: p.stands,
-          mode: 'typed',
+          ...(pc ? { ...pc, mode: 'choice' as const } : { answer: p.stands, mode: typedOrSelf(p.stands) }),
           why: p.what ?? (p.ref ? lex.byId.get(p.ref)?.short : undefined) ?? why,
         });
+      }
   }
   for (const r of relationsOf(lex.ontology, e.id)) {
     const words = RELATIONS[r.rel];
@@ -197,6 +214,32 @@ export function questionsFor(lex: Lexicon, e: GlossaryEntry, rnd: () => number):
     if (c)
       out.push({ entry: e, kind: 'relation', cue: e.term, rel: r.out ? words.fwd : words.back, out: r.out, ...c, mode: 'choice', why });
   }
+  // its category, among the field's other categories
+  if (e.category) {
+    const c = choice(
+      e.category,
+      shuffle(
+        lex.entries.map(x => x.category ?? ''),
+        rnd,
+      ),
+      rnd,
+    );
+    if (c) out.push({ entry: e, kind: 'category', cue: e.term, ...c, mode: 'choice', why });
+  }
+  // the card it is confused with, among its other neighbours
+  const cw = (e.confusedWith ?? []).flatMap(c => {
+    const x = lex.byId.get(c.id);
+    return x ? [{ term: x.term, why: c.why }] : [];
+  });
+  const right = cw[Math.floor(rnd() * cw.length)];
+  if (right) {
+    const c = choice(
+      right.term,
+      nb.filter(x => !cw.some(y => y.term === x.term)).map(x => x.term),
+      rnd,
+    );
+    if (c) out.push({ entry: e, kind: 'confused', cue: e.term, ...c, mode: 'choice', why: right.why || why });
+  }
   for (const d of e.drills ?? []) {
     if (d.options && d.options.length >= 2) {
       const options = shuffle(d.options, rnd);
@@ -206,7 +249,7 @@ export function questionsFor(lex: Lexicon, e: GlossaryEntry, rnd: () => number):
         continue;
       }
     }
-    out.push({ entry: e, kind: 'own', cue: d.q, answer: d.a, mode: d.a.length <= 40 ? 'typed' : 'self', why: d.why ?? why });
+    out.push({ entry: e, kind: 'own', cue: d.q, answer: d.a, mode: typedOrSelf(d.a), why: d.why ?? why });
   }
   return out;
 }
@@ -255,10 +298,10 @@ export class TermDrill {
     const card = [...pool].sort((a, b) => rank(a) - rank(b))[0] as GlossaryEntry;
     const p = P(card);
     const qs = questionsFor(this.#lex, card, this.#rnd);
-    // recognise while the streak is 0, recall once it grows; never the same kind twice in a row
+    // recognise while the streak is 0, then the harder questions (mostly tapped, a few words typed); never the same kind twice in a row
     const want = (q: DrillQuestion): number =>
       (q.kind === p.last ? -10 : 0) +
-      (p.streak === 0 ? (RECOGNISE.has(q.kind) ? 3 : 0) : q.mode === 'choice' ? 0 : 3) +
+      (p.streak === 0 ? (RECOGNISE.has(q.kind) ? 3 : 0) : RECOGNISE.has(q.kind) ? 0 : q.mode === 'typed' ? 2 : 3) +
       (q.kind === 'own' ? 2 : 0) +
       this.#rnd() * 2;
     const q = [...qs].sort((a, b) => want(b) - want(a))[0] ?? null;

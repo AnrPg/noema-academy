@@ -240,10 +240,12 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     const G = QUALITY.glossary;
     const issues = checkGlossary(p);
     if (issues.length) {
-      const built = !p.builtAt || s(p.builtAt) >= G.since;
-      const hard =
-        G.level === 'error' && built && (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
-      for (const i of issues) (hard ? E : W).push(`[${G.id}] ${i.msg}`);
+      const hard = (since: string): boolean =>
+        G.level === 'error' &&
+        (!p.builtAt || s(p.builtAt) >= since) &&
+        (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
+      // the drills' form is newer (2026-12-17): packs built before it get warnings
+      for (const i of issues) (hard(i.check === 'glossary.drillForm' ? G.drillsSince : G.since) ? E : W).push(`[${G.id}] ${i.msg}`);
     }
   }
   // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack

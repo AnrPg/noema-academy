@@ -73,8 +73,13 @@ test('the questions of a card: what it is, its name, its expansion, each letter,
   const kinds = new Set(qs.map(q => q.kind));
   for (const k of ['define', 'name', 'spell', 'recall', 'expand', 'acronym', 'part', 'relation', 'own'])
     assert.ok(kinds.has(k as never), k);
+  // a letter is a tap among the other letters' meanings, not typed
   const g = qs.find(q => q.kind === 'part' && q.part === 'G');
-  assert.equal(g?.answer, 'GINS');
+  assert.equal(g?.mode, 'choice');
+  assert.equal(g.options?.[g.answer as number], 'GINS');
+  // nothing to type is longer than three words
+  for (const q of qs.filter(x => x.mode === 'typed'))
+    assert.ok(String(q.answer).split(/\s+/).length <= 3, `${q.kind}: ${String(q.answer)}`);
   for (const q of qs.filter(x => x.mode === 'choice')) {
     assert.ok(q.options && q.options.length >= 3, `${q.kind}: three choices or more`);
     assert.equal(new Set(q.options).size, q.options.length, 'distinct');
@@ -102,4 +107,32 @@ test('a drill ends only when every card was answered right twice in a row; a mis
   assert.equal(d.rating('cmg'), 2);
   assert.equal(d.rating('pcna'), 4);
   assert.equal(n, 1 + 3 + 2);
+});
+
+test('more questions to tap: a card’s category and the card it is confused with; a long answer is never typed', () => {
+  const l = lexiconOf({
+    glossary: {
+      entries: [
+        card('lig', 'term', 'DNA ligase', {
+          category: 'Enzymes',
+          confusedWith: [{ id: 'pol', why: 'Both act on the lagging strand; only ligase seals.' }],
+          drills: [{ q: 'What does the enzyme seal between the fragments?', a: 'the nicks in the sugar-phosphate backbone' }],
+        }),
+        card('pol', 'term', 'DNA polymerase', { category: 'Enzymes' }),
+        card('okz', 'term', 'Okazaki fragment', { category: 'Fragments' }),
+        card('rep', 'term', 'Replication fork', { category: 'Structures' }),
+        card('pri', 'term', 'Primer', { category: 'Molecules' }),
+      ],
+    },
+  });
+  const lig = l.byId.get('lig');
+  assert.ok(lig);
+  const qs = questionsFor(l, lig, seq());
+  const cat = qs.find(q => q.kind === 'category');
+  assert.equal(cat?.options?.[cat.answer as number], 'Enzymes');
+  const conf = qs.find(q => q.kind === 'confused');
+  assert.equal(conf?.options?.[conf.answer as number], 'DNA polymerase');
+  assert.equal(conf.why, 'Both act on the lagging strand; only ligase seals.');
+  assert.equal(qs.find(q => q.kind === 'own')?.mode, 'self', 'six words are judged, not typed');
+  assert.ok(!qs.some(q => q.kind === 'spell' && q.mode === 'typed' && String(q.answer).split(' ').length > 3));
 });
