@@ -130,10 +130,28 @@ try:
     GL = {"format": "noema-glossary", "entries": [{"id": "inverse-square", "kind": "term", "term": "inverse square", "concepts": ["inverse-square"],
           "short": "A quantity that falls with the square of the distance: twice as far, a quarter as strong.",
           "explain": "An **inverse square** law says that a quantity falls with the square of the distance from its source. The reason is geometric: whatever spreads out evenly from a point is shared over a sphere whose area grows with the square of its radius, so twice as far means a quarter of the share and three times as far a ninth. Gravity, the electric force between charges, light and sound all follow it; a spring does not.",
+          "refs": [{"title": "Inverse-square law (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Inverse-square_law"}],
           "drills": DR}]}
     json.dump(GL, open(os.path.join(d, "glossary.json"), "w"))
     r = P("check", d, "glossary"); ok(r.returncode == 1 and "[ontology.map]" in r.stdout and "[glossary.coverage]" not in r.stdout, "glossary: every concept has its card, but the ontology is still missing" + ("" if "[ontology.map]" in r.stdout else "\n" + r.stdout))
-    json.dump({"root": "physics", "nodes": [{"id": "physics", "label": "Physics"}, {"id": "electrostatics", "label": "Electrostatics"}], "relations": [{"from": "electrostatics", "rel": "part_of", "to": "physics"}, {"from": "inverse-square", "rel": "part_of", "to": "electrostatics"}]}, open(os.path.join(d, "ontology.json"), "w"))
+    # a map of the field, not of the lesson: a root, classes with definitions, >= 3 levels, >= 5 kinds of relation, cards linked across branches
+    N = lambda i, l, df: {"id": i, "label": l, "def": df}
+    json.dump({"root": "physics", "nodes": [
+        N("physics", "Physics", "The natural science that studies matter, energy, motion and the forces between them."),
+        N("physical-law", "Physical law", "A statement of physics that holds for every case of its kind, found by experiment."),
+        N("force-law", "Force law", "A physical law that gives the force between bodies from their properties and positions."),
+        N("hookes-law", "Hooke's law", "A force law in which a spring's force grows in proportion to its stretch."),
+        N("electrostatics", "Electrostatics", "The branch of physics that studies electric charges at rest and their forces."),
+        N("gravitation", "Gravitation", "The branch of physics that studies the attraction between masses across a distance."),
+        N("point-source", "Point source", "A physical model of a source small enough that it spreads evenly from one point.")],
+      "relations": [
+        {"from": "physical-law", "rel": "part_of", "to": "physics"}, {"from": "force-law", "rel": "is_a", "to": "physical-law"},
+        {"from": "hookes-law", "rel": "is_a", "to": "force-law"}, {"from": "inverse-square", "rel": "is_a", "to": "force-law"},
+        {"from": "electrostatics", "rel": "part_of", "to": "physics"}, {"from": "gravitation", "rel": "part_of", "to": "physics"},
+        {"from": "point-source", "rel": "part_of", "to": "physics"},
+        {"from": "inverse-square", "rel": "occurs_in", "to": "electrostatics"}, {"from": "inverse-square", "rel": "occurs_in", "to": "gravitation"},
+        {"from": "inverse-square", "rel": "requires", "to": "point-source"}, {"from": "inverse-square", "rel": "contrasts_with", "to": "hookes-law"}]},
+      open(os.path.join(d, "ontology.json"), "w"))
     r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: every card whole, every concept covered, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(P("done", d, "pictures", "--note", "no picture teaches here; none kept").returncode == 0, "pictures: a judgement, recorded with a note")
     r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))
