@@ -7,6 +7,7 @@ import { checkPack } from './pack.ts';
 import { checkLeaks, leakGate } from './leaks.ts';
 import { checkTranslation } from './translation.ts';
 import { PAUSED, RULE_SWITCHES, ruleGate } from './switches.ts';
+import { PACK_RULES } from './rules.ts';
 
 const noActivities = () => ({ errors: [], warnings: [] });
 const tag = (ms: readonly string[], rule: string): string[] => ms.filter(m => m.includes(`[${rule}]`));
@@ -127,4 +128,8 @@ test("the glossary switch covers the cards' drills (answer leaks) and the transl
   assert.ok(glossaryMsgs(on.errors).length > 0, 'on: a new translation without the glossary cards is refused');
   assert.deepEqual(glossaryMsgs(off.errors), [], 'off: it is not');
   assert.ok(glossaryMsgs(off.warnings).some(w => w.startsWith(PAUSED)));
+});
+
+test("the switches are part of the rule set, so a verdict kept under the rules' hash is checked again when one is flipped", () => {
+  assert.equal(PACK_RULES.switches, RULE_SWITCHES);
 });

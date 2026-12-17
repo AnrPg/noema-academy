@@ -176,8 +176,10 @@ def build_packs():
         if onto: pack['ontology'] = onto
         gerr = [x for x in gprobs if x.startswith('ERROR')]
         if int(auth.get('rules', 0)) >= 2:   # the glossary rule (CONTENT_SPEC.md Q11): an error once the subject has its glossary.json, a warning before
-            for m in noema_core.batch([('glossary.check', pack)] + [('glossary.translated', {'locale': loc, 'glossary': gl_tr.get(loc) or {'entries': []}}, pack) for loc in sorted(set(translations) | set(gl_tr))]):
-                for x in m: (gerr.append(f'ERROR {meta["id"]}: {x}') if gl else print(f'  WARN {meta["id"]}: {x}'))
+            sw, *gm = noema_core.batch([('rules.switches',), ('glossary.check', pack)] + [('glossary.translated', {'locale': loc, 'glossary': gl_tr.get(loc) or {'entries': []}}, pack) for loc in sorted(set(translations) | set(gl_tr))])
+            gl_on = (sw or {}).get('glossary', True) is not False   # paused (src/features/content/domain/switches.ts RULE_SWITCHES.glossary): warnings
+            for m in gm:
+                for x in m: (gerr.append(f'ERROR {meta["id"]}: {x}') if gl and gl_on else print(f'  WARN {meta["id"]}: {"[paused] " if gl else ""}{x}'))
         if gerr: print('\n'.join(gerr)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
         gp = glossary_part(gl, onto, gl_tr)
