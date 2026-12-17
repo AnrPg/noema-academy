@@ -18,7 +18,7 @@ The learner asked for a retrieval approach that the agents must use when the mat
 ## Decision
 
 1. **The server indexes a source once, and keeps it.** A source is identified by the SHA-256 of its file. Its text is
-   split into chunks by the server's own deterministic chunker (`src/features/rag/domain/chunk.ts`, version `c1`), embedded,
+   split into chunks by the server's own deterministic chunker (`src/features/rag/domain/chunk.ts`, version `c2`), embedded,
    and stored in Supabase (`noema_rag_sources`, `noema_rag_chunks`). Any later session, subject or Roadmap that uses the
    same file finds it ready: no chunking, no embedding, no "RAG environment" in the agent's sandbox.
 2. **Text extraction stays where the file is.** The file is in the agent's sandbox (or the learner's browser), not on
@@ -59,10 +59,15 @@ The learner asked for a retrieval approach that the agents must use when the mat
 9. **Exact search, no ANN index yet.** Every search is scoped to the sources of one task (a few books, a few thousand
    chunks), so an exact scan is both faster than building an HNSW index and has perfect recall; a filtered HNSW search
    would lose results. An HNSW index is the next step when the shared library grows past ~100 000 chunks (docs/RAG.md §9).
-10. **Chunking `c1`.** Structure first: headings (numbered, "Chapter", "Κεφάλαιο", all-capitals lines) start a new chunk;
-    paragraphs are packed up to ~1 800 characters (~450 tokens; never over 3 000), long paragraphs split at sentence
-    ends, one sentence of overlap (≤ 240 characters). Each chunk keeps `page_from`, `page_to` and its heading path, so
-    every citation can open the original page.
+10. **Chunking `c2`** (was `c1`). Structure first: headings (Markdown `#`–`######`, numbered, "Chapter", "Κεφάλαιο",
+    all-capitals lines; not a figure's panel label such as "# (c) …") start a new chunk; whole paragraphs are packed up
+    to ~1 800 characters (~450 tokens; never over 3 000). A paragraph that fits in 3 000 characters is never cut: the
+    chunk before it closes early instead (a smaller whole chunk beats a broken paragraph); only a longer one is split at
+    sentence ends. No heading is read inside a fenced code block (``` or ~~~), whose
+    `# comment` lines stay text. Overlap: the last sentences of the chunk before (across its short paragraphs, or of a
+    long one), up to 360 characters (~10–20 %), each with its page, inside the same section, dropped when it would push a whole paragraph over 3 000. `c1` did not read Markdown headings, so chunks of
+    converted books ran across subsections, and it cut paragraphs of 1 800–3 000 characters. Each chunk keeps
+    `page_from`, `page_to` and its heading path, so every citation can open the original page.
 
 ## Consequences
 
