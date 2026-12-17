@@ -56,12 +56,25 @@ export interface GlossaryEntry {
   readonly domain?: boolean;
   /** made by the app from the chapters' maps (a pack without a glossary of its own) */
   readonly derived?: boolean;
+  /** where the card's author read about the term beyond the pack's own sources (docs/GLOSSARY.md "Research"): a card teaches
+      the idea in full whatever the lesson says of it */
+  readonly refs?: readonly GlossaryRef[];
+  /** forms that only find the term in a text, never shown (a derived card's stems: "πουριν*") */
+  readonly match?: readonly string[];
+}
+export interface GlossaryRef {
+  readonly title: string;
+  readonly url?: string;
 }
 export interface OntologyNode {
   readonly id: string;
   readonly label: string;
   readonly kind?: string;
   readonly note?: string;
+  /** what the class is, genus and differentia ("a polymerase that copies DNA from a DNA template"): like the textual definition
+      of every class of an OBO ontology, it teaches the idea */
+  readonly def?: string;
+  readonly synonyms?: readonly string[];
 }
 export interface OntologyRelation {
   readonly from: string;
@@ -75,32 +88,74 @@ export interface Ontology {
   readonly relations: readonly OntologyRelation[];
 }
 
-/** the kinds of relation of an ontology, each with how it reads both ways; the first three make the outline's tree */
-export const RELATIONS: Readonly<Record<string, { readonly fwd: string; readonly back: string; readonly tree?: true }>> = {
-  is_a: { fwd: 'is a kind of', back: 'kinds', tree: true },
-  part_of: { fwd: 'is part of', back: 'parts', tree: true },
-  instance_of: { fwd: 'is an example of', back: 'examples', tree: true },
-  member_of: { fwd: 'is a member of', back: 'members', tree: true },
-  located_in: { fwd: 'is found in', back: 'contains' },
-  precedes: { fwd: 'comes before', back: 'comes after' },
-  causes: { fwd: 'causes', back: 'is caused by' },
-  produces: { fwd: 'produces', back: 'is produced by' },
-  consumes: { fwd: 'uses up', back: 'is used up by' },
-  requires: { fwd: 'requires', back: 'is required by' },
-  enables: { fwd: 'enables', back: 'is enabled by' },
-  catalyzes: { fwd: 'catalyses', back: 'is catalysed by' },
-  regulates: { fwd: 'regulates', back: 'is regulated by' },
-  activates: { fwd: 'activates', back: 'is activated by' },
-  inhibits: { fwd: 'inhibits', back: 'is inhibited by' },
-  binds: { fwd: 'binds', back: 'is bound by' },
-  loads: { fwd: 'loads', back: 'is loaded by' },
-  measures: { fwd: 'measures', back: 'is measured by' },
-  unit_of: { fwd: 'is the unit of', back: 'is measured in' },
-  property_of: { fwd: 'is a property of', back: 'has the property' },
-  contrasts_with: { fwd: 'contrasts with', back: 'contrasts with' },
-  synonym_of: { fwd: 'is another name for', back: 'is also called' },
-  related_to: { fwd: 'is related to', back: 'is related to' },
+/** the families of relation, for the filters of the map (docs/GLOSSARY.md §1): how the field is classified (hierarchy), where
+    and when things are (place), what happens and what it takes and gives (process), what controls what (regulation), what
+    touches what (interaction), what a thing has or measures (property), and how ideas compare (comparison) */
+export const REL_FAMILIES = ['hierarchy', 'place', 'process', 'regulation', 'interaction', 'property', 'comparison'] as const;
+export type RelFamily = (typeof REL_FAMILIES)[number];
+export interface RelationKind {
+  /** how it reads from → to, and to ← from */
+  readonly fwd: string;
+  readonly back: string;
+  readonly family: RelFamily;
+  /** one of the four that draw the outline's tree (the classification of the field) */
+  readonly tree?: true;
+  /** the relation of the OBO Relation Ontology it follows (RO / BFO ids), where there is one: docs/GLOSSARY.md */
+  readonly ro?: string;
+}
+/** the kinds of relation of an ontology, each with how it reads both ways; the first four make the outline's tree. Modelled on
+    the relations real ontologies share across fields — the OBO Relation Ontology (biology), SNOMED CT (medicine), SKOS
+    (broader / narrower thesauri), BFO (any field), logic and mathematics (implies, equivalent_to) — general enough for any
+    subject: a part is written from the part (part_of, never has_part), regulation in its two directions, the inputs and
+    outputs of a process. Each pack picks the kinds its field needs (docs/GLOSSARY.md §1) */
+export const RELATIONS: Readonly<Record<string, RelationKind>> = {
+  is_a: { fwd: 'is a kind of', back: 'kinds', family: 'hierarchy', tree: true, ro: 'rdfs:subClassOf' },
+  part_of: { fwd: 'is part of', back: 'parts', family: 'hierarchy', tree: true, ro: 'BFO:0000050' },
+  instance_of: { fwd: 'is an example of', back: 'examples', family: 'hierarchy', tree: true, ro: 'rdf:type' },
+  member_of: { fwd: 'is a member of', back: 'members', family: 'hierarchy', tree: true, ro: 'RO:0002350' },
+  located_in: { fwd: 'is found in', back: 'contains', family: 'place', ro: 'RO:0001025' },
+  occurs_in: { fwd: 'happens in', back: 'is where it happens', family: 'place', ro: 'BFO:0000066' },
+  adjacent_to: { fwd: 'is next to', back: 'is next to', family: 'place', ro: 'RO:0002220' },
+  precedes: { fwd: 'comes before', back: 'comes after', family: 'process', ro: 'BFO:0000063' },
+  participates_in: { fwd: 'takes part in', back: 'involves', family: 'process', ro: 'RO:0000056' },
+  has_input: { fwd: 'takes in', back: 'is taken in by', family: 'process', ro: 'RO:0002233' },
+  has_output: { fwd: 'gives', back: 'is given by', family: 'process', ro: 'RO:0002234' },
+  causes: { fwd: 'causes', back: 'is caused by', family: 'process', ro: 'RO:0002410' },
+  produces: { fwd: 'produces', back: 'is produced by', family: 'process', ro: 'RO:0003000' },
+  consumes: { fwd: 'uses up', back: 'is used up by', family: 'process' },
+  requires: { fwd: 'requires', back: 'is required by', family: 'process', ro: 'RO:0002502' },
+  enables: { fwd: 'enables', back: 'is enabled by', family: 'process', ro: 'RO:0002327' },
+  catalyzes: { fwd: 'catalyses', back: 'is catalysed by', family: 'process', ro: 'RO:0002480' },
+  derives_from: { fwd: 'comes from', back: 'gives rise to', family: 'process', ro: 'RO:0001000' },
+  develops_from: { fwd: 'develops from', back: 'develops into', family: 'process', ro: 'RO:0002202' },
+  transforms_into: { fwd: 'turns into', back: 'is formed from', family: 'process', ro: 'RO:0002494' },
+  transports: { fwd: 'carries', back: 'is carried by', family: 'process', ro: 'RO:0002313' },
+  encodes: { fwd: 'encodes', back: 'is encoded by', family: 'process', ro: 'RO:0002513' },
+  regulates: { fwd: 'regulates', back: 'is regulated by', family: 'regulation', ro: 'RO:0002211' },
+  positively_regulates: { fwd: 'promotes', back: 'is promoted by', family: 'regulation', ro: 'RO:0002213' },
+  negatively_regulates: { fwd: 'holds back', back: 'is held back by', family: 'regulation', ro: 'RO:0002212' },
+  activates: { fwd: 'activates', back: 'is activated by', family: 'regulation', ro: 'RO:0002406' },
+  inhibits: { fwd: 'inhibits', back: 'is inhibited by', family: 'regulation', ro: 'RO:0002408' },
+  binds: { fwd: 'binds', back: 'is bound by', family: 'interaction', ro: 'RO:0002436' },
+  loads: { fwd: 'loads', back: 'is loaded by', family: 'interaction' },
+  capable_of: { fwd: 'can', back: 'is done by', family: 'property', ro: 'RO:0002215' },
+  has_role: { fwd: 'acts as', back: 'is the role of', family: 'property', ro: 'RO:0000087' },
+  property_of: { fwd: 'is a property of', back: 'has the property', family: 'property', ro: 'RO:0000052' },
+  measures: { fwd: 'measures', back: 'is measured by', family: 'property' },
+  unit_of: { fwd: 'is the unit of', back: 'is measured in', family: 'property' },
+  uses: { fwd: 'uses', back: 'is used by', family: 'process' },
+  applies_to: { fwd: 'applies to', back: 'is what applies', family: 'property' },
+  implies: { fwd: 'implies', back: 'follows from', family: 'process' },
+  influences: { fwd: 'influences', back: 'is influenced by', family: 'regulation', ro: 'RO:0002566' },
+  created_by: { fwd: 'was made by', back: 'made', family: 'property' },
+  contrasts_with: { fwd: 'contrasts with', back: 'contrasts with', family: 'comparison' },
+  opposite_of: { fwd: 'is the opposite of', back: 'is the opposite of', family: 'comparison' },
+  equivalent_to: { fwd: 'is equivalent to', back: 'is equivalent to', family: 'comparison', ro: 'owl:equivalentClass' },
+  synonym_of: { fwd: 'is another name for', back: 'is also called', family: 'comparison' },
+  related_to: { fwd: 'is related to', back: 'is related to', family: 'comparison' },
 };
+/** a relation's family (an unknown kind: comparison) */
+export const familyOf = (rel: string): RelFamily => RELATIONS[rel]?.family ?? 'comparison';
 export const TREE_RELS: ReadonlySet<string> = new Set(Object.entries(RELATIONS).flatMap(([k, v]) => (v.tree ? [k] : [])));
 
 export const KINDS: ReadonlySet<string> = new Set(['term', 'acronym', 'symbol']);
@@ -152,22 +207,37 @@ const entryOf = (x: Obj): GlossaryEntry | null => {
     }));
   if (drills.length) out.drills = drills;
   if (x.domain === true) out.domain = true;
+  const refs = objs(x.refs)
+    .filter(r => isStr(r.title) || isStr(r.url))
+    .map(r => ({ title: isStr(r.title) ? r.title : s(r.url), ...(isStr(r.url) ? { url: r.url } : {}) }));
+  if (refs.length) out.refs = refs;
+  if (strList(x.match).length) out.match = strList(x.match);
   return out as unknown as GlossaryEntry;
 };
 
 /** the ontology of a pack as data: its nodes and relations (anything malformed left out) */
-export function ontologyOf(v: unknown): Ontology {
+export function ontologyOf(v: unknown, tr?: unknown): Ontology {
   const o = obj(v);
+  // a translation's glossary may bring the broader ideas' words: {nodes: [{id, label, def, synonyms}]}
+  const tn = new Map(objs(obj(tr).nodes).map(x => [s(x.id), x]));
   return {
     ...(isStr(o.root) ? { root: o.root } : {}),
     nodes: objs(o.nodes)
       .filter(n => isStr(n.id))
-      .map(n => ({
-        id: s(n.id),
-        label: isStr(n.label) ? n.label : s(n.id),
-        ...(isStr(n.kind) ? { kind: n.kind } : {}),
-        ...(isStr(n.note) ? { note: n.note } : {}),
-      })),
+      .map(n => {
+        const t = tn.get(s(n.id)) ?? {};
+        const label = isStr(t.label) ? t.label : isStr(n.label) ? n.label : s(n.id);
+        const def = isStr(t.def) ? t.def : isStr(n.def) ? n.def : '';
+        const syn = strList(t.synonyms).length ? strList(t.synonyms) : strList(n.synonyms);
+        return {
+          id: s(n.id),
+          label,
+          ...(isStr(n.kind) ? { kind: n.kind } : {}),
+          ...(isStr(t.note) ? { note: t.note } : isStr(n.note) ? { note: n.note } : {}),
+          ...(def ? { def } : {}),
+          ...(syn.length ? { synonyms: syn } : {}),
+        };
+      }),
     relations: objs(o.relations)
       .filter(r => isStr(r.from) && isStr(r.to) && isStr(r.rel))
       .map(r => ({ from: s(r.from), rel: s(r.rel), to: s(r.to), ...(isStr(r.note) ? { note: r.note } : {}) })),
@@ -233,16 +303,59 @@ const slug = (x: string): string =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 50) || 'term';
 
+/** the words a chapter shows the learner (its sections' blocks, its exercises): every string value, for finding the whole word a
+    stem stands for */
+function shownText(c: Obj): string {
+  const out: string[] = [];
+  const skip = new Set(['id', 't', 'type', 'src', 'url', 'href', 'img', 'ref', 'cite', 'level', 'focus', 'in', 'needs']);
+  const walk = (v: unknown, depth: number): void => {
+    if (depth > 8) return;
+    if (isStr(v)) out.push(v);
+    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!skip.has(k)) walk(x, depth + 1);
+  };
+  walk(c.sections, 0);
+  walk(c.exercises, 0);
+  return out.join('\n');
+}
+
+/** a stem of a knowledge map ("πουριν*", "β-φωσφορικ*") as the learner reads it: the first whole word of the text it finds,
+    in lower case unless the text writes it in capitals throughout; without one, the stem and an ellipsis — never a cut word */
+export function wholeWord(stem: string, text: string): string {
+  const w = stem.trim();
+  if (!w.endsWith('*')) return w;
+  const bare = w.slice(0, -1).trim();
+  const r = termRe(w);
+  if (r && text) {
+    const { f, at } = folded(text);
+    const m = r.exec(f);
+    if (m) {
+      const a = at[m.index] ?? 0,
+        last = at[m.index + m[0].length - 1] ?? a;
+      const end = last + ((text.codePointAt(last) ?? 0) > 0xffff ? 2 : 1);
+      const found = text.slice(a, end);
+      // a word that starts a sentence keeps the stem's own case
+      const first = bare.charAt(0);
+      return first && first === first.toLowerCase() ? found.charAt(0).toLowerCase() + found.slice(1) : found;
+    }
+  }
+  return `${bare}…`;
+}
+
 /** a glossary made from the chapters' knowledge maps and terms blocks, for a pack without its own: each concept of map.concepts
-    (its first term, its definition), each map.known that is not everyday life, each term of a terms block — once by term */
-export function deriveGlossary(chapters: readonly unknown[]): { entries: GlossaryEntry[]; ontology: Ontology } {
+    (its first term, its definition), each map.known that is not everyday life, each term of a terms block — once by term.
+    A stem of the maps ("πουριν*") is shown as the whole word the lessons write and kept only to find the term in the text.
+    Its ontology holds only what the maps say — what each concept is built on (requires) under the field's name — and never
+    the chapters: a pack's chapters are how it teaches, not how its field is organised (docs/GLOSSARY.md §4) */
+export function deriveGlossary(chapters: readonly unknown[], field?: string): { entries: GlossaryEntry[]; ontology: Ontology } {
   const out = new Map<string, Record<string, unknown>>(),
     byConcept = new Map<string, string>();
   const ids = new Set<string>();
-  const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; chapter: string }): void => {
-    const t = term.replace(/\*$/, '').trim();
-    if (!t) return;
-    const key = t.toLowerCase();
+  const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; text: string }): void => {
+    const raw = term.trim();
+    if (!raw.replace(/\*$/, '').trim()) return;
+    const t = wholeWord(raw, o.text);
+    const key = raw.replace(/\*$/, '').trim().toLowerCase();
     const was = out.get(key);
     if (was) {
       if (!was.short && def) was.short = def;
@@ -252,9 +365,12 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
       }
       return;
     }
-    let id = slug(t);
-    for (let n = 2; ids.has(id); n++) id = `${slug(t)}-${String(n)}`;
+    const base = slug(t.replace(/…$/, ''));
+    let id = base;
+    for (let n = 2; ids.has(id); n++) id = `${base}-${String(n)}`;
     ids.add(id);
+    const forms = [raw, ...(o.aliases ?? [])];
+    const shown = (o.aliases ?? []).map(x => wholeWord(x, o.text)).filter(x => !x.endsWith('…') && x.toLowerCase() !== t.toLowerCase());
     const e: Record<string, unknown> = {
       id,
       kind: ACRONYM_RE.test(t) ? 'acronym' : 'term',
@@ -262,8 +378,9 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
       short: def,
       explain: def,
       concepts: o.concept ? [o.concept] : [],
-      aliases: (o.aliases ?? []).map(x => x.replace(/\*$/, '')).filter(x => x && x.toLowerCase() !== key),
-      category: o.chapter,
+      aliases: [...new Set(shown)],
+      // what finds the term in the text: the maps' own forms, stems included
+      match: forms.filter(x => x.trim().endsWith('*')),
       derived: true,
     };
     out.set(key, e);
@@ -272,47 +389,44 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
   const cs = objs(chapters);
   for (const c of cs) {
     const map = obj(c.map),
-      cid = s(c.id);
+      text = shownText(c);
     for (const x of objs(map.concepts)) {
       const terms = strList(x.terms);
       const first = terms[0] ?? strList(x.units)[0] ?? strList(x.symbols)[0];
-      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), chapter: cid });
+      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), text });
     }
     for (const x of objs(map.known)) {
       if (x.from === 'everyday') continue;
       const terms = strList(x.terms);
       const first = terms[0];
-      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), chapter: cid });
+      if (first) add(first, isStr(x.def) ? x.def : '', { concept: s(x.id), aliases: terms.slice(1), text });
     }
     for (const sec of objs(c.sections))
       for (const b of objs(sec.blocks))
-        if (b.t === 'terms')
-          for (const it of objs(b.items)) if (isStr(it.term)) add(it.term, isStr(it.def) ? it.def : '', { chapter: cid });
+        if (b.t === 'terms') for (const it of objs(b.items)) if (isStr(it.term)) add(it.term, isStr(it.def) ? it.def : '', { text });
   }
   const entries = [...out.values()].map(x => entryOf(x)).filter((x): x is GlossaryEntry => x !== null);
-  // derived ontology: each chapter a topic, each entry part of the chapter that brings it, and what each concept needs
-  const nodes: OntologyNode[] = cs.map(c => ({ id: `@${s(c.id)}`, label: isStr(c.title) ? c.title : s(c.id), kind: 'chapter' }));
+  // derived ontology: what each concept is built on, all under the field; no chapter is a node
   const relations: OntologyRelation[] = [];
-  for (const e of [...out.values()]) relations.push({ from: s(e.id), rel: 'part_of', to: `@${s(e.category)}` });
   for (const c of cs)
     for (const x of objs(obj(c.map).concepts)) {
       const from = byConcept.get(s(x.id));
       for (const n of strList(x.needs)) {
         const to = byConcept.get(n);
-        if (from && to && from !== to) relations.push({ from, rel: 'requires', to });
+        if (from && to && from !== to && !relations.some(r => r.from === from && r.to === to))
+          relations.push({ from, rel: 'requires', to });
       }
     }
-  const title = new Map(cs.map(c => [s(c.id), isStr(c.title) ? c.title : s(c.id)]));
-  return {
-    entries: entries.map(e => ({ ...e, derived: true, category: title.get(e.category ?? '') ?? e.category ?? '' })),
-    ontology: { nodes, relations },
-  };
+  const root = '@field';
+  const nodes: OntologyNode[] = [{ id: root, label: field ?? '', kind: 'field' }];
+  for (const e of entries) relations.push({ from: e.id, rel: 'related_to', to: root });
+  return { entries: entries.map(e => ({ ...e, derived: true })), ontology: { root, nodes, relations } };
 }
 
 /** the lexicon of a pack: its own glossary and ontology (in the language read, when a translation brings one), or the derived
     one */
 export function lexiconOf(
-  pack: { readonly glossary?: unknown; readonly ontology?: unknown; readonly chapters?: unknown },
+  pack: { readonly glossary?: unknown; readonly ontology?: unknown; readonly chapters?: unknown; readonly field?: string },
   tr?: unknown,
   /** false: the pack's own cards only (the checks); true: an older pack's derived cards fill what its cards do not cover (the app) */
   supplement = true,
@@ -325,19 +439,24 @@ export function lexiconOf(
     // it does not cover yet, so nothing the learner had disappears
     const ids = new Set(own.map(e => e.id)),
       words = new Set(own.flatMap(e => entryWords(e).map(w => w.toLowerCase())));
-    const d = supplement ? deriveGlossary(list(pack.chapters)) : null;
+    const d = supplement ? deriveGlossary(list(pack.chapters), pack.field) : null;
     const extra = (d?.entries ?? []).filter(e => !ids.has(e.id) && !entryWords(e).some(w => words.has(w.toLowerCase())));
     const entries = [...(tr ? translateEntries(own, tr) : own), ...extra];
-    const onto = ontologyOf(pack.ontology);
+    const onto = ontologyOf(pack.ontology, tr);
     const ontology = d && extra.length && !onto.nodes.length && !onto.relations.length ? d.ontology : onto;
     return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
   }
-  const d = deriveGlossary(list(pack.chapters));
+  const d = deriveGlossary(list(pack.chapters), pack.field);
   return { entries: d.entries, byId: new Map(d.entries.map(e => [e.id, e])), ontology: d.ontology, derived: true };
 }
 
 /** the words that count as an entry in a text: its term and aliases (an acronym's expansion too) */
-export const entryWords = (e: GlossaryEntry): string[] => [e.term, ...(e.aliases ?? []), ...(e.expansion ? [e.expansion] : [])];
+export const entryWords = (e: GlossaryEntry): string[] => [
+  e.term.replace(/…$/, '*'),
+  ...(e.aliases ?? []),
+  ...(e.expansion ? [e.expansion] : []),
+  ...(e.match ?? []),
+];
 
 const RES = new WeakMap<GlossaryEntry, RegExp[]>();
 /** the patterns of an entry's words (the Q0 matcher: whole words, Greek in every form, plural s) */

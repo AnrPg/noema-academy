@@ -240,10 +240,13 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     const G = QUALITY.glossary;
     const issues = checkGlossary(p);
     if (issues.length) {
-      const built = !p.builtAt || s(p.builtAt) >= G.since;
-      const hard =
-        G.level === 'error' && built && (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
-      for (const i of issues) (hard ? E : W).push(`[${G.id}] ${i.msg}`);
+      const by = opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt);
+      for (const i of issues) {
+        // a newer check of the rule (the shape of the map, the research of the cards) binds packs built since its own time
+        const since = i.since ?? G.since;
+        const hard = G.level === 'error' && by && (!p.builtAt || s(p.builtAt) >= since);
+        (hard ? E : W).push(`[${G.id}] ${i.msg}`);
+      }
     }
   }
   // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack

@@ -15,6 +15,11 @@ The tools are the noema-lite connector's (`noema_sources_indexed`, `noema_source
 `noema_source_read`, `noema_source_search`, `noema_source_ledger`). The extraction script is `scripts/source_pages.py`
 (also at https://noema-lite.netlify.app/downloads/source_pages.py). Design: docs/RAG.md, docs/adr/007–009 in the repository.
 
+**The sources are not the limit of what is taught.** The glossary cards, the acronym appendix and the ontology map of a pack
+(and the tutor's map of the domain) are researched online for every term, independently of the sources and the lesson, so
+each card teaches its idea in full (`refs` lists where it was read; noema-pack-builder step 4c, docs/GLOSSARY.md). Read the
+sources completely for the lessons; look the terms up beyond them.
+
 ## When
 
 * **Always first:** `noema_sources_indexed` when the learner attaches or names a source, or asks what the app already knows.

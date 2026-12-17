@@ -49,6 +49,12 @@
      "a": "None",
      "why": "v = 0, so ½mv² = 0."
     }
+   ],
+   "refs": [
+    {
+     "title": "OpenStax University Physics, Volume 1 — 7.2 Kinetic Energy",
+     "url": "https://openstax.org/books/university-physics-volume-1/pages/7-2-kinetic-energy"
+    }
    ]
   },
   {
@@ -91,6 +97,12 @@
       "About 1 MJ"
      ],
      "why": "0.1 kg × 9.8 m/s² × 1 m ≈ 1 J."
+    }
+   ],
+   "refs": [
+    {
+     "title": "BIPM — The International System of Units (SI Brochure), derived units",
+     "url": "https://www.bipm.org/en/publications/si-brochure"
     }
    ]
   },
@@ -139,6 +151,12 @@
      "a": "Its name is French: Système international",
      "why": "Not English word order."
     }
+   ],
+   "refs": [
+    {
+     "title": "BIPM — The International System of Units (SI Brochure)",
+     "url": "https://www.bipm.org/en/publications/si-brochure"
+    }
    ]
   },
   {
@@ -176,6 +194,12 @@
       "No"
      ],
      "why": "It does not move: v = 0."
+    }
+   ],
+   "refs": [
+    {
+     "title": "OpenStax Chemistry 2e — 5.1 Energy Basics",
+     "url": "https://openstax.org/books/chemistry-2e/pages/5-1-energy-basics"
     }
    ]
   }

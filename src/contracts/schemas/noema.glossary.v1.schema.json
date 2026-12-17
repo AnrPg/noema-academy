@@ -45,7 +45,21 @@
         },
         "mnemonic": { "type": "string" },
         "drills": { "type": "array", "items": { "$ref": "#/$defs/drill" } },
-        "domain": { "type": "boolean" }
+        "domain": { "type": "boolean" },
+        "refs": {
+          "description": "Where the card's author researched the term beyond the pack's sources and the lesson (a textbook, a review, an encyclopedia, a standard, the field's reference ontology): a card teaches the idea whole (docs/GLOSSARY.md, check glossary.research).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title"],
+            "properties": { "title": { "type": "string", "minLength": 1 }, "url": { "type": "string", "pattern": "^https?://" } }
+          }
+        },
+        "match": {
+          "description": "Forms that only find the term in a text and are never shown (a knowledge map's stems such as \"πουριν*\").",
+          "type": "array",
+          "items": { "type": "string" }
+        }
       }
     },
     "part": {
@@ -71,7 +85,7 @@
       }
     },
     "ontology": {
-      "description": "pack.ontology (ontology.json): the map of the field. Every glossary card is a node by its id; nodes adds the broader ideas; relations join them.",
+      "description": "pack.ontology (ontology.json): the map of the FIELD (never of the pack's chapters). Every glossary card is a node by its id; nodes adds the broader ideas (classes, each with its def); relations join them: a classification (is_a, part_of, instance_of, member_of) from the root, several levels deep and branched, plus cross-links of many kinds (docs/GLOSSARY.md §1, RELATIONS in glossary_model.ts).",
       "type": "object",
       "required": ["relations"],
       "properties": {
@@ -86,7 +100,12 @@
               "id": { "type": "string", "minLength": 1 },
               "label": { "type": "string", "minLength": 1 },
               "kind": { "type": "string" },
-              "note": { "type": "string" }
+              "note": { "type": "string" },
+              "def": {
+                "description": "What the class is, genus and differentia (\"a polymerase that copies DNA from a DNA template\"), like the textual definition of every class of a reference ontology.",
+                "type": "string"
+              },
+              "synonyms": { "type": "array", "items": { "type": "string" } }
             }
           }
         },
@@ -127,6 +146,21 @@
               "parts": { "type": "array", "items": { "type": "object" } },
               "drills": { "type": "array", "items": { "type": "object" } },
               "confusedWith": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        },
+        "nodes": {
+          "description": "The broader ideas of the ontology in the translation's language, by id: label, def, synonyms.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "def": { "type": "string" },
+              "note": { "type": "string" },
+              "synonyms": { "type": "array", "items": { "type": "string" } }
             }
           }
         }

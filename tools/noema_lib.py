@@ -153,7 +153,7 @@ def load_glossary(sdir):
     tr = {}
     for f in sorted(glob.glob(os.path.join(sdir, 'translations', '*', 'glossary.json'))):
         loc = os.path.basename(os.path.dirname(f)); x = read(f, f'translations/{loc}/glossary.json')
-        if x and x.get('entries'): tr[loc] = {'entries': x['entries']}
+        if x and x.get('entries'): tr[loc] = {'entries': x['entries'], **({'nodes': x['nodes']} if x.get('nodes') else {})}   # + the ontology's broader ideas in that language
     return g, o, tr, probs
 
 def glossary_part(glossary, ontology, tr_glossaries=None):
@@ -170,7 +170,7 @@ def translation_file(pack, loc, chapters, glossary=None):
          'version': pack.get('version'), 'chapters': chapters}
     sub = {k: v for k, v in (((pack['subject'].get('i18n') or {}).get(loc)) or {}).items() if k in SUBJECT_I18N and v}
     if sub: t['subject'] = sub
-    if glossary and glossary.get('entries'): t['glossary'] = {'entries': glossary['entries']}   # the glossary cards in that language (docs/GLOSSARY.md)
+    if glossary and glossary.get('entries'): t['glossary'] = {'entries': glossary['entries'], **({'nodes': glossary['nodes']} if glossary.get('nodes') else {})}   # the glossary cards in that language (docs/GLOSSARY.md)
     return t
 
 def content_hash(obj):

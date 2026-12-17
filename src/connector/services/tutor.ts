@@ -1165,11 +1165,30 @@ export const ENTITY_KINDS = [
   'example',
   'other',
 ] as const;
-/** The relations of the knowledge graph; is_a, part_of and instance_of are the ontology's hierarchy (and the mind map's branches). */
+/** The relations of the knowledge graph; is_a, part_of, instance_of and member_of are the ontology's hierarchy (and the mind
+    map's branches). The same vocabulary as the packs' ontologies (glossary_model.ts RELATIONS, docs/GLOSSARY.md §1), general
+    enough for any field: classification, place, process, regulation, interaction, properties, comparison. */
 export const RELATIONS = [
   'is_a',
   'part_of',
   'instance_of',
+  'member_of',
+  'located_in',
+  'occurs_in',
+  'precedes',
+  'participates_in',
+  'has_input',
+  'has_output',
+  'positively_regulates',
+  'negatively_regulates',
+  'activates',
+  'inhibits',
+  'binds',
+  'implies',
+  'equivalent_to',
+  'opposite_of',
+  'influences',
+  'uses',
   'has_property',
   'causes',
   'enables',
@@ -1185,7 +1204,7 @@ export const RELATIONS = [
   'example_of',
   'other',
 ] as const;
-const HIERARCHY = new Set(['is_a', 'part_of', 'instance_of']);
+const HIERARCHY = new Set(['is_a', 'part_of', 'instance_of', 'member_of']);
 
 export interface Entity {
   id: string;
@@ -1277,7 +1296,75 @@ export function checkDomainMap(raw: unknown, plan: readonly Concept[]): { proble
     const cut = entities.filter(e => !seen.has(e.id)).map(e => e.id);
     if (cut.length) P.push(`ontology: not connected to the root "${root}": ${cut.slice(0, 12).join(', ')} — relate them to the rest`);
   }
+  if (!P.length) P.push(...domainShape(root, entities, relations));
   return { problems: [...new Set(P)], map: P.length ? null : { root, entities, relations } };
+}
+
+/** The shape of a domain map (the rules of the packs' ontologies, docs/GLOSSARY.md §2, docs/TUTOR_MODE.md): a classification of
+    the domain as its experts make it — every entity under a broader one up to the root (is_a, part_of, instance_of, member_of),
+    at least three levels deep, no flat list of more than 12 under one entity, no is_a circle — and interconnected: at least five
+    kinds of relation and cross-links beyond the classification for half the entities at least. */
+export const SHAPE = { minDepth: 3, maxChildren: 12, relKinds: 5, crossLinks: 0.5 } as const;
+function domainShape(root: string, entities: readonly Entity[], relations: readonly Relation[]): string[] {
+  const P: string[] = [];
+  const up = new Map<string, string[]>(),
+    down = new Map<string, string[]>();
+  for (const r of relations)
+    if (HIERARCHY.has(r.rel)) {
+      up.set(r.from, [...(up.get(r.from) ?? []), r.to]);
+      down.set(r.to, [...(down.get(r.to) ?? []), r.from]);
+    }
+  const orphans = entities.filter(e => e.id !== root && !(up.get(e.id) ?? []).length).map(e => e.id);
+  if (orphans.length)
+    P.push(
+      `ontology: not classified: ${orphans.slice(0, 12).join(', ')} — give each the broader entity it is a kind of (is_a), part of (part_of), an example of (instance_of) or a member of (member_of), so the hierarchy reaches the root`,
+    );
+  const depth = new Map<string, number>([[root, 0]]);
+  const q = [root];
+  while (q.length) {
+    const x = q.shift() as string;
+    for (const y of down.get(x) ?? [])
+      if (!depth.has(y)) {
+        depth.set(y, (depth.get(x) ?? 0) + 1);
+        q.push(y);
+      }
+  }
+  const stray = entities.filter(e => e.id !== root && !depth.has(e.id) && !orphans.includes(e.id)).map(e => e.id);
+  if (stray.length)
+    P.push(`ontology: the hierarchy of ${stray.slice(0, 12).join(', ')} never reaches the root "${root}" — attach the top of each branch`);
+  const deepest = Math.max(0, ...depth.values());
+  if (deepest < SHAPE.minDepth)
+    P.push(
+      `ontology: the hierarchy is ${String(deepest)} level${deepest === 1 ? '' : 's'} deep, needs >= ${String(SHAPE.minDepth)} — root → branches of the domain → classes → the concepts (and finer kinds where the domain has them); a flat list is not an ontology`,
+    );
+  for (const [id, kids] of down)
+    if (kids.length > SHAPE.maxChildren)
+      P.push(
+        `ontology: ${id} has ${String(kids.length)} entities directly under it, at most ${String(SHAPE.maxChildren)} — group them under intermediate classes of the domain`,
+      );
+  const isa = new Map<string, string[]>();
+  for (const r of relations) if (r.rel === 'is_a') isa.set(r.from, [...(isa.get(r.from) ?? []), r.to]);
+  const st = new Map<string, number>();
+  const cyc = (x: string): boolean => {
+    if (st.get(x) === 1) return true;
+    if (st.get(x) === 2) return false;
+    st.set(x, 1);
+    const hit = (isa.get(x) ?? []).some(cyc);
+    st.set(x, 2);
+    return hit;
+  };
+  const loop = [...isa.keys()].find(cyc);
+  if (loop) P.push(`ontology: is_a goes round in a circle through ${loop}`);
+  const kinds = new Set(relations.map(r => r.rel));
+  if (kinds.size < SHAPE.relKinds)
+    P.push(
+      `ontology: ${String(kinds.size)} kinds of relation, needs >= ${String(SHAPE.relKinds)} — besides the hierarchy, how the domain works: causes, requires, produces, regulates, has_input / has_output, located_in, implies, contrasts_with… (the kinds this domain needs)`,
+    );
+  const cross = relations.filter(r => !HIERARCHY.has(r.rel)).length,
+    need = Math.ceil(SHAPE.crossLinks * entities.length);
+  if (cross < need)
+    P.push(`ontology: ${String(cross)} relations beyond the hierarchy, needs >= ${String(need)} — link the entities across branches`);
+  return P;
 }
 
 /** a Mermaid node id, one per entity id ("a-b" and "a_b" stay apart: every character but a–z 0–9 is hex-escaped) */

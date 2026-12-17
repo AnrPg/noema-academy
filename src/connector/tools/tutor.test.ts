@@ -66,6 +66,9 @@ const ONTOLOGY = {
   root: 'fluids',
   entities: [
     E('fluids', 'domain', 'Fluid statics'),
+    E('hydrostatics', 'concept', 'Hydrostatic phenomena'),
+    E('physical_quantity', 'concept', 'Physical quantity'),
+    E('instruments', 'concept', 'Measuring instruments'),
     E('pressure', 'concept'),
     E('buoyancy', 'concept'),
     E('floating', 'process'),
@@ -82,19 +85,31 @@ const ONTOLOGY = {
     E('manometer', 'tool'),
   ],
   relations: [
-    R('pressure', 'part_of', 'fluids'),
-    R('buoyancy', 'part_of', 'fluids'),
-    R('floating', 'part_of', 'fluids'),
+    R('hydrostatics', 'part_of', 'fluids'),
+    R('physical_quantity', 'part_of', 'fluids'),
+    R('instruments', 'part_of', 'fluids'),
+    R('pressure', 'part_of', 'hydrostatics'),
+    R('buoyancy', 'part_of', 'hydrostatics'),
+    R('floating', 'part_of', 'hydrostatics'),
+    R('force', 'is_a', 'physical_quantity'),
+    R('area', 'is_a', 'physical_quantity'),
+    R('depth', 'is_a', 'physical_quantity'),
+    R('fluid_density', 'is_a', 'physical_quantity'),
+    R('displaced_volume', 'is_a', 'physical_quantity'),
+    R('weight', 'is_a', 'force'),
+    R('archimedes', 'part_of', 'buoyancy'),
+    R('pascal', 'part_of', 'pressure'),
+    R('ship', 'instance_of', 'floating'),
+    R('balloon', 'instance_of', 'buoyancy'),
+    R('manometer', 'member_of', 'instruments'),
     R('pressure', 'derived_from', 'force'),
     R('pressure', 'derived_from', 'area'),
     R('depth', 'causes', 'pressure'),
-    R('fluid_density', 'has_property', 'fluids'),
+    R('fluid_density', 'influences', 'buoyancy'),
     R('weight', 'contrasts_with', 'buoyancy'),
     R('displaced_volume', 'causes', 'buoyancy'),
     R('archimedes', 'regulates', 'buoyancy'),
     R('pascal', 'regulates', 'pressure'),
-    R('ship', 'example_of', 'floating'),
-    R('balloon', 'example_of', 'buoyancy'),
     R('manometer', 'measures', 'pressure'),
     R('buoyancy', 'enables', 'floating'),
   ],
@@ -354,6 +369,18 @@ test('the first reply: an exhaustive, connected ontology is required; maps; plan
     ontology: ONTOLOGY,
   });
   assert.ok(noPlanId.error && noPlanId.text.includes('"stability" is no entity'), noPlanId.text);
+  // flat: everything straight under the root, only part_of and one other kind
+  const flat = await call(ctx, 'noema_tutor_session', {
+    action: 'start',
+    topic: 'T',
+    plan: PLAN,
+    ontology: {
+      ...ONTOLOGY,
+      relations: [...ONTOLOGY.entities.slice(1).map(e => R(e['id'] ?? '', 'part_of', 'fluids')), R('depth', 'causes', 'pressure')],
+    },
+  });
+  assert.ok(flat.error && flat.text.includes('1 level deep') && flat.text.includes('17 entities directly under it'), flat.text);
+  assert.ok(flat.text.includes('2 kinds of relation') && flat.text.includes('1 relations beyond the hierarchy'), flat.text);
 
   const ok = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN, ontology: ONTOLOGY });
   assert.ok(!ok.error, ok.text);
