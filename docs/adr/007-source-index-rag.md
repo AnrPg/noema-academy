@@ -63,8 +63,9 @@ The learner asked for a retrieval approach that the agents must use when the mat
     all-capitals lines; not a figure's panel label such as "# (c) …") start a new chunk; whole paragraphs are packed up
     to ~1 800 characters (~450 tokens; never over 3 000). A paragraph that fits in 3 000 characters is never cut: the
     chunk before it closes early instead (a smaller whole chunk beats a broken paragraph); only a longer one is split at
-    sentence ends. Overlap: the last sentences of the chunk before, up to 360 characters (~10–20 %), inside the same
-    section, dropped when it would push a whole paragraph over 3 000. `c1` did not read Markdown headings, so chunks of
+    sentence ends. No heading is read inside a fenced code block (``` or ~~~), whose
+    `# comment` lines stay text. Overlap: the last sentences of the chunk before (across its short paragraphs, or of a
+    long one), up to 360 characters (~10–20 %), each with its page, inside the same section, dropped when it would push a whole paragraph over 3 000. `c1` did not read Markdown headings, so chunks of
     converted books ran across subsections, and it cut paragraphs of 1 800–3 000 characters. Each chunk keeps
     `page_from`, `page_to` and its heading path, so every citation can open the original page.
 

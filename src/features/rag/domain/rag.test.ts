@@ -206,6 +206,41 @@ test('chunkPages: the next chunk of a section starts with the last sentences of 
   }
 });
 
+test('headingText keeps hashes that belong to the heading; closing marks go', () => {
+  assert.equal(headingText('## Programming in C#'), 'Programming in C#');
+  assert.equal(headingText('## Programming in C# ##'), 'Programming in C#');
+});
+
+test('chunkPages: "# comments" inside a fenced code block are text, not headings (across pages too)', () => {
+  const a = chunkPages([
+    page(1, `# Part\n\n${para('Lead', 4)}\n\n\`\`\`python\n# Iterate over inputs\nfor x in xs:`),
+    page(2, `\n    print(x)\n\n12\n\`\`\`\n\n${para('After', 4)}`),
+  ]);
+  assert.ok(
+    a.every(c => c.heading === 'Part'),
+    a.map(c => c.heading).join(' | '),
+  );
+  const all = a.map(c => c.text).join(' ');
+  assert.ok(all.includes('# Iterate over inputs'), 'the comment stays in the text');
+  assert.ok(all.includes('12'), 'a number-only line inside code is kept');
+});
+
+test('chunkPages: the overlap takes several trailing sentences, across short paragraphs and inside a long one', () => {
+  const short = Array.from({ length: 200 }, (_, i) => `Short paragraph ${String(i)} ends here.`).join('\n\n');
+  const a = chunkPages([page(1, `# Part\n\n${short}`)]);
+  assert.ok(a.length >= 2);
+  const second = a[1]?.text ?? '';
+  const carried = sentences(second).filter(x => (a[0]?.text ?? '').includes(x));
+  assert.ok(carried.length >= 2, `carried ${String(carried.length)} sentence(s)`);
+  assert.ok(carried.join(' ').length <= OVERLAP);
+  const long = Array.from({ length: 120 }, (_, i) => `Long ${String(i)} is a sentence of a very long paragraph.`).join(' ');
+  assert.ok(long.length > MAX);
+  const b = chunkPages([page(1, `# Part\n\n${long}`)]);
+  assert.ok(b.length >= 2);
+  const shared = sentences(b[1]?.text ?? '').filter(x => (b[0]?.text ?? '').includes(x));
+  assert.ok(shared.length >= 2, `carried ${String(shared.length)} sentence(s) of the long paragraph`);
+});
+
 test('chunkPages: empty and scanned pages give no chunks', () => {
   assert.deepEqual(chunkPages([page(1, ''), page(2, '   \n ')]), []);
 });

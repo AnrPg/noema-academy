@@ -41,7 +41,11 @@ type Block = { kind: 'h'; level: number; text: string; page: number } | { kind: 
 const WORD_HEAD =
   /^(chapter|part|section|unit|lesson|appendix|κεφάλαιο|κεφ\.|μέρος|ενότητα|μάθημα|παράρτημα|глава|часть|раздел|урок|приложение|kapitel|teil|abschnitt|lektion|anhang|chapitre|partie|leçon|annexe)\s+([0-9]+|[ivxlcdm]+|[α-ω]{1,3}'?)\b/iu;
 /** a Markdown (ATX) heading: "## 9.1 Title", "### Ταχύτητα ###" */
-const MD_HEAD = /^(#{1,6})\s+(.*?)\s*#*\s*$/u;
+const MD_HEAD = /^(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/u;
+/** a line that opens or closes a fenced code block (``` or ~~~): no heading is read inside one */
+const FENCE = /^(`{3,}|~{3,})/u;
+/** a line that is only a page number ("12", "- 12 -", "page 3 of 9", "σελ. 4"): dropped outside code */
+const PAGE_LINE = /^\s*(\d{1,4}|-\s*\d{1,4}\s*-|page \d+( of \d+)?|σελ(ίδα|\.)\s*\d+)\s*$/iu;
 const NUM_HEAD = /^(\d{1,2}(?:\.\d{1,3}){0,3})\.?\s+(\S.*)$/u;
 const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
 const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
@@ -76,21 +80,23 @@ export function headingText(line: string): string {
   return md ? (md[2] ?? '') : s;
 }
 
-/** The text of a page cleaned: line-end hyphenation joined, page-number lines and runs of spaces dropped. */
+/** The text of a page cleaned: line-end hyphenation joined, runs of spaces dropped (page-number lines go in blocks()). */
 function clean(text: string): string {
   return text
     .replace(/\r\n?/g, '\n')
     .replace(/­/g, '')
     .replace(/(\p{Ll})-\n(\p{Ll})/gu, '$1$2')
-    .replace(/[ \t ]+/g, ' ')
-    .split('\n')
-    .filter(l => !/^\s*(\d{1,4}|-\s*\d{1,4}\s*-|page \d+( of \d+)?|σελ(ίδα|\.)\s*\d+)\s*$/iu.test(l))
-    .join('\n');
+    .replace(/[ \t ]+/g, ' ');
 }
 
-/** Pages → headings and paragraphs (a paragraph ends at a blank line or a heading). */
+/**
+ * Pages → headings and paragraphs (a paragraph ends at a blank line or a heading). A fenced code block (``` or ~~~, open
+ * across pages too) is one paragraph whatever it holds: its "# comment" lines are not headings, its blank lines and
+ * number-only lines are kept.
+ */
 function blocks(pages: readonly SourcePage[]): Block[] {
   const out: Block[] = [];
+  let fence = '';
   for (const p of pages) {
     let para: string[] = [];
     const flush = (): void => {
@@ -100,6 +106,23 @@ function blocks(pages: readonly SourcePage[]): Block[] {
     };
     for (const line of clean(p.text).split('\n')) {
       const l = line.trim();
+      const f = FENCE.exec(l)?.[1];
+      if (fence) {
+        // inside a code block: everything is text until the fence that closes it (same mark, at least as long)
+        if (l) para.push(l);
+        if (f && f[0] === fence[0] && f.length >= fence.length && l === f) {
+          fence = '';
+          flush();
+        }
+        continue;
+      }
+      if (f) {
+        flush();
+        fence = f;
+        para.push(l);
+        continue;
+      }
+      if (PAGE_LINE.test(l)) continue;
       if (!l) {
         flush();
         continue;
@@ -154,18 +177,27 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
       chars: text.length,
       tokens: Math.ceil(text.length / 4),
     });
-    const last = buf[buf.length - 1];
-    // the overlap: the last sentences of the chunk, as many as fit in OVERLAP (never the whole chunk)
-    let carried = '';
-    if (carry && last) {
-      const ss = sentences(last.text);
-      for (let i = ss.length - 1; i >= 0; i--) {
-        const next = carried ? `${ss[i] ?? ''} ${carried}` : (ss[i] ?? '');
-        if (next.length > OVERLAP) break;
-        carried = next;
+    // the overlap: the last sentences of the chunk, across its paragraphs (or the sentences of a long one), as many as fit
+    // in OVERLAP, each with its own page — never the whole chunk
+    const tail: { text: string; page: number }[] = [];
+    let n = -1;
+    if (carry) {
+      outer: for (let b = buf.length - 1; b >= 0; b--) {
+        const e = buf[b];
+        if (!e) break;
+        const ss = sentences(e.text);
+        for (let i = ss.length - 1; i >= 0; i--) {
+          const x = ss[i] ?? '';
+          if (n + 1 + x.length > OVERLAP) break outer;
+          n += 1 + x.length;
+          const head = tail[0];
+          // sentences of one paragraph stay one entry, so the next chunk reads them as they were written
+          if (head && i < ss.length - 1) head.text = `${x} ${head.text}`;
+          else tail.unshift({ text: x, page: e.page });
+        }
       }
     }
-    buf = carried && carried.length < text.length ? [{ text: carried, page: last?.page ?? 0 }] : [];
+    buf = tail.length && n < text.length ? tail : [];
     len = buf.reduce((a, b) => a + b.text.length + 1, 0);
     fresh = 0;
   };
