@@ -234,7 +234,14 @@ export class StudyOntology extends StudyScreen {
     const allIds = new Set(all.map(n => n.id));
     const drawn = lex.ontology.relations.filter(r => !this.#hideFam.has(familyOf(r.rel)) && allIds.has(r.from) && allIds.has(r.to));
     const edges = drawn.map(r => [r.from, r.to] as const);
-    const keep = this.#focus ? neighbourhood(this.#focus, edges, 2) : null;
+    // the focus's neighbourhood over every relation, then the filters: a type or a family hidden never cuts the focus off
+    const keep = this.#focus
+      ? neighbourhood(
+          this.#focus,
+          lex.ontology.relations.map(r => [r.from, r.to] as const),
+          2,
+        )
+      : null;
     const nodes = keep ? all.filter(n => keep.has(n.id)) : all;
     const ids = nodes.map(n => n.id);
     const key = `${ids.join('|')}#${[...this.#hideFam].join(',')}`;

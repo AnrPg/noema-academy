@@ -365,7 +365,9 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
       }
       return;
     }
-    const base = slug(t.replace(/…$/, ''));
+    // the id from the map's own form (a stem as it is), so a card keeps its id — and the learner's progress under gl:<id> —
+    // whatever word the text happens to write first
+    const base = slug(raw.replace(/\*$/, '').trim());
     let id = base;
     for (let n = 2; ids.has(id); n++) id = `${base}-${String(n)}`;
     ids.add(id);

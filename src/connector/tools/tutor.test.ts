@@ -380,7 +380,10 @@ test('the first reply: an exhaustive, connected ontology is required; maps; plan
     },
   });
   assert.ok(flat.error && flat.text.includes('1 level deep') && flat.text.includes('17 entities directly under it'), flat.text);
-  assert.ok(flat.text.includes('2 kinds of relation') && flat.text.includes('1 relations beyond the hierarchy'), flat.text);
+  assert.ok(
+    flat.text.includes('2 kinds of relation') && flat.text.includes('2 of 18 entities have a relation beyond the hierarchy, needs >= 9'),
+    flat.text,
+  );
 
   const ok = await call(ctx, 'noema_tutor_session', { action: 'start', topic: 'Why things float', plan: PLAN, ontology: ONTOLOGY });
   assert.ok(!ok.error, ok.text);

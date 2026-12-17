@@ -364,7 +364,8 @@ function shapeOf(pack: Obj, lex: ReturnType<typeof lexiconOf>, cardIds: Readonly
         queue.push(y);
       }
   }
-  const stray = all.filter(id => id !== root && !depth.has(id) && (up.get(id) ?? []).length);
+  // every node outside the classification: a broader idea joined only by a cross-link, or a branch that never reaches the root
+  const stray = all.filter(id => id !== root && !depth.has(id) && !unplaced.includes(id));
   if (stray.length)
     late(
       'ontology.hierarchy',
@@ -403,12 +404,14 @@ function shapeOf(pack: Obj, lex: ReturnType<typeof lexiconOf>, cardIds: Readonly
       'ontology.relations',
       `${String(kinds.size)} kinds of relation (${[...kinds].join(', ')}), needs >= ${String(G.relKinds)}: besides the classification, how the field's things work together — part_of, located_in / occurs_in, has_input / has_output, precedes, regulates / positively_regulates / negatively_regulates, catalyzes, binds, requires, implies, contrasts_with… (the kinds the field needs)`,
     );
-  const cross = onto.relations.filter(r => !TREE_RELS.has(r.rel)).length;
+  // the cards with a cross-link (not the count of links: five links among broader ideas link no card)
+  const crossed = new Set(onto.relations.filter(r => !TREE_RELS.has(r.rel)).flatMap(r => [r.from, r.to]));
+  const cross = [...cardIds].filter(id => crossed.has(id)).length;
   const need = Math.ceil(G.crossLinks * cardIds.size);
   if (cross < need)
     late(
       'ontology.relations',
-      `${String(cross)} relations beyond the classification, needs >= ${String(need)} (${String(G.crossLinks)} per card): link the cards across branches — what each takes part in, needs, produces, regulates, binds, is confused with`,
+      `${String(cross)} of ${String(cardIds.size)} cards have a relation beyond the classification, needs >= ${String(need)} (${String(G.crossLinks * 100)} %): link the cards across branches — what each takes part in, needs, produces, regulates, binds, is confused with`,
     );
 }
 

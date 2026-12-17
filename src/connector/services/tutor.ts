@@ -1360,10 +1360,14 @@ function domainShape(root: string, entities: readonly Entity[], relations: reado
     P.push(
       `ontology: ${String(kinds.size)} kinds of relation, needs >= ${String(SHAPE.relKinds)} — besides the hierarchy, how the domain works: causes, requires, produces, regulates, has_input / has_output, located_in, implies, contrasts_with… (the kinds this domain needs)`,
     );
-  const cross = relations.filter(r => !HIERARCHY.has(r.rel)).length,
+  // the entities with a cross-link (not the count of links: many links among a few entities leave the rest unlinked)
+  const crossed = new Set(relations.filter(r => !HIERARCHY.has(r.rel)).flatMap(r => [r.from, r.to]));
+  const cross = entities.filter(e => crossed.has(e.id)).length,
     need = Math.ceil(SHAPE.crossLinks * entities.length);
   if (cross < need)
-    P.push(`ontology: ${String(cross)} relations beyond the hierarchy, needs >= ${String(need)} — link the entities across branches`);
+    P.push(
+      `ontology: ${String(cross)} of ${String(entities.length)} entities have a relation beyond the hierarchy, needs >= ${String(need)} — link the entities across branches`,
+    );
   return P;
 }
 

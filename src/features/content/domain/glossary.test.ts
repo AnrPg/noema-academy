@@ -114,6 +114,7 @@ const pack = (g: unknown = glossary, o: unknown = ontology) => ({
   ...(o ? { ontology: o } : {}),
 });
 const checks = (p: Readonly<Record<string, unknown>>): string[] => checkGlossary(p).map(i => i.msg);
+const TREE = new Set(['is_a', 'part_of', 'instance_of', 'member_of']);
 
 test('a whole glossary and ontology pass', () => {
   assert.deepEqual(checks(pack()), []);
@@ -270,6 +271,11 @@ test('a derived card shows the whole word, never the stem of a knowledge map', (
     ['πουρίνες', 'β-φωσφορικός', 'ανυπαρκτ…'],
   );
   assert.deepEqual(lex.entries[0]?.match, ['πουριν*'], 'the stem only finds the word');
+  assert.equal(
+    lex.entries.find(e => e.term === 'πουρίνες')?.id,
+    'πουριν',
+    'the id comes from the stem, as before: the progress kept under gl:<id> stays',
+  );
   assert.deepEqual(
     entriesIn(lex, 'Η αδενίνη είναι πουρίνη').map(e => e.term),
     ['πουρίνες'],
@@ -302,7 +308,26 @@ test('the shape of the map: a classification of the field, deep, branched, defin
   );
   assert.ok(m.some(x => /\[ontology\.hierarchy\].*2 levels deep, needs >= 3/.test(x)));
   assert.ok(m.some(x => /\[ontology\.relations\].*2 kinds of relation/.test(x)));
-  assert.ok(m.some(x => /\[ontology\.relations\].*1 relations beyond the classification, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[ontology\.relations\].*2 of 6 cards have a relation beyond the classification, needs >= 3/.test(x)));
+  // links among broader ideas link no card
+  const amongNodes = {
+    ...ontology,
+    relations: [
+      ...ontology.relations.filter(r => TREE.has(r.rel)),
+      { from: 'helicase', rel: 'binds', to: 'nucleic-acid' },
+      { from: 'replisome', rel: 'participates_in', to: 'dna-replication' },
+      { from: 'dna-replication', rel: 'requires', to: 'helicase' },
+      { from: 'protein-complex', rel: 'contrasts_with', to: 'nucleic-acid' },
+    ],
+  };
+  assert.ok(checks(pack(glossary, amongNodes)).some(x => /0 of 6 cards have a relation beyond/.test(x)));
+  // a broader idea joined to the rest only by a cross-link is outside the classification
+  const looseNode = {
+    ...ontology,
+    nodes: [...ontology.nodes, { id: 'polymerase', label: 'Polymerase', def: def('enzyme that builds a polymer') }],
+    relations: [...ontology.relations, { from: 'polymerase', rel: 'participates_in', to: 'dna-replication' }],
+  };
+  assert.ok(checks(pack(glossary, looseNode)).some(x => /\[ontology\.hierarchy\].*polymerase: their .* never reaches the root/.test(x)));
   // too many children under one class, an is_a circle, a card outside the classification
   const wide = {
     ...ontology,
