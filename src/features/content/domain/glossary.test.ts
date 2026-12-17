@@ -261,6 +261,10 @@ test('a derived card shows the whole word, not the stem of the map (πουρίν
   assert.equal(wholeWord('γουανίν*', text), 'γουανίν', 'a stem the text never completes stays as it is');
   assert.equal(wholeWord('DNA', text), 'DNA');
   assert.equal(wholeWord('Αδενίν*', text), 'Αδενίνη', 'the capital of the map is kept');
+  // a phrase: only completions of the whole phrase count
+  const t2 = 'Ένα δομικό στιγμιότυπο. Τα στιγμιότυπα, τα στιγμιότυπα.';
+  assert.equal(wholeWord('δομικό στιγμιότυπ*', t2), 'δομικό στιγμιότυπο');
+  assert.equal(wholeWord('δομικό στιγμιότυπ*', 'στιγμιότυπα στιγμιότυπα'), 'δομικό στιγμιότυπ');
   const chapter = {
     id: 'c1',
     title: 'Βάσεις',
@@ -270,5 +274,23 @@ test('a derived card shows the whole word, not the stem of the map (πουρίν
   const [e] = deriveGlossary([chapter]).entries;
   assert.ok(e);
   assert.equal(e.term, 'πουρίνη');
+  assert.equal(e.id, 'πουριν', "the id stays that of the map's word (stored reviews are keyed by it)");
   assert.deepEqual(e.aliases, ['πυριμιδίνη']);
+  // a chapter that writes another form most often is still the same card, not a second one
+  const other = { ...chapter, id: 'c2', sections: [{ id: 's2', title: 'x', blocks: [{ t: 'p', text: 'Οι πουρίνες, οι πουρίνες.' }] }] };
+  assert.equal(deriveGlossary([chapter, other]).entries.filter(x => x.id.startsWith('πουριν')).length, 1);
+});
+
+test('a completed term still finds every form the stem found (πρόβλημ* shown as προβλήματα still links πρόβλημα)', () => {
+  const chapter = {
+    id: 'c1',
+    title: 'x',
+    sections: [{ id: 's1', title: 'x', blocks: [{ t: 'p', text: 'Τα προβλήματα. Τα προβλήματα. Ένα πρόβλημα.' }] }],
+    map: { concepts: [{ id: 'k1', terms: ['πρόβλημ*'], def: 'x' }] },
+  };
+  const [e] = deriveGlossary([chapter]).entries;
+  assert.ok(e);
+  assert.equal(e.term, 'προβλήματα');
+  assert.ok(firstIn(e, 'Λύσε ένα πρόβλημα.'), 'the singular still links to the card');
+  assert.ok(firstIn(e, 'Τα προβλήματα.'), 'and the plural');
 });

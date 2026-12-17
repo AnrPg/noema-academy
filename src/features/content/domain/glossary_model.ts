@@ -10,7 +10,6 @@
    A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
    their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
 import { isStr, list, obj, objs, s, type Obj } from './util.ts';
-import { chapterText } from './gradual.ts';
 import { fold, folded, termRe } from './termmatch.ts';
 
 export type EntryKind = 'term' | 'acronym' | 'symbol';
@@ -41,6 +40,9 @@ export interface GlossaryEntry {
   readonly parts?: readonly GlossaryPart[];
   /** other forms that count as the term in the text ("CMG helicase", "Okazaki fragments") */
   readonly aliases?: readonly string[];
+  /** forms that count as the term in the text but are not shown: a derived card's stems of the map ("πουρίν"), so the card
+      still finds every form after its term was completed for display ("πουρίνη") */
+  readonly forms?: readonly string[];
   /** the summary in one or two sentences: what the drills test */
   readonly short: string;
   /** the whole explanation (Markdown): what it is, why it matters, how it works, an example, what it is confused with */
@@ -137,7 +139,7 @@ const entryOf = (x: Obj): GlossaryEntry | null => {
       ...(isStr(p.ref) ? { ref: p.ref } : {}),
     }));
   if (parts.length) out.parts = parts;
-  for (const k of ['aliases', 'concepts', 'related'] as const) if (strList(x[k]).length) out[k] = strList(x[k]);
+  for (const k of ['aliases', 'forms', 'concepts', 'related'] as const) if (strList(x[k]).length) out[k] = strList(x[k]);
   const cw = objs(x.confusedWith)
     .filter(c => isStr(c.id))
     .map(c => ({ id: s(c.id), why: isStr(c.why) ? c.why : '' }));
@@ -234,29 +236,74 @@ const slug = (x: string): string =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 50) || 'term';
 
-/** a word as a card shows it: a stem of the map (`πουρίν*`, a pattern for inflected languages) becomes the whole word the
-    chapter uses most often (`πουρίνη`; equal counts: the shortest); a stem the text never completes stays as it is */
-export function wholeWord(term: string, text: string): string {
+/** the words of a chapter's sections: every string of their plain data (arrays and plain objects only — the app's chapters may
+    hold live objects that point back at the whole app — each visited once), kept per chapter */
+const TEXTS = new WeakMap<object, string>();
+const plainData = (x: object): boolean => {
+  const p = Object.getPrototypeOf(x) as unknown;
+  return Array.isArray(x) || p === Object.prototype || p === null;
+};
+function sectionText(chapter: Obj): string {
+  const known = TEXTS.get(chapter);
+  if (known !== undefined) return known;
+  const out: string[] = [],
+    seen = new WeakSet<object>();
+  const walk = (x: unknown): void => {
+    if (typeof x === 'string') out.push(x);
+    else if (x && typeof x === 'object' && !seen.has(x) && plainData(x)) {
+      seen.add(x);
+      for (const v of Array.isArray(x) ? (x as unknown[]) : Object.values(x)) walk(v);
+    }
+  };
+  walk(chapter.sections);
+  const text = out.join('\n');
+  TEXTS.set(chapter, text);
+  return text;
+}
+
+/** a text as words, runs of space and the rest (the last text's kept: every term of a chapter reads the same one) */
+let lastTokens: { text: string; toks: string[] } = { text: '', toks: [] };
+const tokens = (text: string): string[] => {
+  if (lastTokens.text !== text) lastTokens = { text, toks: [...text.matchAll(/\p{L}+|\s+|[^\p{L}\s]+/gu)].map(m => m[0]) };
+  return lastTokens.toks;
+};
+
+/** a term as a card shows it: a stem of the map (`πουρίν*`, a pattern for inflected languages) becomes the whole phrase the
+    chapter writes most often (`πουρίνη`; equal counts: the shortest) — every word before the stem as in the map, the last one
+    completed; a stem the text never completes in that phrase stays as it is */
+export function wholeWord(term: string, text: string | (() => string)): string {
   const t = term.trim();
   if (!t.endsWith('*')) return t;
-  const stem = t.slice(0, -1).trim(),
-    key = fold(stem).toLowerCase();
-  if (!key) return stem;
-  const head = stem.slice(0, stem.lastIndexOf(' ') + 1),
-    last = fold(stem.slice(head.length)).toLowerCase(),
-    count = new Map<string, number>();
-  for (const m of text.matchAll(/\p{L}+/gu)) {
-    const w = m[0],
-      f = fold(w).toLowerCase();
-    if (f.length > last.length && f.startsWith(last)) count.set(w.toLowerCase(), (count.get(w.toLowerCase()) ?? 0) + 1);
+  const stem = t.slice(0, -1).trim();
+  const want = stem.split(/\s+/).map(w => fold(w).toLowerCase());
+  const last = want[want.length - 1] ?? '';
+  if (!last) return stem;
+  const toks = tokens(typeof text === 'string' ? text : text());
+  const count = new Map<string, number>();
+  for (let i = 0; i < toks.length; i++) {
+    const words: string[] = [];
+    let j = i;
+    for (let k = 0; k < want.length; k++) {
+      if (k > 0) {
+        if (!/^\s+$/.test(toks[j] ?? '')) break;
+        j++;
+      }
+      const w = toks[j] ?? '',
+        f = fold(w).toLowerCase();
+      if (k < want.length - 1 ? f !== want[k] : !(f.length > last.length && f.startsWith(last))) break;
+      words.push(w);
+      j++;
+    }
+    if (words.length !== want.length) continue;
+    const phrase = words.join(' ').toLowerCase();
+    count.set(phrase, (count.get(phrase) ?? 0) + 1);
   }
   let best = '',
     n = 0;
   for (const [w, c] of count) if (c > n || (c === n && w.length < best.length)) [best, n] = [w, c];
   if (!best) return stem;
-  const first = stem.slice(head.length, head.length + 1),
-    capital = first !== first.toLowerCase();
-  return head + (capital ? best.slice(0, 1).toUpperCase() + best.slice(1) : best);
+  const first = stem.slice(0, 1);
+  return first !== first.toLowerCase() ? best.slice(0, 1).toUpperCase() + best.slice(1) : best;
 }
 
 /** a glossary made from the chapters' knowledge maps and terms blocks, for a pack without its own: each concept of map.concepts
@@ -265,11 +312,13 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
   const out = new Map<string, Record<string, unknown>>(),
     byConcept = new Map<string, string>();
   const ids = new Set<string>();
-  let text = '';
+  let text: () => string = () => '';
   const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; chapter: string }): void => {
+    const base = term.replace(/\*$/, '').trim();
+    if (!base) return;
     const t = wholeWord(term, text);
-    if (!t) return;
-    const key = t.toLowerCase();
+    // the id and the key stay those of the map's own word (stored reviews are keyed by the id): only the shown term changes
+    const key = base.toLowerCase();
     const was = out.get(key);
     if (was) {
       if (!was.short && def) was.short = def;
@@ -279,8 +328,8 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
       }
       return;
     }
-    let id = slug(t);
-    for (let n = 2; ids.has(id); n++) id = `${slug(t)}-${String(n)}`;
+    let id = slug(base);
+    for (let n = 2; ids.has(id); n++) id = `${slug(base)}-${String(n)}`;
     ids.add(id);
     const e: Record<string, unknown> = {
       id,
@@ -289,7 +338,8 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
       short: def,
       explain: def,
       concepts: o.concept ? [o.concept] : [],
-      aliases: (o.aliases ?? []).map(x => wholeWord(x, text)).filter(x => x && x.toLowerCase() !== key),
+      aliases: (o.aliases ?? []).map(x => wholeWord(x, text)).filter(x => x && x.toLowerCase() !== t.toLowerCase()),
+      forms: [base, ...(o.aliases ?? []).map(x => x.replace(/\*$/, '').trim())].filter(x => x && x.toLowerCase() !== t.toLowerCase()),
       category: o.chapter,
       derived: true,
     };
@@ -300,7 +350,7 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
   for (const c of cs) {
     const map = obj(c.map),
       cid = s(c.id);
-    text = chapterText(c);
+    text = () => sectionText(c);
     for (const x of objs(map.concepts)) {
       const terms = strList(x.terms);
       const first = terms[0] ?? strList(x.units)[0] ?? strList(x.symbols)[0];
@@ -365,7 +415,12 @@ export function lexiconOf(
 }
 
 /** the words that count as an entry in a text: its term and aliases (an acronym's expansion too) */
-export const entryWords = (e: GlossaryEntry): string[] => [e.term, ...(e.aliases ?? []), ...(e.expansion ? [e.expansion] : [])];
+export const entryWords = (e: GlossaryEntry): string[] => [
+  e.term,
+  ...(e.aliases ?? []),
+  ...(e.forms ?? []),
+  ...(e.expansion ? [e.expansion] : []),
+];
 
 const RES = new WeakMap<GlossaryEntry, RegExp[]>();
 /** the patterns of an entry's words (the Q0 matcher: whole words, Greek in every form, plural s) */
