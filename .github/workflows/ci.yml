@@ -112,7 +112,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright
           echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         id: pw-cache
         with:
           path: ~/.cache/ms-playwright
@@ -134,7 +134,7 @@ jobs:
           PW: '${{ github.workspace }}/node_modules/playwright'
           SHARD: '${{ matrix.shard }}/${{ strategy.job-total }}'
           E2E_TIMINGS_OUT: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: 'e2e-timings-${{ matrix.shard }}', path: '${{ runner.temp }}/e2e-timings-${{ matrix.shard }}.json', retention-days: 7, if-no-files-found: ignore }
   browser:
@@ -146,7 +146,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { pattern: 'e2e-timings-*', path: t, merge-multiple: true }
         continue-on-error: true
       - name: the times of the suites (slowest first)
@@ -156,7 +156,7 @@ jobs:
             { echo '### e2e suites, slowest first (seconds)'; echo; echo '| suite | s |'; echo '|---|---|'
               jq -r 'to_entries | sort_by(-.value) | .[:25][] | "| \(.key) | \(.value) |"' e2e_timings.json; } >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: e2e-timings, path: e2e_timings.json, retention-days: 30, if-no-files-found: ignore }
       - name: every shard passed
         run: '[ "${{ needs.e2e.result }}" = success ] || { echo "::error::e2e shards: ${{ needs.e2e.result }}"; exit 1; }'
