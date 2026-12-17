@@ -1,7 +1,7 @@
 /**
  * #/glossary[/<card>]: the subject's glossary (docs/GLOSSARY.md) — the acronyms and abbreviations in their own part, every
  * one expanded with each of its letters explained, then the terms and symbols; a search, a filter by chapter and by what is
- * due; every row opens its card. The learner ticks the cards they want to know by heart and starts a term drill (#/termdrill)
+ * to drill (due again or never drilled: each row's dots tell which); every row opens its card. The learner ticks the cards they want to know by heart and starts a term drill (#/termdrill)
  * that tests them until each is mastered.
  */
 import type { GlossaryEntry } from '../../../content/domain/glossary_model.ts';
@@ -10,7 +10,7 @@ import { cardT, dotsT, kindIcon, termIndex, wirePop } from '../glossary.ts';
 import { html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
 
-type Tab = 'all' | 'acronym' | 'term' | 'due' | 'new';
+type Tab = 'all' | 'acronym' | 'term' | 'due';
 
 export function glossaryView(app: StudyApp, id?: string, due = false): void {
   setAccent(document.body, null);
@@ -45,7 +45,6 @@ export class StudyGlossary extends StudyScreen {
       if (this.#tab === 'acronym' && e.kind !== 'acronym') return false;
       if (this.#tab === 'term' && e.kind === 'acronym') return false;
       if (this.#tab === 'due' && !(app.termDue(e.id) || app.termNew(e.id))) return false;
-      if (this.#tab === 'new' && !app.termNew(e.id)) return false;
       if (inCh && !(idx.byEntry.get(e.id) ?? []).some(s => inCh.has(s))) return false;
       if (q) return [e.term, e.expansion ?? '', e.short, ...(e.aliases ?? []), e.category ?? ''].join(' ').toLowerCase().includes(q);
       return true;
@@ -99,7 +98,6 @@ export class StudyGlossary extends StudyScreen {
       ['acronym', app.t('engine.gl.acronyms')],
       ['term', app.t('engine.gl.terms')],
       ['due', app.t('engine.gl.tabDue')],
-      ['new', app.t('engine.gl.tabNew')],
     ];
     const n = app.termPicks.size;
     return html`<h1>📖 ${app.t('engine.gl.title')}</h1>
