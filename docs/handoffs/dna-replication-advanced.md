@@ -38,7 +38,7 @@ Rules:
 
 ## 2. Where the work lives
 
-Everything is in the project's shared folder `/mnt/project-files/dna-replication/`:
+Everything is in the project's shared folder `handoff/dna-replication/`:
 
 | File | What it is |
 |---|---|
@@ -54,9 +54,9 @@ To restore:
 
 ```bash
 mkdir -p /tmp/w /tmp/work /tmp/dl
-tar xzf /mnt/project-files/dna-replication/work/p2-work-paused.tgz -C /tmp/w
-tar xzf /mnt/project-files/dna-replication/work/helper-scripts.tgz -C /tmp/work
-cp /mnt/project-files/dna-replication/work/p2-original-download.json /tmp/dl/p2.json
+tar xzf handoff/dna-replication/p2-work-paused.tgz -C /tmp/w
+tar xzf handoff/dna-replication/helper-scripts.tgz -C /tmp/work
+cp handoff/dna-replication/p2-original-download.json /tmp/dl/p2.json
 ```
 
 The toolkit (`make_pack.py`, `audit.py`, `activity_new.py`, `activity_test.py`, `unpack.py`, `noema-tools.cjs`,
@@ -129,7 +129,7 @@ it from the toolkit's `noema-tools.cjs` with these changes:
 6. **Blind solve** of every new or changed exercise, including the 9 flipped true/false statements. Add review
    entries in `review/chNN.json`.
 7. `make_pack.py` and `audit.py` with **0 errors and 0 warnings**. Then back up to
-   `/mnt/project-files/dna-replication/work/`.
+   `handoff/dna-replication/`.
 8. **Upload P2**:
    - `noema_start_upload`, then `curl`, then `noema_finish_upload`.
    - Copy in the leh, ecb and tt sources as in P1, and run every command that `finish_upload` returns.
