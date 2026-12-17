@@ -345,8 +345,12 @@ After the chapters and their review, before the translations, write `work/<id>/g
   use. Each card: `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads — never a stem such as
   `πουριν*`), `aliases`, `short` (30–320 characters: what the drills test), `explain` (≥ 60 words: what it is, why it
   matters, how it works, real sizes or an example, what it is confused with), `category`, `concepts` (the map ids it stands
-  for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one helps, **≥ 3 drills of its own** `[{q, a, options?,
-  why}]` that test the card independently of the lesson, and `refs [{title, url}]`;
+  for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one helps, **≥ 6 drills of its own** `[{q, a, options?,
+  why}]` that test the card independently of the lesson — **at least half of them choices** with ≥ 3 options (the answer
+  and plausible wrong ones), a typed answer of **at most 3 words**, each asking something different, and none that gives
+  its answer away (the answer-leak checks of the lessons' exercises apply to them: never the answer in the question, no
+  option twice, no "all of the above", the right option never the longest, the only careful one or a copy of the card) —
+  and `refs [{title, url}]`;
 - **research every term yourself, online — not only from the sources or the lesson.** A card TEACHES the concept whatever
   the lesson says of it (a lesson that only names a term still gets a card that explains it in full, like a good
   encyclopedia). Look each term up (web search: textbooks, review articles, encyclopedias, standards, the field's reference
