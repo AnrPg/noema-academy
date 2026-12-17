@@ -141,6 +141,10 @@ def local_check(kind, d, run):
     """→ (ok, lines). The checks pipeline.py runs itself, with the same code as make_pack.py and the app (the quality rules of
     src/features/content, through noema_core.py)."""
     import noema_core
+    # the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (src/features/content/domain/switches.ts
+    # RULE_SWITCHES): a paused rule's step passes, its issues listed as [paused]
+    rule_on = lambda k: (noema_core.call("rules.switches") or {}).get(k, True) is not False
+    PAUSE = lambda k, rule: f"[paused] rule {rule} is switched off for now (RULE_SWITCHES.{k} = false in src/features/content/domain/switches.ts): its issues below do not fail this step"
     check_quality = lambda ch, feats, place=None: [(x["level"], x["rule"], x["msg"]) for x in noema_core.check_quality(ch, {"features": {f: True for f in feats}}, place)]
     L = []
     if kind == "run": return True, ["run.json is here"]
@@ -214,7 +218,8 @@ def local_check(kind, d, run):
             name = ((s.get("i18n") or {}).get(loc) or {})   # the subject's name in it: its card, title and tagline (subject.json "i18n")
             lack = [k for k in ("title", "appTitle", "description") if s.get(k) and not name.get(k)]
             if os.path.exists(os.path.join(d, "glossary.json")) and ((rj(os.path.join(d, "glossary.json")) or {}).get("entries")) and not os.path.exists(os.path.join(d, "translations", loc, "glossary.json")):
-                ok = False; L.append(f"{loc}: the glossary is not translated (translations/{loc}/glossary.json: every card, same ids)")
+                gl_on = rule_on("glossary"); ok = ok and not gl_on
+                L.append(("" if gl_on else "[paused] ") + f"{loc}: the glossary is not translated (translations/{loc}/glossary.json: every card, same ids)")
             if lack: ok = False; L.append(f"{loc}: the subject's name is not translated — {', '.join(lack)} (subject.json \"i18n\": {{\"{loc}\": {{\"title\", \"description\", \"hero\", …}}}})")
         return ok, L + ["each is checked against its chapter by make_pack.py (step checks)"]
     if kind == "bridges":   # every pair (own language and each translation → en, el, ru, ar, de, fr minus the language read), with enough of the content and everyday words
@@ -233,10 +238,13 @@ def local_check(kind, d, run):
         msgs = noema_core.call("glossary.check", pack)
         L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])
         ok = not msgs and not probs
-        if ok: L.append(f"glossary.json: {len((g or {}).get('entries') or [])} cards ({sum(1 for e in (g or {}).get('entries') or [] if e.get('kind') == 'acronym')} acronyms) · ontology.json: {len((o or {}).get('nodes') or [])} broader ideas, {len((o or {}).get('relations') or [])} relations")
+        if not ok and not rule_on("glossary"):   # paused: listed, never failing (problems reading the files still fail)
+            ok = not [x for x in probs if x.startswith("ERROR")]
+            L.insert(0, PAUSE("glossary", "pack.glossary (Q11)"))
+        elif ok: L.append(f"glossary.json: {len((g or {}).get('entries') or [])} cards ({sum(1 for e in (g or {}).get('entries') or [] if e.get('kind') == 'acronym')} acronyms) · ontology.json: {len((o or {}).get('nodes') or [])} broader ideas, {len((o or {}).get('relations') or [])} relations")
         return ok, L
     if kind == "activities":   # interactive activities (docs/INTERACTIVE.md): every pack has them (rules pack.games, pack.engines): the lint, then the browser test where Node + Playwright are here
-        if not os.path.exists(os.path.join(d, "activities", "activities.json")): return False, ["no activities: every pack has them — a minigame in every chapter (or map.noGame says why none fits), the other activities on the engine that fits each idea best, varied (>= 5 kinds of engine) and many (>= 2 per chapter, one per 3 sections): python3 scripts/activity_new.py (references/INTERACTIVE.md)"]
+        if not os.path.exists(os.path.join(d, "activities", "activities.json")): return not rule_on("minigames"), ([] if rule_on("minigames") else [PAUSE("minigames", "pack.games / pack.engines")]) + ["no activities: every pack has them — a minigame in every chapter (or map.noGame says why none fits), the other activities on the engine that fits each idea best, varied (>= 5 kinds of engine) and many (>= 2 per chapter, one per 3 sections): python3 scripts/activity_new.py (references/INTERACTIVE.md)"]
         r = subprocess.run([sys.executable, find("activity_lint.py"), d], capture_output=True, text=True)
         L = (r.stdout + r.stderr).strip().splitlines()[-20:]
         if r.returncode != 0: return False, L

@@ -10,6 +10,7 @@
    drills as chapters of their own (glossaryChapters), in the pack's language and in each translation's. */
 import { lexiconOf } from './glossary_model.ts';
 import { LEAKS, LEXICON, type LeakCheck, type Lexicon } from './leak_rules.ts';
+import { ruleGate } from './switches.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
 /** one choice the learner makes among options (a question, a part, a step) */
@@ -617,12 +618,14 @@ export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { err
   const put = putter(leaksHard(p, opts.fresh === true), E, W);
   const chapters = objs(p.chapters);
   for (const c of chapters) for (const i of leakIssues(c, own)) put(i, i.at.startsWith(s(c.id)) ? '' : `${s(c.id)}: `);
-  for (const c of glossaryChapters(p.glossary)) for (const i of leakIssues(c, own)) put(i, '');
+  // the glossary cards' drills follow the switch of the glossary rule too (switches.ts RULE_SWITCHES.glossary)
+  const gput = ruleGate.glossary ? put : putter(false, E, W);
+  for (const c of glossaryChapters(p.glossary)) for (const i of leakIssues(c, own)) gput(i, '');
   const byId = new Map(chapters.map(c => [c.id, c]));
   for (const [loc, t] of Object.entries(obj(p.translations))) {
     translationLeaks(loc, objs(obj(t).chapters), byId, put);
     for (const c of translatedGlossary(p, obj(t).glossary))
-      for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
+      for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) gput(i, `translations/${loc}/`);
   }
   return { errors: E, warnings: W };
 }
@@ -639,7 +642,8 @@ export function checkTranslationLeaks(
     loc = txt(t.locale) || '?',
     put = putter(leaksHard(pack, opts.fresh === true), E, W);
   translationLeaks(loc, objs(t.chapters), new Map(objs(obj(pack).chapters).map(c => [c.id, c])), put);
+  const gput = ruleGate.glossary ? put : putter(false, E, W);
   for (const c of translatedGlossary(pack, t.glossary))
-    for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
+    for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) gput(i, `translations/${loc}/`);
   return { errors: E, warnings: W };
 }

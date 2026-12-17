@@ -11,6 +11,11 @@ import { checkGame, checkKits, checkModels, engineKinds, engineSpread, engineUse
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import { BLOCKS, checkPack, TYPES } from './pack.ts';
 import { QUALITY } from './rules.ts';
+import { ruleGate } from './switches.ts';
+
+// the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
+ruleGate.glossary = true;
+ruleGate.minigames = true;
 import { DIFFICULTY_MIX } from '../../../contracts/rules/levels.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');

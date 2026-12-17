@@ -47,6 +47,11 @@ for t in re.search(r"SKILL_TOOLS = \[([^\]]*)\]", open(os.path.join(TOOLS, "buil
 shutil.copy(os.path.join(ROOT, "build", "noema-tools.cjs"), sk)   # the content checks the scripts call (tools/noema_core.py), as build_skill puts them in scripts/
 for f in os.listdir(pipeline.PIPES): shutil.copy(os.path.join(pipeline.PIPES, f), os.path.join(sk, "pipelines"))
 P = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True)
+# the rules pack.glossary and pack.games / pack.engines as they work when they are on (their TEMPORARY switches, src/features/content/
+# domain/switches.ts RULE_SWITCHES, pause them for now at the owner's request): every step below checks them on; P_OFF with them off
+SW_ON = json.dumps({"glossary": True, "minigames": True}); SW_OFF = json.dumps({"glossary": False, "minigames": False})
+os.environ["NOEMA_RULE_SWITCHES"] = SW_ON
+P_OFF = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env={**os.environ, "NOEMA_RULE_SWITCHES": SW_OFF})
 try:
     subprocess.run([sys.executable, os.path.join(sk, "start_subject.py"), work, "demo-coulomb", "Coulomb", "--lang", "en"], check=True, capture_output=True)
     d = os.path.join(work, "demo-coulomb")
@@ -123,7 +128,8 @@ try:
     rv["rubric"] = [{"lr": f"ch01-l{i + 1:02d}", "ok": True} for i in range(15)]; json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
     ok(P("check", d, "review").returncode == 0, "review: rubric on 15 learnables")
     # the glossary and the ontology map (Q11, docs/GLOSSARY.md): a card for every concept of the map, placed in the field
-    r = P("check", d, "glossary"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout, "glossary: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
+    r = P_OFF("check", d, "glossary"); ok(r.returncode == 0 and "[paused] rule pack.glossary" in r.stdout and "[glossary.present]" in r.stdout, "glossary, switch off (RULE_SWITCHES.glossary): the empty glossary.json passes, its issues listed as paused" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    r = P("check", d, "glossary"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout and "[paused]" not in r.stdout, "glossary: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
     DR = [{"q": "How does the force between two charges change when their distance doubles?", "a": "It falls to a quarter", "options": ["It halves", "It falls to a quarter", "It doubles"], "why": "Two squared is four."},
           {"q": "Which power of the distance divides the electric force between two charges?", "a": "The second", "options": ["The first", "The second", "The third"], "why": "Square of the distance."},
           {"q": "At three times the distance, what share of the force is left?", "a": "One ninth", "why": "Three squared is nine."},
@@ -157,7 +163,8 @@ try:
       open(os.path.join(d, "ontology.json"), "w"))
     r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: every card whole, every concept covered, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(P("done", d, "pictures", "--note", "no picture teaches here; none kept").returncode == 0, "pictures: a judgement, recorded with a note")
-    r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))
+    r = P_OFF("check", d, "activities"); ok(r.returncode == 0 and "[paused] rule pack.games / pack.engines" in r.stdout, "activities, switch off (RULE_SWITCHES.minigames): a pack without activities/ passes the step, said as paused" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout and "[paused]" not in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))
     a = subprocess.run([sys.executable, os.path.join(SCRIPTS, "activity_new.py"), d, "orbit", "--from", "newton-cannon"], capture_output=True, text=True)
     r = P("check", d, "activities"); ok(a.returncode == 0 and r.returncode == 0, "activities: with a minigame (activity_new.py --from newton-cannon) the lint and the browser test run and pass" + ("" if r.returncode == 0 else "\n" + a.stdout + a.stderr + r.stdout))
     # the languages every new pack gets (the pack rules' languages): an English pack → translations el, ru, de, fr; bridges el, ru, ar, de, fr
@@ -167,6 +174,7 @@ try:
     r = P("check", d, "translate"); ok(r.returncode == 1 and "de: missing ch01" in r.stdout and "fr: missing ch01" in r.stdout and "el: missing" not in r.stdout, "translate: el and ru are not enough — de and fr too")
     for loc in ("de", "fr"):
         os.makedirs(os.path.join(d, "translations", loc), exist_ok=True); json.dump(ch, open(os.path.join(d, "translations", loc, "ch01.json"), "w"))
+    r = P_OFF("check", d, "translate"); ok(r.returncode == 0 and "[paused] el: the glossary is not translated" in r.stdout, "translate, glossary switch off: the untranslated glossary is listed as paused, not failing" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P("check", d, "translate"); ok(r.returncode == 1 and "el: the glossary is not translated" in r.stdout, "translate: the chapters alone are not enough — the glossary cards too" + ("" if "glossary is not translated" in r.stdout else "\n" + r.stdout))
     for loc in ("el", "ru", "de", "fr"): json.dump({"entries": GL["entries"]}, open(os.path.join(d, "translations", loc, "glossary.json"), "w"))
     r = P("check", d, "translate"); ok(r.returncode == 0, "translate: every chapter and the subject's name in el, ru, de and fr" + ("" if r.returncode == 0 else "\n" + r.stdout))
