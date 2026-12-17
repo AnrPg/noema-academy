@@ -324,7 +324,14 @@ console.log('— 3 · the app');
   let found = false;
   for (let round = 0; round < 6 && !found; round++) {
     if (round) await drill('zh', 'trace');
-    for (let i = 0; i < 40 && !found; i++) { await next(); found = await many(); }   // the next character, never the one just traced
+    for (let i = 0; i < 40 && !found; i++) {
+      await next();   // the next character, never the one just traced
+      found = await many();
+      if (found) break;
+      // a shorter character: trace it in order so the exercise ends and "next" appears; no exercise left → a new session
+      const more = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')?._strokeTest; if (!T) return false; for (const m of T.med) T.draw(m); return true; });
+      if (!more) break;
+    }
   }
   ok(found, 'trace: a character of four strokes or more comes up');
   const tr3 = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')._strokeTest;   // the stroke farthest from the first one, drawn twice
