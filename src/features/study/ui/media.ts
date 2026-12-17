@@ -398,7 +398,7 @@ export class StudyAnimation extends StudyElement {
       case 'video': {
         // a clip (start/end): played from start, back to start at its end (loop) or stopped there
         const from = m.start ?? 0,
-          clip = !!m.end;
+          clip = !!m.end || from > 0; // the browser's own loop goes back to 0: a clip loops here, back to its start
         return html`<video
           muted
           playsinline
@@ -419,7 +419,13 @@ export class StudyAnimation extends StudyElement {
               this.redraw();
             }
           }}
-          @ended=${() => {
+          @ended=${(e: Event) => {
+            const v = e.currentTarget as HTMLVideoElement;
+            if (clip && m.loop !== false) {
+              v.currentTime = from;
+              void v.play().catch(() => undefined);
+              return;
+            }
             this.#playing = false;
             this.redraw();
           }}

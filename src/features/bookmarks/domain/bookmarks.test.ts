@@ -13,6 +13,7 @@ import {
   find,
   firstWords,
   locate,
+  locateScored,
   merge,
   newId,
   parseStore,
@@ -111,6 +112,16 @@ describe('a quote found again', () => {
     const r = locate(text, 'bilayer keeps water', '', '');
     assert.ok(r);
     assert.equal(text.slice(r[0], r[1]).replace(/\s+/g, ' '), 'bilayer keeps water');
+  });
+  test('a score to compare places in several blocks: the block whose context matches wins', () => {
+    const a = 'Cells: the lipid bilayer is thin.',
+      b = 'The membrane is a lipid bilayer. A lipid bilayer keeps water out.';
+    const at = b.indexOf('A lipid bilayer') + 2;
+    const ctx = contextOf(b, at, at + 13);
+    const sa = locateScored(a, 'lipid bilayer', ctx.pre, ctx.post),
+      sb = locateScored(b, 'lipid bilayer', ctx.pre, ctx.post);
+    assert.ok(sa && sb && sb.score > sa.score);
+    assert.deepEqual(sb.at, [at, at + 13]);
   });
   test('gone: null', () => {
     assert.equal(locate(text, 'chlorophyll'), null);

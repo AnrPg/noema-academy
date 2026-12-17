@@ -13,7 +13,7 @@ import {
   edit,
   find,
   firstWords,
-  locate,
+  locateScored,
   newId,
   parseStore,
   put,
@@ -400,14 +400,15 @@ export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): vo
   for (const b of K.texts(s.id)) {
     // its block by id; when the block was edited (its id comes from its content), the quote is looked for in every block
     const own = blocks.find(x => x.dataset['bid'] === b.bid);
-    let hit: { el: HTMLElement; r: [number, number] } | null = null;
-    for (const el of own ? [own, ...blocks.filter(x => x !== own)] : blocks) {
-      const r = locate(textOf(el), b.quote ?? '', b.pre, b.post);
-      if (r) {
-        hit = { el, r };
-        break;
+    let hit: { el: HTMLElement; r: [number, number]; score: number } | null = null;
+    const ownHit = own ? locateScored(textOf(own), b.quote ?? '', b.pre, b.post) : null;
+    if (ownHit) hit = { el: own as HTMLElement, r: ownHit.at, score: ownHit.score };
+    // only when its own block lost it: the place whose saved context matches best, across the section
+    else
+      for (const el of blocks) {
+        const x = locateScored(textOf(el), b.quote ?? '', b.pre, b.post);
+        if (x && (!hit || x.score > hit.score)) hit = { el, r: x.at, score: x.score };
       }
-    }
     if (!hit) continue;
     const [blk, r] = [hit.el, hit.r];
     wrap(blk, r[0], r[1], () => {

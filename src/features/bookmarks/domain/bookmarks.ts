@@ -198,6 +198,15 @@ export function contextOf(text: string, start: number, end: number): { pre: stri
  * space folded; of several places, the one whose context matches best wins (the same words twice in a paragraph).
  */
 export function locate(text: string, quote: string, pre = '', post = ''): [number, number] | null {
+  return locateScored(text, quote, pre, post)?.at ?? null;
+}
+/** locate(), with how many characters of the saved context matched there (to compare places in several blocks) */
+export function locateScored(
+  text: string,
+  quote: string,
+  pre = '',
+  post = '',
+): { readonly at: [number, number]; readonly score: number } | null {
   const q = fold(quote).trim();
   if (!q) return null;
   // the folded text, and where each of its characters was in the text
@@ -224,7 +233,7 @@ export function locate(text: string, quote: string, pre = '', post = ''): [numbe
   const best = hits.reduce((x, y) => (score(y) > score(x) ? y : x));
   const s = at[best] ?? 0,
     e = (at[best + q.length - 1] ?? s) + 1;
-  return [s, e];
+  return { at: [s, e], score: score(best) };
 }
 
 /** the first words of a text, as a title (at most n characters, cut at a word) */
