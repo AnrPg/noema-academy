@@ -308,16 +308,28 @@ const slug = (x: string): string =>
 function shownText(c: Obj): string {
   const out: string[] = [];
   const skip = new Set(['id', 't', 'type', 'src', 'url', 'href', 'img', 'ref', 'cite', 'level', 'focus', 'in', 'needs']);
+  // a big pack shares objects between blocks and may carry inline data: each object once, no data: URL, and a bound on the
+  // whole text (the first occurrence of a stem is all that is looked for)
+  const seen = new WeakSet<object>();
+  let size = 0;
   const walk = (v: unknown, depth: number): void => {
-    if (depth > 8) return;
-    if (isStr(v)) out.push(v);
-    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
-    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!skip.has(k)) walk(x, depth + 1);
+    if (depth > 8 || size > TEXT_MAX) return;
+    if (isStr(v)) {
+      if (v.startsWith('data:')) return;
+      out.push(v);
+      size += v.length + 1;
+    } else if (v && typeof v === 'object') {
+      if (seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+      else for (const [k, x] of Object.entries(v)) if (!skip.has(k)) walk(x, depth + 1);
+    }
   };
   walk(c.sections, 0);
   walk(c.exercises, 0);
-  return out.join('\n');
+  return out.join('\n').slice(0, TEXT_MAX);
 }
+const TEXT_MAX = 2_000_000;
 
 /** a stem of a knowledge map ("πουριν*", "β-φωσφορικ*") as the learner reads it: the first whole word of the text it finds,
     in lower case unless the text writes it in capitals throughout; without one, the stem and an ellipsis — never a cut word */
@@ -351,10 +363,10 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
   const out = new Map<string, Record<string, unknown>>(),
     byConcept = new Map<string, string>();
   const ids = new Set<string>();
-  const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; text: string }): void => {
+  const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; text: () => string }): void => {
     const raw = term.trim();
     if (!raw.replace(/\*$/, '').trim()) return;
-    const t = wholeWord(raw, o.text);
+    const t = raw.endsWith('*') ? wholeWord(raw, o.text()) : raw;
     const key = raw.replace(/\*$/, '').trim().toLowerCase();
     const was = out.get(key);
     if (was) {
@@ -372,7 +384,9 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
     for (let n = 2; ids.has(id); n++) id = `${base}-${String(n)}`;
     ids.add(id);
     const forms = [raw, ...(o.aliases ?? [])];
-    const shown = (o.aliases ?? []).map(x => wholeWord(x, o.text)).filter(x => !x.endsWith('…') && x.toLowerCase() !== t.toLowerCase());
+    const shown = (o.aliases ?? [])
+      .map(x => (x.trim().endsWith('*') ? wholeWord(x, o.text()) : x.trim()))
+      .filter(x => !x.endsWith('…') && x.toLowerCase() !== t.toLowerCase());
     const e: Record<string, unknown> = {
       id,
       kind: ACRONYM_RE.test(t) ? 'acronym' : 'term',
@@ -390,8 +404,10 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
   };
   const cs = objs(chapters);
   for (const c of cs) {
-    const map = obj(c.map),
-      text = shownText(c);
+    const map = obj(c.map);
+    // the chapter's text, read once and only for a stem (most terms are whole words)
+    let memo: string | undefined;
+    const text = (): string => (memo ??= shownText(c));
     for (const x of objs(map.concepts)) {
       const terms = strList(x.terms);
       const first = terms[0] ?? strList(x.units)[0] ?? strList(x.symbols)[0];

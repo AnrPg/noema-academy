@@ -251,6 +251,30 @@ test('a pack without a glossary gets one derived from its maps', () => {
   assert.ok(!lex.entries.some(e => e.category === 'Helicase' || e.category === 'ch01'), 'no chapter as a category');
 });
 
+test('a derived card reads a large chapter once, whatever it shares or carries inline', () => {
+  // a block shared a thousand times, each holding a thousand 1 KB strings: read naively, a gigabyte of text
+  const inner = { items: Array.from({ length: 1000 }, () => 'x'.repeat(1000)) };
+  const shared = { blocks: Array.from({ length: 1000 }, () => inner) };
+  const big = {
+    id: 'ch01',
+    title: 'Βάσεις',
+    sections: [
+      {
+        id: 'ch01-s01',
+        blocks: [
+          { t: 'p', text: 'Οι πουρίνες.' },
+          { t: 'img', data: `data:image/png;base64,${'A'.repeat(1000)}` },
+        ],
+      },
+      ...Array.from({ length: 50 }, () => shared),
+    ],
+    exercises: [],
+    map: { concepts: [{ id: 'purine', terms: ['πουριν*'], in: 'ch01-s01', def: 'βάσεις με δύο δακτυλίους' }] },
+  };
+  const lex = lexiconOf({ chapters: [big] });
+  assert.equal(lex.entries[0]?.term, 'πουρίνες');
+});
+
 test('a derived card shows the whole word, never the stem of a knowledge map', () => {
   const gr = {
     id: 'ch01',
