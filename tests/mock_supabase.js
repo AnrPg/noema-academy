@@ -352,6 +352,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       if ((om = p.match(/^\/auth\/v1\/oauth\/authorizations\/([^/]+)(\/consent)?$/))) {
         if (!uid) return json(res, 401, { msg: 'login required' });
         const a = server.state.authz[om[1]]; if (!a) return json(res, 404, { msg: 'authorization not found' });
+        if (a.badJwt > 0) { a.badJwt--; return json(res, 403, { code: 403, error_code: 'bad_jwt', msg: 'invalid claim: missing sub claim' }); }   // a sign-in this server refuses (tests/connector.js)
         if (!om[2]) return json(res, 200, { authorization_id: om[1], redirect_uri: a.redirect_uri, client: { client_id: 'claude-dcr-1', client_name: 'Claude' }, user: { id: uid, email: users[uid].email }, scope: 'openid email profile' });
         server.state.consents.push({ id: om[1], action: data.action, uid });
         return json(res, 200, { redirect_url: a.redirect_uri + (data.action === 'approve' ? '?code=code-' + om[1] + '&state=s1' : '?error=access_denied&state=s1') });
