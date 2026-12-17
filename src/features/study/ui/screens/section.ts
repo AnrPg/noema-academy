@@ -12,6 +12,9 @@ import { codeT, F, html, nothing, ref, render, show, StudyElement, StudyScreen, 
 import { setAccent } from '../parts.ts';
 import { explainable, lockNoteT, showHit } from '../view.ts';
 import { drillTile } from './cards.ts';
+import { blockTarget, bmButton, drawHighlights, secPath, watchSelection } from '../bookmarks.ts';
+import { addMediaDialog, canAddMedia, learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
+import { multimediaBlock } from '../media.ts';
 import { decorateSection, sectionTerms, termsButtonT } from '../glossary.ts';
 import { openSearch, sprintEntry } from './home.ts';
 
@@ -52,6 +55,9 @@ function blockTemplate(app: StudyApp, b: Block, sid: string, made: (b: Block, ma
       return made(b, () => figureBlock(app, app.host.media, b));
     case 'interactive':
       return made(b, () => app.host.activities.block(b, sid));
+    case 'media':
+    case 'animation':
+      return made(b, () => multimediaBlock(app, app.host.multimedia ?? {}, b));
     case 'diagram':
       return html`<div class="diagram" data-nf="text">${b.text ?? ''}</div>
         ${caption}`;
@@ -213,6 +219,8 @@ const BLOCK_WHAT: Readonly<Record<string, string>> = {
   code: 'code example',
   figure: 'figure',
   interactive: 'interactive activity',
+  media: 'video',
+  animation: 'animation',
   diagram: 'diagram',
   table: 'table',
   callout: 'note',
@@ -224,12 +232,20 @@ const BLOCK_WHAT: Readonly<Record<string, string>> = {
 };
 /** 💡 on a block and on its cards and items (compare columns, terms, list items, table rows) */
 function explainParts(app: StudyApp, el: HTMLElement, b: Block, s: Section): void {
-  const text = (x: Block): string => blockText(x, app.host.media, y => app.host.activities.asText(y));
+  const text = (x: Block): string => blockText(x, app.host.media, y => app.host.activities.asText(y), app.host.multimedia ?? {});
   const bid = el.dataset['bid'] ?? '';
   const ex = app.tutor.explainable.bind(app.tutor);
   const m = b.media ? app.host.media[b.media] : undefined;
   ex(el, () => ({
-    label: b.title ?? b.label ?? b.caption ?? (b.t === 'figure' ? (m?.alt ?? app.t('engine.aimsg.thisFigure')) : text(b)),
+    label:
+      b.title ??
+      b.label ??
+      b.caption ??
+      (b.t === 'figure'
+        ? (m?.alt ?? app.t('engine.aimsg.thisFigure'))
+        : b.t === 'media' || b.t === 'animation'
+          ? (app.host.multimedia?.[b.media ?? '']?.title ?? text(b))
+          : text(b)),
     text: text(b),
     sec: s,
     what: BLOCK_WHAT[b.t] ?? 'part of the lesson',
@@ -366,9 +382,20 @@ function sectionMenu(app: StudyApp, s: Section, c: Chapter, tail: () => StudySec
           app.sourcesUi.toggleDeck();
         },
       },
+      canAddMedia(app)
+        ? {
+            label: app.L('mm_addTitle'),
+            sub: app.L('mm_addMenuSub'),
+            icon: '🎬',
+            run: () => {
+              addMediaDialog(app, { sec: s, bids: app.host.blockIds(s.blocks) });
+            },
+          }
+        : null,
       sprintEntry(app),
       app.host.bridge.menuItem(),
       '-',
+      { label: app.L('bm_all'), icon: '🔖', href: '#/bookmarks' },
       { label: app.L('allSections'), icon: 'list', href: `#/ch/${c.id}` },
     ];
   };
@@ -386,6 +413,8 @@ export class StudySection extends StudyScreen {
   readonly #made = new Map<Block, HTMLElement>();
   #tail: StudySectionTail | null = null;
   #head: HTMLElement | null = null;
+  #unwatch: (() => void) | null = null;
+  #bms = new Map<string, HTMLElement>();
   /** the glossary cards whose first use on this page is linked already */
   readonly #linked = new Set<string>();
 
@@ -407,6 +436,40 @@ export class StudySection extends StudyScreen {
   }
   get tail(): StudySectionTail | null {
     return this.#tail;
+  }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const stop = watchSelection(this.app, this.#body, this.#s, this.#c);
+    const off = onLearnerMedia(this.app, () => {
+      this.draw();
+    });
+    this.#unwatch = () => {
+      stop();
+      off();
+    };
+  }
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#unwatch?.();
+    this.#unwatch = null;
+  }
+  /** 🔖 of a block (made once per block) */
+  #bm(el: HTMLElement, b: Block): void {
+    const bid = el.dataset['bid'] ?? '';
+    if (el.querySelector(':scope > study-bm')) return;
+    let btn = this.#bms.get(bid);
+    if (!btn) {
+      const app = this.app,
+        s = this.#s,
+        c = this.#c;
+      const label = (): string =>
+        b.t === 'media' || b.t === 'animation'
+          ? (app.host.multimedia?.[b.media ?? '']?.title ?? b.caption ?? '')
+          : blockText(b, app.host.media, y => app.host.activities.asText(y), app.host.multimedia ?? {});
+      btn = bmButton(app, () => blockTarget(app, el, s, c, label(), b.t === 'media' || b.t === 'animation'), 'bm-blk');
+      this.#bms.set(bid, btn);
+    }
+    el.append(btn);
   }
   /** the block of a stable id on the page */
   blockEl(bid: string): Element | null {
@@ -439,7 +502,11 @@ export class StudySection extends StudyScreen {
         >
           <span class="pill c"
             >${`${app.L('chOf', { n: c.num, of: app.course.chapters.length })} · ${app.L('secOf', { n: j + 1, of: c.sections.length })}`}</span
-          >${S.read[s.id] ? html`<span class="pill" style="background:var(--ok-bg);color:var(--ok)">✓ ${app.L('read')}</span>` : nothing}
+          >${S.read[s.id] ? html`<span class="pill" style="background:var(--ok-bg);color:var(--ok)">✓ ${app.L('read')}</span>` : nothing}${bmButton(
+            app,
+            () => ({ kind: 'section', key: `section:${s.id}`, h: `#/s/${s.id}`, title: s.title, path: secPath(c, s), sec: s.id }),
+            'bm-sec',
+          )}
           ${termsButtonT(app, sectionTerms(app, s.id), s.title)}
         </div>
         <h1 style="margin-top:10px">${s.title}</h1>
@@ -495,26 +562,38 @@ export class StudySection extends StudyScreen {
       }
       return el;
     };
+    const all = this.#shown >= this.#chunks.length;
+    // 🎬 what the learner added: after its block, or at the end of the section
+    const mine = (after: string): unknown => {
+      const l = learnerAt(app, { sec: s.id, after }, this.#bids);
+      return l.length ? html`<div class="mm-minebox">${learnerMediaEls(app, l)}</div>` : nothing;
+    };
     render(
       html`${shown.map((ch, ci) =>
         ch.map((b, i) => {
           const isNew = !!b.src && b.src !== c.src && app.isNewSource(b.src);
+          const bid = this.#bids[s.blocks.indexOf(b)] ?? '';
           return html`<div
-            class="blk b-${b.t}${isNew ? ' is-new' : ''}"
-            data-bid=${this.#bids[s.blocks.indexOf(b)] ?? ''}
-            style="animation-delay:${((ci === this.#shown - 1 ? i : 0) % 6) * 60}ms"
-          >
-            ${isNew ? html`<span class="newtag">✨ ${app.t('engine.src.NEW')}</span>` : nothing}${blockTemplate(app, b, s.id, made)}
-          </div>`;
+              class="blk b-${b.t}${isNew ? ' is-new' : ''}"
+              data-bid=${bid}
+              style="animation-delay:${((ci === this.#shown - 1 ? i : 0) % 6) * 60}ms"
+            >
+              ${isNew ? html`<span class="newtag">✨ ${app.t('engine.src.NEW')}</span>` : nothing}${blockTemplate(app, b, s.id, made)}
+            </div>
+            ${mine(bid)}`;
         }),
-      )}`,
+      )}${all ? mine('') : nothing}`,
       this.#body,
     );
     const blocks = shown.flat();
     this.#body.querySelectorAll<HTMLElement>(':scope > .blk').forEach((el, k) => {
       const b = blocks[k];
-      if (b) explainParts(app, el, b, s);
+      if (b) {
+        explainParts(app, el, b, s);
+        this.#bm(el, b);
+      }
     });
+    drawHighlights(app, this.#body, s); // 🔖 the texts kept in this section
     if (this.#shown >= this.#chunks.length && !this.#tail) {
       if (!S.read[s.id]) {
         app.host.learn('section.read', s.id);

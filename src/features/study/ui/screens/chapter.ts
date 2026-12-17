@@ -8,6 +8,7 @@ import type { Chapter, Exercise } from '../../domain/pack.ts';
 import type { StudyApp } from '../app.ts';
 import type { MenuEntry } from '../host.ts';
 import { knowledgeMap } from '../kmap.ts';
+import { bmButton } from '../bookmarks.ts';
 import { chapterTerms, termsButtonT } from '../glossary.ts';
 import { F, html, nothing, show, StudyElement, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
@@ -92,6 +93,7 @@ export class StudyChapter extends StudyScreen {
   readonly #tab: string;
   readonly #on: string;
   #chips: HTMLElement | null | undefined;
+  #bm: HTMLElement | null = null;
   #fill: HTMLElement | null = null;
 
   constructor(app: StudyApp, c: ChapterView, tab: string) {
@@ -118,7 +120,14 @@ export class StudyChapter extends StudyScreen {
     return html`<div class="chhead">
         <div class="emo">${c.emoji ?? ''}</div>
         <div class="grow">
-          <div class="num">${app.L('chOf', { n: c.num, of: app.course.chapters.length })}</div>
+          <div class="numrow">
+            <div class="num">${app.L('chOf', { n: c.num, of: app.course.chapters.length })}</div>
+            ${(this.#bm ??= bmButton(
+              app,
+              () => ({ kind: 'chapter', key: `chapter:${c.id}`, h: `#/ch/${c.id}`, title: `${String(c.num)}. ${c.title}` }),
+              'bm-ch',
+            ))}
+          </div>
           <h1>${c.title}</h1>
           ${c.subtitle ? html`<p class="muted" style="margin:6px 0 0">${c.subtitle}</p>` : nothing} ${this.#chips ?? nothing}
           ${
@@ -313,7 +322,17 @@ export class StudyChapter extends StudyScreen {
                 what: 'trap',
               }))}
             >
-              <span class="ci">⚠️</span><b class="t">${F(p.title)}</b>
+              <span class="ci">⚠️</span><b class="t">${F(p.title)}</b>${bmButton(
+                app,
+                () => ({
+                  kind: 'trap',
+                  key: `trap:${c.id}/${app.host.trapId(p)}`,
+                  h: `#/ch/${c.id}/traps/${app.host.trapId(p)}`,
+                  title: p.title,
+                  path: [`${String(c.num)}. ${c.title}`],
+                }),
+                'bm-blk',
+              )}
               <div>${F(p.text)}</div>
               ${p.fix ? html`<div style="margin-top:6px">✅ ${M2(app.t('engine.ch.fixHtml', { fix: '\u0000' }), p.fix)}</div>` : nothing}
             </div>`,

@@ -258,7 +258,10 @@ subject) and `noema_bridges` (one per pack × pair), cloud/supabase.sql §17 —
 (`a:srcfiles:<subject>`, `a:bridges`) that every writer read, changed and wrote back whole. The connector writes rows; the app
 keeps them in local caches (`engine/cloud.js` "entry tables": changes go through an outbox, a pull rebuilds the caches, the
 first pull of an account sends up entries only that device had). §17b moves existing kv maps into the tables (safe to run
-again; a map that does not fit stays where it is).
+again; a map that does not fit stays where it is). The bookmarks and the media a learner adds are entry tables too —
+`noema_bookmarks` and `noema_user_media`, §17c — where the server also keeps the later change of an entry (`meta.upd`); the
+app writes them as whole caches (`a:bookmarks`, `a:usermedia:<subject>`) and `engine/cloud.js` sends only the entries that
+changed. The connector does not use them yet.
 
 ## One-time setup (owner)
 
@@ -266,8 +269,9 @@ again; a map that does not fit stays where it is).
    registration**, set the **authorization path** to `/oauth/consent`.
    (Site URL under *Authentication → URL Configuration* must be `https://noema-lite.netlify.app`.)
    If the dashboard asks for asymmetric JWT signing keys (*Project Settings → JWT Keys*), switch to them.
-2. Run `cloud/supabase.sql` again (SQL Editor): it adds the tables `noema_source_files`, `noema_bridges` and `noema_sagas`
-   (§17, §18) and moves the old maps `a:srcfiles:*` / `a:bridges` into them (§17b). The connector and the app need them.
+2. Run `cloud/supabase.sql` again (SQL Editor): it adds the tables `noema_source_files`, `noema_bridges`, `noema_bookmarks`,
+   `noema_user_media` and `noema_sagas` (§17, §17c, §18) and moves the old maps `a:srcfiles:*` / `a:bridges` /
+   `a:bookmarks` / `a:usermedia:*` into them (§17b, §17c). The connector and the app need them.
 3. Push to GitHub → Netlify builds the website **and** the functions `/mcp` and `/api/img`
    (`netlify.toml` → `[functions]`).
 4. Check: `https://noema-lite.netlify.app/.well-known/oauth-protected-resource/mcp` shows JSON, and

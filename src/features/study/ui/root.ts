@@ -73,7 +73,7 @@ export function createStudyUi(host: StudyHost & { readonly tutor: TutorPort; rea
     segments: STUDY_SEGMENTS,
     figure: b => figureBlock(app, host.media, b),
     figureText: b => figureAsText(host.media, b),
-    sectionText: sec => sectionText(sec, host.media, b => host.activities.asText(b)),
+    sectionText: sec => sectionText(sec, host.media, b => host.activities.asText(b), host.multimedia ?? {}),
     chapterOutline,
     exerciseText: ex => exerciseText(app, ex),
     exerciseCard: (ex, o) => exerciseCard(app, ex, o),

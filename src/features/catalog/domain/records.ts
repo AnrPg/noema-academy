@@ -113,6 +113,11 @@ export function blockText(block: unknown, media: Readonly<Record<string, unknown
       return objs(b.items)
         .map(t => plain(t.term) + ': ' + plain(t.def))
         .join(' · ');
+    case 'media':
+    case 'animation': {
+      const m = obj(media[text(b.media)]);
+      return join([plain(m.title), plain(b.caption), plain(m.alt), plain(m.caption), plain(m.credit)], ' · ');
+    }
     case 'figure': {
       const m = obj(media[text(b.media)]);
       const parts = list(m.labels || m.parts).map(x => plain(typeof x === 'string' ? x : obj(x).label || obj(x).name || ''));
@@ -159,6 +164,8 @@ export const BLOCK_KIND: Readonly<Record<string, string>> = {
   ask: 'questions',
   terms: 'terms',
   figure: 'figure',
+  media: 'video',
+  animation: 'animation',
 };
 
 /** A record with its empty fields left out and every field cut at 20 000 characters. */
@@ -183,7 +190,7 @@ export function fromPack(pack: unknown, meta: Obj = {}): CatalogRecord[] {
     subj = { ...obj(p.subject), ...meta },
     title = text(subj.title) || sid;
   if (!sid || !pack) return out;
-  const media = obj(p.media),
+  const media = { ...obj(p.multimedia), ...obj(p.media) },
     base = { w: 'know', sj: sid },
     sp = [title];
   out.push(

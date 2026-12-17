@@ -54,3 +54,25 @@ test('a translated knowledge map: the same ids and structure, only its words in 
   ]);
   assert.match(errs({ ...el, points: [] })[0] ?? '', /map\.points \[\] != source \['p1'\]/);
 });
+
+test('a translation keeps the videos and animations of the theory (only their captions change)', async () => {
+  const { checkTrChapters } = await import('./translation.ts');
+  const blocks = [
+    { t: 'p', text: 'Text' },
+    { t: 'animation', media: 'fork', caption: 'The fork opens' },
+  ];
+  const src = { id: 'ch01', num: 1, sections: [{ id: 'ch01-s01', blocks }], exercises: [] };
+  const errs = (bs: unknown[]): string[] => {
+    const E: string[] = [];
+    checkTrChapters('el', [{ ...src, sections: [{ id: 'ch01-s01', blocks: bs }] }], new Map([['ch01', src]]), E);
+    return E.filter(e => e.includes('media and animation blocks'));
+  };
+  assert.deepEqual(
+    errs([
+      { t: 'p', text: 'Κείμενο' },
+      { t: 'animation', media: 'fork', caption: 'Η διχάλα ανοίγει' },
+    ]),
+    [],
+  );
+  assert.equal(errs([{ t: 'p', text: 'Κείμενο' }]).length, 1);
+});

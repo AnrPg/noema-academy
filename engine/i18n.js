@@ -172,7 +172,9 @@
     relative: (v, unit, o = { numeric: 'auto' }) => new Intl.RelativeTimeFormat(intlTag(state.locale), o).format(v, unit),
     /** “3 days ago” from a time stamp, in the largest fitting unit. */
     ago(ts, now = Date.now()) {
-      const s = Math.round((ts - now) / 1000), a = Math.abs(s);
+      const t = typeof ts === 'number' ? ts : new Date(ts).getTime();   // a time stamp or an ISO date
+      if (!Number.isFinite(t)) return '';
+      const s = Math.round((t - now) / 1000), a = Math.abs(s);
       const [v, u] = a < 60 ? [s, 'second'] : a < 3600 ? [Math.round(s / 60), 'minute'] : a < 86400 ? [Math.round(s / 3600), 'hour'] : a < 2592000 ? [Math.round(s / 86400), 'day'] : a < 31536000 ? [Math.round(s / 2592000), 'month'] : [Math.round(s / 31536000), 'year'];
       return fmt.relative(v, u);
     },

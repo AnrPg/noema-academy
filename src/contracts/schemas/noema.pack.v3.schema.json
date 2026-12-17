@@ -12,6 +12,20 @@
     "sources": { "$ref": "noema.sources.v1.schema.json" },
     "chapters": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/chapter" }, "x-message": "no chapters" },
     "media": { "type": "object", "additionalProperties": { "$ref": "#/$defs/media" } },
+    "multimedia": {
+      "description": "the pack's videos, audio and animations by id (noema.multimedia/v1 as built: files as data: URIs, web videos by address; docs/MULTIMEDIA.md). Each item is checked by src/features/content/domain/multimedia.ts checkMultimediaItem.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "enum": ["youtube", "vimeo", "video", "audio", "animation"],
+            "x-message": "kind is youtube, vimeo, video, audio or animation"
+          }
+        }
+      }
+    },
     "counts": { "type": "object", "additionalProperties": { "type": "number" } },
     "builtAt": { "$ref": "noema.common.v1.schema.json#/$defs/isoTime" },
     "version": { "type": ["string", "null"] },

@@ -17,7 +17,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (uid && mems.some(m => m.curriculum === cid && m.email === em && m.status === 'pending')) return 'invited';
     return c.public || so.roadmapInMyRoom(cid, uid) ? 'public' : null;   // public, or shared in one of my rooms (§12)
   };
-  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const x = r[k];
+  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
     if (m[1] === 'eq' && String(x) !== m[2]) return false; if (m[1] === 'neq' && String(x) === m[2]) return false;
     if (m[1] === 'lt' && !(x != null && Date.parse(x) < Date.parse(m[2]))) return false; if (m[1] === 'gt' && !(x != null && Date.parse(x) > Date.parse(m[2]))) return false;
     if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false; } return true; });
@@ -109,12 +109,13 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
      (a row for another user is refused), upsert (merge-duplicates / ignore-duplicates), filters eq/neq/lt/gt/in/like, order,
      PATCH and DELETE on filters (a compare-and-swap on updated_at=eq.), return=representation. The server stamps
      updated_at in milliseconds, strictly later than the version it replaces, and keeps the keys of a row. ---------- */
-  const ENTRY = { noema_source_files: ['subject_id', 'source_id'], noema_bridges: ['pack_id', 'pair'], noema_sagas: ['key'] };
-  const entries = { noema_source_files: [], noema_bridges: [], noema_sagas: [] };
+  const ENTRY = { noema_source_files: ['subject_id', 'source_id'], noema_bridges: ['pack_id', 'pair'], noema_sagas: ['key'], noema_bookmarks: ['bookmark_id'], noema_user_media: ['subject_id', 'media_id'] };
+  const NEWER = new Set(['noema_bookmarks', 'noema_user_media']);   // §17c: an update whose meta.upd is older than the row's leaves the row as it is
+  const entries = { noema_source_files: [], noema_bridges: [], noema_sagas: [], noema_bookmarks: [], noema_user_media: [] };
   const stamp = prev => new Date(Math.max(Date.now(), prev ? Date.parse(prev) + 1 : 0)).toISOString();
   const likeOk = (x, pat) => new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(String(x));
   function entryTables(req, res, p, u, uid, data) {
-    const m = /^\/rest\/v1\/(noema_source_files|noema_bridges|noema_sagas)$/.exec(p); if (!m) return;
+    const m = /^\/rest\/v1\/(noema_source_files|noema_bridges|noema_sagas|noema_bookmarks|noema_user_media)$/.exec(p); if (!m) return;
     if (!uid) return json(res, 401, { message: 'JWT required' });
     const t = m[1], keys = ENTRY[t], all = entries[t], M = req.method, sp = [...u.searchParams.entries()];
     const like = sp.filter(([, v]) => /^like\./.test(v));
@@ -124,7 +125,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (M === 'GET') {
       let rows = mine(); const ord = (u.searchParams.get('order') || '').split(',').filter(Boolean).map(o => o.split('.'));
       if (ord.length) rows = rows.slice().sort((a, b) => { for (const [k, d] of ord) { if (a[k] !== b[k]) return (String(a[k]) < String(b[k]) ? -1 : 1) * (d === 'desc' ? -1 : 1); } return 0; });
-      const lim = +u.searchParams.get('limit'); if (lim) rows = rows.slice(0, lim);
+      const off = +u.searchParams.get('offset') || 0, lim = Math.min(+u.searchParams.get('limit') || 1000, 1000); rows = rows.slice(off, off + lim);   // Supabase's max rows
       return json(res, 200, rows.map(pick));
     }
     if (M === 'POST') {
@@ -133,6 +134,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
         if (r.user_id !== uid || keys.some(k => r[k] == null || r[k] === '')) return rls(res);
         const i = all.findIndex(x => x.user_id === uid && same(x, r));
         if (i >= 0 && keep) continue;
+        if (i >= 0 && NEWER.has(t) && String(all[i].meta?.upd || '') > String(r.meta?.upd || '')) continue;
         if (i >= 0) { const row = { ...all[i], ...r, user_id: uid, updated_at: stamp(all[i].updated_at) }; keys.forEach(k => { row[k] = all[i][k]; }); all[i] = row; out.push(row); }
         else { const row = { ...(t === 'noema_sagas' ? { status: 'running', steps: {}, result: null, error: null, lease_until: null, created_at: new Date().toISOString() } : {}), ...r, updated_at: stamp(null) }; all.push(row); out.push(row); }
       }
@@ -446,6 +448,9 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
   server.log = []; server.state = { users, kv, snaps, files, profiles, convs: {}, authz: {}, consents: [], callbacks: [], pubFiles, shrFiles, pubPacks, shares, pages, curs, mems, steps, curFiles, stepWrites: 0, vfiles, vrat, vrep, vobj, vfields, social: so.state, ereps, ereqs, admins, entries, events: syncRows.noema_events, settings: syncRows.noema_settings };
   /** The entry tables as the app's caches hold them: a subject's source files { source: meta }, the bridges { pack: { pair: meta } }. */
   server.srcfiles = (uid, subj) => Object.fromEntries(entries.noema_source_files.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.source_id, r.meta]));
+  server.bookmarks = uid => Object.fromEntries(entries.noema_bookmarks.filter(r => r.user_id === uid).map(r => [r.bookmark_id, r.meta]));
+  server.usermedia = (uid, subj) => Object.fromEntries(entries.noema_user_media.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.media_id, r.meta]));
+  server.entries = entries;   // the tables of rows, for tests that change one as another device would
   server.bridges = uid => { const o = {}; for (const r of entries.noema_bridges.filter(x => x.user_id === uid)) (o[r.pack_id] = o[r.pack_id] || {})[r.pair] = r.meta; return o; };
   server.sagas = uid => entries.noema_sagas.filter(r => r.user_id === uid);
   return new Promise(r => server.listen(port, () => r(server)));

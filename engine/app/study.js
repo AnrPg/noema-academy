@@ -80,12 +80,28 @@
     const to = ord.find(x => (all[x]?.parents || []).includes(at.nid)) || CU.nextUp(ACCOUNT.id, at.c).find(x => x !== at.nid);
     return to ? { title: CU.shownNode(at.c, to).title, href: '#/map/' + encodeURIComponent(at.c.id) + '/' + encodeURIComponent(to) } : null;
   }
+  /** an account record (a:<name>, synced) as the study pages read it: its text, a write, a change that came from another device */
+  function accountRecord(name) {
+    const key = () => Noema.kv.accountKey(name);
+    return {
+      read: () => Noema.kv.get(key()),
+      write: v => Noema.kv.set(key(), v),
+      onChange(fn) { const h = e => { if ((e.detail?.keys || []).some(k => k === key())) fn(); }; addEventListener('noema:remote', h); return () => removeEventListener('noema:remote', h); },
+    };
+  }
   function studyHost() {
     const RX = () => window.NoemaReact, SF = () => window.NoemaSrcFiles;
     return {
       subject: SUBJ, account: { id: ACCOUNT.id, name: ACCOUNT.name || '', kind: ACCOUNT.kind || 'local' },
-      chapters: FULL_COURSE, media: MEDIA, sources: window.SOURCES || null,
+      chapters: FULL_COURSE, media: MEDIA, multimedia: MULTIMEDIA, sources: window.SOURCES || null,
       lexicon: { glossary: Noema.pack?.glossary || null, ontology: Noema.pack?.ontology || null, translated: Noema.glossaryTr || null },   // docs/GLOSSARY.md
+      bookmarks: accountRecord('bookmarks'),   // 🔖 a:bookmarks (src/features/bookmarks, docs/BOOKMARKS.md)
+      learnerMedia: {   // 🎬 what the learner adds (src/features/study/ui/learner-media.ts): a:usermedia:<subject>, its files with the subject's files
+        ...accountRecord('usermedia:' + SUBJ.id),
+        putFile: (k, f) => SF() ? SF().put(ACCOUNT.id, SUBJ.id, k, f) : Promise.reject(new Error('files')),
+        getFile: k => SF() ? SF().get(ACCOUNT.id, SUBJ.id, k).then(r => r?.blob || null).catch(() => null) : Promise.resolve(null),
+        removeFile: k => SF() ? SF().remove(ACCOUNT.id, SUBJ.id, k) : Promise.resolve(),
+      },
       state: S, save, flush: () => flushSave(),
       learn: (type, item, data, more) => { learnt(type, item, data || {}, more || {}); },   // the learning log (10_core.js): S folds it in
       addXP(n) {

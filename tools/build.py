@@ -19,7 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT, load_glossary, glossary_part
+from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part
 from bridge import build_library as build_bridges
 import noema_core   # the content checks (src/features/content) through the Node bridge build/noema-tools.cjs
 
@@ -133,6 +133,7 @@ def build_packs():
     for sdir, owner in subject_dirs():
         meta, sources, chapters, report = load_subject(sdir)
         media, mrep = load_media(sdir)
+        mmedia, mmrep = load_multimedia(sdir); mrep += mmrep   # videos, audio, animations (docs/MULTIMEDIA.md)
         acts, arep = load_activities(sdir); mrep += arep
         for m in mrep:
             if m.startswith('WARN'): print('  ' + m)
@@ -155,6 +156,7 @@ def build_packs():
             balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats}
         else:   # older subjects: every exercise type, difficulty and focus tag >= minPerKind per chapter (the quantity rules)
             balance = {'balance': int(auth['minPerKind']), 'features': feats} if auth.get('minPerKind') else {}
+        if mmedia or os.path.exists(os.path.join(sdir, 'media', 'multimedia.json')): balance = {**balance, 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}
         if not validate(chapters, meta['id'], media, int(auth.get('minVisualPerChapter', 0)), sdir, translations, balance): failed.append(meta['id']); continue
         meta = dict(meta); meta['owner'] = owner
         counts = {'chapters': len(chapters), 'sections': sum(len(c['sections']) for c in chapters), 'exercises': sum(len(c['exercises']) for c in chapters),
@@ -162,6 +164,7 @@ def build_packs():
         counts['visual'] = sum(1 for c in chapters for e in c['exercises'] if e['type'].startswith('img_')); counts['media'] = len(media)
         pack = {'format': 'noema-pack', 'v': 3, 'subject': meta, 'sources': sources, 'chapters': chapters, 'media': media, 'counts': counts, 'builtAt': now_iso()}
         if acts and acts['items']: pack['activities'] = {'format': ACTIVITIES_FORMAT, 'items': acts['items']}; pack['requires'] = noema_core.requires(acts); counts['activities'] = len(acts['items'])
+        if mmedia: pack['multimedia'] = mmedia; counts['multimedia'] = len(mmedia)
         ae, aw = noema_core.check_activities(pack, list(translations))
         for w in aw: print(f'  WARN {meta["id"]}: activities: {w}')
         he, hw = noema_core.check_packages(pack, sdir)   # h5p@1: the .h5p files beside the pack
@@ -178,11 +181,18 @@ def build_packs():
         if gerr: print('\n'.join(gerr)); failed.append(meta['id']); continue
         tr = pack_i18n(pack, translations, external=True)   # each translation in its own file: tr.<locale>.js / .json (docs/i18n.md §10)
         gp = glossary_part(gl, onto, gl_tr)
-        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'g': gp} if gp else {})})
+        pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, 'mm': {k: {x: y for x, y in v.items() if x != 'data'} for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': multimedia_version(mmedia)} if mmedia else {}), **({'g': gp} if gp else {})})
         try:   # unchanged content → keep the previous build time so git sees no change
             prev = rj(os.path.join(sdir, 'pack.json'))
             if prev.get('version') == pack['version']: pack['builtAt'] = prev.get('builtAt', pack['builtAt'])
         except Exception: pass
+        # the pack's own multimedia rules (the registry's items and uses, pack.animations, pack.mediaSearch), as the app and every
+        # upload check them, with the final build date: an unchanged older pack keeps its warnings, a new one gets errors
+        mmr = lambda x: x.startswith(('multimedia ', '[pack.animations]', '[pack.mediaSearch]')) or 'pack.multimedia' in x
+        pc = noema_core.batch([('pack.check', pack, meta['id'], {})])[0]
+        for w in [x for x in pc['warnings'] if mmr(x)]: print(f'  WARN {meta["id"]}: {w}')
+        merr = [x for x in pc['errors'] if mmr(x)]
+        if merr: print('\n'.join(f'ERROR {meta["id"]}: {x}' for x in merr)); failed.append(meta['id']); continue
         body = json.dumps(pack, ensure_ascii=False, separators=(',', ':'))
         wt(os.path.join(sdir, 'pack.json'), body)
         wt(os.path.join(sdir, 'pack.js'), f'/* GENERATED subject pack: {meta["id"]} — do not edit; edit chapters/*.json and run tools/build.py */\n(window.NOEMA_PACKS = window.NOEMA_PACKS || {{}})[{json.dumps(meta["id"])}] = ' + body.replace('</', '<\\/') + ';\n')
@@ -453,7 +463,7 @@ PY_HEADERS = ('/vendor/pyodide/manifest.json\n  Cache-Control: no-cache\n  Acces
               f'/vendor/pyodide/{PY_VERSION}/*.wasm\n  Content-Type: application/wasm\n'
               '/vendor/pywheels/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n  Cross-Origin-Resource-Policy: cross-origin\n')
 
-SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
+SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'media_scout.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
 LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_course.py', 'lang_script.py', 'lang_phenomena.py', 'lang_readback.js', 'lang_facade.py']
 # P6 runtimes and exports (docs/adr/001 D12): in the skill's references and the connector's guide part "interactive"
 INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md')
@@ -532,6 +542,9 @@ def build_skill(out_zip):
         z.write(os.path.join(ROOT, 'tools', 'CONTENT_SPEC.md'), 'noema-pack-builder/references/CONTENT_SPEC.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'GLOSSARY.md')): z.write(os.path.join(ROOT, 'docs', 'GLOSSARY.md'), 'noema-pack-builder/references/GLOSSARY.md')   # the glossary, acronym appendix and ontology map (Q11)
         z.write(os.path.join(ROOT, 'docs', 'VISUAL.md'), 'noema-pack-builder/references/VISUAL.md')
+        # videos, audio and animations in every lesson (docs/MULTIMEDIA.md): the skill noema-media-scout as MEDIA_SCOUT.md (its helper is scripts/media_scout.py, SKILL_TOOLS)
+        z.write(os.path.join(ROOT, 'skill', 'noema-media-scout', 'SKILL.md'), 'noema-pack-builder/MEDIA_SCOUT.md')
+        if os.path.exists(os.path.join(ROOT, 'docs', 'MULTIMEDIA.md')): z.write(os.path.join(ROOT, 'docs', 'MULTIMEDIA.md'), 'noema-pack-builder/references/MULTIMEDIA.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'BRIDGE.md')): z.write(os.path.join(ROOT, 'docs', 'BRIDGE.md'), 'noema-pack-builder/references/BRIDGE.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'LANGUAGES.md')): z.write(os.path.join(ROOT, 'docs', 'LANGUAGES.md'), 'noema-pack-builder/references/LANGUAGES.md')
         if os.path.exists(os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md')): z.write(os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md'), 'noema-pack-builder/references/LANGUAGE_RULES.md')

@@ -42,6 +42,7 @@ suites() {
   run search_catalog node "$ROOT/tests/search_catalog.js"   # the search catalogue (docs/SEARCH.md)
   run search node "$ROOT/tests/search.js" "$T"     # search, stable addresses, collections, the practice round
   run e2e node "$ROOT/tests/e2e.js" "$T"
+  run bookmarks_sync node "$ROOT/tests/bookmarks_sync.js" "$T"   # 🔖 🎬 bookmarks and the media a learner adds: one row per entry, two devices (cloud/supabase.sql §17c)
   run socratic node "$ROOT/tests/socratic.js" "$T"
   run tutor_chat node "$ROOT/tests/tutor_chat.js" "$T"   # the tutor chat: no auto-scroll while it writes, ↓ latest, ■ stop, ✎ edit → branches ‹ 2/3 ›, ↻, files to the AI, formulas fitted (no sideways scroll)
   run visual node "$ROOT/tests/visual.js" "$T"

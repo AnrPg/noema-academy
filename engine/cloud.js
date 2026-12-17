@@ -13,7 +13,7 @@
   'use strict';
   const SKEY = 'noema1:cloud:session';
   let CFG = null, BASE = '', KEY = '';   // KEY = the project's publishable key (sb_publishable_…) or legacy anon JWT
-  const st = { convoPending: new Set(), seq: 0, autoAcc: null };
+  const st = { convoPending: new Set(), seq: 0, autoAcc: null, snap: {} };   // snap: the DIFFED caches as the last pull or write left them (entry tables, below)
   const jget = (k, d) => { try { const v = NoemaCore.storage.kv.get(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const caught = (where, severity = 'warning') => NoemaCore.errors.catcher(where, { severity });   // a background step that failed: into the error journal (src/ports/error-reporter.ts)
   const jset = (k, v) => NoemaCore.storage.kv.set(k, JSON.stringify(v));   // a full storage: the core warns the learner
@@ -161,6 +161,10 @@
       return { value, lost: !localNewer };
     }
     const a = pj(local), b = pj(remote);
+    if ((k === 'a:bookmarks' || k.startsWith('a:usermedia:')) && isObj(a) && isObj(b)) {   // 🔖 / 🎬 per entry: the later change wins, a removal (a stamped tombstone) included (docs/BOOKMARKS.md)
+      const out = { ...a }; for (const [f, e] of Object.entries(b)) { const x = out[f]; if (!x || String(e?.upd || '') > String(x?.upd || '')) out[f] = e; }
+      return { value: JSON.stringify(out), lost: false };
+    }
     if (k.startsWith('s:lang:') && isObj(a) && isObj(b)) { const m = mergeLang(k, a, b); if (m) return { value: JSON.stringify(m), lost: false }; }
     if (isObj(a) && isObj(b)) {   // records: every field of both, the newer copy wins where both set one
       const out = localNewer ? { ...b, ...a } : { ...a, ...b };
@@ -221,7 +225,7 @@
   const legacyKey = k => progressKey(k) || k === SETTINGS;
   const remoteOnly = k => inboxKey(k) || k === 'a:inuse' || k.startsWith('a:tutor:');   // + tutor mode's rows (docs/TUTOR_MODE.md §4): the connector's, never mirrored here
   /** the local caches of the entry tables (below): kept from the tables' rows, never mirrored into noema_kv */
-  const tabled = k => k.startsWith('a:srcfiles:') || k === 'a:bridges';
+  const tabled = k => k.startsWith('a:srcfiles:') || k === 'a:bridges' || k === 'a:bookmarks' || k.startsWith('a:usermedia:');
   const kvSkip = k => remoteOnly(k) || tabled(k) || legacyKey(k);
 
   /* ---------- the UI language in the account (user_metadata.locale): Supabase's e-mails are written in it (cloud/email/, docs/i18n.md §6) ----------
@@ -246,15 +250,37 @@
      others and the Claude connector writing at the same time never drop each other's entry. This device keeps them in
      local caches (a:srcfiles:<subject>, a:bridges — the modules read those), which are not mirrored into noema_kv: a change
      goes into the outbox meta:rowbox and is sent with the next push; a pull rebuilds the caches from the rows plus what the
-     outbox still holds. The first pull of an account sends up every entry this device has and the tables lack. */
+     outbox still holds. The first pull of an account sends up every entry this device has and the tables lack.
+     The bookmarks (noema_bookmarks: one row per bookmark, docs/BOOKMARKS.md §4) and the media a learner adds
+     (noema_user_media: subject × item, docs/MULTIMEDIA.md §6) are written by the study pages as a whole object in their
+     cache (a:bookmarks, a:usermedia:<subject>); this file compares each write with the copy before it and queues only the
+     entries that changed (DIFFED). A removal is a stamped tombstone row, so it travels like any change; the server keeps
+     the later change of an entry (its meta.upd, cloud/supabase.sql §17c). */
   const ROWS = {
     source_files: { path: 'noema_source_files', a: 'subject_id', b: 'source_id', key: a => 'a:srcfiles:' + a, mine: k => k.startsWith('a:srcfiles:'),
       set: (v, a, b, m) => { v[b] = m; }, del: (v, a, b) => { delete v[b]; }, entries: (k, v) => Object.entries(v || {}).map(([b, m]) => [k.slice('a:srcfiles:'.length), b, m]) },
     bridges: { path: 'noema_bridges', a: 'pack_id', b: 'pair', key: () => 'a:bridges', mine: k => k === 'a:bridges',
       set: (v, a, b, m) => { (v[a] = v[a] || {})[b] = m; }, del: (v, a, b) => { if (v[a]) { delete v[a][b]; if (!Object.keys(v[a]).length) delete v[a]; } },
       entries: (k, v) => Object.entries(v || {}).flatMap(([a, o]) => Object.entries(o || {}).map(([b, m]) => [a, b, m])) },
+    bookmarks: { path: 'noema_bookmarks', a: 'bookmark_id', b: null, key: () => 'a:bookmarks', mine: k => k === 'a:bookmarks',
+      set: (v, a, b, m) => { v[a] = m; }, del: (v, a) => { delete v[a]; }, entries: (k, v) => Object.entries(v || {}).map(([a, m]) => [a, null, m]) },
+    user_media: { path: 'noema_user_media', a: 'subject_id', b: 'media_id', key: a => 'a:usermedia:' + a, mine: k => k.startsWith('a:usermedia:'),
+      set: (v, a, b, m) => { v[b] = m; }, del: (v, a, b) => { delete v[b]; }, entries: (k, v) => Object.entries(v || {}).map(([b, m]) => [k.slice('a:usermedia:'.length), b, m]) },
   };
+  const DIFFED = ['bookmarks', 'user_media'];   // written as a whole object in their cache: each write is compared with the copy before it
+  const cols = d => d.b ? d.a + ',' + d.b : d.a, bOf = (d, r) => d.b ? r[d.b] : null;
+  /** A write of a DIFFED cache (a:bookmarks, a:usermedia:<subject>) → a queued change per entry that differs from the copy
+      before it (st.snap: the cache as the last pull or write left it; unknown → every entry is sent, none removed). */
+  function rowDiff(acc, k) {
+    const t = DIFFED.find(x => ROWS[x].mine(k)); if (!t) return;
+    const d = ROWS[t], sk = acc + '|' + k, now = jget('noema1:' + acc + ':' + k, {}), was = st.snap[sk];
+    const before = new Map(was ? d.entries(k, was).map(([a, b, m]) => [boxId(t, a, b), m]) : []);
+    for (const [a, b, m] of d.entries(k, now)) if (isObj(m) && JSON.stringify(before.get(boxId(t, a, b))) !== JSON.stringify(m)) rowOp(acc, t, a, b, { op: 'put', meta: m });
+    if (was) { const left = new Set(d.entries(k, now).map(([a, b]) => boxId(t, a, b))); for (const [a, b, m] of d.entries(k, was)) if (!left.has(boxId(t, a, b))) rowOp(acc, t, a, b, { op: 'del', ...(isObj(m) && m.upd ? { upd: String(m.upd) } : {}) }); }   // only that version: a row another device changed since stays
+    st.snap[sk] = now;
+  }
   const boxId = (t, a, b) => JSON.stringify([t, a, b]);
+  const PAGE = 1000;   // rows asked for at a time (PostgREST's usual max-rows)
   /** Queue a change of one entry for the next push (put: its meta; del). */
   function rowOp(acc, t, a, b, op) {
     if (!ROWS[t]) throw new Error('no entry table ' + t);   // i18n-ignore (a programming error)
@@ -264,36 +290,42 @@
     const box = meta(acc, 'rowbox'); let n = 0;
     for (const [id, op] of Object.entries(box)) {
       const d = ROWS[op.t];
-      if (d && op.op === 'put') await call(`/rest/v1/${d.path}?on_conflict=user_id,${d.a},${d.b}`, { method: 'POST', body: [{ user_id: uid(), [d.a]: op.a, [d.b]: op.b, meta: op.meta }], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, keepalive });
-      else if (d && op.op === 'del') await call(`/rest/v1/${d.path}?${d.a}=eq.${enc(op.a)}&${d.b}=eq.${enc(op.b)}`, { method: 'DELETE', keepalive });
+      if (d && op.op === 'put') await call(`/rest/v1/${d.path}?on_conflict=user_id,${cols(d)}`, { method: 'POST', body: [{ user_id: uid(), [d.a]: op.a, ...(d.b ? { [d.b]: op.b } : {}), meta: op.meta }], headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, keepalive });
+      else if (d && op.op === 'del') await call(`/rest/v1/${d.path}?${d.a}=eq.${enc(op.a)}${d.b ? `&${d.b}=eq.${enc(op.b)}` : ''}${op.upd ? `&meta->>upd=eq.${enc(op.upd)}` : ''}`, { method: 'DELETE', keepalive });
       metaSet(acc, 'rowbox', m => { if (m[id] && m[id].mark === op.mark) delete m[id]; }); n++;   // only if not changed again meanwhile
     }
     return n;
   }
   /** The tables → this device's caches. Returns the full keys that changed here. */
   async function pullRows(acc) {
-    const pre = 'noema1:' + acc + ':', changed = [], first = !meta(acc, 'rowsync').at;
+    const pre = 'noema1:' + acc + ':', changed = [], rs = meta(acc, 'rowsync');
+    // the first pull of each table sends up what this device has and the table lacks (rowsync.at: the first two tables, from before rowsync.tables)
+    const firstOf = t => !(rs.tables || {})[t] && !(rs.at && (t === 'source_files' || t === 'bridges'));
     const localKeys = () => NoemaCore.storage.kv.keys(pre).map(k => k.slice(pre.length)).filter(tabled);
     for (const [t, d] of Object.entries(ROWS)) {
-      const rows = (await call(`/rest/v1/${d.path}?select=${d.a},${d.b},meta&order=${d.a},${d.b}`)) || [];
-      const have = {}, there = new Set();
-      for (const r of rows) { const k = d.key(r[d.a]); d.set(have[k] = have[k] || {}, r[d.a], r[d.b], r.meta); there.add(boxId(t, r[d.a], r[d.b])); }
+      const rows = [];   // every page (the server caps one answer, usually at 1000 rows): a partial list would drop the rest here
+      for (let off = 0; ; off += PAGE) { const pg = (await call(`/rest/v1/${d.path}?select=${cols(d)},meta&order=${cols(d)}&limit=${PAGE}&offset=${off}`)) || []; rows.push(...pg); if (pg.length < PAGE) break; }
+      const have = {}, there = new Map(), first = firstOf(t);
+      for (const r of rows) { const k = d.key(r[d.a]); d.set(have[k] = have[k] || {}, r[d.a], bOf(d, r), r.meta); there.set(boxId(t, r[d.a], bOf(d, r)), r.meta); }
       const mine = localKeys().filter(d.mine);
       if (first) for (const k of mine) for (const [a, b, m] of d.entries(k, jget(pre + k, {}))) {   // never lose an entry made before the tables
-        if (!there.has(boxId(t, a, b)) && !(boxId(t, a, b) in meta(acc, 'rowbox')) && isObj(m)) rowOp(acc, t, a, b, { op: 'put', meta: m });
+        const id = boxId(t, a, b), up = there.get(id);   // a copy here that is newer than the table's (an edit made offline before the move) is sent too
+        if (isObj(m) && !(id in meta(acc, 'rowbox')) && (!there.has(id) || (DIFFED.includes(t) && String(m.upd || '') > String(up?.upd || '')))) rowOp(acc, t, a, b, { op: 'put', meta: m });
       }
       for (const op of Object.values(meta(acc, 'rowbox'))) if (op.t === t) {   // what this device changed and has not sent yet
         const k = d.key(op.a); have[k] = have[k] || {};
-        if (op.op === 'put') d.set(have[k], op.a, op.b, op.meta); else d.del(have[k], op.a, op.b);
+        if (op.op === 'put') d.set(have[k], op.a, op.b, op.meta);
+        else if (!(op.upd && String(there.get(boxId(t, op.a, op.b))?.upd || '') > op.upd)) d.del(have[k], op.a, op.b);   // a row changed since the version removed here stays
       }
       for (const k of new Set([...Object.keys(have), ...mine])) {
         const v = have[k] && Object.keys(have[k]).length ? JSON.stringify(have[k]) : null, cur = NoemaCore.storage.kv.get(pre + k);
-        if (v === cur) continue;
+        if (v === cur) { if (DIFFED.includes(t)) st.snap[acc + '|' + k] = pj(cur) || {}; continue; }
         if (v == null) NoemaCore.storage.kv.delete(pre + k); else if (!put(pre + k, v)) continue;
+        if (DIFFED.includes(t)) st.snap[acc + '|' + k] = have[k] || {};
         changed.push(pre + k);
       }
     }
-    if (first) metaSave(acc, 'rowsync', { at: new Date().toISOString() });
+    metaSave(acc, 'rowsync', { at: rs.at || new Date().toISOString(), tables: Object.fromEntries(Object.keys(ROWS).map(t => [t, true])) });
     return changed;
   }
 
@@ -429,7 +461,7 @@
       if (first) {   // once per page
         NoemaCore.sync.channel(kvChannel);
         NoemaCore.sync.onRemote((a, keys) => notify(a, keys));
-        Noema.kv.listeners.push((key, a) => { if (a !== st.autoAcc) return; const k = key.slice(('noema1:' + a + ':').length); if (k === SETTINGS) NoemaCore.sync.settings.changed(a); else if (!kvSkip(k)) markDirty(a, k); });
+        Noema.kv.listeners.push((key, a) => { if (a !== st.autoAcc) return; const k = key.slice(('noema1:' + a + ':').length); if (k === SETTINGS) NoemaCore.sync.settings.changed(a); else if (tabled(k)) rowDiff(a, k); else if (!kvSkip(k)) markDirty(a, k); });
         if (window.NoemaConvos) NoemaConvos.onChange((a, r) => { if (a !== st.autoAcc) return; st.convoPending.add(r.id); changed(); });
       }
       try { NoemaCore.sync.start(acc); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.sync.start', severity: 'warning' }); }   // no cloud set up for the core: this page works on its own

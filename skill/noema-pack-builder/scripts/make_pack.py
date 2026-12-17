@@ -13,8 +13,8 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     except Exception: pass
 from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from noema_lib import load_subject, load_media, content_hash, package_sources, write_bundle, load_translations, pack_i18n, translation_file, \
-    load_activities, fallback_media, hash_part, ACTIVITIES_FORMAT, load_glossary, glossary_part   # interactive activities (docs/INTERACTIVE.md): activities/activities.json + activities/<id>/
+from noema_lib import load_subject, load_media, load_multimedia, content_hash, package_sources, write_bundle, load_translations, pack_i18n, translation_file, \
+    load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part   # interactive activities (docs/INTERACTIVE.md): activities/activities.json + activities/<id>/
 import noema_core   # the content checks: the app's and the connector's own code, run in node (scripts/noema-tools.cjs)
 a = sys.argv[1:]
 if not a: print(__doc__); sys.exit(1)
@@ -23,6 +23,7 @@ out_dir = a[1] if len(a) > 1 else ('/mnt/user-data/outputs' if os.path.isdir('/m
 meta, sources, chapters, report = load_subject(sdir)
 acts, arep = load_activities(sdir)   # None when the subject has no activities/ folder
 media, mrep = load_media(sdir, stills=fallback_media(acts))
+mmedia, mmrep = load_multimedia(sdir); mrep += mmrep   # videos, audio, animations: media/multimedia.json (references/MULTIMEDIA.md)
 gl, onto, gl_tr, gprobs = load_glossary(sdir)   # glossary.json + ontology.json (+ translations/<locale>/glossary.json): every term and acronym of the lessons (CONTENT_SPEC.md Q11, references/GLOSSARY.md)
 translations = load_translations(sdir, chapters)   # optional: translations/<locale>/chNN.json (CONTENT_SPEC.md "Packs in several languages")
 base_ids, base_chapters = (), ()
@@ -84,7 +85,7 @@ for m in media:   # (an activity's still picture, its fallback, needs no exercis
 # src/features/content/domain/chapter.ts), in ONE run of the bridge (noema_core.py → noema-tools.cjs)
 mm = {k: {'w': v['w'], 'h': v['h'], 'regions': v.get('regions')} for k, v in media.items()}
 areg = {a['id']: {k: v for k, v in a.items() if k not in ('html', 'python')} for a in (acts or {}).get('items', []) if isinstance(a, dict) and 'id' in a} if acts else None
-base = {'media': mm, 'minVisual': min_vis, **({'activities': areg} if areg is not None else {})}
+base = {'media': mm, 'minVisual': min_vis, **({'activities': areg} if areg is not None else {}), 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}
 jobs, what = [], []
 for c in chapters: jobs.append(('chapter.check', c, {**base, **balance(c['id'])})); what.append(('chapter', c['id']))
 if translations or 'i18n' in meta:   # the other languages: subject.i18n, and every translated chapter against its source
@@ -106,15 +107,16 @@ if errs:
     print('\n'.join(errs)); print(f'\n✗ {len(errs)} error(s) — pack NOT written.'); sys.exit(1)
 counts = {'chapters': len(chapters), 'sections': sum(len(c['sections']) for c in chapters), 'exercises': sum(len(c['exercises']) for c in chapters),
           'playbooks': sum(len(c.get('debug', [])) for c in chapters), 'flashcards': sum(len(c.get('flashcards', [])) for c in chapters),
-          'visual': sum(1 for c in chapters for e in c['exercises'] if e['type'].startswith('img_')), 'media': len(media), **({'activities': len(acts['items'])} if acts else {})}
+          'visual': sum(1 for c in chapters for e in c['exercises'] if e['type'].startswith('img_')), 'media': len(media), **({'activities': len(acts['items'])} if acts else {}), **({'multimedia': len(mmedia)} if mmedia else {})}
 meta = dict(meta); meta['owner'] = None
 pack = {'format': 'noema-pack', 'v': 3, 'subject': meta, 'sources': sources, 'chapters': chapters, 'media': media, 'counts': counts,
         'builtAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(), 'builtWith': 'noema-pack-builder skill'}
 if gl: pack['glossary'] = gl   # the glossary and the acronym appendix (the app shows the acronyms first)
 if onto: pack['ontology'] = onto   # the map of the field
 if acts and acts['items']: pack['activities'] = {'format': ACTIVITIES_FORMAT, 'items': acts['items'], **({'parts': acts['parts']} if acts.get('parts') else {})}; pack['requires'] = requires   # inline, like the pictures (docs/adr/001 D2); activities/_parts with them (§12.8)
+if mmedia: pack['multimedia'] = mmedia   # inline, like the pictures (docs/MULTIMEDIA.md)
 tr = pack_i18n(pack, translations, external=True)   # pack format v3; each translation in its own file (docs/i18n.md §10)
-pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'g': glossary_part(gl, onto, gl_tr)} if gl or onto else {})})
+pack['version'] = content_hash({'s': meta, 'src': sources, 'c': chapters, 'm': {k: v.get('sha') or v.get('url') for k, v in media.items()}, **({'t': tr} if tr else {}), **({'a': hash_part(acts)} if acts and acts['items'] else {}), **({'mv': multimedia_version(mmedia)} if mmedia else {}), **({'g': glossary_part(gl, onto, gl_tr)} if gl or onto else {})})
 counts['sourceFiles'] = len(files)
 jout = os.path.join(sdir, 'build', meta['id'] + '.json'); os.makedirs(os.path.dirname(jout), exist_ok=True)
 trfiles = {loc: translation_file(pack, loc, chs, gl_tr.get(loc)) for loc, chs in translations.items()}

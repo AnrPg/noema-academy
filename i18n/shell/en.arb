@@ -3590,5 +3590,420 @@
   "sh.hideToday": "Hide for today",
   "@sh.hideToday": {
     "description": "Tooltip and screen-reader label of the small × on Today's big 'continue' card: hides that suggestion until tomorrow (the next subject you started takes its place)."
+  },
+  "sh.bm_title": "Bookmarks",
+  "@sh.bm_title": {
+    "description": "Title of the bookmarks page (#/bookmarks), the top bar's 🔖 button and its tooltip, and the popover of a bookmark."
+  },
+  "sh.bm_saved": "Bookmarked",
+  "@sh.bm_saved": {
+    "description": "Heading of the small popover shown right after the learner keeps a bookmark (after 🔖)."
+  },
+  "sh.bm_close": "Close",
+  "@sh.bm_close": {
+    "description": "Screen-reader label of the ✕ of the bookmark popover."
+  },
+  "sh.bm_note": "Note",
+  "@sh.bm_note": {
+    "description": "Screen-reader label of the note field of a bookmark (popover and bookmarks page)."
+  },
+  "sh.bm_notePh": "Add a note (optional)…",
+  "@sh.bm_notePh": {
+    "description": "Placeholder of the note field in the bookmark popover."
+  },
+  "sh.bm_color": "Highlight colour",
+  "@sh.bm_color": {
+    "description": "Screen-reader label of the row of colour swatches of a highlighted text bookmark."
+  },
+  "sh.bm_c_yellow": "Yellow",
+  "@sh.bm_c_yellow": {
+    "description": "Screen-reader label of the yellow highlight swatch."
+  },
+  "sh.bm_c_green": "Green",
+  "@sh.bm_c_green": {
+    "description": "Screen-reader label of the green highlight swatch."
+  },
+  "sh.bm_c_blue": "Blue",
+  "@sh.bm_c_blue": {
+    "description": "Screen-reader label of the blue highlight swatch."
+  },
+  "sh.bm_c_pink": "Pink",
+  "@sh.bm_c_pink": {
+    "description": "Screen-reader label of the pink highlight swatch."
+  },
+  "sh.bm_remove": "Remove",
+  "@sh.bm_remove": {
+    "description": "Button: take a bookmark away (popover, bookmarks page)."
+  },
+  "sh.bm_removed": "Bookmark removed",
+  "@sh.bm_removed": {
+    "description": "Toast after a bookmark is taken away in a lesson (after 🔖)."
+  },
+  "sh.bm_all": "All bookmarks",
+  "@sh.bm_all": {
+    "description": "Button in the bookmark popover and entry in a section's ⋮ menu: open the bookmarks page."
+  },
+  "sh.bm_kept": "Bookmarked {what} — open its note",
+  "@sh.bm_kept": {
+    "description": "Tooltip of the 🔖 of a thing already bookmarked; {what} is the kind (paragraph, section, exercise…), lower case in the sentence.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.bm_keep": "Bookmark this {what}",
+  "@sh.bm_keep": {
+    "description": "Tooltip of the 🔖 of a thing not bookmarked yet; {what} is the kind (paragraph, section, exercise…).",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.bm_keepText": "Bookmark",
+  "@sh.bm_keepText": {
+    "description": "Button in the popover over selected text: keep the selected words as a highlighted bookmark."
+  },
+  "sh.bm_explain": "Explain",
+  "@sh.bm_explain": {
+    "description": "Button in the popover over selected text: ask the tutor to explain the selected words."
+  },
+  "sh.bm_selection": "Selected text",
+  "@sh.bm_selection": {
+    "description": "Screen-reader label of the popover that appears over selected text in a lesson."
+  },
+  "sh.bm_hlTip": "Bookmarked text — tap for its note",
+  "@sh.bm_hlTip": {
+    "description": "Tooltip of a highlighted (bookmarked) piece of text in a lesson."
+  },
+  "sh.bm_count": "{n, plural, one {# bookmark} other {# bookmarks}}",
+  "@sh.bm_count": {
+    "description": "Count of all bookmarks, next to the bookmarks page title.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sh.bm_removedOne": "Removed “{title}”.",
+  "@sh.bm_removedOne": {
+    "description": "Line on the bookmarks page after a bookmark is removed (an Undo button follows).",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.bm_undo": "Undo",
+  "@sh.bm_undo": {
+    "description": "Button on the bookmarks page: bring back the bookmark just removed."
+  },
+  "sh.bm_empty": "Nothing kept yet. In a lesson, tap 🔖 on a paragraph, a video, a section, a chapter or an exercise — or select a few words and choose Bookmark — and it appears here.",
+  "@sh.bm_empty": {
+    "description": "Bookmarks page with no bookmarks at all."
+  },
+  "sh.bm_search": "Search your bookmarks",
+  "@sh.bm_search": {
+    "description": "Placeholder and label of the search field of the bookmarks page."
+  },
+  "sh.bm_subject": "Subject",
+  "@sh.bm_subject": {
+    "description": "Screen-reader label of the subject filter on the bookmarks page."
+  },
+  "sh.bm_allSubjects": "All subjects",
+  "@sh.bm_allSubjects": {
+    "description": "First option of the subject filter on the bookmarks page."
+  },
+  "sh.bm_kinds": "Kinds",
+  "@sh.bm_kinds": {
+    "description": "Screen-reader label of the row of kind chips on the bookmarks page."
+  },
+  "sh.bm_noMatch": "No bookmark matches.",
+  "@sh.bm_noMatch": {
+    "description": "Bookmarks page: the filters keep nothing."
+  },
+  "sh.bm_open": "Open",
+  "@sh.bm_open": {
+    "description": "Button of a bookmark row: open the subject at the bookmarked place."
+  },
+  "sh.bm_saveNote": "Save note",
+  "@sh.bm_saveNote": {
+    "description": "Button under the note editor of a bookmark row."
+  },
+  "sh.bm_cancel": "Cancel",
+  "@sh.bm_cancel": {
+    "description": "Button under the note editor of a bookmark row: leave without saving."
+  },
+  "sh.bm_editNote": "Edit note",
+  "@sh.bm_editNote": {
+    "description": "Button of a bookmark row that has a note."
+  },
+  "sh.bm_addNote": "Add note",
+  "@sh.bm_addNote": {
+    "description": "Button of a bookmark row without a note."
+  },
+  "sh.bm_k_text": "text",
+  "@sh.bm_k_text": {
+    "description": "A kind of bookmark (the text: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_block": "paragraph",
+  "@sh.bm_k_block": {
+    "description": "A kind of bookmark (the block: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_section": "section",
+  "@sh.bm_k_section": {
+    "description": "A kind of bookmark (the section: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_chapter": "chapter",
+  "@sh.bm_k_chapter": {
+    "description": "A kind of bookmark (the chapter: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_exercise": "exercise",
+  "@sh.bm_k_exercise": {
+    "description": "A kind of bookmark (the exercise: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_card": "flashcard",
+  "@sh.bm_k_card": {
+    "description": "A kind of bookmark (the card: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_trap": "trap",
+  "@sh.bm_k_trap": {
+    "description": "A kind of bookmark (the trap: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_drill": "drill",
+  "@sh.bm_k_drill": {
+    "description": "A kind of bookmark (the drill: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_media": "video",
+  "@sh.bm_k_media": {
+    "description": "A kind of bookmark (the media: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_k_subject": "subject",
+  "@sh.bm_k_subject": {
+    "description": "A kind of bookmark (the subject: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.mm_from": "from {from}",
+  "@sh.mm_from": {
+    "description": "Under a video's title before it plays, when the author chose only where it starts: e.g. from 0:42 (to the end).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_span": "from {from} to {to}",
+  "@sh.mm_span": {
+    "description": "Under a video's title before it plays: the part of the video shown, e.g. from 0:30 to 1:35.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_playOn": "Play “{title}” ({site})",
+  "@sh.mm_playOn": {
+    "description": "Screen-reader label of the big play face of a YouTube or Vimeo video.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_loadsFrom": "Loads from {site} when you press play",
+  "@sh.mm_loadsFrom": {
+    "description": "Small line on a video face: nothing is fetched from YouTube or Vimeo before the learner presses play.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_missing": "This video or animation is missing from the subject.",
+  "@sh.mm_missing": {
+    "description": "A media block names an item the subject does not have."
+  },
+  "sh.mm_openOn": "Open on {site}",
+  "@sh.mm_openOn": {
+    "description": "Link under a video to watch it on YouTube or Vimeo.",
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_source": "Source",
+  "@sh.mm_source": {
+    "description": "Link under a video, audio or animation to the page it comes from."
+  },
+  "sh.mm_remove": "Remove",
+  "@sh.mm_remove": {
+    "description": "Button (✕) on media the learner added: take it away."
+  },
+  "sh.mm_animation": "Animation controls",
+  "@sh.mm_animation": {
+    "description": "Screen-reader label of the control bar of an animation."
+  },
+  "sh.mm_pause": "Pause",
+  "@sh.mm_pause": {
+    "description": "Button of an animation (after ⏸)."
+  },
+  "sh.mm_play": "Play",
+  "@sh.mm_play": {
+    "description": "Button of an animation (after ▶)."
+  },
+  "sh.mm_again": "Play again from the start",
+  "@sh.mm_again": {
+    "description": "Tooltip of the ⟲ button of an animation."
+  },
+  "sh.mm_prev": "Previous step",
+  "@sh.mm_prev": {
+    "description": "Screen-reader label of ◀ in an animation made of steps."
+  },
+  "sh.mm_next": "Next step",
+  "@sh.mm_next": {
+    "description": "Screen-reader label of ▶ in an animation made of steps."
+  },
+  "sh.mm_stepOf": "Step {n, number} of {of, number}",
+  "@sh.mm_stepOf": {
+    "description": "Counter between ◀ and ▶ of an animation made of steps.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "sh.mm_speed": "Speed",
+  "@sh.mm_speed": {
+    "description": "Label of the speed choice (0.5×, 1×, 2×) of an animation."
+  },
+  "sh.mm_fileGone": "“{name}” is not on this device and could not be fetched.",
+  "@sh.mm_fileGone": {
+    "description": "Media the learner added whose file is missing.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_mine": "Added by you",
+  "@sh.mm_mine": {
+    "description": "Badge on media the learner added to a lesson or exercise."
+  },
+  "sh.mm_removeQ": "Remove “{title}” from this lesson?",
+  "@sh.mm_removeQ": {
+    "description": "Confirmation before removing media the learner added.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_removed": "Removed.",
+  "@sh.mm_removed": {
+    "description": "Toast after media the learner added is removed."
+  },
+  "sh.mm_badLink": "Paste the address of a YouTube or Vimeo video, or of a video or audio file that starts with https://.",
+  "@sh.mm_badLink": {
+    "description": "Error in the Add media dialog: the link is not one the app can play."
+  },
+  "sh.mm_badFile": "Choose a video, an audio recording, a picture or an animated GIF or SVG.",
+  "@sh.mm_badFile": {
+    "description": "Error in the Add media dialog: no file, or a kind of file the app cannot show."
+  },
+  "sh.mm_tooBig": "The file is too big (at most {mb, number} MB).",
+  "@sh.mm_tooBig": {
+    "description": "Error in the Add media dialog.",
+    "placeholders": {
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "sh.mm_added": "Added to the lesson.",
+  "@sh.mm_added": {
+    "description": "Toast after media is added to a lesson or exercise."
+  },
+  "sh.mm_addTitle": "Add a video or media",
+  "@sh.mm_addTitle": {
+    "description": "Title of the dialog and entry of a section's ⋮ menu: add a YouTube video, a link or a file to the lesson."
+  },
+  "sh.mm_addMenuSub": "YouTube, a link or your own file",
+  "@sh.mm_addMenuSub": {
+    "description": "Second line of the section ⋮ entry “Add a video or media”."
+  },
+  "sh.mm_addSub": "A YouTube or Vimeo video, a link to a video or audio file, or a file of your own (video, recording, picture, animated GIF or SVG). Only you see it.",
+  "@sh.mm_addSub": {
+    "description": "Explanation under the title of the Add media dialog."
+  },
+  "sh.mm_addEx": "Add a video or media to this exercise",
+  "@sh.mm_addEx": {
+    "description": "Tooltip of the 🎬 button on an exercise."
+  },
+  "sh.mm_link": "Link",
+  "@sh.mm_link": {
+    "description": "Tab of the Add media dialog: paste a link."
+  },
+  "sh.mm_file": "File",
+  "@sh.mm_file": {
+    "description": "Tab of the Add media dialog: choose a file."
+  },
+  "sh.mm_linkLabel": "Address (YouTube, Vimeo, or an https video or audio file)",
+  "@sh.mm_linkLabel": {
+    "description": "Label of the link field of the Add media dialog."
+  },
+  "sh.mm_fileLabel": "Your file",
+  "@sh.mm_fileLabel": {
+    "description": "Label of the file field of the Add media dialog."
+  },
+  "sh.mm_titleLabel": "Title",
+  "@sh.mm_titleLabel": {
+    "description": "Label of the title field of the Add media dialog."
+  },
+  "sh.mm_noteLabel": "Note (optional): what to watch for",
+  "@sh.mm_noteLabel": {
+    "description": "Label of the note field of the Add media dialog."
+  },
+  "sh.mm_where": "Where",
+  "@sh.mm_where": {
+    "description": "Label of the place choice of the Add media dialog."
+  },
+  "sh.mm_atEnd": "At the end of the section",
+  "@sh.mm_atEnd": {
+    "description": "Option of the place choice of the Add media dialog."
+  },
+  "sh.mm_after": "After: {what}",
+  "@sh.mm_after": {
+    "description": "Option of the place choice of the Add media dialog; {what} is the first words of a block of the section.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sh.mm_display": "Show it",
+  "@sh.mm_display": {
+    "description": "Legend of the display choice of the Add media dialog."
+  },
+  "sh.mm_inFrame": "In a frame, with its title",
+  "@sh.mm_inFrame": {
+    "description": "Option of the display choice: the media in a framed card with its title and credit."
+  },
+  "sh.mm_inline": "Inline, in the text",
+  "@sh.mm_inline": {
+    "description": "Option of the display choice: the media in the flow of the text."
+  },
+  "sh.mm_add": "Add",
+  "@sh.mm_add": {
+    "description": "Button of the Add media dialog."
   }
 }

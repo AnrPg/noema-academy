@@ -69,6 +69,9 @@ const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay
     C.save(acc, c); return c.id;
   });
   await finishStep(A, cid, 'atoms', 'Atoms', 'anna-atoms-v1');
+  await A.p.evaluate(async cid => {   // a recording of her own on the step (docs/MULTIMEDIA.md §6): it stays hers
+    const C = NoemaCurriculum; await NoemaSrcFiles.put(Noema.account.id, C.packId(C.get(Noema.account.id, cid), 'atoms'), 'um-myvoice', new File([new Uint8Array(300)], 'my voice.webm', { type: 'audio/webm' }));
+  }, cid);
   const pid = id => `cur-${cid.slice(1, 7)}-`;   // (prefix only)
   await A.p.click('.cm-mode:has-text("Roadmaps")'); await wait(400);
   ok(await A.p.locator('.cm-explorebtn').isVisible() && await A.p.locator('.cm-sharebtn').count() === 1, '🧭 Curricula: 🌍 Explore curricula, and 👥 on her own curriculum');
@@ -81,6 +84,7 @@ const closeAll = p => p.evaluate(() => document.querySelectorAll('.noema-overlay
   ok(!sc.public && sc.owner === anna && sc.record.nodes.atoms && !sc.record.nodes.atoms.pack && !sc.record.log && !sc.record.prefetch && !('remote' in sc.record), 'the shared map has the steps and plans — nobody’s progress, settings or preparation state');
   const atomsRow = stepOf(cid, 'atoms');
   ok(atomsRow.author === anna && atomsRow.author_name === 'Anna' && S.curFiles[atomsRow.path + '.p000'] || S.curFiles[atomsRow.path], 'the step’s subject is in the shared bucket, in her own folder: ' + atomsRow.path + (atomsRow.meta.chunks ? ` (${atomsRow.meta.chunks} parts)` : ''));
+  ok(!Object.keys(atomsRow.meta.sharedFiles || {}).some(k => k.startsWith('um-')) && !Object.keys(S.curFiles).some(k => /um-myvoice/.test(k)), 'her own recording on the step is not shared with the group ' + JSON.stringify(Object.keys(atomsRow.meta.sharedFiles || {})));
   ok(Object.keys(S.curFiles).some(k => k.startsWith(cid + '/files/')) && sc.meta.files?.f_membranes, 'her material file goes with the map (the members prepare “Membranes” from it)');
   await A.p.fill('.cm-sharedlg .cm-email input', 'bob@example.com'); await A.p.fill('.cm-sharedlg .cm-message input', 'Let us split the work!');
   await A.p.click('.cm-invitebtn');

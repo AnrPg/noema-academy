@@ -193,7 +193,7 @@ function searchSections(app: StudyApp, q0: string): (Found & { sc: number })[] |
       course: app.course,
       items: app.course.chapters.flatMap(c =>
         c.sections.map(s => {
-          const text = sectionText(s, app.host.media, b => app.host.activities.asText(b));
+          const text = sectionText(s, app.host.media, b => app.host.activities.asText(b), app.host.multimedia ?? {});
           return { id: s.id, title: s.title.toLowerCase(), body: text.toLowerCase(), text };
         }),
       ),

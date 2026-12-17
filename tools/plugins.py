@@ -6,12 +6,13 @@
   (python3 tools/build.py site puts both in the website's downloads/ too)
 
 Each holds the MCP connector (https://noema-lite.netlify.app/mcp — sign-in by OAuth on first use) and the skills
-noema-pack-builder, noema-language-builder (both as tools/build.py builds them) and noema-sources (skill/noema-sources +
-the extraction script scripts/source_pages.py).
+noema-pack-builder, noema-language-builder (both as tools/build.py builds them), noema-sources (skill/noema-sources +
+the extraction script scripts/source_pages.py), noema-tutor (skill/noema-tutor) and noema-media-scout (skill/noema-media-scout + scripts/media_scout.py and
+scripts/svgkit.py).
 """
 import json, os, zipfile
 
-PLUGIN_VERSION = '1.4.0'
+PLUGIN_VERSION = '1.5.0'
 DESCRIPTION = ('noema-lite: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
                'interactive subject packs and Roadmaps, index large books once on the server '
                '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '
@@ -36,6 +37,14 @@ def _sources_skill(root):
             p = os.path.join(dp, f)
             files.append((os.path.relpath(p, src).replace(os.sep, '/'), open(p, 'rb').read()))
     files.append(('scripts/source_pages.py', open(os.path.join(root, 'skill', 'noema-pack-builder', 'scripts', 'source_pages.py'), 'rb').read()))
+    return files
+
+
+def _media_skill(root):
+    """noema-media-scout (docs/MULTIMEDIA.md §5): its SKILL.md, the helper and the animation kit beside it."""
+    src = os.path.join(root, 'skill', 'noema-media-scout')
+    files = [(os.path.relpath(os.path.join(dp, f), src).replace(os.sep, '/'), open(os.path.join(dp, f), 'rb').read()) for dp, _, fs in os.walk(src) for f in fs]
+    for t in ('media_scout.py', 'svgkit.py', 'noema_lib.py'): files.append(('scripts/' + t, open(os.path.join(root, 'tools', t), 'rb').read()))   # noema_lib: the audit reads chapters merged with their patches
     return files
 
 
@@ -71,17 +80,19 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
         'noema-language-builder': _skill_files(lang_zip, 'noema-language-builder'),
         'noema-sources': _sources_skill(root),
         'noema-tutor': _tutor_skill(root),
+        'noema-media-scout': _media_skill(root),
     }
     meta = {'name': 'noema-lite', 'version': PLUGIN_VERSION, 'description': DESCRIPTION,
             'author': {'name': 'noema-lite'}, 'homepage': site_url, 'license': 'proprietary',
             'keywords': ['study', 'education', 'rag', 'flashcards', 'courses']}
-    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and four skills:\n'
+    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and five skills:\n'
                           '- **noema-tutor** — a demanding personal tutor over your sources, in this chat: a questionnaire on how you '
                           'want to be taught, then teaching with hard exercises after every reply, graded and remembered\n'
                           '- **noema-pack-builder** — sources → interactive subject packs and Roadmaps\n'
                           '- **noema-language-builder** — a whole new language for a language course\n'
                           '- **noema-sources** — the index of study sources: list what is indexed, index a book once, read it completely '
-                          'or search it with a checked coverage ledger (mandatory past 20 pages of sources)\n\n'
+                          'or search it with a checked coverage ledger (mandatory past 20 pages of sources)\n'
+                          '- **noema-media-scout** — videos (YouTube first) and an explained animation in every lesson, the search recorded\n\n'
                           f'## Install\n{how}\n\nOn first use the connector asks you to sign in to your noema-lite account (OAuth).\n')
     # Claude Code / Claude Desktop: .claude-plugin/plugin.json + .mcp.json + skills/
     claude = os.path.join(out_dir, 'noema-lite-claude-plugin.zip')

@@ -49,9 +49,9 @@ alter default privileges in schema public grant all on tables to anon, authentic
     psql(seed); psql(seed)
     ok(True, 'cloud/supabase.sql runs, and runs again (idempotent); so does the seed of the vault fields')
     tables = psql("select tablename from pg_tables where schemaname='public' and tablename like 'noema_%' and rowsecurity order by 1")
-    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_kv',
+    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bookmarks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_kv',
                   'noema_message_reports', 'noema_messages', 'noema_people', 'noema_profiles', 'noema_public_packs', 'noema_public_profiles', 'noema_rag_chunks', 'noema_rag_job_items', 'noema_rag_jobs', 'noema_rag_sources', 'noema_room_members', 'noema_room_roadmaps',
-                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 36 noema_ tables, all with row-level security: ' + ', '.join(tables))
+                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_user_media', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 38 noema_ tables, all with row-level security: ' + ', '.join(tables))
     A, B, C = (str(uuid.uuid4()) for _ in range(3)); EA, EB, EC = 'anna@example.com', 'bob@example.com', 'carl@example.com'
     psql(f"insert into auth.users values ('{A}','{EA}'),('{B}','{EB}'),('{C}','{EC}')")
     # own data
@@ -68,6 +68,17 @@ alter default privileges in schema public grant all on tables to anon, authentic
     ok(psql(f"insert into noema_bridges (user_id, pack_id, pair, meta) values ('{A}', 'heart', 'not a pair', '{{}}')", A, EA, expect_error=True), 'a bridge pair is a language code (or source.native)')
     psql(f"insert into noema_bridges (user_id, pack_id, pair, meta) values ('{A}', 'heart', 'en.ru', '{{\"v\":\"x\"}}')", A, EA)
     ok(psql("select count(*) from noema_bridges", B, EB) == ['0'] and psql("select pair from noema_bridges", A, EA) == ['en.ru'], 'bridges: one row per pack × pair, only the owner sees them')
+    # bookmarks and the media a learner adds (§17c): one row per entry, owner only, the later change of an entry wins
+    psql(f"insert into noema_bookmarks (user_id, bookmark_id, meta) values ('{A}', 'b1', '{{\"id\":\"b1\",\"note\":\"new\",\"upd\":\"2026-12-16T10:00:00.000Z\"}}')", A, EA)
+    ok(psql("select count(*) from noema_bookmarks", B, EB) == ['0'] and psql("select bookmark_id from noema_bookmarks", A, EA) == ['b1'], 'bookmarks: one row per bookmark, only the owner sees them')
+    ok(psql(f"insert into noema_bookmarks (user_id, bookmark_id, meta) values ('{A}', 'b2', '{{}}')", B, EB, expect_error=True), 'nobody writes bookmarks for another user')
+    up = lambda note, upd: psql(f"insert into noema_bookmarks (user_id, bookmark_id, meta) values ('{A}', 'b1', '{{\"id\":\"b1\",\"note\":\"{note}\",\"upd\":\"{upd}\"}}') on conflict (user_id, bookmark_id) do update set meta = excluded.meta", A, EA)
+    up('stale', '2026-12-15T09:00:00.000Z')
+    ok(psql("select meta->>'note' from noema_bookmarks", A, EA) == ['new'], 'bookmarks: a change older than the stored one (meta.upd) leaves the row as it is')
+    up('later', '2026-12-16T11:00:00.000Z'); psql("update noema_bookmarks set bookmark_id = 'moved'", A, EA)
+    ok(psql("select bookmark_id || ':' || (meta->>'note') from noema_bookmarks", A, EA) == ['b1:later'], 'bookmarks: a later change wins; the key never moves')
+    psql(f"insert into noema_user_media (user_id, subject_id, media_id, meta) values ('{A}', 'heart', 'm1', '{{\"id\":\"m1\",\"kind\":\"youtube\",\"upd\":\"2026-12-16T10:00:00.000Z\"}}')", A, EA)
+    ok(psql("select count(*) from noema_user_media", B, EB) == ['0'] and psql("select subject_id || '/' || media_id from noema_user_media", A, EA) == ['heart/m1'], 'media a learner adds: one row per subject × item, only the owner sees them')
     psql(f"insert into noema_sagas (user_id, key, kind) values ('{A}', 'pack:heart:1', 'pack')", A, EA)
     ok(psql("select count(*) from noema_sagas", B, EB) == ['0'] and psql("select status from noema_sagas", A, EA) == ['running'], 'sagas: owner only, running when they start')
     # sync (§19): the events append-only and once per id, the settings per field with the later stamp, the cursors
@@ -101,6 +112,10 @@ alter default privileges in schema public grant all on tables to anon, authentic
     psql(sql); psql(sql)
     ok(psql("select subject_id || '/' || source_id || ':' || (meta->>'name') from noema_source_files order by 1", B, EB) == ['lungs/s1:l.pdf', 'lungs/s2:m.pdf']
        and psql("select pack_id || '/' || pair || ':' || (meta->>'v') from noema_bridges order by 1", B, EB) == ['lungs/en.el:b', 'lungs/ru:a'], 'the old kv maps become rows (the script run twice: moved once)')
+    psql(f"insert into noema_kv (user_id, key, value) values ('{C}', 'a:bookmarks', '{{\"x1\":{{\"id\":\"x1\",\"upd\":\"u\"}},\"x2\":{{\"id\":\"x2\",\"del\":true,\"upd\":\"u\"}}}}'), ('{C}', 'a:usermedia:lungs', '{{\"m9\":{{\"id\":\"m9\",\"upd\":\"u\"}}}}')")
+    psql(sql)
+    ok(psql("select bookmark_id from noema_bookmarks order by 1", C, EC) == ['x1', 'x2'] and psql("select subject_id || '/' || media_id from noema_user_media", C, EC) == ['lungs/m9']
+       and psql("select count(*) from noema_kv", C, EC) == ['0'], 'the kv lists a:bookmarks and a:usermedia:<subject> become rows (tombstones too), and their kv rows go')
     ok(psql("select key from noema_kv order by 1", B, EB) == ['a:srcfiles:broken'], 'a moved kv map is deleted; one that is not JSON stays (nothing is lost)')
     # conversations: synced_at set by the server
     psql(f"insert into noema_conversations (user_id, id, kind, created_at, updated_at, record) values ('{A}', 'cv_1', 'tutor', '2020-01-01', '2020-01-01', '{{}}')", A, EA)

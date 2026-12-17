@@ -10,6 +10,7 @@ import { botIssues } from './bots.ts';
 import { engineSpread, engineUses, gameUses, isGame } from './activities/registry.ts';
 import { QUALITY } from './rules.ts';
 import { checkI18n, type Counted } from './translation.ts';
+import { animationUses, checkMultimediaItem, mediaSearchIssues, multimediaRefs } from './multimedia.ts';
 import { isObj, list, obj, objs, s, type Report } from './util.ts';
 
 export const TYPES: ReadonlySet<string> = new Set([
@@ -54,6 +55,8 @@ export const BLOCKS: ReadonlySet<string> = new Set([
   'terms',
   'figure',
   'interactive',
+  'media',
+  'animation',
 ]);
 export const ID_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 
@@ -257,6 +260,50 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     E.push(...B.errors);
     W.push(...B.warnings);
   }
+  // the multimedia (docs/MULTIMEDIA.md): every item of pack.multimedia, and every block and exercise that shows one
+  const mm = obj(p.multimedia);
+  for (const [mid, m] of Object.entries(mm)) {
+    const r = checkMultimediaItem(mid, m);
+    E.push(...r.errors);
+    W.push(...r.warnings);
+  }
+  {
+    const r = multimediaRefs(p);
+    E.push(...r.errors);
+    W.push(...r.warnings);
+  }
+  // pack.animations and pack.mediaSearch: an explained animation in every chapter, and the search for videos recorded in its map
+  if (qual) {
+    const after = (t: string): boolean => !p.builtAt || s(p.builtAt) >= t;
+    const made = opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt);
+    const A = QUALITY.animations;
+    const uses = animationUses(p, A.minChars);
+    const none = uses.filter(c => c.animations < A.perChapter).map(c => c.id);
+    const bare = uses.flatMap(c => c.bare);
+    if (none.length || bare.length)
+      (A.level === 'error' && after(A.since) && made ? E : W).push(
+        `[${A.id}] ${[
+          none.length ? `no animation in ${none.join(', ')}` : '',
+          bare.length
+            ? `not explained right after it (a p, list or callout of >= ${String(A.minChars)} characters): ${bare.join('; ')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(
+            '; ',
+          )}. Every chapter (lesson) has at least ${String(A.perChapter)} animation where seeing it move teaches — an animation block showing an item of kind animation (media/multimedia.json: an animated SVG from tools/svgkit.py Anim, frames from its frames(), a short MP4/WebM, a GIF/WebP) — explained right after it: what moves, what to watch, what it shows (docs/MULTIMEDIA.md §4)`,
+      );
+    const M = QUALITY.mediaSearch;
+    const miss = chapters
+      .map(c => [s(c.id), mediaSearchIssues(c, mm, { reason: M.reason, queries: M.queries })] as const)
+      .filter(([, i]) => i.length);
+    if (miss.length)
+      (M.level === 'error' && after(M.since) && made ? E : W).push(
+        `[${M.id}] every chapter considers videos and other media and records its search in map.mediaSearch (the skill noema-media-scout, docs/MULTIMEDIA.md §5): ${miss
+          .map(([id, i]) => `${id}: ${i.join('; ')}`)
+          .join(' · ')}`,
+      );
+  }
   checkI18n(p, chapters, E, W);
   const A = activities(p);
   E.push(...A.errors);
@@ -272,6 +319,13 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
   return {
     errors: E,
     warnings: W,
-    counts: { chapters: chapters.length, sections: secN, exercises: ex, visual: vis, media: Object.keys(media).length },
+    counts: {
+      chapters: chapters.length,
+      sections: secN,
+      exercises: ex,
+      visual: vis,
+      media: Object.keys(media).length,
+      ...(Object.keys(mm).length ? { multimedia: Object.keys(mm).length } : {}),
+    },
   };
 }

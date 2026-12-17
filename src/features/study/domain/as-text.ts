@@ -2,7 +2,8 @@
  * The course as text for the AI's prompts (the tutor's context, a new question, a grade): English, never shown to the
  * learner. The search has its own shorter text (catalog/domain/records.ts blockText).
  */
-import type { Block, Chapter, Exercise, Media, Region, Section } from './pack.ts';
+import { attachments } from '../../content/domain/multimedia.ts';
+import type { Block, Chapter, Exercise, Media, MultimediaItem, Region, Section } from './pack.ts';
 
 type MediaMap = Readonly<Record<string, Media>>;
 const ids = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string') : []);
@@ -69,7 +70,12 @@ export function typeAsText(ex: Exercise): string {
 }
 
 /** a theory block as text; an interactive block is described by its runtime (activities) */
-export function blockText(b: Block, media: MediaMap, interactive: (b: Block) => string = () => ''): string {
+export function blockText(
+  b: Block,
+  media: MediaMap,
+  interactive: (b: Block) => string = () => '',
+  multimedia: Readonly<Record<string, MultimediaItem>> = {},
+): string {
   const items = b.items ?? [];
   const o = (x: unknown): Readonly<Record<string, unknown>> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
   switch (b.t) {
@@ -100,13 +106,24 @@ export function blockText(b: Block, media: MediaMap, interactive: (b: Block) => 
       return figureAsText(media, b);
     case 'interactive':
       return interactive(b);
+    case 'media':
+    case 'animation': {
+      const m = b.media ? multimedia[b.media] : undefined;
+      const what = b.t === 'animation' ? 'ANIMATION' : m?.kind === 'audio' ? 'AUDIO' : 'VIDEO';
+      return `[${what}] ${m?.title ?? b.media ?? ''}${m?.alt ? ` — ${m.alt}` : ''}${b.caption ? ` (${b.caption})` : ''}`;
+    }
     default:
       return '';
   }
 }
 
-export function sectionText(s: Section, media: MediaMap, interactive?: (b: Block) => string): string {
-  return `## ${s.title}\n${s.hook ?? ''}\n${s.blocks.map(b => blockText(b, media, interactive)).join('\n\n')}`;
+export function sectionText(
+  s: Section,
+  media: MediaMap,
+  interactive?: (b: Block) => string,
+  multimedia: Readonly<Record<string, MultimediaItem>> = {},
+): string {
+  return `## ${s.title}\n${s.hook ?? ''}\n${s.blocks.map(b => blockText(b, media, interactive, multimedia)).join('\n\n')}`;
 }
 
 export function chapterOutline(c: Chapter): string {
@@ -114,7 +131,13 @@ export function chapterOutline(c: Chapter): string {
 }
 
 /** the exercise as context for the AI, with its section's notes */
-export function exerciseAsText(ex: Exercise, media: MediaMap, sec: Section | undefined, interactive?: (b: Block) => string): string {
+export function exerciseAsText(
+  ex: Exercise,
+  media: MediaMap,
+  sec: Section | undefined,
+  interactive?: (b: Block) => string,
+  multimedia: Readonly<Record<string, MultimediaItem>> = {},
+): string {
   let t = `Exercise (${ex.type}): ${ex.q ?? ''}\n`;
   if (ex.code) t += `Code:\n${ex.code}\n`;
   if (ex.options)
@@ -141,5 +164,7 @@ export function exerciseAsText(ex: Exercise, media: MediaMap, sec: Section | und
   if (ex.model) t += `Model answer: ${ex.model}\n`;
   if (ex.solution) t += `Solution:\n${ex.solution}\n`;
   t += `Explanation: ${ex.explain ?? ''}`;
-  return `COURSE NOTES — exercise context:\n${t}${sec ? `\n\nSection notes:\n${sectionText(sec, media, interactive).slice(0, 7000)}` : ''}`;
+  const att = attachments(ex).flatMap(a => (multimedia[a.media] ? [multimedia[a.media]] : []));
+  if (att.length) t += `\nShown with it: ${att.map(m => `${m?.title ?? ''}${m?.alt ? ` — ${m.alt}` : ''}`).join('; ')}`;
+  return `COURSE NOTES — exercise context:\n${t}${sec ? `\n\nSection notes:\n${sectionText(sec, media, interactive, multimedia).slice(0, 7000)}` : ''}`;
 }
