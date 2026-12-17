@@ -82,6 +82,14 @@ test('the items of the registry', () => {
   assert.ok(checkMultimediaItem('x', { ...anim, frames: [{ data: SVG }] }).errors.some(e => e.includes('at least 2')));
   assert.ok(checkMultimediaItem('Bad Id', anim).errors.some(e => e.includes('id')));
   assert.ok(checkMultimediaItem('x', { ...anim, kind: 'gif' }).errors.some(e => e.includes('kind')));
+  // the embedded files are measured by their decoded bytes (as tools/noema_lib.py MM_SIZE)
+  const big = (mb: number): string => 'data:video/mp4;base64,' + 'A'.repeat(Math.ceil((mb * 1048576 * 4) / 3));
+  const vid = { kind: 'video', title: 't', alt: 'a long enough description', credit: 'c', license: 'l' };
+  assert.ok(checkMultimediaItem('v', { ...vid, data: big(13) }).errors.some(e => e.includes('MB')));
+  assert.ok(!checkMultimediaItem('v', { ...vid, data: big(5) }).errors.some(e => e.includes('MB')));
+  assert.ok(checkMultimediaItem('v', { ...vid, data: big(5) }).warnings.some(e => e.includes('heavier')));
+  const fr = (): { data: string } => ({ data: 'data:image/png;base64,' + 'A'.repeat(Math.ceil((1.5 * 1048576 * 4) / 3)) });
+  assert.ok(checkMultimediaItem('x', { ...anim, frames: [fr(), fr(), fr()] }).errors.some(e => e.includes('its frames are')));
   assert.ok(
     checkMultimediaItem('a', {
       kind: 'audio',

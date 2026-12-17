@@ -310,6 +310,9 @@ export class NoemaBookmarksPage extends CommunityScreen {
   override render(): TemplateResult {
     const all = this.host.account() ? bookmarks(this.#store()) : [];
     const subjects = bySubject(all);
+    // a filter whose control is gone (its last bookmark removed, here or on another device) is let go, so nothing stays hidden
+    if (this.#sj && (subjects.length < 2 || !subjects.some(g => g.sj === this.#sj))) this.#sj = '';
+    for (const k of [...this.#kinds]) if (!all.some(b => b.kind === k)) this.#kinds.delete(k);
     const shown = filter(all, { q: this.#q, kinds: [...this.#kinds], ...(this.#sj ? { sj: this.#sj } : {}) });
     const counts = new Map<BookmarkKind, number>();
     for (const b of all) counts.set(b.kind, (counts.get(b.kind) ?? 0) + 1);

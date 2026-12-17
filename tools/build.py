@@ -186,6 +186,13 @@ def build_packs():
             prev = rj(os.path.join(sdir, 'pack.json'))
             if prev.get('version') == pack['version']: pack['builtAt'] = prev.get('builtAt', pack['builtAt'])
         except Exception: pass
+        # the pack's own multimedia rules (the registry's items and uses, pack.animations, pack.mediaSearch), as the app and every
+        # upload check them, with the final build date: an unchanged older pack keeps its warnings, a new one gets errors
+        mmr = lambda x: x.startswith(('multimedia ', '[pack.animations]', '[pack.mediaSearch]')) or 'pack.multimedia' in x
+        pc = noema_core.batch([('pack.check', pack, meta['id'], {})])[0]
+        for w in [x for x in pc['warnings'] if mmr(x)]: print(f'  WARN {meta["id"]}: {w}')
+        merr = [x for x in pc['errors'] if mmr(x)]
+        if merr: print('\n'.join(f'ERROR {meta["id"]}: {x}' for x in merr)); failed.append(meta['id']); continue
         body = json.dumps(pack, ensure_ascii=False, separators=(',', ':'))
         wt(os.path.join(sdir, 'pack.json'), body)
         wt(os.path.join(sdir, 'pack.js'), f'/* GENERATED subject pack: {meta["id"]} — do not edit; edit chapters/*.json and run tools/build.py */\n(window.NOEMA_PACKS = window.NOEMA_PACKS || {{}})[{json.dumps(meta["id"])}] = ' + body.replace('</', '<\\/') + ';\n')

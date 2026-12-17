@@ -322,7 +322,7 @@ export class StudyAnimation extends StudyElement {
   #restart(): void {
     this.#k = 0;
     if (this.#src === 'svg') this.#post('restart');
-    else if (this.#src === 'video' && this.#video) this.#video.currentTime = 0;
+    else if (this.#src === 'video' && this.#video) this.#video.currentTime = this.#m.start ?? 0;
     else if (this.#src === 'img' && this.#img) {
       const s = this.#m.data ?? '';
       this.#frozen = false;
@@ -395,14 +395,30 @@ export class StudyAnimation extends StudyElement {
             }
           })}
         ></iframe>`;
-      case 'video':
+      case 'video': {
+        // a clip (start/end): played from start, back to start at its end (loop) or stopped there
+        const from = m.start ?? 0,
+          clip = !!m.end;
         return html`<video
           muted
           playsinline
-          ?loop=${m.loop !== false}
+          ?loop=${m.loop !== false && !clip}
           preload="metadata"
           src=${m.data ?? ''}
           aria-label=${m.alt ?? m.title}
+          @loadedmetadata=${(e: Event) => {
+            if (from) (e.currentTarget as HTMLVideoElement).currentTime = from;
+          }}
+          @timeupdate=${(e: Event) => {
+            const v = e.currentTarget as HTMLVideoElement;
+            if (!m.end || v.currentTime < m.end) return;
+            if (m.loop !== false) v.currentTime = from;
+            else {
+              v.pause();
+              this.#playing = false;
+              this.redraw();
+            }
+          }}
           @ended=${() => {
             this.#playing = false;
             this.redraw();
@@ -411,6 +427,7 @@ export class StudyAnimation extends StudyElement {
             if (e instanceof HTMLVideoElement) this.#video = e;
           })}
         ></video>`;
+      }
       default:
         return html`<img
           class="mm-gif"

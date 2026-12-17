@@ -392,14 +392,24 @@ export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): vo
   const K = keeper(app);
   for (const blk of body.querySelectorAll<HTMLElement>(':scope > .blk')) unwrap(blk);
   if (!K.on) return;
-  for (const b of K.texts(s.id)) {
-    const blk = body.querySelector<HTMLElement>(`:scope > .blk[data-bid="${CSS.escape(b.bid ?? '')}"]`);
-    if (!blk) continue;
-    const text = textNodes(blk)
+  const blocks = [...body.querySelectorAll<HTMLElement>(':scope > .blk')];
+  const textOf = (el: HTMLElement): string =>
+    textNodes(el)
       .map(t => t.data)
       .join('');
-    const r = locate(text, b.quote ?? '', b.pre, b.post);
-    if (!r) continue;
+  for (const b of K.texts(s.id)) {
+    // its block by id; when the block was edited (its id comes from its content), the quote is looked for in every block
+    const own = blocks.find(x => x.dataset['bid'] === b.bid);
+    let hit: { el: HTMLElement; r: [number, number] } | null = null;
+    for (const el of own ? [own, ...blocks.filter(x => x !== own)] : blocks) {
+      const r = locate(textOf(el), b.quote ?? '', b.pre, b.post);
+      if (r) {
+        hit = { el, r };
+        break;
+      }
+    }
+    if (!hit) continue;
+    const [blk, r] = [hit.el, hit.r];
     wrap(blk, r[0], r[1], () => {
       const m = document.createElement('mark');
       m.className = `bm-hl bm-${b.color ?? 'yellow'}`;

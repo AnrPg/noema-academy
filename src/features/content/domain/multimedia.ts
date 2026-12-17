@@ -183,11 +183,34 @@ export function checkMultimediaItem(id: string, m: unknown): Report {
         warnings.push(`multimedia ${id}: no frame has a caption (say what changes at each step)`);
     }
   }
+  // the embedded files travel inside the pack: the same limits as tools/noema_lib.py (MM_SIZE), on the decoded bytes
+  const lim = kind === 'video' || kind === 'audio' || kind === 'animation' ? SIZE[kind] : null;
+  if (lim) {
+    const bytes: number = data
+      ? dataBytes(data)
+      : frames.reduce<number>((n, f) => n + (isObj(f) && isStr(f.data) ? dataBytes(f.data) : 0), 0);
+    const mb = (n: number): string => (n / 1048576).toFixed(1);
+    if (bytes > lim.max)
+      E(
+        `${frames.length && !data ? 'its frames are' : 'its file is'} ${mb(bytes)} MB, more than ${mb(lim.max)} MB can travel in the pack: put it on the web (stream) or on YouTube, or draw the frames as SVG`,
+      );
+    else if (bytes > lim.warn)
+      warnings.push(`multimedia ${id}: ${mb(bytes)} MB makes every download of the pack heavier (keep it under ${mb(lim.warn)} MB)`);
+  }
   if (m.origin === 'web' && !(web && isStr(m.retrieved))) E('a web file needs url and retrieved (always record where it came from)');
   if (has(m, 'display') && !(DISPLAYS as readonly string[]).includes(s(m.display))) E(`display is inline or frame`);
   return { errors, warnings };
 }
 
+/** the decoded size of a data: URI in bytes (base64 or percent-encoded) */
+function dataBytes(uri: string): number {
+  const comma = uri.indexOf(',');
+  if (comma < 0) return 0;
+  const body = uri.slice(comma + 1);
+  if (uri.slice(0, comma).endsWith(';base64'))
+    return Math.floor((body.length * 3) / 4) - (body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0);
+  return body.replace(/%[0-9a-f]{2}/gi, '_').length;
+}
 /** the uses of the registry in a pack: media / animation blocks, exercises' attach → errors (unknown ids, wrong kinds) */
 export function multimediaRefs(p: unknown): Report & { readonly used: ReadonlySet<string> } {
   const errors: string[] = [],
