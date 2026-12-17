@@ -169,6 +169,13 @@ export interface Quality {
     readonly explainWords: number;
     /** every card has at least this many drills of its own (the app generates more from the cards and the ontology) */
     readonly drills: number;
+    /** the drills' form (glossary.drillForm), errors for packs built since drillsSince: at least drillsNew drills per card, at
+        least half of them choices (options), every choice with at least drillOptions options, a typed answer of at most
+        drillWords words (docs/GLOSSARY.md "Quality of the drills") */
+    readonly drillsNew: number;
+    readonly drillOptions: number;
+    readonly drillWords: number;
+    readonly drillsSince: string;
     /** the ontology has at least this many nodes besides the cards: the broader ideas of the field */
     readonly domainNodes: number;
     readonly since: string;
@@ -663,6 +670,10 @@ export const QUALITY: Quality = {
     shortMax: 320,
     explainWords: 60,
     drills: 3,
+    drillsNew: 6,
+    drillOptions: 3,
+    drillWords: 3,
+    drillsSince: '2026-12-17T12:00:00Z',
     domainNodes: 2,
     since: '2026-12-16T14:00:00Z',
     ontologySince: '2026-12-17T12:00:00Z',

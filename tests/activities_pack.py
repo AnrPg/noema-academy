@@ -168,8 +168,27 @@ def card(a, fr=False):
     return {'id': 'acr-' + a.lower(), 'kind': 'acronym', 'term': a, 'expansion': exp, 'short': f'{a} stands for {exp}, a name the bench activities use.',
             'explain': f'{w} of {a} ({exp}) for the bench activities. ' + ' '.join(['It names the part of the circuit or the setting the activity asks the learner to work with, so that the exercise reads the same everywhere.'] * 4),
             'parts': [{'part': x, 'stands': y, 'what': f'{y}, one piece of {a}'} for x, y in parts],
-            'drills': [{'q': f'What does {a} stand for? ({i})', 'a': exp} for i in (1, 2, 3)],
+            'drills': drills(a),
             'refs': [{'title': f'{a} — an engineering reference', 'url': f'https://example.org/acronyms/{a.lower()}'}]}   # researched beyond the sources (glossary.research)
+def pick(right, pool, n=3):
+    # the right option and up to n others, distinct, in a fixed order (the app shuffles them)
+    out = [right]
+    for x in pool:
+        if x not in out and len(out) <= n: out.append(x)
+    return out
+def drills(a):
+    # six drills of the card's own, all tapped (docs/GLOSSARY.md: many per card, mostly choices, no leak)
+    exp, parts = ACR[a]; others = [b for b in ACR if b != a]
+    stands = [y for b in ACR for _, y in ACR[b][1]]
+    (x0, y0), (xl, yl) = parts[0], parts[-1]
+    return [
+        {'q': f'What does the name {a} stand for in full?', 'a': exp, 'options': pick(exp, [ACR[b][0] for b in others])},
+        {'q': f'Which acronym of the bench is short for "{exp}"?', 'a': a, 'options': pick(a, others)},
+        {'q': f'In {a}, what does the first piece "{x0}" stand for?', 'a': y0, 'options': pick(y0, stands)},
+        {'q': f'How many pieces is {a} made of, as the card explains it?', 'a': str(len(parts)), 'options': pick(str(len(parts)), ['1', '2', '3', '4'])},
+        {'q': f'Reading {a} from the end, what does its last piece "{xl}" mean?', 'a': yl, 'options': pick(yl, stands[::-1])},
+        {'q': f'Where in this pack does the learner meet {a}?', 'a': 'In the bench activities', 'options': ['In the bench activities', 'Only in the exam', 'Nowhere yet']},
+    ]
 for gp, fr in ((os.path.join(sd, 'glossary.json'), False), (os.path.join(sd, 'translations', 'fr', 'glossary.json'), True)):
     g = rj(gp); g['entries'] += [card(a, fr) for a in ACR]; wj(gp, g)
 on = rj(os.path.join(sd, 'ontology.json')); on['nodes'].append({'id': 'bench', 'label': 'The bench', 'def': 'A set of measuring instruments and circuits on which physical quantities are tested by experiment.'}); on['relations'] += [{'from': 'bench', 'rel': 'part_of', 'to': 'physics'}] + [{'from': 'acr-' + a.lower(), 'rel': 'part_of', 'to': 'bench'} for a in ACR] + [{'from': 'bench', 'rel': 'uses', 'to': 'acr-' + a.lower()} for a in ACR]; wj(os.path.join(sd, 'ontology.json'), on)   # defined, and linked beyond the hierarchy (ontology.domain, ontology.relations)

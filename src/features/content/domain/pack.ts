@@ -240,13 +240,14 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     const G = QUALITY.glossary;
     const issues = checkGlossary(p);
     if (issues.length) {
-      const by = opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt);
-      for (const i of issues) {
-        // a newer check of the rule (the shape of the map, the research of the cards) binds packs built since its own time
-        const since = i.since ?? G.since;
-        const hard = G.level === 'error' && by && (!p.builtAt || s(p.builtAt) >= since);
-        (hard ? E : W).push(`[${G.id}] ${i.msg}`);
-      }
+      const hard = (since: string): boolean =>
+        G.level === 'error' &&
+        (!p.builtAt || s(p.builtAt) >= since) &&
+        (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
+      // a newer check of the rule binds only packs built since its own time: the drills' form, the shape of the map and the
+      // research of the cards (each issue's since); older packs get warnings
+      for (const i of issues)
+        (hard(i.since ?? (i.check === 'glossary.drillForm' ? G.drillsSince : G.since)) ? E : W).push(`[${G.id}] ${i.msg}`);
     }
   }
   // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack

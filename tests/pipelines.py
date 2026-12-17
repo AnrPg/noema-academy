@@ -126,7 +126,10 @@ try:
     r = P("check", d, "glossary"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout, "glossary: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
     DR = [{"q": "How does the force between two charges change when their distance doubles?", "a": "It falls to a quarter", "options": ["It halves", "It falls to a quarter", "It doubles"], "why": "Two squared is four."},
           {"q": "Which power of the distance divides the electric force between two charges?", "a": "The second", "options": ["The first", "The second", "The third"], "why": "Square of the distance."},
-          {"q": "At three times the distance, what share of the force is left?", "a": "One ninth", "why": "Three squared is nine."}]
+          {"q": "At three times the distance, what share of the force is left?", "a": "One ninth", "why": "Three squared is nine."},
+          {"q": "Which of these forces does not follow this law?", "a": "A spring's pull", "options": ["Gravity", "A spring's pull", "The electric force"], "why": "A spring pulls harder as it stretches."},
+          {"q": "Why does a quantity that spreads evenly from a point fall with the square of the distance?", "a": "A sphere's area grows so", "options": ["A sphere's area grows so", "Air absorbs it", "The source tires"], "why": "The area of a sphere grows with r²."},
+          {"q": "At half the distance, how many times stronger is the force?", "a": "Four", "why": "One over a half squared is four."}]
     GL = {"format": "noema-glossary", "entries": [{"id": "inverse-square", "kind": "term", "term": "inverse square", "concepts": ["inverse-square"],
           "short": "A quantity that falls with the square of the distance: twice as far, a quarter as strong.",
           "explain": "An **inverse square** law says that a quantity falls with the square of the distance from its source. The reason is geometric: whatever spreads out evenly from a point is shared over a sphere whose area grows with the square of its radius, so twice as far means a quarter of the share and three times as far a ninth. Gravity, the electric force between charges, light and sound all follow it; a spring does not.",

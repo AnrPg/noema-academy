@@ -4,7 +4,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkGlossary, checkTrGlossary } from './glossary.ts';
-import { entriesIn, firstIn, lexiconOf, relationsOf, translateEntries, wholeWord, type GlossaryEntry } from './glossary_model.ts';
+import {
+  deriveGlossary,
+  entriesIn,
+  firstIn,
+  lexiconOf,
+  relationsOf,
+  translateEntries,
+  wholeWord,
+  type GlossaryEntry,
+} from './glossary_model.ts';
 import { checkPack } from './pack.ts';
 
 const long = (x: string): string => `${x} `.repeat(70).trim();
@@ -15,6 +24,9 @@ const drills = (term: string) => [
   },
   { q: 'Where in the cell does it work, and when in the cell cycle?', a: 'x-answer-2' },
   { q: 'What would go wrong without it at the replication fork?', a: 'x-answer-3', options: ['x-answer-3', 'other', 'another'] },
+  { q: 'Which step of replication needs it first of all?', a: 'x-answer-4', options: ['x-answer-4', 'later', 'never'] },
+  { q: 'Which complex does it work beside most of the time?', a: 'x-answer-5', options: ['x-answer-5', 'apart', 'alone'] },
+  { q: 'What kind of molecule is it, at heart and in short?', a: 'x-answer-6', options: ['x-answer-6', 'lipid', 'sugar'] },
 ];
 const card = (id: string, kind: string, term: string, more: object = {}) => ({
   id,
@@ -275,38 +287,6 @@ test('a derived card reads a large chapter once, whatever it shares or carries i
   assert.equal(lex.entries[0]?.term, 'πουρίνες');
 });
 
-test('a derived card shows the whole word, never the stem of a knowledge map', () => {
-  const gr = {
-    id: 'ch01',
-    title: 'Βάσεις',
-    sections: [{ id: 'ch01-s01', title: 'Βάσεις', blocks: [{ t: 'p', text: 'Οι πουρίνες έχουν δύο δακτυλίους· ο β-φωσφορικός δεσμός.' }] }],
-    exercises: [],
-    map: {
-      concepts: [
-        { id: 'purine', terms: ['πουριν*'], in: 'ch01-s01', def: 'βάσεις με δύο δακτυλίους' },
-        { id: 'beta', terms: ['β-φωσφορικ*'], in: 'ch01-s01', def: 'ο δεσμός ανάμεσα στα φωσφορικά' },
-        { id: 'gone', terms: ['ανυπαρκτ*'], in: 'ch01-s01', def: 'μια λέξη που το κείμενο δεν γράφει' },
-      ],
-    },
-  };
-  const lex = lexiconOf({ chapters: [gr] });
-  assert.deepEqual(
-    lex.entries.map(e => e.term),
-    ['πουρίνες', 'β-φωσφορικός', 'ανυπαρκτ…'],
-  );
-  assert.deepEqual(lex.entries[0]?.match, ['πουριν*'], 'the stem only finds the word');
-  assert.equal(
-    lex.entries.find(e => e.term === 'πουρίνες')?.id,
-    'πουριν',
-    'the id comes from the stem, as before: the progress kept under gl:<id> stays',
-  );
-  assert.deepEqual(
-    entriesIn(lex, 'Η αδενίνη είναι πουρίνη').map(e => e.term),
-    ['πουρίνες'],
-    'the stem still finds every form in the text',
-  );
-});
-
 test('the shape of the map: a classification of the field, deep, branched, defined and interconnected', () => {
   // the flat map of an older step: every term straight under its chapter, only "requires" between them
   const flat = {
@@ -411,15 +391,79 @@ test('an older pack that gets its first cards keeps its derived ones in the app 
   assert.equal(lexiconOf(p, undefined, false).entries.length, 1, 'the checks see the own cards only');
 });
 
-test('wholeWord: the first whole word a stem finds, its case kept', () => {
-  assert.equal(wholeWord('πουριν*', 'Πουρίνες και πυριμιδίνες.'), 'πουρίνες');
-  assert.equal(wholeWord('DNA', 'anything'), 'DNA');
-  assert.equal(wholeWord('ανυπαρκτ*', 'κάτι άλλο'), 'ανυπαρκτ…');
-});
-
 test('a lesson acronym whose card is not kind acronym is named, and a broader node alone is a piece of the map', () => {
   const asTerm = { entries: glossary.entries.map(e => (e.id === 'dna' ? { ...e, kind: 'term' } : e)) };
   assert.ok(checks(pack(asTerm)).some(m => /\[glossary\.acronyms\].*“DNA” has the card dna of kind term/.test(m)));
   const lonely = { ...ontology, nodes: [...ontology.nodes, { id: 'alone', label: 'Alone' }] };
   assert.ok(checks(pack(glossary, lonely)).some(m => /\[ontology\.map\].*separate pieces/.test(m)));
+});
+
+test("the drills' form: many per card, at least half tapped, choices with three options, typed answers of three words at most", () => {
+  const p = pack({
+    entries: glossary.entries.map(e =>
+      e.id === 'okazaki'
+        ? {
+            ...e,
+            drills: [
+              { q: 'What is made on the lagging strand, piece by piece?', a: 'short pieces of new DNA made backwards' },
+              { q: 'Which enzyme joins these pieces together at the end?', a: 'ligase', options: ['ligase', 'primase'] },
+              { q: 'Which strand is made in these pieces, and why that one?', a: 'lagging' },
+              { q: 'Which enzyme lays down the primers for these pieces?', a: 'primase', options: ['primase'] },
+              { q: 'How long is one of these pieces in a human cell?', a: '' },
+            ],
+          }
+        : e,
+    ),
+  });
+  const m = checkGlossary(p).map(i => i.msg);
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*4 drills, needs >= 6/.test(x)));
+  // counted as written: the one-option list (which the model drops) is a choice with too few options, the empty answer a drill to fix
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*2 of 5 drills are choices/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[3\] has 1 options, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drills\].*okazaki.*drills\[4\] needs a question q and an answer a/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[1\] has 2 options, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[0\]: a typed answer of 7 words/.test(x)));
+  assert.ok(!m.some(x => /drills\[2\]: a typed answer/.test(x)));
+  assert.equal(m.filter(x => x.includes('drillForm') && !x.includes('okazaki')).length, 0);
+});
+
+test('a derived card shows the whole word, not the stem of the map (πουρίν* → πουρίνη)', () => {
+  const text = 'Οι πουρίνες είναι δύο. Η πουρίνη έχει δύο δακτυλίους. Κάθε πουρίνη ζευγαρώνει με μια πυριμιδίνη. Η αδενίνη.';
+  assert.equal(wholeWord('πουρίν*', text), 'πουρίνη');
+  assert.equal(wholeWord('πυριμιδίν*', text), 'πυριμιδίνη');
+  assert.equal(wholeWord('γουανίν*', text), 'γουανίν', 'a stem the text never completes stays as it is');
+  assert.equal(wholeWord('DNA', text), 'DNA');
+  assert.equal(wholeWord('Αδενίν*', text), 'Αδενίνη', 'the capital of the map is kept');
+  // a phrase: only completions of the whole phrase count
+  const t2 = 'Ένα δομικό στιγμιότυπο. Τα στιγμιότυπα, τα στιγμιότυπα.';
+  assert.equal(wholeWord('δομικό στιγμιότυπ*', t2), 'δομικό στιγμιότυπο');
+  assert.equal(wholeWord('δομικό στιγμιότυπ*', 'στιγμιότυπα στιγμιότυπα'), 'δομικό στιγμιότυπ');
+  const chapter = {
+    id: 'c1',
+    title: 'Βάσεις',
+    sections: [{ id: 's1', title: 'Βάσεις', blocks: [{ t: 'p', text }] }],
+    map: { concepts: [{ id: 'k1', terms: ['πουρίν*', 'πυριμιδίν*'], def: 'Οι βάσεις.' }] },
+  };
+  const [e] = deriveGlossary([chapter]).entries;
+  assert.ok(e);
+  assert.equal(e.term, 'πουρίνη');
+  assert.equal(e.id, 'πουριν', "the id stays that of the map's word (stored reviews are keyed by it)");
+  assert.deepEqual(e.aliases, ['πυριμιδίνη']);
+  // a chapter that writes another form most often is still the same card, not a second one
+  const other = { ...chapter, id: 'c2', sections: [{ id: 's2', title: 'x', blocks: [{ t: 'p', text: 'Οι πουρίνες, οι πουρίνες.' }] }] };
+  assert.equal(deriveGlossary([chapter, other]).entries.filter(x => x.id.startsWith('πουριν')).length, 1);
+});
+
+test('a completed term still finds every form the stem found (πρόβλημ* shown as προβλήματα still links πρόβλημα)', () => {
+  const chapter = {
+    id: 'c1',
+    title: 'x',
+    sections: [{ id: 's1', title: 'x', blocks: [{ t: 'p', text: 'Τα προβλήματα. Τα προβλήματα. Ένα πρόβλημα.' }] }],
+    map: { concepts: [{ id: 'k1', terms: ['πρόβλημ*'], def: 'x' }] },
+  };
+  const [e] = deriveGlossary([chapter]).entries;
+  assert.ok(e);
+  assert.equal(e.term, 'προβλήματα');
+  assert.ok(firstIn(e, 'Λύσε ένα πρόβλημα.'), 'the singular still links to the card');
+  assert.ok(firstIn(e, 'Τα προβλήματα.'), 'and the plural');
 });

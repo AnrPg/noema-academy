@@ -130,6 +130,10 @@ export class StudyTermDrill extends StudyScreen {
         return html`${app.t('engine.td.part', { term, part: q.part ?? '' })}`;
       case 'relation':
         return html`<b class="tdcue">${term}</b> <span class="glrel">${q.rel ?? ''}</span> …?`;
+      case 'category':
+        return html`${app.t('engine.td.category')} <b class="tdcue">${term}</b>`;
+      case 'confused':
+        return html`${app.t('engine.td.confused')} <b class="tdcue">${term}</b>`;
       case 'own':
         return html`${F(q.cue)}`;
     }

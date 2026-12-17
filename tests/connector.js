@@ -465,6 +465,47 @@ const PORT = 54331, BASE = `http://localhost:${PORT}`;
   await p.locator('button:has-text("Deny")').waitFor({ state: 'visible' });
   await p.click('button:has-text("Deny")'); await wait(700);
   ok(srv.state.consents.some(c => c.id === 'az2' && c.action === 'deny') && /error=access_denied/.test(srv.state.callbacks.join()), 'Deny is passed on too');
+  {
+    // after a move to another backend (config.js supabaseUrl changed) the browser still holds the old sign-in
+    const SK = 'noema1:cloud:session', soon = Math.floor(Date.now() / 1000) + 3600, user = { id: 'old-user', email: 'old@example.com', user_metadata: {} };
+    const jwt = iss => 'x.' + Buffer.from(JSON.stringify({ iss, sub: 'old-user' })).toString('base64url') + '.y';
+    const cases = [
+      ['a saved base of another backend', { base: 'https://old.supabase.co', access_token: 'tok-x', refresh_token: 'r', expires_at: soon, user }, false],
+      ['a saved base of this backend', { base: BASE, access_token: 'tok-x', refresh_token: 'r', expires_at: soon, user }, true],
+      ['an older session whose token another backend issued', { access_token: jwt('https://old.supabase.co/auth/v1'), refresh_token: 'r', expires_at: soon, user }, false],
+      ['an older session whose token this backend issued', { access_token: jwt(BASE + '/auth/v1'), refresh_token: 'r', expires_at: soon, user }, true],
+      ['an older session whose token has no readable issuer', { access_token: 'opaque-token', refresh_token: 'r', expires_at: soon, user }, true],
+    ];
+    for (const [what, sess, kept] of cases) {
+      const c = await browser.newContext(); const q = await c.newPage();
+      await c.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, v); } }, [SK, JSON.stringify(sess)]);
+      await q.goto(BASE + '/'); await wait(800);
+      const r = await q.evaluate(k => ({ signedIn: !!window.NoemaCloud?.status().signedIn, stored: localStorage.getItem(k) !== null }), SK);
+      ok(r.signedIn === kept && r.stored === kept, `${what}: ${kept ? 'kept' : 'dropped and deleted'} (${JSON.stringify(r)})`);
+      await c.close();
+    }
+    // a sign-in the server refuses on the consent page: sign in again, then the same authorization goes on
+    const consentWithStale = async id => {
+      const c = await browser.newContext(); const q = await c.newPage();
+      await c.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, v); } }, [SK, JSON.stringify({ access_token: 'stale-token', refresh_token: 'r', expires_at: soon, user })]);
+      await q.goto(BASE + '/oauth/consent/?authorization_id=' + id);
+      await q.locator('button:has-text("Sign in")').waitFor({ state: 'visible', timeout: 8000 });
+      await q.click('button:has-text("Sign in")'); await wait(200);
+      await q.fill('input[type=email]', 'claude-user@example.com'); await q.fill('input[type=password]', 'secret123'); await q.click('.noema-form button.primary'); await wait(900);
+      return [c, q];
+    };
+    srv.state.authz['az3'] = { redirect_uri: BASE + '/oauth-callback' };
+    let [c3, q3] = await consentWithStale('az3');
+    ok(/Claude.*wants to use your noema-lite account/.test(await q3.locator('body').innerText()), 'a refused old sign-in: the consent page asks to sign in again, then shows the same request');
+    await q3.click('button:has-text("Allow")'); await wait(900);
+    ok(srv.state.consents.some(c => c.id === 'az3' && c.action === 'approve' && c.uid === uid), 'and Allow approves that same authorization');
+    await c3.close();
+    srv.state.authz['az4'] = { redirect_uri: BASE + '/oauth-callback', badJwt: 1 };
+    [c3, q3] = await consentWithStale('az4');
+    const t4 = await q3.locator('body').innerText();
+    ok(/invalid or has expired/.test(t4) && !(await q3.$('button:has-text("Sign in")')), 'refused again after signing in: it stops with the message instead of asking again');
+    await c3.close();
+  }
   // the subject Claude saved shows up in the picker and opens
   await p.goto(BASE + '/'); await wait(1200);
   const acc = await p.$('.noema-acc:has-text("claude-user")'); if (acc) { await acc.click(); await wait(1200); }

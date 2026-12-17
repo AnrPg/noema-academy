@@ -6,7 +6,9 @@
    exercises these checks or the bots (bots.ts) flag.
    choiceItems(chapter) reads every choice of a chapter (mcq, odd, predict and img_reveal with options, inquiry, debate,
    case parts, scenario steps, tree nodes, flaw reasons) as one shape; leakIssues(chapter, subject) checks them;
-   checkLeaks(pack) checks a whole pack and its translations, each language on its own (Q118). */
+   checkLeaks(pack) checks a whole pack and its translations, each language on its own (Q118), and the glossary cards' own
+   drills as chapters of their own (glossaryChapters), in the pack's language and in each translation's. */
+import { lexiconOf } from './glossary_model.ts';
 import { LEAKS, LEXICON, type LeakCheck, type Lexicon } from './leak_rules.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
@@ -570,6 +572,41 @@ function translationLeaks(loc: string, chapters: readonly Obj[], source: Readonl
   }
 }
 
+/** a text as the term drill compares answers: no accents, no case, only letters and digits */
+const key = (t: string): string =>
+  plain(t)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+/** a translation's glossary cards (its own words over the pack's cards, the pack's where it has none) as chapters */
+function translatedGlossary(pack: unknown, tr: unknown): Obj[] {
+  const own = obj(obj(pack).glossary);
+  if (!objs(own.entries).length || !objs(obj(tr).entries).length) return [];
+  return glossaryChapters({ entries: lexiconOf({ glossary: own }, tr, false).entries });
+}
+/** The glossary's cards as chapters of their own (docs/GLOSSARY.md "Quality of the drills"), so the checks of a lesson's
+    exercises read a card's drills the same way: each drill with options an mcq, the card's summary and explanation its
+    theory, its term and aliases its terms. One chapter per card: a drill's answer may name another card. */
+export function glossaryChapters(glossary: unknown): Obj[] {
+  return objs(obj(glossary).entries).map(e => {
+    const id = `glossary/${s(e.id ?? '?')}`;
+    return {
+      id,
+      sections: [{ id, blocks: [{ t: 'p', md: [txt(e.short), txt(e.explain)].join('\n\n') }] }],
+      map: { concepts: [{ terms: [e.term, ...list(e.aliases)].filter(isStr) }] },
+      exercises: objs(e.drills).map((d, i) => {
+        const options = list(d.options).filter(isStr);
+        // the answer found the way the drill grades it: accents, case, spaces and punctuation do not count
+        const a = key(txt(d.a));
+        return options.length
+          ? { id: `${id}#${String(i)}`, type: 'mcq', q: txt(d.q), options, answer: options.findIndex(o => key(o) === a) }
+          : { id: `${id}#${String(i)}`, type: 'short', q: txt(d.q) };
+      }),
+    };
+  });
+}
+
 /** the pack's leak issues as errors and warnings (leaksHard decides the level); translations stored inline are checked
     here, translation files by checkTranslationLeaks when they are checked */
 export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { errors: string[]; warnings: string[] } {
@@ -580,8 +617,13 @@ export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { err
   const put = putter(leaksHard(p, opts.fresh === true), E, W);
   const chapters = objs(p.chapters);
   for (const c of chapters) for (const i of leakIssues(c, own)) put(i, i.at.startsWith(s(c.id)) ? '' : `${s(c.id)}: `);
+  for (const c of glossaryChapters(p.glossary)) for (const i of leakIssues(c, own)) put(i, '');
   const byId = new Map(chapters.map(c => [c.id, c]));
-  for (const [loc, t] of Object.entries(obj(p.translations))) translationLeaks(loc, objs(obj(t).chapters), byId, put);
+  for (const [loc, t] of Object.entries(obj(p.translations))) {
+    translationLeaks(loc, objs(obj(t).chapters), byId, put);
+    for (const c of translatedGlossary(p, obj(t).glossary))
+      for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
+  }
   return { errors: E, warnings: W };
 }
 
@@ -593,12 +635,11 @@ export function checkTranslationLeaks(
 ): { errors: string[]; warnings: string[] } {
   const E: string[] = [],
     W: string[] = [];
-  const t = obj(tr);
-  translationLeaks(
-    txt(t.locale) || '?',
-    objs(t.chapters),
-    new Map(objs(obj(pack).chapters).map(c => [c.id, c])),
-    putter(leaksHard(pack, opts.fresh === true), E, W),
-  );
+  const t = obj(tr),
+    loc = txt(t.locale) || '?',
+    put = putter(leaksHard(pack, opts.fresh === true), E, W);
+  translationLeaks(loc, objs(t.chapters), new Map(objs(obj(pack).chapters).map(c => [c.id, c])), put);
+  for (const c of translatedGlossary(pack, t.glossary))
+    for (const i of leakIssues(c, loc.split('-')[0] ?? loc)) put(i, `translations/${loc}/`);
   return { errors: E, warnings: W };
 }

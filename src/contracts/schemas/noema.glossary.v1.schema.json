@@ -55,8 +55,8 @@
             "properties": { "title": { "type": "string", "minLength": 1 }, "url": { "type": "string", "pattern": "^https?://" } }
           }
         },
-        "match": {
-          "description": "Forms that only find the term in a text and are never shown (a knowledge map's stems such as \"πουριν*\").",
+        "forms": {
+          "description": "Forms that find the term in a text but are never shown (a derived card's stems of the knowledge map, such as \"πουρίν\").",
           "type": "array",
           "items": { "type": "string" }
         }

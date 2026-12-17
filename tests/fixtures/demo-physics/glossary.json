@@ -24,12 +24,12 @@
    "drills": [
     {
      "q": "What happens to the energy of motion of a car when its speed doubles?",
-     "a": "It becomes four times larger",
+     "a": "Four times larger",
      "options": [
-      "It doubles",
-      "It becomes four times larger",
-      "It stays the same",
-      "It halves"
+      "Twice as large",
+      "Four times larger",
+      "The same",
+      "Half as large"
      ],
      "why": "The speed is squared in ½mv²."
     },
@@ -48,6 +48,33 @@
      "q": "How much energy of motion does a parked car have?",
      "a": "None",
      "why": "v = 0, so ½mv² = 0."
+    },
+    {
+     "q": "Two carts move at the same speed; one has twice the mass. How does its energy of motion compare?",
+     "a": "Twice as large",
+     "options": [
+      "The same",
+      "Twice as large",
+      "Four times larger",
+      "Half as large"
+     ],
+     "why": "The mass enters ½mv² once, not squared."
+    },
+    {
+     "q": "In which unit is the energy of motion measured?",
+     "a": "Joule",
+     "options": [
+      "Joule",
+      "Watt",
+      "Newton",
+      "Pascal"
+     ],
+     "why": "Every energy is measured in joules."
+    },
+    {
+     "q": "Which quantity is often mixed up with the energy of motion but grows only in step with speed?",
+     "a": "Momentum",
+     "why": "p = mv grows linearly with v."
     }
    ],
    "refs": [
@@ -97,6 +124,33 @@
       "About 1 MJ"
      ],
      "why": "0.1 kg × 9.8 m/s² × 1 m ≈ 1 J."
+    },
+    {
+     "q": "How many of these units make one kilowatt-hour?",
+     "a": "3.6 million",
+     "options": [
+      "1000",
+      "3600",
+      "3.6 million",
+      "1 billion"
+     ],
+     "why": "1000 W × 3600 s = 3.6 × 10⁶ J."
+    },
+    {
+     "q": "A force of one newton pushes a box one metre. How much work is done?",
+     "a": "1 J",
+     "options": [
+      "1 J",
+      "1 W",
+      "1 N",
+      "10 J"
+     ],
+     "why": "Work = force × distance = 1 N × 1 m."
+    },
+    {
+     "q": "Which unit is energy per second, often confused with this one?",
+     "a": "Watt",
+     "why": "1 W = 1 J/s, a rate."
     }
    ],
    "refs": [
@@ -133,6 +187,12 @@
     {
      "q": "What does the acronym of the metric system of units stand for?",
      "a": "Système international d'unités",
+     "options": [
+      "Système international d'unités",
+      "Standard International units",
+      "Scientific Index of units",
+      "Structured Imperial system"
+     ],
      "why": "The letters come from the French name."
     },
     {
@@ -147,9 +207,36 @@
      "why": "m, kg, s, A, K, mol, cd."
     },
     {
-     "q": "Why is the international system abbreviated with S before I?",
-     "a": "Its name is French: Système international",
-     "why": "Not English word order."
+     "q": "In which language is the name behind the letters of this system?",
+     "a": "French",
+     "options": [
+      "English",
+      "French",
+      "Latin",
+      "German"
+     ],
+     "why": "Système international: French word order."
+    },
+    {
+     "q": "Which of these is a base unit of this system?",
+     "a": "Kelvin",
+     "options": [
+      "Kelvin",
+      "Joule",
+      "Watt",
+      "Newton"
+     ],
+     "why": "J, W and N are derived from the base units."
+    },
+    {
+     "q": "Which base unit of this system measures time?",
+     "a": "Second",
+     "why": "The second, s."
+    },
+    {
+     "q": "Which base unit of this system measures mass?",
+     "a": "Kilogram",
+     "why": "The kilogram, kg."
     }
    ],
    "refs": [
@@ -183,17 +270,51 @@
     },
     {
      "q": "Where is the energy of a fuel kept before it is burned?",
-     "a": "In the bonds between its atoms",
-     "why": "Burning rearranges them into bonds that hold less."
+     "a": "Between its atoms",
+     "options": [
+      "Between its atoms",
+      "In its motion",
+      "In its height",
+      "In its colour"
+     ],
+     "why": "In the bonds between its atoms; burning rearranges them into bonds that hold less."
     },
     {
      "q": "Does a lump of coal lying still have energy of motion?",
      "a": "No",
      "options": [
       "Yes",
-      "No"
+      "No",
+      "Only when warm"
      ],
      "why": "It does not move: v = 0."
+    },
+    {
+     "q": "Which of these stores energy in its chemical bonds?",
+     "a": "Petrol",
+     "options": [
+      "Petrol",
+      "A raised weight",
+      "A spinning wheel",
+      "A stretched spring"
+     ],
+     "why": "The others store energy of height, motion or shape."
+    },
+    {
+     "q": "What form does most of the energy released by burning take at first?",
+     "a": "Heat",
+     "options": [
+      "Heat",
+      "Sound",
+      "Electricity",
+      "Light only"
+     ],
+     "why": "Burning warms the gases first."
+    },
+    {
+     "q": "What process releases this energy from a fuel?",
+     "a": "Burning",
+     "why": "Combustion rearranges the atoms."
     }
    ],
    "refs": [
