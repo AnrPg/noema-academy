@@ -10,8 +10,10 @@ import {
   gateProblems,
   gateScope,
   headingLevel,
+  headingText,
   jobReport,
   MAX,
+  OVERLAP,
   packIds,
   pageEquivalents,
   pageRanges,
@@ -20,6 +22,7 @@ import {
   rrf,
   sentences,
   targetInPack,
+  TARGET,
   type JobItem,
   type SourcePage,
 } from './index.ts';
@@ -156,6 +159,51 @@ test('chunkPages: a short paragraph between headings, or at the end, is kept', (
   const all = a.map(c => c.text).join(' ');
   assert.ok(all.includes('A short note.'), 'the short section between headings');
   assert.ok(all.includes('The last word.'), 'the short final section');
+});
+
+test('headingLevel and headingText: Markdown headings by their marks; figure panel labels are text', () => {
+  assert.equal(headingLevel('# Κύτταρα: Οι Θεμελιώδεις Μονάδες της Ζωής'), 1);
+  assert.equal(headingLevel('## 9.1 DNA Replication'), 2);
+  assert.equal(headingLevel('### Ταχύτητα'), 3);
+  assert.equal(headingLevel('# (c) Coreceptor for extracellular ligands'), 0);
+  assert.equal(headingLevel('#hashtag in a sentence'), 0);
+  assert.equal(headingText('### Ταχύτητα ###'), 'Ταχύτητα');
+  assert.equal(headingText('3.2  Flow control'), '3.2 Flow control');
+});
+
+test('chunkPages: a paragraph that fits in MAX is never cut, and the overlap never pushes a chunk over MAX', () => {
+  const long = para('Whole', 30); // ~ 2 500 characters: over TARGET, under MAX
+  assert.ok(long.length > TARGET && long.length < MAX);
+  const a = chunkPages([
+    page(1, `# Part\n\n${para('Lead', 12)}\n\n${long}\n\n${long.replace(/Whole/g, 'Again')}\n\n## 1.1 Next\n\n${para('Next', 5)}`),
+  ]);
+  assert.ok(
+    a.some(c => c.text.includes(long)),
+    'the long paragraph is whole in one chunk',
+  );
+  assert.ok(
+    a.some(c => c.text.includes(long.replace(/Whole/g, 'Again'))),
+    'and so is the second one',
+  );
+  for (const c of a) assert.ok(c.chars <= MAX, `chunk ${String(c.ord)} is ${String(c.chars)} characters`);
+  assert.ok(
+    a.some(c => c.heading === 'Part › 1.1 Next'),
+    'Markdown headings make the path, without their marks',
+  );
+  assert.ok(!a.some(c => c.text.includes('#')), 'heading lines are not text');
+});
+
+test('chunkPages: the next chunk of a section starts with the last sentences of the one before (≤ OVERLAP)', () => {
+  const a = chunkPages([page(1, `# Part\n\n${para('One', 12)}\n\n${para('Two', 12)}\n\n${para('Three', 12)}`)]);
+  assert.ok(a.length >= 2);
+  for (let i = 1; i < a.length; i++) {
+    const prev = a[i - 1]?.text ?? '',
+      cur = a[i]?.text ?? '';
+    const shared = sentences(cur).filter(s => prev.endsWith(s) || prev.includes(s + ' '));
+    assert.ok(shared.length >= 1, `chunk ${String(i)} carries an overlap`);
+    assert.ok(shared.join(' ').length <= OVERLAP);
+    assert.ok(cur.length > shared.join(' ').length, 'a chunk is never the overlap alone');
+  }
 });
 
 test('chunkPages: empty and scanned pages give no chunks', () => {

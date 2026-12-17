@@ -17,7 +17,7 @@ Decisions: [ADR 007](adr/007-source-index-rag.md) (the index), [ADR 008](adr/008
  BOOK.pdf ─ source_pages.py ─► pages.json ─ curl PUT ─────────────────────────────────► storage <uid>/rag/<sha>/pages.json
                                        noema_source_index ── parse + check (pages.ts)
                                         │  extraction report ──► agent TELLS THE LEARNER, then acknowledged: true
-                                        │  chunk c1 (chunk.ts) ───────────────────────────► noema_rag_chunks (tsv in the source's language)
+                                        │  chunk c2 (chunk.ts) ───────────────────────────► noema_rag_chunks (tsv in the source's language)
                                         │  embed (gemini-embedding-2, 768, batches of 50) ► noema_rag_chunks.embedding (pgvector)
                                        noema_source_job ─────────────────────────────────► noema_rag_jobs + noema_rag_job_items
                                        noema_source_read  (logs read_at) ◄───────────────── chunks in order
@@ -31,7 +31,7 @@ Decisions: [ADR 007](adr/007-source-index-rag.md) (the index), [ADR 008](adr/008
 | Where | What |
 |---|---|
 | `src/features/rag/domain/pages.ts` | `noema.source-pages/v1`: checks (sha256, page count, order), page equivalents, the extraction report, language → full-text configuration |
-| `src/features/rag/domain/chunk.ts` | the chunker `c1` (headings in several languages, ~1 800 characters, sentence overlap, pages kept) and the contextual text that is embedded |
+| `src/features/rag/domain/chunk.ts` | the chunker `c2` (Markdown and other headings in several languages, whole paragraphs up to ~1 800 characters and never cut below 3 000, ≤ 360 characters of sentence overlap, pages kept) and the contextual text that is embedded |
 | `src/features/rag/domain/fuse.ts` | reciprocal rank fusion, cosine, normalisation (the reference for the SQL and the in-memory index) |
 | `src/features/rag/domain/ledger.ts` | modes, dispositions, chunk ranges, what is still open, the closing report |
 | `src/features/rag/domain/gate.ts` | the 20-page gate: which files, their pages, what is missing, targets that must be ids of the pack |

@@ -1,16 +1,19 @@
 /**
- * The chunker `c1` (ADR 007 §10): a source's pages → chunks of ~450 tokens that follow its structure. Deterministic and
+ * The chunker `c2` (ADR 007 §10): a source's pages → chunks of ~450 tokens that follow its structure. Deterministic and
  * pure, so the same file always gives the same chunks (the server runs it; the agent never chunks).
  *
- *   · a heading (numbered "2.3 …", "Chapter 4", "Κεφάλαιο 4", "Глава 4", an all-capitals line) closes the chunk before it
- *     and becomes part of the heading path of the chunks after it ("Κεφάλαιο 4 › 4.2 Ροή");
- *   · paragraphs are packed up to TARGET characters, never over MAX; a long paragraph is split at sentence ends;
- *   · one sentence (≤ OVERLAP characters) of the chunk before starts the next one, inside the same section;
+ *   · a heading (Markdown "## 9.1 …", numbered "2.3 …", "Chapter 4", "Κεφάλαιο 4", "Глава 4", an all-capitals line) closes
+ *     the chunk before it and becomes part of the heading path of the chunks after it ("Κεφάλαιο 4 › 4.2 Ροή");
+ *   · whole paragraphs are packed up to TARGET characters, never over MAX: a paragraph that fits in MAX is never cut (the
+ *     chunk before it closes early instead — a smaller whole chunk beats a broken paragraph); only a paragraph longer
+ *     than MAX is split, at sentence ends;
+ *   · the last sentences (≤ OVERLAP characters, ~10–20 % of a chunk) of the chunk before start the next one, inside the
+ *     same section — dropped when they would push a whole paragraph over MAX;
  *   · every chunk keeps the pages it comes from, so a citation opens the original page.
  */
 import type { SourcePage } from './pages.ts';
 
-export const CHUNKER = 'c1';
+export const CHUNKER = 'c2';
 /** the size a chunk is packed up to (characters, ≈ 450 tokens) */
 export const TARGET = 1800;
 /** never larger */
@@ -18,7 +21,7 @@ export const MAX = 3000;
 /** a chunk shorter than this is not closed by a heading (it joins the next section instead) */
 export const MIN = 350;
 /** the overlap carried into the next chunk, at most */
-export const OVERLAP = 240;
+export const OVERLAP = 360;
 
 export interface Chunk {
   /** its place in the source, from 0 */
@@ -37,6 +40,8 @@ type Block = { kind: 'h'; level: number; text: string; page: number } | { kind: 
 
 const WORD_HEAD =
   /^(chapter|part|section|unit|lesson|appendix|κεφάλαιο|κεφ\.|μέρος|ενότητα|μάθημα|παράρτημα|глава|часть|раздел|урок|приложение|kapitel|teil|abschnitt|lektion|anhang|chapitre|partie|leçon|annexe)\s+([0-9]+|[ivxlcdm]+|[α-ω]{1,3}'?)\b/iu;
+/** a Markdown (ATX) heading: "## 9.1 Title", "### Ταχύτητα ###" */
+const MD_HEAD = /^(#{1,6})\s+(.*?)\s*#*\s*$/u;
 const NUM_HEAD = /^(\d{1,2}(?:\.\d{1,3}){0,3})\.?\s+(\S.*)$/u;
 const letters = (s: string): number => (s.match(/\p{L}/gu) ?? []).length;
 const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
@@ -44,6 +49,13 @@ const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
 /** A line that is a heading → its level (1 outermost), else 0. */
 export function headingLevel(line: string): number {
   const s = line.trim();
+  const md = MD_HEAD.exec(s);
+  if (md) {
+    const t = md[2] ?? '';
+    // a figure's panel label marked as a heading by the conversion ("# (c) Coreceptor for …") is text, not a section
+    if (/^\(?[a-z]\)\s/u.test(t)) return 0;
+    return t.length <= 200 && letters(t) >= 2 ? (md[1] ?? '').length : 0;
+  }
   if (s.length < 3 || s.length > 110 || letters(s) < 3) return 0;
   if (WORD_HEAD.test(s) && words(s) <= 14) return 1;
   const m = NUM_HEAD.exec(s);
@@ -55,6 +67,13 @@ export function headingLevel(line: string): number {
   // an all-capitals line in any cased script (ΕΙΣΑΓΩΓΗ, INTRODUCTION), short, not a sentence
   if (s === s.toUpperCase() && s !== s.toLowerCase() && words(s) <= 10 && !/[.,;:]$/.test(s) && letters(s) >= 4) return 2;
   return 0;
+}
+
+/** A heading line as it is shown in the heading path: Markdown's "#" marks dropped. */
+export function headingText(line: string): string {
+  const s = line.trim().replace(/\s+/g, ' ');
+  const md = MD_HEAD.exec(s);
+  return md ? (md[2] ?? '') : s;
 }
 
 /** The text of a page cleaned: line-end hyphenation joined, page-number lines and runs of spaces dropped. */
@@ -88,7 +107,7 @@ function blocks(pages: readonly SourcePage[]): Block[] {
       const lv = headingLevel(l);
       if (lv) {
         flush();
-        out.push({ kind: 'h', level: lv, text: l.replace(/\s+/g, ' '), page: p.n });
+        out.push({ kind: 'h', level: lv, text: headingText(l), page: p.n });
       } else para.push(l);
     }
     flush();
@@ -119,6 +138,7 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
   const path: { level: number; text: string }[] = [];
   let buf: { text: string; page: number }[] = [],
     len = 0,
+    fresh = 0,
     heading = '';
   const pathText = (): string => path.map(h => h.text).join(' › ');
   const close = (carry: boolean): void => {
@@ -135,15 +155,32 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
       tokens: Math.ceil(text.length / 4),
     });
     const last = buf[buf.length - 1];
-    const tail = carry && last ? sentences(last.text).pop() : undefined;
-    buf = tail && tail.length <= OVERLAP && tail.length < text.length ? [{ text: tail, page: last?.page ?? 0 }] : [];
+    // the overlap: the last sentences of the chunk, as many as fit in OVERLAP (never the whole chunk)
+    let carried = '';
+    if (carry && last) {
+      const ss = sentences(last.text);
+      for (let i = ss.length - 1; i >= 0; i--) {
+        const next = carried ? `${ss[i] ?? ''} ${carried}` : (ss[i] ?? '');
+        if (next.length > OVERLAP) break;
+        carried = next;
+      }
+    }
+    buf = carried && carried.length < text.length ? [{ text: carried, page: last?.page ?? 0 }] : [];
     len = buf.reduce((a, b) => a + b.text.length + 1, 0);
+    fresh = 0;
   };
   const add = (text: string, page: number): void => {
-    if (len + text.length > TARGET && len >= MIN) close(true);
-    else if (len + text.length > MAX) close(true);
+    // only new text counts towards closing: a chunk is never the overlap alone
+    if (fresh >= MIN && len + text.length > TARGET) close(true);
+    else if (fresh > 0 && len + text.length > MAX) close(true);
+    // a whole paragraph comes first: the overlap is dropped when both would not fit in MAX
+    if (len + text.length > MAX) {
+      buf = [];
+      len = 0;
+    }
     buf.push({ text, page });
     len += text.length + 1;
+    fresh += text.length + 1;
   };
   for (const b of blocks(pages)) {
     if (b.kind === 'h') {
@@ -156,7 +193,7 @@ export function chunkPages(pages: readonly SourcePage[]): Chunk[] {
       continue;
     }
     if (!buf.length) heading = pathText();
-    if (b.text.length <= TARGET) add(b.text, b.page);
+    if (b.text.length <= MAX) add(b.text, b.page);
     else for (const s of sentences(b.text)) add(s, b.page);
   }
   close(false);
