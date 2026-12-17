@@ -319,10 +319,24 @@ console.log('— 3 · the app');
   const tr1 = await page.evaluate(() => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; T.draw(T.med[0].slice().reverse()); return document.querySelector('.lx-tracestatus').textContent; });
   const tr2 = await page.evaluate(() => { const box = document.querySelector('.lx-extrace'), T = box._strokeTest; for (const m of T.med) T.draw(m); return !!document.querySelector('.lx-fb.ok'); });
   ok(/other way round/.test(tr1) && tr2, `trace ${it.glyph}: a reversed stroke is refused, the strokes in order are accepted (1 miss allowed)`);
-  for (let i = 0; i < 40; i++) { await next(); if (await page.evaluate(() => document.querySelector('.lx-extrace')?._strokeTest.med.length >= 4)) break; }
+  // a character of four strokes or more: the session's order is random and a session can end, so start new sessions until one comes
+  const many = () => page.evaluate(() => (document.querySelector('.lx-extrace')?._strokeTest?.med?.length ?? 0) >= 4);
+  let found = false;
+  for (let round = 0; round < 6 && !found; round++) {
+    if (round) await drill('zh', 'trace');
+    for (let i = 0; i < 40 && !found; i++) {
+      await next();   // the next character, never the one just traced
+      found = await many();
+      if (found) break;
+      // a shorter character: trace it in order so the exercise ends and "next" appears; no exercise left → a new session
+      const more = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')?._strokeTest; if (!T) return false; for (const m of T.med) T.draw(m); return true; });
+      if (!more) break;
+    }
+  }
+  ok(found, 'trace: a character of four strokes or more comes up');
   const tr3 = await page.evaluate(() => { const T = document.querySelector('.lx-extrace')._strokeTest;   // the stroke farthest from the first one, drawn twice
     const far = T.med.slice(1).sort((a, b) => NoemaLang.strokeMatch(b, T.med[0]).dist - NoemaLang.strokeMatch(a, T.med[0]).dist)[0]; T.draw(far); T.draw(far); return document.querySelector('.lx-tracestatus').textContent; });
-  ok(/not stroke 1/.test(tr3) && /orange/.test(tr3), 'trace: strokes out of order are refused, then the next stroke is shown');
+  ok(/not stroke 1/.test(tr3) && /orange/.test(tr3), `trace: strokes out of order are refused, then the next stroke is shown (“${tr3}”)`);
   const cv = await page.locator('.lx-canvas').boundingBox();
   await page.mouse.move(cv.x + 40, cv.y + 40); await page.mouse.down(); await page.mouse.move(cv.x + 120, cv.y + 60, { steps: 5 }); await page.mouse.up(); await wait(60);
   ok(cv.width <= 280 && await over() <= 1, 'trace: the canvas takes pointer strokes and fits the phone');
