@@ -139,6 +139,7 @@ export async function indexStep(ctx: ToolContext, s: RagSource, t0: number): Pro
       if (!batch.length) break;
       const vectors = await ctx.embedder.documents(
         batch.map(c => contextualText({ heading: c.heading, pageFrom: c.page_from, pageTo: c.page_to, text: c.content }, src.title)),
+        t0 + INDEX_BUDGET_MS,
       );
       const lang = ftsConfig(src.language);
       await ctx.rag.setEmbeddings(batch.map((c, i) => ({ ...c, lang, embedding: vectors[i] ?? [] })));
