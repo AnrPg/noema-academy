@@ -141,7 +141,7 @@ exercises of the sources (`sourceQuestions`, Q3) and passes every check of §4 l
 | media | `media_scout.py audit`: every chapter has an animation explained right after it and a complete `map.mediaSearch`; every media block and `attach` names an item of `media/multimedia.json` (skill noema-media-scout, docs/MULTIMEDIA.md §4–§5) |
 | blind_solve | `review/chNN.json` `blind`: every exercise solved without the key, every mismatch fixed |
 | review | `review/chNN.json` `rubric` on ≥ 15 learnables (or all) |
-| glossary | glossary.json and ontology.json: a card for every term, acronym and symbol the lessons use, every acronym expanded part by part, ≥ 3 drills a card, every card placed in one connected map of the field (rule `pack.glossary`, CONTENT_SPEC Q11, docs/GLOSSARY.md) |
+| glossary | glossary.json and ontology.json: a card for every term, acronym and symbol the lessons use, every acronym expanded part by part, ≥ 6 drills a card (mostly choices, typed answers ≤ 3 words, no answer leaks), every card placed in one connected map of the field (rule `pack.glossary`, CONTENT_SPEC Q11, docs/GLOSSARY.md) |
 | translate | every chapter has its translation into each of en, el, ru, de, fr that is not the pack's language, its glossary cards (`translations/<locale>/glossary.json`), and the subject's name in it (`subject.json` "i18n", §4b) |
 | bridges | `bridge.py require`: every pair — from the pack's language and from each translation into each of en, el, ru, ar, de, fr other than the language read — with enough coverage (§4b) |
 | checks | `make_pack.py` builds the pack with every quality rule (§4) and checks every translation against its chapter |

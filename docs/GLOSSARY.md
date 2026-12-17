@@ -43,8 +43,9 @@ translations/<locale>/glossary.json    → the translation file's "glossary" (sa
 * `kind`: `term`, `acronym` or `symbol`. `short` is the summary the drills test (30–320 characters); `explain` the whole
   card. An acronym has its `expansion` and **every part** (`part`, `stands`, `what` — or `ref`, the part's own card). A part
   that is itself an acronym or a term needs its own card.
-* `drills`: at least 3 questions of the card's own that test the card **independently of the lesson** (never the answer
-  inside the question; a choice question has its answer among its options). The app makes many more from the cards.
+* `drills`: at least 6 questions of the card's own that test the card **independently of the lesson** (never the answer
+  inside the question; a choice question has its answer among its options), mostly tapped — see *Quality of the drills*.
+  The app makes many more from the cards.
 * `concepts`: the ids of `map.concepts` / `map.known` the card stands for (else it is matched by its words).
 * `domain: true` marks a card that is a broader idea of the field rather than a term of the lessons.
 * `refs`: where the author **researched the term beyond the pack's sources** (≥ 1 that is not one of them) — see *Research*.
@@ -144,12 +145,22 @@ Each message starts with its check:
 | `[glossary.cards]` | unique ids, a kind, a term, `short` 30–320 characters, `explain` ≥ 60 words, links that exist |
 | `[glossary.coverage]` | a card for every `map.concepts` entry, every `map.known` one from an earlier step (`@id`), every terms-block term, every acronym the text uses (found like Q0's `concept.undeclared`) and every `subject.authoring.known` term the chapters use |
 | `[glossary.acronyms]` | an acronym's expansion and parts; an acronym inside the expansion or a part (MCM, GINS) has its own card |
-| `[glossary.drills]` | ≥ 3 drills of its own, none with its answer in the question, a choice's answer among its options |
+| `[glossary.drills]` | ≥ 3 drills of its own, each with a question and an answer, none with its answer in the question, a choice's answer among its options |
+| `[glossary.drillForm]` | ≥ 6 drills, at least half of them choices, a choice with ≥ 3 options (as written), a typed answer of ≤ 3 words — errors for packs built since `QUALITY.glossary.drillsSince` (2026-12-17 12:00 UTC) |
 | `[ontology.map]` | every card in a relation, known relation kinds, ends that exist, ≥ 2 broader ideas, one connected map |
 | `[ontology.hierarchy]` | a root; every card under a class up to the root; ≥ 3 levels; ≤ 12 children per class; no `is_a` circle |
 | `[ontology.domain]` | no chapter, unit or lesson as a node (nor the chapters' titles as its classes); every broader idea has a `def` of ≥ 8 words |
 | `[ontology.relations]` | ≥ 5 kinds of relation; relations beyond the hierarchy for ≥ ½ of the cards |
 | `[glossary.research]` | ≥ 1 `refs` per card that is not one of the pack's sources; never "this lesson"; whole words, never a stem |
+
+**Quality of the drills** (user rule 2026-12-17). A card's own drills follow the rules of a lesson's exercises:
+`leaks.ts` reads each card as a small chapter of its own (`glossaryChapters`: its drills with options as choices, its
+summary and explanation as the theory) and runs the same deterministic answer-leak checks (docs/ANSWER_LEAKS.md: no
+option twice, no "all of the above", the right option not the longest, the only careful one or a copy of the card, one
+drill's answer not in another's question…), at the same levels and behind the same gate, in the pack's language and in
+every translation's. The answer is found among the options the way the drill grades it (accents, case and punctuation do
+not count). `[glossary.drillForm]` asks many drills per card, mostly tapped: ≥ 6, at least half choices with ≥ 3 options,
+a typed answer of at most 3 words (`QUALITY.glossary.drillsNew`, `drillOptions`, `drillWords`).
 
 `checkTrGlossary` (`[glossary.translated]`) asks every card in each translation (short and explain at least, the same parts
 and drills).
@@ -197,11 +208,14 @@ several kinds of relation.
 * **First use, linked**: the first occurrence of each card's term (or alias) in a lesson is a link to its card; hovering or
   focusing it shows the card in a scrollable popover; on a touch screen the first tap shows it, a second opens the card.
   Code, formulas and headings are never linked.
-* **Glossary** (`#/glossary[/<id>]`): the acronym appendix and the terms, searchable, by chapter, *to drill* (due today)
-  and *never drilled*; tick cards and drill them. Each card shows its five mastery dots.
+* **Glossary** (`#/glossary[/<id>]`): the acronym appendix and the terms, searchable, by chapter, and *To drill* with four
+  toggles: all, due today, never drilled, seen before (drilled at least once). *Choose cards to study* shows a checkbox on
+  every card and the quick actions (pick the cards shown, clear, drill them). Each card shows its five mastery dots.
 * **Term drills** (`#/termdrill`): the cards picked, again and again until each is known — what a term is, which term a
-  summary describes, how it is spelt, what an acronym and each of its letters stand for, where it sits in the field, and
-  the card's own drills; choices first, typing as a card's streak grows (`src/features/study/domain/termdrill.ts`). A card is
+  summary describes, how it is spelt, what an acronym and each of its letters stand for, where it sits in the field,
+  its category, the term it is confused with, and the card's own drills; recognising first, harder questions as a card's
+  streak grows, almost all tapped: a letter of an acronym is a choice among the other letters' meanings, and only an answer
+  of at most 3 words is typed (a longer one is revealed and judged) (`src/features/study/domain/termdrill.ts`). A card is
   known after `need` right answers in a row (2 at first); a miss sets the streak to 0, asks one more (≤ 4) and
   brings the card back 2–3 questions later. ⏱️ timed mode: 20 s a question. At the end each card's result goes to its
   long-term memory (FSRS, key `gl:<id>`, event `card.reviewed`: 4 right every time, 3 right after extra questions, 2 one
