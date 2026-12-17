@@ -1,7 +1,7 @@
 /**
  * #/glossary[/<card>]: the subject's glossary (docs/GLOSSARY.md) — the acronyms and abbreviations in their own part, every
  * one expanded with each of its letters explained, then the terms and symbols; a search, a filter by chapter and by what is
- * to drill (due again or never drilled: each row's dots tell which); every row opens its card. The learner ticks the cards they want to know by heart and starts a term drill (#/termdrill)
+ * to drill (every card, due today, never drilled or seen before); every row opens its card. The learner presses Choose cards to study, ticks the cards they want to know by heart and starts a term drill (#/termdrill)
  * that tests them until each is mastered.
  */
 import type { GlossaryEntry } from '../../../content/domain/glossary_model.ts';
@@ -11,12 +11,14 @@ import { html, nothing, show, StudyScreen, tag, type TemplateResult } from '../l
 import { setAccent } from '../parts.ts';
 
 type Tab = 'all' | 'acronym' | 'term' | 'due';
+/** inside the To drill tab: every card, those due today, those never drilled, or those drilled before (due or not) */
+type Drill = 'all' | 'today' | 'new' | 'seen';
 
 export function glossaryView(app: StudyApp, id?: string, due = false): void {
   setAccent(document.body, null);
   app.tutor.setContext(null);
   app.host.frame.chrome({ sub: true, crumbs: [[app.t('engine.gl.title')]], back: HOME });
-  const page = show(app, new StudyGlossary(app, id ?? null, due ? 'due' : 'all'));
+  const page = show(app, new StudyGlossary(app, id ?? null, due ? 'due' : 'all', due ? 'today' : 'all'));
   wirePop(app, page);
   if (id)
     setTimeout(() => {
@@ -28,11 +30,15 @@ export function glossaryView(app: StudyApp, id?: string, due = false): void {
 export class StudyGlossary extends StudyScreen {
   #q = '';
   #tab: Tab;
+  #drill: Drill;
   #chapter = '';
+  /** the checkboxes and the quick actions to choose cards show only after Choose cards to study */
+  #choosing = false;
   readonly #open = new Set<string>();
-  constructor(app: StudyApp, open: string | null, tab: Tab) {
+  constructor(app: StudyApp, open: string | null, tab: Tab, drill: Drill = 'all') {
     super(app);
     this.#tab = tab;
+    this.#drill = drill;
     if (open) this.#open.add(open);
   }
 
@@ -44,7 +50,12 @@ export class StudyGlossary extends StudyScreen {
     return app.lexicon.entries.filter(e => {
       if (this.#tab === 'acronym' && e.kind !== 'acronym') return false;
       if (this.#tab === 'term' && e.kind === 'acronym') return false;
-      if (this.#tab === 'due' && !(app.termDue(e.id) || app.termNew(e.id))) return false;
+      if (this.#tab === 'due') {
+        const due = app.termDue(e.id),
+          fresh = app.termNew(e.id);
+        const keep = { all: true, today: due, new: fresh, seen: !fresh }[this.#drill];
+        if (!keep) return false;
+      }
       if (inCh && !(idx.byEntry.get(e.id) ?? []).some(s => inCh.has(s))) return false;
       if (q) return [e.term, e.expansion ?? '', e.short, ...(e.aliases ?? []), e.category ?? ''].join(' ').toLowerCase().includes(q);
       return true;
@@ -57,16 +68,20 @@ export class StudyGlossary extends StudyScreen {
       open = this.#open.has(e.id);
     return html`<div class="glitem${open ? ' open' : ''}" data-row=${e.id}>
       <div class="glhead">
-        <input
-          type="checkbox"
-          .checked=${picked}
-          aria-label=${app.t('engine.gl.pick', { term: e.term })}
-          @change=${(ev: Event) => {
-            if ((ev.target as HTMLInputElement).checked) app.termPicks.add(e.id);
-            else app.termPicks.delete(e.id);
-            this.redraw();
-          }}
-        />
+        ${
+          this.#choosing
+            ? html`<input
+                type="checkbox"
+                .checked=${picked}
+                aria-label=${app.t('engine.gl.pick', { term: e.term })}
+                @change=${(ev: Event) => {
+                  if ((ev.target as HTMLInputElement).checked) app.termPicks.add(e.id);
+                  else app.termPicks.delete(e.id);
+                  this.redraw();
+                }}
+              />`
+            : nothing
+        }
         <button
           class="glopen"
           type="button"
@@ -98,6 +113,12 @@ export class StudyGlossary extends StudyScreen {
       ['acronym', app.t('engine.gl.acronyms')],
       ['term', app.t('engine.gl.terms')],
       ['due', app.t('engine.gl.tabDue')],
+    ];
+    const drills: [Drill, string][] = [
+      ['all', app.t('engine.gl.drillAll')],
+      ['today', app.t('engine.gl.drillToday')],
+      ['new', app.t('engine.gl.drillNew')],
+      ['seen', app.t('engine.gl.drillSeen')],
     ];
     const n = app.termPicks.size;
     return html`<h1>📖 ${app.t('engine.gl.title')}</h1>
@@ -144,6 +165,27 @@ export class StudyGlossary extends StudyScreen {
         )}
       </div>
       ${
+        this.#tab === 'due'
+          ? html`<div class="ns-seg small gltabs" role="radiogroup" aria-label=${app.t('engine.gl.drillShow')}>
+              ${drills.map(
+                ([k, label]) =>
+                  html`<button
+                    type="button"
+                    role="radio"
+                    class=${this.#drill === k ? 'on' : ''}
+                    aria-checked=${String(this.#drill === k)}
+                    @click=${() => {
+                      this.#drill = k;
+                      this.redraw();
+                    }}
+                  >
+                    ${label}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${
         acr.length
           ? html`<h2 class="glsec">🔤 ${app.t('engine.gl.acronymsTitle')} <small>${app.nf(acr.length)}</small></h2>
               <p class="tiny">${app.t('engine.gl.acronymsIntro')}</p>
@@ -158,19 +200,32 @@ export class StudyGlossary extends StudyScreen {
       }
       ${shown.length ? nothing : html`<div class="empty"><p>${app.t('engine.gl.none')}</p></div>`}
       <div class="gldock" role="region" aria-label=${app.t('engine.gl.drillMenu')}>
-        <span class="grow">${app.t('engine.gl.picked', { n })}</span>
-        <button
-          class="btn small ghost"
-          type="button"
-          @click=${() => {
-            for (const e of shown) app.termPicks.add(e.id);
-            this.redraw();
-          }}
-        >
-          ${app.t('engine.gl.pickShown', { n: shown.length })}
-        </button>
+        <span class="grow">${n || this.#choosing ? app.t('engine.gl.picked', { n }) : nothing}</span>
         ${
-          n
+          this.#choosing
+            ? html`<button
+                class="btn small ghost"
+                type="button"
+                @click=${() => {
+                  for (const e of shown) app.termPicks.add(e.id);
+                  this.redraw();
+                }}
+              >
+                ${app.t('engine.gl.pickShown', { n: shown.length })}
+              </button>`
+            : html`<button
+                class="btn small${n ? ' ghost' : ' primary'}"
+                type="button"
+                @click=${() => {
+                  this.#choosing = true;
+                  this.redraw();
+                }}
+              >
+                ☑️ ${app.t('engine.gl.choose')}
+              </button>`
+        }
+        ${
+          this.#choosing && n
             ? html`<button
                 class="btn small ghost"
                 type="button"
@@ -183,16 +238,20 @@ export class StudyGlossary extends StudyScreen {
               </button>`
             : nothing
         }
-        <button
-          class="btn small primary"
-          type="button"
-          ?disabled=${!n}
-          @click=${() => {
-            app.go('#/termdrill');
-          }}
-        >
-          🎯 ${app.t('engine.gl.drillPicked', { n })}
-        </button>
+        ${
+          this.#choosing || n
+            ? html`<button
+                class="btn small primary"
+                type="button"
+                ?disabled=${!n}
+                @click=${() => {
+                  app.go('#/termdrill');
+                }}
+              >
+                🎯 ${app.t('engine.gl.drillPicked', { n })}
+              </button>`
+            : nothing
+        }
       </div>`;
   }
 }
