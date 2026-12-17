@@ -15,6 +15,11 @@ import {
   type GlossaryEntry,
 } from './glossary_model.ts';
 import { checkPack } from './pack.ts';
+import { ruleGate } from './switches.ts';
+
+// the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
+ruleGate.glossary = true;
+ruleGate.minigames = true;
 
 const long = (x: string): string => `${x} `.repeat(70).trim();
 const drills = (term: string) => [

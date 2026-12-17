@@ -134,6 +134,11 @@ later = [m for m in allerr if m not in ferrs]   # the upload's other pack-level 
 leakw = [m for r in final for m in r['warnings'] if '[leak.' in m]
 for m in leakw[:30]: print(f'WARN: {m}')
 if len(leakw) > 30: print(f'WARN: … +{len(leakw) - 30} more answer-leak warnings (scripts/audit.py lists them with the bots)')
+# the rules paused for now (src/features/content/domain/switches.ts RULE_SWITCHES: pack.glossary, pack.games, pack.engines): their
+# issues come back as "[paused]" warnings — listed, so the author still sees them, refused by nothing
+pausew = [f'WARN: {m}' for m in final[0]['warnings'] if m.startswith('[paused] ')] + [f'translations/{loc}: WARN: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['warnings'] if m.startswith('[paused] ')]
+for m in list(dict.fromkeys(pausew))[:60]: print(m)
+if len(pausew) > 60: print(f'WARN: … +{len(pausew) - 60} more [paused] warnings')
 for m in dict.fromkeys(later): print(f'UPLOAD WILL REFUSE: {m}')
 if later: print('⚠ fix the lines above before uploading: noema_finish_upload refuses the pack with them')
 if ferrs:

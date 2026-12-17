@@ -17,6 +17,11 @@ Russian). For a WebAssembly module (`wasm-module@1`, `docs/INTERACTIVE_WASM.md`)
 
 ## Every activity is a minigame (rule `pack.games`, CONTENT_SPEC Q10)
 
+> **Paused since 2026-12-17, at the owner's request** (`RULE_SWITCHES.minigames: false` in
+> `src/features/content/domain/switches.ts`, one switch for `pack.games` and `pack.engines`): until it is turned back on, their
+> errors are reported as `[paused]` warnings, and pipeline.py's `activities` step passes without activities/. The rules' own
+> tests switch it on for themselves. To enforce them again: `minigames: true`, and update `switches.test.ts`.
+
 Sliders that redraw a curve rarely teach: the learner moves a knob, watches a line bend and learns little they could not read.
 Every chapter Claude or Gemini makes has at least one **small educational game in a 2D or 3D world** (a chapter where no game would
 teach says why in `map.noGame`); the chapter's other activities are whatever engine fits each idea best — a game again, or an

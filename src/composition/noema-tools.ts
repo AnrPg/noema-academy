@@ -21,9 +21,19 @@ import { pyRepr, type ChapterOptions } from '../features/content/domain/chapter.
 import { isObj, type Obj } from '../features/content/domain/util.ts';
 import { contentChecks, runtimeCheckers } from '../features/content/application/index.ts';
 import { RUNTIME_CHECKS } from '../runtimes/checks.ts';
+import { ruleGate } from '../features/content/domain/switches.ts';
 import { createAuthoring } from '../features/author/application/index.ts';
 import { schemaApi } from '../features/author/domain/schema.ts';
 
+/** the TEMPORARY rule switches (src/features/content/domain/switches.ts RULE_SWITCHES): NOEMA_RULE_SWITCHES='{"glossary": true,
+    "minigames": true}' overrides them for this run (the Python tests of the rules); the server always uses RULE_SWITCHES */
+{
+  const env = process.env.NOEMA_RULE_SWITCHES;
+  if (env) {
+    const o = JSON.parse(env) as unknown;
+    if (isObj(o)) for (const k of ['glossary', 'minigames'] as const) if (typeof o[k] === 'boolean') ruleGate[k] = o[k];
+  }
+}
 const engines = nodeEngines();
 /** the activity runtimes' checkers are all typed (src/runtimes): no runtime publishes one in a scope here */
 const C = contentChecks(engines, runtimeCheckers(RUNTIME_CHECKS));
@@ -86,6 +96,8 @@ const OPS: Readonly<Record<string, Op>> = {
   /** the glossary rule alone (Q11): build.py's warnings for the library's packs */
   'glossary.check': pack => C.checkGlossary(pack).map(i => i.msg),
   'glossary.translated': (t, pack) => C.checkTrGlossary(t, pack),
+  /** the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (switches.ts): pipeline.py's steps follow them */
+  'rules.switches': () => ({ ...ruleGate }),
   'bridge.check': (b, pack) => C.checkBridge(b, pack),
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),

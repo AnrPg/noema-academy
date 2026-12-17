@@ -7,6 +7,7 @@
    · LANGUAGES: the translations and 文A bridges every new pack gets (docs/PIPELINES.md §4b).
    · LEAKS: the answer-leak checks and bots (leak_rules.ts, docs/ANSWER_LEAKS.md). */
 import { LEAKS } from './leak_rules.ts';
+import { RULE_SWITCHES } from './switches.ts';
 
 export interface BalanceRule {
   readonly id: string;
@@ -718,4 +719,7 @@ export const PACK_RULES = {
   languages: LANGUAGES,
   /** answer leaks: the deterministic checks, the bots' bands and the word lists (docs/ANSWER_LEAKS.md) */
   leaks: LEAKS,
+  /** the TEMPORARY switches of pack.glossary and pack.games / pack.engines (switches.ts): part of the rule set, so a verdict kept
+      under the rules' hash (noema_finish_upload's checks/<id>.json) is checked again when one is flipped */
+  switches: RULE_SWITCHES,
 } as const;

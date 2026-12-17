@@ -5,6 +5,7 @@ import { shapeOf } from './exercise.ts';
 import { translationBotIssues } from './bots.ts';
 import { checkTranslationLeaks } from './leaks.ts';
 import { checkTrGlossary } from './glossary.ts';
+import { pausable, ruleGate } from './switches.ts';
 import { LANGUAGES } from './rules.ts';
 import { has, isObj, lang0, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
 
@@ -186,7 +187,9 @@ export function checkTranslation(t: unknown, pack?: unknown, opts: { fresh?: boo
         .map(c => s(c.id));
     if (miss.length) W.push(`chapters not translated yet: ${miss.join(', ')}`);
     // the glossary's cards in the translation's language (Q11): errors for a new file (the upload), warnings otherwise
-    for (const m of checkTrGlossary(t, pk)) (opts.fresh === true ? E : W).push(m);
+    // (switches.ts RULE_SWITCHES.glossary: off → warnings)
+    const gl = pausable(ruleGate.glossary, E, W);
+    for (const m of checkTrGlossary(t, pk)) gl(m, opts.fresh === true);
     if (t.version && pk.version && t.version !== pk.version)
       W.push(`made for pack version ${s(t.version)}; the pack is now ${s(pk.version)} — check the chapters that changed`);
   }

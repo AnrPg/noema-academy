@@ -9,6 +9,7 @@ import { checkGlossary } from './glossary.ts';
 import { botIssues } from './bots.ts';
 import { engineSpread, engineUses, gameUses, isGame } from './activities/registry.ts';
 import { QUALITY } from './rules.ts';
+import { pausable, ruleGate } from './switches.ts';
 import { checkI18n, type Counted } from './translation.ts';
 import { animationUses, checkMultimediaItem, mediaSearchIssues, multimediaRefs } from './multimedia.ts';
 import { isObj, list, obj, objs, s, type Report } from './util.ts';
@@ -183,8 +184,14 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
         V.level === 'error' &&
         ((opts.requireQuality === true && built) ||
           ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt && s(p.builtAt) >= V.since));
-      (hard ? E : W).push(
+      // the switch of the minigame rules (switches.ts RULE_SWITCHES.minigames): off → a warning
+      pausable(
+        ruleGate.minigames,
+        E,
+        W,
+      )(
         `[${V.id}] the activities and simulations are not varied enough (${mix || 'none'}): ${why.join('; ')}. Read the full list of engines (docs/INTERACTIVE_LIBRARY.md, docs/library/, docs/INTERACTIVE_ENGINES.md; the audit names the engines that fit each chapter) and give each idea where trying teaches the engine that fits it best, or ask for a missing one with noema_request_engine`,
+        hard,
       );
     } else if (sp.kinds < V.aim)
       W.push(
@@ -217,8 +224,13 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
         G.level === 'error' &&
         after(G.since) &&
         (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
-      (hard ? E : W).push(
+      pausable(
+        ruleGate.minigames,
+        E,
+        W,
+      )(
         `[${G.id}] ${why.join('; ')}. Every chapter gets an educational minigame (docs/INTERACTIVE_AUTHORING.md "Minigames"): a mini-app (html-app@1) with "game" {goal, teaches, play, world, levels}, a 2D or 3D world whose things act by the model of an engine of the library and answer what the learner does in it, a goal, levels and a reported score — or ask for a missing engine with noema_request_engine; its other activities are the engine that fits each idea best, varied and many (at least ${String(G.minUses)} per chapter and one per ${String(G.perSections)} sections)`,
+        hard,
       );
     }
     const loose = objs(obj(p.activities).items)
@@ -246,8 +258,9 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
         (opts.requireQuality === true || ((auth.by === 'claude' || auth.by === 'gemini') && !!p.builtAt));
       // a newer check of the rule binds only packs built since its own time: the drills' form, the shape of the map and the
       // research of the cards (each issue's since); older packs get warnings
-      for (const i of issues)
-        (hard(i.since ?? (i.check === 'glossary.drillForm' ? G.drillsSince : G.since)) ? E : W).push(`[${G.id}] ${i.msg}`);
+      // the switch of the rule (switches.ts RULE_SWITCHES.glossary): off → every issue a warning
+      const put = pausable(ruleGate.glossary, E, W);
+      for (const i of issues) put(`[${G.id}] ${i.msg}`, hard(i.since ?? (i.check === 'glossary.drillForm' ? G.drillsSince : G.since)));
     }
   }
   // answer leaks (docs/ANSWER_LEAKS.md): the deterministic checks of every choice, in every language of the pack — every pack

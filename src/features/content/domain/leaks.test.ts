@@ -4,9 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkLeaks, checkTranslationLeaks, choiceItems, leakGate, leakIssues, translationIssues } from './leaks.ts';
 import { LEAKS } from './leak_rules.ts';
+import { ruleGate } from './switches.ts';
 
 // the gate as it works when it is on (LEAKS.enforced; off for now at the owner's request: see the test of the switch below)
 leakGate.enforced = true;
+ruleGate.glossary = true; // the glossary cards' drills too (switches.ts RULE_SWITCHES.glossary)
 
 const mcq = (id: string, q: string, options: string[], answer: number | number[], extra: Record<string, unknown> = {}) => ({
   id,
