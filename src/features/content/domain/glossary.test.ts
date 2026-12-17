@@ -4,7 +4,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkGlossary, checkTrGlossary } from './glossary.ts';
-import { entriesIn, firstIn, lexiconOf, relationsOf, translateEntries, type GlossaryEntry } from './glossary_model.ts';
+import {
+  deriveGlossary,
+  entriesIn,
+  firstIn,
+  lexiconOf,
+  relationsOf,
+  translateEntries,
+  wholeWord,
+  type GlossaryEntry,
+} from './glossary_model.ts';
 import { checkPack } from './pack.ts';
 
 const long = (x: string): string => `${x} `.repeat(70).trim();
@@ -243,4 +252,23 @@ test('a lesson acronym whose card is not kind acronym is named, and a broader no
   assert.ok(checks(pack(asTerm)).some(m => /\[glossary\.acronyms\].*“DNA” has the card dna of kind term/.test(m)));
   const lonely = { ...ontology, nodes: [...ontology.nodes, { id: 'alone', label: 'Alone' }] };
   assert.ok(checks(pack(glossary, lonely)).some(m => /\[ontology\.map\].*separate pieces/.test(m)));
+});
+
+test('a derived card shows the whole word, not the stem of the map (πουρίν* → πουρίνη)', () => {
+  const text = 'Οι πουρίνες είναι δύο. Η πουρίνη έχει δύο δακτυλίους. Κάθε πουρίνη ζευγαρώνει με μια πυριμιδίνη. Η αδενίνη.';
+  assert.equal(wholeWord('πουρίν*', text), 'πουρίνη');
+  assert.equal(wholeWord('πυριμιδίν*', text), 'πυριμιδίνη');
+  assert.equal(wholeWord('γουανίν*', text), 'γουανίν', 'a stem the text never completes stays as it is');
+  assert.equal(wholeWord('DNA', text), 'DNA');
+  assert.equal(wholeWord('Αδενίν*', text), 'Αδενίνη', 'the capital of the map is kept');
+  const chapter = {
+    id: 'c1',
+    title: 'Βάσεις',
+    sections: [{ id: 's1', title: 'Βάσεις', blocks: [{ t: 'p', text }] }],
+    map: { concepts: [{ id: 'k1', terms: ['πουρίν*', 'πυριμιδίν*'], def: 'Οι βάσεις.' }] },
+  };
+  const [e] = deriveGlossary([chapter]).entries;
+  assert.ok(e);
+  assert.equal(e.term, 'πουρίνη');
+  assert.deepEqual(e.aliases, ['πυριμιδίνη']);
 });

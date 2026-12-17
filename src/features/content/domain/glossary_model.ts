@@ -10,7 +10,8 @@
    A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
    their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
 import { isStr, list, obj, objs, s, type Obj } from './util.ts';
-import { folded, termRe } from './termmatch.ts';
+import { chapterText } from './gradual.ts';
+import { fold, folded, termRe } from './termmatch.ts';
 
 export type EntryKind = 'term' | 'acronym' | 'symbol';
 export interface GlossaryPart {
@@ -233,14 +234,40 @@ const slug = (x: string): string =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 50) || 'term';
 
+/** a word as a card shows it: a stem of the map (`πουρίν*`, a pattern for inflected languages) becomes the whole word the
+    chapter uses most often (`πουρίνη`; equal counts: the shortest); a stem the text never completes stays as it is */
+export function wholeWord(term: string, text: string): string {
+  const t = term.trim();
+  if (!t.endsWith('*')) return t;
+  const stem = t.slice(0, -1).trim(),
+    key = fold(stem).toLowerCase();
+  if (!key) return stem;
+  const head = stem.slice(0, stem.lastIndexOf(' ') + 1),
+    last = fold(stem.slice(head.length)).toLowerCase(),
+    count = new Map<string, number>();
+  for (const m of text.matchAll(/\p{L}+/gu)) {
+    const w = m[0],
+      f = fold(w).toLowerCase();
+    if (f.length > last.length && f.startsWith(last)) count.set(w.toLowerCase(), (count.get(w.toLowerCase()) ?? 0) + 1);
+  }
+  let best = '',
+    n = 0;
+  for (const [w, c] of count) if (c > n || (c === n && w.length < best.length)) [best, n] = [w, c];
+  if (!best) return stem;
+  const first = stem.slice(head.length, head.length + 1),
+    capital = first !== first.toLowerCase();
+  return head + (capital ? best.slice(0, 1).toUpperCase() + best.slice(1) : best);
+}
+
 /** a glossary made from the chapters' knowledge maps and terms blocks, for a pack without its own: each concept of map.concepts
     (its first term, its definition), each map.known that is not everyday life, each term of a terms block — once by term */
 export function deriveGlossary(chapters: readonly unknown[]): { entries: GlossaryEntry[]; ontology: Ontology } {
   const out = new Map<string, Record<string, unknown>>(),
     byConcept = new Map<string, string>();
   const ids = new Set<string>();
+  let text = '';
   const add = (term: string, def: string, o: { concept?: string; aliases?: string[]; chapter: string }): void => {
-    const t = term.replace(/\*$/, '').trim();
+    const t = wholeWord(term, text);
     if (!t) return;
     const key = t.toLowerCase();
     const was = out.get(key);
@@ -262,7 +289,7 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
       short: def,
       explain: def,
       concepts: o.concept ? [o.concept] : [],
-      aliases: (o.aliases ?? []).map(x => x.replace(/\*$/, '')).filter(x => x && x.toLowerCase() !== key),
+      aliases: (o.aliases ?? []).map(x => wholeWord(x, text)).filter(x => x && x.toLowerCase() !== key),
       category: o.chapter,
       derived: true,
     };
@@ -273,6 +300,7 @@ export function deriveGlossary(chapters: readonly unknown[]): { entries: Glossar
   for (const c of cs) {
     const map = obj(c.map),
       cid = s(c.id);
+    text = chapterText(c);
     for (const x of objs(map.concepts)) {
       const terms = strList(x.terms);
       const first = terms[0] ?? strList(x.units)[0] ?? strList(x.symbols)[0];
