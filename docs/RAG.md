@@ -81,8 +81,12 @@ changes. When §20 of the SQL is not installed on the project, the gate stays of
 `noema_rag_search(q, q_embedding, q_model, source_ids, match_count)`: lexical — `tsv @@ websearch_to_tsquery(lang) ||
 websearch_to_tsquery('simple')`, ranked by `ts_rank_cd` (headings weigh more); semantic — cosine distance to the query vector,
 only over sources embedded with the same model; both lists (4 × the hits wanted) fused by RRF, k = 60. Searches are scoped to a
-task's sources, so the scan is exact (no ANN index yet; §9). The query is embedded as `task: search result | query: …`, the
-chunks as `title: <book> | text: <heading> — (pp. a–b) <text>`.
+task's sources, so the scan is exact (no ANN index yet; §9). The query is embedded as `task: search result | query: …`, or as
+`task: question answering | query: …` when it ends with a question mark (`?`, `？`, `؟`, the Greek `;`), the chunks as
+`title: <book> | text: <heading> — (pp. a–b) <text>` (`title: none` without a title). Both query tasks are retrieval tasks over
+the same document form, so switching between them needs no re-embedding. On 429/5xx the adapter waits as long as Google's
+`retryDelay` (or `Retry-After`) asks, up to 8 s, else 2 s then 5 s; a longer wait pauses the call and the next call continues.
+The Batch API (half price) is not used: indexing is interactive, and a whole book costs cents at the standard price.
 
 ## 7. The shared library, the page, the policy
 

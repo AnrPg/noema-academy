@@ -28,6 +28,24 @@ interface BatchAnswer {
   embeddings?: { values?: number[] }[];
 }
 
+/** the longest wait the adapter accepts inside one call; a longer one pauses the call (the next call continues) */
+export const EMBED_MAX_WAIT_MS = 8_000;
+
+/** The query's task prefix (gemini-embedding-2): a question asks for the passage that answers it, anything else for the
+    passages about it. Both are asymmetric retrieval tasks over the same document form (title: … | text: …), so the choice
+    is per query and needs no re-embedding. Question marks: ? ？ ؟ and the Greek ; (U+037E or ASCII). */
+export function queryPrefix(text: string): string {
+  return /[?\uFF1F\u061F\u037E;]\s*$/u.test(text) ? 'task: question answering | query: ' : 'task: search result | query: ';
+}
+
+/** How long Google asks to wait before retrying: google.rpc.RetryInfo's retryDelay ("13s", "0.5s") or Retry-After (seconds). */
+export function retryDelayMs(body: string, retryAfter: string | null): number | null {
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
+  if (m?.[1]) return Math.ceil(Number(m[1]) * 1000);
+  const h = retryAfter === null ? NaN : Number(retryAfter);
+  return Number.isFinite(h) && h >= 0 ? Math.ceil(h * 1000) : null;
+}
+
 /** gemini-embedding-2 takes the task as a text prefix; gemini-embedding-001 as taskType (both: outputDimensionality). */
 export function geminiEmbedder(o: {
   key: string;
@@ -64,10 +82,14 @@ export function geminiEmbedder(o: {
         return out;
       }
       const detail = (await r.text().catch(() => '')).replaceAll(o.key, '…');
-      // rate limits and a busy service: wait and try again (twice), then give up for this call (the next call continues)
+      // rate limits and a busy service: wait as long as Google asks (else 2 s, then 5 s) and try again, twice; a longer wait
+      // than EMBED_MAX_WAIT_MS gives up for this call instead, since the indexing call has a time budget (the next call continues)
       if ((r.status === 429 || r.status >= 500) && attempt < 2) {
-        await sleep(1500 * (attempt + 1));
-        continue;
+        const wait = retryDelayMs(detail, r.headers.get('retry-after')) ?? (attempt ? 5000 : 2000);
+        if (wait <= EMBED_MAX_WAIT_MS) {
+          await sleep(wait);
+          continue;
+        }
       }
       throw new EmbedError(r.status, detail);
     }
@@ -77,7 +99,7 @@ export function geminiEmbedder(o: {
     dims,
     documents: texts => batch(texts, 'RETRIEVAL_DOCUMENT'),
     async query(text) {
-      const [v] = await batch([old ? text : `task: search result | query: ${text}`], 'RETRIEVAL_QUERY');
+      const [v] = await batch([old ? text : queryPrefix(text) + text], 'RETRIEVAL_QUERY');
       return v ?? [];
     },
   };
