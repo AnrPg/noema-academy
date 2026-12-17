@@ -433,7 +433,7 @@
     const pack = await root.Noema.getPackById(acc, pid).then(p => root.Noema.inlineTranslations ? root.Noema.inlineTranslations(acc, p) : p);   // the shared copy carries its translations (docs/i18n.md §10)
     const store = C().curStore(cid), ix = SF() ? SF().index(acc, pid) : {};
     const files = [];   // its own source files (the curriculum's material travels once, with the map)
-    if (SF()) for (const [src, m] of Object.entries(ix)) { if (m.ref?.subj === store) continue; const rec = await SF().get(acc, pid, src).catch(() => null); if (rec?.blob) files.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' }); }
+    if (SF()) for (const [src, m] of Object.entries(ix)) { if (m.ref?.subj === store || SF().shareable?.(src) === false) continue;   /* not the learner's own media (docs/MULTIMEDIA.md §6) */ const rec = await SF().get(acc, pid, src).catch(() => null); if (rec?.blob) files.push({ srcId: src, blob: rec.blob, name: rec.name || m.name, type: rec.type || m.type || '' }); }
     if (SF()?.activityFilesForSharing) files.push(...(await SF().activityFilesForSharing(acc, pack)).files);   // h5p@1: the items' .h5p files (the activity itself; attachShared keeps them)
     const up = files.length ? await CL().uploadShareFiles(BUCKET, f => `${cid}/steps/${uid}/${nid}/src-${f.safe}.${f.ext}`, files) : { map: {}, paths: [] };
     const out = { ...pack, sharedFiles: up.map }; delete out._sharedFiles;
