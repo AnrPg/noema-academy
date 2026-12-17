@@ -335,7 +335,11 @@
       intro();
     }, { closable: false }));
     let det;
-    try { det = await NoemaCloud.oauthDetails(authId); } catch (e) { return fail(tr('loader.oauth.invalid', { error: errMsg(e) })); }
+    try { det = await NoemaCloud.oauthDetails(authId); } catch (e) {
+      // a sign-in the server no longer accepts (expired, or from another backend): sign out here and ask to sign in again, once
+      if (e.code === 'auth.session_expired' && !connectClaude.retried) { connectClaude.retried = true; await NoemaCloud.signOut(); return connectClaude(authId); }
+      return fail(tr('loader.oauth.invalid', { error: errMsg(e) }));
+    }
     if (det && det.redirect_url && !det.client) { location.assign(det.redirect_url); return; }
     const who = NoemaCloud.session()?.user?.email || '';
     const back = (() => { try { return new URL(det.redirect_uri || det.redirect_url || '').host; } catch (e) { return ''; } })();

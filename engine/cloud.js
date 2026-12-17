@@ -21,8 +21,19 @@
   const changed = () => NoemaCore.sync.changed();
   /** The sync's state as the old UI shows it (engine/shell.js, engine/src/70_account.js): error = its words in the UI language. */
   const status = () => { const s = NoemaCore.sync.status(); return { signedIn: !!session(), syncing: s.syncing, lastSync: s.lastSync, error: s.error ? errText(s.error) : null, errorInfo: s.errorInfo, pending: s.pending }; };
-  function session() { return jget(SKEY, null); }
-  function setSession(s) { if (s) { s.expires_at = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600); jset(SKEY, { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, user: { id: s.user.id, email: s.user.email, user_metadata: s.user.user_metadata || {} } }); } else NoemaCore.storage.kv.delete(SKEY); }
+  /** The signed-in session, only if the backend in config.js issued it: after a move to another Supabase (its supabaseUrl
+      changed) a token of the old one is refused by the new one (bad_jwt), so the learner is shown as signed out and signs in again.
+      Sessions saved before `base` was stored are judged by their token's issuer. */
+  function session() {
+    const s = jget(SKEY, null);
+    if (!s || !BASE) return s;
+    let from = s.base;
+    if (!from) { try { from = new URL(JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iss).origin; } catch (e) { return s; } }
+    let here; try { here = new URL(BASE).origin; } catch (e) { return s; }
+    if (new URL(from, here).origin !== here) { NoemaCore.storage.kv.delete(SKEY); return null; }
+    return s;
+  }
+  function setSession(s) { if (s) { s.expires_at = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600); jset(SKEY, { base: BASE, access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, user: { id: s.user.id, email: s.user.email, user_metadata: s.user.user_metadata || {} } }); } else NoemaCore.storage.kv.delete(SKEY); }
   function errMsg(j, r) { return (j && (j.msg || j.message || j.error_description || j.error)) || `HTTP ${r.status}`; }   // i18n-ignore (the server's own English; codeOf names it)
 
   /* ---------- errors: every error a learner may read has a stable code (the contract: docs/i18n.md §6) ----------
