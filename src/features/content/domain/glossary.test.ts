@@ -258,14 +258,19 @@ test("the drills' form: many per card, at least half tapped, choices with three 
               { q: 'What is made on the lagging strand, piece by piece?', a: 'short pieces of new DNA made backwards' },
               { q: 'Which enzyme joins these pieces together at the end?', a: 'ligase', options: ['ligase', 'primase'] },
               { q: 'Which strand is made in these pieces, and why that one?', a: 'lagging' },
+              { q: 'Which enzyme lays down the primers for these pieces?', a: 'primase', options: ['primase'] },
+              { q: 'How long is one of these pieces in a human cell?', a: '' },
             ],
           }
         : e,
     ),
   });
   const m = checkGlossary(p).map(i => i.msg);
-  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*3 drills, needs >= 6/.test(x)));
-  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*1 of 3 drills are choices/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*4 drills, needs >= 6/.test(x)));
+  // counted as written: the one-option list (which the model drops) is a choice with too few options, the empty answer a drill to fix
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*2 of 5 drills are choices/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[3\] has 1 options, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drills\].*okazaki.*drills\[4\] needs a question q and an answer a/.test(x)));
   assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[1\] has 2 options, needs >= 3/.test(x)));
   assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[0\]: a typed answer of 7 words/.test(x)));
   assert.ok(!m.some(x => /drills\[2\]: a typed answer/.test(x)));

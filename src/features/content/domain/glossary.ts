@@ -208,23 +208,33 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
         'glossary.drillForm',
         `${at}: ${String(ds.length)} drills, needs >= ${String(G.drillsNew)} of its own, each asking something different about the card`,
       );
-    const choices = ds.filter(d => (d.options?.length ?? 0) > 0).length;
-    if (ds.length && choices * 2 < ds.length)
+    // the drills as written: the model drops an options list of fewer than two (and a drill without q or a), the form counts it
+    const rd = objs(raw.find(x => s(x.id) === e.id)?.drills);
+    rd.forEach((d, i) => {
+      if (!isStr(d.q) || !isStr(d.a) || !d.q.trim() || !d.a.trim())
+        add('glossary.drills', `${at}: drills[${String(i)}] needs a question q and an answer a (text)`);
+    });
+    const optionsOf = (d: Obj): number => (Array.isArray(d.options) ? d.options.length : 0);
+    const choices = rd.filter(d => optionsOf(d) > 0).length;
+    if (rd.length && choices * 2 < rd.length)
       add(
         'glossary.drillForm',
-        `${at}: ${String(choices)} of ${String(ds.length)} drills are choices: at least half answer with a tap (options with the answer among them)`,
+        `${at}: ${String(choices)} of ${String(rd.length)} drills are choices: at least half answer with a tap (options with the answer among them)`,
       );
-    ds.forEach((d, i) => {
-      const n = d.options?.length ?? 0;
+    rd.forEach((d, i) => {
+      const n = optionsOf(d);
+      if (Array.isArray(d.options) && !list(d.options).every(o => isStr(o) && o.trim()))
+        add('glossary.drillForm', `${at}: drills[${String(i)}]: every option is a text`);
       if (n > 0 && n < G.drillOptions)
         add(
           'glossary.drillForm',
           `${at}: drills[${String(i)}] has ${String(n)} options, needs >= ${String(G.drillOptions)} (the answer and plausible wrong ones)`,
         );
-      if (!n && wordCount(d.a) > G.drillWords)
+      const a = isStr(d.a) ? d.a : '';
+      if (!n && wordCount(a) > G.drillWords)
         add(
           'glossary.drillForm',
-          `${at}: drills[${String(i)}]: a typed answer of ${String(wordCount(d.a))} words; ask for at most ${String(G.drillWords)} words, or give options to tap`,
+          `${at}: drills[${String(i)}]: a typed answer of ${String(wordCount(a))} words; ask for at most ${String(G.drillWords)} words, or give options to tap`,
         );
     });
   }

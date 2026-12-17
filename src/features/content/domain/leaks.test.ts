@@ -314,3 +314,43 @@ test('a glossary card’s own drills pass the same checks as a lesson’s exerci
   );
   assert.ok(!r.errors.some(e => e.includes('#2')));
 });
+
+test('a glossary drill is checked even when its answer differs from its option by accents or case; translated drills too', () => {
+  const card = {
+    id: 'si',
+    term: 'SI',
+    short: 'The international system of units, with its seven base units.',
+    drills: [{ q: 'What does the name of this system begin with?', a: 'systeme', options: ['Système', 'Système', 'Standard'] }],
+  };
+  const pack = {
+    builtAt: '2027-01-01T00:00:00Z',
+    subject: { language: 'en', authoring: { by: 'claude' } },
+    chapters: [],
+    glossary: { entries: [card] },
+    translations: {
+      el: {
+        glossary: {
+          entries: [
+            {
+              id: 'si',
+              drills: [
+                { q: 'Με τι ξεκινά το όνομα αυτού του συστήματος;', a: 'Système', options: ['Système', 'Όλα τα παραπάνω', 'Standard'] },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const r = checkLeaks(pack);
+  assert.ok(
+    r.errors.some(e => e.startsWith('glossary/si#0: [leak.same]')),
+    r.errors.join('\n'),
+  );
+  assert.ok(
+    r.errors.some(e => e.startsWith('translations/el/glossary/si#0: [leak.position]')),
+    r.errors.join('\n'),
+  );
+  const file = { format: 'noema-translation', locale: 'el', chapters: [], glossary: pack.translations.el.glossary };
+  assert.ok(checkTranslationLeaks(file, pack).errors.some(e => e.startsWith('translations/el/glossary/si#0: [leak.position]')));
+});
