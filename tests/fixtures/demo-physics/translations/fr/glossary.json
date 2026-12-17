@@ -37,5 +37,37 @@
    "short": "L'énergie stockée dans les liaisons entre atomes, libérée quand une réaction comme une combustion a lieu.",
    "explain": "L'**énergie chimique** est stockée dans l'arrangement des atomes. Quand un combustible brûle, la différence d'énergie des liaisons sort sous forme de chaleur : dans une centrale, elle fait bouillir l'eau de la chaudière."
   }
+ ],
+ "nodes": [
+  {
+   "id": "physics",
+   "label": "Physique",
+   "def": "La science de la nature qui étudie la matière, l’énergie, le mouvement et les forces, et les lois qui les relient."
+  },
+  {
+   "id": "mechanics",
+   "label": "Mécanique",
+   "def": "La branche de la physique qui étudie le mouvement des corps et les forces qui le causent."
+  },
+  {
+   "id": "physical-quantity",
+   "label": "Grandeur physique",
+   "def": "Une propriété d’un corps ou d’un processus que l’on peut mesurer et exprimer par un nombre et une unité."
+  },
+  {
+   "id": "energy",
+   "label": "Énergie",
+   "def": "Une grandeur physique qui mesure la capacité d’un corps ou d’un système à fournir un travail."
+  },
+  {
+   "id": "measurement",
+   "label": "Mesure",
+   "def": "La partie de la physique qui fixe les unités et les méthodes pour comparer une grandeur à un étalon."
+  },
+  {
+   "id": "units",
+   "label": "Système d’unités",
+   "def": "Un ensemble cohérent d’unités choisi pour que chaque grandeur ait une unité convenue."
+  }
  ]
 }

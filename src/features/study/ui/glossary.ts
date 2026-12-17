@@ -60,6 +60,9 @@ export function dotsT(app: StudyApp, id: string): TemplateResult {
     >${[1, 2, 3, 4, 5].map(i => html`<i class=${i <= b ? 'on' : ''}></i>`)}</span
   >`;
 }
+/** how a relation reads, in the interface's language: from → to (back: to ← from); an unknown kind as it is written */
+export const relWords = (app: StudyApp, rel: string, back = false): string =>
+  rel in RELATIONS ? app.t(`engine.onto.${back ? 'relb' : 'rel'}.${rel}`) : rel.replace(/_/g, ' ');
 /** a link to another card (its popover too) */
 const cardLink = (app: StudyApp, id: string, label?: string): TemplateResult => {
   const e = app.lexicon.byId.get(id);
@@ -120,7 +123,7 @@ export function cardT(app: StudyApp, e: GlossaryEntry, o: { readonly compact?: b
               ${rels.map(
                 r =>
                   html`<li>
-                    <span class="glrel">${r.out ? (RELATIONS[r.rel]?.fwd ?? r.rel) : (RELATIONS[r.rel]?.back ?? r.rel)}</span>
+                    <span class="glrel">${relWords(app, r.rel, !r.out)}</span>
                     ${cardLink(app, r.other)}
                   </li>`,
               )}
@@ -141,6 +144,21 @@ export function cardT(app: StudyApp, e: GlossaryEntry, o: { readonly compact?: b
               const s = app.course.section(sid);
               return html`${i ? ' · ' : ''}<a href=${`#/s/${sid}`}>${s?.title ?? sid}</a>`;
             })}
+          </p>`
+        : nothing
+    }
+    ${
+      !o.compact && e.refs?.length
+        ? html`<p class="glrefs tiny">
+            📚 ${app.t('engine.gl.refs')}
+            ${e.refs.map(
+              (r, i) =>
+                html`${i ? ' · ' : ''}${
+                  r.url && /^https?:\/\//.test(r.url)
+                    ? html`<a href=${r.url} target="_blank" rel="noopener noreferrer">${r.title}</a>`
+                    : r.title
+                }`,
+            )}
           </p>`
         : nothing
     }

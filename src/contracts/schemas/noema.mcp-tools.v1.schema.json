@@ -10,7 +10,7 @@
       "properties": {}
     },
     "noema_authoring_guide": {
-      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11), quantities, pack format.",
+      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11: cards researched online beyond the sources, an ontology that classifies the field in the style of its reference ontologies), quantities, pack format.",
       "type": "object",
       "properties": {
         "part": {
@@ -74,7 +74,7 @@
       "required": ["subject_id", "source_id", "filename"]
     },
     "noema_finish_upload": {
-      "description": "Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Every term, acronym and symbol of the lessons needs its card in the glossary (glossary.json, each acronym expanded part by part) and its place in the ontology (ontology.json): rule pack.glossary, Q11. Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.",
+      "description": "Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Every term, acronym and symbol of the lessons needs its card in the glossary (glossary.json, each acronym expanded part by part) and its place in the ontology (ontology.json): rule pack.glossary, Q11 — each card researched beyond the pack's sources (refs), the ontology a classification of the field (a root, >= 3 levels, <= 12 children per class, defined classes, >= 5 kinds of relation, cross-links). Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.",
       "type": "object",
       "properties": {
         "subject_id": {
@@ -554,7 +554,7 @@
       "required": ["answers"]
     },
     "noema_tutor_session": {
-      "description": "TUTOR MODE — the session the server remembers across a long chat and across days. action \"start\": topic + plan (the teaching order: [{id, title, needs: [ids it rests on], tangent?}], bottom-up, 6–25 concepts) + ontology (the EXHAUSTIVE map of the domain drawn from the sources: {root, entities: [{id, label, kind, def}], relations: [{from, rel, to, label?, why}]} — every plan concept is an entity with the same id, plus their parts, kinds, properties, quantities, laws, methods, tools, examples) + sources (indexed source ids, optional) → the session id, the ontology graph, the knowledge graph and the mind map (Mermaid + outline) to show in the FIRST teaching reply with an introduction and a summary of what is to come, and the first directive (needs a saved profile: noema_tutor_profile). \"maps\": the three pictures again, the plan's concepts coloured by mastery. \"resume\" (session_id, or none for the newest): the tutor's rules, this learner's rules and the whole state — call it whenever the profile, the plan or the open exercises are no longer in front of you. \"list\": the learner's sessions. \"exercises\": the open exercises WITH their hidden model solutions, rubrics and traps (for grading; never show a solution before the learner tried). \"plan_add\": new concepts (a learner question, a tangent) before teaching them. \"end\": close with a summary.",
+      "description": "TUTOR MODE — the session the server remembers across a long chat and across days. action \"start\": topic + plan (the teaching order: [{id, title, needs: [ids it rests on], tangent?}], bottom-up, 6–25 concepts) + ontology (the EXHAUSTIVE map of the domain from the sources AND your own research beyond them: {root, entities: [{id, label, kind, def}], relations: [{from, rel, to, label?, why}]} — every plan concept is an entity with the same id, plus their parts, kinds, properties, quantities, laws, methods, tools, examples; a real classification of the domain as its experts make it, in the style of the field's reference ontology or your own: every entity under a broader one up to the root (is_a, part_of, instance_of, member_of), >= 3 levels deep, <= 12 directly under one entity, >= 5 kinds of relation and cross-links beyond the hierarchy for at least half the entities) + sources (indexed source ids, optional) → the session id, the ontology graph, the knowledge graph and the mind map (Mermaid + outline) to show in the FIRST teaching reply with an introduction and a summary of what is to come, and the first directive (needs a saved profile: noema_tutor_profile). \"maps\": the three pictures again, the plan's concepts coloured by mastery. \"resume\" (session_id, or none for the newest): the tutor's rules, this learner's rules and the whole state — call it whenever the profile, the plan or the open exercises are no longer in front of you. \"list\": the learner's sessions. \"exercises\": the open exercises WITH their hidden model solutions, rubrics and traps (for grading; never show a solution before the learner tried). \"plan_add\": new concepts (a learner question, a tangent) before teaching them. \"end\": close with a summary.",
       "type": "object",
       "properties": {
         "action": {
@@ -655,6 +655,23 @@
                       "is_a",
                       "part_of",
                       "instance_of",
+                      "member_of",
+                      "located_in",
+                      "occurs_in",
+                      "precedes",
+                      "participates_in",
+                      "has_input",
+                      "has_output",
+                      "positively_regulates",
+                      "negatively_regulates",
+                      "activates",
+                      "inhibits",
+                      "binds",
+                      "implies",
+                      "equivalent_to",
+                      "opposite_of",
+                      "influences",
+                      "uses",
                       "has_property",
                       "causes",
                       "enables",
@@ -1060,7 +1077,7 @@
       }
     },
     "noema_curriculum_task": {
-      "description": "The next piece of work on a curriculum, as complete instructions: an agent task of the map (answer with noema_curriculum_submit), a batch of chapter plans (same), or a step to prepare as a subject pack (build it with the noema-pack-builder workflow and save it with noema_start_upload/noema_finish_upload under the given subject_id). A step handed to you is claimed for you: other runs skip it until you save it (or for 4 hours; 72 hours once noema_start_upload was called for its pack, so a step whose upload waits is not built twice), so each queued step is prepared once — prepare the step you got. When the learner only asks what is next, pass peek = true. Call it again after each accepted answer or saved step — or after a step whose upload the network blocked (it waits; retry every waiting upload together at the end). Every step pack has its glossary (a card for every term, acronym and symbol its lessons use, every acronym expanded part by part) and its ontology map: glossary.json and ontology.json (rule pack.glossary, Q11).",
+      "description": "The next piece of work on a curriculum, as complete instructions: an agent task of the map (answer with noema_curriculum_submit), a batch of chapter plans (same), or a step to prepare as a subject pack (build it with the noema-pack-builder workflow and save it with noema_start_upload/noema_finish_upload under the given subject_id). A step handed to you is claimed for you: other runs skip it until you save it (or for 4 hours; 72 hours once noema_start_upload was called for its pack, so a step whose upload waits is not built twice), so each queued step is prepared once — prepare the step you got. When the learner only asks what is next, pass peek = true. Call it again after each accepted answer or saved step — or after a step whose upload the network blocked (it waits; retry every waiting upload together at the end). Every step pack has its glossary (a card for every term, acronym and symbol its lessons use, every acronym expanded part by part) and its ontology map: glossary.json and ontology.json (rule pack.glossary, Q11) — every card researched online beyond the sources (refs) so it teaches the idea whole, the ontology a deep, branched classification of the FIELD (never of the chapters) with many kinds of relation.",
       "type": "object",
       "properties": {
         "curriculum_id": {

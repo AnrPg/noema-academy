@@ -35,7 +35,9 @@ translations/<locale>/glossary.json    → the translation file's "glossary" (sa
   "category": "Replisome", "concepts": ["cmg"], "related": ["origin"],
   "confusedWith": [ { "id": "mcm", "why": "MCM alone is loaded in G1 but does not unwind; CMG is the active helicase" } ],
   "mnemonic": "…",
-  "drills": [ { "q": "…", "a": "…", "options": ["…"], "why": "…" } ] }
+  "drills": [ { "q": "…", "a": "…", "options": ["…"], "why": "…" } ],
+  "refs": [ { "title": "Bell & Labib, Chromosome duplication in S. cerevisiae (Genetics, 2016)", "url": "https://…" },
+            { "title": "Gene Ontology: CMG complex (GO:0071162)", "url": "https://…" } ] }
 ```
 
 * `kind`: `term`, `acronym` or `symbol`. `short` is the summary the drills test (30–320 characters); `explain` the whole
@@ -45,23 +47,91 @@ translations/<locale>/glossary.json    → the translation file's "glossary" (sa
   inside the question; a choice question has its answer among its options). The app makes many more from the cards.
 * `concepts`: the ids of `map.concepts` / `map.known` the card stands for (else it is matched by its words).
 * `domain: true` marks a card that is a broader idea of the field rather than a term of the lessons.
+* `refs`: where the author **researched the term beyond the pack's sources** (≥ 1 that is not one of them) — see *Research*.
+
+### Research: every card teaches the idea on its own
+
+A card and a broader idea of the map **teach the concept whatever the lesson or the sources say of it**: a lesson may only
+name a term, a source may define it in passing, the card still explains it in full, as a good encyclopedia or textbook
+would. So the author (Claude with the skill or the connector, any sub-agent) **looks every term up online**, independently of
+the sources and of the lesson — textbooks, review articles, encyclopedias, standards, the field's reference ontology and
+its definitions — and writes the card from that research, checked against the sources (where they disagree, the card says
+so). The card lists where it was read in `refs` (`[{title, url}]`). A card never speaks of "this lesson" or "this chapter",
+and names the term as the learner reads it: a whole word, never a stem of the knowledge map (`πουριν*` belongs in
+`map.concepts`; the card says *πουρίνη*).
 
 ### The ontology (`ontology.json`)
 
 ```json
 { "root": "molecular-biology",
-  "nodes": [ { "id": "molecular-biology", "label": "Molecular biology", "kind": "science" },
-             { "id": "replisome", "label": "Replisome", "note": "the machine that copies DNA" } ],
-  "relations": [ { "from": "cmg", "rel": "part_of", "to": "replisome" },
-                 { "from": "mcm", "rel": "part_of", "to": "cmg" } ] }
+  "nodes": [ { "id": "molecular-biology", "label": "Molecular biology", "kind": "science",
+               "def": "The branch of biology that studies the molecules of the cell and how they carry, copy and express genetic information." },
+             { "id": "protein-complex", "label": "Protein complex", "def": "A stable assembly of two or more proteins that works as one machine." },
+             { "id": "helicase", "label": "Helicase", "def": "A protein complex that unwinds a nucleic-acid double helix using the energy of ATP." },
+             { "id": "replisome", "label": "Replisome", "def": "A protein complex that copies DNA at a replication fork." },
+             { "id": "dna-replication", "label": "DNA replication", "kind": "process",
+               "def": "A biological process that makes two copies of a DNA molecule from one." } ],
+  "relations": [ { "from": "protein-complex", "rel": "part_of", "to": "molecular-biology" },
+                 { "from": "helicase", "rel": "is_a", "to": "protein-complex" },
+                 { "from": "replisome", "rel": "is_a", "to": "protein-complex" },
+                 { "from": "cmg", "rel": "is_a", "to": "helicase" },
+                 { "from": "cmg", "rel": "part_of", "to": "replisome" },
+                 { "from": "mcm", "rel": "part_of", "to": "cmg" },
+                 { "from": "replisome", "rel": "participates_in", "to": "dna-replication" },
+                 { "from": "dna-replication", "rel": "has_input", "to": "dna" },
+                 { "from": "cmg", "rel": "binds", "to": "dna" } ] }
 ```
 
-Every card is a node by its own id; `nodes` holds only the broader ideas of the field (≥ 2: the science, its branch, the
-classes its terms are kinds or parts of). The map may be broader than the pack, but stays focused on what the pack teaches.
-Relation kinds (`RELATIONS`, `src/features/content/domain/glossary_model.ts`): `is_a`, `part_of`, `instance_of`, `member_of`
-(these four draw the outline's tree), `located_in`, `precedes`, `causes`, `produces`, `consumes`, `requires`, `enables`,
-`catalyzes`, `regulates`, `activates`, `inhibits`, `binds`, `loads`, `measures`, `unit_of`, `property_of`,
-`contrasts_with`, `related_to`… Every card is in at least one relation and the map is one connected piece.
+Every card is a node by its own id; `nodes` holds the broader ideas of the field — the science, its branches, the classes
+its terms are kinds or parts of, the processes they take part in — each with its definition `def` (genus and differentia:
+"a *broader class* that *what sets it apart*", ≥ 8 words) and `synonyms` where the field has them. The map may be broader
+than the pack, but stays focused on what the pack teaches.
+
+**How the map is built — the style of real ontologies.** The map is a classification of **the field as its experts make
+it**, never of the pack: chapters, units, lessons and weeks are how the pack *teaches*, not how the field is organised, so
+none of them is ever a node (the per-chapter view of the app shows each chapter's cards inside the field's own hierarchy).
+Before writing it, the author looks for the reference ontology or classification of the domain and follows its classes,
+relations and definitions — or designs one in that style where none fits:
+
+| Field | Reference to follow |
+|---|---|
+| biology (genes, cells, anatomy, chemistry of life) | the OBO Foundry ontologies — Gene Ontology, Cell Ontology, Uberon, ChEBI, PRO — and their Relation Ontology |
+| medicine, nursing, pharmacology | SNOMED CT, ICD-11, MeSH, ATC |
+| chemistry | ChEBI, IUPAC nomenclature and the Gold Book |
+| physics, engineering, units | QUDT, the SI brochure, IEC / ISO vocabularies |
+| mathematics | the Mathematics Subject Classification (MSC), OntoMathPRO |
+| computing | ACM Computing Classification System, standards (IEEE, W3C, ISO) |
+| economics, finance, law | JEL, FIBO, LKIF |
+| languages and linguistics | WordNet (hypernyms, meronyms), GOLD, the Universal Dependencies |
+| history, art, culture | CIDOC CRM, the Getty vocabularies (AAT, TGN) |
+| any other field | BFO (continuants and occurrents), SKOS broader / narrower for a thesaurus |
+
+The rules the checks hold every map to (`[ontology.hierarchy]`, `[ontology.domain]`, `[ontology.relations]`):
+
+* **A real hierarchy**: a `root` (the science or discipline); every card under the class it is a kind of (`is_a`), the whole
+  it is part of (`part_of`), or what it is an example or member of (`instance_of`, `member_of`), up to the root; at least
+  **3 levels** below the root (root → branches → classes → terms, and subclasses where the field has them); at most **12**
+  children directly under one class (more: group them under intermediate classes, as the field does); no `is_a` circle. A
+  term may have more than one parent (the map is a graph, like the Gene Ontology), the outline then shows it under each.
+* **Defined classes**: every broader idea has its `def`, like the textual definition of every class of an OBO ontology.
+* **Interconnected**: at least **5 kinds of relation** in all, and relations beyond the hierarchy for at least **half** the
+  cards — what each takes part in, takes in and gives, needs, regulates, binds, implies, is confused with.
+
+Relation kinds (`RELATIONS`, `src/features/content/domain/glossary_model.ts`), in seven families the app filters by:
+
+| Family | Kinds |
+|---|---|
+| hierarchy (the outline's tree) | `is_a`, `part_of`, `instance_of`, `member_of` |
+| place | `located_in`, `occurs_in`, `adjacent_to` |
+| process | `precedes`, `participates_in`, `has_input`, `has_output`, `causes`, `produces`, `consumes`, `requires`, `enables`, `catalyzes`, `derives_from`, `develops_from`, `transforms_into`, `transports`, `encodes`, `uses`, `implies` |
+| regulation | `regulates`, `positively_regulates`, `negatively_regulates`, `activates`, `inhibits`, `influences` |
+| interaction | `binds`, `loads` |
+| property | `capable_of`, `has_role`, `property_of`, `measures`, `unit_of`, `applies_to`, `created_by` |
+| comparison | `contrasts_with`, `opposite_of`, `equivalent_to`, `synonym_of`, `related_to` |
+
+Most follow the OBO Relation Ontology (each kind's RO id is in `RELATIONS`). A part is written from the part (`part_of`,
+never `has_part`); `related_to` is the last resort. Every card is in at least one relation and the map is one connected
+piece. A translation's `glossary.json` may carry `nodes` (`[{id, label, def, synonyms}]`): the broader ideas in its language.
 
 ## 2. The rule (`pack.glossary`, Q11)
 
@@ -76,9 +146,16 @@ Each message starts with its check:
 | `[glossary.acronyms]` | an acronym's expansion and parts; an acronym inside the expansion or a part (MCM, GINS) has its own card |
 | `[glossary.drills]` | ≥ 3 drills of its own, none with its answer in the question, a choice's answer among its options |
 | `[ontology.map]` | every card in a relation, known relation kinds, ends that exist, ≥ 2 broader ideas, one connected map |
+| `[ontology.hierarchy]` | a root; every card under a class up to the root; ≥ 3 levels; ≤ 12 children per class; no `is_a` circle |
+| `[ontology.domain]` | no chapter, unit or lesson as a node (nor the chapters' titles as its classes); every broader idea has a `def` of ≥ 8 words |
+| `[ontology.relations]` | ≥ 5 kinds of relation; relations beyond the hierarchy for ≥ ½ of the cards |
+| `[glossary.research]` | ≥ 1 `refs` per card that is not one of the pack's sources; never "this lesson"; whole words, never a stem |
 
 `checkTrGlossary` (`[glossary.translated]`) asks every card in each translation (short and explain at least, the same parts
 and drills).
+
+The last four checks (user rule 2026-12-17) bind packs built since `QUALITY.glossary.ontologySince` (2026-12-17 12:00
+UTC) — warnings before, so a step built earlier is upgraded by repairing it (§3) and uploading it again.
 
 **Errors** for packs built since `QUALITY.glossary.since` (2026-12-16 14:00 UTC) through the connector (`requireQuality`:
 `noema_finish_upload`, `noema_check_pack`, a lesson update) or made by Claude or Gemini; **warnings** for older packs and
@@ -90,9 +167,17 @@ library subject has its `glossary.json` (warnings before). The pipeline has a st
 Acronym detection skips roman numerals with `ROMAN = /^X{0,3}(?:IX|IV|V?I{0,3})$/` (`termmatch.ts`). The older filter
 `^[IVXLCDM]+$` silently skipped real acronyms such as MCM, CD, DC, MD and CV; Q0 and the glossary share the new one.
 
-## 3. Where Claude is told
+## 3. Upgrading an older pack's glossary and map
 
-The connector's instructions (`src/connector/protocol.ts`), the tool texts of `noema_authoring_guide`,
+A step built before these rules (no glossary, or a flat map: every term straight under a chapter, `requires` only) is
+repaired, never rebuilt: `noema_get_pack_url` → curl → `unpack.py PACK.json work --repair`, then rewrite
+`work/<id>/glossary.json` (research every term, `refs`) and `work/<id>/ontology.json` (the field's classification, as
+above), their translations (`translations/<locale>/glossary.json`, nodes included), `pipeline.py check work/<id> glossary`,
+`make_pack.py` and upload again with the same id. `noema_quality_audit` names the packs and the checks that fail.
+
+## 4. Where Claude is told
+
+The connector's instructions (`src/connector/protocol.ts`), the tool texts of `noema_authoring_guide`, `noema_tutor_session`,
 `noema_curriculum_task`, `noema_finish_upload`, `noema_lesson_update_task` and `noema_lesson_update_submit` (mirrored in
 `src/contracts/schemas/noema.mcp-tools.v1.schema.json`), the pipeline step `glossary` (`tools/pipelines/steps.json`), the
 skill's step 4c (`skill/noema-pack-builder/SKILL.md`), CONTENT_SPEC Q11 and this file (the skill's `references/GLOSSARY.md`).
@@ -101,7 +186,11 @@ A **lesson update** (docs/LESSON_UPDATES.md) that brings a new term brings its c
 `{"op": "glossary", "entries": [cards], "nodes": [...], "relations": [...], "i18n": {"<locale>": [cards translated]}}` adds
 new cards only, grows the pack's glossary and ontology and each translation's glossary, and is listed in the review.
 
-## 4. In the app
+Tutor mode (docs/TUTOR_MODE.md) holds the map of its first reply to the same shape: `checkDomainMap`
+(`src/connector/services/tutor.ts`) refuses an ontology that is not a deep, branched classification of the domain with
+several kinds of relation.
+
+## 5. In the app
 
 * **📖 terms button** at the start of every lesson and chapter: a sheet of the cards it uses, acronyms first, each opening
   to its whole card; *Drill these terms* starts a drill of them.
@@ -118,12 +207,19 @@ new cards only, grows the pack's glossary and ontology and each translation's gl
   long-term memory (FSRS, key `gl:<id>`, event `card.reviewed`: 4 right every time, 3 right after extra questions, 2 one
   miss, 1 two or more), so the glossary shows when it is due again.
 * **Ontology map** (`#/ontology[/<id>][?view=…]`) in four views: **outline** (the tree of kinds, parts, examples and
-  members, the other relations beside each), **graph** (a force layout: zoom, pan, select a node to see its card and
-  neighbourhood, focus on it), **relations** (every relation grouped by kind) and **by chapter** (the cards each chapter
-  uses).
+  members, the other relations beside each), **graph** (a force layout: zoom, pan, select a node to see its card or its
+  definition and neighbourhood, focus on it; a **type of node in the legend shows that type alone**, a second tap shows all;
+  a family of relations can be hidden), **relations** (every relation grouped by kind, **filtered** by family, by kind, by
+  type of node and by chapter) and **by chapter** (each chapter's cards **in the same classification of the field**: the
+  broader ideas above them shown greyed, only to place them). Relation names, their families and the headings are in the
+  interface's language (`engine.onto.rel.*`, `engine.onto.relb.*`, `engine.onto.fam.*`).
+* Each card shows its `refs` (*Read more*).
 * A pack **without** a glossary (every pack made before the rule, Gemini-made packs) gets one derived in the app from its
   knowledge maps (`deriveGlossary`: `map.concepts` with their definitions, `map.known` that is not everyday life, terms
-  blocks; the ontology from the chapters and the concepts' `needs`), so every feature above works on older packs too.
+  blocks), so every feature above works on older packs too — marked as derived on the map and on each card. A stem of a
+  map (`πουριν*`) is shown as the first whole word the lessons write (*πουρίνες*; the stem and "…" if they write none) and
+  kept only to find the term. The derived map holds only what each concept builds on (`requires`) under the subject's
+  name: it never makes the chapters classes of the field. The real map comes with the pack's own glossary (§3).
 * A translation's `glossary` is shown when the app reads that language.
 
 Code: `src/features/content/domain/{glossary,glossary_model,termmatch}.ts` (the rule and the model),

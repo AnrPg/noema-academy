@@ -41,7 +41,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_finish_upload',
     description:
-      'Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Every term, acronym and symbol of the lessons needs its card in the glossary (glossary.json, each acronym expanded part by part) and its place in the ontology (ontology.json): rule pack.glossary, Q11. Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.',
+      "Step 2: checks the uploaded pack, its source files (every file packaged by make_pack.py — each part of a split PDF — must be uploaded, with the right size) and the .h5p files of its H5P activities (activities/<id>/item.h5p: size, sha256 and the package rules) and adds it to the user’s subject picker. Every term, acronym and symbol of the lessons needs its card in the glossary (glossary.json, each acronym expanded part by part) and its place in the ontology (ontology.json): rule pack.glossary, Q11 — each card researched beyond the pack's sources (refs), the ontology a classification of the field (a root, >= 3 levels, <= 12 children per class, defined classes, >= 5 kinds of relation, cross-links). Returns errors to fix, the upload commands of missing source or activity files (run them, then call it again), or a summary.",
     inputSchema: {
       type: 'object',
       properties: {

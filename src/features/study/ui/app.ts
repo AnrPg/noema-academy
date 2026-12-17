@@ -290,7 +290,7 @@ export class StudyApp {
   get lexicon(): Lexicon {
     const L = this.host.lexicon;
     return (this.#lexicon ??= lexiconOf(
-      { glossary: L?.glossary, ontology: L?.ontology, chapters: this.host.chapters },
+      { glossary: L?.glossary, ontology: L?.ontology, chapters: this.host.chapters, field: this.host.subject.title },
       L?.translated ?? undefined,
     ));
   }

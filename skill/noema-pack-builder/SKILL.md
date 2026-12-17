@@ -342,19 +342,44 @@ display and privacy: `references/MULTIMEDIA.md`.
 After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`:
 - **a card for EVERY term, acronym and symbol the lessons use**: every `map.concepts` entry, every `map.known` one from an
   earlier step (`@id`), every terms-block term, every acronym of the text, every `subject.authoring.known` term the chapters
-  use. Each card: `id`, `kind` (term · acronym · symbol), `term`, `aliases`, `short` (30–320 characters: what the drills
-  test), `explain` (≥ 60 words: what it is, why it matters, how it works, real sizes or an example, what it is confused
-  with), `category`, `concepts` (the map ids it stands for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one
-  helps, and **≥ 3 drills of its own** `[{q, a, options?, why}]` that test the card independently of the lesson;
+  use. Each card: `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads — never a stem such as
+  `πουριν*`), `aliases`, `short` (30–320 characters: what the drills test), `explain` (≥ 60 words: what it is, why it
+  matters, how it works, real sizes or an example, what it is confused with), `category`, `concepts` (the map ids it stands
+  for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one helps, **≥ 3 drills of its own** `[{q, a, options?,
+  why}]` that test the card independently of the lesson, and `refs [{title, url}]`;
+- **research every term yourself, online — not only from the sources or the lesson.** A card TEACHES the concept whatever
+  the lesson says of it (a lesson that only names a term still gets a card that explains it in full, like a good
+  encyclopedia). Look each term up (web search: textbooks, review articles, encyclopedias, standards, the field's reference
+  ontology and its definitions), write the card from that research, check it against the sources (say so where they
+  disagree), and list where you read it in `refs` (≥ 1 that is not one of the pack's sources). Never "in this lesson" or
+  "this chapter" in a card. With sub-agents, give each a batch of terms and this instruction;
 - **every acronym expanded part by part**: `expansion` and `parts [{part, stands, what, ref}]` for every part; a part that is
   itself an acronym or a term gets its own card, linked with `ref` (CMG = Cdc45–MCM–GINS → cards for CMG, Cdc45, MCM, GINS);
-- **ontology.json**: the broader ideas of the field as `nodes` (≥ 2: the science, its branch, the classes its terms are
-  kinds or parts of — broader than the pack where it helps, focused on what it teaches) and `relations [{from, rel, to}]`
-  (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds,
-  measures, unit_of, contrasts_with, related_to …) that place every card, in one connected map;
-- then translate the cards with the chapters: `translations/<locale>/glossary.json` (same ids and order, the words only).
-`python3 scripts/pipeline.py check work/<id> glossary` lists every term without a card (and fails while one is missing);
-`make_pack.py` lists the same lines as `UPLOAD WILL REFUSE`, and the upload refuses the pack until they are fixed.
+- **ontology.json — a classification of the FIELD as its experts make it, never of the pack.** Chapters, units and lessons
+  are how the pack teaches, not how the field is organised: none of them is ever a node (the app's per-chapter view shows
+  each chapter's cards inside the field's own hierarchy). First find the reference ontology or classification of the domain
+  and follow its classes, relations and definitions — OBO Foundry / Gene Ontology / Cell Ontology / ChEBI for biology,
+  SNOMED CT or MeSH for medicine, ChEBI and IUPAC for chemistry, MSC for mathematics, ACM CCS for computing, FIBO or JEL
+  for economics and finance, WordNet for language, CIDOC CRM or the Getty vocabularies for history and art, BFO / SKOS for
+  anything else — or design one in that style where none fits (references/GLOSSARY.md §1). Then:
+  - a `root` (the science or discipline) and the broader ideas as `nodes`, each with a genus–differentia `def`
+    ("a *broader class* that *what sets it apart*", ≥ 8 words) and `synonyms` where the field has them;
+  - **a branched hierarchy**: every card under the class it is a kind of (`is_a`), the whole it is part of (`part_of`), or
+    what it is an example or member of (`instance_of`, `member_of`), up to the root; **≥ 3 levels** below the root
+    (root → branches → classes → terms, subclasses where the field has them); **≤ 12 children** directly under one class
+    (more: add the intermediate classes the field uses); no `is_a` circle; a term may have two parents;
+  - **interconnected**: **≥ 5 kinds of relation** and cross-links beyond the hierarchy for **≥ half the cards** — `occurs_in`,
+    `located_in`, `participates_in`, `has_input`, `has_output`, `precedes`, `requires`, `produces`, `catalyzes`,
+    `regulates` / `positively_regulates` / `negatively_regulates`, `activates`, `inhibits`, `binds`, `implies`,
+    `contrasts_with`… (the kinds this field needs; `related_to` only as a last resort; a part written from the part);
+- then translate the cards with the chapters: `translations/<locale>/glossary.json` (same ids and order, the words only;
+  `nodes [{id, label, def}]` for the broader ideas in that language).
+`python3 scripts/pipeline.py check work/<id> glossary` lists every term without a card and every rule of the map's shape
+(`[ontology.hierarchy|domain|relations]`, `[glossary.research]`), and fails while one stands; `make_pack.py` lists the same
+lines as `UPLOAD WILL REFUSE`, and the upload refuses the pack until they are fixed.
+- **An older step** (no glossary — the app then shows "no glossary yet" and derived cards — or a flat map whose terms sit
+  under chapters): repair it like any refused pack (below: `noema_get_pack_url` → `unpack.py … --repair`), rewrite its
+  `glossary.json` and `ontology.json` by these rules, translate them, `make_pack.py`, and upload it again with the same id.
 
 ## 5. Validate and build — must pass
 ```bash

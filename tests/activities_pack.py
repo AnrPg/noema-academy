@@ -166,9 +166,10 @@ ACR = {'RC': ('resistor–capacitor', [('R', 'resistor'), ('C', 'capacitor')]), 
 def card(a, fr=False):
     exp, parts = ACR[a]; w = 'Une explication' if fr else 'An explanation'
     return {'id': 'acr-' + a.lower(), 'kind': 'acronym', 'term': a, 'expansion': exp, 'short': f'{a} stands for {exp}, a name the bench activities use.',
-            'explain': f'{w} of {a} ({exp}) for the bench activities of this chapter. ' + ' '.join(['It names the part of the circuit or the setting the activity asks the learner to work with, so that the exercise reads the same everywhere.'] * 4),
+            'explain': f'{w} of {a} ({exp}) for the bench activities. ' + ' '.join(['It names the part of the circuit or the setting the activity asks the learner to work with, so that the exercise reads the same everywhere.'] * 4),
             'parts': [{'part': x, 'stands': y, 'what': f'{y}, one piece of {a}'} for x, y in parts],
-            'drills': drills(a)}
+            'drills': drills(a),
+            'refs': [{'title': f'{a} — an engineering reference', 'url': f'https://example.org/acronyms/{a.lower()}'}]}   # researched beyond the sources (glossary.research)
 def pick(right, pool, n=3):
     # the right option and up to n others, distinct, in a fixed order (the app shuffles them)
     out = [right]
@@ -190,7 +191,7 @@ def drills(a):
     ]
 for gp, fr in ((os.path.join(sd, 'glossary.json'), False), (os.path.join(sd, 'translations', 'fr', 'glossary.json'), True)):
     g = rj(gp); g['entries'] += [card(a, fr) for a in ACR]; wj(gp, g)
-on = rj(os.path.join(sd, 'ontology.json')); on['nodes'].append({'id': 'bench', 'label': 'The bench'}); on['relations'] += [{'from': 'bench', 'rel': 'part_of', 'to': 'physics'}] + [{'from': 'acr-' + a.lower(), 'rel': 'part_of', 'to': 'bench'} for a in ACR]; wj(os.path.join(sd, 'ontology.json'), on)
+on = rj(os.path.join(sd, 'ontology.json')); on['nodes'].append({'id': 'bench', 'label': 'The bench', 'def': 'A set of measuring instruments and circuits on which physical quantities are tested by experiment.'}); on['relations'] += [{'from': 'bench', 'rel': 'part_of', 'to': 'physics'}] + [{'from': 'acr-' + a.lower(), 'rel': 'part_of', 'to': 'bench'} for a in ACR] + [{'from': 'bench', 'rel': 'uses', 'to': 'acr-' + a.lower()} for a in ACR]; wj(os.path.join(sd, 'ontology.json'), on)   # defined, and linked beyond the hierarchy (ontology.domain, ontology.relations)
 mk = lambda src, out: run(os.path.join(S, 'make_pack.py'), src, os.path.join(T, out))
 pk = lambda out: zipfile.ZipFile(os.path.join(T, out, 'demo-physics.noema.zip'))
 

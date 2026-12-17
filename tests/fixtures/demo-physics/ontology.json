@@ -4,22 +4,37 @@
   {
    "id": "physics",
    "label": "Physics",
-   "kind": "science"
+   "kind": "science",
+   "def": "The natural science that studies matter, energy, motion and force and the laws that relate them."
+  },
+  {
+   "id": "mechanics",
+   "label": "Mechanics",
+   "kind": "branch",
+   "def": "The branch of physics that studies the motion of bodies and the forces that cause it."
+  },
+  {
+   "id": "physical-quantity",
+   "label": "Physical quantity",
+   "def": "A property of a body or a process that can be measured and expressed as a number times a unit."
   },
   {
    "id": "energy",
    "label": "Energy",
    "kind": "quantity",
-   "note": "what can do work"
+   "note": "what can do work",
+   "def": "A physical quantity that measures the capacity of a body or a system to do work."
+  },
+  {
+   "id": "measurement",
+   "label": "Measurement",
+   "kind": "branch",
+   "def": "The part of physics that fixes units and methods for comparing a quantity with a standard."
   },
   {
    "id": "units",
-   "label": "Units of measurement"
-  },
-  {
-   "id": "mechanics",
-   "label": "Mechanics",
-   "kind": "branch"
+   "label": "System of units",
+   "def": "A coherent set of units of measurement chosen so that every quantity has one agreed unit."
   }
  ],
  "relations": [
@@ -29,9 +44,19 @@
    "to": "physics"
   },
   {
-   "from": "energy",
+   "from": "physical-quantity",
    "rel": "part_of",
    "to": "physics"
+  },
+  {
+   "from": "measurement",
+   "rel": "part_of",
+   "to": "physics"
+  },
+  {
+   "from": "energy",
+   "rel": "is_a",
+   "to": "physical-quantity"
   },
   {
    "from": "kinetic-energy",
@@ -51,7 +76,7 @@
   {
    "from": "units",
    "rel": "part_of",
-   "to": "physics"
+   "to": "measurement"
   },
   {
    "from": "si",
@@ -67,6 +92,11 @@
    "from": "joule",
    "rel": "unit_of",
    "to": "energy"
+  },
+  {
+   "from": "chemical-energy",
+   "rel": "transforms_into",
+   "to": "kinetic-energy"
   },
   {
    "from": "chemical-energy",

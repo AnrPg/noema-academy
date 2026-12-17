@@ -135,5 +135,18 @@ blockquote.tdcue{margin:10px 0 0;padding:10px 14px;border-inline-start:4px solid
 .ontograph .onode.k-symbol circle{fill:var(--violet)}
 .ontograph .onode.k-domain circle{fill:var(--ink3)}
 .ontosel{margin-top:10px}
+/* the filters: a type of node alone in the graph, the families of relation, the relations' selects */
+.ontofilters{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0}
+.ontofilters .row{gap:8px;flex-wrap:wrap;align-items:center}
+.ontotype{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;min-height:28px;font:inherit;cursor:pointer}
+.ontotype.on{border-color:var(--ink);font-weight:700}
+.ontotype.off{opacity:.45}
+.ontofams{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ontofam{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;min-height:28px;font:inherit;cursor:pointer}
+button.ontofam.on{background:var(--bg2);border-color:var(--ink);font-weight:700}
+.ontofilter{display:inline-flex;gap:6px;align-items:center}
+.ontofilter select{font:inherit;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:16rem}
+.ontoctx{color:var(--ink2);font-style:italic}
+.glrefs a{word-break:break-word}
 /* the lesson head row (chapter pill, 📖 terms, 文A help) keeps clear of the head's 💡 explain button at its top end */
 .sechead.xable>.row{padding-inline-end:32px}

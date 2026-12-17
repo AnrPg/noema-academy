@@ -76,6 +76,12 @@
      "a": "Momentum",
      "why": "p = mv grows linearly with v."
     }
+   ],
+   "refs": [
+    {
+     "title": "OpenStax University Physics, Volume 1 — 7.2 Kinetic Energy",
+     "url": "https://openstax.org/books/university-physics-volume-1/pages/7-2-kinetic-energy"
+    }
    ]
   },
   {
@@ -145,6 +151,12 @@
      "q": "Which unit is energy per second, often confused with this one?",
      "a": "Watt",
      "why": "1 W = 1 J/s, a rate."
+    }
+   ],
+   "refs": [
+    {
+     "title": "BIPM — The International System of Units (SI Brochure), derived units",
+     "url": "https://www.bipm.org/en/publications/si-brochure"
     }
    ]
   },
@@ -226,6 +238,12 @@
      "a": "Kilogram",
      "why": "The kilogram, kg."
     }
+   ],
+   "refs": [
+    {
+     "title": "BIPM — The International System of Units (SI Brochure)",
+     "url": "https://www.bipm.org/en/publications/si-brochure"
+    }
    ]
   },
   {
@@ -297,6 +315,12 @@
      "q": "What process releases this energy from a fuel?",
      "a": "Burning",
      "why": "Combustion rearranges the atoms."
+    }
+   ],
+   "refs": [
+    {
+     "title": "OpenStax Chemistry 2e — 5.1 Energy Basics",
+     "url": "https://openstax.org/books/chemistry-2e/pages/5-1-energy-basics"
     }
    ]
   }

@@ -11,9 +11,16 @@
      [glossary.drillForm] many drills per card, at least half of them choices, a typed answer of a few words (the leak
                           checks of leaks.ts read the choices as they read a lesson's)
      [ontology.map]       every card is a node with a relation, relations of the known kinds between nodes that exist, broader
-                          ideas of the field, one connected map */
+                          ideas of the field, one connected map
+   and since QUALITY.glossary.ontologySince (user rule 2026-12-17, docs/GLOSSARY.md §2):
+     [ontology.hierarchy] a real classification of the field: a root, every card under a class (is_a…), every class reaching the
+                          root, levels below the root, no class with a flat list of children, no is_a cycle
+     [ontology.domain]    the map is the field's, not the pack's: no chapter, unit or lesson as a node; every broader idea defined
+     [ontology.relations] interconnected: several kinds of relation, cross-links beyond the tree
+     [glossary.research]  every card teaches the idea on its own, researched beyond the pack's sources (refs), never "in this
+                          lesson"; whole words, never a stem */
 import { chapterAcronyms, chapterText } from './gradual.ts';
-import { ACRONYM_RE, KINDS, RELATIONS, entryWords, lexiconOf, type GlossaryEntry } from './glossary_model.ts';
+import { ACRONYM_RE, KINDS, RELATIONS, TREE_RELS, entryWords, labelOf, lexiconOf, type GlossaryEntry } from './glossary_model.ts';
 import { QUALITY, type QualityCheck } from './rules.ts';
 import { fold, ROMAN, termRe } from './termmatch.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
@@ -21,6 +28,8 @@ import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 export interface GlossaryIssue {
   readonly check: string;
   readonly msg: string;
+  /** a check newer than the rule: an error only for packs built since this time (QUALITY.glossary.ontologySince) */
+  readonly since?: string;
 }
 
 const norm = (x: string): string =>
@@ -64,6 +73,9 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
   const add = (check: string, msg: string): void => {
     out.push({ check, msg: `[${check}] ${msg}` });
   };
+  const late = (check: string, msg: string): void => {
+    out.push({ check, msg: `[${check}] ${msg}`, since: G.ontologySince });
+  };
   const chapters = objs(pack.chapters);
   const raw = objs(obj(pack.glossary).entries);
   if (!raw.length) {
@@ -105,6 +117,33 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
       if (!isStr(c.why) || c.why.trim().length < 15)
         add('glossary.cards', `${at}: confusedWith ${s(c.id)} needs why (what separates them)`);
     }
+  }
+
+  // [glossary.research] every card teaches the idea on its own, from research beyond the pack's sources
+  const own = new Set(
+    JSON.stringify(pack.sources ?? null)
+      .match(/https?:\/\/[^"\s]+/g)
+      ?.map(u => u.replace(/\/$/, '')) ?? [],
+  );
+  const LESSON_TALK =
+    /\b(?:this|our) (?:lesson|chapter|unit|course)\b|\bthe (?:lesson|chapter)\b|\bas we (?:saw|said|learned)\b|(?:αυτό το|στο|το) (?:μάθημα|κεφάλαιο)|(?:этом|этого|этот) (?:урок|глав)|(?:dieser|diesem|dieses) (?:Lektion|Kapitel)|(?:cette|ce) (?:leçon|chapitre)/iu;
+  for (const [i, x] of raw.entries()) {
+    const at = `glossary.entries[${String(i)}]${isStr(x.id) ? ` (${x.id})` : ''}`;
+    const refs = objs(x.refs).filter(r => isStr(r.url) && /^https?:\/\//.test(r.url));
+    const outside = refs.filter(r => !own.has(s(r.url).replace(/\/$/, '')));
+    if (outside.length < G.refs)
+      late(
+        'glossary.research',
+        `${at}: refs — research the term itself, beyond the pack's sources and the lesson, and list where you read it ({title, url}, >= ${String(G.refs)}: a textbook, a review, an encyclopedia, a standard, the field's own reference ontology); the card teaches the idea whole even where the lesson only names it`,
+      );
+    for (const w of [s(x.term), ...list(x.aliases).filter(isStr)])
+      if (/[*…]$/.test(w.trim()))
+        late('glossary.research', `${at}: "${w}" is a stem — write the whole word the learner reads (a stem belongs in map.concepts)`);
+    if (LESSON_TALK.test(`${s(x.short)} ${s(x.explain)}`))
+      late(
+        'glossary.research',
+        `${at}: the card speaks of the lesson ("this lesson", "this chapter"…) — a card teaches the idea on its own, as an encyclopedia would`,
+      );
   }
 
   // [glossary.acronyms] an acronym expanded, every part explained, a part with its own card when it is an acronym or a term
@@ -295,7 +334,122 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
   }
   if (parts > 1)
     add('ontology.map', `the map falls into ${String(parts)} separate pieces: join them through the broader ideas of the field into one`);
+  shapeOf(pack, lex, cardIds, late);
   return out;
+}
+
+/** the shape of the map (since QUALITY.glossary.ontologySince): a classification of the field, deep and branched, defined and
+    interconnected — the style of the reference ontologies of each field (docs/GLOSSARY.md §1) */
+function shapeOf(pack: Obj, lex: ReturnType<typeof lexiconOf>, cardIds: ReadonlySet<string>, late: (c: string, m: string) => void): void {
+  const G = QUALITY.glossary;
+  const onto = lex.ontology;
+  const list20 = (xs: readonly string[]): string => `${xs.slice(0, 20).join(', ')}${xs.length > 20 ? ` … +${String(xs.length - 20)}` : ''}`;
+  const tree = onto.relations.filter(r => TREE_RELS.has(r.rel));
+  const up = new Map<string, string[]>(),
+    down = new Map<string, string[]>();
+  for (const r of tree) {
+    up.set(r.from, [...(up.get(r.from) ?? []), r.to]);
+    down.set(r.to, [...(down.get(r.to) ?? []), r.from]);
+  }
+  const all = [...new Set([...cardIds, ...onto.nodes.map(n => n.id)])];
+  // [ontology.domain] the field's classes, not the pack's chapters (one chapter named after a class of the field is fine; a map
+  // whose classes are the chapters is not)
+  const chTitles = objs(pack.chapters)
+    .map(c => fold(s(c.title)).toLowerCase().trim())
+    .filter(Boolean);
+  const labels = new Set(onto.nodes.map(n => fold(n.label).toLowerCase().trim()));
+  const mirrored = chTitles.filter(x => labels.has(x)).length;
+  if (mirrored >= 2 && mirrored * 2 >= chTitles.length)
+    late(
+      'ontology.domain',
+      `${String(mirrored)} of the ${String(chTitles.length)} chapter titles are classes of the map — the map classifies the FIELD as its experts do (the classes, wholes and processes of the domain), never the way the pack is taught; the per-chapter view of the app shows which cards each chapter uses`,
+    );
+  for (const n of onto.nodes) {
+    if (/^(?:chapter|unit|lesson|section|module|week)$/i.test(n.kind ?? '') || n.id.startsWith('@'))
+      late(
+        'ontology.domain',
+        `node ${n.id} (${n.label}) is a chapter or unit of the pack — the map classifies the FIELD as its experts do, never the way the pack is taught`,
+      );
+    if (wordCount(n.def ?? '') < G.nodeDefWords)
+      late(
+        'ontology.domain',
+        `node ${n.id} (${n.label}): def — define the class in >= ${String(G.nodeDefWords)} words, genus and differentia ("a <broader class> that <what sets it apart>"), as a reference ontology defines every class`,
+      );
+  }
+  // [ontology.hierarchy] a root, every card classified, every class reaching the root, depth, branching, no cycle
+  const root = onto.root;
+  if (!root) {
+    late(
+      'ontology.hierarchy',
+      'root — name the most general idea of the field (the science or discipline) as the root of the classification',
+    );
+    return;
+  }
+  const unplaced = [...cardIds].filter(id => !(up.get(id) ?? []).length);
+  if (unplaced.length)
+    late(
+      'ontology.hierarchy',
+      `cards with no place in the classification: ${list20(unplaced)} — give each the class it is a kind of (is_a), the whole it is part of (part_of), or what it is an example or member of (instance_of, member_of)`,
+    );
+  const depth = new Map<string, number>([[root, 0]]);
+  const queue = [root];
+  while (queue.length) {
+    const x = queue.shift() as string;
+    for (const y of down.get(x) ?? [])
+      if (!depth.has(y)) {
+        depth.set(y, (depth.get(x) ?? 0) + 1);
+        queue.push(y);
+      }
+  }
+  // every node outside the classification: a broader idea joined only by a cross-link, or a branch that never reaches the root
+  const stray = all.filter(id => id !== root && !depth.has(id) && !unplaced.includes(id));
+  if (stray.length)
+    late(
+      'ontology.hierarchy',
+      `${list20(stray)}: their is_a / part_of chain never reaches the root ${root} — attach the top class of each branch to the root or to a broader class`,
+    );
+  const deepest = Math.max(0, ...depth.values());
+  if (deepest < G.minDepth)
+    late(
+      'ontology.hierarchy',
+      `the classification is ${String(deepest)} level${deepest === 1 ? '' : 's'} deep, needs >= ${String(G.minDepth)}: root → branches of the field → classes → the terms (and subclasses where the field has them) — a flat list under a few headings is not an ontology`,
+    );
+  const wide = all.filter(id => (down.get(id) ?? []).length > G.maxChildren);
+  for (const id of wide)
+    late(
+      'ontology.hierarchy',
+      `${id} (${labelOf(lex, id)}) has ${String((down.get(id) ?? []).length)} children directly, at most ${String(G.maxChildren)}: group them under intermediate classes of the field (what kinds of ${labelOf(lex, id)} are there?)`,
+    );
+  // an is_a cycle
+  const isa = new Map<string, string[]>();
+  for (const r of onto.relations) if (r.rel === 'is_a') isa.set(r.from, [...(isa.get(r.from) ?? []), r.to]);
+  const state = new Map<string, number>();
+  const cyc = (x: string): boolean => {
+    if (state.get(x) === 1) return true;
+    if (state.get(x) === 2) return false;
+    state.set(x, 1);
+    const hit = (isa.get(x) ?? []).some(cyc);
+    state.set(x, 2);
+    return hit;
+  };
+  const loop = [...isa.keys()].find(cyc);
+  if (loop) late('ontology.hierarchy', `is_a goes round in a circle through ${loop}: a class cannot be a kind of its own kind`);
+  // [ontology.relations] interconnected
+  const kinds = new Set(onto.relations.map(r => r.rel));
+  if (kinds.size < G.relKinds)
+    late(
+      'ontology.relations',
+      `${String(kinds.size)} kinds of relation (${[...kinds].join(', ')}), needs >= ${String(G.relKinds)}: besides the classification, how the field's things work together — part_of, located_in / occurs_in, has_input / has_output, precedes, regulates / positively_regulates / negatively_regulates, catalyzes, binds, requires, implies, contrasts_with… (the kinds the field needs)`,
+    );
+  // the cards with a cross-link (not the count of links: five links among broader ideas link no card)
+  const crossed = new Set(onto.relations.filter(r => !TREE_RELS.has(r.rel)).flatMap(r => [r.from, r.to]));
+  const cross = [...cardIds].filter(id => crossed.has(id)).length;
+  const need = Math.ceil(G.crossLinks * cardIds.size);
+  if (cross < need)
+    late(
+      'ontology.relations',
+      `${String(cross)} of ${String(cardIds.size)} cards have a relation beyond the classification, needs >= ${String(need)} (${String(G.crossLinks * 100)} %): link the cards across branches — what each takes part in, needs, produces, regulates, binds, is confused with`,
+    );
 }
 
 /** the translation's glossary: every card of the pack in its language (short and explain at least), nothing that is not a card */

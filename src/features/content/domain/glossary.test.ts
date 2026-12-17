@@ -35,8 +35,11 @@ const card = (id: string, kind: string, term: string, more: object = {}) => ({
   short: `${term}: a summary of what it is, long enough to be a card.`,
   explain: long(`${term} explained`),
   drills: drills(term),
+  refs: [{ title: `${term} — a review`, url: `https://example.org/${id}` }],
   ...more,
 });
+/** a definition of a class, genus and differentia */
+const def = (x: string): string => `A ${x} that a reference ontology of the field defines in one whole sentence.`;
 const chapter = {
   id: 'ch01',
   title: 'Helicase',
@@ -85,20 +88,34 @@ const glossary = {
     }),
   ],
 };
+/** the field's own classification (root → branches → classes → terms), with cross-links of several kinds */
 const ontology = {
   root: 'molecular-biology',
   nodes: [
-    { id: 'molecular-biology', label: 'Molecular biology' },
-    { id: 'replisome', label: 'Replisome' },
+    { id: 'molecular-biology', label: 'Molecular biology', def: def('branch of biology') },
+    { id: 'protein-complex', label: 'Protein complex', def: def('molecular entity of several proteins') },
+    { id: 'nucleic-acid', label: 'Nucleic acid', def: def('polymer of nucleotides') },
+    { id: 'dna-replication', label: 'DNA replication', def: def('biological process copying DNA') },
+    { id: 'helicase', label: 'Helicase', def: def('protein complex that unwinds a double helix') },
+    { id: 'replisome', label: 'Replisome', def: def('protein complex that copies DNA at a fork') },
   ],
   relations: [
-    { from: 'replisome', rel: 'part_of', to: 'molecular-biology' },
+    { from: 'protein-complex', rel: 'part_of', to: 'molecular-biology' },
+    { from: 'nucleic-acid', rel: 'part_of', to: 'molecular-biology' },
+    { from: 'dna-replication', rel: 'part_of', to: 'molecular-biology' },
+    { from: 'helicase', rel: 'is_a', to: 'protein-complex' },
+    { from: 'replisome', rel: 'is_a', to: 'protein-complex' },
+    { from: 'cmg', rel: 'is_a', to: 'helicase' },
     { from: 'cmg', rel: 'part_of', to: 'replisome' },
     { from: 'cdc45', rel: 'part_of', to: 'cmg' },
     { from: 'mcm', rel: 'part_of', to: 'cmg' },
     { from: 'gins', rel: 'part_of', to: 'cmg' },
-    { from: 'okazaki', rel: 'produces', to: 'replisome' },
+    { from: 'dna', rel: 'is_a', to: 'nucleic-acid' },
+    { from: 'okazaki', rel: 'is_a', to: 'nucleic-acid' },
     { from: 'cmg', rel: 'binds', to: 'dna' },
+    { from: 'replisome', rel: 'participates_in', to: 'dna-replication' },
+    { from: 'dna-replication', rel: 'has_input', to: 'dna' },
+    { from: 'dna-replication', rel: 'has_output', to: 'okazaki' },
   ],
 };
 const pack = (g: unknown = glossary, o: unknown = ontology) => ({
@@ -109,6 +126,7 @@ const pack = (g: unknown = glossary, o: unknown = ontology) => ({
   ...(o ? { ontology: o } : {}),
 });
 const checks = (p: Readonly<Record<string, unknown>>): string[] => checkGlossary(p).map(i => i.msg);
+const TREE = new Set(['is_a', 'part_of', 'instance_of', 'member_of']);
 
 test('a whole glossary and ontology pass', () => {
   assert.deepEqual(checks(pack()), []);
@@ -218,7 +236,7 @@ test('the model: first occurrences, the entries a text uses in order, relations 
   assert.equal(text.slice(at[0], at[1]), 'CMG', 'the first place the card is named');
   assert.deepEqual(
     relationsOf(lex.ontology, 'cmg').map(r => `${r.out ? '→' : '←'}${r.rel}:${r.other}`),
-    ['→part_of:replisome', '←part_of:cdc45', '←part_of:mcm', '←part_of:gins', '→binds:dna'],
+    ['→is_a:helicase', '→part_of:replisome', '←part_of:cdc45', '←part_of:mcm', '←part_of:gins', '→binds:dna'],
   );
   // Greek: a term in another case is the same card
   const gr = lexiconOf({ glossary: { entries: [card('kyt', 'term', 'κύτταρο')] } });
@@ -240,7 +258,130 @@ test('a pack without a glossary gets one derived from its maps', () => {
     ],
   );
   assert.equal(lex.byId.get('cmg')?.short, 'the replicative helicase of eukaryotes');
-  assert.ok(lex.ontology.relations.some(r => r.from === 'cmg' && r.rel === 'part_of' && r.to === '@ch01'));
+  // never the chapters: a pack's chapters are how it teaches, not how its field is organised
+  assert.ok(!lex.ontology.nodes.some(n => n.kind === 'chapter' || n.id === '@ch01'));
+  assert.ok(!lex.entries.some(e => e.category === 'Helicase' || e.category === 'ch01'), 'no chapter as a category');
+});
+
+test('a derived card reads a large chapter once, whatever it shares or carries inline', () => {
+  // a block shared a thousand times, each holding a thousand 1 KB strings: read naively, a gigabyte of text
+  const inner = { items: Array.from({ length: 1000 }, () => 'x'.repeat(1000)) };
+  const shared = { blocks: Array.from({ length: 1000 }, () => inner) };
+  const big = {
+    id: 'ch01',
+    title: 'Βάσεις',
+    sections: [
+      {
+        id: 'ch01-s01',
+        blocks: [
+          { t: 'p', text: 'Οι πουρίνες.' },
+          { t: 'img', data: `data:image/png;base64,${'A'.repeat(1000)}` },
+        ],
+      },
+      ...Array.from({ length: 50 }, () => shared),
+    ],
+    exercises: [],
+    map: { concepts: [{ id: 'purine', terms: ['πουριν*'], in: 'ch01-s01', def: 'βάσεις με δύο δακτυλίους' }] },
+  };
+  const lex = lexiconOf({ chapters: [big] });
+  assert.equal(lex.entries[0]?.term, 'πουρίνες');
+});
+
+test('the shape of the map: a classification of the field, deep, branched, defined and interconnected', () => {
+  // the flat map of an older step: every term straight under its chapter, only "requires" between them
+  const flat = {
+    root: 'molecular-biology',
+    nodes: [
+      { id: 'molecular-biology', label: 'Molecular biology' },
+      { id: 'ch1', label: 'Helicase', kind: 'chapter' },
+    ],
+    relations: [
+      { from: 'ch1', rel: 'part_of', to: 'molecular-biology' },
+      ...glossary.entries.map(e => ({ from: e.id, rel: 'part_of', to: 'ch1' })),
+      { from: 'cmg', rel: 'requires', to: 'dna' },
+    ],
+  };
+  const m = checks(pack(glossary, flat));
+  assert.ok(
+    m.some(x => /\[ontology\.domain\].*ch1 \(Helicase\) is a chapter/.test(x)),
+    'a chapter is not a class of the field',
+  );
+  assert.ok(
+    m.some(x => /\[ontology\.domain\].*molecular-biology.*def/.test(x)),
+    'every broader idea defined',
+  );
+  assert.ok(m.some(x => /\[ontology\.hierarchy\].*2 levels deep, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[ontology\.relations\].*2 kinds of relation/.test(x)));
+  assert.ok(m.some(x => /\[ontology\.relations\].*2 of 6 cards have a relation beyond the classification, needs >= 3/.test(x)));
+  // links among broader ideas link no card
+  const amongNodes = {
+    ...ontology,
+    relations: [
+      ...ontology.relations.filter(r => TREE.has(r.rel)),
+      { from: 'helicase', rel: 'binds', to: 'nucleic-acid' },
+      { from: 'replisome', rel: 'participates_in', to: 'dna-replication' },
+      { from: 'dna-replication', rel: 'requires', to: 'helicase' },
+      { from: 'protein-complex', rel: 'contrasts_with', to: 'nucleic-acid' },
+    ],
+  };
+  assert.ok(checks(pack(glossary, amongNodes)).some(x => /0 of 6 cards have a relation beyond/.test(x)));
+  // a broader idea joined to the rest only by a cross-link is outside the classification
+  const looseNode = {
+    ...ontology,
+    nodes: [...ontology.nodes, { id: 'polymerase', label: 'Polymerase', def: def('enzyme that builds a polymer') }],
+    relations: [...ontology.relations, { from: 'polymerase', rel: 'participates_in', to: 'dna-replication' }],
+  };
+  assert.ok(checks(pack(glossary, looseNode)).some(x => /\[ontology\.hierarchy\].*polymerase: their .* never reaches the root/.test(x)));
+  // too many children under one class, an is_a circle, a card outside the classification
+  const wide = {
+    ...ontology,
+    nodes: [
+      ...ontology.nodes,
+      ...Array.from({ length: 13 }, (_, i) => ({ id: `k${String(i)}`, label: `K${String(i)}`, def: def('kind') })),
+    ],
+    relations: [
+      ...ontology.relations.filter(r => !(r.from === 'okazaki' && r.rel === 'is_a')),
+      ...Array.from({ length: 13 }, (_, i) => ({ from: `k${String(i)}`, rel: 'is_a', to: 'nucleic-acid' })),
+      { from: 'helicase', rel: 'is_a', to: 'cmg' },
+    ],
+  };
+  const w = checks(pack(glossary, wide));
+  assert.ok(w.some(x => /\[ontology\.hierarchy\].*nucleic-acid \(Nucleic acid\) has 14 children directly, at most 12/.test(x)));
+  assert.ok(w.some(x => /\[ontology\.hierarchy\].*is_a goes round in a circle/.test(x)));
+  assert.ok(w.some(x => /\[ontology\.hierarchy\].*no place in the classification: okazaki/.test(x)));
+});
+
+test('research: a card teaches the idea on its own, with references beyond the pack', () => {
+  const p = {
+    ...pack({
+      entries: glossary.entries.map(e =>
+        e.id === 'okazaki'
+          ? { ...e, refs: [{ title: 'the source', url: 'https://source.example/book' }], explain: long('as this lesson says') }
+          : e.id === 'dna'
+            ? { ...e, refs: undefined, aliases: ['DNA*'] }
+            : e,
+      ),
+    }),
+    sources: { items: [{ url: 'https://source.example/book' }] },
+  };
+  const m = checks(p);
+  assert.ok(
+    m.some(x => /\[glossary\.research\].*okazaki.*refs/.test(x)),
+    'a source of the pack is not research',
+  );
+  assert.ok(m.some(x => /\[glossary\.research\].*okazaki.*speaks of the lesson/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.research\].*dna.*refs/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.research\].*"DNA\*" is a stem/.test(x)));
+});
+
+test('checkPack: the shape and research checks bind packs built since their own time', () => {
+  const g = { entries: glossary.entries.map(e => ({ ...e, refs: undefined })) };
+  const p = { ...pack(g), subject: { id: 'dna-rep', title: 'DNA', authoring: { rules: 2, by: 'claude' } } };
+  const run = (builtAt: string) => checkPack({ ...p, builtAt }, null, { requireQuality: true }, () => ({ errors: [], warnings: [] }));
+  const before = run('2026-12-17T08:00:00Z');
+  assert.ok(!before.errors.some(e => e.includes('[glossary.research]')));
+  assert.ok(before.warnings.some(e => e.includes('[glossary.research]')));
+  assert.ok(run('2026-12-18T00:00:00Z').errors.some(e => e.includes('[glossary.research]')));
 });
 
 test('an older pack that gets its first cards keeps its derived ones in the app (not in the checks)', () => {

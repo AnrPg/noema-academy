@@ -112,7 +112,11 @@ the steps of a process by tapping them; which case breaks the rule; a confidence
 `{root, entities: [{id, label, kind, def}], relations: [{from, rel, to, label?, why}]}`. `checkDomainMap` refuses one that
 is not exhaustive or not connected: at least max(15, plan + 5) entities, every concept of the plan an entity with the same
 id, every entity defined (kind from `ENTITY_KINDS`, a one-line def) and in at least one relation (from `RELATIONS`, each
-with a one-line why), at least one relation per entity, and every entity connected to the root.
+with a one-line why), at least one relation per entity, and every entity connected to the root. It must also be a real
+classification of the domain, in the style of its reference ontology or one designed like it (the packs' rule, docs/GLOSSARY.md
+§1; `domainShape`, `SHAPE`): every entity under a broader one (`is_a`, `part_of`, `instance_of`, `member_of`) up to the root,
+at least 3 levels deep, at most 12 directly under one entity, no `is_a` circle, at least 5 kinds of relation and relations
+beyond the hierarchy for at least half the entities. The model researches the domain online too, not only the sources.
 
 `domainDiagrams` turns it into three Mermaid pictures — the **ontology graph** (the hierarchy: is_a, part_of,
 instance_of), the **knowledge graph** (every relation, labelled) and the **mind map** (the hierarchy as a tree) — and the

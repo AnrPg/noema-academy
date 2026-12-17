@@ -68,12 +68,23 @@ skill's defaults where they differ (they never remove a rule of the seven above)
    terms; `noema_source_read` for whole sections). Small pasted sources: read them in full.
 3. Build the **concept map**: 6–25 concepts, each `{id, title, needs}` — `needs` are the concepts it rests on. Order is
    bottom-up: everyday knowledge → first terms → mechanisms → consequences → applications. Mark tangents `tangent: true`.
-4. Build the **ontology** of the domain from the same sources — exhaustive, not just the plan: `{root, entities,
-   relations}`. Entities are every concept of the plan (same ids) and their parts, kinds, properties, quantities, laws,
-   methods, tools, people and key examples, each with its `kind` and a one-line `def`; relations say how they connect
-   (`is_a`, `part_of`, `instance_of` — the hierarchy; `causes`, `enables`, `requires`, `produces`, `measures`,
-   `regulates`, `used_for`, `derived_from`, `leads_to`, `contrasts_with`, `analogous_to`, `example_of`, or `other` with a
-   label), each with a one-line `why`. At least max(15, plan + 5) entities, every one related, all connected to the root.
+4. Build the **ontology** of the domain — exhaustive, not just the plan: `{root, entities, relations}`. Draw it from the
+   sources **and from your own research online** (textbooks, reviews, encyclopedias, the field's reference ontology): every
+   entity's `def` teaches what it is, whatever the sources say of it. Entities are every concept of the plan (same ids) and
+   their parts, kinds, properties, quantities, laws, methods, tools, people and key examples, each with its `kind` and a
+   one-line `def`; relations say how they connect, each with a one-line `why`. At least max(15, plan + 5) entities, every
+   one related, all connected to the root. It must be a **real classification of the domain as its experts make it**, not
+   of the plan or the sources' chapters — follow the domain's reference ontology (OBO / Gene Ontology for biology,
+   SNOMED CT for medicine, ChEBI for chemistry, MSC for mathematics, ACM CCS for computing, FIBO for finance, WordNet for
+   language, CIDOC CRM for history…) or design one in that style:
+   - **a branched hierarchy**: every entity under a broader one (`is_a`, `part_of`, `instance_of`, `member_of`) up to the
+     root, **≥ 3 levels** below it, **≤ 12** directly under one entity, no `is_a` circle;
+   - **interconnected**: **≥ 5 kinds of relation** and cross-links beyond the hierarchy for at least half the entities —
+     `causes`, `enables`, `requires`, `produces`, `measures`, `regulates`, `positively_regulates`, `negatively_regulates`,
+     `activates`, `inhibits`, `binds`, `located_in`, `occurs_in`, `participates_in`, `has_input`, `has_output`, `precedes`,
+     `implies`, `equivalent_to`, `opposite_of`, `influences`, `uses`, `used_for`, `derived_from`, `leads_to`,
+     `contrasts_with`, `analogous_to`, `example_of`, `has_property`, or `other` with a label.
+   `noema_tutor_session` refuses a flat or thinly connected map and says what to add.
 5. `noema_tutor_session` action `start` with `topic`, `plan`, `ontology` and the `sources` (indexed source ids). It answers
    with the session id, the first directive and **the pictures**: the ontology graph, the knowledge graph and the mind map
    (Mermaid), and the mind map as an outline.
