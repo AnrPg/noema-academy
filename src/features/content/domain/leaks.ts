@@ -6,7 +6,8 @@
    exercises these checks or the bots (bots.ts) flag.
    choiceItems(chapter) reads every choice of a chapter (mcq, odd, predict and img_reveal with options, inquiry, debate,
    case parts, scenario steps, tree nodes, flaw reasons) as one shape; leakIssues(chapter, subject) checks them;
-   checkLeaks(pack) checks a whole pack and its translations, each language on its own (Q118). */
+   checkLeaks(pack) checks a whole pack and its translations, each language on its own (Q118), and the glossary cards' own
+   drills as chapters of their own (glossaryChapters). */
 import { LEAKS, LEXICON, type LeakCheck, type Lexicon } from './leak_rules.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
@@ -570,6 +571,26 @@ function translationLeaks(loc: string, chapters: readonly Obj[], source: Readonl
   }
 }
 
+/** The glossary's cards as chapters of their own (docs/GLOSSARY.md "Quality of the drills"), so the checks of a lesson's
+    exercises read a card's drills the same way: each drill with options an mcq, the card's summary and explanation its
+    theory, its term and aliases its terms. One chapter per card: a drill's answer may name another card. */
+export function glossaryChapters(glossary: unknown): Obj[] {
+  return objs(obj(glossary).entries).map(e => {
+    const id = `glossary/${s(e.id ?? '?')}`;
+    return {
+      id,
+      sections: [{ id, blocks: [{ t: 'p', md: [txt(e.short), txt(e.explain)].join('\n\n') }] }],
+      map: { concepts: [{ terms: [e.term, ...list(e.aliases)].filter(isStr) }] },
+      exercises: objs(e.drills).map((d, i) => {
+        const options = list(d.options).filter(isStr);
+        return options.length
+          ? { id: `${id}#${String(i)}`, type: 'mcq', q: txt(d.q), options, answer: options.findIndex(o => norm(o) === norm(txt(d.a))) }
+          : { id: `${id}#${String(i)}`, type: 'short', q: txt(d.q) };
+      }),
+    };
+  });
+}
+
 /** the pack's leak issues as errors and warnings (leaksHard decides the level); translations stored inline are checked
     here, translation files by checkTranslationLeaks when they are checked */
 export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { errors: string[]; warnings: string[] } {
@@ -580,6 +601,7 @@ export function checkLeaks(pack: unknown, opts: { fresh?: boolean } = {}): { err
   const put = putter(leaksHard(p, opts.fresh === true), E, W);
   const chapters = objs(p.chapters);
   for (const c of chapters) for (const i of leakIssues(c, own)) put(i, i.at.startsWith(s(c.id)) ? '' : `${s(c.id)}: `);
+  for (const c of glossaryChapters(p.glossary)) for (const i of leakIssues(c, own)) put(i, '');
   const byId = new Map(chapters.map(c => [c.id, c]));
   for (const [loc, t] of Object.entries(obj(p.translations))) translationLeaks(loc, objs(obj(t).chapters), byId, put);
   return { errors: E, warnings: W };

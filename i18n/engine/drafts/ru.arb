@@ -2678,6 +2678,8 @@
   "engine.td.expand": "Как расшифровывается:",
   "engine.td.acronym": "Какая аббревиатура означает",
   "engine.td.part": "Что означает «{part}» в {term}?",
+  "engine.td.category": "К какой категории относится:",
+  "engine.td.confused": "С каким термином часто путают",
   "engine.td.yourAnswer": "Ваш ответ",
   "engine.td.check": "Проверить",
   "engine.td.dontKnow": "Не знаю",

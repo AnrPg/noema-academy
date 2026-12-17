@@ -2678,6 +2678,8 @@
   "engine.td.expand": "Que signifie :",
   "engine.td.acronym": "Quel sigle signifie",
   "engine.td.part": "Dans {term}, que signifie « {part} » ?",
+  "engine.td.category": "À quelle catégorie appartient :",
+  "engine.td.confused": "Quel terme confond-on souvent avec",
   "engine.td.yourAnswer": "Votre réponse",
   "engine.td.check": "Vérifier",
   "engine.td.dontKnow": "Je ne sais pas",

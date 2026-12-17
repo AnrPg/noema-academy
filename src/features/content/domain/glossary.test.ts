@@ -15,6 +15,9 @@ const drills = (term: string) => [
   },
   { q: 'Where in the cell does it work, and when in the cell cycle?', a: 'x-answer-2' },
   { q: 'What would go wrong without it at the replication fork?', a: 'x-answer-3', options: ['x-answer-3', 'other', 'another'] },
+  { q: 'Which step of replication needs it first of all?', a: 'x-answer-4', options: ['x-answer-4', 'later', 'never'] },
+  { q: 'Which complex does it work beside most of the time?', a: 'x-answer-5', options: ['x-answer-5', 'apart', 'alone'] },
+  { q: 'What kind of molecule is it, at heart and in short?', a: 'x-answer-6', options: ['x-answer-6', 'lipid', 'sugar'] },
 ];
 const card = (id: string, kind: string, term: string, more: object = {}) => ({
   id,
@@ -243,4 +246,28 @@ test('a lesson acronym whose card is not kind acronym is named, and a broader no
   assert.ok(checks(pack(asTerm)).some(m => /\[glossary\.acronyms\].*“DNA” has the card dna of kind term/.test(m)));
   const lonely = { ...ontology, nodes: [...ontology.nodes, { id: 'alone', label: 'Alone' }] };
   assert.ok(checks(pack(glossary, lonely)).some(m => /\[ontology\.map\].*separate pieces/.test(m)));
+});
+
+test("the drills' form: many per card, at least half tapped, choices with three options, typed answers of three words at most", () => {
+  const p = pack({
+    entries: glossary.entries.map(e =>
+      e.id === 'okazaki'
+        ? {
+            ...e,
+            drills: [
+              { q: 'What is made on the lagging strand, piece by piece?', a: 'short pieces of new DNA made backwards' },
+              { q: 'Which enzyme joins these pieces together at the end?', a: 'ligase', options: ['ligase', 'primase'] },
+              { q: 'Which strand is made in these pieces, and why that one?', a: 'lagging' },
+            ],
+          }
+        : e,
+    ),
+  });
+  const m = checkGlossary(p).map(i => i.msg);
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*3 drills, needs >= 6/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*1 of 3 drills are choices/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[1\] has 2 options, needs >= 3/.test(x)));
+  assert.ok(m.some(x => /\[glossary\.drillForm\].*okazaki.*drills\[0\]: a typed answer of 7 words/.test(x)));
+  assert.ok(!m.some(x => /drills\[2\]: a typed answer/.test(x)));
+  assert.equal(m.filter(x => x.includes('drillForm') && !x.includes('okazaki')).length, 0);
 });

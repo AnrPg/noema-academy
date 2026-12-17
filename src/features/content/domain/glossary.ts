@@ -8,6 +8,8 @@
      [glossary.coverage]  every concept, known concept (not everyday life), terms-block term and acronym of the text has a card
      [glossary.acronyms]  an acronym has its expansion and its parts; a part that is an acronym or a term has its own card
      [glossary.drills]    every card has its own drills, none with the answer in its question
+     [glossary.drillForm] many drills per card, at least half of them choices, a typed answer of a few words (the leak
+                          checks of leaks.ts read the choices as they read a lesson's)
      [ontology.map]       every card is a node with a relation, relations of the known kinds between nodes that exist, broader
                           ideas of the field, one connected map */
 import { chapterAcronyms, chapterText } from './gradual.ts';
@@ -199,6 +201,31 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
       if (leaks(d.q, d.a)) add('glossary.drills', `${at}: drills[${String(i)}]: the answer is written in the question`);
       if (d.options && !d.options.some(o => norm(o) === norm(d.a)))
         add('glossary.drills', `${at}: drills[${String(i)}]: the answer a is not among the options`);
+    });
+    // [glossary.drillForm] many drills, mostly tapped: choices with real options, typed answers of a few words
+    if (ds.length >= G.drills && ds.length < G.drillsNew)
+      add(
+        'glossary.drillForm',
+        `${at}: ${String(ds.length)} drills, needs >= ${String(G.drillsNew)} of its own, each asking something different about the card`,
+      );
+    const choices = ds.filter(d => (d.options?.length ?? 0) > 0).length;
+    if (ds.length && choices * 2 < ds.length)
+      add(
+        'glossary.drillForm',
+        `${at}: ${String(choices)} of ${String(ds.length)} drills are choices: at least half answer with a tap (options with the answer among them)`,
+      );
+    ds.forEach((d, i) => {
+      const n = d.options?.length ?? 0;
+      if (n > 0 && n < G.drillOptions)
+        add(
+          'glossary.drillForm',
+          `${at}: drills[${String(i)}] has ${String(n)} options, needs >= ${String(G.drillOptions)} (the answer and plausible wrong ones)`,
+        );
+      if (!n && wordCount(d.a) > G.drillWords)
+        add(
+          'glossary.drillForm',
+          `${at}: drills[${String(i)}]: a typed answer of ${String(wordCount(d.a))} words; ask for at most ${String(G.drillWords)} words, or give options to tap`,
+        );
     });
   }
 

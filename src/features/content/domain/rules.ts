@@ -169,6 +169,13 @@ export interface Quality {
     readonly explainWords: number;
     /** every card has at least this many drills of its own (the app generates more from the cards and the ontology) */
     readonly drills: number;
+    /** the drills' form (glossary.drillForm), errors for packs built since drillsSince: at least drillsNew drills per card, at
+        least half of them choices (options), every choice with at least drillOptions options, a typed answer of at most
+        drillWords words (docs/GLOSSARY.md "Quality of the drills") */
+    readonly drillsNew: number;
+    readonly drillOptions: number;
+    readonly drillWords: number;
+    readonly drillsSince: string;
     /** the ontology has at least this many nodes besides the cards: the broader ideas of the field */
     readonly domainNodes: number;
     readonly since: string;
@@ -652,6 +659,10 @@ export const QUALITY: Quality = {
     shortMax: 320,
     explainWords: 60,
     drills: 3,
+    drillsNew: 6,
+    drillOptions: 3,
+    drillWords: 3,
+    drillsSince: '2026-12-17T12:00:00Z',
     domainNodes: 2,
     since: '2026-12-16T14:00:00Z',
     what: "a glossary, an acronym appendix and an ontology in every pack (Q11): glossary.json (→ pack.glossary) has a card for EVERY term, acronym and symbol the lessons use — every concept of every chapter's map.concepts, every map.known that is not everyday life (what earlier Roadmap steps taught too: the learner may have forgotten it), every term of a terms block and every acronym of the text. A card: id, kind (term · acronym · symbol), term as the text writes it, aliases (other forms in the text), short (the summary the drills test, 30–320 characters), explain (>= 60 words of Markdown: what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, related, confusedWith, mnemonic and >= 3 drills of its own ({q, a, options?, why}: questions that test the card itself, independently of the lesson — never with the answer in the question). An acronym also has its expansion and parts: every letter or piece, what it stands for and what that is ({part, stands, what, ref}); a part that is itself an acronym or a term (Cdc45, MCM, GINS in CMG) has its own card (ref). ontology.json (→ pack.ontology): every card is a node (by its id), >= 2 broader ideas of the field as extra nodes (the science and branch it belongs to, the classes its terms are kinds of), relations {from, rel, to} of the kinds of RELATIONS (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, consumes, requires, enables, catalyzes, regulates, activates, inhibits, binds, loads, measures, unit_of, property_of, contrasts_with, synonym_of, related_to) that place every card, one connected map",

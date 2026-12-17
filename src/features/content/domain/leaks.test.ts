@@ -282,3 +282,35 @@ test("checkTranslationLeaks: a translation file is held to the checks at its pac
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0] ?? '', /^translations\/el\/ch01-e1: \[leak\.same\]/);
 });
+
+test('a glossary card’s own drills pass the same checks as a lesson’s exercises', () => {
+  const pack = {
+    builtAt: '2027-01-01T00:00:00Z',
+    subject: { language: 'en', authoring: { by: 'claude' } },
+    chapters: [],
+    glossary: {
+      entries: [
+        {
+          id: 'ligase',
+          term: 'DNA ligase',
+          short: 'The enzyme that seals the nicks between DNA fragments.',
+          drills: [
+            { q: 'Which enzyme seals the nicks on the lagging strand?', a: 'Ligase', options: ['Ligase', 'ligase', 'Primase', 'Helicase'] },
+            { q: 'Which joins the Okazaki fragments together?', a: 'Ligase', options: ['Ligase', 'Primase', 'All of the above'] },
+            { q: 'What does it need to seal a nick?', a: 'ATP' },
+          ],
+        },
+      ],
+    },
+  };
+  const r = checkLeaks(pack);
+  assert.ok(
+    r.errors.some(e => e.startsWith('glossary/ligase#0: [leak.same]')),
+    r.errors.join('\n'),
+  );
+  assert.ok(
+    r.errors.some(e => e.startsWith('glossary/ligase#1: [leak.position]')),
+    r.errors.join('\n'),
+  );
+  assert.ok(!r.errors.some(e => e.includes('#2')));
+});
