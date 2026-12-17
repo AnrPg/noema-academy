@@ -85,7 +85,8 @@ task's sources, so the scan is exact (no ANN index yet; §9). The query is embed
 `task: question answering | query: …` when it ends with a question mark (`?`, `？`, `؟`, the Greek `;`), the chunks as
 `title: <book> | text: <heading> — (pp. a–b) <text>` (`title: none` without a title). Both query tasks are retrieval tasks over
 the same document form, so switching between them needs no re-embedding. On 429/5xx the adapter waits as long as Google's
-`retryDelay` (or `Retry-After`) asks, up to 8 s, else 2 s then 5 s; a longer wait pauses the call and the next call continues.
+`retryDelay` (or `Retry-After`, in seconds or as a date) asks, up to 8 s, else 2 s then 5 s, and never past the
+indexing call's 18 s budget; a longer wait pauses the call and the next call continues.
 The Batch API (half price) is not used: indexing is interactive, and a whole book costs cents at the standard price.
 
 ## 7. The shared library, the page, the policy

@@ -10,8 +10,9 @@ export const EMBED_BATCH = 50;
 export interface Embedder {
   readonly model: string;
   readonly dims: number;
-  /** documents: their contextual text (title: … | text: …), one vector each, in order */
-  documents(texts: readonly string[]): Promise<number[][]>;
+  /** documents: their contextual text (title: … | text: …), one vector each, in order; no retry wait ends after
+      `deadline` (epoch ms), so a caller with a time budget keeps time to save its progress */
+  documents(texts: readonly string[], deadline?: number): Promise<number[][]>;
   query(text: string): Promise<number[]>;
 }
 
@@ -38,12 +39,16 @@ export function queryPrefix(text: string): string {
   return /[?\uFF1F\u061F\u037E;]\s*$/u.test(text) ? 'task: question answering | query: ' : 'task: search result | query: ';
 }
 
-/** How long Google asks to wait before retrying: google.rpc.RetryInfo's retryDelay ("13s", "0.5s") or Retry-After (seconds). */
-export function retryDelayMs(body: string, retryAfter: string | null): number | null {
+/** How long Google asks to wait before retrying: google.rpc.RetryInfo's retryDelay ("13s", "0.5s"), else Retry-After
+    (seconds or an HTTP date). */
+export function retryDelayMs(body: string, retryAfter: string | null, now: number = Date.now()): number | null {
   const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
   if (m?.[1]) return Math.ceil(Number(m[1]) * 1000);
-  const h = retryAfter === null ? NaN : Number(retryAfter);
-  return Number.isFinite(h) && h >= 0 ? Math.ceil(h * 1000) : null;
+  const h = retryAfter?.trim() ?? '';
+  if (!h) return null;
+  if (/^\d+(?:\.\d+)?$/.test(h)) return Math.ceil(Number(h) * 1000);
+  const at = Date.parse(h);
+  return Number.isFinite(at) ? Math.max(0, at - now) : null;
 }
 
 /** gemini-embedding-2 takes the task as a text prefix; gemini-embedding-001 as taskType (both: outputDimensionality). */
@@ -53,13 +58,15 @@ export function geminiEmbedder(o: {
   model?: string;
   dims?: number;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
 }): Embedder {
   const model = o.model || EMBED_MODEL,
     dims = o.dims || EMBED_DIMS;
   const old = /embedding-001|text-embedding/.test(model);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`;
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
-  async function batch(texts: readonly string[], task: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY'): Promise<number[][]> {
+  const now = o.now ?? Date.now;
+  async function batch(texts: readonly string[], task: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY', deadline: number): Promise<number[][]> {
     const body = {
       requests: texts.map(t => ({
         model: `models/${model}`,
@@ -83,10 +90,12 @@ export function geminiEmbedder(o: {
       }
       const detail = (await r.text().catch(() => '')).replaceAll(o.key, '…');
       // rate limits and a busy service: wait as long as Google asks (else 2 s, then 5 s) and try again, twice; a longer wait
-      // than EMBED_MAX_WAIT_MS gives up for this call instead, since the indexing call has a time budget (the next call continues)
+      // than EMBED_MAX_WAIT_MS, or one that would end after the caller's deadline, gives up for this call instead (the next
+      // call continues)
       if ((r.status === 429 || r.status >= 500) && attempt < 2) {
-        const wait = retryDelayMs(detail, r.headers.get('retry-after')) ?? (attempt ? 5000 : 2000);
-        if (wait <= EMBED_MAX_WAIT_MS) {
+        const t = now();
+        const wait = retryDelayMs(detail, r.headers.get('retry-after'), t) ?? (attempt ? 5000 : 2000);
+        if (wait <= EMBED_MAX_WAIT_MS && t + wait <= deadline) {
           await sleep(wait);
           continue;
         }
@@ -97,9 +106,9 @@ export function geminiEmbedder(o: {
   return {
     model,
     dims,
-    documents: texts => batch(texts, 'RETRIEVAL_DOCUMENT'),
+    documents: (texts, deadline) => batch(texts, 'RETRIEVAL_DOCUMENT', deadline ?? now() + EMBED_MAX_WAIT_MS),
     async query(text) {
-      const [v] = await batch([old ? text : queryPrefix(text) + text], 'RETRIEVAL_QUERY');
+      const [v] = await batch([old ? text : queryPrefix(text) + text], 'RETRIEVAL_QUERY', now() + EMBED_MAX_WAIT_MS);
       return v ?? [];
     },
   };
