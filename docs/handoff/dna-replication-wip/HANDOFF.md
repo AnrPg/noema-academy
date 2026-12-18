@@ -1,3 +1,20 @@
+# START HERE: where everything is and what you need
+
+1. **Repo and branch:** `https://github.com/anrpg/noema-lite`, branch `claude/project-thread-zxq9zq`, folder `docs/handoff/dna-replication-wip/`.
+   ```bash
+   git clone --branch claude/project-thread-zxq9zq --single-branch https://github.com/anrpg/noema-lite.git
+   cd noema-lite/docs/handoff/dna-replication-wip
+   ```
+   (Or download single files: `https://raw.githubusercontent.com/anrpg/noema-lite/claude/project-thread-zxq9zq/docs/handoff/dna-replication-wip/bundle/<file>`.)
+2. **Files you need, all in `bundle/`:** `work-folders.tgz` (P1 and P2 work folders), `glossary-builder-and-scripts.tgz`,
+   `p2-scratch-with-new-glossary.tgz`, `p2-glossary-uploaded.json`, `book-excerpts.tgz.enc` (encrypted; ask the owner for the passphrase),
+   plus the older `p1-work.tgz`, `helper-scripts.tgz`, `p2-original-download.json`, `R12-book-sources-report.md`, `ORIGINAL-HANDOFF-2026-12-16.md`.
+   Restore commands are in section 2 below (replace `<bundle>` with the `bundle/` folder).
+3. **Access you need:** the noema-lite connector signed in to the **owner's** account (check with `noema_whoami`; the owner's account, not another one),
+   Python 3, and `noema_get_toolkit` for the newest pack builder. Without the connector you can still build and check locally but cannot upload.
+4. **Do not use paths starting with `/mnt/project-files`**: they exist only in the previous environment.
+5. **Ask the owner for:** the book-excerpts passphrase, and a yes before every upload.
+
 # Handoff 2026-12-18: finish P2 of "DNA Replication (advanced)" (P1 is skipped by the owner's decision)
 
 Read this first. It replaces the "what to do next" part of `../HANDOFF.md` (that file still explains the original
