@@ -7,9 +7,9 @@
      • known            — every level a step or a pack's content names is a level of its ladder
      • prerequisite     — a prerequisite never sits at a higher level than the step that needs it: it starts at the
                           step's first level or lower (its from ≤ the step's from)
-     • difficultyMix    — the difficulty mix (the quality rule "mix.difficulty" of src/features/content/domain/rules.ts: 20 / 25 / 55 % ± 5;
-                          src/features/content/domain/pack.test.ts checks they agree)
-                          holds within each level of a pack, not only over the whole pack */
+     • difficultyMix    — the difficulty floor (the quality rule "mix.difficulty" of src/features/content/domain/rules.ts: >= 2
+                          real difficulty-3 exercises, no share required; src/features/content/domain/pack.test.ts checks they
+                          agree) holds within each level of a pack, not only over the whole pack */
 import { spec, all, type RuleIssue, type Spec } from './spec.ts';
 
 export type LevelKind = 'grade' | 'semester' | 'year' | 'difficulty' | 'custom';
@@ -49,12 +49,12 @@ export interface PackLike {
   readonly chapters: readonly ChapterLike[];
 }
 
-/** The difficulty mix (the quality rule "mix.difficulty"): percent per difficulty, and the tolerance. */
+/** The difficulty floor (the quality rule "mix.difficulty"): at least this many exercises at difficulty 3. Difficulty says
+    what an exercise asks (the reasoning beyond the lesson text), never a quota: no share is required (user rule 2026-12-18). */
 export interface DifficultyMix {
-  readonly target: Readonly<Record<string, number>>;
-  readonly tol: number;
+  readonly minHard: number;
 }
-export const DIFFICULTY_MIX: DifficultyMix = { target: { '1': 20, '2': 25, '3': 55 }, tol: 5 };
+export const DIFFICULTY_MIX: DifficultyMix = { minHard: 2 };
 
 const issue = (rule: string, at: string, message: string): RuleIssue => ({ rule, at, message });
 
@@ -175,24 +175,22 @@ export const knownContentLevels: Spec<PackLike> = spec('levels.known', p => {
   return out;
 });
 
-/** The difficulty mix holds within each level the pack teaches (exercises without a level are not counted). */
+/** The difficulty floor holds within each level the pack teaches (exercises without a level are not counted). */
 export const difficultyMixPerLevel = (mix: DifficultyMix = DIFFICULTY_MIX): Spec<PackLike> =>
   spec('levels.difficultyMix', p => {
     if (!packLevelIds(p).length) return [];
     const out: RuleIssue[] = [];
     for (const [lv, exs] of exerciseLevels(p)) {
       if (lv === null || !exs.length) continue;
-      for (const [d, want] of Object.entries(mix.target)) {
-        const share = (100 * exs.filter(e => String(e.difficulty) === d).length) / exs.length;
-        if (Math.abs(share - want) > mix.tol)
-          out.push(
-            issue(
-              'levels.difficultyMix',
-              lv,
-              `level "${lv}": difficulty ${d} is ${Math.round(share)} % of its ${exs.length} exercise(s), need ${want} ± ${mix.tol} %`,
-            ),
-          );
-      }
+      const hard = exs.filter(e => e.difficulty === 3).length;
+      if (hard < mix.minHard)
+        out.push(
+          issue(
+            'levels.difficultyMix',
+            lv,
+            `level "${lv}": ${hard} of its ${exs.length} exercise(s) at difficulty 3, need >= ${mix.minHard} (two or more reasoning steps beyond the lesson text)`,
+          ),
+        );
     }
     return out;
   });

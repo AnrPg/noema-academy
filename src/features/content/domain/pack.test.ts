@@ -64,7 +64,7 @@ test('checkExercise: the contract first, then what it cannot say', () => {
 
 test('DIFFICULTY_MIX is the quality rule mix.difficulty', () => {
   const mix = QUALITY.checks.find(c => c.id === 'mix.difficulty');
-  assert.deepEqual({ target: mix?.target, tol: mix?.tol }, { target: DIFFICULTY_MIX.target, tol: DIFFICULTY_MIX.tol });
+  assert.equal(mix?.minHard, DIFFICULTY_MIX.minHard);
 });
 
 test('checkPack: ids, sections and pictures; balance errors only when the pack asks for them', () => {

@@ -8,7 +8,7 @@ const path = require('path');
 const P = require('./engines.cjs').content();
 let n = 0; const ok = (c, m) => { if (!c) { console.error('✗ ' + m); process.exit(1); } n++; console.log('✓ ' + m); };
 const copy = x => JSON.parse(JSON.stringify(x));
-const Q0 = new Set(P.QUALITY.checks.filter(c => c.minRules).map(c => c.id));
+const Q0 = new Set(P.QUALITY.checks.filter(c => c.minRules === P.QUALITY.gradual.rules).map(c => c.id));   // Q0 only: the honest-label checks (minRules 4) are tested in src/features/content/domain/restates.test.ts
 ok(['concept.map', 'concept.order', 'concept.undeclared', 'theory.focus', 'theory.depth'].every(id => Q0.has(id)) && P.QUALITY.checks[0].id === 'concept.map', 'Q0: five checks, the first quality rules');
 const SJ = { authoring: { rules: 3, by: 'claude' }, features: { math: true } };
 const q0 = (ch, sj = SJ, place) => P.checkQuality(ch, sj, place).filter(i => Q0.has(i.rule));

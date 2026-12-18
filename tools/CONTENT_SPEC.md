@@ -79,7 +79,7 @@ rule below (Q1–Q8) applies to it** — self-contained, explained, testing the 
 
 1. **Coverage**: teach AND test every concept, number, caveat, trap, worked example and test question of the sources. Repeated material is taught once (best version). Every source exercise/test question becomes ≥1 exercise with its solution as the explanation.
 2. **Diagnostic thinking first**: wherever the source describes failures, errors, anomalies, misconceptions, differential diagnoses or "first thing to check", build a `debug` playbook with an ordered `askYourself` list (first-person questions), an `ask` block in the section, ≥1 `scenario` and ≥1 `order` exercise. Long playbooks get a `mnemonic`.
-3. **Pitfalls / exam traps** → callout (pitfall/exam/warn) + chapter `pitfalls` entry + ≥1 exercise tagged pitfall/exam.
+3. **Pitfalls / exam traps** → callout (pitfall/exam/warn) + chapter `pitfalls` entry + ≥1 exercise tagged `pitfall`. The tag `exam` is only for a real exam trap (Q4c): a distractor built on a documented misconception that the lesson does not already answer word for word.
 4. **Co-location**: related concepts in the same section; comparisons side by side (`compare`/`table`); each exercise attached to its section; 2–4 `quick` exercises per section.
 5. **ADHD-friendly**: see rule 0 above — it applies to every rule here.
 6. **Accuracy**: faithful to the sources; correct clear errors (and say so in the coverage notes); no invented facts.
@@ -161,7 +161,7 @@ completed with what it silently assumes) and `cite.sq` = its id in the map. Each
   with a script; run code / SQL where you can. `"check"` says how it was double-checked.
 
 **Never drop a source exercise to meet a quota.** The coverage and mix rules below (recall ≤ 25 %, apply or higher ≥ 40 %,
-difficulty 20 / 25 / 55 %, every fitting type, focus and paradigm) are reached **on top of** the source exercises, never
+≥ 2 real difficulty-3 exercises, every fitting type, focus and paradigm) are reached **on top of** the source exercises, never
 by leaving one out. When the source exercises tip the mix (too much recall, too easy, too few types), use two tricks:
 1. **Add your own exercises on top** of the source ones until every quota holds.
 2. **Lightly adjust some source exercises**: reframe one as another type, focus or difficulty (an mcq asked as a `calc`
@@ -184,9 +184,37 @@ the reason in `map.unfit["table.<kind>"]`.
 **Q3 · Knowledge map first** (`map/chNN.json`, below). Write it before the chapter; every exercise names its learnable
 (`lr`); every source question and every point of the pages is in it.
 
-**Q4 · From the foundations up.** Per chapter, difficulty 1 / 2 / 3 ≈ **20 / 25 / 55 %** (±5). Inside each section the
-exercises go from easy to hard. Foundations are never skipped: every learnable of the map is taught and tested, not only the
-hard ones.
+**Q4 · From the foundations up — and honest difficulty.** Difficulty says what an exercise asks, **never a quota**
+(user rule 2026-12-18): no share of the chapter is required at any difficulty. It is the **reasoning beyond the lesson
+text**, not the exercise's format — a `predict`, `case` or `scenario` whose answer is a sentence of the lesson is still
+difficulty 1:
+- **1** — the answer stands in the lesson almost word for word (recall of a sentence, a definition, a named fact);
+- **2** — one step beyond the text: apply a rule to a case the lesson does not show, or combine two of its statements;
+- **3** — two or more steps, or transfer to a situation the lesson never shows. A difficulty-3 exercise names its steps in
+  `"beyond": ["step", …]` (≥ 2, each ≥ 20 characters: what the learner must work out that the text does not say;
+  `difficulty.steps`). Every chapter has ≥ 2 real difficulty-3 exercises (`mix.difficulty`).
+When an exercise has been answered by learners, what they did outranks the label: a "hard" exercise almost everyone gets
+right on the first try is not hard — lower it.
+Inside each section the exercises go from easy to hard. Foundations are never skipped: every learnable of the map is taught
+and tested, not only the hard ones.
+
+**Q4b · Restating the lesson is recall** (`exercise.restates`). An exercise whose question and right answer stand almost
+word for word in one or two sentences of the teaching text before it (its section, or an earlier one of the chapter) is
+recall of that sentence: difficulty 1 and never `exam`. The checker finds it by word stems, in every language. Keep such
+exercises for the foundations, or ask something that needs a step beyond the text.
+- ✗ The lesson says "the backbone is the same at every position; only the order of the bases differs, so that is where the
+  information is". Exercise: "Two strands have the same bases in another order — what differs?" → "only the order of the
+  bases, i.e. the information" (a `predict` with a scenario, but the lesson's sentence) → difficulty 1, no `exam`.
+- ✓ "A mutation swaps one sugar for another in a single nucleotide but keeps the base. Will the encoded protein change?
+  Why?" — it needs the lesson's rule plus a step the text does not take.
+
+**Q4c · Exam traps are real traps** (`tag.exam`). The tag `exam` (shown as "🎓 exam trap") means a distractor that
+exploits a **documented misconception** which the lesson text does **not** already answer word for word. The exercise says
+so: `"trap": {"option": 2, "misconception": "what learners wrongly believe and why it tempts", "evidence": "where it is
+documented: a study of misconceptions, an examiner's report, a textbook's list of common errors, a pitfall of the
+sources"}` (`option`: the index of the wrong option that sets the trap, for `mcq`, `predict`, `odd`; none for `tf` and the
+other types). An exercise that only checks a warning the lesson itself gives is a `pitfall`, not an exam trap. `exam` is
+only in `fits.focus` where a real trap exists (then ≥ 1); otherwise `unfit.exam` says why.
 
 **Q5 · Fewer trivial exercises.** Every exercise states its kind of thinking in `think`: `recall`, `explain`, `apply`,
 `discriminate`, `analyze`, `evaluate` or `create`. Per chapter `recall` ≤ 25 % and `apply` or higher ≥ 40 %. Trivial =
@@ -311,7 +339,7 @@ This is wanted: write the learnables first, then the facades. Roughly 300 exerci
 - every exercise type that fits the chapter (the map's `fits.types`) — about 3 or more each;
 - every focus that makes sense (`tags` and the map's categories);
 - `think`: recall ≤ 25 %, apply or higher ≥ 40 %;
-- difficulty ≈ 20 / 25 / 55 %;
+- difficulty as each exercise earns it (Q4: the steps beyond the text, never a share), ≥ 2 real difficulty-3 exercises;
 - most (ideally all) learning paradigms that fit (`fits.modes`) in ≥ 2 exercises each (`mode`, below).
 
 These quotas never cost a source exercise (Q2): reach them by adding exercises on top or by lightly adjusting source
@@ -379,7 +407,7 @@ after answering, never in the text; `sq` names the source question the exercise 
 
 ### Mix per chapter (checked)
 recall ≤ 25 %; apply or higher (apply, discriminate, analyze, evaluate, create) ≥ 40 %; analyze / evaluate / create ≥ 3;
-difficulty 20 / 25 / 55 % (±5); every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; every fitting
+≥ 2 difficulty-3 exercises, each with its `beyond` steps (Q4; no share required); every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; every fitting
 type and focus ≥ 3, every fitting mode ≥ 2. Exercise counts are only a mild note, never an error. Every source exercise
 stays in (Q2): the mix is reached by adding exercises or lightly adjusting source exercises, never by dropping one.
 
@@ -452,8 +480,9 @@ Math (subjects with `features.math`): `$…$` inline, `$$…$$` display (KaTeX).
   "quick": false, "q": "Prompt (inline format allowed)", "code": "optional code shown under the prompt",
   "explain": "Teaching explanation shown after answering." }
 ```
-`tags` ⊂ {concept, syntax, pitfall, debug, exam, interview, calc, compare}.
-Quality fields (Q1–Q8 above): `"lr": "ch05-l03"`, `"think": "apply"`, optional `"mode": "whatif"`, optional `"cite": {"src": "ecb", "loc": "p. 41", "sq": "ch05-q02"}`.
+`tags` ⊂ {concept, syntax, pitfall, debug, exam, interview, calc, compare} (`exam` = a real exam trap, with its `trap`: Q4c).
+Quality fields (Q1–Q8 above): `"lr": "ch05-l03"`, `"think": "apply"`, optional `"mode": "whatif"`, optional `"cite": {"src": "ecb", "loc": "p. 41", "sq": "ch05-q02"}`;
+at difficulty 3 `"beyond": ["the first step beyond the text", "the second"]` (Q4); with the tag `exam` `"trap": {"option": 2, "misconception": "…", "evidence": "…"}` (Q4c). Neither is shown to the learner.
 Media (optional): `"attach": ["ch03-lagging", {"media": "ch03-fork", "display": "inline"}]` — up to 4 videos, recordings or animations of `media/multimedia.json` shown under the question (docs/MULTIMEDIA.md §3); never one that gives the answer away.
 IDs: `chNN-eNNN`, unique, sequential.
 
@@ -504,7 +533,8 @@ that `tools/noema_core.py` calls — `validate.py` / `make_pack.py` / `build.py`
   (`mode`) that make sense for it; every other value has a reason in `unfit` (code types without `features.code`,
   `calc` without `features.math` and the picture types without a picture are unfit by themselves);
 * **every type and focus tag that fits ≥ 3 times**, every paradigm that fits ≥ 2 times;
-* **difficulty 1 / 2 / 3 ≈ 20 / 25 / 55 %** (± 5), **recall ≤ 25 %**, apply or higher ≥ 40 %, ≥ 3 critical-thinking items;
+* **honest difficulty** (Q4): no share at any difficulty, ≥ 2 real difficulty-3 exercises, each with ≥ 2 `beyond` steps;
+  an exercise that restates the lesson is difficulty 1 and never `exam` (Q4b); `exam` needs its `trap` (Q4c); **recall ≤ 25 %**, apply or higher ≥ 40 %, ≥ 3 critical-thinking items;
 * **no source exercise is dropped to meet these**: add exercises on top, or lightly adjust source exercises into the
   missing type, focus or difficulty, keeping their substance, answer and `cite.sq` (Q2);
 * **every learnable** ≥ 2 exercises in ≥ 2 types; every map point not taught earlier sits in a learnable (exhaustive).
@@ -517,7 +547,10 @@ that `tools/noema_core.py` calls — `validate.py` / `make_pack.py` / `build.py`
 Errors when `authoring.by` is claude or gemini, warnings for learner or import packs. Older packs without `rules` keep the
 earlier quantity rules of their own `authoring.minPerKind`, if they have one; chapters of a pack being extended
 (`unpack.py`) warn.
-Also: ≥ 5 exercises per section, ≥ 2 quick ones each; ≥ 30% of exercises tagged `pitfall`, `debug` or `exam`.
+Also: ≥ 5 exercises per section, ≥ 2 quick ones each; ≥ 30% of exercises tagged `pitfall`, `debug` or `exam` (`exam` only for a real trap, Q4c).
+The checks of Q4–Q4c (`difficulty.steps`, `tag.exam`, `exercise.restates`) are errors for packs with `authoring.rules` ≥ 4
+(start_subject.py writes 4 since 2026-12-18) and warnings for older packs: the deep audit (`noema_quality_audit`) lists what
+an older pack would need to re-tag.
 Be exhaustive rather than brief: depth and coverage beat polish.
 
 ## Also produce
@@ -585,8 +618,8 @@ A level says for whom a piece of content is: a school grade, a semester, a year 
 * **A pack** names the levels it teaches: `subject.levels: ["g7"]` (ids of its Roadmap's ladder) or its own ladder.
 * **A chapter, section, exercise, flashcard or playbook** may name its own `"level": "g7"` (a level of the pack); without
   one it is its parent's: an exercise or card → its section → its chapter → the pack's, when the pack names one level.
-* **The rules** (`src/contracts/rules/levels.ts`): the difficulty mix (the quality rule "mix.difficulty",
-  20 / 25 / 55 % ± 5) holds within each level of a pack, not only over the whole pack; every level named is one of
+* **The rules** (`src/contracts/rules/levels.ts`): the difficulty floor (the quality rule "mix.difficulty", ≥ 2 real
+  difficulty-3 exercises, no share) holds within each level of a pack, not only over the whole pack; every level named is one of
   the pack's.
 * Not to be confused with a knowledge-map point's `level` (foundation / core / advanced: how deep the point goes) or a
   Roadmap step's `levels` (the kinds of thinking its goals ask for).

@@ -564,16 +564,12 @@
      "ch01: [mode.coverage] contradiction: 1 exercise(s), need >= 2"
     ]
    ],
+   [],
    [
     [
      "error",
      "mix.difficulty",
-     "ch01: [mix.difficulty] difficulty 1: 35 %, need 20 ± 5 %"
-    ],
-    [
-     "error",
-     "mix.difficulty",
-     "ch01: [mix.difficulty] difficulty 2: 10 %, need 25 ± 5 %"
+     "ch01: [mix.difficulty] difficulty 3: 1 exercise(s), need >= 2 that really take two or more reasoning steps beyond the lesson text"
     ]
    ],
    [

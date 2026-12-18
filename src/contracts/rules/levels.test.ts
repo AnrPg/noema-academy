@@ -63,13 +63,13 @@ const ex = (id: string, difficulty: number, extra: Partial<ExerciseLike> = {}): 
   difficulty,
   ...extra,
 });
-/** n exercises at difficulty 1, 2 and 3 (in the 20 / 25 / 55 mix: 4 / 5 / 11 of 20) */
+/** n exercises at difficulty 1, 2 and 3 */
 const mixed = (prefix: string, d1: number, d2: number, d3: number, level?: string): ExerciseLike[] =>
   [...Array<number>(d1).fill(1), ...Array<number>(d2).fill(2), ...Array<number>(d3).fill(3)].map((d: number, i) =>
     ex(`${prefix}-e${i}`, d, level ? { level } : {}),
   );
 
-test('the difficulty mix holds within each level of a pack', () => {
+test('the difficulty floor holds within each level of a pack', () => {
   const two: Level[] = [
     { id: 'easy', kind: 'difficulty', order: 1, names: { en: 'Easy' } },
     { id: 'hard', kind: 'difficulty', order: 2, names: { en: 'Hard' } },
@@ -81,14 +81,15 @@ test('the difficulty mix holds within each level of a pack', () => {
       { id: 'ch02', level: 'hard', exercises: b },
     ],
   });
-  assert.ok(satisfied(difficultyMixPerLevel(), pack(mixed('a', 4, 5, 11), mixed('b', 4, 5, 11))), 'both levels in the mix');
-  // the whole pack is in the mix (8 / 10 / 22 of 40), each level is not
-  const off = difficultyMixPerLevel().issues(pack(mixed('a', 8, 5, 7), mixed('b', 0, 5, 15)));
+  assert.ok(satisfied(difficultyMixPerLevel(), pack(mixed('a', 4, 5, 2), mixed('b', 10, 0, 2))), 'both levels have 2 hard exercises');
+  assert.ok(satisfied(difficultyMixPerLevel(), pack(mixed('a', 15, 3, 2), mixed('b', 0, 0, 20))), 'no share is required at any difficulty');
+  // the whole pack has 3 hard exercises, no level has 2
+  const off = difficultyMixPerLevel().issues(pack(mixed('a', 8, 5, 1), mixed('b', 0, 5, 1)));
   assert.ok(off.length > 0 && off.every(i => i.rule === 'levels.difficultyMix'));
   assert.deepEqual([...new Set(off.map(i => i.at))].sort(), ['easy', 'hard']);
   // an exercise's own level wins over its chapter's; a pack without levels is not checked by level
-  const moved = pack(mixed('a', 4, 5, 11).concat(mixed('x', 0, 0, 3, 'hard')), mixed('b', 4, 5, 8));
-  assert.equal(exerciseLevels(moved).get('hard')?.length, 20);
+  const moved = pack(mixed('a', 4, 5, 2).concat(mixed('x', 0, 0, 2, 'hard')), mixed('b', 4, 5, 0));
+  assert.equal(exerciseLevels(moved).get('hard')?.length, 11);
   assert.ok(satisfied(difficultyMixPerLevel(), moved));
   assert.ok(satisfied(difficultyMixPerLevel(), { subject: {}, chapters: [{ id: 'ch01', exercises: mixed('a', 20, 0, 0) }] }));
   // a level the pack does not teach
