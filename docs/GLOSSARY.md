@@ -228,9 +228,40 @@ repaired, never rebuilt: `noema_get_pack_url` → curl → `unpack.py PACK.json 
 above), their translations (`translations/<locale>/glossary.json`, nodes included), `pipeline.py check work/<id> glossary`,
 `make_pack.py` and upload again with the same id. `noema_quality_audit` names the packs and the checks that fail.
 
+## 3b. Shared cards across packs
+
+A learner's packs share many terms (a Roadmap's steps on replication, repair and transcription all use *helicase*, *ORC*,
+*Okazaki fragment*). A term needs its researched card once: every later pack **copies** it, with a link to where it came
+from. Each pack stays whole on its own (it opens, imports and exports alone, with every card); the link says that the two
+cards are one idea.
+
+* **The index** — `noema_glossary_cards` (cloud/supabase.sql §21): one row per pack × card of the learner's packs, with the
+  words it is found by (`keys`), the card, its words in each translation (`i18n`), its place in that pack's map (`onto`), its
+  content hash and, for a copy, the card it came from. Owner only (row-level security). The packs stay the truth: every
+  upload (`noema_finish_upload`, `noema_save_pack`, saga step `glossary`) rewrites that pack's rows and deletes those of
+  cards it dropped. `noema_glossary_lookup` action `backfill` indexes the packs saved before the table existed.
+* **Keys** (`src/features/content/domain/glossary_share.ts`): `x:<exact>` for an acronym, a symbol or a word of one or two
+  characters (ORC is not *orc*; *K* is not *k*), `w:<folded>` for the rest (no accents, lower case, dashes and spaces as
+  one space; a Latin word's plural *s* dropped as a second key). A card is found by its term, every alias and its expansion.
+* **The link** — `shared: {pack, card, hash}` on the copied card (`noema.glossary.v1` schema; `[glossary.cards]` checks
+  its shape and that it names another pack). The hash is the source card's content hash (its words and drills, never its
+  id or its link) when it was copied: a different hash later means one of the two changed.
+* **In the pipeline** — step `glossary`, before writing any card: `noema_glossary_lookup` with every term, acronym,
+  symbol, alias and expansion of the term list and the pack's `subject_id` → `curl` the matches to
+  `work/<id>/glossary.lookup.json` → `python3 scripts/glossary_shared.py work/<id>` (a dry run: what it would copy) →
+  `--write`. A copy keeps this pack's `id` and `concepts`, gets the link, keeps `related`, `confusedWith` and `parts[].ref`
+  only where they name a card of this pack, and brings its words in every translation the source has
+  (`translations/<locale>/glossary.json`, in the pack's order). A term with cards in two packs needs `--pick
+  TERM=PACK/CARD`; a term this pack uses in another sense gets `--skip TERM` and its own card. Cards that already have
+  their own words are filled only with `--replace`. The source card's place in its own map is printed, as a hint for this
+  pack's ontology (which the script never changes). Then the cards still empty are written as usual, and every rule of
+  this page holds for the copies too (they are checked like any card: research, drills, leaks).
+* **Safe to install late** — nothing depends on the table: a database without §21 saves packs as before (the upload says
+  *not indexed*), and the lookup says how to install it (run `cloud/supabase.sql` again: every statement is idempotent).
+
 ## 4. Where Claude is told
 
-The connector's instructions (`src/connector/protocol.ts`), the tool texts of `noema_authoring_guide`, `noema_tutor_session`,
+The connector's instructions (`src/connector/protocol.ts`), the tool texts of `noema_glossary_lookup`, `noema_authoring_guide`, `noema_tutor_session`,
 `noema_curriculum_task`, `noema_finish_upload`, `noema_lesson_update_task` and `noema_lesson_update_submit` (mirrored in
 `src/contracts/schemas/noema.mcp-tools.v1.schema.json`), the pipeline step `glossary` (`tools/pipelines/steps.json`), the
 skill's step 4c (`skill/noema-pack-builder/SKILL.md`), CONTENT_SPEC Q11 and this file (the skill's `references/GLOSSARY.md`).

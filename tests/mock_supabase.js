@@ -17,10 +17,13 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (uid && mems.some(m => m.curriculum === cid && m.email === em && m.status === 'pending')) return 'invited';
     return c.public || so.roadmapInMyRoom(cid, uid) ? 'public' : null;   // public, or shared in one of my rooms (§12)
   };
-  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
+  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in|not\.in|ov)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
     if (m[1] === 'eq' && String(x) !== m[2]) return false; if (m[1] === 'neq' && String(x) === m[2]) return false;
     if (m[1] === 'lt' && !(x != null && Date.parse(x) < Date.parse(m[2]))) return false; if (m[1] === 'gt' && !(x != null && Date.parse(x) > Date.parse(m[2]))) return false;
-    if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false; } return true; });
+    if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false;
+    if (m[1] === 'not.in' && m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false;
+    // PostgREST ov.{"a","b"}: the row's array shares an element with the list (text[] && text[], §21)
+    if (m[1] === 'ov') { const want = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"|([^,{}]+)/g)].map(a => a[1] != null ? a[1].replace(/\\(.)/g, '$1') : a[2]); if (!(Array.isArray(x) && x.some(e => want.includes(e)))) return false; } } return true; });
   const rls = res => json(res, 403, { code: '42501', message: 'new row violates row-level security policy' });
   const dupe = res => json(res, 409, { code: '23505', message: 'duplicate key value violates unique constraint' });
   const repr = (req, res, code, rows) => /representation/.test(req.headers.prefer || '') ? json(res, code, rows) : json(res, code === 201 ? 201 : 204);
@@ -109,13 +112,13 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
      (a row for another user is refused), upsert (merge-duplicates / ignore-duplicates), filters eq/neq/lt/gt/in/like, order,
      PATCH and DELETE on filters (a compare-and-swap on updated_at=eq.), return=representation. The server stamps
      updated_at in milliseconds, strictly later than the version it replaces, and keeps the keys of a row. ---------- */
-  const ENTRY = { noema_source_files: ['subject_id', 'source_id'], noema_bridges: ['pack_id', 'pair'], noema_sagas: ['key'], noema_bookmarks: ['bookmark_id'], noema_user_media: ['subject_id', 'media_id'] };
+  const ENTRY = { noema_source_files: ['subject_id', 'source_id'], noema_bridges: ['pack_id', 'pair'], noema_sagas: ['key'], noema_bookmarks: ['bookmark_id'], noema_user_media: ['subject_id', 'media_id'], noema_glossary_cards: ['pack_id', 'card_id'] };
   const NEWER = new Set(['noema_bookmarks', 'noema_user_media']);   // §17c: an update whose meta.upd is older than the row's leaves the row as it is
-  const entries = { noema_source_files: [], noema_bridges: [], noema_sagas: [], noema_bookmarks: [], noema_user_media: [] };
+  const entries = { noema_source_files: [], noema_bridges: [], noema_sagas: [], noema_bookmarks: [], noema_user_media: [], noema_glossary_cards: [] };
   const stamp = prev => new Date(Math.max(Date.now(), prev ? Date.parse(prev) + 1 : 0)).toISOString();
   const likeOk = (x, pat) => new RegExp('^' + pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(String(x));
   function entryTables(req, res, p, u, uid, data) {
-    const m = /^\/rest\/v1\/(noema_source_files|noema_bridges|noema_sagas|noema_bookmarks|noema_user_media)$/.exec(p); if (!m) return;
+    const m = /^\/rest\/v1\/(noema_source_files|noema_bridges|noema_sagas|noema_bookmarks|noema_user_media|noema_glossary_cards)$/.exec(p); if (!m) return;
     if (!uid) return json(res, 401, { message: 'JWT required' });
     const t = m[1], keys = ENTRY[t], all = entries[t], M = req.method, sp = [...u.searchParams.entries()];
     const like = sp.filter(([, v]) => /^like\./.test(v));
@@ -452,6 +455,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
   server.bookmarks = uid => Object.fromEntries(entries.noema_bookmarks.filter(r => r.user_id === uid).map(r => [r.bookmark_id, r.meta]));
   server.usermedia = (uid, subj) => Object.fromEntries(entries.noema_user_media.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.media_id, r.meta]));
   server.entries = entries;   // the tables of rows, for tests that change one as another device would
+  server.glossaryCards = uid => entries.noema_glossary_cards.filter(r => r.user_id === uid);
   server.bridges = uid => { const o = {}; for (const r of entries.noema_bridges.filter(x => x.user_id === uid)) (o[r.pack_id] = o[r.pack_id] || {})[r.pair] = r.meta; return o; };
   server.sagas = uid => entries.noema_sagas.filter(r => r.user_id === uid);
   return new Promise(r => server.listen(port, () => r(server)));

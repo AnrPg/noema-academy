@@ -5,7 +5,7 @@ import type { EngineApi } from './engine/api.ts';
 import type { Embedder } from './services/embed.ts';
 import type { KvStore } from './services/kv.ts';
 import type { RagStore } from './services/rag.ts';
-import type { Bridges, SourceFiles } from './services/rows.ts';
+import type { Bridges, GlossaryCards, SourceFiles } from './services/rows.ts';
 import type { Sagas } from './services/sagas.ts';
 import type { Storage } from './services/storage.ts';
 import type { AuthUser, Supabase } from './services/supabase.ts';
@@ -34,6 +34,8 @@ export interface ToolContext {
   storage: Storage;
   sourceFiles: SourceFiles;
   bridges: Bridges;
+  /** the index of glossary cards shared across packs (cloud/supabase.sql §21) */
+  glossaryCards: GlossaryCards;
   sagas: Sagas;
   /** the index of study sources (RAG, docs/RAG.md) */
   rag: RagStore;

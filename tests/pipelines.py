@@ -303,6 +303,38 @@ try:
     P("start", "4", rd2); [P("check", rd2, x) for x in ("start_subject", "map", "pictures", "activities", "write", "blind_solve", "review")]; r = P("check", rd2, "translate")
     ok(r.returncode == 0 and "not needed" in r.stdout, "translate: not needed in a Roadmap of the pack's own language only" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(json.load(open(os.path.join(ROOT, "tools", "pipelines", "steps.json")))["steps"]["checks"]["needs"] == ["review"], "checks needs only the review: it (and the upload) can be recorded while translations are made")
+    # 📇 cards shared across packs (docs/GLOSSARY.md "Shared cards across packs"): glossary_shared.py copies the cards a lookup found
+    gs = os.path.join(work, "shared"); os.makedirs(os.path.join(gs, "translations", "el"))
+    json.dump({"id": "p1"}, open(os.path.join(gs, "subject.json"), "w"))
+    json.dump({"format": "noema-glossary", "entries": [
+        {"id": "orc", "kind": "acronym", "term": "ORC", "concepts": ["ch01-c03"]},
+        {"id": "helicase", "kind": "term", "term": "helicase"},
+        {"id": "okazaki", "kind": "term", "term": "Okazaki fragment", "short": "Own words of this pack.", "explain": "Own explanation."},
+        {"id": "primer", "kind": "term", "term": "primer"}]}, open(os.path.join(gs, "glossary.json"), "w"))
+    json.dump({"entries": [{"id": "helicase", "term": "ελικάση"}]}, open(os.path.join(gs, "translations", "el", "glossary.json"), "w"))
+    src_orc = {"id": "orc", "kind": "acronym", "term": "ORC", "expansion": "origin recognition complex", "short": "s", "explain": "e", "related": ["mcm", "helicase"],
+               "parts": [{"part": "O", "stands": "origin", "ref": "origin"}], "concepts": ["p2-c1"]}
+    row = lambda pk, cd, card, h, i18n=None: {"pack_id": pk, "card_id": cd, "card": card, "hash": h, "i18n": i18n or {}, "onto": {"up": [{"rel": "is_a", "to": "complex", "label": "Protein complex"}]}}
+    json.dump({"format": "noema-glossary-lookup", "matches": [
+        {"term": "ORC", "pack": "p2", "card": "orc"}, {"term": "origin recognition complex", "pack": "p2", "card": "orc"},
+        {"term": "Okazaki fragment", "pack": "p2", "card": "okazaki"},
+        {"term": "primer", "pack": "p2", "card": "primer"}, {"term": "primer", "pack": "p3", "card": "rna-primer"}],
+        "cards": [row("p2", "orc", src_orc, "h-orc", {"el": {"id": "orc", "term": "ORC", "short": "Ελληνικά"}}), row("p2", "okazaki", {"id": "okazaki", "kind": "term", "term": "Okazaki fragment", "short": "s2", "explain": "e2"}, "h-ok"),
+                  row("p2", "primer", {"id": "primer", "term": "primer", "short": "a"}, "h-p2"), row("p3", "rna-primer", {"id": "rna-primer", "term": "primer", "short": "b"}, "h-p3")]},
+              open(os.path.join(gs, "glossary.lookup.json"), "w"))
+    GS = [sys.executable, os.path.join(ROOT, "skill", "noema-pack-builder", "scripts", "glossary_shared.py"), gs]
+    r = subprocess.run(GS, capture_output=True, text=True)
+    ok(r.returncode == 1 and "1 card(s) to copy" in r.stdout and "copy  orc ← p2/orc" in r.stdout and "own   okazaki" in r.stdout and "?     primer" in r.stdout
+       and json.load(open(os.path.join(gs, "glossary.json")))["entries"][0].get("shared") is None,
+       "glossary_shared.py: a dry run names what it would copy, a card with its own words, a term with cards in two packs (exit 1); nothing written\n" + r.stdout)
+    r = subprocess.run(GS + ["--write", "--pick", "primer=p3/rna-primer"], capture_output=True, text=True)
+    G2 = json.load(open(os.path.join(gs, "glossary.json")))["entries"]; T2 = json.load(open(os.path.join(gs, "translations", "el", "glossary.json")))["entries"]
+    ok(r.returncode == 0 and G2[0]["shared"] == {"pack": "p2", "card": "orc", "hash": "h-orc"} and G2[0]["concepts"] == ["ch01-c03"] and G2[0]["related"] == ["helicase"]
+       and "ref" not in G2[0]["parts"][0] and G2[0]["expansion"] == "origin recognition complex" and G2[3]["shared"]["pack"] == "p3" and G2[3]["id"] == "primer"
+       and G2[2]["short"] == "Own words of this pack." and [x["id"] for x in T2] == ["orc", "helicase"] and T2[0]["short"] == "Ελληνικά",
+       "glossary_shared.py --write --pick: copies keep this pack's id and concepts, get the link, drop links to cards it lacks, bring their translations in the pack's order; own words stay\n" + r.stdout)
+    r = subprocess.run(GS, capture_output=True, text=True)
+    ok(r.returncode == 0 and "=     orc: already copied from p2/orc" in r.stdout and "=     primer: already copied from p3/rna-primer" in r.stdout, "glossary_shared.py again: an unchanged copy is left as it is (the card picked before stays picked)\n" + r.stdout)
 finally:
     shutil.rmtree(work, ignore_errors=True)
 print(f"\n{n} checks passed")

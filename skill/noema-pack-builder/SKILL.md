@@ -360,6 +360,14 @@ it again until it prints none (never hand-edit the drills). A translation: `tran
   its answer away (the answer-leak checks of the lessons' exercises apply to them: never the answer in the question, no
   option twice, no "all of the above", the right option never the longest, the only careful one or a copy of the card) —
   and `refs [{title, url}]`;
+- **reuse the cards the learner's other packs already have — FIRST, before writing any card** (references/GLOSSARY.md §3b):
+  call `noema_glossary_lookup` with every term, acronym, symbol, alias and expansion of the term list and `subject_id`,
+  run the `curl` it gives (→ `work/<id>/glossary.lookup.json`), then `python3 scripts/glossary_shared.py work/<id>` (what it
+  would copy) and `--write`: each card that names the SAME idea is copied with its translations and a link
+  `shared: {pack, card, hash}` (the app keeps one memory per idea across packs). A term in two packs: `--pick TERM=PACK/CARD`;
+  a term this pack uses in another sense: `--skip TERM`. Adapt a copy's words where this pack needs, keep the link; write
+  only the cards still empty. If the lookup finds nothing although older packs use these terms, call it once with
+  `action: "backfill"` and look up again;
 - **research every term yourself, online — not only from the sources or the lesson.** A card TEACHES the concept whatever
   the lesson says of it (a lesson that only names a term still gets a card that explains it in full, like a good
   encyclopedia). Look each term up (web search: textbooks, review articles, encyclopedias, standards, the field's reference

@@ -59,6 +59,16 @@
           "description": "Forms that find the term in a text but are never shown (a derived card's stems of the knowledge map, such as \"πουρίν\").",
           "type": "array",
           "items": { "type": "string" }
+        },
+        "shared": {
+          "description": "Copied from a card of another of the learner's packs (noema_glossary_lookup, docs/GLOSSARY.md \"Shared cards across packs\"): that pack's id, that card's id and its hash when it was copied. The card stays whole in this pack; the link tells the app it is one idea across packs (one memory).",
+          "type": "object",
+          "required": ["pack", "card", "hash"],
+          "properties": {
+            "pack": { "type": "string", "minLength": 1 },
+            "card": { "type": "string", "minLength": 1 },
+            "hash": { "type": "string", "minLength": 1 }
+          }
         }
       }
     },

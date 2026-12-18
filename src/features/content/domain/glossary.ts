@@ -120,6 +120,21 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
       if (!isStr(c.why) || c.why.trim().length < 15)
         add('glossary.cards', `${at}: confusedWith ${s(c.id)} needs why (what separates them)`);
     }
+    // a card copied from another pack of the learner keeps its link whole (docs/GLOSSARY.md "Shared cards across packs")
+    if (x.shared !== undefined) {
+      const l = obj(x.shared);
+      if (
+        !isStr(l.pack) ||
+        !/^[a-z0-9][a-z0-9_.-]{0,119}$/.test(l.pack) ||
+        !isStr(l.card) ||
+        !isStr(l.hash) ||
+        l.pack === s(obj(pack.subject).id)
+      )
+        add(
+          'glossary.cards',
+          `${at}: shared is the link to the card it was copied from — {pack: another pack's id, card: its card id, hash: that card's hash}, as noema_glossary_lookup gives it`,
+        );
+    }
   }
 
   // [glossary.merge] one idea, one card (since mergeSince): the words of every card, folded, and the concepts it stands for

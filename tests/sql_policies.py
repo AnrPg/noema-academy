@@ -49,9 +49,9 @@ alter default privileges in schema public grant all on tables to anon, authentic
     psql(seed); psql(seed)
     ok(True, 'cloud/supabase.sql runs, and runs again (idempotent); so does the seed of the vault fields')
     tables = psql("select tablename from pg_tables where schemaname='public' and tablename like 'noema_%' and rowsecurity order by 1")
-    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bookmarks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_kv',
+    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bookmarks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_glossary_cards', 'noema_kv',
                   'noema_message_reports', 'noema_messages', 'noema_people', 'noema_profiles', 'noema_public_packs', 'noema_public_profiles', 'noema_rag_chunks', 'noema_rag_job_items', 'noema_rag_jobs', 'noema_rag_sources', 'noema_room_members', 'noema_room_roadmaps',
-                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_user_media', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 38 noema_ tables, all with row-level security: ' + ', '.join(tables))
+                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_user_media', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 39 noema_ tables, all with row-level security: ' + ', '.join(tables))
     A, B, C = (str(uuid.uuid4()) for _ in range(3)); EA, EB, EC = 'anna@example.com', 'bob@example.com', 'carl@example.com'
     psql(f"insert into auth.users values ('{A}','{EA}'),('{B}','{EB}'),('{C}','{EC}')")
     # own data
@@ -68,6 +68,13 @@ alter default privileges in schema public grant all on tables to anon, authentic
     ok(psql(f"insert into noema_bridges (user_id, pack_id, pair, meta) values ('{A}', 'heart', 'not a pair', '{{}}')", A, EA, expect_error=True), 'a bridge pair is a language code (or source.native)')
     psql(f"insert into noema_bridges (user_id, pack_id, pair, meta) values ('{A}', 'heart', 'en.ru', '{{\"v\":\"x\"}}')", A, EA)
     ok(psql("select count(*) from noema_bridges", B, EB) == ['0'] and psql("select pair from noema_bridges", A, EA) == ['en.ru'], 'bridges: one row per pack × pair, only the owner sees them')
+    # glossary cards shared across packs (§21): owner only, found by their keys (GIN, &&), the stamp later, the keys of a row fixed
+    psql(f"insert into noema_glossary_cards (user_id, pack_id, card_id, keys, card, hash) values ('{A}', 'p2', 'orc', '{{x:ORC,w:origin recognition complex}}', '{{\"id\":\"orc\"}}', 'abcdef12')", A, EA)
+    ok(psql("select count(*) from noema_glossary_cards", B, EB) == ['0'] and psql("select pack_id || '/' || card_id from noema_glossary_cards where keys && array['x:ORC']", A, EA) == ['p2/orc'], 'glossary cards: found by their keys, only the owner sees them')
+    ok(psql(f"insert into noema_glossary_cards (user_id, pack_id, card_id, keys, card, hash) values ('{A}', 'p3', 'x', '{{w:x}}', '{{}}', 'abcdef12')", B, EB, expect_error=True), 'nobody writes glossary cards for another user')
+    ok(psql(f"insert into noema_glossary_cards (user_id, pack_id, card_id, keys, card, hash) values ('{A}', 'p3', 'Bad Id', '{{w:x}}', '{{}}', 'abcdef12')", A, EA, expect_error=True) and psql(f"insert into noema_glossary_cards (user_id, pack_id, card_id, keys, card, hash) values ('{A}', 'p3', 'y', '{{}}', '{{}}', 'abcdef12')", A, EA, expect_error=True), 'a card id is the glossary\'s id; a row has at least one key')
+    psql("update noema_glossary_cards set pack_id = 'moved', hash = 'zzzzzz99' where card_id = 'orc'", A, EA)
+    ok(psql("select pack_id, hash from noema_glossary_cards", A, EA) == ['p2|zzzzzz99'], 'a glossary card row keeps its pack and card (the stamp trigger)')
     # bookmarks and the media a learner adds (§17c): one row per entry, owner only, the later change of an entry wins
     psql(f"insert into noema_bookmarks (user_id, bookmark_id, meta) values ('{A}', 'b1', '{{\"id\":\"b1\",\"note\":\"new\",\"upd\":\"2026-12-16T10:00:00.000Z\"}}')", A, EA)
     ok(psql("select count(*) from noema_bookmarks", B, EB) == ['0'] and psql("select bookmark_id from noema_bookmarks", A, EA) == ['b1'], 'bookmarks: one row per bookmark, only the owner sees them')

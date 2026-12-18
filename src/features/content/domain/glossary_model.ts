@@ -9,7 +9,7 @@
    (its id); nodes adds the broader ideas of the field the pack belongs to; relations connect them (rel: RELATIONS).
    A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
    their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
-import { isStr, list, obj, objs, s, type Obj } from './util.ts';
+import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 import { fold, folded, termRe } from './termmatch.ts';
 
 export type EntryKind = 'term' | 'acronym' | 'symbol';
@@ -62,6 +62,8 @@ export interface GlossaryEntry {
   /** where the card's author read about the term beyond the pack's own sources (docs/GLOSSARY.md "Research"): a card teaches
       the idea in full whatever the lesson says of it */
   readonly refs?: readonly GlossaryRef[];
+  /** copied from a card of another of the learner's packs (noema_glossary_lookup): that pack, that card and its hash then */
+  readonly shared?: { readonly pack: string; readonly card: string; readonly hash: string };
 }
 export interface GlossaryRef {
   readonly title: string;
@@ -212,6 +214,8 @@ const entryOf = (x: Obj): GlossaryEntry | null => {
     .filter(r => isStr(r.title) || isStr(r.url))
     .map(r => ({ title: isStr(r.title) ? r.title : s(r.url), ...(isStr(r.url) ? { url: r.url } : {}) }));
   if (refs.length) out.refs = refs;
+  const sh = isObj(x.shared) ? x.shared : null;
+  if (sh && isStr(sh.pack) && isStr(sh.card) && isStr(sh.hash)) out.shared = { pack: sh.pack, card: sh.card, hash: sh.hash };
   return out as unknown as GlossaryEntry;
 };
 

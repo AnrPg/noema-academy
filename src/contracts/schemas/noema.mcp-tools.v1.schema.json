@@ -434,6 +434,32 @@
       },
       "required": ["action"]
     },
+    "noema_glossary_lookup": {
+      "description": "The glossary cards the learner’s OTHER packs already have, for the terms of a new pack (docs/GLOSSARY.md \"Shared cards across packs\"). Call it in the pipeline step \"glossary\", BEFORE writing any card: terms = every term, acronym and symbol of the term list (glossary.json after the step \"ontology\", with their aliases and expansions), subject_id = the pack being built. It answers which terms another pack already has a card for (that pack, its card, a summary) and a curl that downloads every match whole (the card, its words in each translation, its place in that pack’s map) to work/<id>/glossary.lookup.json; then python3 scripts/glossary_shared.py work/<id> --write copies each card that names the same idea into the pack, linked (shared: {pack, card, hash}), with its translations. Copy a card only when it is the same idea in the same sense; adapt its words where this pack needs, keep the link. Every pack the connector saves is indexed by itself; action \"backfill\" indexes the packs saved before the index existed (run it once if a lookup finds nothing although older packs have these terms).",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["lookup", "backfill"],
+          "description": "lookup (default) or backfill"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "lookup: every term, acronym, symbol, alias and expansion of the new pack's term list (≤ 600)"
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "lookup: the pack being built (its own cards are left out)"
+        },
+        "all": {
+          "type": "boolean",
+          "description": "backfill: index every saved pack again, not only those the index lacks"
+        }
+      }
+    },
     "noema_bridge_guide": {
       "description": "Language help (文A, docs/BRIDGE.md) for students who study a subject in a language that is not their own: a sidecar per pack × native language with the words of the pack in the meaning they have IN it, translated, plus per section the key words and a short preview. Returns the format, the workflow (tools/bridge.py todo → core.json → <native>.json → check → build → noema_save_bridge), the bridges this account already has and the mistakes learners reported in them. Works for any pair of languages (tested: every direction among English, Greek, Russian, Arabic, German and French). Read it before writing a bridge.",
       "type": "object",

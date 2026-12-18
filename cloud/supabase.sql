@@ -1316,6 +1316,7 @@ begin
     elsif tg_table_name = 'noema_sagas' then new.key := old.key; new.kind := old.kind; new.created_at := old.created_at;
     elsif tg_table_name = 'noema_bookmarks' then new.bookmark_id := old.bookmark_id;
     elsif tg_table_name = 'noema_user_media' then new.subject_id := old.subject_id; new.media_id := old.media_id;
+    elsif tg_table_name = 'noema_glossary_cards' then new.pack_id := old.pack_id; new.card_id := old.card_id;
     end if;
     new.updated_at := greatest(date_trunc('milliseconds', clock_timestamp()), old.updated_at + interval '1 millisecond');
   else
@@ -1758,5 +1759,40 @@ grant execute on function public.noema_rag_job_scope(uuid, uuid, int, int) to au
 grant execute on function public.noema_rag_job_seen(uuid, jsonb) to authenticated;
 grant execute on function public.noema_rag_search(text, text, text, uuid[], int, int, float8, float8) to authenticated;
 
--- 14) Check: should list the 36 noema_ tables with rls_enabled = true
+-- 21) 📇 GLOSSARY CARDS SHARED ACROSS PACKS (docs/GLOSSARY.md "Shared cards across packs"): the index of every glossary card
+--     of the learner's packs, one row per pack × card, so a new pack finds the cards its terms already have (noema_glossary_lookup)
+--     and COPIES them with a link (card.shared = {pack, card, hash}) instead of writing them again. The packs stay the truth:
+--     the connector rewrites a pack's rows every time it saves the pack (rows of cards the pack no longer has are deleted),
+--     and noema_glossary_lookup backfill indexes the packs saved before this table existed. Nothing else depends on it: a
+--     database without it still saves packs (the index is then skipped, and said so).
+--       keys     the words the card is found by: x:<exact> (acronyms, symbols, words of 1–2 characters), w:<folded> (the rest;
+--                no accents, lower case, the plural s dropped as a second key) — src/features/content/domain/glossary_share.ts
+--       card     the card as the pack has it; i18n {locale: its words in that translation}; onto {up, links}: its place in the
+--                pack's map; hash: the card's content hash; from_pack / from_card: the card it was copied from, if it was
+--     Owner only. Safe to run again (if not exists, create or replace).
+create table if not exists public.noema_glossary_cards (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  pack_id    text not null check (char_length(pack_id) between 1 and 120),
+  card_id    text not null check (card_id ~ '^[a-z0-9][a-z0-9-]{0,119}$'),
+  lang       text not null default 'en' check (lang ~ '^[a-z]{2,3}$'),
+  keys       text[] not null default '{}' check (cardinality(keys) between 1 and 64),
+  card       jsonb not null check (jsonb_typeof(card) = 'object' and pg_column_size(card) <= 65536),
+  i18n       jsonb not null default '{}' check (jsonb_typeof(i18n) = 'object' and pg_column_size(i18n) <= 262144),
+  onto       jsonb not null default '{}' check (jsonb_typeof(onto) = 'object' and pg_column_size(onto) <= 16384),
+  hash       text not null check (char_length(hash) between 6 and 64),
+  from_pack  text check (from_pack is null or char_length(from_pack) between 1 and 120),
+  from_card  text check (from_card is null or char_length(from_card) between 1 and 120),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, pack_id, card_id)
+);
+create index if not exists noema_glossary_cards_keys on public.noema_glossary_cards using gin (keys);
+create index if not exists noema_glossary_cards_changed on public.noema_glossary_cards (user_id, updated_at);
+create index if not exists noema_glossary_cards_from on public.noema_glossary_cards (user_id, from_pack, from_card) where from_pack is not null;
+drop trigger if exists noema_glossary_cards_stamp on public.noema_glossary_cards;
+create trigger noema_glossary_cards_stamp before insert or update on public.noema_glossary_cards for each row execute function public.noema_entry_stamp();
+alter table public.noema_glossary_cards enable row level security;
+drop policy if exists "own glossary cards" on public.noema_glossary_cards;
+create policy "own glossary cards" on public.noema_glossary_cards for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- 14) Check: should list the 39 noema_ tables with rls_enabled = true
 select tablename, rowsecurity as rls_enabled from pg_tables where schemaname = 'public' and tablename like 'noema_%' order by 1;
