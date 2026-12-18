@@ -25,7 +25,7 @@ backup of the same branches (`git clone shared-glossary.bundle noema-lite`).
 | #111 fewer, better cards + drill kit | merged | done |
 | #115 model handoff stops (Opus for ontology/planning, Sonnet for cards) | merged | done |
 | #117 speech check for multi-word sentences (the "e2e 7/12" flake) | merged | done |
-| #119 no glossary cards for DNA/RNA/peptide sequences or numbers (`[glossary.notword]`) | `claude/no-sequence-glossary-cards` | open, all local checks pass; wait for CI + Copilot, fix findings, merge |
+| #119 no glossary cards for example sequences or numbers (`[glossary.notword]`), compounds under their names | merged | done |
 | #116 the app's crowdsourced glossary | `claude/shared-glossary-cards` | **DRAFT, half done** (this document) |
 
 Still to do after #116: **PR 4, one memory per shared card** (§5).
