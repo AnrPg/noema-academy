@@ -83,7 +83,7 @@ function goodQ() {
 }
 const qd = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-'));
 let qi = 0;   // the golden answers, one per call of same() in this order
-const Q0 = new Set(P.QUALITY.checks.filter(c => c.minRules).map(c => c.id));   // newer than the twin: Q0, the gradual introduction (tests/gradual.js), and the honest labels (restates.test.ts)
+const Q0 = new Set(P.QUALITY.checks.filter(c => c.minRules).map(c => c.id));   // Q0, the gradual introduction (newer than the twin): tests/gradual.js
 const same = (name, ch) => { const js = P.checkQuality(ch, {}).filter(i => !Q0.has(i.rule)).map(i => [i.level, i.rule, i.msg]), py = GOLDEN[qi++];
   ok(JSON.stringify(js) === JSON.stringify(py), `${name}: the golden issues (${js.length})${JSON.stringify(js) === JSON.stringify(py) ? '' : '\n   JS     ' + JSON.stringify(js) + '\n   golden ' + JSON.stringify(py)}`); return js; };
 const g = goodQ();
@@ -97,8 +97,7 @@ ok(rules('a type neither fitting nor excused', c => { c.map.unfit = {}; }).every
 ok(rules('debate-like value excused', c => { c.map.fits.modes = M6.slice(0, 5); c.map.unfit[M6[5]] = 'no room for it'; c.exercises.filter(e => e.mode === M6[5]).forEach(e => delete e.mode); }).length === 0, 'a paradigm with a reason in unfit needs no exercises');
 ok(rules('a fitting type with 2 exercises', c => { c.map.fits.types = [...T9, 'spotbug']; c.exercises[0].type = 'spotbug'; c.exercises[9].type = 'spotbug'; }).includes('fit.types'), 'fit.types: every type in fits.types >= 3');
 ok(rules('one paradigm used once', c => { delete c.exercises[6].mode; }).join() === 'mode.coverage', 'mode.coverage: every paradigm in fits.modes >= 2');
-ok(rules('too many easy', c => { c.exercises.slice(8, 14).forEach(e => e.difficulty = 1); }).length === 0, 'mix.difficulty: no share is required at any difficulty (difficulty describes the exercise, never a quota)');
-ok(rules('one hard exercise', c => { c.exercises.slice(18, 39).forEach(e => e.difficulty = 2); }).join() === 'mix.difficulty', 'mix.difficulty: >= 2 real difficulty-3 exercises per chapter');
+ok(rules('too many easy', c => { c.exercises.slice(8, 14).forEach(e => e.difficulty = 1); }).includes('mix.difficulty'), 'mix.difficulty: 20/25/55 ± 5');
 ok(rules('too much recall', c => { c.exercises.slice(10, 14).forEach(e => e.think = 'recall'); }).join() === 'mix.think', 'mix.think: recall <= 25 %');
 ok(rules('too little application', c => { c.exercises.slice(20, 25).forEach(e => e.think = 'explain'); }).join() === 'mix.think', 'mix.think: apply or higher >= 40 %');
 ok(rules('a learnable with one version', c => { c.exercises[1].lr = 'ch01-l03'; }).includes('lr.facades'), 'lr.facades: every learnable >= 2 versions in >= 2 types');

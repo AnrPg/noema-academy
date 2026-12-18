@@ -1,4 +1,4 @@
-/* noema-lite — exercise.restates and the honest labels (restates.ts, quality.ts difficulty.steps / tag.exam / mix.difficulty;
+/* noema-lite — exercise.restates and the honest labels (restates.ts, quality.ts difficulty.steps / tag.exam;
    tools/CONTENT_SPEC.md Q4–Q4c, user rule 2026-12-18). The DNA lesson below states, word for word, both facts its two exercises
    asked; they were tagged exam trap and one rated difficulty 3. */
 import { test } from 'node:test';
@@ -83,7 +83,7 @@ test('an exercise that needs a step beyond the text is not a restatement', () =>
 const chapter = (exercises: object[]) => ({ id: 'ch01', sections: LESSON, exercises });
 const rulesOf = (exercises: object[], rules: number) =>
   checkQuality(chapter(exercises), { authoring: { rules } })
-    .filter(i => ['exercise.restates', 'difficulty.steps', 'tag.exam', 'mix.difficulty'].includes(i.rule))
+    .filter(i => ['exercise.restates', 'difficulty.steps', 'tag.exam'].includes(i.rule))
     .map(i => `${i.level}:${i.rule}:${i.msg}`);
 
 test('the checker: a restatement is difficulty 1 and never an exam trap; errors from rules 4, warnings before', () => {
@@ -100,12 +100,8 @@ test('the checker: a restatement is difficulty 1 and never an exam trap; errors 
     got.some(x => x.startsWith('error:tag.exam:')),
     'exam without its trap',
   );
-  assert.ok(
-    got.some(x => x.startsWith('error:mix.difficulty:')),
-    'fewer than 2 real difficulty-3 exercises',
-  );
   const old = rulesOf([PREDICT, CHOOSE], 3);
-  assert.ok(old.length > 0 && old.filter(x => !x.includes('mix.difficulty')).every(x => x.startsWith('warn:')), 'older packs: warnings');
+  assert.ok(old.length > 0 && old.every(x => x.startsWith('warn:')), 'older packs: warnings');
 });
 
 test('the checker: honest labels pass', () => {

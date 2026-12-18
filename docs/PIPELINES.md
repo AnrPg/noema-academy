@@ -225,7 +225,7 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | theory.depth (Q0) | ≥ 400 words of teaching text per section (+150 per new concept after the first), a `reveal`, every new concept defined there (bold or `terms`) |
 | fit.types, fit.focus | every type and focus tag in `fits` ≥ 3 exercises |
 | mode.coverage | every paradigm in `fits.modes` ≥ 2 exercises |
-| mix.difficulty | ≥ 2 real difficulty-3 exercises; no share required at any difficulty (difficulty describes the exercise, never a quota) |
+| mix.difficulty | difficulty 1 / 2 / 3 = 20 / 25 / 55 % (± 5), each label earned (the checks below) |
 | difficulty.steps (rules ≥ 4) | difficulty = reasoning beyond the lesson text, not format: a difficulty-3 exercise names ≥ 2 steps in `beyond` |
 | tag.exam (rules ≥ 4) | `exam` = a real exam trap: `trap` {option, misconception, evidence}, a documented misconception the lesson does not already answer |
 | exercise.restates (rules ≥ 4) | an exercise whose question and answer stand almost word for word in the lesson text before it is difficulty 1 and never `exam` |

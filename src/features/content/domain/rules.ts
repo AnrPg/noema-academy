@@ -43,7 +43,7 @@ export const RULES: readonly BalanceRule[] = [
     what: 'every focus tag',
     field: 'tags',
     min: 3,
-    always: ['concept', 'pitfall', 'debug', 'interview', 'compare'],
+    always: ['concept', 'pitfall', 'debug', 'exam', 'interview', 'compare'],
     features: {
       code: ['syntax'],
       math: ['calc'],
@@ -87,8 +87,6 @@ export interface QualityCheck {
   readonly units?: readonly { readonly sym: string; readonly name: string; readonly what: string }[];
   /** concept.undeclared: words in capitals that are emphasis, not acronyms; exercise.restates: words of no content */
   readonly stop?: readonly string[];
-  /** mix.difficulty: at least this many exercises at difficulty 3 (each earns it: difficulty.steps) */
-  readonly minHard?: number;
   /** difficulty.steps: a difficulty-3 exercise names at least this many reasoning steps beyond the lesson text */
   readonly minSteps?: number;
   /** exercise.restates: the thresholds of restates.ts (a claim of >= minStems stems with `share` of them in one window, or a
@@ -467,10 +465,7 @@ export const QUALITY: Quality = {
       id: 'fit.focus',
       level: 'error',
       min: 3,
-      minPerKind: {
-        exam: 1,
-      },
-      what: 'every focus tag in fits.focus (exam, a real exam trap, only where one exists: then >= 1; tag.exam)',
+      what: 'every focus tag in fits.focus (an exam exercise is a real exam trap with its trap: tag.exam)',
     },
     {
       id: 'mode.coverage',
@@ -481,8 +476,13 @@ export const QUALITY: Quality = {
     {
       id: 'mix.difficulty',
       level: 'error',
-      minHard: 2,
-      what: 'difficulty says what an exercise asks, never a quota (user rule 2026-12-18): no share of the chapter is required at any difficulty, but every chapter has >= 2 exercises that are really difficulty 3 — two or more reasoning steps beyond the lesson text (difficulty.steps)',
+      target: {
+        '1': 20,
+        '2': 25,
+        '3': 55,
+      },
+      tol: 5,
+      what: 'difficulty 1/2/3 = 20/25/55 % of the chapter — each label earned (difficulty.steps, exercise.restates): reach the mix by writing harder exercises, never by raising labels',
     },
     {
       id: 'difficulty.steps',
@@ -760,7 +760,7 @@ export const QUALITY: Quality = {
     'Q0 (gradual introduction, the first quality rule): the checks with minRules 3 (concept.map, concept.order, concept.undeclared, theory.focus, theory.depth) are errors for packs with subject.authoring.rules >= 3 (start_subject.py writes 3 since 2026-11-19) made by Claude or Gemini; packs with rules 2 get them as warnings, so older packs keep working. The connector (noema_finish_upload, noema_save_pack) refuses a pack built since gradual.since (or with no builtAt) without rules >= 3, and holds it to errors whatever authoring.by says: Q0 cannot be skipped.',
     "Strictness: subject.authoring.rules >= 2 turns these checks on (start_subject.py writes 2). Errors when subject.authoring.by is 'claude' or 'gemini', warnings when it is 'learner' or 'import'. Packs without authoring.rules are not checked (made before 2026-10-21; TD-11).",
     "The connector (noema_finish_upload, noema_save_pack) refuses a pack built since 'since' (pack.builtAt, or no builtAt at all) that has no subject.authoring.rules >= 2, so a pack cannot skip the checks by leaving the field out. Older packs keep working unchanged.",
-    'Honest labels (user rule 2026-12-18, CONTENT_SPEC Q4–Q4c): difficulty and the exam tag describe the exercise, never a quota — mix.difficulty asks only for >= 2 real difficulty-3 exercises, no share. The checks with minRules 4 (difficulty.steps, tag.exam, exercise.restates) are errors for packs with subject.authoring.rules >= 4 (start_subject.py writes 4 since 2026-12-18) and warnings for older packs, which keep working; the deep audit (noema_quality_audit) shows what an older pack would need to re-tag.',
+    'Honest labels (2026-12-18, CONTENT_SPEC Q4–Q4c): the mix (difficulty 20/25/55 %, >= 3 exam exercises per fitting chapter) stays, and every label is earned — difficulty.steps, tag.exam and exercise.restates (minRules 4) are errors for packs with subject.authoring.rules >= 4 (start_subject.py writes 4 since 2026-12-18) and warnings for older packs, which keep working; the deep audit (noema_quality_audit) shows what an older pack would need to re-tag.',
     'autoUnfit: a value that cannot fit the chapter needs no reason in unfit — the code types without subject.features.code, calc without .math, picture types when the chapter has no picture (pictures only where they teach, docs/VISUAL.md §5).',
     'optIn: a value a chapter uses only where it teaches (sim, an interactive activity: docs/INTERACTIVE.md) needs no reason in unfit when it is left out; once listed in fits it counts like any other value, with its own minimum (fit.types minPerKind).',
     'pack.engines (user rule 2026-11-21): every pack, so every Roadmap node, uses a heterogeneous mix of engines in its activities and simulations, each chosen as the best fit after reading the full list: at least engines.min kinds (the floor; engines.aim is the target, below it a warning), no kind over engines.maxShare of the uses, an effective number of kinds >= engines.minEffective (the check is engines.what; activities/registry.ts engineUses and engineSpread). It is an error for packs built since engines.since through the connector or made by Claude or Gemini, a warning for older packs and learner-made ones. It overrides the opt-in of sim for the pack as a whole: a chapter still lists sim in fits.types only where an activity teaches.',

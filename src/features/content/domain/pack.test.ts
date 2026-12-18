@@ -84,7 +84,7 @@ test("checkExercise: a cloze's anyOrder groups name blanks of its text, each onc
 
 test('DIFFICULTY_MIX is the quality rule mix.difficulty', () => {
   const mix = QUALITY.checks.find(c => c.id === 'mix.difficulty');
-  assert.equal(mix?.minHard, DIFFICULTY_MIX.minHard);
+  assert.deepEqual({ target: mix?.target, tol: mix?.tol }, { target: DIFFICULTY_MIX.target, tol: DIFFICULTY_MIX.tol });
 });
 
 test('checkPack: ids, sections and pictures; balance errors only when the pack asks for them', () => {

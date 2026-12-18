@@ -81,8 +81,8 @@ Decide the shape the material calls for, the same way the app's **📚 From your
   sits at a higher level than the step that builds on it. `level_test: true` only when the learner wants a test before
   moving up (moving up is otherwise automatic once a level's steps are mastered). Never invent levels the material lacks.
   To prepare one level's work: `noema_curriculum_task(curriculum_id, level)` — its tasks say what the level means:
-  **difficulty is relative to the level** (difficulty 3 = the hardest that is still that level's material), ≥ 2 real
-  difficulty-3 exercises within the level (no share required), and the pack gets `"levels": ["<id>"]`.
+  **difficulty is relative to the level** (difficulty 3 = the hardest that is still that level's material), the 20 / 25 /
+  55 % mix holds within the level, and the pack gets `"levels": ["<id>"]`.
 Say your choice and its reason in one line and carry on with it unless the learner wants the other shape.
 When the message already carries **“The learner confirmed this chapter plan”** (sent by the app), do not decide again:
 write exactly those chapters, in that order, each from the pages it names.
@@ -283,18 +283,20 @@ For every chapter, before any theory or exercise, write `work/<id>/map/chNN.json
 **Every chapter, checked by `make_pack.py` (the rules in `references/CONTENT_SPEC.md` and `references/PIPELINES.md` §4): every
 exercise type and focus tag that fits the chapter ≥ 3 times** (its map's `fits`; every other value has a reason in
 `unfit`; `spotbug write` need code, `calc` math, the picture types a picture), every paradigm that fits ≥ 2 times,
-**recall ≤ 25 %, apply or higher ≥ 40 %**, every learnable ≥ 2 exercises in ≥ 2 types.
+**difficulty ≈ 20 / 25 / 55 %, recall ≤ 25 %, apply or higher ≥ 40 %**, every learnable ≥ 2 exercises in ≥ 2 types.
 Sizes are only a guide, never a target. Plan the exercises as a grid (learnables × types) before writing them.
 
-**Honest difficulty and exam traps (CONTENT_SPEC Q4–Q4c, user rule 2026-12-18) — labels describe the exercise, never a quota.**
+**Honest difficulty and exam traps (CONTENT_SPEC Q4–Q4c, 2026-12-18) — the mix stays, every label is earned.**
 - Difficulty is the reasoning **beyond the lesson text**, not the format: 1 = the answer stands in the lesson almost word
   for word; 2 = one step beyond it; 3 = two or more steps or transfer to an unseen situation, named in
-  `"beyond": ["step 1", "step 2"]`. No share is required at any difficulty; every chapter has ≥ 2 real difficulty-3 exercises.
+  `"beyond": ["step 1", "step 2"]`. Reach the 20 / 25 / 55 % mix by writing exercises that really are harder, never by
+  raising a label.
 - A `predict`, `case` or `scenario` whose answer is a sentence of the lesson is difficulty 1. Before you rate an exercise,
   find the sentence of the lesson that answers it: if there is one, it is 1 (`exercise.restates` checks it by word stems).
 - `exam` (shown as "🎓 exam trap") only for a distractor built on a **documented misconception** the lesson does not
   already answer word for word, with `"trap": {"option": i, "misconception": "…", "evidence": "…"}`. A warning the lesson
-  itself gives is a `pitfall`. No chapter needs an `exam` exercise; list `exam` in `fits.focus` only where a real trap exists.
+  itself gives is a `pitfall`. The ≥ 3 `exam` exercises of a chapter are each such a trap: research the field's documented
+  misconceptions (studies, examiners' reports, textbooks' common-error lists) to find them.
 
 **A cloze whose blanks may come in any order says so.** When several blanks of a `cloze` are right in any order (the parts
 of a sum, the members of a list: `nucleotide = [[sugar]] + [[base]] + [[phosphate]]`), list them in
@@ -318,12 +320,12 @@ keeps ≥ 1 exercise that is recognisably that exercise. Prefer adding over adju
 `compare` = a comparative matrix, `summary` = a table that categorises or sums up the concepts, `breakdown` = related
 concepts broken down across columns of different parameters; CONTENT_SPEC.md Q2b), `ask` blocks and `debug` playbooks for
 everything diagnostic, pitfalls, 20–50 flashcards, ≥ 5 exercises per section (every type several
-times, ≥ 30 % tagged pitfall/debug/exam — `exam` only for a real trap), explanations that teach why the right answer is right and
+times, ≥ 30 % tagged pitfall/debug/exam — every `exam` a real trap), explanations that teach why the right answer is right and
 why the tempting one is wrong. Write chapters with Python scripts (json.dump) rather than by hand.
 Keep a coverage checklist (`coverage/chNN.md`) and close every gap.
 **Q1–Q8 apply to every line you write**: nothing points at a source (no "Q2", pages, "the source", source order) —
 write the question or example out in full, lineage goes in `cite`; every exercise has `lr`, `think`, and where it fits a
-`mode`; honest difficulty (`beyond` at 3) and real exam traps (`trap`), recall ≤ 25 %, apply or higher ≥ 40 %, every fitting paradigm in ≥ 2 exercises;
+`mode`; difficulty ≈ 20 / 25 / 55 %, each earned (`beyond` at 3), real exam traps (`trap`), recall ≤ 25 %, apply or higher ≥ 40 %, every fitting paradigm in ≥ 2 exercises;
 every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; `explain` ≥ 2 sentences and `why` on every mcq option.
 
 **Exercises test the idea, not the lesson's example** (CONTENT_SPEC Q5b). Never ask about the specifics of a theory

@@ -512,7 +512,7 @@ Nothing is lost:
 ### 11.4 Work for one level (the learner's Claude)
 `noema_curriculum_task` `level` (an id or a name) hands out only that level's chapter plans and steps; the task then says
 what the level means (`levelBrief`): the difficulty of the exercises is **relative to the level** (difficulty 3 is the
-hardest that is still that level's material, never a higher level's), the difficulty floor (≥ 2 real difficulty-3 exercises, no share required) holds within the level,
+hardest that is still that level's material, never a higher level's), the mix of 20 / 25 / 55 % holds within the level,
 what the levels below already taught is built on, and the pack carries `"levels": ["<id>"]`. A step's task carries its
 own level without asking. `noema_pipeline` `level` (+ `curriculum_id`) adds the same to the flow's steps;
 `noema_roadmap_map` shows each step's level, chapters at another level in `[ ]`, the ladder and a pending proposal.

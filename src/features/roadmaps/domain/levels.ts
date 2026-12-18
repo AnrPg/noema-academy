@@ -237,7 +237,7 @@ export function nextLevelStep(
 /* ---------- for Claude: targeting one level ---------- */
 
 /** The level a task targets, as Claude reads it in a task or a pipeline (English): what the level is, which steps it has and
-    what difficulty means there — relative to the level, with >= 2 real difficulty-3 exercises WITHIN it (no share required). */
+    what difficulty means there — the mix 20/25/55 % is kept WITHIN the level and relative to it. */
 export function levelBrief(c: Pick<Roadmap, 'levels' | 'nodes' | 'edges' | 'title' | 'goal'>, levelId: string): string {
   const L = ladderOf(c),
     i = L.findIndex(l => l.id === levelId),
@@ -254,7 +254,7 @@ export function levelBrief(c: Pick<Roadmap, 'levels' | 'nodes' | 'edges' | 'titl
   return [
     `## Level: ${name(l)} (level id "${l.id}")`,
     tier,
-    `Difficulty is relative to this level: difficulty 1 = the easiest a learner at ${name(l)} meets, 3 = the hardest that is still ${name(l)} material — never material of a higher level${above.length ? ` (${above.join(', ')})` : ''}. Difficulty is the reasoning beyond the lesson text, never a quota: >= 2 real difficulty-3 exercises WITHIN this level, each with its beyond steps; no share is required (tools/CONTENT_SPEC.md Q4).`,
+    `Difficulty is relative to this level: difficulty 1 = the easiest a learner at ${name(l)} meets, 3 = the hardest that is still ${name(l)} material — never material of a higher level${above.length ? ` (${above.join(', ')})` : ''}. Keep the mix ≈ 20 / 25 / 55 % (difficulty 1 / 2 / 3) WITHIN this level, each label earned by the reasoning beyond the lesson text (tools/CONTENT_SPEC.md Q4).`,
     below.length ? `The learner has the levels below (${below.join(', ')}): build on them, do not re-teach them.` : '',
     steps.length ? `Steps at this level: ${steps.join(', ')}.` : 'No step sits at this level yet.',
     `Give the pack "levels": ["${l.id}"] in subject.json (a chapter, section or exercise of another level of this Roadmap names its own "level").`,

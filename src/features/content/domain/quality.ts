@@ -210,14 +210,14 @@ export const fitFocus = coverage('fit.focus');
 export const modeCoverage = coverage('mode.coverage');
 
 /* ---------- the mix (Q3) ---------- */
-/** difficulty describes the exercise, never a quota: only a floor of real difficulty-3 exercises (user rule 2026-12-18) */
 export const mixDifficulty = rule('mix.difficulty', (c, add) => {
   const N = c.exercises.length,
-    need = num(C('mix.difficulty').minHard, 0);
+    chk = C('mix.difficulty');
   if (!N) return;
-  const hard = c.exercises.filter(e => e.difficulty === 3).length;
-  if (hard < need)
-    add(`difficulty 3: ${hard} exercise(s), need >= ${need} that really take two or more reasoning steps beyond the lesson text`);
+  for (const [d, p] of Object.entries(chk.target ?? {})) {
+    const share = (100 * c.exercises.filter(e => String(e.difficulty) === d).length) / N;
+    if (Math.abs(share - p) > num(chk.tol, 0)) add(`difficulty ${d}: ${pct(share)} %, need ${p} ± ${num(chk.tol, 0)} %`);
+  }
 });
 export const mixThink = rule('mix.think', (c, add) => {
   const N = c.exercises.length,
