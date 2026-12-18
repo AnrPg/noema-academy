@@ -59,7 +59,7 @@ try:
     sj["description"] = "Forces between charges."; sj["i18n"] = {"el": {"title": "Νόμος του Coulomb", "appTitle": "Coulomb Quest", "description": "Δυνάμεις μεταξύ φορτίων."}, "ru": {"title": "Закон Кулона", "appTitle": "Coulomb Quest", "description": "Силы между зарядами."}, "de": {"title": "Coulombsches Gesetz", "appTitle": "Coulomb Quest", "description": "Kräfte zwischen Ladungen."}, "fr": {"title": "Loi de Coulomb", "appTitle": "Coulomb Quest", "description": "Les forces entre les charges."}}   # the subject's name in each translation
     json.dump(sj, open(os.path.join(d, "subject.json"), "w", encoding="utf-8"), ensure_ascii=False)
     ok(sj["authoring"]["rules"] == 3 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 3, by claude, map/ and review/")
-    ok(P("start", "4", d).returncode == 0 and P("status", d).returncode == 1, "start 4 → run.json; status fails while strict steps are open")
+    ok(P("start", "4", d, "--handoff", "off").returncode == 0 and P("status", d).returncode == 1, "start 4 → run.json; status fails while strict steps are open")
     ok(P("check", d, "map").returncode == 1, "map: refused before start_subject is checked (needs)")
     ok(P("check", d, "start_subject").returncode == 0, "start_subject: checked")
     r = P("check", d, "map"); ok(r.returncode == 1 and "no map/chNN.json" in r.stdout, "map: no map yet → fails")
@@ -128,6 +128,10 @@ try:
     rv["rubric"] = [{"lr": f"ch01-l{i + 1:02d}", "ok": True} for i in range(15)]; json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
     ok(P("check", d, "review").returncode == 0, "review: rubric on 15 learnables")
     # the glossary and the ontology map (Q11, docs/GLOSSARY.md): a card for every concept of the map, placed in the field
+    # the term list and the ontology first (step ontology, the Opus half of Q11), then the cards (step glossary)
+    r = P("check", d, "ontology"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout, "ontology: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
+    r = P("check", d, "glossary"); ok(r.returncode == 1 and "first: ontology" in r.stdout, "glossary: waits for the term list and the ontology (step ontology)" + ("" if "first: ontology" in r.stdout else "\n" + r.stdout))
+    r = P_OFF("check", d, "ontology"); ok(r.returncode == 0 and "[paused] rule pack.glossary" in r.stdout, "ontology, switch off: passes, its issues listed as paused" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P_OFF("check", d, "glossary"); ok(r.returncode == 0 and "[paused] rule pack.glossary" in r.stdout and "[glossary.present]" in r.stdout, "glossary, switch off (RULE_SWITCHES.glossary): the empty glossary.json passes, its issues listed as paused" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P("check", d, "glossary"); ok(r.returncode == 1 and "[glossary.present]" in r.stdout and "[paused]" not in r.stdout, "glossary: start_subject.py's empty glossary.json fails (Q11)" + ("" if "[glossary.present]" in r.stdout else "\n" + r.stdout))
     DR = [{"q": "How does the force between two charges change when their distance doubles?", "a": "It falls to a quarter", "options": ["It halves", "It falls to a quarter", "It doubles"], "why": "Two squared is four."},
@@ -142,7 +146,7 @@ try:
           "refs": [{"title": "Inverse-square law (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Inverse-square_law"}],
           "drills": DR}]}
     json.dump(GL, open(os.path.join(d, "glossary.json"), "w"))
-    r = P("check", d, "glossary"); ok(r.returncode == 1 and "[ontology.map]" in r.stdout and "[glossary.coverage]" not in r.stdout, "glossary: every concept has its card, but the ontology is still missing" + ("" if "[ontology.map]" in r.stdout else "\n" + r.stdout))
+    r = P("check", d, "ontology"); ok(r.returncode == 1 and "[ontology.map]" in r.stdout and "[glossary.coverage]" not in r.stdout, "ontology: every concept has its entry, but the map of the field is still missing" + ("" if "[ontology.map]" in r.stdout else "\n" + r.stdout))
     # a map of the field, not of the lesson: a root, classes with definitions, >= 3 levels, >= 5 kinds of relation, cards linked across branches
     N = lambda i, l, df: {"id": i, "label": l, "def": df}
     json.dump({"root": "physics", "nodes": [
@@ -161,6 +165,7 @@ try:
         {"from": "inverse-square", "rel": "occurs_in", "to": "electrostatics"}, {"from": "inverse-square", "rel": "occurs_in", "to": "gravitation"},
         {"from": "inverse-square", "rel": "requires", "to": "point-source"}, {"from": "inverse-square", "rel": "contrasts_with", "to": "hookes-law"}]},
       open(os.path.join(d, "ontology.json"), "w"))
+    r = P("check", d, "ontology"); ok(r.returncode == 0, "ontology: one entry per idea, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: every card whole, every concept covered, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
     # the drill kit (docs/GLOSSARY.md "The drill kit"): the author writes what needs research, glossary_drills.py the drills
     json.dump({"format": "noema.glossary-kit/v1", "cards": {"inverse-square": {
@@ -255,7 +260,7 @@ try:
     ex = json.load(open(os.path.join(d, "chapters", "ch01.json"))); ex["exercises"][4]["q"] = "As in Q14 of the source, what happens?"; json.dump(ex, open(os.path.join(d, "chapters", "ch01.json"), "w"))
     st = P("status", d).stdout
     ok("write          stale" in st and "checks         stale" in st and "map            done" in st, "a change to the chapter makes write and every later step stale, not the map")
-    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 9 and "ch01-e004" not in st and "ch01-s01" not in st,
+    ok("changed since: chapters/ch01: ch01-e005 — redo only these" in st and st.count("changed since:") == 10 and "ch01-e004" not in st and "ch01-s01" not in st,
        "status: each stale step names exactly what changed since it was done (one exercise), nothing else is to redo" + ("" if "ch01-e005 — redo" in st else "\n" + st))
     r = P("next", d); ok("only what changed since it was done" in r.stdout and "ch01-e005" in r.stdout, "next: names only the changed exercise")
     r = P("check", d, "checks"); ok(r.returncode == 1 and r.stdout.startswith("first: review"), "checks: refused while an earlier step is stale")
@@ -264,7 +269,7 @@ try:
     ok(P("check", d, "blind_solve").returncode == 0, "blind_solve: checked again")
     r = P("check", d, "review"); ok(r.returncode == 1 and "ch01: exercises changed since the review (ch01-e005)" in r.stdout, "review: a changed exercise must be solved blind again (only it)" + ("" if "e005" in r.stdout else "\n" + r.stdout))
     rv["blind"]["mismatches"].append({"id": "ch01-e005", "fixed": True, "note": "re-solved after the change"}); json.dump(rv, open(os.path.join(d, "review", "ch01.json"), "w"))
-    ok(all(P("check", d, x).returncode == 0 for x in ("blind_solve", "review", "glossary")), "blind_solve, review, glossary: pass once the review covers the changed exercise (it brings no new term)")
+    ok(all(P("check", d, x).returncode == 0 for x in ("blind_solve", "review", "ontology", "glossary")), "blind_solve, review, ontology, glossary: pass once the review covers the changed exercise (it brings no new term)")
     r = P("check", d, "translate"); ok(r.returncode == 1 and all(f"{l}: ch01 ch01-e005 changed since it was translated" in r.stdout for l in ("el", "ru", "de", "fr")) and "ch01-e004" not in r.stdout,
        "translate: each translation of the changed exercise must be updated (only it, in every language)" + ("" if r.returncode else "\n" + r.stdout))
     for l in ("el", "ru", "de"):
@@ -303,6 +308,42 @@ try:
     P("start", "4", rd2); [P("check", rd2, x) for x in ("start_subject", "map", "pictures", "activities", "write", "blind_solve", "review")]; r = P("check", rd2, "translate")
     ok(r.returncode == 0 and "not needed" in r.stdout, "translate: not needed in a Roadmap of the pack's own language only" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(json.load(open(os.path.join(ROOT, "tools", "pipelines", "steps.json")))["steps"]["checks"]["needs"] == ["review"], "checks needs only the review: it (and the upload) can be recorded while translations are made")
+    # model handoff stops (docs/PIPELINES.md §3b): Opus decides, Sonnet writes; a chat cannot pin its model, so the run stops between
+    r = P("segments", "4"); ok(r.returncode == 0 and r.stdout.splitlines()[0].startswith("1. Claude Opus 5.5: classify, start_subject, map")
+       and r.stdout.splitlines()[1].startswith("2. Claude Sonnet 5.5: pictures") and "3. Claude Opus 5.5: blind_solve (blind-solver), review (reviewer), ontology (ontologist)" in r.stdout
+       and "4. Claude Sonnet 5.5: glossary (glossary-writer), translate (translator), bridges (translator), checks, upload" in r.stdout, "segments 4: Opus, Sonnet, Opus, Sonnet — steps without a model join their segment" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    rd3 = os.path.join(work, "handoff", "demo-coulomb"); shutil.copytree(rd, rd3); os.remove(os.path.join(rd3, "run.json"))
+    r = P("start", "4", rd3); ok(r.returncode == 0 and "model handoff: stops" in r.stdout, "start: stops between model segments by default")
+    ok(all(P("check", rd3, x).returncode == 0 for x in ("start_subject", "map")), "segment 1 (Opus): start_subject and map")
+    r = P("next", rd3); ok("STOP — model handoff" in r.stdout and "needs Claude Sonnet 5.5" in r.stdout and "next: pictures" not in r.stdout, "next: STOP at the end of segment 1, the step of segment 2 not handed out" + ("" if "STOP" in r.stdout else "\n" + r.stdout))
+    r = rh = P("handoff", rd3); z = rd3 + ".handoff.zip"
+    ok(r.returncode == 0 and os.path.exists(z) and '"segment": 2' in r.stdout and '"action": "handoff"' in r.stdout, "handoff: the work folder zipped, the connector's arguments printed (segment 2)" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    import zipfile as _zf
+    ok(any(x.startswith("demo-coulomb/map/") for x in _zf.ZipFile(z).namelist()) and not any("/build/" in x for x in _zf.ZipFile(z).namelist()), "handoff: the zip holds the folder under its name, without build/")
+    r = P("resume", rd3, "--segment", "2", "--model", "Claude Opus 5.5"); ok(r.returncode == 1 and "needs Claude Sonnet 5.5" in r.stdout, "resume: refused on the wrong model")
+    r = P("resume", rd3, "--segment", "2", "--model", "Claude Sonnet 5.5"); ok(r.returncode == 0, "resume: segment 2 on Sonnet")
+    r = P("next", rd3); ok("next: pictures" in r.stdout and "STOP" not in r.stdout, "next: the first step of segment 2" + ("" if "next: pictures" in r.stdout else "\n" + r.stdout))
+    ok('"archive": "' in rh.stdout and '"parts": 1' in rh.stdout and '"unzip_in": "' in rh.stdout, "handoff: prints the archive, its parts and the folder to unzip in, for the connector")
+    # a language run: the shared workspace beside the course travels too; a big snapshot comes in parts of <= 45 MiB
+    import pipeline as _pp
+    lw = os.path.join(work, "lw", "lang"); os.makedirs(os.path.join(lw, "polyglot", "lang")); os.makedirs(os.path.join(lw, "_phenomena")); os.makedirs(os.path.join(lw, "_typology"))
+    open(os.path.join(lw, "polyglot", "course.json"), "w").write("{}"); open(os.path.join(lw, "_phenomena", "fa.json"), "w").write("{}"); open(os.path.join(lw, "_typology", "languages.json"), "w").write("{}")
+    old_part = _pp.SNAP_PART; _pp.SNAP_PART = 200
+    try:
+        open(os.path.join(lw, "polyglot", "big.bin"), "wb").write(os.urandom(700))
+        zz, parts, into = _pp.snapshot(os.path.join(lw, "polyglot"))
+    finally: _pp.SNAP_PART = old_part
+    names = _zf.ZipFile(zz).namelist()
+    ok(into == lw and {"polyglot/course.json", "_phenomena/fa.json", "_typology/languages.json"} <= set(names) and len(parts) >= 4 and all(os.path.getsize(x) <= 200 for x in parts)
+       and b"".join(open(x, "rb").read() for x in parts) == open(zz, "rb").read(),
+       "snapshot: a language course with its _phenomena / _typology, unzipped in work/lang; split in parts that join back to the zip")
+    rd4 = os.path.join(work, "subagents", "demo-coulomb"); shutil.copytree(rd, rd4); os.remove(os.path.join(rd4, "run.json"))
+    P("start", "4", rd4, "--handoff", "subagents"); [P("check", rd4, x) for x in ("start_subject", "map")]
+    r = P("next", rd4); ok("STOP" not in r.stdout and "noema-lite:chapter-writer" in r.stdout, "subagents (Claude Code): no stop, the step handed to its pinned role" + ("" if "chapter-writer" in r.stdout else "\n" + r.stdout))
+    sys.path.insert(0, TOOLS); import plugins as _pl
+    ag = dict(_pl.agent_files(ROOT))
+    ok("agents/blind-solver.md" in ag and "\nmodel: opus\n" in ag["agents/blind-solver.md"] and "\nmodel: sonnet\n" in ag["agents/glossary-writer.md"] and "agents/orchestrator.md" not in ag,
+       "the Claude plugin's role subagents: one per role of steps.json, pinned to its tier's model")
 finally:
     shutil.rmtree(work, ignore_errors=True)
 print(f"\n{n} checks passed")

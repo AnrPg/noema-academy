@@ -1,6 +1,6 @@
 {
  "format": "noema.steps/v1",
- "about": "Every step a pipeline can name (docs/PIPELINES.md §3). check: local = pipeline.py checks it itself; run = a command that must exit 0; mcp = a connector call the run records with pipeline.py done; manual = a judgement the run records with pipeline.py done --note. gate: strict (must pass), review (record it), planned (shown, not yet enforced). per: chapter = once per chapter. deferrable: the step may wait (pipeline.py defer) while the flow goes on — only the upload, which is never a prerequisite.",
+ "about": "Every step a pipeline can name (docs/PIPELINES.md §3). check: local = pipeline.py checks it itself; run = a command that must exit 0; mcp = a connector call the run records with pipeline.py done; manual = a judgement the run records with pipeline.py done --note. gate: strict (must pass), review (record it), planned (shown, not yet enforced). per: chapter = once per chapter. deferrable: the step may wait (pipeline.py defer) while the flow goes on — only the upload, which is never a prerequisite. tier: the model a step needs on a model handoff run (docs/PIPELINES.md §3b) — opus (decisions everything after it inherits: plans, concept ladders, the ontology, the blind solve and review), sonnet (the bulk written to those decisions), none (scripts and the connector: never a reason to stop) or any (whatever model is running). role: the plugin's subagent that does the step in Claude Code (agents/<role>.md, pinned to the tier's model).",
  "steps": {
   "classify": {
    "title": "Which flow is this?",
@@ -12,7 +12,8 @@
     "local": "run"
    },
    "doc": "references/PIPELINES.md §2",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "none"
   },
   "shape": {
    "title": "Shape of the Roadmap",
@@ -21,7 +22,9 @@
     "mcp": "noema_create_roadmap"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
   },
   "dag": {
    "title": "The map (DAG)",
@@ -33,7 +36,9 @@
     "mcp": "noema_curriculum_submit"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
   },
   "audit": {
    "title": "Audit the map",
@@ -45,7 +50,9 @@
     "mcp": "noema_curriculum_submit"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
   },
   "expand": {
    "title": "Expand the map",
@@ -57,7 +64,9 @@
     "mcp": "noema_curriculum_submit"
    },
    "doc": "docs/CURRICULUM.md, references/PIPELINES.md §4",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
   },
   "read_map": {
    "title": "Read the Roadmap as it stands",
@@ -66,7 +75,9 @@
     "mcp": "noema_roadmap_map"
    },
    "doc": "docs/FROM_SOURCES.md §6",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
   },
   "grow": {
    "title": "Add the new part",
@@ -78,7 +89,9 @@
     "mcp": "noema_extend_roadmap"
    },
    "doc": "docs/FROM_SOURCES.md §6",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
   },
   "plan": {
    "title": "Chapter plan",
@@ -90,7 +103,9 @@
     "mcp": "noema_curriculum_submit"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
   },
   "start_subject": {
    "title": "Start the subject folder",
@@ -102,7 +117,8 @@
     "local": "subject"
    },
    "doc": "SKILL.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "none"
   },
   "map": {
    "title": "Knowledge map (before any exercise)",
@@ -118,7 +134,9 @@
    },
    "doc": "references/CONTENT_SPEC.md, references/PIPELINES.md §4",
    "gate": "strict",
-   "per": "chapter"
+   "per": "chapter",
+   "tier": "opus",
+   "role": "chapter-mapper"
   },
   "pictures": {
    "title": "Pictures that teach",
@@ -130,7 +148,9 @@
     "manual": "every picture kept teaches something the text alone cannot show"
    },
    "doc": "references/VISUAL.md §5",
-   "gate": "review"
+   "gate": "review",
+   "tier": "sonnet",
+   "role": "chapter-writer"
   },
   "activities": {
    "title": "Educational minigames (each driven by the engine that fits it best, a heterogeneous mix in every pack)",
@@ -142,7 +162,9 @@
     "local": "activities"
    },
    "doc": "references/INTERACTIVE.md, references/INTERACTIVE_AUTHORING.md",
-   "gate": "review"
+   "gate": "review",
+   "tier": "sonnet",
+   "role": "activity-builder"
   },
   "write": {
    "title": "Theory and exercises",
@@ -158,7 +180,9 @@
    },
    "doc": "references/CONTENT_SPEC.md",
    "gate": "strict",
-   "per": "chapter"
+   "per": "chapter",
+   "tier": "sonnet",
+   "role": "chapter-writer"
   },
   "media": {
    "title": "Videos and an explained animation in every lesson",
@@ -178,7 +202,9 @@
     ]
    },
    "doc": "references/MEDIA_SCOUT.md, references/MULTIMEDIA.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "media-scout"
   },
   "blind_solve": {
    "title": "Blind re-solve",
@@ -191,7 +217,9 @@
    },
    "doc": "references/PIPELINES.md §4",
    "gate": "strict",
-   "per": "chapter"
+   "per": "chapter",
+   "tier": "opus",
+   "role": "blind-solver"
   },
   "review": {
    "title": "Second-pass review",
@@ -207,13 +235,33 @@
    },
    "doc": "references/PIPELINES.md §4",
    "gate": "strict",
-   "per": "chapter"
+   "per": "chapter",
+   "tier": "opus",
+   "role": "reviewer"
+  },
+  "ontology": {
+   "title": "Term list and ontology map",
+   "what": "The decisions the glossary rests on, before any card is written (rule pack.glossary, CONTENT_SPEC.md Q11, references/GLOSSARY.md): glossary.json with ONE entry per idea for every term, acronym and symbol the lessons use — id, kind, term, aliases, concepts (the map ids it stands for), an acronym's expansion and parts [{part, stands, ref}] — merging the words that name one idea into one entry (an acronym and its spelled-out name, a singular and a plural: [glossary.merge]) and leaving out plain DNA/RNA sequences; and ontology.json, the classification of the FIELD as its experts make it (a root, every card under a class, >= 3 levels, <= 12 children per class, a def for every broader idea, >= 5 kinds of relation, cross-links for half the cards). The cards' texts, references and drill kits come in the next step (glossary). On a model handoff run this step is the end of an Opus segment.",
+   "needs": [
+    "review"
+   ],
+   "produces": [
+    "glossary.json",
+    "ontology.json"
+   ],
+   "check": {
+    "local": "ontology"
+   },
+   "doc": "references/GLOSSARY.md §1, references/CONTENT_SPEC.md Q11",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "ontologist"
   },
   "glossary": {
    "title": "Glossary, acronym appendix and ontology map",
-   "what": "glossary.json and ontology.json, after the chapters and their review, before the translations (rule pack.glossary, CONTENT_SPEC.md Q11, references/GLOSSARY.md): ONE card per idea (an acronym and its spelled-out name, a singular and a plural, two words for one concept are one card with aliases — [glossary.merge]; plain DNA/RNA sequences such as TTAGGG or 5′-ATG-3′ are not acronyms and need no card) for EVERY term, acronym and symbol the lessons use — every map.concepts entry, every map.known one the learner may have forgotten (an earlier step @id, not everyday life), every terms-block term, every acronym of the text and every subject.authoring.known term the chapters use — each with kind, term, aliases, a summary \"short\" (30–320 characters: what the drills test), an \"explain\" of >= 60 words (what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, concepts (the map ids it stands for), related, confusedWith [{id, why}], a mnemonic where one helps, and >= 6 drills of its own [{q, a, options?, why}] BUILT BY CODE: write per card its kit in glossary.kit.json (gist + >= 3 wrongGists, does + >= 3 wrongDoes, example + wrongExamples, >= 3 nearTerms, a cue, an acronym's wrongExpansions) and run python3 scripts/glossary_drills.py <dir> --write until it prints no NOTE or LEAK (references/GLOSSARY.md \"The drill kit\") — the drills that test the card itself, independently of the lesson — at least half of them choices with >= 3 options (the answer and plausible wrong ones), a typed answer of at most 3 words, each asking something different, none giving its answer away (the answer-leak checks of a lesson's exercises apply: never the answer in the question, no option twice, no \"all of the above\", the right option never the longest or the only careful one). An acronym (the separate appendix the app shows first) has its expansion and EVERY part explained [{part, stands, what, ref}]; a part that is itself an acronym or a term gets its own card, linked with ref (CMG = Cdc45–MCM–GINS: cards for CMG, Cdc45, MCM and GINS). ontology.json places every card in the map of the pack's field, which may be broader than the pack but is focused on what it teaches: nodes = the broader ideas (the science, its branch, the classes its terms are kinds or parts of, >= 2), relations [{from, rel, to}] of the known kinds (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds, measures, unit_of, contrasts_with, related_to …), every card in at least one, one connected map. Translated with the pack: translations/<locale>/glossary.json (same ids and order; term, expansion, short, explain, parts, drills in that language). Research every term ONLINE, independently of the sources and the lesson (textbooks, reviews, encyclopedias, standards, the field's reference ontology), so each card teaches the idea whole, and list where you read it in refs [{title, url}]; the ontology classifies the FIELD as its experts do (never the chapters or units): the reference ontology of the domain or one designed in its style, a root, every card under a class, >= 3 levels, <= 12 children per class, a def for every broader idea, >= 5 kinds of relation and cross-links for half the cards (references/GLOSSARY.md §1).",
+   "what": "The cards' words (the term list and ontology.json come from the step ontology, on Opus; fix them there if the research says otherwise). glossary.json and ontology.json, after the chapters and their review, before the translations (rule pack.glossary, CONTENT_SPEC.md Q11, references/GLOSSARY.md): ONE card per idea (an acronym and its spelled-out name, a singular and a plural, two words for one concept are one card with aliases — [glossary.merge]; plain DNA/RNA sequences such as TTAGGG or 5′-ATG-3′ are not acronyms and need no card) for EVERY term, acronym and symbol the lessons use — every map.concepts entry, every map.known one the learner may have forgotten (an earlier step @id, not everyday life), every terms-block term, every acronym of the text and every subject.authoring.known term the chapters use — each with kind, term, aliases, a summary \"short\" (30–320 characters: what the drills test), an \"explain\" of >= 60 words (what it is, why it matters, how it works, real sizes or an example, what it is confused with), category, concepts (the map ids it stands for), related, confusedWith [{id, why}], a mnemonic where one helps, and >= 6 drills of its own [{q, a, options?, why}] BUILT BY CODE: write per card its kit in glossary.kit.json (gist + >= 3 wrongGists, does + >= 3 wrongDoes, example + wrongExamples, >= 3 nearTerms, a cue, an acronym's wrongExpansions) and run python3 scripts/glossary_drills.py <dir> --write until it prints no NOTE or LEAK (references/GLOSSARY.md \"The drill kit\") — the drills that test the card itself, independently of the lesson — at least half of them choices with >= 3 options (the answer and plausible wrong ones), a typed answer of at most 3 words, each asking something different, none giving its answer away (the answer-leak checks of a lesson's exercises apply: never the answer in the question, no option twice, no \"all of the above\", the right option never the longest or the only careful one). An acronym (the separate appendix the app shows first) has its expansion and EVERY part explained [{part, stands, what, ref}]; a part that is itself an acronym or a term gets its own card, linked with ref (CMG = Cdc45–MCM–GINS: cards for CMG, Cdc45, MCM and GINS). ontology.json places every card in the map of the pack's field, which may be broader than the pack but is focused on what it teaches: nodes = the broader ideas (the science, its branch, the classes its terms are kinds or parts of, >= 2), relations [{from, rel, to}] of the known kinds (is_a, part_of, instance_of, member_of, located_in, precedes, causes, produces, requires, enables, regulates, binds, measures, unit_of, contrasts_with, related_to …), every card in at least one, one connected map. Translated with the pack: translations/<locale>/glossary.json (same ids and order; term, expansion, short, explain, parts, drills in that language). Research every term ONLINE, independently of the sources and the lesson (textbooks, reviews, encyclopedias, standards, the field's reference ontology), so each card teaches the idea whole, and list where you read it in refs [{title, url}]; the ontology classifies the FIELD as its experts do (never the chapters or units): the reference ontology of the domain or one designed in its style, a root, every card under a class, >= 3 levels, <= 12 children per class, a def for every broader idea, >= 5 kinds of relation and cross-links for half the cards (references/GLOSSARY.md §1).",
    "needs": [
-    "review"
+    "ontology"
    ],
    "produces": [
     "glossary.json",
@@ -223,7 +271,9 @@
     "local": "glossary"
    },
    "doc": "references/GLOSSARY.md, references/CONTENT_SPEC.md Q11",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "glossary-writer"
   },
   "checks": {
    "title": "Every check (make_pack.py)",
@@ -238,7 +288,8 @@
     "local": "pack"
    },
    "doc": "references/PIPELINES.md §4",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "none"
   },
   "upload": {
    "title": "Save to the learner's account",
@@ -251,7 +302,8 @@
    },
    "doc": "SKILL.md",
    "gate": "strict",
-   "deferrable": true
+   "deferrable": true,
+   "tier": "none"
   },
   "translate": {
    "title": "Translations (en, el, ru, de, fr), the subject's name included",
@@ -266,7 +318,9 @@
    "gate": "strict",
    "needs": [
     "review"
-   ]
+   ],
+   "tier": "sonnet",
+   "role": "translator"
   },
   "bridges": {
    "title": "Language help 文A — every pair (en, el, ru, de, fr → en, el, ru, ar, de, fr)",
@@ -283,7 +337,9 @@
     "local": "bridges"
    },
    "doc": "references/BRIDGE.md, references/PIPELINES.md §4b",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "translator"
   },
   "next": {
    "title": "The next step",
@@ -292,7 +348,9 @@
     "mcp": "noema_curriculum_task"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "review"
+   "gate": "review",
+   "tier": "any",
+   "role": "orchestrator"
   },
   "import": {
    "title": "Import a map or a subject",
@@ -301,7 +359,8 @@
     "local": "pack"
    },
    "doc": "docs/CURRICULUM.md",
-   "gate": "review"
+   "gate": "review",
+   "tier": "none"
   },
   "L.brief": {
    "title": "Brief and contract first",
@@ -310,7 +369,9 @@
     "manual": "the brief names D13, D14/D15, D19, R2, R3, D20, D22–D24, D25"
    },
    "doc": "docs/LANGUAGE_RULES.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "lang-architect"
   },
   "L.phenomena": {
    "title": "Phenomena catalogue (D14, D16)",
@@ -327,7 +388,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D14, D16",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "lang-architect"
   },
   "L.params": {
    "title": "Word parameters (R3, D28)",
@@ -345,7 +408,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md R3",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "lang-architect"
   },
   "L.order": {
    "title": "The common order (D13, D10)",
@@ -363,7 +428,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D13",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "lang-architect"
   },
   "L.words": {
    "title": "Words with their whole facade (D14, D15, D5, D6, D24)",
@@ -382,7 +449,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D14, D15",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.grounding": {
    "title": "Grounding (refcheck)",
@@ -401,7 +470,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.grammar": {
    "title": "Grammar points (D9, D12, D22, D26)",
@@ -420,7 +491,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.notes": {
    "title": "Notes for every native (D19, R1, R2)",
@@ -438,7 +511,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D19, R2",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.sentences": {
    "title": "Sentences from taught words only (D20, D23)",
@@ -454,7 +529,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D22–D24",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.exercises": {
    "title": "Exercises from stored data (D3, D27)",
@@ -473,7 +550,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D3, D27",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.package": {
    "title": "The language package (§10.2)",
@@ -495,7 +574,8 @@
     ]
    },
    "doc": "docs/LANGUAGES.md §10.2",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "none"
   },
   "L.facades": {
    "title": "Explanations in every UI language (D1, D19)",
@@ -515,7 +595,9 @@
     ]
    },
    "doc": "docs/LANGUAGE_RULES.md D1",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "lang-writer"
   },
   "L.task": {
    "title": "A task of an existing course",
@@ -527,7 +609,9 @@
     "mcp": "noema_lang_submit"
    },
    "doc": "docs/LANGUAGES.md",
-   "gate": "strict"
+   "gate": "strict",
+   "tier": "opus",
+   "role": "lang-architect"
   },
   "L.green": {
    "title": "Green before commit (A2)",
@@ -536,10 +620,66 @@
     "run": [
      "python3",
      "{root}/tests/lang_rules.py"
-    ]
+    ],
+    "fallback": ["python3", "{lt}/validate_lang.py", "{course}", "--strict"]
    },
    "doc": "docs/LANGUAGE_RULES.md A2",
-   "gate": "review"
+   "gate": "review",
+   "tier": "none"
+  }
+ },
+ "roles": {
+  "orchestrator": {
+   "tier": "opus",
+   "what": "Runs the flow: shapes and grows Roadmaps, hands each step to its role, picks the next step. The main conversation, not a subagent."
+  },
+  "curriculum-architect": {
+   "tier": "opus",
+   "what": "Plans a Roadmap: the graph of steps, its audit, the expansion and each step's chapter plan (noema_curriculum_task / noema_curriculum_submit)."
+  },
+  "chapter-mapper": {
+   "tier": "opus",
+   "what": "Writes one chapter's knowledge map and concept ladder (map/chNN.json): the order every later step inherits (Q0)."
+  },
+  "chapter-writer": {
+   "tier": "sonnet",
+   "what": "Writes one chapter (chapters/chNN.json) and its pictures to its map, until validate.py passes."
+  },
+  "activity-builder": {
+   "tier": "sonnet",
+   "what": "Adapts the activity templates to a chapter (activity_new.py), until activity_lint.py and activity_test.py pass. A new minigame or an engine request goes to Opus."
+  },
+  "media-scout": {
+   "tier": "sonnet",
+   "what": "Finds and places videos and an explained animation in every chapter (the skill noema-media-scout)."
+  },
+  "blind-solver": {
+   "tier": "opus",
+   "what": "Solves every exercise without its key, in a fresh context that never saw the chapter being written, and records the mismatches (review/chNN.json)."
+  },
+  "reviewer": {
+   "tier": "opus",
+   "what": "Reviews each chapter with the rubric and the leak checks, in a fresh context."
+  },
+  "ontologist": {
+   "tier": "opus",
+   "what": "Decides the term list (one entry per idea, merges) and writes the ontology of the field."
+  },
+  "glossary-writer": {
+   "tier": "sonnet",
+   "what": "Researches each term online and writes its card (short, explain, refs) and drill kit, then runs glossary_drills.py."
+  },
+  "translator": {
+   "tier": "sonnet",
+   "what": "Translates the pack into one language, its glossary included, and writes the language bridges."
+  },
+  "lang-architect": {
+   "tier": "opus",
+   "what": "A language's brief, catalogue of phenomena, word parameters, the common order and course tasks (docs/LANGUAGE_RULES.md)."
+  },
+  "lang-writer": {
+   "tier": "sonnet",
+   "what": "A language's words, grammar pages, notes, sentences, exercises and facades, batch by batch, until the language checks pass."
   }
  }
 }
