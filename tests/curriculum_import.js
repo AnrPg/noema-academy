@@ -14,7 +14,8 @@ const SHOTS = '/tmp/noema_shots'; fs.mkdirSync(SHOTS, { recursive: true });
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, ms = 30000, step = 250) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { } await wait(step); } return false; };
-const PORT = 54351, BASE = `http://localhost:${PORT}`, APORT = 54352, ABASE = `http://localhost:${APORT}`;
+// the vendors' stub listens on a port the OS picks (a fixed one in the ephemeral range can be taken by an outgoing connection)
+const PORT = 54351, BASE = `http://localhost:${PORT}`; let ABASE = 'http://localhost';
 const KEY = 'sk-ant-api03-' + 'i'.repeat(40);
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/subjects/demo-physics/pack.json'), 'utf8'));
 const TREE = `MOLECULAR INFORMATION BIOLOGY
@@ -180,9 +181,9 @@ c.save()`, path.join(TF, 'dna-replication.pdf')]);
   fs.writeFileSync(path.join(TF, 'Transcription notes.md'), '# Transcription\n\nRNA polymerase reads the template strand from 3′ to 5′ and builds RNA 5′ → 3′.\n\n## Promoters\n\nThe TATA box sits about 25 bp upstream.\n');
   fs.writeFileSync(path.join(TF, 'translation-extra.md'), '# Ribosomes\n\nThe ribosome reads codons.\n');
   A.pdf = fs.readFileSync(path.join(TF, 'dna-replication.pdf'));
+  const api = vendors(); await new Promise(r => api.listen(0, r)); ABASE = `http://localhost:${api.address().port}`;
   const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', anthropicBase: '${ABASE}', geminiBase: '${ABASE}/v1beta', askSubjectOnStart: true, onboarding: false, shell: false };`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
-  const api = vendors(); await new Promise(r => api.listen(APORT, r));
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } }); const p = await ctx.newPage(); p.setDefaultTimeout(15000); const E = []; p.on('pageerror', e => E.push(e.message));
   await p.goto(BASE + '/'); await wait(800);

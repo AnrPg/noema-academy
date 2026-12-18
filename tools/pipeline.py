@@ -303,7 +303,7 @@ def local_check(kind, d, run):
         g, o, gtr, probs = load_glossary(d)
         L += [x for x in probs if x.startswith("ERROR")]
         pack = {"subject": meta, "chapters": chs, **({"glossary": g} if g else {}), **({"ontology": o} if o else {})}
-        keep = ("[glossary.present]", "[glossary.coverage]", "[glossary.merge]", "[glossary.acronyms]", "[ontology.")
+        keep = ("[glossary.present]", "[glossary.coverage]", "[glossary.merge]", "[glossary.notword]", "[glossary.acronyms]", "[ontology.")
         # an acronym part's "what" is a text of the card (next step); its ref or stands is the decision made here
         msgs = [x for x in noema_core.call("glossary.check", pack) if x.startswith(keep) and "say what it is (what, a sentence)" not in x]
         L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])

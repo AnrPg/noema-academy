@@ -366,7 +366,16 @@ display and privacy: `references/MULTIMEDIA.md`.
 After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`.
 **Fewer, better cards** (user rule 2026-12-17): one card per idea — an acronym and its spelled-out name, a singular and a
 plural, two words for one concept are ONE card (the other words its `aliases`, every concept id in its `concepts`;
-`[glossary.merge]` refuses two). Plain DNA / RNA sequences (`TTAGGG`, `GATC`, `5′-ATG-3′`) are not acronyms and need no card.
+`[glossary.merge]` refuses two). **Not every capitalised string is a card** (user rule 2026-12-18, `[glossary.notword]`): the EXAMPLE sequences a text
+shows (`GATC`, `CGCG`, `TTAGGG`, `GGGTTAGGGTTAGGG`, `5′-ATG-3′`, `Gly-Ala-Ser`) and bare numbers never go into the term list,
+the maps' concepts or a terms block, and get no card and no research — that only spends credits. A sequence that has a NAME
+and a use of its own gets its card under that name (TATA box, Shine-Dalgarno sequence, Kozak sequence, CpG island,
+telomeric repeat), the sequence in its explanation; so does a specific gene or protein (`BRCA1`, `p53`: kind `term`).
+Kind `acronym` only when the letters stand for words — say what each letter stands for; if none does, it is not one.
+A **chemical compound** gets its card under the compound's NAME (sodium chloride, carbon dioxide), kind `term`, its formula
+(`NaCl`, `CO2`) an alias, and the card teaches the compound: what it is, its structure, and a table of its key values
+(molar mass, melting and boiling point, density, solubility…) from a reference (Wikipedia's chemical infobox, PubChem) in
+its `refs`. A unit or a constant is a `symbol`; a Roman numeral (complex IV) or a code is no acronym.
 **You write what needs research; a script writes the drills**: per card `short`, `explain`, `refs` in glossary.json and its
 kit in `work/<id>/glossary.kit.json` (gist, wrongGists, does, wrongDoes, example, wrongExamples, nearTerms, cue, and for an
 acronym wrongExpansions — `python3 scripts/glossary_drills.py --help`); then `python3 scripts/glossary_drills.py work/<id>

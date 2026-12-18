@@ -10,7 +10,7 @@
    A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
    their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
 import { isStr, list, obj, objs, s, type Obj } from './util.ts';
-import { fold, folded, termRe } from './termmatch.ts';
+import { fold, folded, notAWord, termRe } from './termmatch.ts';
 
 export type EntryKind = 'term' | 'acronym' | 'symbol';
 export interface GlossaryPart {
@@ -473,10 +473,45 @@ export function lexiconOf(
     const entries = [...(tr ? translateEntries(own, tr) : own), ...extra];
     const onto = ontologyOf(pack.ontology, tr);
     const ontology = d && extra.length && !onto.nodes.length && !onto.relations.length ? d.ontology : onto;
-    return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
+    return supplement
+      ? shownLexicon(entries, ontology, false)
+      : { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
   }
   const d = deriveGlossary(list(pack.chapters), pack.field);
-  return { entries: d.entries, byId: new Map(d.entries.map(e => [e.id, e])), ontology: d.ontology, derived: true };
+  return shownLexicon(d.entries, d.ontology, true);
+}
+
+/** is a card one the app never shows: its term (as the learner reads it, translated) is not a word — a sequence, a number
+    ([glossary.notword]); a pack saved before the rule may still have one */
+export const hiddenCard = (e: GlossaryEntry): boolean => notAWord(e.term, e.kind === 'acronym' ? e.expansion : undefined) !== '';
+
+/** the lexicon the app shows: without the hidden cards, and without every reference to them (other cards' related,
+    confusedWith and parts, the ontology's nodes and relations), so no removed card surfaces as a raw id. The checks read
+    the pack's own cards (supplement false) and keep them all. */
+function shownLexicon(all: readonly GlossaryEntry[], ontology: Ontology, derived: boolean): Lexicon {
+  const gone = new Set(all.filter(hiddenCard).map(e => e.id));
+  const entries = gone.size
+    ? all
+        .filter(e => !gone.has(e.id))
+        .map(e => {
+          const out: Record<string, unknown> = { ...e };
+          if (e.related) out['related'] = e.related.filter(r => !gone.has(r));
+          if (e.confusedWith) out['confusedWith'] = e.confusedWith.filter(c => !gone.has(c.id));
+          if (e.parts)
+            out['parts'] = e.parts.map(p =>
+              p.ref && gone.has(p.ref) ? { part: p.part, stands: p.stands, ...(p.what ? { what: p.what } : {}) } : p,
+            );
+          return out as unknown as GlossaryEntry;
+        })
+    : [...all];
+  const onto = gone.size
+    ? {
+        ...(ontology.root !== undefined && !gone.has(ontology.root) ? { root: ontology.root } : {}),
+        nodes: ontology.nodes.filter(n => !gone.has(n.id)),
+        relations: ontology.relations.filter(r => !gone.has(r.from) && !gone.has(r.to)),
+      }
+    : ontology;
+  return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology: onto, derived };
 }
 
 /** the words that count as an entry in a text: its term and aliases (an acronym's expansion too) */
