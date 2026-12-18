@@ -15,9 +15,13 @@ import { html, nothing, render, type TemplateResult } from './lit/base.ts';
 const PART = '.xable, .has-ask, .blk, .callout, .sechead, .chhead';
 /** taps that belong to something else: controls, links, words with their own card, open popovers, flashcards, lightning */
 const OWN_TAP =
-  'a, button, input, textarea, select, label, summary, video, audio, iframe, canvas, [role="button"], [role="link"], [role="radio"], [role="checkbox"], [role="option"], [role="slider"], [role="tab"], [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"]), mark.bm-hl, .nw, .vx-stage, .bm-pop, .lb-bar, .flash, .runner, .noema-overlay, .modal';
+  'a, button, input, textarea, select, label, summary, video, audio, iframe, canvas, [role="button"], [role="link"], [role="radio"], [role="checkbox"], [role="option"], [role="slider"], [role="tab"], [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"]), mark.bm-hl, .nw, .vx-stage[role="application"], .bm-pop, .lb-bar, .flash, .runner, .noema-overlay, .modal';
 /** an open card or popover: a tap outside it only closes it */
-const POPOVER = '.bm-pop, .nb-card, .gl-pop:not([hidden]), .modal';
+const POPOVER = '.bm-pop, .nb-card, .glpop:not([hidden]), .modal';
+
+/** does a tap on `t` belong to something else than the bar (a control, a link, a term, an interactive picture…)? A static
+    picture's stage is the part's own: a tap on it opens the bar */
+export const ownTap = (t: Element): boolean => !!t.closest(OWN_TAP);
 
 /** a part's buttons, as the bar offers them */
 export interface LessonAction {
@@ -190,6 +194,9 @@ export function wireLessonBar(a: StudyApp): void {
     e => {
       const t = e.target instanceof Element ? e.target : null;
       popWasOpen = !!document.querySelector(POPOVER) && !t?.closest(POPOVER);
+      // a press on a control closes an open bar now: some controls keep their click to themselves (stopPropagation,
+      // preventDefault), and a stale bar would cover what they open
+      if (bar && t && !t.closest('.lb-bar, .lb-hint') && (ownTap(t) || popWasOpen)) closeLessonBar();
     },
     true,
   );
@@ -200,7 +207,7 @@ export function wireLessonBar(a: StudyApp): void {
     if (!t || t.closest('.lb-bar, .lb-hint')) return;
     const sel = getSelection();
     // a tap that closes a card, ends a selection or belongs to a control: no bar (an open one closes)
-    if (popWasOpen || (sel && !sel.isCollapsed) || t.closest(OWN_TAP)) {
+    if (popWasOpen || (sel && !sel.isCollapsed) || ownTap(t)) {
       closeLessonBar();
       return;
     }
@@ -223,5 +230,9 @@ export function wireLessonBar(a: StudyApp): void {
     },
     { passive: true },
   );
-  addEventListener('hashchange', closeLessonBar);
+  // another page: the bar and the hint go (the hint is not acknowledged: it comes back in the next lesson)
+  addEventListener('hashchange', () => {
+    closeLessonBar();
+    document.querySelector('.lb-hint')?.remove();
+  });
 }

@@ -3,7 +3,7 @@
 import '../../../../ui/test/dom.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lessonActions } from '../lessonbar.ts';
+import { lessonActions, ownTap } from '../lessonbar.ts';
 
 /** the bar's offer for a tap there (it must offer something) */
 const offer = (main: HTMLElement, sel: string): NonNullable<ReturnType<typeof lessonActions>> => {
@@ -56,4 +56,16 @@ test('nothing to offer: a tap outside every part, or on a part without buttons',
   const main = page(`<p id="a">Outside</p><div class="blk" id="b"><p id="t">No buttons here</p></div>`);
   assert.equal(lessonActions(main.querySelector('#a') as Element, main), null);
   assert.equal(lessonActions(main.querySelector('#t') as Element, main), null);
+});
+
+test('whose tap it is: controls, links, terms and interactive pictures keep theirs; a static picture opens the bar', () => {
+  const main = page(
+    `<div class="blk xable"><p id="p">Text <a id="a" href="#x">link</a> <span class="nb-root"><span class="nw" id="w">word</span></span></p>
+     <div class="vx-stage" id="still"><img id="i1"></div><div class="vx-stage" role="application" tabindex="0" id="live"><img id="i2"></div>
+     <button class="xbtn" id="b"></button></div>`,
+  );
+  const at = (id: string): Element => main.querySelector('#' + id) as Element;
+  assert.equal(ownTap(at('p')), false, 'plain text: the bar’s');
+  assert.equal(ownTap(at('i1')), false, 'a static picture: the bar’s');
+  for (const id of ['a', 'w', 'i2', 'b']) assert.equal(ownTap(at(id)), true, `#${id} keeps its own tap`);
 });

@@ -54,6 +54,11 @@ const opacity = (p, sel) => p.$eval(sel, b => +getComputedStyle(b).opacity);
     const visible = await p.$$eval('.reader :is(.xbtn,.bmbtn,.exask)', l => l.filter(b => +getComputedStyle(b).opacity > 0.05).length);
     ok(visible === 0, `no 🔖 or 💡 shows on the parts (${visible} visible)`);
     ok(await until(() => p.$('.lb-hint')), 'the hint shows once: ' + (await p.$eval('.lb-hint', e => e.innerText).catch(() => '')));
+    await p.evaluate(() => { location.hash = '#/subject'; }); await wait(300);
+    ok(!(await p.$('.lb-hint')) && await p.evaluate(() => NoemaCore.studyUi.current().app.state.settings.lbHint !== true), 'leaving the lesson takes the hint away, unacknowledged');
+    await p.evaluate(() => { location.hash = '#/s/' + COURSE[0].sections[0].id; }); await wait(300);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.continue button')].find(x => /show all/i.test(x.textContent)); b && b.click(); });
+    ok(await until(() => p.$('.lb-hint')), 'and it is back in the next lesson');
     await p.click('.lb-hint button'); await wait(200);
     ok(!(await p.$('.lb-hint')) && await p.evaluate(() => NoemaCore.studyUi.current().app.state.settings.lbHint === true), '“Got it” closes it for good');
 
@@ -79,6 +84,9 @@ const opacity = (p, sel) => p.$eval(sel, b => +getComputedStyle(b).opacity);
     await tapOn(plain); await p.click('.lb-bar .lb-explain'); await wait(600);
     ok(await p.evaluate(() => document.querySelector('.drawer')?.classList.contains('open') && NoemaTutor.current().session.mode === 'explain'), 'Explain opens the tutor on that part');
     await p.evaluate(() => NoemaTutor.current().session.close()); await wait(300);
+    { const fig = await p.$('.reader .blk .vx-stage:not([role="application"])');
+      if (fig) { await p.evaluate(() => document.querySelector('.reader .blk .vx-stage:not([role="application"])').scrollIntoView({ block: 'center' })); const b = await fig.boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await wait(350);
+        ok(await p.$('.lb-bar'), 'a tap on a static picture opens its bar'); await p.keyboard.press('Escape'); } }
     const link = await p.$('.reader .blk a');
     if (link) { await p.evaluate(() => document.querySelector('.reader .blk a').scrollIntoView({ block: 'center' })); const b = await link.boundingBox(); await p.touchscreen.tap(b.x + 3, b.y + 3); await wait(300); ok(!(await p.$('.lb-bar')), 'a tap on a link or a term is theirs, not the bar’s'); await p.keyboard.press('Escape'); }
 
