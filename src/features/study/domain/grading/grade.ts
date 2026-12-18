@@ -9,7 +9,9 @@
  *   order                        { order: number[] }                     item indices in the order placed
  *   match                        { links: (number | null)[] }            for each left item, the right item linked
  *   bucket                       { place: (number | null)[] }            for each item, the bucket it was put in
- *   cloze                        { blanks: (string | null)[] }           each blank's text (typed or chosen from the bank)
+ *   cloze                        { blanks: (string | null)[] }           each blank's text (typed or chosen from the bank);
+ *                                                                        blanks in one of `anyOrder`'s groups take the
+ *                                                                        group's answers in any order
  *   spotbug                      { lines: number[] }
  *   calc                         { value: number | string | null }
  *   write                        { text: string }
@@ -26,12 +28,13 @@
  *   img_occlusion                { knew: boolean[] }                     self-rated recall per covered part
  *   sim                          { ok: boolean, score?: number }         the activity's own checks grader
  * A grade is `incomplete` (nothing to check yet: the screen asks to finish) or `graded` with ok, a score in 0–1 and,
- * where the screen marks parts, a per-part verdict (`items`), the typos it let pass, the keywords missing, the parts.
+ * where the screen marks parts, a per-part verdict (`items`), the typos it let pass, the keywords missing, the parts,
+ * the answer to show in each part (`expected`, a cloze's: an order-free group's wrong blank shows an answer still missing).
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import { hits, targetsOf, type Region } from './regions.ts';
-import { clozeBlanks, labelMatch, missingKeywords, norm, str } from './text.ts';
+import { clozeBlanks, clozeGroups, labelMatch, missingKeywords, norm, str } from './text.ts';
 
 export type Exercise = { readonly type: string } & Readonly<Record<string, unknown>>;
 export type Answer = Readonly<Record<string, unknown>>;
@@ -45,6 +48,7 @@ export interface GradeDetail {
   readonly typos?: readonly boolean[];
   readonly missing?: readonly string[];
   readonly parts?: readonly Grade[];
+  readonly expected?: readonly string[];
 }
 export type Grade =
   | { readonly status: 'incomplete' }
@@ -124,8 +128,35 @@ export const GRADERS: Readonly<Record<string, Grader>> = {
     const blanks = clozeBlanks(str(ex.text)),
       given = arr(a.blanks);
     if (blanks.some((_, i) => !norm(given[i]))) return ok(INCOMPLETE);
-    const items = blanks.map((alts, i) => alts.some(x => norm(x) === norm(given[i])));
-    return ok(graded(items.every(Boolean), share(items), { items }));
+    /** does the answer given in blank g fit blank b? */
+    const fits = (b: number, g: number): boolean => (blanks[b] ?? []).some(x => norm(x) === norm(given[g]));
+    const items = blanks.map((_, i) => fits(i, i)),
+      expected = blanks.map(alts => alts[0] ?? '');
+    for (const group of clozeGroups(ex.anyOrder, blanks.length)) {
+      // the most answers of the group that fit its blanks one to one (a matching: each blank takes one answer)
+      const owner = new Map<number, number>();
+      const place = (g: number, seen: Set<number>): boolean => {
+        for (const b of group) {
+          if (seen.has(b) || !fits(b, g)) continue;
+          seen.add(b);
+          const o = owner.get(b);
+          if (o === undefined || place(o, seen)) {
+            owner.set(b, g);
+            return true;
+          }
+        }
+        return false;
+      };
+      for (const g of group) place(g, new Set());
+      const blankOf = new Map([...owner].map(([b, g]) => [g, b])),
+        free = group.filter(b => !owner.has(b));
+      for (const g of group) {
+        const b = blankOf.get(g) ?? free.shift() ?? g;
+        items[g] = blankOf.has(g);
+        expected[g] = blanks[b]?.[0] ?? '';
+      }
+    }
+    return ok(graded(items.every(Boolean), share(items), { items, expected }));
   },
   spotbug(ex, a) {
     const lines = ints(a.lines);

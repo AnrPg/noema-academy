@@ -268,6 +268,12 @@ exercise type and focus tag that fits the chapter ≥ 3 times** (its map's `fits
 **difficulty ≈ 20 / 25 / 55 %, recall ≤ 25 %, apply or higher ≥ 40 %**, every learnable ≥ 2 exercises in ≥ 2 types.
 Sizes are only a guide, never a target. Plan the exercises as a grid (learnables × types) before writing them.
 
+**A cloze whose blanks may come in any order says so.** When several blanks of a `cloze` are right in any order (the parts
+of a sum, the members of a list: `nucleotide = [[sugar]] + [[base]] + [[phosphate]]`), list them in
+`"anyOrder": [[0, 1, 2]]` — 0-based blank indices in the order of the text, ≥ 2 a group, as many groups as the text needs,
+no blank in two. Without it the learner who writes them in another order is marked wrong. Read every cloze back and ask:
+could these blanks be swapped and still be right? `make_pack.py` checks the groups (CONTENT_SPEC.md "Types").
+
 **Quotas without dropping source exercises.** Every source exercise stays in, so when they tip the mix (too much recall,
 too easy, too few types, focus tags or paradigms), meet the quotas with two tricks:
 1. **Add your own exercises on top** of the source ones, in the types, focus, difficulty and kinds of thinking that are

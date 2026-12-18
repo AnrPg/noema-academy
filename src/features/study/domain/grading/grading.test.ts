@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GRADED_TYPES, gradeExercise, type Answer, type Exercise, type Grade, type GradeContext } from './grade.ts';
 import { hits, targetsOf, type Region } from './regions.ts';
-import { clozeBlanks, labelMatch, levenshtein, missingKeywords, norm, str } from './text.ts';
+import { clozeBlanks, clozeGroups, labelMatch, levenshtein, missingKeywords, norm, str } from './text.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const verdict = (g: ReturnType<typeof gradeExercise>): boolean | null => {
@@ -118,6 +118,72 @@ test('order, match, bucket, cloze, spotbug: complete before graded, per-item ver
   assert.equal(grade(s, { lines: [] }), null);
   assert.equal(grade(s, { lines: [2] }), true);
   assert.equal(grade(s, { lines: [1, 2] }), false);
+});
+
+test('cloze anyOrder: the answers of a group in any order, each once; the others in their place', () => {
+  const z: Exercise = {
+    type: 'cloze',
+    text: 'N = [[sugar|pentose]] + [[base]] + [[phosphate]]. DNA is a polymer of [[deoxyribonucleotides]], RNA of [[ribonucleotides]].',
+    anyOrder: [[0, 1, 2]],
+  };
+  const d = (blanks: string[]) => detail(z, { blanks }) as unknown as { ok: boolean; detail: { items: boolean[]; expected: string[] } };
+  // the screenshot's case: the first three swapped
+  assert.equal(grade(z, { blanks: ['base', 'pentose', 'phosphate', 'deoxyribonucleotides', 'ribonucleotides'] }), true);
+  assert.equal(grade(z, { blanks: ['phosphate', 'base', 'Sugar', 'deoxyribonucleotides', 'ribonucleotides'] }), true);
+  // the blanks outside the group keep their order
+  assert.deepEqual(d(['base', 'sugar', 'phosphate', 'ribonucleotides', 'deoxyribonucleotides']).detail.items, [
+    true,
+    true,
+    true,
+    false,
+    false,
+  ]);
+  // an answer counts once: the second "base" is wrong and shows the answer still missing
+  const twice = d(['base', 'base', 'phosphate', 'deoxyribonucleotides', 'ribonucleotides']);
+  assert.equal(twice.ok, false);
+  assert.deepEqual(twice.detail.items, [true, false, true, true, true]);
+  assert.equal(twice.detail.expected[1], 'sugar');
+  // a wrong word in the group shows the left-out answer, not the blank's own
+  const wrong = d(['phosphate', 'ribose', 'base', 'deoxyribonucleotides', 'ribonucleotides']);
+  assert.deepEqual(wrong.detail.items, [true, false, true, true, true]);
+  assert.equal(wrong.detail.expected[1], 'sugar');
+  // a matching, not a greedy pick: "x" fits blanks 0 and 1, "y" only blank 0
+  const m: Exercise = { type: 'cloze', text: '[[y|x]] [[x]]', anyOrder: [[0, 1]] };
+  assert.equal(grade(m, { blanks: ['x', 'y'] }), true);
+  // several groups, each on its own
+  const g2: Exercise = {
+    type: 'cloze',
+    text: '[[a]] [[b]] / [[c]] [[d]]',
+    anyOrder: [
+      [0, 1],
+      [2, 3],
+    ],
+  };
+  assert.equal(grade(g2, { blanks: ['b', 'a', 'd', 'c'] }), true);
+  assert.equal(grade(g2, { blanks: ['c', 'a', 'b', 'd'] }), false);
+  // without anyOrder the order matters, as before
+  assert.equal(
+    grade({ ...z, anyOrder: undefined }, { blanks: ['base', 'pentose', 'phosphate', 'deoxyribonucleotides', 'ribonucleotides'] }),
+    false,
+  );
+});
+
+test('clozeGroups keeps only well-formed groups', () => {
+  assert.deepEqual(clozeGroups(undefined, 3), []);
+  assert.deepEqual(clozeGroups([[0, 1], [2]], 3), [[0, 1]]);
+  assert.deepEqual(clozeGroups([[0, 5]], 3), []);
+  assert.deepEqual(
+    clozeGroups(
+      [
+        [0, 1],
+        [1, 2],
+      ],
+      3,
+    ),
+    [[0, 1]],
+  );
+  assert.deepEqual(clozeGroups([[0, 0]], 3), []);
+  assert.deepEqual(clozeGroups([['0', 1]], 3), []);
 });
 
 test('write: every keyword; true/false', () => {

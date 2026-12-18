@@ -373,7 +373,12 @@
             "properties": {
               "text": { "type": "string", "pattern": "\\[\\[[^\\]]+\\]\\]", "x-message": "needs at least one [[blank|alternative]]" },
               "bank": { "type": "array", "items": { "type": "string" } },
-              "asCode": { "type": "boolean" }
+              "asCode": { "type": "boolean" },
+              "anyOrder": {
+                "type": "array",
+                "description": "groups of blanks (0-based indices, in the order of the text) whose answers may be given in any order",
+                "items": { "type": "array", "items": { "$ref": "#/$defs/index" }, "minItems": 2, "uniqueItems": true }
+              }
             }
           }
         },

@@ -9,6 +9,30 @@ export const shapeOf = (id: string, x: unknown, where?: unknown): string[] =>
 
 const lt = (a: unknown, n: number): boolean => isNum(a) && a < n;
 
+/** the number of blanks of a cloze text ("… [[a|b]] …") */
+export const clozeBlankCount = (text: unknown): number => (typeof text === 'string' ? [...text.matchAll(/\[\[(.+?)\]\]/g)].length : 0);
+
+/**
+ * What is wrong with a cloze's `anyOrder` (its groups of blanks whose answers may come in any order): each group a list
+ * of at least two indices of blanks the text has, and no blank in two groups.
+ */
+export function anyOrderIssues(groups: unknown, blanks: number): string[] {
+  if (groups === undefined) return [];
+  if (!Array.isArray(groups)) return ['"anyOrder" must be a list of groups of blank indices'];
+  const out: string[] = [],
+    seen = new Set<unknown>();
+  groups.forEach((g, gi) => {
+    const ix = Array.isArray(g) ? (g as unknown[]) : [];
+    if (ix.length < 2) out.push(`"anyOrder" group ${String(gi + 1)} needs at least 2 blanks`);
+    for (const i of ix)
+      if (!(Number.isInteger(i) && (i as number) >= 0 && (i as number) < blanks))
+        out.push(`"anyOrder" group ${String(gi + 1)}: no blank ${JSON.stringify(i)} (blanks are 0 to ${String(blanks - 1)})`);
+      else if (seen.has(i)) out.push(`"anyOrder": blank ${String(i)} is in more than one group (or twice in one)`);
+      else seen.add(i);
+  });
+  return out;
+}
+
 /** What an exercise's contract cannot say. Only for an exercise that meets its contract. */
 export function exerciseRefs(e: Obj, media: Obj): string[] {
   const E: string[] = [];
@@ -34,6 +58,9 @@ export function exerciseRefs(e: Obj, media: Obj): string[] {
     }
     case 'bucket':
       if (!objs(e.items).every(i => lt(i.bucket, list(e.buckets).length))) bad('every item\'s "bucket" must be the index of a bucket');
+      break;
+    case 'cloze':
+      for (const m of anyOrderIssues(e.anyOrder, clozeBlankCount(e.text))) bad(m);
       break;
     case 'spotbug':
       if (!list(e.bugs).every(b => lt(b, list(e.lines).length))) bad('"bugs" must be line indexes');

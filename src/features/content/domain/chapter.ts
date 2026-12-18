@@ -5,6 +5,7 @@
    the quantity rules, the quality rules, a translation against its source chapter. `noema-tools validate` runs it. */
 import { check } from '../../../contracts/index.ts';
 import { checkBalance } from './balance.ts';
+import { anyOrderIssues, clozeBlankCount } from './exercise.ts';
 import { checkQuality } from './quality.ts';
 import { attachments } from './multimedia.ts';
 import { has, isNum, isObj, isStr, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
@@ -308,6 +309,7 @@ export function checkChapter(chIn: unknown, o: ChapterOptions = {}): ChapterRepo
     } else if (t === 'cloze') {
       const txt = typeof e.text === 'string' ? e.text : '';
       if ([...txt.matchAll(/\[\[(.+?)\]\]/g)].some(m => !(m[1] ?? '').split('|')[0]?.trim())) E(`${eid}: empty blank`);
+      for (const m of anyOrderIssues(e.anyOrder, clozeBlankCount(txt))) E(`${eid}: ${m}`);
     } else if (t === 'spotbug') {
       const L = list(e.lines);
       if (L.length < 3) E(`${eid}: spotbug needs >=3 lines`);
@@ -478,7 +480,21 @@ const pyStr = (v: unknown): string => (v == null ? 'None' : typeof v === 'string
 function trShape(e: Obj): Record<string, unknown> {
   const t = e.type,
     out: Record<string, unknown> = {};
-  for (const k of ['type', 'section', 'media', 'answer', 'multi', 'tolerance', 'bugs', 'grid', 'targets', 'any', 'asCode', 'start'])
+  for (const k of [
+    'type',
+    'section',
+    'media',
+    'answer',
+    'multi',
+    'tolerance',
+    'bugs',
+    'grid',
+    'targets',
+    'any',
+    'asCode',
+    'anyOrder',
+    'start',
+  ])
     if (k in e) out[k] = e[k];
   for (const k of ['options', 'items', 'pairs', 'buckets', 'lines', 'steps', 'keywords'])
     if (Array.isArray(e[k])) out['#' + k] = (e[k] as unknown[]).length;

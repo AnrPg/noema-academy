@@ -55,3 +55,22 @@ export const clozeBlanks = (text: string): string[][] =>
     .split(/\[\[(.+?)\]\]/g)
     .filter((_, i) => i % 2 === 1)
     .map(p => p.split('|').map(s => s.trim()));
+
+/**
+ * A cloze's groups of blanks whose answers may come in any order (`anyOrder`: lists of 0-based blank indices, e.g.
+ * [[0, 1, 2]] for "a nucleotide = [[sugar]] + [[base]] + [[phosphate]]"). Only well-formed groups are kept: whole
+ * indices of blanks that exist, at least two per group, no blank in two groups (the pack check reports the rest).
+ */
+export const clozeGroups = (anyOrder: unknown, blanks: number): number[][] => {
+  if (!Array.isArray(anyOrder)) return [];
+  const seen = new Set<number>(),
+    out: number[][] = [];
+  for (const g of anyOrder as unknown[]) {
+    if (!Array.isArray(g)) continue;
+    const ix = [...new Set(g as unknown[])].filter((i): i is number => Number.isInteger(i) && (i as number) >= 0 && (i as number) < blanks);
+    if (ix.length !== g.length || ix.length < 2 || ix.some(i => seen.has(i))) continue;
+    for (const i of ix) seen.add(i);
+    out.push(ix);
+  }
+  return out;
+};
