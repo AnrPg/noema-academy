@@ -345,14 +345,23 @@ display and privacy: `references/MULTIMEDIA.md`.
    a leak error stands — and the upload would refuse it the same way. Fix lines marked `UPLOAD WILL REFUSE` before uploading.
 
 ## 4c. Glossary, acronym appendix and ontology map — mandatory (flow step `glossary`; references/GLOSSARY.md, CONTENT_SPEC Q11)
-After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`:
+After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`.
+**Fewer, better cards** (user rule 2026-12-17): one card per idea — an acronym and its spelled-out name, a singular and a
+plural, two words for one concept are ONE card (the other words its `aliases`, every concept id in its `concepts`;
+`[glossary.merge]` refuses two). Plain DNA / RNA sequences (`TTAGGG`, `GATC`, `5′-ATG-3′`) are not acronyms and need no card.
+**You write what needs research; a script writes the drills**: per card `short`, `explain`, `refs` in glossary.json and its
+kit in `work/<id>/glossary.kit.json` (gist, wrongGists, does, wrongDoes, example, wrongExamples, nearTerms, cue, and for an
+acronym wrongExpansions — `python3 scripts/glossary_drills.py --help`); then `python3 scripts/glossary_drills.py work/<id>
+--write` builds ≥ 6 balanced drills per card and runs the leak checks; rewrite the kit field each NOTE or LEAK names and run
+it again until it prints none (never hand-edit the drills). A translation: `translations/<locale>/glossary.kit.json` and
+`--locale <locale>`. Then:
 - **a card for EVERY term, acronym and symbol the lessons use**: every `map.concepts` entry, every `map.known` one from an
   earlier step (`@id`), every terms-block term, every acronym of the text, every `subject.authoring.known` term the chapters
   use. Each card: `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads — never a stem such as
   `πουριν*`), `aliases`, `short` (30–320 characters: what the drills test), `explain` (≥ 60 words: what it is, why it
   matters, how it works, real sizes or an example, what it is confused with), `category`, `concepts` (the map ids it stands
   for), `related`, `confusedWith [{id, why}]`, a `mnemonic` where one helps, **≥ 6 drills of its own** `[{q, a, options?,
-  why}]` that test the card independently of the lesson — **at least half of them choices** with ≥ 3 options (the answer
+  why}]` (built by `glossary_drills.py` from the kit) that test the card independently of the lesson — **at least half of them choices** with ≥ 3 options (the answer
   and plausible wrong ones), a typed answer of **at most 3 words**, each asking something different, and none that gives
   its answer away (the answer-leak checks of the lessons' exercises apply to them: never the answer in the question, no
   option twice, no "all of the above", the right option never the longest, the only careful one or a copy of the card) —
