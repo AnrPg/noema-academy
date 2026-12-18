@@ -518,3 +518,42 @@ test('a plain DNA sequence is not an acronym: no card asked for TTAGGG, GATC or 
     [],
   );
 });
+
+test('glossary.merge reads symbols exactly and Greek words in every form', () => {
+  const sym = (id: string, term: string) => card(id, 'symbol', term);
+  const with_ = (...extra: object[]) => ({ ...glossary, entries: [...glossary.entries, ...extra] });
+  // p (momentum) and P (power), m (metre) and ms (millisecond): different symbols, different ideas
+  const m1 = checks(pack(with_(sym('momentum', 'p'), sym('power', 'P'), sym('metre', 'm'), sym('millisecond', 'ms'))));
+  assert.deepEqual(
+    m1.filter(x => x.startsWith('[glossary.merge]')),
+    [],
+  );
+  // the same symbol twice is one idea
+  assert.ok(checks(pack(with_(sym('momentum', 'p'), sym('momentum-2', 'p')))).some(x => x.startsWith('[glossary.merge]')));
+  // a Greek singular and plural (πρωτεΐνη, πρωτεΐνες) without a shared concept id
+  const gr = checks(pack(with_(card('protein', 'term', 'πρωτεΐνη'), card('proteins', 'term', 'πρωτεΐνες'))));
+  assert.ok(
+    gr.some(x => x.startsWith('[glossary.merge]') && x.includes('protein')),
+    gr.join('\n'),
+  );
+});
+
+test('a sequence inside an acronym’s expansion is not a nested acronym', () => {
+  const g = {
+    ...glossary,
+    entries: glossary.entries.map(e =>
+      e.id === 'okazaki'
+        ? e
+        : e.id === 'dna'
+          ? {
+              ...e,
+              parts: [{ part: 'DNA', stands: 'deoxyribonucleic acid (5′-ATG-3′ …)', what: 'the double helix that carries the genes' }],
+            }
+          : e,
+    ),
+  };
+  assert.deepEqual(
+    checks(pack(g)).filter(x => /ATG/.test(x)),
+    [],
+  );
+});

@@ -100,9 +100,12 @@ const OPS: Readonly<Record<string, Op>> = {
   'rules.switches': () => ({ ...ruleGate }),
   /** the drills of every card a kit covers, built by code, then read by the answer-leak checks of a lesson's choices: the
       notes name the kit field to rewrite (docs/GLOSSARY.md "The drill kit", glossary_drills.py) */
-  'glossary.drills': (glossary, ontology, kit, lang) => {
-    const b = C.buildDrills(glossary, ontology, kit, str(lang) || 'en');
-    const leaks = C.checkLeaks({ glossary: b.glossary }, { fresh: true });
+  'glossary.drills': (glossary, ontology, kit, lang, base) => {
+    const language = (str(lang) || 'en').split('-')[0] ?? 'en';
+    const b = C.buildDrills(glossary, ontology, kit, language, base ?? undefined);
+    // the leak checks in that language (its own words: "όλα τα παραπάνω"…); a translation read merged with its base cards
+    const cards = base ? { entries: C.lexiconOf({ glossary: base, ontology }, b.glossary, false).entries } : b.glossary;
+    const leaks = C.checkLeaks({ subject: { language }, glossary: cards }, { fresh: true });
     return { ...b, leaks: [...leaks.errors, ...leaks.warnings] };
   },
   'bridge.check': (b, pack) => C.checkBridge(b, pack),

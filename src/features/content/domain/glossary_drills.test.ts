@@ -116,3 +116,104 @@ test('the questions are in the pack’s language; another language says so', () 
   assert.match(q, /Τι είναι CMG;/);
   assert.match(buildDrills(glossary, ontology, kit, 'pt').notes.join('\n'), /no question lines for “pt”/);
 });
+
+test('review fixes: missing fields, symbols, long terms, every true class, a translation read with its base cards', () => {
+  // a missing cue is a note, never the word "undefined" in a question
+  const noCue = { cards: { cmg: { ...kit.cards.cmg, cue: undefined } } };
+  const b0 = buildDrills(glossary, ontology, noCue);
+  assert.match(b0.notes.join('\n'), /cmg: cue — a hint/);
+  assert.ok(!JSON.stringify(b0.glossary).includes('undefined'));
+  // a one-letter symbol is masked in its own summary
+  const F = {
+    entries: [
+      {
+        id: 'force',
+        kind: 'symbol',
+        term: 'F',
+        short: 'F denotes force, measured in newtons; a force of 1 N accelerates 1 kg by 1 m/s².',
+        explain: '…',
+      },
+    ],
+  };
+  const fk = {
+    cards: {
+      force: {
+        gist: 'A push or pull that changes how a body moves',
+        wrongGists: [
+          'A store of energy kept in a raised body',
+          'A rate at which work is done each second',
+          'A measure of how much matter is present',
+        ],
+        does: 'It changes a body’s velocity in proportion to its mass',
+        wrongDoes: [
+          'It sets the temperature of a body at rest',
+          'It fixes the colour of the light a body gives',
+          'It measures the time a body takes to fall',
+        ],
+        nearTerms: ['p', 'P', 'E'],
+        cue: 'the vector quantity in Newton’s second law',
+      },
+    },
+  };
+  const fq = ((buildDrills(F, {}, fk).glossary.entries as { drills?: { q: string; a: string }[] }[])[0]?.drills ?? []).find(d =>
+    d.q.startsWith('Which term does this describe'),
+  );
+  assert.ok(fq && !/(?<![\p{L}])F(?![\p{L}])/u.test(fq.q), fq?.q);
+  // a term of more than 3 words still gets 6 drills (the cue as a choice)
+  const long = {
+    entries: [
+      {
+        ...glossary.entries[0],
+        id: 'pre-rc',
+        kind: 'term',
+        term: 'pre-replicative complex of origins',
+        expansion: undefined,
+        parts: undefined,
+      },
+    ],
+  };
+  const lk = { cards: { 'pre-rc': { ...kit.cards.cmg, wrongExpansions: undefined } } };
+  const lo = { ...ontology, relations: [...ontology.relations, { from: 'pre-rc', rel: 'is_a', to: 'helicase' }] };
+  const ld = (buildDrills(long, lo, lk).glossary.entries as { drills?: { q: string }[] }[])[0]?.drills ?? [];
+  assert.ok(ld.length >= 6 && ld.some(d => d.q.startsWith('Which term fits this hint')), ld.map(d => d.q).join('\n'));
+  // square is_a rectangle is_a polygon: Polygon is never a wrong option for the square
+  const geo = {
+    entries: [
+      { id: 'square', kind: 'term', term: 'square', short: 'A four-sided figure with equal sides and right angles.', explain: '…' },
+    ],
+  };
+  const go = {
+    nodes: [
+      { id: 'rectangle', label: 'Rectangle' },
+      { id: 'polygon', label: 'Polygon' },
+      { id: 'circle', label: 'Circle' },
+      { id: 'ellipse', label: 'Ellipse' },
+      { id: 'curve', label: 'Curve' },
+    ],
+    relations: [
+      { from: 'square', rel: 'is_a', to: 'rectangle' },
+      { from: 'rectangle', rel: 'is_a', to: 'polygon' },
+      { from: 'circle', rel: 'is_a', to: 'ellipse' },
+      { from: 'ellipse', rel: 'is_a', to: 'curve' },
+    ],
+  };
+  const gk = { cards: { square: { ...kit.cards.cmg } } };
+  const kind = ((buildDrills(geo, go, gk).glossary.entries as { drills?: { q: string; options?: string[] }[] }[])[0]?.drills ?? []).find(
+    d => d.q.includes('kind of'),
+  );
+  assert.ok(kind && !kind.options?.includes('Polygon'), JSON.stringify(kind));
+  // a translation: the overlay's words, the base card's kind and parts (the acronym drills), only the drills written back
+  const overlay = {
+    entries: [
+      { id: 'cmg', term: 'CMG', short: 'Η ελικάση αντιγραφής των ευκαρυωτικών: Cdc45, ο δακτύλιος MCM2–7 και GINS.', explain: '…' },
+    ],
+  };
+  const tr = buildDrills(overlay, ontology, kit, 'el', glossary);
+  const te = (tr.glossary.entries as { id: string; kind?: string; drills?: { q: string }[] }[])[0];
+  assert.equal(te?.kind, undefined);
+  assert.ok(
+    te?.drills?.some(d => d.q.startsWith('Στο ακρωνύμιο CMG')),
+    te?.drills?.map(d => d.q).join('\n'),
+  );
+  assert.deepEqual(tr.built, ['cmg']);
+});

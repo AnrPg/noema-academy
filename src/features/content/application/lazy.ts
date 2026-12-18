@@ -41,6 +41,7 @@ const NAMES = Object.keys({
   checkGlossary: true,
   checkTrGlossary: true,
   buildDrills: true,
+  lexiconOf: true,
   checkBridge: true,
   checkTranslation: true,
   requiredLocales: true,

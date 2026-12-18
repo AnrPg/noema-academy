@@ -16,8 +16,9 @@ lengths balanced and the answer never in a question, then runs the answer-leak c
 
   python3 glossary_drills.py DIR                 build, print the notes and the leak findings, write nothing
   python3 glossary_drills.py DIR --write         ... and write the drills into DIR/glossary.json
-  python3 glossary_drills.py DIR --locale el [--write]   a translation: translations/el/glossary.json with
-                                                 translations/el/glossary.kit.json (its terms, nodes and kit)
+  python3 glossary_drills.py DIR --locale el [--write]   a translation: translations/el/glossary.json (its words and nodes)
+                                                 read with the pack's own cards, and translations/el/glossary.kit.json; only
+                                                 the drills of the translation are written
 Exit code 1 when a note or a leak finding remains: rewrite the kit field it names and run it again."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,7 +41,10 @@ def main(a):
     if k is None: print(f'no {kp}: write the kit of every card (see --help)'); return 1
     onto = rj(os.path.join(d, 'ontology.json'), {}) or {}
     lang = loc or ((rj(os.path.join(d, 'subject.json'), {}) or {}).get('language') or 'en')
-    r = noema_core.call('glossary.drills', g, onto, k, lang)
+    # a translation: its overlay read merged with the pack's own cards (kind, parts, ids), only its drills written back
+    basecards = rj(os.path.join(d, 'glossary.json')) if loc else None
+    if loc and basecards is None: print(f'no {os.path.join(d, "glossary.json")}: the pack\'s own glossary comes first'); return 1
+    r = noema_core.call('glossary.drills', g, onto, k, lang, basecards)
     for n in r['notes']: print('NOTE  ' + n)
     for m in r['leaks']: print('LEAK  ' + m)
     missing = [e.get('id') for e in g.get('entries') or [] if e.get('id') not in (k.get('cards') or {})]
