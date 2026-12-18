@@ -2,7 +2,7 @@
 
 Written 2026-12-18 for an agent on another account and environment. Everything below is pushed to GitHub
 (AnrPg/noema-lite); nothing lives only in the old session. The downloadable bundle that came with this file is a
-backup of the same branches (`git clone noema-handoff.bundle`).
+backup of the same branches (`git clone shared-glossary.bundle noema-lite`).
 
 ## 0. Rules you must follow (from the owner, Konstantinos)
 
