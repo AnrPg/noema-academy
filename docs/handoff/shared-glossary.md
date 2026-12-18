@@ -39,23 +39,26 @@ crowdsourcing way. Don't rebuild from scratch: tweak what PR 116 built, make it 
 needs. Caveat: acronyms can mean different things depending on the context — think carefully how we store them, how we
 retrieve them, and how agents (LLM or human) request them."
 
-## 2b. Pending change to the design (owner asked 2026-12-18 19:47 Athens; decision card posted)
+## 2b. Change to the design (owner decided 2026-12-18 19:54 Athens): Wikidata IDs as a HINT, the LLM as the judge
 
-The owner found the text `sense` keys fragile (two wordings of one expansion, free-text fields → duplicates; nothing
-merges them) and asked for a canonical field. Recommended (option 1 of the card), unless the owner picked otherwise:
+The owner found the text `sense` keys fragile and chose Wikidata IDs, with this precise intent: **the ID is a hint and
+a token saver, never the only way.** Lookup is two-tier:
 
-* **Canonical key = the Wikidata item (QID) of the meaning** (`noema_glossary.qid text unique`, e.g. the item of
-  "origin recognition complex"). The agent that researches a card records `wikidata: "Q…"` on it; the connector
-  verifies it (wbgetentities: a label or alias of the item, in any language, matches the card's term, an alias or the
-  expansion, folded) before contributing; a mismatch is refused with the item's labels.
-* **Fallback without an item:** sense `t:<term folded>|<field id>` where the field is an id of the app's field list
-  (`noema_vault_fields`, Wikidata QIDs / ISCED), never free text; such entries are `provisional`. When an item is found
-  later, the entry is merged: a `noema_glossary_aliases (key → entry id)` table keeps every old key and link working.
-* **Agents ask by word only** (`noema_glossary_lookup` items = terms); the answer lists every meaning (id, qid,
-  expansion, short, field, uses). The agent picks by entry id (`--pick TERM=<id>`), or contributes a new card with its
-  QID. Automatic copy only when exactly one meaning matches the card's QID.
-* Option 2 (if chosen instead): keep the text keys, take the field from `noema_vault_fields`, add the aliases table and a
-  merge function.
+1. **By ID first (cheap).** The agent sends each term with the Wikidata QID it already has, when it has one
+   (`items: [{term, qid?}]`). An entry with that QID comes back as THE match, ready to copy; the agent need not read
+   anything else. Store it as `noema_glossary.qid text unique`; the connector verifies a new card's QID against Wikidata
+   (wbgetentities: a label or alias of the item, any language, matches the term, an alias or the expansion, folded)
+   before contributing, and refuses a mismatch with the item's labels.
+2. **By word otherwise (the LLM decides).** A term without a QID, or whose QID is not in the glossary yet, gets every
+   meaning that word has, as a COMPACT list: entry id (our own uuid, which every entry has), expansion, short definition
+   (≤ 110 chars), field, uses. The agent reads them in the context of its pack and picks one (`--pick TERM=<entry id>`) or
+   none (writes its own card and contributes it). To save tokens: a word with ONE meaning in the pack's field is marked
+   `likely`; the full cards stay in the downloaded file, never in the chat answer.
+3. **Storage without a QID:** an entry still exists, keyed by `t:<term folded>|<field id>` where the field is an id of
+   `noema_vault_fields` (never free text), marked `provisional`. When its QID is found later (an agent contributes the
+   same card with a QID), it is merged: `noema_glossary_aliases (key → entry id)` keeps every old key and every pack's
+   link (`shared.id`) working.
+4. Acronyms need no expansion in the request any more: the word finds every meaning; the QID or the LLM picks.
 
 ## 3. The design (decided; half implemented)
 
