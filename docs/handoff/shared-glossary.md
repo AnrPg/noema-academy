@@ -39,6 +39,24 @@ crowdsourcing way. Don't rebuild from scratch: tweak what PR 116 built, make it 
 needs. Caveat: acronyms can mean different things depending on the context — think carefully how we store them, how we
 retrieve them, and how agents (LLM or human) request them."
 
+## 2b. Pending change to the design (owner asked 2026-12-18 19:47 Athens; decision card posted)
+
+The owner found the text `sense` keys fragile (two wordings of one expansion, free-text fields → duplicates; nothing
+merges them) and asked for a canonical field. Recommended (option 1 of the card), unless the owner picked otherwise:
+
+* **Canonical key = the Wikidata item (QID) of the meaning** (`noema_glossary.qid text unique`, e.g. the item of
+  "origin recognition complex"). The agent that researches a card records `wikidata: "Q…"` on it; the connector
+  verifies it (wbgetentities: a label or alias of the item, in any language, matches the card's term, an alias or the
+  expansion, folded) before contributing; a mismatch is refused with the item's labels.
+* **Fallback without an item:** sense `t:<term folded>|<field id>` where the field is an id of the app's field list
+  (`noema_vault_fields`, Wikidata QIDs / ISCED), never free text; such entries are `provisional`. When an item is found
+  later, the entry is merged: a `noema_glossary_aliases (key → entry id)` table keeps every old key and link working.
+* **Agents ask by word only** (`noema_glossary_lookup` items = terms); the answer lists every meaning (id, qid,
+  expansion, short, field, uses). The agent picks by entry id (`--pick TERM=<id>`), or contributes a new card with its
+  QID. Automatic copy only when exactly one meaning matches the card's QID.
+* Option 2 (if chosen instead): keep the text keys, take the field from `noema_vault_fields`, add the aliases table and a
+  merge function.
+
 ## 3. The design (decided; half implemented)
 
 **One entry per meaning (`sense`), not per word.**
