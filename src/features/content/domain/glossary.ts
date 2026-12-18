@@ -18,11 +18,14 @@
      [ontology.domain]    the map is the field's, not the pack's: no chapter, unit or lesson as a node; every broader idea defined
      [ontology.relations] interconnected: several kinds of relation, cross-links beyond the tree
      [glossary.research]  every card teaches the idea on its own, researched beyond the pack's sources (refs), never "in this
-                          lesson"; whole words, never a stem */
+                          lesson"; whole words, never a stem
+   and since QUALITY.glossary.mergeSince (user rule 2026-12-17: fewer, better cards):
+     [glossary.merge]     two cards never name one idea — a word of one (term, alias, expansion) is a word or plural of the
+                          other, or both stand for one concept of the maps: one card, the other words its aliases */
 import { chapterAcronyms, chapterText } from './gradual.ts';
 import { ACRONYM_RE, KINDS, RELATIONS, TREE_RELS, entryWords, labelOf, lexiconOf, type GlossaryEntry } from './glossary_model.ts';
 import { QUALITY, type QualityCheck } from './rules.ts';
-import { fold, ROMAN, termRe } from './termmatch.ts';
+import { fold, ROMAN, SEQUENCE, termRe } from './termmatch.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
 export interface GlossaryIssue {
@@ -119,6 +122,43 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     }
   }
 
+  // [glossary.merge] one idea, one card (since mergeSince): the words of every card, folded, and the concepts it stands for
+  {
+    const byWord = new Map<string, string>(),
+      byConcept = new Map<string, string>(),
+      told = new Set<string>();
+    const merge = (a: string, b: string, why: string): void => {
+      const k = [a, b].sort().join(' ');
+      if (a === b || told.has(k)) return;
+      told.add(k);
+      out.push({
+        check: 'glossary.merge',
+        msg: `[glossary.merge] the cards ${b} and ${a} name one idea (${why}): make them one card — the other words its aliases (an acronym keeps its expansion), every concept id in its concepts, the links (ref, related, confusedWith, the ontology's relations) moved to the card that stays`,
+        since: G.mergeSince,
+      });
+    };
+    for (const e of entries) {
+      if (e.derived) continue;
+      for (const c of e.concepts ?? []) {
+        const o = byConcept.get(c);
+        if (o) merge(e.id, o, `both stand for the concept ${c}`);
+        else byConcept.set(c, e.id);
+      }
+      const mine = new Set<string>();
+      for (const w of [e.term, ...(e.aliases ?? []), ...(e.expansion ? [e.expansion] : [])]) {
+        if (/[*…]$/.test(w.trim())) continue;
+        const k = norm(w);
+        if (!k || mine.has(k)) continue;
+        mine.add(k);
+        for (const v of [k, k.replace(/es$/, ''), k.replace(/s$/, ''), `${k}s`, `${k}es`]) {
+          const o = byWord.get(v);
+          if (o && o !== e.id) merge(e.id, o, `“${w}” is a word of both`);
+        }
+      }
+      for (const k of mine) if (!byWord.has(k)) byWord.set(k, e.id);
+    }
+  }
+
   // [glossary.research] every card teaches the idea on its own, from research beyond the pack's sources
   const own = new Set(
     JSON.stringify(pack.sources ?? null)
@@ -167,7 +207,7 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     const inside = new Set<string>();
     for (const t of [e.expansion ?? '', ...(e.parts ?? []).map(p => p.stands)])
       for (const m of t.matchAll(/(?<![\p{L}\p{N}])[\p{Lu}0-9][\p{L}0-9-]*(?![\p{L}\p{N}])/gu))
-        if (ACRONYM_RE.test(m[0]) && m[0] !== e.term && !ROMAN.test(m[0])) inside.add(m[0]);
+        if (ACRONYM_RE.test(m[0]) && m[0] !== e.term && !ROMAN.test(m[0]) && !SEQUENCE.test(m[0])) inside.add(m[0]);
     for (const a of inside)
       if (!acronymCard(a) && !e.parts?.some(p => p.stands === a && p.ref))
         add(

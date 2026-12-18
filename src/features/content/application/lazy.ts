@@ -40,6 +40,7 @@ const NAMES = Object.keys({
   LEAKS: true,
   checkGlossary: true,
   checkTrGlossary: true,
+  buildDrills: true,
   checkBridge: true,
   checkTranslation: true,
   requiredLocales: true,

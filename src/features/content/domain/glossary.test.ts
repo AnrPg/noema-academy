@@ -472,3 +472,49 @@ test('a completed term still finds every form the stem found (πρόβλημ* sh
   assert.ok(firstIn(e, 'Λύσε ένα πρόβλημα.'), 'the singular still links to the card');
   assert.ok(firstIn(e, 'Τα προβλήματα.'), 'and the plural');
 });
+
+test('one idea, one card: an acronym and its spelled-out name, a plural, one concept twice (glossary.merge)', () => {
+  const twin = (extra: object) => ({ ...glossary, entries: [...glossary.entries, extra] });
+  // the acronym MCM and a card for its expansion
+  const a = checkGlossary(pack(twin(card('minichromosome-maintenance', 'term', 'minichromosome maintenance'))));
+  const m = a.filter(i => i.check === 'glossary.merge');
+  assert.equal(m.length, 1);
+  assert.match(m[0]?.msg ?? '', /mcm.*minichromosome-maintenance|minichromosome-maintenance.*mcm/);
+  assert.equal(m[0]?.since, '2026-12-18T00:00:00Z');
+  // a plural of another card's term
+  assert.ok(checks(pack(twin(card('okazaki-2', 'term', 'Okazaki fragments')))).some(x => x.startsWith('[glossary.merge]')));
+  // two cards for one concept of the maps
+  const both = {
+    ...glossary,
+    entries: [
+      ...glossary.entries.map(e => (e.id === 'okazaki' ? { ...e, concepts: ['okazaki'] } : e)),
+      card('lagging-piece', 'term', 'lagging piece', { concepts: ['okazaki'] }),
+    ],
+  };
+  assert.ok(checks(pack(both)).some(x => x.includes('both stand for the concept okazaki')));
+  // the whole glossary has none
+  assert.equal(checks(pack()).filter(x => x.startsWith('[glossary.merge]')).length, 0);
+});
+
+test('a plain DNA sequence is not an acronym: no card asked for TTAGGG, GATC or 5′-ATG-3′', () => {
+  const seq = {
+    ...chapter,
+    sections: [
+      {
+        id: 'ch01-s01',
+        title: 'Unwinding',
+        blocks: [
+          {
+            t: 'p',
+            text: 'The **CMG** helicase (Cdc45-MCM-GINS) unwinds DNA; telomeres repeat TTAGGG, Dam methylates GATC and a gene starts at 5′-ATG-3′ (or 3′-UAC-5′ on the mRNA side). Okazaki fragments come later.',
+          },
+        ],
+      },
+    ],
+  };
+  const m = checks({ ...pack(), chapters: [seq] });
+  assert.deepEqual(
+    m.filter(x => /TTAGGG|GATC|ATG|UAC/.test(x)),
+    [],
+  );
+});
