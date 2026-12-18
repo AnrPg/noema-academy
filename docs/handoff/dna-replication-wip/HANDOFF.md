@@ -58,7 +58,17 @@ glossary of 177 cards**. The owner is auditing it in the app. **Wait for the own
 9. Final: `make_pack.py` and `audit.py` at 0 errors / 0 warnings (translation-review excepted), then ask the owner,
    then upload: `noema_start_upload` → curl PUT → `noema_finish_upload` (it asks twice: the first call only checks).
 
-## 2. The bundle (this folder)
+## 2. The bundle
+
+**Everything is in this repo, folder `docs/handoff/dna-replication-wip/bundle/` (branch `claude/project-thread-zxq9zq`).** The shared
+project folder `/mnt/project-files` is NOT reachable from another account; ignore paths starting with it. The original handoff of
+2026-12-16 is `bundle/ORIGINAL-HANDOFF-2026-12-16.md` (its `p2-work-paused.tgz` is superseded by `work-folders.tgz`;
+`p1-work.tgz`, `helper-scripts.tgz`, `p2-original-download.json`, `R12-book-sources-report.md` are in `bundle/`).
+**The repo is public, so the copyrighted book excerpts are encrypted:** `bundle/book-excerpts.tgz.enc`. Decrypt with the passphrase the
+owner gives you: `openssl enc -d -aes-256-cbc -pbkdf2 -in book-excerpts.tgz.enc -pass pass:<PASSPHRASE> | tar xz` (gives `books/`).
+Do not commit the decrypted excerpts anywhere. The toolkit is not in the bundle: use `noema_get_toolkit`.
+
+(The table below lists the same files under their names in the older shared folder.)
 
 | File | Content |
 |---|---|
