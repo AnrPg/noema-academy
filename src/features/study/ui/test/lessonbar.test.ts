@@ -3,7 +3,7 @@
 import '../../../../ui/test/dom.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lessonActions, ownTap } from '../lessonbar.ts';
+import { gestureOf, lessonActions, LONG_MS, MOVE_PX, ownTap, type Press } from '../lessonbar.ts';
 
 /** the bar's offer for a tap there (it must offer something) */
 const offer = (main: HTMLElement, sel: string): NonNullable<ReturnType<typeof lessonActions>> => {
@@ -68,4 +68,19 @@ test('whose tap it is: controls, links, terms and interactive pictures keep thei
   assert.equal(ownTap(at('p')), false, 'plain text: the bar’s');
   assert.equal(ownTap(at('i1')), false, 'a static picture: the bar’s');
   for (const id of ['a', 'w', 'i2', 'b']) assert.equal(ownTap(at(id)), true, `#${id} keeps its own tap`);
+});
+
+test('only a plain single tap is a tap: double taps, drags, long presses, pinches and modified clicks are not', () => {
+  const tap: Press = { moved: 2, held: 120, fingers: 1, detail: 1, mods: false, button: 0 };
+  assert.equal(gestureOf(tap), 'tap');
+  assert.equal(gestureOf({ ...tap, moved: MOVE_PX }), 'tap', 'a finger that shakes a little still taps');
+  assert.equal(gestureOf({ ...tap, detail: 2 }), 'double');
+  assert.equal(gestureOf({ ...tap, detail: 3 }), 'double', 'a triple tap (a paragraph selected) too');
+  assert.equal(gestureOf({ ...tap, moved: MOVE_PX + 1 }), 'drag');
+  assert.equal(gestureOf({ ...tap, moved: Infinity }), 'drag', 'the browser took it over (a scroll)');
+  assert.equal(gestureOf({ ...tap, held: LONG_MS }), 'long');
+  assert.equal(gestureOf({ ...tap, fingers: 2 }), 'multi');
+  assert.equal(gestureOf({ ...tap, mods: true }), 'modified');
+  assert.equal(gestureOf({ ...tap, button: 2 }), 'other');
+  assert.equal(gestureOf({ ...tap, moved: 40, held: 900 }), 'drag', 'a long drag is a drag (a selection being made)');
 });

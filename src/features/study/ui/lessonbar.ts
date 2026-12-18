@@ -23,6 +23,41 @@ const POPOVER = '.bm-pop, .nb-card, .glpop:not([hidden]), .modal';
     picture's stage is the part's own: a tap on it opens the bar */
 export const ownTap = (t: Element): boolean => !!t.closest(OWN_TAP);
 
+/* ---------- which gesture a press was: only a plain single tap opens the bar ---------- */
+/** a finger that moves this far was dragging or scrolling, not tapping (CSS px) */
+export const MOVE_PX = 10;
+/** a press held this long is a long press (the system selects a word or opens its menu) */
+export const LONG_MS = 500;
+/** a second tap within this time makes a double tap (the bar waits this long before it opens) */
+export const DOUBLE_MS = 300;
+
+/** one press, from the finger (or button) coming down to the click */
+export interface Press {
+  /** how far it moved from where it came down, at most (px) */
+  readonly moved: number;
+  /** how long it was held (ms) */
+  readonly held: number;
+  /** the most fingers on the screen at once during it */
+  readonly fingers: number;
+  /** the click's count: 2 for the second click of a double click */
+  readonly detail: number;
+  /** a modifier key was down (Shift, Ctrl, Alt, Cmd) */
+  readonly mods: boolean;
+  /** the button: 0 the main one */
+  readonly button: number;
+}
+export type Gesture = 'tap' | 'double' | 'drag' | 'long' | 'multi' | 'modified' | 'other';
+/** what a press was */
+export function gestureOf(p: Press): Gesture {
+  if (p.button !== 0) return 'other';
+  if (p.mods) return 'modified';
+  if (p.fingers > 1) return 'multi';
+  if (p.moved > MOVE_PX) return 'drag';
+  if (p.held >= LONG_MS) return 'long';
+  if (p.detail > 1) return 'double';
+  return 'tap';
+}
+
 /** a part's buttons, as the bar offers them */
 export interface LessonAction {
   readonly kind: 'bookmark' | 'explain' | 'ask' | 'media';
@@ -83,6 +118,15 @@ let bar: HTMLElement | null = null;
 let selected: HTMLElement | null = null;
 let openedAt = 0;
 let popWasOpen = false;
+/** the press in progress (or the last one): where and when it came down, how far it went, how many fingers */
+let press = { x: 0, y: 0, t: 0, moved: 0, held: 0, fingers: 0 };
+const down = new Set<number>();
+/** a single tap waits DOUBLE_MS for a second one before it opens the bar */
+let pending: ReturnType<typeof setTimeout> | null = null;
+const cancelPending = (): void => {
+  if (pending) clearTimeout(pending);
+  pending = null;
+};
 const touch = (): MediaQueryList => matchMedia('(hover: none)');
 
 /** the learner wants the buttons on every part, as before */
@@ -90,6 +134,7 @@ const always = (a: StudyApp): boolean => a.state.settings['lessonButtons'] === t
 
 /** closes the bar (if open) */
 export function closeLessonBar(): void {
+  cancelPending();
   bar?.remove();
   bar = null;
   selected?.classList.remove('lb-sel');
@@ -193,10 +238,38 @@ export function wireLessonBar(a: StudyApp): void {
     'pointerdown',
     e => {
       const t = e.target instanceof Element ? e.target : null;
+      down.add(e.pointerId);
+      if (down.size === 1) press = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, held: 0, fingers: 1 };
+      else {
+        press.fingers = Math.max(press.fingers, down.size);
+        cancelPending(); // a second finger: a pinch, not a tap
+      }
       popWasOpen = !!document.querySelector(POPOVER) && !t?.closest(POPOVER);
       // a press on a control closes an open bar now: some controls keep their click to themselves (stopPropagation,
       // preventDefault), and a stale bar would cover what they open
       if (bar && t && !t.closest('.lb-bar, .lb-hint') && (ownTap(t) || popWasOpen)) closeLessonBar();
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointermove',
+    e => {
+      if (down.has(e.pointerId)) press.moved = Math.max(press.moved, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+    },
+    { capture: true, passive: true },
+  );
+  const up = (e: PointerEvent): void => {
+    if (!down.has(e.pointerId)) return;
+    down.delete(e.pointerId);
+    press.held = e.timeStamp - press.t;
+    press.moved = Math.max(press.moved, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+  };
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener(
+    'pointercancel',
+    e => {
+      // the browser took the gesture over (a scroll, a pinch): not a tap
+      if (down.delete(e.pointerId)) press.moved = Infinity;
     },
     true,
   );
@@ -205,6 +278,13 @@ export function wireLessonBar(a: StudyApp): void {
     if (!a2 || !document.documentElement.classList.contains('lb-tap') || e.defaultPrevented) return;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || t.closest('.lb-bar, .lb-hint')) return;
+    // only a plain single tap: a double tap, a drag or scroll, a long press, a pinch or a click with a modifier key is
+    // the system's or the page's (selecting a word, zooming, moving the page…)
+    const g = gestureOf({ ...press, detail: e.detail, mods: e.shiftKey || e.ctrlKey || e.altKey || e.metaKey, button: e.button });
+    if (g !== 'tap') {
+      cancelPending();
+      return;
+    }
     const sel = getSelection();
     // a tap that closes a card, ends a selection or belongs to a control: no bar (an open one closes)
     if (popWasOpen || (sel && !sel.isCollapsed) || ownTap(t)) {
@@ -217,15 +297,24 @@ export function wireLessonBar(a: StudyApp): void {
       closeLessonBar();
       return;
     }
-    document.querySelector<HTMLButtonElement>('.lb-hint button')?.click();
-    openBar(a2, hit.part, hit.actions);
+    cancelPending();
+    pending = setTimeout(() => {
+      pending = null;
+      // still a tap: no second tap came, nothing got selected, the part is still on the page
+      const s2 = getSelection();
+      if ((s2 && !s2.isCollapsed) || !hit.part.isConnected || app !== a2) return;
+      document.querySelector<HTMLButtonElement>('.lb-hint button')?.click();
+      openBar(a2, hit.part, hit.actions);
+    }, DOUBLE_MS);
   });
+  document.addEventListener('dblclick', cancelPending, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && bar) closeLessonBar();
   });
   addEventListener(
     'scroll',
     () => {
+      cancelPending();
       if (bar && Math.abs(scrollY - openedAt) > innerHeight * 0.8) closeLessonBar();
     },
     { passive: true },

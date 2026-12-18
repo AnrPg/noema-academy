@@ -37,7 +37,10 @@ Chosen 2026-12-18 (option D of the design comparison): the buttons never sit on 
   a flashcard) outlines it and opens a bar at the foot of the screen, above the tabs: **Bookmark** (Bookmarked) ·
   **Explain** · **Ask <character>** · **Media** (an exercise) · **Close**. The bar presses the part's own buttons, which stay
   in the page, hidden but reachable by the keyboard and screen readers. Escape, Close, a tap elsewhere, scrolling about a
-  screen away or another page closes it. The first lesson shows a hint once ("Tap any part of the lesson…").
+  screen away or another page closes it. Only a plain single tap counts (`gestureOf`): a double or triple tap, a
+  drag or scroll (the finger moves > 10 px, or the browser takes the gesture over), a long press (≥ 0.5 s), two fingers or
+  a click with a modifier key stay the system's (select a word, zoom, scroll, the system menu); a single tap waits 0.3 s
+  for a second one before the bar opens. The first lesson shows a hint once ("Tap any part of the lesson…").
 * **A kept bookmark** always shows: filled, in the character's colour, in the rail; a small ribbon at the part's edge on
   a touch screen.
 * **Settings › Studying › "Always show the bookmark and explain buttons…"** (`settings.lessonButtons`, `html.lb-always`):
