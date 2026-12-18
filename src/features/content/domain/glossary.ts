@@ -18,11 +18,14 @@
      [ontology.domain]    the map is the field's, not the pack's: no chapter, unit or lesson as a node; every broader idea defined
      [ontology.relations] interconnected: several kinds of relation, cross-links beyond the tree
      [glossary.research]  every card teaches the idea on its own, researched beyond the pack's sources (refs), never "in this
-                          lesson"; whole words, never a stem */
+                          lesson"; whole words, never a stem
+   and since QUALITY.glossary.mergeSince (user rule 2026-12-17: fewer, better cards):
+     [glossary.merge]     two cards never name one idea — a word of one (term, alias, expansion) is a word or plural of the
+                          other, or both stand for one concept of the maps: one card, the other words its aliases */
 import { chapterAcronyms, chapterText } from './gradual.ts';
 import { ACRONYM_RE, KINDS, RELATIONS, TREE_RELS, entryWords, labelOf, lexiconOf, type GlossaryEntry } from './glossary_model.ts';
 import { QUALITY, type QualityCheck } from './rules.ts';
-import { fold, ROMAN, termRe } from './termmatch.ts';
+import { fold, ROMAN, SEQUENCE, termRe, withoutSequences } from './termmatch.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
 export interface GlossaryIssue {
@@ -119,6 +122,51 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     }
   }
 
+  // [glossary.merge] one idea, one card (since mergeSince): the words of every card, folded, and the concepts it stands for
+  {
+    const byConcept = new Map<string, string>(),
+      told = new Set<string>();
+    const merge = (a: string, b: string, why: string): void => {
+      const k = [a, b].sort().join(' ');
+      if (a === b || told.has(k)) return;
+      told.add(k);
+      out.push({
+        check: 'glossary.merge',
+        msg: `[glossary.merge] the cards ${b} and ${a} name one idea (${why}): make them one card — the other words its aliases (an acronym keeps its expansion), every concept id in its concepts, the links (ref, related, confusedWith, the ontology's relations) moved to the card that stays`,
+        since: G.mergeSince,
+      });
+    };
+    // a symbol (p and P, m and ms) is its exact characters; a word is matched as the text matches it — its plural, a Greek
+    // word in any case or number (sameWord) — among the cards whose words begin alike
+    const exact = new Map<string, string>(),
+      byStart = new Map<string, { w: string; id: string }[]>();
+    for (const e of entries) {
+      if (e.derived) continue;
+      for (const c of e.concepts ?? []) {
+        const o = byConcept.get(c);
+        if (o) merge(e.id, o, `both stand for the concept ${c}`);
+        else byConcept.set(c, e.id);
+      }
+      const mine = new Set<string>();
+      for (const raw of [e.term, ...(e.aliases ?? []), ...(e.expansion ? [e.expansion] : [])]) {
+        const w = raw.trim();
+        if (!w || /[*…]$/.test(w) || mine.has(w)) continue;
+        mine.add(w);
+        if (e.kind === 'symbol' || w.length <= 2) {
+          const o = exact.get(w);
+          if (o && o !== e.id) merge(e.id, o, `“${w}” is a symbol of both`);
+          else exact.set(w, e.id);
+          continue;
+        }
+        const k = norm(w).slice(0, 3);
+        const peers = byStart.get(k) ?? [];
+        for (const p of peers) if (p.id !== e.id && (sameWord(p.w, w) || sameWord(w, p.w))) merge(e.id, p.id, `“${w}” is a word of both`);
+        peers.push({ w, id: e.id });
+        byStart.set(k, peers);
+      }
+    }
+  }
+
   // [glossary.research] every card teaches the idea on its own, from research beyond the pack's sources
   const own = new Set(
     JSON.stringify(pack.sources ?? null)
@@ -166,8 +214,8 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     }
     const inside = new Set<string>();
     for (const t of [e.expansion ?? '', ...(e.parts ?? []).map(p => p.stands)])
-      for (const m of t.matchAll(/(?<![\p{L}\p{N}])[\p{Lu}0-9][\p{L}0-9-]*(?![\p{L}\p{N}])/gu))
-        if (ACRONYM_RE.test(m[0]) && m[0] !== e.term && !ROMAN.test(m[0])) inside.add(m[0]);
+      for (const m of withoutSequences(t).matchAll(/(?<![\p{L}\p{N}])[\p{Lu}0-9][\p{L}0-9-]*(?![\p{L}\p{N}])/gu))
+        if (ACRONYM_RE.test(m[0]) && m[0] !== e.term && !ROMAN.test(m[0]) && !SEQUENCE.test(m[0])) inside.add(m[0]);
     for (const a of inside)
       if (!acronymCard(a) && !e.parts?.some(p => p.stands === a && p.ref))
         add(
