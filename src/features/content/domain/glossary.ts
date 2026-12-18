@@ -242,7 +242,8 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
   const told = new Set<string>();
   const missing = (where: string, what: string, hint: string): void => {
     const k = norm(what);
-    if (told.has(k)) return;
+    // an example sequence or a number in the text (Dam methylates GATC) asks no card: nobody researches it (user rule 2026-12-18)
+    if (told.has(k) || notAWord(what)) return;
     told.add(k);
     add('glossary.coverage', `${where}: ${hint} “${what}” has no card in the glossary`);
   };

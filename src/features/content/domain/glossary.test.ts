@@ -586,6 +586,16 @@ test('a sequence or a number is no card, and the app never shows one (glossary.n
   // a translation that names a card with a sequence hides it too
   const trd = lexiconOf({ glossary: with_(card('site', 'term', 'Dam site')) }, { entries: [{ id: 'site', term: 'GATC' }] });
   assert.equal(trd.byId.has('site'), false);
+  // coverage asks no card for an example sequence a terms block or a map names (no credits spent on it)
+  const ex = {
+    ...chapter,
+    sections: [{ id: 'ch01-s01', title: 'Sites', blocks: [{ t: 'terms', items: [{ term: 'GATC', def: 'the site Dam methylates' }] }] }],
+    map: { concepts: [{ id: 'seq', terms: ['TTAGGG'], def: 'the telomere repeat' }] },
+  };
+  assert.deepEqual(
+    checks({ ...pack(), chapters: [ex] }).filter(x => x.startsWith('[glossary.coverage]') && /GATC|TTAGGG/.test(x)),
+    [],
+  );
   assert.equal(notAWord('UUAGGG'), 'a DNA / RNA sequence');
   assert.equal(notAWord('Gly-Ala-Ser'), 'a peptide sequence');
   assert.equal(notAWord('−40'), 'a number');
