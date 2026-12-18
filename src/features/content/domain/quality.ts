@@ -4,6 +4,7 @@
    level (error | warn) and its message "<chapter>: [<rule>] <what>". chapter.map = map/chNN.json, chapter.review = review/chNN.json. */
 import { all, spec, type RuleIssue, type Spec } from '../../../contracts/rules/spec.ts';
 import { conceptMap, conceptOrder, conceptUndeclared, theoryDepth, theoryFocus } from './gradual.ts';
+import { restatement } from './restates.ts';
 import { QUALITY, type QualityCheck } from './rules.ts';
 import { has, isObj, isStr, list, obj, objs, qv, s, type Obj } from './util.ts';
 
@@ -72,6 +73,8 @@ export const QSKIP: ReadonlySet<string> = new Set([
   'targets',
   'kp',
   'with',
+  'beyond',
+  'trap',
 ]);
 /** every string of a value, except under the skipped keys */
 export function* strings(x: unknown, skip: ReadonlySet<string>): Generator<string> {
@@ -314,6 +317,38 @@ export const exerciseContained = exRule('self.contained', ({ e }, add) => {
   const m = pointer(s(e.id), e, QSKIP);
   if (m) add(m);
 });
+/** difficulty 3 is earned by the reasoning beyond the lesson text, named step by step in `beyond` (never by the format) */
+export const difficultySteps = exRule('difficulty.steps', ({ e }, add) => {
+  if (e.difficulty !== 3) return;
+  const chk = C('difficulty.steps'),
+    min = num(chk.minSteps, 0),
+    chars = num(chk.minChars, 0);
+  const steps = list(e.beyond).filter(x => isStr(x) && x.trim().length >= chars);
+  if (steps.length < min)
+    add(
+      `${s(e.id)}: difficulty 3 needs >= ${min} reasoning steps beyond the lesson text in beyond (each >= ${chars} characters); an exercise whose answer the lesson states is difficulty 1, one step beyond it is 2`,
+    );
+});
+const OPTION_TYPES: ReadonlySet<unknown> = new Set(['mcq', 'predict', 'odd']);
+/** exam = an exam trap: a distractor that exploits a documented misconception (trap: {option, misconception, evidence}) */
+export const tagExam = exRule('tag.exam', ({ e }, add) => {
+  if (!list(e.tags).includes('exam')) return;
+  const min = num(C('tag.exam').minChars, 0),
+    tr = obj(e.trap),
+    opts = list(e.options);
+  const why: string[] = [];
+  if (!(isStr(tr.misconception) && tr.misconception.trim().length >= min))
+    why.push(`trap.misconception (what learners wrongly believe and why it tempts, >= ${min} characters)`);
+  if (!isStr(tr.evidence)) why.push('trap.evidence (where the misconception is documented)');
+  if (OPTION_TYPES.has(e.type) && opts.length) {
+    const right = new Set(Array.isArray(e.answer) ? e.answer : [e.answer]);
+    const o = tr.option;
+    if (!(Number.isInteger(o) && (o as number) >= 0 && (o as number) < opts.length && !right.has(o)))
+      why.push('trap.option (the index of the wrong option that sets the trap)');
+  }
+  if (why.length)
+    add(`${s(e.id)}: tagged exam (an exam trap) without ${why.join(', ')}; a warning the lesson gives is a pitfall, not an exam trap`);
+});
 /** the rules of one exercise, in the order its issues are listed */
 export const EXERCISE_RULES: readonly Spec<ExerciseContext>[] = [
   lrLink,
@@ -324,6 +359,8 @@ export const EXERCISE_RULES: readonly Spec<ExerciseContext>[] = [
   trivialAnswer,
   trivialLongest,
   exerciseContained,
+  difficultySteps,
+  tagExam,
 ];
 export const exerciseSpec: Spec<ExerciseContext> = all('quality.exercise', ...EXERCISE_RULES);
 export const eachExercise = spec<QualityContext>('quality.exercises', c => c.exercises.flatMap(e => exerciseSpec.issues({ c, e })));
@@ -370,6 +407,36 @@ export const exampleRestated = rule('example.restated', (c, add) => {
       add(
         `${s(e.id)}: “${hit[0]}” points at a lesson's example; write the example out in the exercise and ask a question that needs thinking about it`,
       );
+  }
+});
+
+/** an exercise that only restates a sentence of the lesson is difficulty 1 and never an exam trap (restates.ts) */
+export const exerciseRestates = rule('exercise.restates', (c, add) => {
+  const chk = C('exercise.restates'),
+    stepChars = num(C('difficulty.steps').minChars, 0);
+  const cfg = {
+    minStems: num(chk.minStems, 3),
+    share: num(chk.share, 1),
+    answerStems: num(chk.answerStems, 1e9),
+    answerShare: num(chk.answerShare, 1),
+    stop: chk.stop ?? [],
+  };
+  for (const e of c.exercises) {
+    const hard = typeof e.difficulty === 'number' && e.difficulty > 1,
+      exam = list(e.tags).includes('exam');
+    if (!hard && !exam) continue;
+    const r = restatement(e, c.sections, cfg);
+    if (!r) continue;
+    // only the right answer stands in the text: the question may set a new case (a pedigree, a circuit…) that the lesson never
+    // solves — the exercise that names its step beyond the text in beyond is not recall
+    if (r.kind === 'answer' && list(e.beyond).some(x => isStr(x) && x.trim().length >= stepChars)) continue;
+    const t = r.text.length > 140 ? r.text.slice(0, 137) + '…' : r.text;
+    const fix = [hard ? `difficulty ${s(e.difficulty)} → 1` : '', exam ? 'no exam tag' : ''].filter(Boolean).join(', ');
+    add(
+      r.kind === 'claim'
+        ? `${s(e.id)}: the lesson already states it (${r.section}: “${t}”), so it is recall: ${fix} — or ask something that needs a step beyond the text`
+        : `${s(e.id)}: the right answer is a sentence of the lesson (${r.section}: “${t}”): ${fix} — or, if the question sets a case the lesson never solves, name the step beyond the text in beyond`,
+    );
   }
 });
 
@@ -499,6 +566,7 @@ export const QUALITY_RULES: readonly Spec<QualityContext>[] = [
   sourceQuestions,
   theoryTables,
   exampleRestated,
+  exerciseRestates,
   figureExplained,
   sequenceArrows,
   reviewDone,

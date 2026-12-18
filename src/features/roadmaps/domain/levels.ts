@@ -254,7 +254,7 @@ export function levelBrief(c: Pick<Roadmap, 'levels' | 'nodes' | 'edges' | 'titl
   return [
     `## Level: ${name(l)} (level id "${l.id}")`,
     tier,
-    `Difficulty is relative to this level: difficulty 1 = the easiest a learner at ${name(l)} meets, 3 = the hardest that is still ${name(l)} material — never material of a higher level${above.length ? ` (${above.join(', ')})` : ''}. Keep the mix ≈ 20 / 25 / 55 % (difficulty 1 / 2 / 3) WITHIN this level.`,
+    `Difficulty is relative to this level: difficulty 1 = the easiest a learner at ${name(l)} meets, 3 = the hardest that is still ${name(l)} material — never material of a higher level${above.length ? ` (${above.join(', ')})` : ''}. Keep the mix ≈ 20 / 25 / 55 % (difficulty 1 / 2 / 3) WITHIN this level, each label earned by the reasoning beyond the lesson text (tools/CONTENT_SPEC.md Q4).`,
     below.length ? `The learner has the levels below (${below.join(', ')}): build on them, do not re-teach them.` : '',
     steps.length ? `Steps at this level: ${steps.join(', ')}.` : 'No step sits at this level yet.',
     `Give the pack "levels": ["${l.id}"] in subject.json (a chapter, section or exercise of another level of this Roadmap names its own "level").`,
