@@ -258,7 +258,11 @@ several kinds of relation.
   Code, formulas and headings are never linked.
 * **Glossary** (`#/glossary[/<id>]`): the acronym appendix and the terms, searchable, by chapter, and *To drill* with four
   toggles: all, due today, never drilled, seen before (drilled at least once). *Choose cards to study* shows a checkbox on
-  every card and the quick actions (pick the cards shown, clear, drill them). Each card shows its five mastery dots.
+  every card and the quick actions (pick the cards shown, clear, drill them). The picks are kept across tabs, searches and
+  chapters, but the dock counts, clears and drills only the picked cards the current view shows (the others stay picked for the
+  views that show them); a view with no cards has no dock. On a small screen the dock's count takes its own line rather than
+  breaking into syllables, and the dock stays above the bottom tabs and clear of the tutor's corner (tests/glossary_dock.js).
+  Each card shows its five mastery dots.
 * **Term drills** (`#/termdrill`): the cards picked, again and again until each is known — what a term is, which term a
   summary describes, how it is spelt, what an acronym and each of its letters stand for, where it sits in the field,
   its category, the term it is confused with, and the card's own drills; recognising first, harder questions as a card's

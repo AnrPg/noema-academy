@@ -286,6 +286,9 @@ export class StudyApp {
   #lexicon: Lexicon | null = null;
   /** the cards the learner picked for a term drill (#/termdrill) */
   readonly termPicks = new Set<string>();
+  /** the cards of the next term drill: the picked cards the glossary showed when Practice was pressed, or the missed ones of a
+   * drill done again (the picks themselves stay as they are); null = every picked card */
+  termDrill: string[] | null = null;
   /** the pack's glossary and ontology in the language read (or derived from the knowledge maps) */
   get lexicon(): Lexicon {
     const L = this.host.lexicon;
