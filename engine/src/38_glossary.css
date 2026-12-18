@@ -65,6 +65,16 @@ a.glink:hover,a.glink:focus-visible,a.glink[aria-expanded="true"]{background:var
 .glic{flex:none}
 .glitem .glcard{border:0;border-top:1px solid var(--line);border-radius:0 0 14px 14px;margin:0}
 .gldock{position:sticky;bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow);z-index:5}
+/* the dock on a small screen: the count keeps a readable width — when the buttons leave it less, it takes its own line and the buttons
+   go under it (never a word broken into syllables); a button's label wraps between words; the dock stays above the bottom tabs and
+   leaves the tutor's corner free (.ns-fab, 95_shell.css / 98_fit.css), so no button is hidden under the character */
+.gldock .grow{flex:1 1 11em;overflow-wrap:break-word}
+.gldock .grow:empty{flex:1 1 0}
+.gldock .btn{max-width:100%;text-align:center;overflow-wrap:break-word}
+@media (max-width:759px){body.ns-on:not(.ns-barshid) .gldock{bottom:78px}}
+@media (max-width:1099px){body.ns-on .gldock{padding-inline-end:var(--gl-fab,82px)}}
+@media (max-width:759px){body.ns-on .gldock{--gl-fab:86px}}
+@media (max-width:419px){body.ns-on .gldock{--gl-fab:58px}}
 
 /* the term drill */
 .tdbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
