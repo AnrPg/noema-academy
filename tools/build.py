@@ -483,6 +483,9 @@ def lang_builder_files():
             (os.path.join(ROOT, 'docs', 'LANGUAGES.md'), 'references/LANGUAGES.md'), (os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md'), 'references/LANGUAGE_RULES.md'),
             (os.path.join(ROOT, 'docs', 'NEW_LANGUAGE_PLAYBOOK.md'), 'references/NEW_LANGUAGE_PLAYBOOK.md'), (os.path.join(ROOT, 'tools', 'CONTENT_SPEC.md'), 'references/CONTENT_SPEC.md'),
             (os.path.join(ROOT, 'tools', 'lang_sources', 'AGENT_BRIEF.md'), 'references/AGENT_BRIEF.md')]
+    # the model handoff stops (docs/PIPELINES.md §3b): the step runner, the flows and their doc travel with it
+    out += [(os.path.join(ROOT, 'tools', 'pipeline.py'), 'scripts/pipeline.py'), (os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'references/PIPELINES.md')]
+    out += [(f, 'scripts/pipelines/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'pipelines', '*.json')))]
     out += [(f, 'references/briefs/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'lang_sources', 'briefs', '*.txt')))]
     out += [(f, 'schemas/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'src', 'contracts', 'schemas', 'noema.lang*.schema.json')))]
     # D19: the field registry and the CLDR language names the facade lint (lang_facade.py, run by validate_lang.py) reads
