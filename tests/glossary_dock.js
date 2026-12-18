@@ -94,6 +94,9 @@ const problems = page => page.evaluate(() => {
     ok(await until(() => page.evaluate(() => location.hash.startsWith('#/termdrill'))) && await until(async () => (await page.$$('.tdchip')).length === 1), 'Practice drills only the picked card the view shows: 1 card');
     await page.goto(url + `?subject=${SUBJECT}#/glossary`); await page.waitForSelector('.gldock'); await wait(400);
     ok(/^3\b/.test(await count()), 'the drill leaves the picks as they were: 3 — ' + (await count()));
+    await (await drillBtn()).click();
+    ok(await until(async () => (await page.$$('.tdchip')).length === 3), 'Practice again from every card drills all three, not the last drill’s one card');
+    await page.goto(url + `?subject=${SUBJECT}#/glossary`); await page.waitForSelector('.gldock'); await wait(400);
     await page.click('.gldock .btn:has-text("☑️")'); await wait(200);   // Choose cards to study: the checkboxes and Clear
     await page.fill('.glsearch', third.term); await wait(300);
     await page.click('.gldock .btn.ghost:has-text("Clear")'); await wait(200);
