@@ -102,11 +102,11 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     else if ((ids.get(x.id) ?? 0) > 1) add('glossary.cards', `${at}: the id is used by more than one card`);
     if (!KINDS.has(s(x.kind))) add('glossary.cards', `${at}: kind must be term, acronym or symbol`);
     if (!isStr(x.term)) add('glossary.cards', `${at}: term — the word as the lessons write it`);
-    else if (notAWord(x.term))
+    else if (notAWord(x.term, x.kind === 'acronym' && isStr(x.expansion) ? x.expansion : undefined))
       out.push({
         check: 'glossary.notword',
         since: G.mergeSince,
-        msg: `[glossary.notword] ${at}: “${x.term}” is ${notAWord(x.term)}, not a term or an acronym — no card for it: write it in the text (5′-GATC-3′); a site or motif named after its sequence gets its card under that name (CpG island, TATA box), the sequence in its explanation`,
+        msg: `[glossary.notword] ${at}: “${x.term}” is ${notAWord(x.term, x.kind === 'acronym' && isStr(x.expansion) ? x.expansion : undefined)}, not a term or an acronym — no card for it: write it in the text (5′-GATC-3′); a site or motif named after its sequence gets its card under that name (CpG island, TATA box), the sequence in its explanation`,
       });
     for (const a of list(x.aliases).filter(isStr))
       if (notAWord(a))

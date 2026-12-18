@@ -449,7 +449,7 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
   const root = '@field';
   const nodes: OntologyNode[] = [{ id: root, label: field ?? '', kind: 'field' }];
   for (const e of entries) relations.push({ from: e.id, rel: 'related_to', to: root });
-  return { entries: entries.filter(e => !notAWord(e.term)).map(e => ({ ...e, derived: true })), ontology: { root, nodes, relations } };
+  return { entries: entries.map(e => ({ ...e, derived: true })), ontology: { root, nodes, relations } };
 }
 
 /** the lexicon of a pack: its own glossary and ontology (in the language read, when a translation brings one), or the derived
@@ -462,8 +462,7 @@ export function lexiconOf(
 ): Lexicon {
   const own = objs(obj(pack.glossary).entries)
     .map(entryOf)
-    // a card of something that is not a word (a sequence, a number) is never shown, even in a pack saved before [glossary.notword]
-    .filter((x): x is GlossaryEntry => x !== null && !notAWord(x.term));
+    .filter((x): x is GlossaryEntry => x !== null);
   if (own.length) {
     // a partial glossary (an older pack that got its first cards from a lesson update) keeps the derived cards of the terms
     // it does not cover yet, so nothing the learner had disappears
@@ -474,10 +473,45 @@ export function lexiconOf(
     const entries = [...(tr ? translateEntries(own, tr) : own), ...extra];
     const onto = ontologyOf(pack.ontology, tr);
     const ontology = d && extra.length && !onto.nodes.length && !onto.relations.length ? d.ontology : onto;
-    return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
+    return supplement
+      ? shownLexicon(entries, ontology, false)
+      : { entries, byId: new Map(entries.map(e => [e.id, e])), ontology, derived: false };
   }
   const d = deriveGlossary(list(pack.chapters), pack.field);
-  return { entries: d.entries, byId: new Map(d.entries.map(e => [e.id, e])), ontology: d.ontology, derived: true };
+  return shownLexicon(d.entries, d.ontology, true);
+}
+
+/** is a card one the app never shows: its term (as the learner reads it, translated) is not a word — a sequence, a number
+    ([glossary.notword]); a pack saved before the rule may still have one */
+export const hiddenCard = (e: GlossaryEntry): boolean => notAWord(e.term, e.kind === 'acronym' ? e.expansion : undefined) !== '';
+
+/** the lexicon the app shows: without the hidden cards, and without every reference to them (other cards' related,
+    confusedWith and parts, the ontology's nodes and relations), so no removed card surfaces as a raw id. The checks read
+    the pack's own cards (supplement false) and keep them all. */
+function shownLexicon(all: readonly GlossaryEntry[], ontology: Ontology, derived: boolean): Lexicon {
+  const gone = new Set(all.filter(hiddenCard).map(e => e.id));
+  const entries = gone.size
+    ? all
+        .filter(e => !gone.has(e.id))
+        .map(e => {
+          const out: Record<string, unknown> = { ...e };
+          if (e.related) out['related'] = e.related.filter(r => !gone.has(r));
+          if (e.confusedWith) out['confusedWith'] = e.confusedWith.filter(c => !gone.has(c.id));
+          if (e.parts)
+            out['parts'] = e.parts.map(p =>
+              p.ref && gone.has(p.ref) ? { part: p.part, stands: p.stands, ...(p.what ? { what: p.what } : {}) } : p,
+            );
+          return out as unknown as GlossaryEntry;
+        })
+    : [...all];
+  const onto = gone.size
+    ? {
+        ...(ontology.root !== undefined && !gone.has(ontology.root) ? { root: ontology.root } : {}),
+        nodes: ontology.nodes.filter(n => !gone.has(n.id)),
+        relations: ontology.relations.filter(r => !gone.has(r.from) && !gone.has(r.to)),
+      }
+    : ontology;
+  return { entries, byId: new Map(entries.map(e => [e.id, e])), ontology: onto, derived };
 }
 
 /** the words that count as an entry in a text: its term and aliases (an acronym's expansion too) */

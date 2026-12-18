@@ -523,11 +523,11 @@ test('a plain DNA sequence is not an acronym: no card asked for TTAGGG, GATC or 
 test('a sequence or a number is no card, and the app never shows one (glossary.notword, user rule 2026-12-18)', () => {
   const with_ = (...extra: object[]) => ({ ...glossary, entries: [...glossary.entries, ...extra] });
   const bad = [
-    card('gatc', 'acronym', 'GATC'),
+    card('gatc', 'acronym', 'GATC', { expansion: 'γουανίνη, αδενίνη, θυμίνη και κυτοσίνη στη σειρά' }),
     card('cgcg', 'acronym', 'CGCG'),
     card('telo', 'acronym', 'GGGTTAGGGTTAGGG'),
     card('start', 'term', '5′-ATG-3′'),
-    card('pep', 'term', 'Gly-Ala-Ser'),
+    card('pep', 'term', 'Gly-Ala'),
     card('n42', 'term', '42'),
   ];
   const all = checkGlossary(pack(with_(...bad))).filter(i => i.check === 'glossary.notword');
@@ -543,6 +543,9 @@ test('a sequence or a number is no card, and the app never shows one (glossary.n
     card('cpg', 'term', 'CpG island'),
     card('atp', 'acronym', 'ATP'),
     card('na', 'symbol', 'Na'),
+    card('tcga', 'acronym', 'TCGA', { expansion: 'The Cancer Genome Atlas' }),
+    card('plus', 'symbol', '+'),
+    card('ppu', 'term', 'Pay-Per-Use'),
   ];
   assert.equal(checkGlossary(pack(with_(...fine))).filter(i => i.check === 'glossary.notword').length, 0);
   // an alias that is a sequence
@@ -550,10 +553,43 @@ test('a sequence or a number is no card, and the app never shows one (glossary.n
   // the app drops such a card even from a pack saved before the rule
   const lx = lexiconOf({ glossary: with_(...bad, ...fine) });
   assert.deepEqual(
-    lx.entries.filter(e => ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42', 'tata', 'atp'].includes(e.id)).map(e => e.id),
-    ['tata', 'atp'],
+    lx.entries.filter(e => ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42', 'tata', 'atp', 'tcga', 'plus'].includes(e.id)).map(e => e.id),
+    ['tata', 'atp', 'tcga', 'plus'],
   );
+  // the references to a hidden card go with it: other cards' related and confusedWith, the ontology's nodes and relations
+  const refd = lexiconOf({
+    glossary: with_(...bad, card('tata', 'term', 'TATA box', { related: ['gatc', 'atp'], confusedWith: [{ id: 'cgcg', why: 'x' }] })),
+    ontology: {
+      root: 'r',
+      nodes: [
+        { id: 'r', label: 'R' },
+        { id: 'gatc', label: 'GATC' },
+      ],
+      relations: [
+        { from: 'gatc', rel: 'is_a', to: 'r' },
+        { from: 'tata', rel: 'is_a', to: 'r' },
+      ],
+    },
+  });
+  const tata = refd.byId.get('tata');
+  assert.deepEqual([tata?.related, tata?.confusedWith], [['atp'], []]);
+  assert.deepEqual(
+    refd.ontology.nodes.map(n => n.id),
+    ['r'],
+  );
+  assert.deepEqual(
+    refd.ontology.relations.map(r => r.from),
+    ['tata'],
+  );
+  // the checks still read every card of the pack (supplement false)
+  assert.ok(lexiconOf({ glossary: with_(...bad) }, undefined, false).byId.has('gatc'));
+  // a translation that names a card with a sequence hides it too
+  const trd = lexiconOf({ glossary: with_(card('site', 'term', 'Dam site')) }, { entries: [{ id: 'site', term: 'GATC' }] });
+  assert.equal(trd.byId.has('site'), false);
   assert.equal(notAWord('UUAGGG'), 'a DNA / RNA sequence');
+  assert.equal(notAWord('Gly-Ala-Ser'), 'a peptide sequence');
+  assert.equal(notAWord('−40'), 'a number');
+  assert.equal(notAWord('−'), '', 'a sign is a symbol, not a number');
   assert.equal(notAWord('CAT'), '', 'three letters may be an acronym');
   assert.equal(notAWord('ACTH'), '', 'H is no base');
 });

@@ -101,16 +101,27 @@ export const ROMAN = /^X{0,3}(?:IX|IV|V?I{0,3})$/;
 export const SEQUENCE = /^[ACGTUN]{4,}$/;
 /** a sequence written between its ends, 5′-ATG-3′ or 3'-TAC-5' (any length): taken out of a text before acronyms are read */
 const SEQUENCE_SPAN = /(?<![\p{L}\p{N}])[35][′'’]?\s*[-–]\s*[ACGTUN](?:[ACGTUN\s-]*[ACGTUN])?\s*[-–]\s*[35][′'’]?(?![\p{L}\p{N}])/gu;
+/** the three-letter codes of the amino-acid residues (and the ambiguous ones) */
+const RESIDUE = '(?:Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val|Sec|Pyl|Asx|Glx|Xaa|Xle)';
+const PEPTIDE = new RegExp(`^${RESIDUE}(?:[-–]${RESIDUE})+$`);
+/** an expansion that names nucleobases (the bases of a sequence spelled out: guanine, adenine…; several languages) */
+const BASES = /aden|guan|cytos|citos|thym|timin|tymin|urac|αδεν|γουαν|κυτοσ|θυμιν|ουρακ|nucleot|νουκλεοτ/;
 /** why a written string is not a word to learn (no glossary card, never an acronym), or '' when it may be one: a nucleic-acid
-    sequence (GATC, CGCG, GGGTTAGGGTTAGGG, 5′-ATG-3′), a peptide in three-letter code (Gly-Ala-Ser), a bare number. A site,
-    motif or repeat NAMED after its sequence gets its card under that name (CpG island, TATA box, telomeric repeat), with the
-    sequence in its explanation (user rule 2026-12-18) */
-export function notAWord(term: string): string {
+    sequence (GATC, CGCG, GGGTTAGGGTTAGGG, 5′-ATG-3′), a peptide in three-letter code (Gly-Ala, Gly-Ala-Ser), a bare number
+    (12, 3.5, −40). A site, motif or repeat NAMED after its sequence gets its card under that name (CpG island, TATA box,
+    telomeric repeat), with the sequence in its explanation (user rule 2026-12-18). An acronym card whose letters happen to be
+    base letters (TCGA, The Cancer Genome Atlas) keeps them when its expansion says what they stand for and names no bases. */
+export function notAWord(term: string, acronymExpansion?: string): string {
   const t = term.trim();
   const ends = /^[35][′'’]?\s*[-–]\s*[ACGTUN][ACGTUN\s-]*[-–]\s*[35][′'’]?$/.test(t); // 5′-ATG-3′: a sequence at any length
-  if (ends || SEQUENCE.test(t.replace(/[\s-]/g, ''))) return 'a DNA / RNA sequence';
-  if (/^(?:[A-Z][a-z]{2}[-–]){2,}[A-Z][a-z]{2}$/.test(t)) return 'a peptide sequence';
-  if (/^[\d\s.,+\-−–]+$/.test(t)) return 'a number';
+  if (ends) return 'a DNA / RNA sequence';
+  if (SEQUENCE.test(t.replace(/[\s-]/g, ''))) {
+    const x = (acronymExpansion ?? '').trim();
+    if (x && !BASES.test(fold(x).toLowerCase()) && !SEQUENCE.test(x.replace(/[\s,;-]/g, ''))) return '';
+    return 'a DNA / RNA sequence';
+  }
+  if (PEPTIDE.test(t)) return 'a peptide sequence';
+  if (/\d/.test(t) && /^[\d\s.,+\-−–]+$/.test(t)) return 'a number';
   return '';
 }
 /** the text with every 5′-…-3′ sequence blanked (same length is not kept: only the acronyms are read from it) */
