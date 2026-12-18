@@ -4,6 +4,7 @@
  */
 import type { RouteMatch } from '../../../ui/router/routes.ts';
 import type { StudyApp } from './app.ts';
+import { syncLessonButtons } from './lessonbar.ts';
 import { bossView } from './screens/boss.ts';
 import { cardsView, drillView, drillsView } from './screens/cards.ts';
 import { chapterView } from './screens/chapter.ts';
@@ -45,6 +46,7 @@ export function showStudyRoute(app: StudyApp, hash: string): boolean {
   const m = STUDY_ROUTES.match(hash || '#/');
   if (!m) return false;
   app.route = m.name;
+  syncLessonButtons(app);
   app.lock = app.host.roadmap.lock();
   if (app.lock && LOCKED.has(m.name)) {
     lockedView(app);

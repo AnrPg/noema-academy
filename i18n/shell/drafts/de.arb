@@ -455,5 +455,15 @@
   "sh.people": "Lernpartner",
   "sh.peopleSub": "Mit Kommilitonen chatten, Lernpartner, Lerngruppen",
   "sh.peopleN": "Lernpartner: {n, plural, one {# neu} other {# neu}}",
-  "sh.hideToday": "Für heute ausblenden"
+  "sh.hideToday": "Für heute ausblenden",
+  "sh.lb_bar": "Schaltflächen für diesen Teil der Lektion",
+  "sh.lb_bookmark": "Merken",
+  "sh.lb_bookmarked": "Gemerkt",
+  "sh.lb_explain": "Erklären",
+  "sh.lb_ask": "Fragen",
+  "sh.lb_media": "Medien",
+  "sh.lb_close": "Schließen",
+  "sh.lb_hint": "Tippe auf einen Teil der Lektion, um ihn zu merken oder um Hilfe zu bitten.",
+  "sh.lb_gotIt": "Verstanden",
+  "sh.lessonButtons": "Lesezeichen- und Erklären-Schaltflächen immer an jedem Teil einer Lektion zeigen"
 }
