@@ -134,9 +134,12 @@ export const GRADERS: Readonly<Record<string, Grader>> = {
       expected = blanks.map(alts => alts[0] ?? '');
     for (const group of clozeGroups(ex.anyOrder, blanks.length)) {
       // the most answers of the group that fit its blanks one to one (a matching: each blank takes one answer)
-      const owner = new Map<number, number>();
+      const owner = new Map<number, number>(),
+        // the blanks with the fewest alternatives first: the blanks left free (whose answers the corrections show) are then
+        // the ones the learner's answers fit least, e.g. "x, x" in "[[y|x]] [[x]]" leaves "y" missing, not "x"
+        tryOrder = [...group].sort((p, q) => (blanks[p]?.length ?? 0) - (blanks[q]?.length ?? 0));
       const place = (g: number, seen: Set<number>): boolean => {
-        for (const b of group) {
+        for (const b of tryOrder) {
           if (seen.has(b) || !fits(b, g)) continue;
           seen.add(b);
           const o = owner.get(b);
@@ -147,7 +150,14 @@ export const GRADERS: Readonly<Record<string, Grader>> = {
         }
         return false;
       };
-      for (const g of group) place(g, new Set());
+      // an answer counts once in its group: a repeat (the same after normalising) is never placed, so it is wrong
+      const firsts = new Set<string>();
+      for (const g of group) {
+        const v = norm(given[g]);
+        if (firsts.has(v)) continue;
+        firsts.add(v);
+        place(g, new Set());
+      }
       const blankOf = new Map([...owner].map(([b, g]) => [g, b])),
         free = group.filter(b => !owner.has(b));
       for (const g of group) {

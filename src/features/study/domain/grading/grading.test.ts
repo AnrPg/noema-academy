@@ -150,6 +150,11 @@ test('cloze anyOrder: the answers of a group in any order, each once; the others
   // a matching, not a greedy pick: "x" fits blanks 0 and 1, "y" only blank 0
   const m: Exercise = { type: 'cloze', text: '[[y|x]] [[x]]', anyOrder: [[0, 1]] };
   assert.equal(grade(m, { blanks: ['x', 'y'] }), true);
+  // ... but the same answer twice still counts once, even when both blanks accept it
+  assert.deepEqual((detail(m, { blanks: ['x', 'X '] }) as unknown as { detail: { items: boolean[]; expected: string[] } }).detail, {
+    items: [true, false],
+    expected: ['x', 'y'],
+  });
   // several groups, each on its own
   const g2: Exercise = {
     type: 'cloze',

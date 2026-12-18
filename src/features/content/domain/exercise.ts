@@ -26,7 +26,7 @@ export function anyOrderIssues(groups: unknown, blanks: number): string[] {
     if (ix.length < 2) out.push(`"anyOrder" group ${String(gi + 1)} needs at least 2 blanks`);
     for (const i of ix)
       if (!(Number.isInteger(i) && (i as number) >= 0 && (i as number) < blanks))
-        out.push(`"anyOrder" group ${String(gi + 1)}: no blank ${JSON.stringify(i)} (blanks are 0 to ${String(blanks - 1)})`);
+        out.push(`"anyOrder" group ${String(gi + 1)}: no blank ${JSON.stringify(i)} (the blanks are 0 to ${String(blanks - 1)})`);
       else if (seen.has(i)) out.push(`"anyOrder": blank ${String(i)} is in more than one group (or twice in one)`);
       else seen.add(i);
   });
