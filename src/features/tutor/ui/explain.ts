@@ -1,8 +1,11 @@
 /**
- * 💡 Explain this: a small icon in the top corner of a part of the lesson (shown on hover; always faintly on touch screens).
+ * 💡 Explain this: a small light-bulb button on a part of the lesson (in the margin beside it, shown on hover and keyboard focus;
+ * on a touch screen hidden, pressed from the bar a tap on the part opens: src/features/study/ui/lessonbar.ts).
  * It opens the tutor in Explain mode with that part as the focus and its section and chapter as the wider context. The
  * study pages decorate their blocks with it (TutorPort.explainable); the elements are the study area's.
  */
+import { render } from 'lit';
+import { icon } from '../../../ui/kit/icons.ts';
 import type { ExplainRequest } from '../application/tutor.ts';
 
 export function explainable(
@@ -17,7 +20,7 @@ export function explainable(
   b.type = 'button';
   b.title = o.title;
   b.setAttribute('aria-label', o.aria);
-  b.textContent = '💡';
+  render(icon('bulb'), b);
   b.addEventListener('click', e => {
     e.stopPropagation();
     e.preventDefault();

@@ -77,7 +77,7 @@ test suites run that way. `tests/shell.js` checks the new homes.
 | Old | New home |
 |---|---|
 | S1 ← chapter | ← and the crumbs; ⋮ › All sections of the chapter |
-| S2–S12 reading, 💡, copy, reveal, recall, figures | Unchanged (the top bar hides while you read on phones). A lesson opens at its top. 💡 never covers a block's own buttons: on a picture it sits next to ⤢, on a question set next to its switch. A picture whose parts have labels starts with them **hidden**; "👀 Show labels" sits on top of it |
+| S2–S12 reading, 💡, copy, reveal, recall, figures | Unchanged (the top bar hides while you read on phones). 🔖 and 💡 of a part: in the margin on hover or focus with a mouse; on touch screens a tap on the part opens a bar at the foot of the screen (docs/BOOKMARKS.md §2a). A lesson opens at its top. 💡 never covers a block's own buttons: on a picture it sits next to ⤢, on a question set next to its switch. A picture whose parts have labels starts with them **hidden**; "👀 Show labels" sits on top of it |
 | S13 🦉 Socratic dialogue, S14 🔧 Debug simulation, S15 🎤 Interview me | The tutor's mode list (Socratic, Explain, Quiz, Interview, Case simulation); section ⋮ › Socratic dialogue on this |
 | S16 ⚡ Quick check, S17 section drill | Unchanged, after the section |
 | S18 🎯 All N exercises | A quiet button after the section |
