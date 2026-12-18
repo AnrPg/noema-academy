@@ -115,15 +115,47 @@ export function protectMath(s: string): { text: string; math: MathPart[] } {
   });
   return { text, math };
 }
-/** The formulas still written as TeX in a text ($…$, $$…$$, \(…\), \[…\]; the same rule as protectMath): [start, end) of
-    each, delimiters included. A word inside one must never be wrapped in a link or a gloss before KaTeX draws it: the
-    element would cut the formula in two and the learner would see its TeX. */
+/** The delimiters KaTeX's auto-render looks for on the study pages (engine/src/80_math.js), in its order. */
+const PAGE_MATH: ReadonlyArray<readonly [string, string]> = [
+  ['$$', '$$'],
+  ['\\[', '\\]'],
+  ['\\(', '\\)'],
+  ['$', '$'],
+];
+/** where a formula opened at `from` ends: the closing delimiter outside every {…}, a \x skipped (KaTeX's findEndOfMath) */
+function endOfMath(right: string, s: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < s.length; i++) {
+    const c = s[i];
+    if (depth <= 0 && s.startsWith(right, i)) return i;
+    if (c === '\\') i++;
+    else if (c === '{') depth++;
+    else if (c === '}') depth--;
+  }
+  return -1;
+}
+/** The formulas still written as TeX in a text, exactly as KaTeX's auto-render will find them ($…$, $$…$$, \(…\), \[…\];
+    spaces inside and words around do not matter; an unclosed one leaves the rest as text): [start, end) of each,
+    delimiters included. A word inside one must never be wrapped in a link or a gloss before KaTeX draws it: the element
+    would cut the formula in two and the learner would see its TeX. */
 export function mathRanges(s: string): Array<readonly [number, number]> {
   const out: Array<readonly [number, number]> = [];
-  const re = new RegExp(MATH_RE.source, 'g');
-  for (let m = re.exec(s); m; m = re.exec(s))
-    if (m[1] === undefined && (m[2] ?? m[3] ?? m[4] ?? m[5] ?? '').trim()) out.push([m.index, m.index + m[0].length]);
-  return out;
+  for (let at = 0; ;) {
+    let open = -1,
+      pair: readonly [string, string] | undefined;
+    for (const d of PAGE_MATH) {
+      const i = s.indexOf(d[0], at);
+      if (i >= 0 && (open < 0 || i < open)) {
+        open = i;
+        pair = d;
+      }
+    }
+    if (!pair) return out;
+    const close = endOfMath(pair[1], s, open + pair[0].length);
+    if (close < 0) return out;
+    out.push([open, close + pair[1].length]);
+    at = close + pair[1].length;
+  }
 }
 /** the text with every formula's characters replaced by a mark that is never part of a word (offsets unchanged) */
 export const maskMath = (s: string): string => {

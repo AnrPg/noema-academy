@@ -44,7 +44,19 @@ test('mathRanges / maskMath: no glossary link inside a formula KaTeX has not dra
   const [start, end] = r[0] ?? [-1, -1];
   assert.equal(start, 0);
   assert.equal(s[end - 1], '$');
-  assert.deepEqual(mathRanges('\\(a\\), $$b$$, \\[c\\] and `$x$` code, $5 and $10').length, 3);
+  // the same formulas as KaTeX's auto-render: spaces inside, words around, braces, \\$, an unclosed one
+  assert.deepEqual(mathRanges('\\(a\\), $$b$$, \\[c\\] and $ \\text{data} $'), [
+    [0, 5],
+    [7, 12],
+    [14, 19],
+    [24, 39],
+  ]);
+  assert.deepEqual(mathRanges('quantity$\\text{data}$s'), [[8, 21]]);
+  assert.deepEqual(mathRanges('$\\text{a $ b}$ and $\\$5$'), [
+    [0, 14],
+    [19, 24],
+  ]);
+  assert.deepEqual(mathRanges('$x$ then $y'), [[0, 3]]);
   const masked = maskMath(s);
   assert.equal(masked.length, s.length);
   const base = { id: 'base', kind: 'term', term: 'αζωτούχα βάση', short: '', explain: '' } as unknown as GlossaryEntry;

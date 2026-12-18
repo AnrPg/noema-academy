@@ -46,14 +46,31 @@
     return out;
   }
 
-  /** The formulas still written as TeX in a text ($…$, $$…$$, \\(…\\), \\[…\\]; the rule of protectMath in
-      src/features/study/ui/text.ts) → [[start, end)…]. KaTeX draws them a moment after the page: a word wrapped before
-      that would cut the formula in two and the learner would see its TeX, so no word inside one is ever linked. */
-  const MATH = /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$(?![\w$])/g;
+  /** The formulas still written as TeX in a text, exactly as KaTeX's auto-render will find them (the delimiters of
+      engine/src/80_math.js in its order: $$…$$, \\[…\\], \\(…\\), $…$; the closing one outside every {…}, a \\x skipped;
+      an unclosed one leaves the rest as text; mathRanges in src/features/study/ui/text.ts is the same) → [[start, end)…].
+      KaTeX draws them a moment after the page: a word wrapped before that would cut the formula in two and the learner
+      would see its TeX, so no word inside one is ever linked. */
+  const PAGE_MATH = [['$$', '$$'], ['\\[', '\\]'], ['\\(', '\\)'], ['$', '$']];
+  function endOfMath(right, s, from) {
+    let depth = 0;
+    for (let i = from; i < s.length; i++) {
+      const c = s[i];
+      if (depth <= 0 && s.startsWith(right, i)) return i;
+      if (c === '\\') i++; else if (c === '{') depth++; else if (c === '}') depth--;
+    }
+    return -1;
+  }
   function mathRanges(text) {
-    const s = String(text ?? ''), out = []; let m; MATH.lastIndex = 0;
-    while ((m = MATH.exec(s))) if (m[1] === undefined && (m[2] ?? m[3] ?? m[4] ?? m[5] ?? '').trim()) out.push([m.index, m.index + m[0].length]);
-    return out;
+    const s = String(text ?? ''), out = [];
+    for (let at = 0; ;) {
+      let open = -1, pair = null;
+      for (const d of PAGE_MATH) { const i = s.indexOf(d[0], at); if (i >= 0 && (open < 0 || i < open)) { open = i; pair = d; } }
+      if (!pair) return out;
+      const close = endOfMath(pair[1], s, open + pair[0].length);
+      if (close < 0) return out;
+      out.push([open, close + pair[1].length]); at = close + pair[1].length;
+    }
   }
 
   function tokenize(text) {

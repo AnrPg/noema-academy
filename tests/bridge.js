@@ -29,7 +29,7 @@ function unit() {
   ok(f('data\nskew and data, skew') === 'data=data | data=data', 'the words of one entry are joined by spaces only — never across a line or a comma');
   ok(f('ΚΑΤΑΣΤΑΣΕΙΣ και καταστασεις') === 'κατάσταση=ΚΑΤΑΣΤΑΣΕΙΣ | κατάσταση=καταστασεις', 'Greek forms are found in capitals and without accents');
   ok(f('delta and Delta') === 'Delta=Delta', 'an entry marked case matches only as written');
-  ok(JSON.stringify(W.mathRanges('$\\text{data skew}$ and data, \\(x\\), $5 or $10')) === '[[0,18],[29,34]]', 'a formula KaTeX has not drawn yet is found, money is not (no gloss may cut its TeX in two)');
+  ok(JSON.stringify(W.mathRanges('$ \\text{data skew} $ and data$x$s, \\(x\\), $\\text{a $ b}$ then $y')) === '[[0,20],[29,32],[35,40],[42,56]]', 'a formula is found as KaTeX finds it: spaces inside, words around, a $ inside braces, an unclosed one left (no gloss may cut its TeX in two)');
   const pack = { subject: { id: 'p1', language: 'en' }, chapters: [{ id: 'ch01', sections: [{ id: 'ch01-s01', blocks: [{ t: 'p', text: 'A snapshot.' }] }] }] };
   const good = { format: 'noema-bridge', v: 1, pack: 'p1', source: 'en', native: 'ru', status: 'draft',
     entries: [{ k: 'snapshot', pos: 'NOUN', forms: ['snapshots'], band: 3, senses: [{ id: '1', t: 'снимок' }] }], sections: { 'ch01-s01': { terms: ['snapshot'], preview: 'Снимок.' } }, anchors: [] };
