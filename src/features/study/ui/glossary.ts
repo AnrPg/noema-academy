@@ -9,6 +9,7 @@ import type { Chapter, Section } from '../domain/pack.ts';
 import { entriesIn, firstIn, labelOf, relationsOf, RELATIONS, type GlossaryEntry } from '../../content/domain/glossary_model.ts';
 import type { StudyApp } from './app.ts';
 import { F, html, nothing, render, type TemplateResult } from './lit/base.ts';
+import { maskMath } from './text.ts';
 
 /* ---------- where each card is used ---------- */
 interface TermIndex {
@@ -346,7 +347,8 @@ export function linkFirstUses(app: StudyApp, blocks: readonly HTMLElement[], car
     for (const node of nodes) {
       let cur: Text = node;
       for (;;) {
-        const text: string = cur.data;
+        // a formula KaTeX has not drawn yet is still TeX here: a link inside it would cut it in two (the learner saw the TeX)
+        const text: string = maskMath(cur.data);
         let best: { e: GlossaryEntry; at: readonly [number, number] } | null = null;
         for (const e of cards) {
           if (linked.has(e.id)) continue;

@@ -6,7 +6,7 @@
    entry that starts at a word wins.
      · tokenize(text) → [{ t, i, j }] · index(entries) → idx · find(text, idx) → [{ i, j, entry, form }]
      · decorate(root, idx, { pick }) wraps the matches of every text node in root (never inside code, maths, buttons,
-       links, inputs, ASCII diagrams or an exercise) in <span class="nw"> — with a gloss <span class="nw nw-g">word<span class="nw-rt">…</span></span>
+       links, inputs, ASCII diagrams, an exercise or a formula KaTeX has not drawn yet) in <span class="nw"> — with a gloss <span class="nw nw-g">word<span class="nw-rt">…</span></span>
        (the gloss sits under the word without widening it, as a <ruby> would) — and
        undecorate(root) puts the plain text back. pick(entry, ctx) decides per match: null = leave it, else
        { sense, gloss?, glossLang?, cls? }; ctx = { block, blockText, offset (in blockText), text (of the node), form }.
@@ -44,6 +44,33 @@
       }
     }
     return out;
+  }
+
+  /** The formulas still written as TeX in a text, exactly as KaTeX's auto-render will find them (the delimiters of
+      engine/src/80_math.js in its order: $$…$$, \\[…\\], \\(…\\), $…$; the closing one outside every {…}, a \\x skipped;
+      an unclosed one leaves the rest as text; mathRanges in src/features/study/ui/text.ts is the same) → [[start, end)…].
+      KaTeX draws them a moment after the page: a word wrapped before that would cut the formula in two and the learner
+      would see its TeX, so no word inside one is ever linked. */
+  const PAGE_MATH = [['$$', '$$'], ['\\[', '\\]'], ['\\(', '\\)'], ['$', '$']];
+  function endOfMath(right, s, from) {
+    let depth = 0;
+    for (let i = from; i < s.length; i++) {
+      const c = s[i];
+      if (depth <= 0 && s.startsWith(right, i)) return i;
+      if (c === '\\') i++; else if (c === '{') depth++; else if (c === '}') depth--;
+    }
+    return -1;
+  }
+  function mathRanges(text) {
+    const s = String(text ?? ''), out = [];
+    for (let at = 0; ;) {
+      let open = -1, pair = null;
+      for (const d of PAGE_MATH) { const i = s.indexOf(d[0], at); if (i >= 0 && (open < 0 || i < open)) { open = i; pair = d; } }
+      if (!pair) return out;
+      const close = endOfMath(pair[1], s, open + pair[0].length);
+      if (close < 0) return out;
+      out.push([open, close + pair[1].length]); at = close + pair[1].length;
+    }
   }
 
   function tokenize(text) {
@@ -105,7 +132,8 @@
       offsets.set(block, at + t.data.length);
       if (!texts.has(block)) texts.set(block, block.textContent);   // the block's text before any gloss went in
       if (!par || par.closest(sel) || !t.data.trim()) continue;
-      const hits = find(t.data, idx); if (!hits.length) continue;
+      const math = mathRanges(t.data);
+      const hits = find(t.data, idx).filter(m => !math.some(([a, b]) => m.i < b && m.j > a)); if (!hits.length) continue;
       const frag = document.createDocumentFragment(); let pos = 0, used = 0;
       for (const m of hits) {
         const p = pick ? pick(m.entry, { block, blockText: texts.get(block), offset: at + m.i, text: t.data, form: m.form }) : { sense: null };
@@ -140,6 +168,6 @@
     rootEl.normalize();
   }
 
-  root.NoemaWordlink = { SKIP, fold, readings, tokenize, index, find, decorate, undecorate };
+  root.NoemaWordlink = { SKIP, fold, readings, tokenize, mathRanges, index, find, decorate, undecorate };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.NoemaWordlink;
 })(typeof window !== 'undefined' ? window : globalThis);
