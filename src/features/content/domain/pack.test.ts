@@ -62,6 +62,26 @@ test('checkExercise: the contract first, then what it cannot say', () => {
   assert.ok(checkExercise(tree, {}).includes('ch01-e003: the right path of the tree loops or leads nowhere'));
 });
 
+test("checkExercise: a cloze's anyOrder groups name blanks of its text, each once", () => {
+  const z = { id: 'ch01-e004', type: 'cloze', section: 'ch01-s01', q: 'Fill', text: '[[a]] + [[b]] + [[c]]', explain: 'x' };
+  assert.deepEqual(checkExercise({ ...z, anyOrder: [[0, 1, 2]] }, {}), []);
+  assert.deepEqual(checkExercise({ ...z, anyOrder: [[0, 1], [2]] }, {}).length > 0, true);
+  assert.ok(checkExercise({ ...z, anyOrder: [[0, 3]] }, {}).some(m => m.includes('no blank 3')));
+  assert.ok(
+    checkExercise(
+      {
+        ...z,
+        anyOrder: [
+          [0, 1],
+          [1, 2],
+        ],
+      },
+      {},
+    ).some(m => m.includes('more than one group')),
+  );
+  assert.ok(checkExercise({ ...z, anyOrder: 'all' }, {}).length > 0);
+});
+
 test('DIFFICULTY_MIX is the quality rule mix.difficulty', () => {
   const mix = QUALITY.checks.find(c => c.id === 'mix.difficulty');
   assert.equal(mix?.minHard, DIFFICULTY_MIX.minHard);

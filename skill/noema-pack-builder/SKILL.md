@@ -39,6 +39,24 @@ after `start_subject.py`: `python3 scripts/pipeline.py start <flow> work/<id>` �
 `pipeline.py check work/<id> <step>` (connector calls and judgements: `pipeline.py done work/<id> <step> --note "…"`).
 A change to a file re-opens its step and every step after it. Without the skill, `noema_pipeline` gives the same flows.
 
+**The right model for each step — model handoff stops (`references/PIPELINES.md` §3b).** Every step names the model it
+needs: **Opus** for judgement (the plan, the knowledge maps, the blind solve and review, the term list and the ontology),
+**Sonnet** for writing to a plan (chapters, pictures, activities, media, the glossary cards, translations, bridges).
+`python3 scripts/pipeline.py segments work/<id>` lists the segments (flow 4: Opus → Sonnet → Opus → Sonnet, three switches).
+- **Claude Desktop / claude.ai** (a chat cannot pin its model): `pipeline.py start <flow> work/<id> --handoff stops --model
+  "<the model you are>"`. When `next` prints **STOP — model handoff**: `pipeline.py handoff work/<id>` → call
+  `noema_pipeline` action `handoff` with the arguments it prints → run the `curl` it returns (the work folder goes to the
+  learner's private storage) → give the learner the stop text it returns (which model to pick — picking it opens a new
+  chat — and the prompt to paste there) → **stop**: start no step of the next segment in this chat. In the new chat the
+  pasted prompt says to call `noema_pipeline` action `resume` with the run id and the model you are; it refuses while the
+  model is the wrong one (repeat its text to the learner), else gives the download, the unzip command and
+  `pipeline.py resume work/<id> --segment N --model … --run-id …`; go on with `next` until the following STOP, and so on
+  until the upload. Pass `archive`, `parts` and `unzip_in` exactly as `pipeline.py handoff` prints them; a curl that fails:
+  `handoff` again with the same run_id and segment (fresh links). After the last step: action `finish` with the run_id.
+- **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-lite:<role>`) whose
+  model the plugin pins; hand it that step.
+- One model throughout (or the learner says not to stop): `--handoff off`.
+
 ## 0. Agree on the basics (one short message, then work)
 Subject title and id (`lowercase-with-hyphens`), language of the material (the tutor answers in it),
 the learner's goal (exam / understanding / project), math or code features. If the user is vague,
@@ -278,6 +296,12 @@ Sizes are only a guide, never a target. Plan the exercises as a grid (learnables
   already answer word for word, with `"trap": {"option": i, "misconception": "…", "evidence": "…"}`. A warning the lesson
   itself gives is a `pitfall`. No chapter needs an `exam` exercise; list `exam` in `fits.focus` only where a real trap exists.
 
+**A cloze whose blanks may come in any order says so.** When several blanks of a `cloze` are right in any order (the parts
+of a sum, the members of a list: `nucleotide = [[sugar]] + [[base]] + [[phosphate]]`), list them in
+`"anyOrder": [[0, 1, 2]]` — 0-based blank indices in the order of the text, ≥ 2 a group, as many groups as the text needs,
+no blank in two. Without it the learner who writes them in another order is marked wrong. Read every cloze back and ask:
+could these blanks be swapped and still be right? `make_pack.py` checks the groups (CONTENT_SPEC.md "Types").
+
 **Quotas without dropping source exercises.** Every source exercise stays in, so when they tip the mix (too much recall,
 too easy, too few types, focus tags or paradigms), meet the quotas with two tricks:
 1. **Add your own exercises on top** of the source ones, in the types, focus, difficulty and kinds of thinking that are
@@ -359,6 +383,10 @@ acronym wrongExpansions — `python3 scripts/glossary_drills.py --help`); then `
 --write` builds ≥ 6 balanced drills per card and runs the leak checks; rewrite the kit field each NOTE or LEAK names and run
 it again until it prints none (never hand-edit the drills). A translation: `translations/<locale>/glossary.kit.json` and
 `--locale <locale>`. Then:
+- **Two steps, two models.** Flow step `ontology` (Opus): the term list — one entry per idea with `id`, `kind`, `term`,
+  `aliases`, `concepts`, the acronyms' `expansion` and `parts` — and the whole `ontology.json`; check it with
+  `pipeline.py check work/<id> ontology`. Then (after the model handoff stop) flow step `glossary` (Sonnet): research and
+  write every card's words and drills by the rules below; `pipeline.py check work/<id> glossary`.
 - **a card for EVERY term, acronym and symbol the lessons use**: every `map.concepts` entry, every `map.known` one from an
   earlier step (`@id`), every terms-block term, every acronym of the text, every `subject.authoring.known` term the chapters
   use. Each card: `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads — never a stem such as

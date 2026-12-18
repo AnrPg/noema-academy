@@ -127,6 +127,14 @@ console.log('— what was said: the transcript against the stored forms');
   const wrong = N.checkSpoken(C, 'de', it, ['ich ' + plain.split(' ').slice(1, -1).join(' ') + ' banane']);
   ok(!wrong.ok && wrong.matched[0] && !wrong.matched[wrong.matched.length - 1], 'de: the last word replaced → wrong, the other words marked as heard');
   ok(N.checkSpoken(C, 'de', it, ['etwas ganz anderes', plain]).ok, 'the alternatives of the recognizer are all tried');
+  // a token of several words ("nach Hause", "Nächste Woche") takes as many heard words: EVERY sentence of every language, as the
+  // recognizer writes it (small letters, no punctuation), is right, and the sentence said twice is not (the e2e drill picks at random)
+  for (const c of C.languages) {
+    const ss = Object.values(C.lang[c].sentenceById), fold = t => t.replace(/[.,!?¿¡،؟。，！？]/g, '').toLowerCase();
+    const miss = ss.filter(s => !N.checkSpoken(C, c, { kind: 'sentence', sentence: s.id }, [fold(s.text)]).ok);
+    const twice = ss.filter(s => N.checkSpoken(C, c, { kind: 'sentence', sentence: s.id }, [fold(s.text) + ' ' + fold(s.text)]).ok);
+    ok(!miss.length && !twice.length, `${c}: all ${ss.length} sentences heard as said → right; said twice → wrong` + (miss.length ? ` — not right: ${miss.slice(0, 3).map(s => s.text).join(' · ')}` : ''));
+  }
   const ar = pickS('ar', s => /[أإ]/.test(s.text)) || pickS('ar', () => true);
   const arHeard = N.stripMarks('ar', ar.text).replace(/[أإآ]/g, 'ا').replace(/[.،؟!]/g, '');
   ok(N.checkSpoken(C, 'ar', { kind: 'sentence', sentence: ar.id }, [arHeard]).ok, 'ar: without vowel marks and with a bare alif for the hamza seat → right');

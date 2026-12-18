@@ -1,7 +1,7 @@
 /* noema-lite — a pack in several languages (tools/CONTENT_SPEC.md "Packs in several languages"; the shape: noema.subject.v1
    i18n, noema.pack.v3 translations, noema.translation.v1): never the pack's own language; a translation keeps the pack's
    structure, its answers and its code, only the words change. And the languages every new pack gets (requiredLocales). */
-import { shapeOf } from './exercise.ts';
+import { clozeBlankCount, shapeOf } from './exercise.ts';
 import { translationBotIssues } from './bots.ts';
 import { checkTranslationLeaks } from './leaks.ts';
 import { checkTrGlossary } from './glossary.ts';
@@ -26,6 +26,7 @@ export const exerciseShape = (e: Obj): string =>
     e.bugs || null,
     e.grid || null,
     ...['options', 'items', 'pairs', 'buckets', 'lines', 'steps'].map(k => (Array.isArray(e[k]) ? len(e[k]) : null)),
+    e.type === 'cloze' ? [clozeBlankCount(e.text), nn(e.anyOrder)] : null,
     e.type === 'bucket' ? list(e.items).map(x => (isObj(x) ? x.bucket : x)) : null,
     e.type === 'scenario' ? list(e.steps).map(st => list(obj(st).options).map(o => !!obj(o).ok)) : null,
     e.type === 'flaw' ? [nn(e.flaws), nn(e.reason), len(e.reasons)] : null,

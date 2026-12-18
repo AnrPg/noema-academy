@@ -19,6 +19,12 @@ ontology.json                          → pack.ontology   ($defs/ontology of th
 translations/<locale>/glossary.json    → the translation file's "glossary" (same ids and order, the words only)
 ```
 
+**Two steps, two models (docs/PIPELINES.md §3b).** The pipeline makes them in two steps: `ontology` (Opus) writes the
+term list — one entry per idea, with `id`, `kind`, `term`, `aliases`, `concepts`, the acronyms' `expansion` and `parts` —
+and the whole `ontology.json`; its check (`pipeline.py check work/<id> ontology`) holds the list and the map to
+`[glossary.present|coverage|merge|acronyms]` and `[ontology.*]` and does not yet ask for the words. `glossary` (Sonnet)
+then researches and writes each card's words and the drill kit, and its check holds every rule of this page.
+
 `tools/new_subject.py` and the skill's `start_subject.py` start them empty; `tools/build.py` (library packs), the skill's
 `make_pack.py` and `unpack.py` carry them into the pack, its version hash and each translation file, and back out.
 

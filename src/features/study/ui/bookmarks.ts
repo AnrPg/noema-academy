@@ -25,6 +25,7 @@ import {
 } from '../../bookmarks/domain/bookmarks.ts';
 import type { Chapter, Section } from '../domain/pack.ts';
 import type { StudyApp } from './app.ts';
+import { icon } from '../../../ui/kit/icons.ts';
 import { html, nothing, render, StudyElement, tag, type TemplateResult } from './lit/base.ts';
 
 /** What a 🔖 keeps. */
@@ -116,11 +117,12 @@ let openPop: { el: HTMLElement; close: () => void } | null = null;
 export function closePopover(): void {
   openPop?.close();
 }
-/** a small popover next to a place on the page (an element or a rectangle): Escape, a tap elsewhere or a scroll closes it */
-function popover(at: Element | DOMRect, body: (close: () => void) => TemplateResult, label: string): void {
+/** a small popover next to a place on the page (an element or a rectangle): Escape, a tap elsewhere or a scroll closes it.
+    docked: at the foot of the screen instead (a touch screen's selection, whose own system menu sits by the text) */
+function popover(at: Element | DOMRect, body: (close: () => void) => TemplateResult, label: string, docked = false): void {
   closePopover();
   const el = document.createElement('div');
-  el.className = 'bm-pop';
+  el.className = docked ? 'bm-pop lb-dock' : 'bm-pop';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', label);
   document.body.append(el);
@@ -130,7 +132,7 @@ function popover(at: Element | DOMRect, body: (close: () => void) => TemplateRes
     el.remove();
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', esc, true);
-    removeEventListener('scroll', place, true);
+    if (!docked) removeEventListener('scroll', place, true);
     if (openPop?.el === el) openPop = null;
   };
   const outside = (e: Event): void => {
@@ -150,14 +152,15 @@ function popover(at: Element | DOMRect, body: (close: () => void) => TemplateRes
     el.classList.toggle('below', above <= 8);
   };
   render(body(close), el);
-  place();
+  if (!docked) place();
   setTimeout(() => {
     document.addEventListener('pointerdown', outside, true);
   }, 0);
   document.addEventListener('keydown', esc, true);
-  addEventListener('scroll', place, true);
+  if (!docked) addEventListener('scroll', place, true);
   openPop = { el, close };
-  el.querySelector<HTMLElement>('[autofocus], button')?.focus({ preventScroll: true });
+  // a docked bar does not take the focus: it would end the selection the learner is still making
+  if (!docked) el.querySelector<HTMLElement>('[autofocus], button')?.focus({ preventScroll: true });
 }
 
 export const kindWord = (app: StudyApp, k: BookmarkKind): string => app.L(`bm_k_${k}`);
@@ -293,7 +296,7 @@ export class StudyBm extends StudyElement {
         }
       }}
     >
-      ${b ? '🔖' : '🏷️'}
+      ${icon('bookmark')}
     </button>`;
   }
 }
@@ -422,12 +425,18 @@ export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): vo
   }
 }
 
+/** how long a touch screen's selection stays still before its bar comes (its handles are still being dragged until then) */
+export const SETTLE_MS = 1500;
+
 /** Watches the learner's selections in a section's blocks: a popover offers 🔖 (and 💡 Explain); a tap on a highlight opens
     its popover. → stop watching. */
 export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: Chapter): () => void {
   const K = keeper(app);
   if (!K.on) return () => undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** a touch screen: the bar waits until the selection has stayed still for a moment, then docks at the foot of the screen */
+  const touch = (): boolean => matchMedia('(hover: none)').matches;
+  let mine: HTMLElement | null = null;
   const offer = (): void => {
     const sel = getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;
@@ -473,7 +482,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
               bookmarkPopover(app, m ?? rect, b, true);
             }}
           >
-            🔖 ${app.L('bm_keepText')}
+            ${icon('bookmark')} ${app.L('bm_keepText')}
           </button>
           <button
             type="button"
@@ -491,18 +500,33 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
               tmp.querySelector<HTMLButtonElement>('.xbtn')?.click();
             }}
           >
-            💡 ${app.L('bm_explain')}
+            ${icon('bulb')} ${app.L('bm_explain')}
           </button>
         </div>`,
       app.L('bm_selection'),
+      touch(),
     );
+    mine = document.querySelector<HTMLElement>('.bm-pop:has(.bm-selbar)');
   };
-  const later = (): void => {
+  const later = (ms = 260): void => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(offer, 260);
+    timer = setTimeout(offer, ms);
   };
   const onUp = (e: Event): void => {
-    if (body.contains(e.target as Node)) later();
+    if (!touch() && body.contains(e.target as Node)) later();
+  };
+  /** a touch screen's selection: offered 1.5 s after it last changed; gone with it */
+  const onSelChange = (): void => {
+    if (!touch()) return;
+    const sel = getSelection();
+    const inBody = !!sel && sel.rangeCount > 0 && body.contains(sel.getRangeAt(0).commonAncestorContainer);
+    if (!sel || sel.isCollapsed || !inBody) {
+      if (timer) clearTimeout(timer);
+      if (mine?.isConnected && openPop?.el === mine) closePopover();
+      return;
+    }
+    if (mine?.isConnected && openPop?.el === mine) closePopover();
+    later(SETTLE_MS);
   };
   const onKey = (e: KeyboardEvent): void => {
     if (e.shiftKey && body.contains(document.activeElement ?? null)) later();
@@ -519,6 +543,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
     if (e.key === 'Enter') onMark(e);
   };
   document.addEventListener('pointerup', onUp);
+  document.addEventListener('selectionchange', onSelChange);
   document.addEventListener('keyup', onKey);
   body.addEventListener('click', onMark);
   body.addEventListener('keydown', onMarkKey);
@@ -528,6 +553,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
   return () => {
     if (timer) clearTimeout(timer);
     document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('selectionchange', onSelChange);
     document.removeEventListener('keyup', onKey);
     body.removeEventListener('click', onMark);
     body.removeEventListener('keydown', onMarkKey);

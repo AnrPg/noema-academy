@@ -36,6 +36,10 @@ export interface PipelineStep {
   deferrable?: boolean;
   doc?: string;
   check?: { local?: unknown; run?: unknown; mcp?: string; manual?: string };
+  /** the model a step needs on a model handoff run: opus · sonnet · none · any (docs/PIPELINES.md §3b) */
+  tier?: string;
+  /** the plugin's subagent that does the step in Claude Code (agents/<role>.md) */
+  role?: string;
 }
 export interface PipelineFlow {
   id: string;

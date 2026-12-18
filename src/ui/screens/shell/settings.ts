@@ -266,6 +266,7 @@ export class NoemaLook extends SettingsBase {
           [
             ['sound', true, this.L('sound')],
             ['chunk', true, this.L('chunk')],
+            ['lessonButtons', false, this.L('lessonButtons')],
           ] as const
         ).map(
           ([k, def, label]) =>

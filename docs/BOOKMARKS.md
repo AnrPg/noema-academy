@@ -15,15 +15,41 @@ bookmark has a small popover (a note, a highlight colour, take it away, all book
 
 | kind | from | opens at |
 |---|---|---|
-| `text` | a selection inside one theory block: **🔖 Bookmark** on the bar that appears over it (also 💡 Explain) | the section, the text highlighted |
+| `text` | a selection inside one theory block: **🔖 Bookmark** on the bar that appears over it, docked at the foot of a touch screen (also 💡 Explain) | the section, the text highlighted |
 | `block` | 🏷️ on a theory block (paragraph, list, callout, table, code, figure…) | the block |
 | `media` | 🏷️ on a video, audio or animation block (docs/MULTIMEDIA.md) | the block |
 | `section`, `chapter` | 🏷️ next to their title | the section / the chapter |
 | `exercise`, `trap` | 🏷️ on an exercise or a trap card | the exercise / the trap |
 | `card`, `drill`, `subject` | kinds the record and the page already know (flashcards, debug drills, a whole subject); the study pages offer no 🏷️ for them yet | their page |
 
-A kept thing shows 🔖 instead of 🏷️; pressing it again opens its popover. One bookmark per thing (its `key`); a text can
-be kept several times (by its place).
+The button is a line icon (an empty bookmark; filled once kept); pressing it again opens its popover. One bookmark per
+thing (its `key`); a text can be kept several times (by its place).
+
+## 2a. Where the buttons are (🔖 and 💡 on every part of a lesson)
+
+Chosen 2026-12-18 (option D of the design comparison): the buttons never sit on the text and never all show at once.
+
+* **A mouse on a wide screen** (`hover:hover`, `pointer:fine`, ≥ 1024 px): 🔖 and 💡 sit in a rail in the margin, beside
+  the part the pointer is on or the keyboard is in (`:hover`, `:focus-within`). Narrower, they show in the part's top corner
+  on hover. Items inside a part (a list item, a term, a table row) keep their own 💡 on hover.
+* **A touch screen** (`hover:none`; `html.lb-tap`, `src/features/study/ui/lessonbar.ts`): no part shows them. A tap on a
+  part (a paragraph, a picture, a note, an exercise's question; not a link, a term, a word with language help, a control or
+  a flashcard) outlines it and opens a bar at the foot of the screen, above the tabs: **Bookmark** (Bookmarked) ·
+  **Explain** · **Ask <character>** · **Media** (an exercise) · **Close**. The bar presses the part's own buttons, which stay
+  in the page, hidden but reachable by the keyboard and screen readers. Escape, Close, a tap elsewhere, scrolling about a
+  screen away or another page closes it. Only a plain single tap counts (`gestureOf`): a double or triple tap, a
+  drag or scroll (the finger moves > 10 px, or the browser takes the gesture over), a long press (≥ 0.5 s), two fingers or
+  a click with a modifier key stay the system's (select a word, zoom, scroll, the system menu); a single tap waits 0.3 s
+  for a second one before the bar opens. The first lesson shows a hint once ("Tap any part of the lesson…").
+* **A kept bookmark** always shows: filled, in the character's colour, in the rail; a small ribbon at the part's edge on
+  a touch screen.
+* **Settings › Studying › "Always show the bookmark and explain buttons…"** (`settings.lessonButtons`, `html.lb-always`):
+  the buttons faintly on every part, as before, touch screens included.
+* **A text selection on a touch screen:** its bar (🔖 Bookmark · 💡 Explain) docks at the foot of the screen, so the
+  system's own menu by the selection (Copy, Look Up…) never covers it, and comes 1.5 s after the selection last changed
+  (`SETTLE_MS`), when the handles are no longer being dragged. With a mouse it appears over the selection as before.
+
+Styles: `engine/src/96_lessonbtns.css`.
 
 ## 2. The popover
 
