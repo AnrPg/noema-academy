@@ -250,8 +250,7 @@ export function showPop(app: StudyApp, link: HTMLElement, id: string): void {
             class="btn small ghost"
             type="button"
             @click=${() => {
-              app.termPicks.clear();
-              app.termPicks.add(id);
+              app.termDrill = [id];
               hidePop();
               app.go('#/termdrill');
             }}
@@ -433,8 +432,7 @@ export function termsSheet(app: StudyApp, cards: readonly GlossaryEntry[], title
             class="btn primary"
             type="button"
             @click=${() => {
-              app.termPicks.clear();
-              for (const e of cards) app.termPicks.add(e.id);
+              app.termDrill = cards.map(e => e.id);
               close();
               app.go('#/termdrill');
             }}

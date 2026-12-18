@@ -120,7 +120,10 @@ export class StudyGlossary extends StudyScreen {
       ['new', app.t('engine.gl.drillNew')],
       ['seen', app.t('engine.gl.drillSeen')],
     ];
-    const n = app.termPicks.size;
+    // the picks are kept across tabs, searches and chapters, but the dock counts, clears and drills only the picked cards this view
+    // shows: the others wait, still picked, until a view that shows them
+    const picks = shown.filter(e => app.termPicks.has(e.id)),
+      n = picks.length;
     return html`<h1>📖 ${app.t('engine.gl.title')}</h1>
       <p class="muted">${app.t('engine.gl.intro')}</p>
       ${lex.derived ? html`<p class="tiny glderived">${app.t('engine.gl.derived')}</p>` : nothing}
@@ -199,60 +202,65 @@ export class StudyGlossary extends StudyScreen {
           : nothing
       }
       ${shown.length ? nothing : html`<div class="empty"><p>${app.t('engine.gl.none')}</p></div>`}
-      <div class="gldock" role="region" aria-label=${app.t('engine.gl.drillMenu')}>
-        <span class="grow">${n || this.#choosing ? app.t('engine.gl.picked', { n }) : nothing}</span>
-        ${
-          this.#choosing
-            ? html`<button
-                class="btn small ghost"
-                type="button"
-                @click=${() => {
-                  for (const e of shown) app.termPicks.add(e.id);
-                  this.redraw();
-                }}
-              >
-                ${app.t('engine.gl.pickShown', { n: shown.length })}
-              </button>`
-            : html`<button
-                class="btn small${n ? ' ghost' : ' primary'}"
-                type="button"
-                @click=${() => {
-                  this.#choosing = true;
-                  this.redraw();
-                }}
-              >
-                ☑️ ${app.t('engine.gl.choose')}
-              </button>`
-        }
-        ${
-          this.#choosing && n
-            ? html`<button
-                class="btn small ghost"
-                type="button"
-                @click=${() => {
-                  app.termPicks.clear();
-                  this.redraw();
-                }}
-              >
-                ${app.t('engine.gl.clear')}
-              </button>`
-            : nothing
-        }
-        ${
-          this.#choosing || n
-            ? html`<button
-                class="btn small primary"
-                type="button"
-                ?disabled=${!n}
-                @click=${() => {
-                  app.go('#/termdrill');
-                }}
-              >
-                🎯 ${app.t('engine.gl.drillPicked', { n })}
-              </button>`
-            : nothing
-        }
-      </div>`;
+      ${
+        shown.length
+          ? html`<div class="gldock" role="region" aria-label=${app.t('engine.gl.drillMenu')}>
+              <span class="grow">${n || this.#choosing ? app.t('engine.gl.picked', { n }) : nothing}</span>
+              ${
+                this.#choosing
+                  ? html`<button
+                      class="btn small ghost"
+                      type="button"
+                      @click=${() => {
+                        for (const e of shown) app.termPicks.add(e.id);
+                        this.redraw();
+                      }}
+                    >
+                      ${app.t('engine.gl.pickShown', { n: shown.length })}
+                    </button>`
+                  : html`<button
+                      class="btn small${n ? ' ghost' : ' primary'}"
+                      type="button"
+                      @click=${() => {
+                        this.#choosing = true;
+                        this.redraw();
+                      }}
+                    >
+                      ☑️ ${app.t('engine.gl.choose')}
+                    </button>`
+              }
+              ${
+                this.#choosing && n
+                  ? html`<button
+                      class="btn small ghost"
+                      type="button"
+                      @click=${() => {
+                        for (const e of picks) app.termPicks.delete(e.id);
+                        this.redraw();
+                      }}
+                    >
+                      ${app.t('engine.gl.clear')}
+                    </button>`
+                  : nothing
+              }
+              ${
+                this.#choosing || n
+                  ? html`<button
+                      class="btn small primary"
+                      type="button"
+                      ?disabled=${!n}
+                      @click=${() => {
+                        app.termDrill = picks.map(e => e.id);
+                        app.go('#/termdrill');
+                      }}
+                    >
+                      🎯 ${app.t('engine.gl.drillPicked', { n })}
+                    </button>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }`;
   }
 }
 tag('study-glossary', StudyGlossary);

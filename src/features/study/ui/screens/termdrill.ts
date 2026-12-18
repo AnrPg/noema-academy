@@ -16,7 +16,8 @@ const SECONDS = 20;
 
 export function termDrillView(app: StudyApp): void {
   setAccent(document.body, null);
-  const cards = app.lexicon.entries.filter(e => app.termPicks.has(e.id));
+  const ids = new Set(app.termDrill ?? app.termPicks);
+  const cards = app.lexicon.entries.filter(e => ids.has(e.id));
   app.host.frame.chrome({ sub: true, crumbs: [[app.t('engine.gl.title'), BACK], [app.t('engine.gl.drillMenu')]], back: BACK });
   if (!cards.length) {
     app.toast(app.t('engine.gl.pickFirst'), 3500);
@@ -304,8 +305,7 @@ export class StudyTermDrill extends StudyScreen {
                   class="btn primary"
                   type="button"
                   @click=${() => {
-                    app.termPicks.clear();
-                    for (const c of missed) app.termPicks.add(c.id);
+                    app.termDrill = missed.map(c => c.id);
                     termDrillView(app);
                   }}
                 >
