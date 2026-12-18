@@ -128,6 +128,7 @@ export interface Exercise {
   readonly text?: string;
   readonly bank?: readonly string[];
   readonly asCode?: boolean;
+  readonly anyOrder?: readonly (readonly number[])[];
   readonly lines?: readonly string[];
   readonly bugs?: readonly number[];
   readonly fix?: string;

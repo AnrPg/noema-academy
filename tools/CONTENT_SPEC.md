@@ -79,7 +79,7 @@ rule below (Q1–Q8) applies to it** — self-contained, explained, testing the 
 
 1. **Coverage**: teach AND test every concept, number, caveat, trap, worked example and test question of the sources. Repeated material is taught once (best version). Every source exercise/test question becomes ≥1 exercise with its solution as the explanation.
 2. **Diagnostic thinking first**: wherever the source describes failures, errors, anomalies, misconceptions, differential diagnoses or "first thing to check", build a `debug` playbook with an ordered `askYourself` list (first-person questions), an `ask` block in the section, ≥1 `scenario` and ≥1 `order` exercise. Long playbooks get a `mnemonic`.
-3. **Pitfalls / exam traps** → callout (pitfall/exam/warn) + chapter `pitfalls` entry + ≥1 exercise tagged pitfall/exam.
+3. **Pitfalls / exam traps** → callout (pitfall/exam/warn) + chapter `pitfalls` entry + ≥1 exercise tagged `pitfall`. The tag `exam` is only for a real exam trap (Q4c): a distractor built on a documented misconception that the lesson does not already answer word for word.
 4. **Co-location**: related concepts in the same section; comparisons side by side (`compare`/`table`); each exercise attached to its section; 2–4 `quick` exercises per section.
 5. **ADHD-friendly**: see rule 0 above — it applies to every rule here.
 6. **Accuracy**: faithful to the sources; correct clear errors (and say so in the coverage notes); no invented facts.
@@ -184,9 +184,41 @@ the reason in `map.unfit["table.<kind>"]`.
 **Q3 · Knowledge map first** (`map/chNN.json`, below). Write it before the chapter; every exercise names its learnable
 (`lr`); every source question and every point of the pages is in it.
 
-**Q4 · From the foundations up.** Per chapter, difficulty 1 / 2 / 3 ≈ **20 / 25 / 55 %** (±5). Inside each section the
-exercises go from easy to hard. Foundations are never skipped: every learnable of the map is taught and tested, not only the
-hard ones.
+**Q4 · From the foundations up — and honest difficulty.** Per chapter, difficulty 1 / 2 / 3 ≈ **20 / 25 / 55 %** (±5), and
+**every label is earned** (2026-12-18): reach the mix by writing exercises that really are harder, never by raising a label.
+Difficulty is the **reasoning beyond the lesson text**, not the exercise's format — a `predict`, `case` or `scenario` whose answer is a sentence of the lesson is still
+difficulty 1:
+- **1** — the answer stands in the lesson almost word for word (recall of a sentence, a definition, a named fact);
+- **2** — one step beyond the text: apply a rule to a case the lesson does not show, or combine two of its statements;
+- **3** — two or more steps, or transfer to a situation the lesson never shows. A difficulty-3 exercise names its steps in
+  `"beyond": ["step", …]` (≥ 2, each ≥ 20 characters: what the learner must work out that the text does not say;
+  `difficulty.steps`).
+When an exercise has been answered by learners, what they did outranks the label: a "hard" exercise almost everyone gets
+right on the first try is not hard — lower it.
+Inside each section the exercises go from easy to hard. Foundations are never skipped: every learnable of the map is taught
+and tested, not only the hard ones.
+
+**Q4b · Restating the lesson is recall** (`exercise.restates`). An exercise whose question and right answer stand almost
+word for word in one or two sentences of the teaching text before it (its section, or an earlier one of the chapter) is
+recall of that sentence: difficulty 1 and never `exam`. The checker finds it by word stems, in every language; numbers
+are compared exactly (a question with other numbers than the lesson's example is a new case). When only the right answer
+stands in the text — the question sets a case the lesson never solves (a new pedigree whose answer is "autosomal
+recessive") — name the step beyond the text in `beyond` and the exercise passes. Keep such
+exercises for the foundations, or ask something that needs a step beyond the text.
+- ✗ The lesson says "the backbone is the same at every position; only the order of the bases differs, so that is where the
+  information is". Exercise: "Two strands have the same bases in another order — what differs?" → "only the order of the
+  bases, i.e. the information" (a `predict` with a scenario, but the lesson's sentence) → difficulty 1, no `exam`.
+- ✓ "A mutation swaps one sugar for another in a single nucleotide but keeps the base. Will the encoded protein change?
+  Why?" — it needs the lesson's rule plus a step the text does not take.
+
+**Q4c · Exam traps are real traps** (`tag.exam`). The tag `exam` (shown as "🎓 exam trap") means a distractor that
+exploits a **documented misconception** which the lesson text does **not** already answer word for word. The exercise says
+so: `"trap": {"option": 2, "misconception": "what learners wrongly believe and why it tempts", "evidence": "where it is
+documented: a study of misconceptions, an examiner's report, a textbook's list of common errors, a pitfall of the
+sources"}` (`option`: the index of the wrong option that sets the trap, for `mcq`, `predict`, `odd`; none for `tf` and the
+other types). An exercise that only checks a warning the lesson itself gives is a `pitfall`, not an exam trap. The ≥ 3
+`exam` exercises a chapter has are each such a trap: research the field's documented misconceptions (studies of
+misconceptions, examiners' reports, textbooks' lists of common errors) to find them.
 
 **Q5 · Fewer trivial exercises.** Every exercise states its kind of thinking in `think`: `recall`, `explain`, `apply`,
 `discriminate`, `analyze`, `evaluate` or `create`. Per chapter `recall` ≤ 25 % and `apply` or higher ≥ 40 %. Trivial =
@@ -275,8 +307,8 @@ Each activity is still placed only where trying teaches and explained right afte
 
 **Every chapter has at least one minigame.** A chapter where no game would teach anything (a list of dates, a glossary) says why in `map.noGame` (a real reason, ≥ 20 characters) and still has its other activities. **The other activities are whatever fits each idea best**: a minigame again, a sim-spec@1 explorer where reading the plot is the skill, Python, H5P, the circuit bench, an outside page. They are varied across the pack (Q9, `pack.engines`), well made (Q7b: placed where trying teaches and explained right after) and **many**: every chapter has ≥ 2 activity uses (interactive blocks and `sim` exercises) and at least one per 3 sections. There is no share of games to reach. The checker measures it with `gameUses`: an error for packs built since 2026-11-29 12:00 UTC by Claude or Gemini or through the connector, a warning for older and learner-made packs; since 2026-12-16 it holds for every chapter, not only one with an activity. Activities made before the rule keep working unchanged.
 
-**Q11 · A glossary, an acronym appendix and the map of the field** (`pack.glossary`, user rule 2026-12-16; docs/GLOSSARY.md). Every pack has `glossary.json` — **a card for every term, acronym and symbol its lessons use** — and `ontology.json`, the map of its field:
-1. **Coverage, one card per idea**: every `map.concepts` entry, every `map.known` one the learner may have forgotten (from an earlier Roadmap step `@id`, not everyday life), every term of a terms block, every acronym of the text and every `subject.authoring.known` term the chapters use has a card (matched by `concepts` or by its words). One idea is one card (user rule 2026-12-17, `[glossary.merge]` for packs built since 2026-12-18): an acronym and its spelled-out name, a singular and its plural, two cards for one concept are merged (the other words its `aliases`). A plain DNA / RNA sequence (4 or more of A, C, G, T, U, N, or a `5′-…-3′` span) is not an acronym: neither Q0 nor Q11 asks a card for it.
+**Q11 · A glossary, an acronym appendix and the map of the field** (`pack.glossary`, user rule 2026-12-16; docs/GLOSSARY.md). Two pipeline steps make them: `ontology` (Opus: the term list, one entry per idea, and the map) and then `glossary` (Sonnet: the cards' words and drills; docs/PIPELINES.md §3b). Every pack has `glossary.json` — **a card for every term, acronym and symbol its lessons use** — and `ontology.json`, the map of its field:
+1. **Coverage, one card per idea**: every `map.concepts` entry, every `map.known` one the learner may have forgotten (from an earlier Roadmap step `@id`, not everyday life), every term of a terms block, every acronym of the text and every `subject.authoring.known` term the chapters use has a card (matched by `concepts` or by its words). One idea is one card (user rule 2026-12-17, `[glossary.merge]` for packs built since 2026-12-18): an acronym and its spelled-out name, a singular and its plural, two cards for one concept are merged (the other words its `aliases`). An EXAMPLE sequence a text shows (4 or more of A, C, G, T, U, N, a `5′-…-3′` span, a peptide in three-letter code) or a bare number is not a term: neither Q0 nor Q11 asks a card for it, it stays out of the term list, the maps' concepts and the terms blocks, and `[glossary.notword]` refuses a card for it (user rule 2026-12-18: no credits spent researching it). A sequence with a name and a use of its own gets its card under that name (TATA box, Shine-Dalgarno sequence, CpG island), a specific gene under its symbol (`BRCA1`, kind `term`). Kind `acronym` only when its letters stand for words. A chemical compound gets its card under its NAME (kind `term`), the formula an alias, and the card teaches the compound with a table of its key values (molar mass, melting / boiling point, density, solubility) from a reference such as Wikipedia's chemical infobox or PubChem.
 2. **A whole card that teaches the idea on its own** (user rule 2026-12-17): `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads, never a stem), `short` (the summary the drills test, 30–320 characters), `explain` (≥ 60 words: what it is, why it matters, how it works, real sizes or an example, what it is confused with), `refs [{title, url}]`, and where they help `aliases`, `category`, `concepts`, `related`, `confusedWith [{id, why}]`, `mnemonic`. **Research every term online, independently of the sources and of the lesson** (textbooks, reviews, encyclopedias, standards, the field's reference ontology), write the card from that research checked against the sources, and list where you read it in `refs` (≥ 1 that is not one of the pack's sources). A card explains the term in full even where the lesson only names it, and never speaks of "this lesson".
 3. **Acronyms, part by part** (the app shows them as a separate appendix, first): `expansion` and `parts [{part, stands, what, ref}]` for **every** part; a part that is itself an acronym or a term has its own card, linked with `ref` (CMG = Cdc45–MCM–GINS: cards for CMG, Cdc45, MCM and GINS).
 4. **Drills of its own**: ≥ 6 per card (`drills [{q, a, options?, why}]`) that test the card independently of the lesson — never the answer inside the question, a choice's answer among its options. Mostly tapped (user rule 2026-12-17): at least half are choices with ≥ 3 options (the answer and plausible wrong ones), a typed answer has at most 3 words, each drill asks something different, and the answer-leak checks of the lessons' exercises (docs/ANSWER_LEAKS.md) read them too. The app drills chosen cards until they are known, with many more questions it makes from the cards and the map. **The drills are built by code** (user rule 2026-12-17): the author writes per card a kit (`glossary.kit.json`, never shipped: a paraphrase of what it is and of what it does, each with ≥ 3 wrong ones of a similar length, an example with wrong ones, ≥ 3 near terms, a short cue, an acronym's wrong expansions) and `glossary_drills.py` writes the drills, balanced and checked for leaks (docs/GLOSSARY.md "The drill kit").
@@ -311,7 +343,7 @@ This is wanted: write the learnables first, then the facades. Roughly 300 exerci
 - every exercise type that fits the chapter (the map's `fits.types`) — about 3 or more each;
 - every focus that makes sense (`tags` and the map's categories);
 - `think`: recall ≤ 25 %, apply or higher ≥ 40 %;
-- difficulty ≈ 20 / 25 / 55 %;
+- difficulty ≈ 20 / 25 / 55 %, each label earned (Q4: the steps beyond the text);
 - most (ideally all) learning paradigms that fit (`fits.modes`) in ≥ 2 exercises each (`mode`, below).
 
 These quotas never cost a source exercise (Q2): reach them by adding exercises on top or by lightly adjusting source
@@ -379,7 +411,7 @@ after answering, never in the text; `sq` names the source question the exercise 
 
 ### Mix per chapter (checked)
 recall ≤ 25 %; apply or higher (apply, discriminate, analyze, evaluate, create) ≥ 40 %; analyze / evaluate / create ≥ 3;
-difficulty 20 / 25 / 55 % (±5); every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; every fitting
+difficulty 20 / 25 / 55 % (±5), each label earned (Q4: `beyond` at difficulty 3); every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; every fitting
 type and focus ≥ 3, every fitting mode ≥ 2. Exercise counts are only a mild note, never an error. Every source exercise
 stays in (Q2): the mix is reached by adding exercises or lightly adjusting source exercises, never by dropping one.
 
@@ -452,8 +484,9 @@ Math (subjects with `features.math`): `$…$` inline, `$$…$$` display (KaTeX).
   "quick": false, "q": "Prompt (inline format allowed)", "code": "optional code shown under the prompt",
   "explain": "Teaching explanation shown after answering." }
 ```
-`tags` ⊂ {concept, syntax, pitfall, debug, exam, interview, calc, compare}.
-Quality fields (Q1–Q8 above): `"lr": "ch05-l03"`, `"think": "apply"`, optional `"mode": "whatif"`, optional `"cite": {"src": "ecb", "loc": "p. 41", "sq": "ch05-q02"}`.
+`tags` ⊂ {concept, syntax, pitfall, debug, exam, interview, calc, compare} (`exam` = a real exam trap, with its `trap`: Q4c).
+Quality fields (Q1–Q8 above): `"lr": "ch05-l03"`, `"think": "apply"`, optional `"mode": "whatif"`, optional `"cite": {"src": "ecb", "loc": "p. 41", "sq": "ch05-q02"}`;
+at difficulty 3 `"beyond": ["the first step beyond the text", "the second"]` (Q4); with the tag `exam` `"trap": {"option": 2, "misconception": "…", "evidence": "…"}` (Q4c). Neither is shown to the learner.
 Media (optional): `"attach": ["ch03-lagging", {"media": "ch03-fork", "display": "inline"}]` — up to 4 videos, recordings or animations of `media/multimedia.json` shown under the question (docs/MULTIMEDIA.md §3); never one that gives the answer away.
 IDs: `chNN-eNNN`, unique, sequential.
 
@@ -466,7 +499,7 @@ IDs: `chNN-eNNN`, unique, sequential.
 | `order` | `items:[str]` in the CORRECT order | 3–8 items; engine shuffles |
 | `match` | `pairs:[[left,right],...]` | 3–6 pairs, rights must be distinct |
 | `bucket` | `buckets:[str]` (2–4), `items:[{"text":..,"bucket":idx}]` | 5–10 items |
-| `cloze` | `text` with blanks `[[answer|alt answer|alt]]`, `"bank":[distractors]` optional, `"asCode":true` for code | With `bank` → learner taps chips into blanks; without → types. First variant is canonical. Answers compared case-insensitively, whitespace-trimmed. |
+| `cloze` | `text` with blanks `[[answer|alt answer|alt]]`, `"bank":[distractors]` optional, `"asCode":true` for code, `"anyOrder":[[0,1,2],…]` optional | With `bank` → learner taps chips into blanks; without → types. First variant is canonical. Answers compared case-insensitively, whitespace-trimmed. **Blanks whose answers are right in any order** (the parts of a sum, the members of a list: `nucleotide = [[sugar]] + [[base]] + [[phosphate]]`) go in one `anyOrder` group: 0-based blank indices in the order of the text, ≥ 2 a group, as many groups as the text needs, no blank in two groups. The blanks of a group take the group's answers in any order, each once (an answer given twice counts once; a wrong blank shows an answer still missing); blanks outside every group keep their place. Without it a learner who writes them in another order is marked wrong. A translation keeps `anyOrder` as it is. |
 | `spotbug` | `lines:[str]` (code lines), `bugs:[line indexes, 0-based]`, `fix:"corrected code or text"` | learner clicks the buggy line(s) |
 | `calc` | `answer:number`, `tolerance:number`, `unit:"tasks"` | numeric reasoning |
 | `scenario` | `steps:[{"prompt":..,"code":opt,"options":[{"text":..,"ok":true/false,"fb":"feedback"}]}]` | debugging simulations: each step = "what do you check/do next?". 2–5 steps, exactly one ok per step, every option has `fb`. |
@@ -504,7 +537,8 @@ that `tools/noema_core.py` calls — `validate.py` / `make_pack.py` / `build.py`
   (`mode`) that make sense for it; every other value has a reason in `unfit` (code types without `features.code`,
   `calc` without `features.math` and the picture types without a picture are unfit by themselves);
 * **every type and focus tag that fits ≥ 3 times**, every paradigm that fits ≥ 2 times;
-* **difficulty 1 / 2 / 3 ≈ 20 / 25 / 55 %** (± 5), **recall ≤ 25 %**, apply or higher ≥ 40 %, ≥ 3 critical-thinking items;
+* **difficulty 1 / 2 / 3 ≈ 20 / 25 / 55 %** (± 5), each label earned (Q4): ≥ 2 `beyond` steps at difficulty 3;
+  an exercise that restates the lesson is difficulty 1 and never `exam` (Q4b); `exam` needs its `trap` (Q4c); **recall ≤ 25 %**, apply or higher ≥ 40 %, ≥ 3 critical-thinking items;
 * **no source exercise is dropped to meet these**: add exercises on top, or lightly adjust source exercises into the
   missing type, focus or difficulty, keeping their substance, answer and `cite.sq` (Q2);
 * **every learnable** ≥ 2 exercises in ≥ 2 types; every map point not taught earlier sits in a learnable (exhaustive).
@@ -517,7 +551,10 @@ that `tools/noema_core.py` calls — `validate.py` / `make_pack.py` / `build.py`
 Errors when `authoring.by` is claude or gemini, warnings for learner or import packs. Older packs without `rules` keep the
 earlier quantity rules of their own `authoring.minPerKind`, if they have one; chapters of a pack being extended
 (`unpack.py`) warn.
-Also: ≥ 5 exercises per section, ≥ 2 quick ones each; ≥ 30% of exercises tagged `pitfall`, `debug` or `exam`.
+Also: ≥ 5 exercises per section, ≥ 2 quick ones each; ≥ 30% of exercises tagged `pitfall`, `debug` or `exam` (every `exam` a real trap, Q4c).
+The checks of Q4–Q4c (`difficulty.steps`, `tag.exam`, `exercise.restates`) are errors for packs with `authoring.rules` ≥ 4
+(start_subject.py writes 4 since 2026-12-18) and warnings for older packs: the deep audit (`noema_quality_audit`) lists what
+an older pack would need to re-tag.
 Be exhaustive rather than brief: depth and coverage beat polish.
 
 ## Also produce

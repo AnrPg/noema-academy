@@ -2,7 +2,9 @@
 /* D23 report for a language course: in the foundations (S00–S18) every sentence an exercise may use contains only words taught up to
    that lesson. Per language and lesson: the sentences usable that way (fewer than 6 = a content gap) and the foundation words that lack
    their transliteration / pinyin (D24 — an error, exit code 1).   Usage: node tools/lang_strict_report.js <course-dir> */
-const fs = require('fs'), path = require('path'), N = require('../engine/langcore.js');
+const fs = require('fs'), path = require('path');
+// the repository's engine/langcore.js, or the copy beside this script in the skill noema-language-builder (scripts/langcore.js)
+const N = require(fs.existsSync(path.join(__dirname, 'langcore.js')) ? './langcore.js' : '../engine/langcore.js');
 const root = path.resolve(process.argv[2] || 'library/languages/polyglot-semitic-zh-de'), MIN = 6;
 const read = rel => { try { return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')); } catch (e) { return null; } };
 const list = rel => { try { return fs.readdirSync(path.join(root, rel)); } catch (e) { return []; } };

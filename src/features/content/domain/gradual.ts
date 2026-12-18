@@ -90,6 +90,9 @@ const SKIP = new Set([
   'difficulty',
   'quick',
   'emoji',
+  // author-only notes of an exercise, never shown to the learner (CONTENT_SPEC Q4, Q4c)
+  'beyond',
+  'trap',
 ]);
 function* texts(x: unknown): Generator<string> {
   if (typeof x === 'string') yield x;

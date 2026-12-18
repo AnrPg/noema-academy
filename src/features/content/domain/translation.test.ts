@@ -76,3 +76,19 @@ test('a translation keeps the videos and animations of the theory (only their ca
   );
   assert.equal(errs([{ t: 'p', text: 'Κείμενο' }]).length, 1);
 });
+
+test('a translated cloze keeps its blanks and its order-free groups (they decide the answer)', async () => {
+  const { exerciseShape } = await import('./translation.ts');
+  const src = {
+    id: 'ch01-e001',
+    type: 'cloze',
+    section: 'ch01-s01',
+    text: 'N = [[sugar]] + [[base]] + [[phosphate]]',
+    anyOrder: [[0, 1, 2]],
+  };
+  const el = { ...src, text: 'Ν = [[σάκχαρο]] + [[βάση]] + [[φωσφορικό]]' };
+  assert.equal(exerciseShape(el), exerciseShape(src));
+  assert.notEqual(exerciseShape({ ...el, anyOrder: undefined }), exerciseShape(src));
+  assert.notEqual(exerciseShape({ ...el, anyOrder: [[0, 1]] }), exerciseShape(src));
+  assert.notEqual(exerciseShape({ ...el, text: 'Ν = [[σάκχαρο]] + [[βάση]]' }), exerciseShape(src));
+});

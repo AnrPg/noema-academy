@@ -466,7 +466,7 @@ PY_HEADERS = ('/vendor/pyodide/manifest.json\n  Cache-Control: no-cache\n  Acces
               '/vendor/pywheels/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n  Cross-Origin-Resource-Policy: cross-origin\n')
 
 SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'media_scout.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
-LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_course.py', 'lang_script.py', 'lang_phenomena.py', 'lang_readback.js', 'lang_facade.py']
+LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_course.py', 'lang_script.py', 'lang_phenomena.py', 'lang_readback.js', 'lang_facade.py', 'lang_strict_report.js']
 # P6 runtimes and exports (docs/adr/001 D12): in the skill's references and the connector's guide part "interactive"
 INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md')
 def lang_builder_files():
@@ -483,6 +483,9 @@ def lang_builder_files():
             (os.path.join(ROOT, 'docs', 'LANGUAGES.md'), 'references/LANGUAGES.md'), (os.path.join(ROOT, 'docs', 'LANGUAGE_RULES.md'), 'references/LANGUAGE_RULES.md'),
             (os.path.join(ROOT, 'docs', 'NEW_LANGUAGE_PLAYBOOK.md'), 'references/NEW_LANGUAGE_PLAYBOOK.md'), (os.path.join(ROOT, 'tools', 'CONTENT_SPEC.md'), 'references/CONTENT_SPEC.md'),
             (os.path.join(ROOT, 'tools', 'lang_sources', 'AGENT_BRIEF.md'), 'references/AGENT_BRIEF.md')]
+    # the model handoff stops (docs/PIPELINES.md §3b): the step runner, the flows and their doc travel with it
+    out += [(os.path.join(ROOT, 'tools', 'pipeline.py'), 'scripts/pipeline.py'), (os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'references/PIPELINES.md')]
+    out += [(f, 'scripts/pipelines/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'pipelines', '*.json')))]
     out += [(f, 'references/briefs/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'lang_sources', 'briefs', '*.txt')))]
     out += [(f, 'schemas/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'src', 'contracts', 'schemas', 'noema.lang*.schema.json')))]
     # D19: the field registry and the CLDR language names the facade lint (lang_facade.py, run by validate_lang.py) reads

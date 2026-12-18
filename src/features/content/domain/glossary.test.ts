@@ -15,6 +15,7 @@ import {
   type GlossaryEntry,
 } from './glossary_model.ts';
 import { checkPack } from './pack.ts';
+import { notAWord } from './termmatch.ts';
 import { ruleGate } from './switches.ts';
 
 // the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
@@ -517,6 +518,90 @@ test('a plain DNA sequence is not an acronym: no card asked for TTAGGG, GATC or 
     m.filter(x => /TTAGGG|GATC|ATG|UAC/.test(x)),
     [],
   );
+});
+
+test('a sequence or a number is no card, and the app never shows one (glossary.notword, user rule 2026-12-18)', () => {
+  const with_ = (...extra: object[]) => ({ ...glossary, entries: [...glossary.entries, ...extra] });
+  const bad = [
+    card('gatc', 'acronym', 'GATC', { expansion: 'γουανίνη, αδενίνη, θυμίνη και κυτοσίνη στη σειρά' }),
+    card('cgcg', 'acronym', 'CGCG'),
+    card('telo', 'acronym', 'GGGTTAGGGTTAGGG'),
+    card('start', 'term', '5′-ATG-3′'),
+    card('pep', 'term', 'Gly-Ala'),
+    card('n42', 'term', '42'),
+  ];
+  const all = checkGlossary(pack(with_(...bad))).filter(i => i.check === 'glossary.notword');
+  assert.deepEqual(
+    all.map(i => /\(([a-z0-9]+)\)/.exec(i.msg)?.[1]),
+    ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42'],
+  );
+  assert.ok(all.every(i => i.since === '2026-12-18T00:00:00Z'));
+  assert.match(all[0]?.msg ?? '', /DNA \/ RNA sequence/);
+  // a motif named after its sequence, an acronym with those letters among others, a symbol: still cards
+  const fine = [
+    card('tata', 'term', 'TATA box'),
+    card('cpg', 'term', 'CpG island'),
+    card('atp', 'acronym', 'ATP'),
+    card('na', 'symbol', 'Na'),
+    card('tcga', 'acronym', 'TCGA', { expansion: 'The Cancer Genome Atlas' }),
+    card('plus', 'symbol', '+'),
+    card('ppu', 'term', 'Pay-Per-Use'),
+  ];
+  assert.equal(checkGlossary(pack(with_(...fine))).filter(i => i.check === 'glossary.notword').length, 0);
+  // an alias that is a sequence
+  assert.ok(checks(pack(with_(card('dam-site', 'term', 'Dam site', { aliases: ['GATC'] })))).some(x => x.includes('the alias “GATC”')));
+  // the app drops such a card even from a pack saved before the rule
+  const lx = lexiconOf({ glossary: with_(...bad, ...fine) });
+  assert.deepEqual(
+    lx.entries.filter(e => ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42', 'tata', 'atp', 'tcga', 'plus'].includes(e.id)).map(e => e.id),
+    ['tata', 'atp', 'tcga', 'plus'],
+  );
+  // the references to a hidden card go with it: other cards' related and confusedWith, the ontology's nodes and relations
+  const refd = lexiconOf({
+    glossary: with_(...bad, card('tata', 'term', 'TATA box', { related: ['gatc', 'atp'], confusedWith: [{ id: 'cgcg', why: 'x' }] })),
+    ontology: {
+      root: 'r',
+      nodes: [
+        { id: 'r', label: 'R' },
+        { id: 'gatc', label: 'GATC' },
+      ],
+      relations: [
+        { from: 'gatc', rel: 'is_a', to: 'r' },
+        { from: 'tata', rel: 'is_a', to: 'r' },
+      ],
+    },
+  });
+  const tata = refd.byId.get('tata');
+  assert.deepEqual([tata?.related, tata?.confusedWith], [['atp'], []]);
+  assert.deepEqual(
+    refd.ontology.nodes.map(n => n.id),
+    ['r'],
+  );
+  assert.deepEqual(
+    refd.ontology.relations.map(r => r.from),
+    ['tata'],
+  );
+  // the checks still read every card of the pack (supplement false)
+  assert.ok(lexiconOf({ glossary: with_(...bad) }, undefined, false).byId.has('gatc'));
+  // a translation that names a card with a sequence hides it too
+  const trd = lexiconOf({ glossary: with_(card('site', 'term', 'Dam site')) }, { entries: [{ id: 'site', term: 'GATC' }] });
+  assert.equal(trd.byId.has('site'), false);
+  // coverage asks no card for an example sequence a terms block or a map names (no credits spent on it)
+  const ex = {
+    ...chapter,
+    sections: [{ id: 'ch01-s01', title: 'Sites', blocks: [{ t: 'terms', items: [{ term: 'GATC', def: 'the site Dam methylates' }] }] }],
+    map: { concepts: [{ id: 'seq', terms: ['TTAGGG'], def: 'the telomere repeat' }] },
+  };
+  assert.deepEqual(
+    checks({ ...pack(), chapters: [ex] }).filter(x => x.startsWith('[glossary.coverage]') && /GATC|TTAGGG/.test(x)),
+    [],
+  );
+  assert.equal(notAWord('UUAGGG'), 'a DNA / RNA sequence');
+  assert.equal(notAWord('Gly-Ala-Ser'), 'a peptide sequence');
+  assert.equal(notAWord('−40'), 'a number');
+  assert.equal(notAWord('−'), '', 'a sign is a symbol, not a number');
+  assert.equal(notAWord('CAT'), '', 'three letters may be an acronym');
+  assert.equal(notAWord('ACTH'), '', 'H is no base');
 });
 
 test('glossary.merge reads symbols exactly and Greek words in every form', () => {

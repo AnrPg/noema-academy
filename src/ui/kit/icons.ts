@@ -28,6 +28,8 @@ export const ICONS = {
   search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-4-4',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
   bookmark: 'M7 4h10v16l-5-4-5 4z',
+  /** explain: a light bulb (the tutor's 💡 Explain) */
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.9 10.6c.6.6.9 1.4.9 2.4h6c0-1 .3-1.8.9-2.4A6 6 0 0 0 12 3z',
   info: 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 11v6M12 7.5v.01',
   alert: 'M12 4l9 16H3zM12 10v4.5M12 17.5v.01',
   done: 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM8 12.5l3 3 5-6',

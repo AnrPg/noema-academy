@@ -90,6 +90,17 @@ these paths already.
 Read it first: skip every step that is `done`; a step that is only `written` resumes with its audit. Update it after
 every step; a step is `done` only when its checks pass. If you must stop, the next run continues from here.
 
+## 3a. The right model for each step — model handoff stops (`$T/references/PIPELINES.md` §3b)
+The typology, the catalogue of phenomena, the map of the word's parameters and the order are **Opus** work
+(`lang-architect`); the words, grammar pages, notes, sentences, exercises and facades are **Sonnet** work (`lang-writer`).
+`python3 $T/scripts/pipeline.py segments L2` lists them. In Claude Desktop or claude.ai (a chat cannot pin its model) start
+the run with `--handoff stops --model "<the model you are>"`; when `pipeline.py next` prints **STOP — model handoff**, run
+`pipeline.py handoff <dir>`, call `noema_pipeline` action `handoff` with what it prints, run the `curl` it returns, give the
+learner the stop text (the model to pick, which opens a new chat, and the prompt to paste there) and stop. The new chat
+calls `noema_pipeline` action `resume` (it refuses the wrong model) and goes on with `pipeline.py resume <dir> --segment N`.
+In Claude Code with the plugin use `--handoff subagents`: each step goes to the subagent `next` names, whose model the plugin
+pins. Keep the progress file (§3) in the work folder, so it travels in the snapshot.
+
 ## 4. The steps — in this order, one fresh sub-agent each, then a second for the audit turn
 For every step start a **fresh sub-agent** (no sub-agents: a separate, focused pass) with the step's text, the brief and
 "work only in work/lang/<course>, work/lang/_phenomena, work/lang/_typology; report files written, counts, doubts".

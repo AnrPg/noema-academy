@@ -39,6 +39,24 @@ after `start_subject.py`: `python3 scripts/pipeline.py start <flow> work/<id>` �
 `pipeline.py check work/<id> <step>` (connector calls and judgements: `pipeline.py done work/<id> <step> --note "…"`).
 A change to a file re-opens its step and every step after it. Without the skill, `noema_pipeline` gives the same flows.
 
+**The right model for each step — model handoff stops (`references/PIPELINES.md` §3b).** Every step names the model it
+needs: **Opus** for judgement (the plan, the knowledge maps, the blind solve and review, the term list and the ontology),
+**Sonnet** for writing to a plan (chapters, pictures, activities, media, the glossary cards, translations, bridges).
+`python3 scripts/pipeline.py segments work/<id>` lists the segments (flow 4: Opus → Sonnet → Opus → Sonnet, three switches).
+- **Claude Desktop / claude.ai** (a chat cannot pin its model): `pipeline.py start <flow> work/<id> --handoff stops --model
+  "<the model you are>"`. When `next` prints **STOP — model handoff**: `pipeline.py handoff work/<id>` → call
+  `noema_pipeline` action `handoff` with the arguments it prints → run the `curl` it returns (the work folder goes to the
+  learner's private storage) → give the learner the stop text it returns (which model to pick — picking it opens a new
+  chat — and the prompt to paste there) → **stop**: start no step of the next segment in this chat. In the new chat the
+  pasted prompt says to call `noema_pipeline` action `resume` with the run id and the model you are; it refuses while the
+  model is the wrong one (repeat its text to the learner), else gives the download, the unzip command and
+  `pipeline.py resume work/<id> --segment N --model … --run-id …`; go on with `next` until the following STOP, and so on
+  until the upload. Pass `archive`, `parts` and `unzip_in` exactly as `pipeline.py handoff` prints them; a curl that fails:
+  `handoff` again with the same run_id and segment (fresh links). After the last step: action `finish` with the run_id.
+- **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-lite:<role>`) whose
+  model the plugin pins; hand it that step.
+- One model throughout (or the learner says not to stop): `--handoff off`.
+
 ## 0. Agree on the basics (one short message, then work)
 Subject title and id (`lowercase-with-hyphens`), language of the material (the tutor answers in it),
 the learner's goal (exam / understanding / project), math or code features. If the user is vague,
@@ -268,6 +286,24 @@ exercise type and focus tag that fits the chapter ≥ 3 times** (its map's `fits
 **difficulty ≈ 20 / 25 / 55 %, recall ≤ 25 %, apply or higher ≥ 40 %**, every learnable ≥ 2 exercises in ≥ 2 types.
 Sizes are only a guide, never a target. Plan the exercises as a grid (learnables × types) before writing them.
 
+**Honest difficulty and exam traps (CONTENT_SPEC Q4–Q4c, 2026-12-18) — the mix stays, every label is earned.**
+- Difficulty is the reasoning **beyond the lesson text**, not the format: 1 = the answer stands in the lesson almost word
+  for word; 2 = one step beyond it; 3 = two or more steps or transfer to an unseen situation, named in
+  `"beyond": ["step 1", "step 2"]`. Reach the 20 / 25 / 55 % mix by writing exercises that really are harder, never by
+  raising a label.
+- A `predict`, `case` or `scenario` whose answer is a sentence of the lesson is difficulty 1. Before you rate an exercise,
+  find the sentence of the lesson that answers it: if there is one, it is 1 (`exercise.restates` checks it by word stems).
+- `exam` (shown as "🎓 exam trap") only for a distractor built on a **documented misconception** the lesson does not
+  already answer word for word, with `"trap": {"option": i, "misconception": "…", "evidence": "…"}`. A warning the lesson
+  itself gives is a `pitfall`. The ≥ 3 `exam` exercises of a chapter are each such a trap: research the field's documented
+  misconceptions (studies, examiners' reports, textbooks' common-error lists) to find them.
+
+**A cloze whose blanks may come in any order says so.** When several blanks of a `cloze` are right in any order (the parts
+of a sum, the members of a list: `nucleotide = [[sugar]] + [[base]] + [[phosphate]]`), list them in
+`"anyOrder": [[0, 1, 2]]` — 0-based blank indices in the order of the text, ≥ 2 a group, as many groups as the text needs,
+no blank in two. Without it the learner who writes them in another order is marked wrong. Read every cloze back and ask:
+could these blanks be swapped and still be right? `make_pack.py` checks the groups (CONTENT_SPEC.md "Types").
+
 **Quotas without dropping source exercises.** Every source exercise stays in, so when they tip the mix (too much recall,
 too easy, too few types, focus tags or paradigms), meet the quotas with two tricks:
 1. **Add your own exercises on top** of the source ones, in the types, focus, difficulty and kinds of thinking that are
@@ -284,12 +320,12 @@ keeps ≥ 1 exercise that is recognisably that exercise. Prefer adding over adju
 `compare` = a comparative matrix, `summary` = a table that categorises or sums up the concepts, `breakdown` = related
 concepts broken down across columns of different parameters; CONTENT_SPEC.md Q2b), `ask` blocks and `debug` playbooks for
 everything diagnostic, pitfalls, 20–50 flashcards, ≥ 5 exercises per section (every type several
-times, ≥ 30 % tagged pitfall/debug/exam), explanations that teach why the right answer is right and
+times, ≥ 30 % tagged pitfall/debug/exam — every `exam` a real trap), explanations that teach why the right answer is right and
 why the tempting one is wrong. Write chapters with Python scripts (json.dump) rather than by hand.
 Keep a coverage checklist (`coverage/chNN.md`) and close every gap.
 **Q1–Q8 apply to every line you write**: nothing points at a source (no "Q2", pages, "the source", source order) —
 write the question or example out in full, lineage goes in `cite`; every exercise has `lr`, `think`, and where it fits a
-`mode`; difficulty ≈ 20 / 25 / 55 %, recall ≤ 25 %, apply or higher ≥ 40 %, every fitting paradigm in ≥ 2 exercises;
+`mode`; difficulty ≈ 20 / 25 / 55 %, each earned (`beyond` at 3), real exam traps (`trap`), recall ≤ 25 %, apply or higher ≥ 40 %, every fitting paradigm in ≥ 2 exercises;
 every learnable and every categorised point ≥ 2 exercises of ≥ 2 types; `explain` ≥ 2 sentences and `why` on every mcq option.
 
 **Exercises test the idea, not the lesson's example** (CONTENT_SPEC Q5b). Never ask about the specifics of a theory
@@ -342,13 +378,26 @@ display and privacy: `references/MULTIMEDIA.md`.
 After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`.
 **Fewer, better cards** (user rule 2026-12-17): one card per idea — an acronym and its spelled-out name, a singular and a
 plural, two words for one concept are ONE card (the other words its `aliases`, every concept id in its `concepts`;
-`[glossary.merge]` refuses two). Plain DNA / RNA sequences (`TTAGGG`, `GATC`, `5′-ATG-3′`) are not acronyms and need no card.
+`[glossary.merge]` refuses two). **Not every capitalised string is a card** (user rule 2026-12-18, `[glossary.notword]`): the EXAMPLE sequences a text
+shows (`GATC`, `CGCG`, `TTAGGG`, `GGGTTAGGGTTAGGG`, `5′-ATG-3′`, `Gly-Ala-Ser`) and bare numbers never go into the term list,
+the maps' concepts or a terms block, and get no card and no research — that only spends credits. A sequence that has a NAME
+and a use of its own gets its card under that name (TATA box, Shine-Dalgarno sequence, Kozak sequence, CpG island,
+telomeric repeat), the sequence in its explanation; so does a specific gene or protein (`BRCA1`, `p53`: kind `term`).
+Kind `acronym` only when the letters stand for words — say what each letter stands for; if none does, it is not one.
+A **chemical compound** gets its card under the compound's NAME (sodium chloride, carbon dioxide), kind `term`, its formula
+(`NaCl`, `CO2`) an alias, and the card teaches the compound: what it is, its structure, and a table of its key values
+(molar mass, melting and boiling point, density, solubility…) from a reference (Wikipedia's chemical infobox, PubChem) in
+its `refs`. A unit or a constant is a `symbol`; a Roman numeral (complex IV) or a code is no acronym.
 **You write what needs research; a script writes the drills**: per card `short`, `explain`, `refs` in glossary.json and its
 kit in `work/<id>/glossary.kit.json` (gist, wrongGists, does, wrongDoes, example, wrongExamples, nearTerms, cue, and for an
 acronym wrongExpansions — `python3 scripts/glossary_drills.py --help`); then `python3 scripts/glossary_drills.py work/<id>
 --write` builds ≥ 6 balanced drills per card and runs the leak checks; rewrite the kit field each NOTE or LEAK names and run
 it again until it prints none (never hand-edit the drills). A translation: `translations/<locale>/glossary.kit.json` and
 `--locale <locale>`. Then:
+- **Two steps, two models.** Flow step `ontology` (Opus): the term list — one entry per idea with `id`, `kind`, `term`,
+  `aliases`, `concepts`, the acronyms' `expansion` and `parts` — and the whole `ontology.json`; check it with
+  `pipeline.py check work/<id> ontology`. Then (after the model handoff stop) flow step `glossary` (Sonnet): research and
+  write every card's words and drills by the rules below; `pipeline.py check work/<id> glossary`.
 - **a card for EVERY term, acronym and symbol the lessons use**: every `map.concepts` entry, every `map.known` one from an
   earlier step (`@id`), every terms-block term, every acronym of the text, every `subject.authoring.known` term the chapters
   use. Each card: `id`, `kind` (term · acronym · symbol), `term` (the whole word the learner reads — never a stem such as

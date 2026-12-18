@@ -19,6 +19,12 @@ ontology.json                          → pack.ontology   ($defs/ontology of th
 translations/<locale>/glossary.json    → the translation file's "glossary" (same ids and order, the words only)
 ```
 
+**Two steps, two models (docs/PIPELINES.md §3b).** The pipeline makes them in two steps: `ontology` (Opus) writes the
+term list — one entry per idea, with `id`, `kind`, `term`, `aliases`, `concepts`, the acronyms' `expansion` and `parts` —
+and the whole `ontology.json`; its check (`pipeline.py check work/<id> ontology`) holds the list and the map to
+`[glossary.present|coverage|merge|acronyms]` and `[ontology.*]` and does not yet ask for the words. `glossary` (Sonnet)
+then researches and writes each card's words and the drill kit, and its check holds every rule of this page.
+
 `tools/new_subject.py` and the skill's `start_subject.py` start them empty; `tools/build.py` (library packs), the skill's
 `make_pack.py` and `unpack.py` carry them into the pack, its version hash and each translation file, and back out.
 
@@ -163,6 +169,7 @@ Each message starts with its check:
 | `[ontology.relations]` | ≥ 5 kinds of relation; relations beyond the hierarchy for ≥ ½ of the cards |
 | `[glossary.research]` | ≥ 1 `refs` per card that is not one of the pack's sources; never "this lesson"; whole words, never a stem |
 | `[glossary.merge]` | one card per idea: no word (term, alias, expansion) of one card is a word or plural of another's, no two cards stand for one concept — errors for packs built since `QUALITY.glossary.mergeSince` (2026-12-18 00:00 UTC) |
+| `[glossary.notword]` | no card, term or alias for what is not a word to learn — the EXAMPLE sequences a text shows, so no credits go into researching them; coverage asks no card for them either: a DNA / RNA sequence (`GATC`, `CGCG`, `5′-ATG-3′`), a peptide in three-letter code (`Gly-Ala`, `Gly-Ala-Ser`), a bare number (`42`, `−40`; a sign alone is a symbol) — an acronym whose letters happen to be base letters keeps its card when its expansion says what they stand for and names no bases (`TCGA`, The Cancer Genome Atlas); a site or motif named after its sequence gets its card under that name (CpG island, TATA box), the sequence in its explanation; the app never shows such a card (nor any reference to it), even in an older pack or a translation (user rule 2026-12-18; errors since `mergeSince`) |
 
 **Quality of the drills** (user rule 2026-12-17). A card's own drills follow the rules of a lesson's exercises:
 `leaks.ts` reads each card as a small chapter of its own (`glossaryChapters`: its drills with options as choices, its

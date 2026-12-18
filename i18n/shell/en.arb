@@ -3639,6 +3639,46 @@
   "@sh.bm_removed": {
     "description": "Toast after a bookmark is taken away in a lesson (after 🔖)."
   },
+  "sh.lb_bar": "Buttons for this part of the lesson",
+  "@sh.lb_bar": {
+    "description": "Screen-reader name of the bar that opens at the foot of a touch screen when the learner taps a part of a lesson (a paragraph, a picture, an exercise): it holds that part's buttons (bookmark, explain, ask)."
+  },
+  "sh.lb_bookmark": "Bookmark",
+  "@sh.lb_bookmark": {
+    "description": "A button of the tap bar of a lesson part (touch screens): keep this part as a bookmark. Short: one word under an icon."
+  },
+  "sh.lb_bookmarked": "Bookmarked",
+  "@sh.lb_bookmarked": {
+    "description": "The same button when the part is already kept: opens its bookmark (note, remove). Short: one word under an icon."
+  },
+  "sh.lb_explain": "Explain",
+  "@sh.lb_explain": {
+    "description": "A button of the tap bar of a lesson part (touch screens): opens the tutor explaining this part. Short: one word under an icon."
+  },
+  "sh.lb_ask": "Ask",
+  "@sh.lb_ask": {
+    "description": "A button of the tap bar of an exercise (touch screens), used when the character's name is unknown: ask the tutor about this exercise. Short."
+  },
+  "sh.lb_media": "Media",
+  "@sh.lb_media": {
+    "description": "A button of the tap bar of an exercise (touch screens): add your own video, picture or other media to this exercise. Short: one word under an icon."
+  },
+  "sh.lb_close": "Close",
+  "@sh.lb_close": {
+    "description": "The last button of the tap bar of a lesson part (touch screens): closes the bar. Short: one word under an icon."
+  },
+  "sh.lb_hint": "Tap any part of the lesson to bookmark it or ask for help.",
+  "@sh.lb_hint": {
+    "description": "A one-time hint at the foot of a touch screen in the first lesson: tapping a paragraph, picture or exercise opens its buttons."
+  },
+  "sh.lb_gotIt": "Got it",
+  "@sh.lb_gotIt": {
+    "description": "Button that closes the one-time hint about tapping a part of a lesson."
+  },
+  "sh.lessonButtons": "Always show the bookmark and explain buttons on every part of a lesson",
+  "@sh.lessonButtons": {
+    "description": "Checkbox in the study settings. Off (the default): on a touch screen a tap on a part of a lesson opens its buttons, and with a mouse they appear beside the part you point at. On: they are always shown faintly on every part."
+  },
   "sh.bm_all": "All bookmarks",
   "@sh.bm_all": {
     "description": "Button in the bookmark popover and entry in a section's ⋮ menu: open the bookmarks page."

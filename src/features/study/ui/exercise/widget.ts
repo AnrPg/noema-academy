@@ -56,6 +56,7 @@ export interface Verdict {
   readonly items?: readonly boolean[];
   readonly typos?: readonly boolean[];
   readonly missing?: readonly string[];
+  readonly expected?: readonly string[];
 }
 
 /** The study domain's verdict on an answer (null: not finished, or a type this app cannot grade). */
@@ -69,6 +70,7 @@ export function verdictOf(ex: Exercise, answer: Answer, regions?: readonly Grade
     ...(d.items ? { items: d.items } : {}),
     ...(d.typos ? { typos: d.typos } : {}),
     ...(d.missing ? { missing: d.missing } : {}),
+    ...(d.expected ? { expected: d.expected } : {}),
   };
 }
 

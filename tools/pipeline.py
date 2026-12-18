@@ -3,8 +3,16 @@
   python3 pipeline.py flows                                   every flow (tools/pipelines/<id>.json) and when it applies
   python3 pipeline.py detect [--sources N] [--topics N] [--goal] [--step] [--queue] [--grow] [--extend] [--bridge] [--translate]
                              [--import] [--lang-task] [--new-language]          → the flow for what the learner gave and asked
-  python3 pipeline.py start FLOW DIR [--course C] [--lang L] [--locale X]       write DIR/run.json (DIR = the subject folder,
-                                                                              or the course folder of a language flow)
+  python3 pipeline.py start FLOW DIR [--course C] [--lang L] [--locale X] [--handoff stops|subagents|off] [--model M]
+                                                              write DIR/run.json (DIR = the subject folder, or the course folder
+                                                              of a language flow). --handoff (docs/PIPELINES.md §3b): stops =
+                                                              stop between model segments (Claude Desktop / claude.ai, the
+                                                              default), subagents = hand each step to the plugin's pinned
+                                                              subagent (Claude Code), off = one model throughout
+  python3 pipeline.py segments DIR|FLOW                       the flow's model segments (Opus / Sonnet) and their steps
+  python3 pipeline.py handoff DIR                             the end of a segment: zip DIR into <DIR>.handoff.zip and print the
+                                                              arguments of noema_pipeline action "handoff"
+  python3 pipeline.py resume DIR --segment N [--model M]      in the new chat, after noema_pipeline "resume": go on with segment N
   python3 pipeline.py status DIR                              every step: todo / done / stale / failed / planned
   python3 pipeline.py next DIR                                the next step: what to do, the doc, how it is checked
   python3 pipeline.py check DIR STEP [--same ID,ID]           run the step's check; on success record the hash of every entity
@@ -62,6 +70,59 @@ def now(): return datetime.datetime.now(datetime.timezone.utc).replace(microseco
 
 def subject_id(d): return (rj(os.path.join(d, "subject.json")) or {}).get("id", "")
 
+# ── model handoff (docs/PIPELINES.md §3b): the flow's steps grouped into runs of one model; the same grouping as the connector's
+# segmentsOf (src/connector/services/handoff.ts). A step that needs no particular model (tier none / any) joins the segment it
+# stands in, so it never causes a stop.
+MODEL_NAME = {"opus": "Claude Opus 5.5", "sonnet": "Claude Sonnet 5.5"}
+
+def tier_of(st): return st.get("tier") if st.get("tier") in ("opus", "sonnet") else None
+
+SNAP_PART = 45 * 2**20   # the private bucket takes ≤ 50 MiB per object (cloud/supabase.sql §6)
+SNAP_SIBLINGS = ("_phenomena", "_typology")   # a language run's shared workspace beside work/lang/<course> (language builder §2)
+
+def snapshot(d):
+    """DIR → (DIR.handoff.zip, [the parts to upload], the folder to unzip in): DIR and the shared language workspace beside it,
+    entries relative to DIR's parent; split in parts of ≤ 45 MiB when bigger."""
+    import zipfile
+    d = os.path.abspath(d).rstrip(os.sep); parent = os.path.dirname(d); z = d + ".handoff.zip"
+    for old in glob.glob(z + ".p[0-9][0-9]"): os.remove(old)
+    roots = [d] + [os.path.join(parent, x) for x in SNAP_SIBLINGS if os.path.isdir(os.path.join(parent, x))]
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
+        for r in roots:
+            for dp, dn, fs in os.walk(r):
+                dn[:] = [x for x in dn if x not in ("build", "__pycache__", "node_modules")]
+                for f in fs:
+                    full = os.path.join(dp, f)
+                    if not full.endswith(".handoff.zip"): zf.write(full, os.path.relpath(full, parent))
+    if os.path.getsize(z) <= SNAP_PART: return z, [z], parent
+    parts = []
+    with open(z, "rb") as fh:
+        while True:
+            b = fh.read(SNAP_PART)
+            if not b: break
+            p = f"{z}.p{len(parts) + 1:02d}"; open(p, "wb").write(b); parts.append(p)
+    return z, parts, parent
+
+def segments(flow):
+    S = steps(); out = []; lead = []
+    for sid in flows()[flow]["steps"]:
+        t = tier_of(S[sid])
+        if t is None:
+            (out[-1]["steps"] if out else lead).append(sid)
+        elif out and out[-1]["tier"] == t: out[-1]["steps"].append(sid)
+        else: out.append({"tier": t, "steps": (lead + [sid]) if not out else [sid]}); lead = [] if len(out) == 1 else lead
+    if not out: out.append({"tier": "opus", "steps": lead})
+    return [{"n": i + 1, **g} for i, g in enumerate(out)]
+
+def segment_of(flow, sid):
+    for g in segments(flow):
+        if sid in g["steps"]: return g["n"]
+    return 1
+
+def tier_of_model(m):
+    m = (m or "").lower()
+    return "opus" if "opus" in m else "sonnet" if "sonnet" in m else None
+
 def produced(d, st, run):
     """The files a step produced (its 'produces' templates; {ch} and {locale} = every chapter / locale)."""
     out = []
@@ -77,6 +138,8 @@ def hashes(files): return {os.path.basename(os.path.dirname(f)) + "/" + os.path.
 # translated one; later only what changed since is stale — for that step and the steps after it, never the untouched rest.
 FAMILIES = ("subject.json", "map/", "chapters/", "review/", "glossary.json", "ontology.json", "translations/", "media/media.json", "media/multimedia.json", "activities/activities.json")
 LISTS = ("sections", "exercises", "debug", "flashcards", "pitfalls", "points", "concepts", "known", "learnables", "sourceQuestions", "entries", "nodes", "relations")
+
+TERM_LIST = ("id", "kind", "term", "aliases", "concepts", "expansion", "parts", "domain")
 
 def _h(x): return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
@@ -99,6 +162,11 @@ def entities(d):
                 for i, e in enumerate(v):
                     eid = e.get("id") if isinstance(e, dict) and isinstance(e.get("id"), str) else None
                     key = (eid if k in ("sections", "exercises", "debug") and eid else (f"{k}:{eid}" if eid else f"{k}[{i}]"))
+                    if f == "glossary.json" and k == "entries" and isinstance(e, dict):
+                        # the term list (step ontology, Opus) apart from the cards' words (step glossary, Sonnet): writing the
+                        # words never re-opens the term list (docs/PIPELINES.md §3b)
+                        out[f"{base}#{key}"] = _h({**{x: e.get(x) for x in TERM_LIST}, "parts": [{y: q.get(y) for y in ("part", "stands", "ref")} for q in e.get("parts") or [] if isinstance(q, dict)]})
+                        out[f"{base}#words:{eid or i}"] = _h({**{x: v for x, v in e.items() if x not in TERM_LIST}, "parts": [q.get("what") for q in e.get("parts") or [] if isinstance(q, dict)]}); continue
                     out[f"{base}#{key}"] = _h(e)
             else: rest[k] = v
         out[base + "#"] = _h(rest)
@@ -117,7 +185,7 @@ def changed_since(d, run, sid, now_=None):
     seen = (run["steps"].get(sid) or {}).get("seen")
     if seen is None: return None
     fam = families_upto(run["flow"], sid); cur = now_ if now_ is not None else entities(d)
-    mine = lambda k: k.startswith(fam) or k.split("#")[0] + ".json" in fam
+    mine = lambda k: (k.startswith(fam) or k.split("#")[0] + ".json" in fam) and not (sid == "ontology" and k.startswith("glossary#words:"))
     keys = sorted({k for k in list(seen) + list(cur) if mine(k)})
     return [k for k in keys if seen.get(k) != cur.get(k)]
 
@@ -225,6 +293,26 @@ def local_check(kind, d, run):
     if kind == "bridges":   # every pair (own language and each translation → en, el, ru, ar, de, fr minus the language read), with enough of the content and everyday words
         r = subprocess.run([sys.executable, find("bridge.py"), "require", d], capture_output=True, text=True)
         return r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-20:]
+    if kind == "ontology":   # the term list and the ontology (the Opus half of Q11): one entry per idea for every term, the map of the field — the cards' texts come in the step glossary
+        from noema_lib import load_subject, load_glossary
+        meta, _src, chs, rep = load_subject(d)
+        if not chs: return False, ["no chapters yet: the term list is made after the chapters and their review"]
+        for c in chs:
+            m = rj(os.path.join(d, "map", c["id"] + ".json"))
+            if m: c["map"] = m
+        g, o, gtr, probs = load_glossary(d)
+        L += [x for x in probs if x.startswith("ERROR")]
+        pack = {"subject": meta, "chapters": chs, **({"glossary": g} if g else {}), **({"ontology": o} if o else {})}
+        keep = ("[glossary.present]", "[glossary.coverage]", "[glossary.merge]", "[glossary.notword]", "[glossary.acronyms]", "[ontology.")
+        # an acronym part's "what" is a text of the card (next step); its ref or stands is the decision made here
+        msgs = [x for x in noema_core.call("glossary.check", pack) if x.startswith(keep) and "say what it is (what, a sentence)" not in x]
+        L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])
+        ok = not msgs and not probs
+        if not ok and not rule_on("glossary"):
+            ok = not [x for x in probs if x.startswith("ERROR")]
+            L.insert(0, PAUSE("glossary", "pack.glossary (Q11)"))
+        elif ok: L.append(f"term list: {len((g or {}).get('entries') or [])} entries, one per idea · ontology.json: {len((o or {}).get('nodes') or [])} broader ideas, {len((o or {}).get('relations') or [])} relations — the cards' texts and drill kits come next (step glossary)")
+        return ok, L
     if kind == "glossary":   # the glossary and the acronym appendix, the ontology map (CONTENT_SPEC.md Q11): the rule pack.glossary of the app's own checks
         from noema_lib import load_subject, load_glossary
         meta, _src, chs, rep = load_subject(d)
@@ -261,6 +349,8 @@ def run_check(d, sid, run):
         with tempfile.TemporaryDirectory() as td:
             v["tmp"] = td
             cmd = [x.format(**v) for x in ck["run"]]
+            # outside the repository (a skill's sandbox) a repository-only check gives way to the one the skill carries
+            if ck.get("fallback") and any(x.endswith((".py", ".js")) and not os.path.exists(x) for x in cmd[1:2]): cmd = [x.format(**v) for x in ck["fallback"]]
             if cmd[0] == "python3": cmd[0] = sys.executable
             try: r = subprocess.run(cmd, capture_output=True, text=True)
             except FileNotFoundError as e: return False, [f"cannot run {' '.join(cmd)}: {e}"]
@@ -359,9 +449,22 @@ def main(a):
         if len(a) < 3 or a[1] not in flows(): print("start FLOW DIR — flows: " + ", ".join(flows())); return 1
         fid, d = a[1], os.path.abspath(a[2]); os.makedirs(d, exist_ok=True)
         opt = lambda k: a[a.index(k) + 1] if k in a else None
+        mode = opt("--handoff") or "stops"
+        if mode not in ("stops", "subagents", "off"): print("--handoff: stops, subagents or off"); return 1
         run = {"format": "noema.run/v1", "flow": fid, "started": now(), "vars": {k: opt("--" + k) for k in ("course", "lang", "locale") if opt("--" + k)},
+               "handoff": {"mode": mode, "segment": 1, **({"model": opt("--model")} if opt("--model") else {})},
                "steps": {"classify": {"status": "done", "at": now(), "note": "pipeline.py start " + fid}}}
-        save_run(d, run); print(f"run.json → {d}\nflow {fid}: {' → '.join(flows()[fid]['steps'])}"); return 0
+        save_run(d, run); print(f"run.json → {d}\nflow {fid}: {' → '.join(flows()[fid]['steps'])}")
+        segs = segments(fid)
+        print(f"model handoff: {mode} — " + " · ".join(f"{g['n']}. {MODEL_NAME[g['tier']]}: {', '.join(g['steps'])}" for g in segs))
+        if mode == "stops" and len(segs) > 1: print(f"segment 1 needs {MODEL_NAME[segs[0]['tier']]}: if this chat is another model, stop now and ask the learner to start it on {MODEL_NAME[segs[0]['tier']]}")
+        return 0
+    if cmd == "segments":
+        fid = a[1] if a[1] in flows() else (rj(os.path.join(d, "run.json")) or {}).get("flow")
+        if fid not in flows(): print("segments FLOW|DIR — flows: " + ", ".join(flows())); return 1
+        S = steps()
+        for g in segments(fid): print(f"{g['n']}. {MODEL_NAME[g['tier']]}: " + ", ".join(f"{x}" + (f" ({S[x]['role']})" if S[x].get("role") else "") for x in g["steps"]))
+        return 0
     if cmd == "pending":
         rows = pending(d)
         for r in rows: print(r)
@@ -382,12 +485,55 @@ def main(a):
         for sid, s in st.items():
             if s in ("done", "planned", "deferred"): continue
             x = S[sid]; ck = x.get("check") or {}
+            # a run.json written before model handoffs has none: it runs as "off"
+            ho = run.get("handoff") or {"mode": "off"}; seg = segment_of(run["flow"], sid); cur = int(ho.get("segment") or 1)
+            if ho.get("mode", "stops") == "stops" and seg != cur and tier_of(S[sid]) and segments(run["flow"])[seg - 1]["tier"] != segments(run["flow"])[cur - 1]["tier"]:
+                g = segments(run["flow"])[seg - 1]
+                print(f"STOP — model handoff: {'segment ' + str(cur) + ' of ' + str(len(segments(run['flow']))) + ' is done' if seg > cur else 'a step of an earlier segment must be redone (' + sid + ')'}; segment {seg} ({', '.join(g['steps'])}) needs {MODEL_NAME[g['tier']]}.\n"
+                      f"1. python3 pipeline.py handoff {a[1]}\n2. call noema_pipeline action \"handoff\" with the arguments it prints, run the curl it gives,"
+                      f" show the learner its text, and stop: segment {seg} runs in a new chat on {MODEL_NAME[g['tier']]}")
+                return 0
+            if ho.get("mode") == "subagents" and x.get("role") and x.get("role") != "orchestrator":
+                print(f"role: hand this step to the subagent noema-lite:{x['role']} ({MODEL_NAME.get(x.get('tier'), 'any model')}) — the plugin pins its model")
             print(f"next: {sid} — {x['title']} ({s})\n{x['what']}\ndoc: {x.get('doc', '')}\ncheck: python3 pipeline.py " + ("check" if ("local" in ck or "run" in ck) else "done") + f" {a[1]} {sid}")
             if sid in why: print(f"only what changed since it was done (everything else stays as it is): {scope(why[sid])}")
             return 0
         waiting = [sid for sid, s in st.items() if s == "deferred"]
         if waiting: print(f"every other step is done; waiting: {', '.join(waiting)} — retry at the end of the run, all together (python3 pipeline.py pending <root>)"); return 0
-        print("every step is done"); return 0
+        ho = run.get("handoff") or {}
+        print("every step is done" + (f"\nclose the model handoff run: noema_pipeline action \"finish\" with run_id \"{ho['run_id']}\" and run (run.json)" if ho.get("mode") == "stops" and ho.get("run_id") else
+                                       ("\nclose the model handoff run: noema_pipeline action \"finish\" with its run_id and run (run.json)" if ho.get("mode") == "stops" and ho.get("segment", 1) > 1 else ""))); return 0
+    if cmd == "handoff":
+        ho = run.setdefault("handoff", {"mode": "stops", "segment": 1}); cur = int(ho.get("segment") or 1); segs = segments(run["flow"])
+        st = states(d, run); todo = [x for x, v in st.items() if v not in ("done", "planned", "deferred")]
+        if not todo: print("every step is done: no handoff"); return 1
+        target = segment_of(run["flow"], todo[0])
+        if target == cur or segs[target - 1]["tier"] == segs[cur - 1]["tier"]:
+            print(f"no handoff needed: the next step ({todo[0]}) runs on this model (python3 pipeline.py next {a[1]})"); return 1
+        if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]
+        z, parts, unzip_in = snapshot(d)
+        ho["stopped"] = now(); save_run(d, run)
+        rel = lambda x: os.path.relpath(x).replace(os.sep, "/")
+        args = {"action": "handoff", "flow": run["flow"], "subject_id": subject_id(d) or os.path.basename(os.path.abspath(d)), "segment": target,
+                "model": "<the model you are>", "mode": ho.get("mode", "stops"), "run": "<the contents of run.json>",
+                "archive": rel(z), "parts": len(parts), "unzip_in": rel(unzip_in)}
+        if ho.get("run_id"): args["run_id"] = ho["run_id"]
+        print(f"→ {rel(z)} ({os.path.getsize(z) // 1024} KB" + (f", in {len(parts)} parts of ≤ {SNAP_PART // 2**20} MB: " + ", ".join(rel(x) for x in parts) if len(parts) > 1 else "") + ")\n"
+              f"noema_pipeline: {json.dumps(args, ensure_ascii=False)}\n"
+              f"segment {target} is next (send this segment, even when it goes back to an earlier one). A failed upload: run this again and call handoff again with the same run_id and segment.")
+        return 0
+    if cmd == "resume":
+        if "--segment" not in a: print("--segment N: the segment noema_pipeline \"resume\" handed out"); return 1
+        n_ = int(a[a.index("--segment") + 1]); segs = segments(run["flow"])
+        if not 1 <= n_ <= len(segs): print(f"--segment: 1 … {len(segs)}"); return 1
+        ho = run.setdefault("handoff", {"mode": "stops"}); m = a[a.index("--model") + 1] if "--model" in a else ""
+        if m and tier_of_model(m) != segs[n_ - 1]["tier"] and ho.get("mode", "stops") == "stops":
+            print(f"segment {n_} needs {MODEL_NAME[segs[n_ - 1]['tier']]} and this chat is {m}: ask the learner to open it on {MODEL_NAME[segs[n_ - 1]['tier']]}"); return 1
+        ho["segment"] = n_; ho["resumed"] = now()
+        if m: ho["model"] = m
+        if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]
+        save_run(d, run); print(f"segment {n_} of {len(segs)} on {MODEL_NAME[segs[n_ - 1]['tier']]}: {', '.join(segs[n_ - 1]['steps'])}\nnext: python3 pipeline.py next {a[1]}")
+        return 0
     if cmd == "defer":
         if len(a) < 3 or a[2] not in S: print("which step? " + ", ".join(x for x in flows()[run["flow"]]["steps"] if S[x].get("deferrable"))); return 1
         sid = a[2]

@@ -121,8 +121,9 @@ const answerBox = d => d.locator('.lu-answer textarea');
   };
   await pasteNew(JSON.stringify(fx.early));
   ok(await until(() => rev.locator('.lu-notes').isVisible(), 30000), 'the review says where it went: ' + (await rev.locator('.lu-notes').textContent().catch(() => '')).trim());
-  ok(/Moved from “What charge is” to “Counting a battery”/.test(await rev.locator('.lu-notes').textContent()), '… after the section that teaches ampere-hours');
-  ok(await rev.locator('section[data-sec="ch01-s03"] .lu-blk.added').count() === 1, 'the diff shows it in that section');
+  // (the notes name the sections by id until the review's diff is drawn, then by title: wait for the titles)
+  ok(await until(async () => /Moved from “What charge is” to “Counting a battery”/.test(await rev.locator('.lu-notes').textContent())), '… after the section that teaches ampere-hours');
+  ok(await until(async () => await rev.locator('section[data-sec="ch01-s03"] .lu-blk.added').count() === 1), 'the diff shows it in that section');
   await page.screenshot({ path: SHOTS + '/lu_moved.png' });
   await page.keyboard.press('Escape'); await wait(300);
   await pasteNew(JSON.stringify(fx.bad));

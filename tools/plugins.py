@@ -71,6 +71,34 @@ def _write(z, path, data):
     z.writestr(zi, data if isinstance(data, bytes) else data.encode('utf-8'))
 
 
+SKILL_OF = {'lang-architect': 'noema-language-builder', 'lang-writer': 'noema-language-builder', 'media-scout': 'noema-media-scout'}
+
+
+def agent_files(root):
+    """The role subagents of the Claude Code plugin (docs/PIPELINES.md §3b): one agents/<role>.md per role of
+    tools/pipelines/steps.json (the orchestrator is the main conversation), each pinned to its tier's model, so a run with
+    `pipeline.py start … --handoff subagents` follows the model split without stops. → [(path, text)]"""
+    sj = json.load(open(os.path.join(root, 'tools', 'pipelines', 'steps.json'), encoding='utf-8'))
+    out = []
+    for role, r in sj.get('roles', {}).items():
+        if role == 'orchestrator': continue
+        mine = [sid for sid, st in sj['steps'].items() if st.get('role') == role]
+        skill = SKILL_OF.get(role, 'noema-pack-builder')
+        desc = f"noema-lite pipeline role {role} — {r['what']} Steps: {', '.join(mine)}. Use for these steps of a noema-lite run started with --handoff subagents."
+        body = (f"---\nname: {role}\ndescription: {json.dumps(desc, ensure_ascii=False)}\nmodel: {r['tier']}\n---\n\n"
+                f"You are the noema-lite role **{role}** ({'Opus' if r['tier'] == 'opus' else 'Sonnet'}): {r['what']}\n\n"
+                f"Follow the skill `{skill}` (its rules apply in full) for the step you are given ({', '.join(mine)}), in the work folder "
+                "the orchestrator names. Do only that step: when its check passes (`python3 scripts/pipeline.py check <dir> <step>`, "
+                "or the connector call the step names), report what you did, the check's output and anything left open. Never upload "
+                "and never start another step: the orchestrator does.\n")
+        if role == 'blind-solver':
+            body += ("\nYou solve each exercise WITHOUT its answer: read only the questions and options the orchestrator gives you "
+                     "(never the answers, the explanations or chapters/ with keys), answer each, then compare and record every "
+                     "mismatch in review/chNN.json.\n")
+        out.append((f'agents/{role}.md', body))
+    return out
+
+
 def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
     """→ the two zip paths."""
     os.makedirs(out_dir, exist_ok=True)
@@ -104,6 +132,7 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
                                                  'and Settings › Skills › upload each skill folder (zipped) from skills/.'))
         for name, files in skills.items():
             for rel, data in files: _write(z, f'noema-lite/skills/{name}/{rel}', data)
+        for rel, data in agent_files(root): _write(z, f'noema-lite/{rel}', data)   # the pinned role subagents (Claude Code only)
     os.replace(claude + '.tmp', claude)
     # OpenAI Codex: the portable layout (plugin.json + mcp.json + skills/), the .codex-plugin/plugin.json fallback, and a local
     # marketplace (.agents/plugins/marketplace.json) that points at it

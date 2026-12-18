@@ -141,12 +141,52 @@ exercises of the sources (`sourceQuestions`, Q3) and passes every check of §4 l
 | media | `media_scout.py audit`: every chapter has an animation explained right after it and a complete `map.mediaSearch`; every media block and `attach` names an item of `media/multimedia.json` (skill noema-media-scout, docs/MULTIMEDIA.md §4–§5) |
 | blind_solve | `review/chNN.json` `blind`: every exercise solved without the key, every mismatch fixed |
 | review | `review/chNN.json` `rubric` on ≥ 15 learnables (or all) |
+| ontology | glossary.json lists every term, acronym and symbol the lessons use, one entry per idea (`[glossary.present\|coverage\|merge\|acronyms]`), and ontology.json places each in one connected map of the field (`[ontology.*]`); the cards' words come in the next step (Opus) |
 | glossary | glossary.json and ontology.json: a card for every term, acronym and symbol the lessons use, one card per idea (no plain DNA sequences), every acronym expanded part by part, ≥ 6 drills a card built by `glossary_drills.py` from the card's kit (mostly choices, typed answers ≤ 3 words, no answer leaks), every card placed in one connected map of the field (rule `pack.glossary`, CONTENT_SPEC Q11, docs/GLOSSARY.md) |
 | translate | every chapter has its translation into each of en, el, ru, de, fr that is not the pack's language, its glossary cards (`translations/<locale>/glossary.json`), and the subject's name in it (`subject.json` "i18n", §4b) |
 | bridges | `bridge.py require`: every pair — from the pack's language and from each translation into each of en, el, ru, ar, de, fr other than the language read — with enough coverage (§4b) |
 | checks | `make_pack.py` builds the pack with every quality rule (§4) and checks every translation against its chapter |
 | upload | `noema_finish_upload` / `noema_save_pack` accepts it (the same checks again, then the source files and the translations), then `noema_save_bridge` per bridge; blocked by the network → `defer`, retried at the end (§1b) |
 | L.* | the language tools: `validate_lang.py`, `lang_phenomena.py`, `lang_refcheck.py --offline`, `lang_facade.py lint / parity`, `lang_strict_report.js`, `lang_course.py package`, `tests/lang_rules.py` |
+
+## 3b. Model handoff stops — the right model for each step
+
+Every step in `steps.json` names the model it needs (`tier`) and the role that does it (`role`, top-level `roles`):
+**Opus** where the step is judgement — classifying the request, the plan, the knowledge map (the concept ladder), the
+blind solve and the review, the term list and the ontology; **Sonnet** where it is writing to a plan — the chapters,
+pictures, activities, media, the glossary cards, the translations and bridges. Steps that are only tools (`checks`,
+`upload`, `start_subject`…) belong to the segment they sit in. Consecutive steps of one model form a **segment**;
+`pipeline.py segments work/<id>` (or a flow number) lists them, e.g. flow 4: Opus [classify … map] → Sonnet [pictures …
+media] → Opus [blind_solve, review, ontology] → Sonnet [glossary … upload]: three switches a pack.
+
+`pipeline.py start FLOW DIR --handoff MODE --model M` picks how the switch happens:
+
+| Mode | Where | What happens at the end of a segment |
+| --- | --- | --- |
+| `stops` | Claude Desktop, claude.ai (a chat cannot pin its model) | `next` prints **STOP — model handoff**. Claude runs `pipeline.py handoff work/<id>` (zips the folder into `work/<id>.handoff.zip`, prints the arguments), calls `noema_pipeline` action `handoff` with them, runs the `curl` it returns (the snapshot goes to the learner's private storage), shows the learner the stop text — which model to pick and a ready-to-paste prompt — and stops. |
+| `subagents` | Claude Code with the plugin | no stop: `next` names the subagent (`noema-lite:<role>`), whose `model:` the plugin pins (`agents/<role>.md`, written by `tools/plugins.py`). |
+| `off` | one model throughout, tests | no stop, no role. A `run.json` from before this mode existed counts as `off`. |
+
+Picking another model in an existing claude.ai chat opens a **new chat**, so nothing of the old one carries over: the
+run's state lives on the server (`<uid>/runs/<run>.json` and `<run>.zip` in the learner's private storage — no new
+table, nothing to migrate) and the work folder in the snapshot. In the new chat the learner pastes the prompt; Claude
+calls `noema_pipeline` action `resume` with `run_id` and the model it is. The connector **refuses** the segment while
+the model does not match (it repeats the stop text); otherwise it returns the signed download, the unzip command,
+`pipeline.py resume work/<id> --segment N --model M` and the segment's steps. The next stop works the same way, back to
+the other model, until `upload` is done and the run is marked finished. `noema_pipeline` action `runs` lists the
+learner's runs; finished runs are removed after 14 days and untouched ones after 30.
+
+**Robust stops.** `pipeline.py handoff` prints everything `noema_pipeline` needs: the segment to go to next (an earlier one
+when a fix re-opened it), the zip's path (`archive`), how many parts it has (`parts`: a snapshot over 45 MiB is split, since
+the private bucket takes ≤ 50 MiB an object) and the folder to unzip in (`unzip_in`). A language run's snapshot also carries
+the shared workspace beside its course (`_phenomena/`, `_typology/`), so `work/lang/<course>` comes back whole. A failed
+upload or a lost answer: `handoff` again with the same `run_id` and segment gives fresh links for the same stop, recorded
+once. `resume` hands nothing out until every part is in storage. When every step is done, `next` says to call action
+`finish` (with `run_id` and run.json): the run closes, its snapshot is removed. Outside the repository a check that only
+the repository has (`L.green`'s `tests/lang_rules.py`) gives way to its `fallback` (the strict validator).
+
+A change that re-opens a step of an earlier segment (a fix found in the review) shows as a STOP back to that segment's
+model only when the model differs; going back within one model needs no stop.
 
 ## 4. The quality rules (per chapter)
 
@@ -185,7 +225,10 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | theory.depth (Q0) | ≥ 400 words of teaching text per section (+150 per new concept after the first), a `reveal`, every new concept defined there (bold or `terms`) |
 | fit.types, fit.focus | every type and focus tag in `fits` ≥ 3 exercises |
 | mode.coverage | every paradigm in `fits.modes` ≥ 2 exercises |
-| mix.difficulty | difficulty 1 / 2 / 3 = 20 / 25 / 55 % (± 5) |
+| mix.difficulty | difficulty 1 / 2 / 3 = 20 / 25 / 55 % (± 5), each label earned (the checks below) |
+| difficulty.steps (rules ≥ 4) | difficulty = reasoning beyond the lesson text, not format: a difficulty-3 exercise names ≥ 2 steps in `beyond` |
+| tag.exam (rules ≥ 4) | `exam` = a real exam trap: `trap` {option, misconception, evidence}, a documented misconception the lesson does not already answer |
+| exercise.restates (rules ≥ 4) | an exercise whose question and answer stand almost word for word in the lesson text before it is difficulty 1 and never `exam` |
 | mix.think | recall ≤ 25 %, apply or higher ≥ 40 %, ≥ 3 critical-thinking exercises (analyze, evaluate, create) |
 | mix.order (warning) | easier exercises first inside a section |
 | lr.link, lr.facades, cats.facades | every exercise names `lr` and `think`; every learnable, and every point with a category, ≥ 2 exercises in ≥ 2 types |

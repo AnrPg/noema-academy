@@ -5022,8 +5022,10 @@ ${task.kind === KIND.compare || task.kind === KIND.core ? '' : `5. python3 scrip
           const ok = hit && heard.length <= lx.lemma.split(' ').length + 1;
           r = { ok, matched: [ok], how: ok ? 'exact' : null };
         } else {
-          const matched = stored.map((k, i) => raw[i] != null && spHeardIs(C, code, raw[i], k));
-          const ok = raw.length === stored.length && matched.every(Boolean);
+          // a stored token may be several words ("nach Hause", "Nächste Woche", "E-Mail"): it takes as many heard words as it has
+          let at = 0;
+          const matched = stored.map(k => { const n = Math.max(1, spokenFold(code, k.t).split(' ').filter(Boolean).length), w = raw.slice(at, at + n); at += n; return w.length === n && spHeardIs(C, code, w.join(' '), k); });
+          const ok = at === raw.length && matched.every(Boolean);
           r = { ok, matched, how: ok ? (spokenFold(code, a) === spokenFold(code, s.text) ? 'exact' : 'words') : null };
         }
       }

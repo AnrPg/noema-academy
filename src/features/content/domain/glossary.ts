@@ -19,13 +19,14 @@
      [ontology.relations] interconnected: several kinds of relation, cross-links beyond the tree
      [glossary.research]  every card teaches the idea on its own, researched beyond the pack's sources (refs), never "in this
                           lesson"; whole words, never a stem
-   and since QUALITY.glossary.mergeSince (user rule 2026-12-17: fewer, better cards):
+   and since QUALITY.glossary.mergeSince (user rule 2026-12-17: fewer, better cards; 2026-12-18: [glossary.notword] no card
+   for what is not a word — a DNA / RNA or peptide sequence, a number):
      [glossary.merge]     two cards never name one idea — a word of one (term, alias, expansion) is a word or plural of the
                           other, or both stand for one concept of the maps: one card, the other words its aliases */
 import { chapterAcronyms, chapterText } from './gradual.ts';
 import { ACRONYM_RE, KINDS, RELATIONS, TREE_RELS, entryWords, labelOf, lexiconOf, type GlossaryEntry } from './glossary_model.ts';
 import { QUALITY, type QualityCheck } from './rules.ts';
-import { fold, ROMAN, SEQUENCE, termRe, withoutSequences } from './termmatch.ts';
+import { fold, notAWord, ROMAN, SEQUENCE, termRe, withoutSequences } from './termmatch.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
 
 export interface GlossaryIssue {
@@ -101,6 +102,19 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
     else if ((ids.get(x.id) ?? 0) > 1) add('glossary.cards', `${at}: the id is used by more than one card`);
     if (!KINDS.has(s(x.kind))) add('glossary.cards', `${at}: kind must be term, acronym or symbol`);
     if (!isStr(x.term)) add('glossary.cards', `${at}: term — the word as the lessons write it`);
+    else if (notAWord(x.term, x.kind === 'acronym' && isStr(x.expansion) ? x.expansion : undefined))
+      out.push({
+        check: 'glossary.notword',
+        since: G.mergeSince,
+        msg: `[glossary.notword] ${at}: “${x.term}” is ${notAWord(x.term, x.kind === 'acronym' && isStr(x.expansion) ? x.expansion : undefined)}, not a term or an acronym — no card for it: write it in the text (5′-GATC-3′); a site or motif named after its sequence gets its card under that name (CpG island, TATA box), the sequence in its explanation`,
+      });
+    for (const a of list(x.aliases).filter(isStr))
+      if (notAWord(a))
+        out.push({
+          check: 'glossary.notword',
+          since: G.mergeSince,
+          msg: `[glossary.notword] ${at}: the alias “${a}” is ${notAWord(a)}, not a word: put it in the explanation`,
+        });
     const sh = isStr(x.short) ? x.short.trim() : '';
     if (sh.length < G.shortMin || sh.length > G.shortMax)
       add(
@@ -243,7 +257,8 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
   const told = new Set<string>();
   const missing = (where: string, what: string, hint: string): void => {
     const k = norm(what);
-    if (told.has(k)) return;
+    // an example sequence or a number in the text (Dam methylates GATC) asks no card: nobody researches it (user rule 2026-12-18)
+    if (told.has(k) || notAWord(what)) return;
     told.add(k);
     add('glossary.coverage', `${where}: ${hint} “${what}” has no card in the glossary`);
   };
