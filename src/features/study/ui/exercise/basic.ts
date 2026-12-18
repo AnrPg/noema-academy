@@ -419,6 +419,8 @@ class ClozeWidget extends ExerciseWidget {
   readonly #val: (number | null)[] = this.#alts.map(() => null);
   #selB = 0;
   #right: readonly boolean[] = [];
+  /** the answer shown beside each wrong blank (in an order-free group: one the learner left out) */
+  #expected: readonly string[] = [];
 
   #inputs(): HTMLInputElement[] {
     return [...this.querySelectorAll<HTMLInputElement>('input.blank')];
@@ -444,7 +446,9 @@ class ClozeWidget extends ExerciseWidget {
     return v.some(Boolean) ? v.map(x => x ?? '—').join(' | ') : '';
   }
   reveal(): void {
-    this.#right = verdictOf(this.ex, this.answer()).items ?? [];
+    const v = verdictOf(this.ex, this.answer());
+    this.#right = v.items ?? [];
+    this.#expected = v.expected ?? [];
     this.revealed = true;
     this.redraw();
   }
@@ -459,7 +463,7 @@ class ClozeWidget extends ExerciseWidget {
     this.redraw();
   }
   #blank(bi: number): TemplateResult {
-    const alts = this.#alts[bi] ?? [];
+    const want = this.#expected[bi] ?? this.#alts[bi]?.[0] ?? '';
     const mark = this.revealed ? (this.#right[bi] ? ' right' : ' wrong') : '';
     if (this.#bank) {
       const v = this.#val[bi] ?? null;
@@ -471,7 +475,7 @@ class ClozeWidget extends ExerciseWidget {
           this.#selB = bi;
           this.redraw();
         }}
-        >${v === null ? ' ' : (this.#words[v] ?? '')}${mark === ' wrong' ? html`<span class="corr">→ ${alts[0] ?? ''}</span>` : nothing}</span
+        >${v === null ? ' ' : (this.#words[v] ?? '')}${mark === ' wrong' ? html`<span class="corr">→ ${want}</span>` : nothing}</span
       >`;
     }
     // the same width for every blank, growing with what is typed: its width never tells the length of its answer (Q55,
@@ -492,9 +496,7 @@ class ClozeWidget extends ExerciseWidget {
         }}
       />${
         mark === ' wrong'
-          ? html`<span class="pill" style="background:var(--ok-bg);color:var(--ok);margin:0 4px;font-family:var(--mono)"
-              >${alts[0] ?? ''}</span
-            >`
+          ? html`<span class="pill" style="background:var(--ok-bg);color:var(--ok);margin:0 4px;font-family:var(--mono)">${want}</span>`
           : nothing
       }`;
   }
