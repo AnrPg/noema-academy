@@ -92,6 +92,9 @@ export interface MathPart {
   readonly display: boolean;
   readonly raw: string;
 }
+/** a code span or block (1), or a formula: $$…$$ (2), \\[…\\] (3), \\(…\\) (4), $…$ when it looks like one (5) */
+const MATH_RE =
+  /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$(?![\w$])/;
 const MATH_TOKEN = (i: number): string => `NOEMAMATH${String(i)}Z`;
 /**
  * Takes the formulas out of a markdown text, so the markdown never reads their _ * \ | as its own (a \underbrace{…}_{…}
@@ -100,8 +103,7 @@ const MATH_TOKEN = (i: number): string => `NOEMAMATH${String(i)}Z`;
  */
 export function protectMath(s: string): { text: string; math: MathPart[] } {
   const math: MathPart[] = [];
-  const re =
-    /(```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<![\\$\w])\$(?![\s$])((?:\\.|[^$\\\n])+?)(?<![\s\\])\$(?![\w$])/g;
+  const re = new RegExp(MATH_RE.source, 'g');
   const text = s.replace(re, (all: string, code?: string, dd?: string, db?: string, ip?: string, id?: string) => {
     if (code !== undefined) return all;
     const display = dd !== undefined || db !== undefined;
@@ -113,6 +115,22 @@ export function protectMath(s: string): { text: string; math: MathPart[] } {
   });
   return { text, math };
 }
+/** The formulas still written as TeX in a text ($…$, $$…$$, \(…\), \[…\]; the same rule as protectMath): [start, end) of
+    each, delimiters included. A word inside one must never be wrapped in a link or a gloss before KaTeX draws it: the
+    element would cut the formula in two and the learner would see its TeX. */
+export function mathRanges(s: string): Array<readonly [number, number]> {
+  const out: Array<readonly [number, number]> = [];
+  const re = new RegExp(MATH_RE.source, 'g');
+  for (let m = re.exec(s); m; m = re.exec(s))
+    if (m[1] === undefined && (m[2] ?? m[3] ?? m[4] ?? m[5] ?? '').trim()) out.push([m.index, m.index + m[0].length]);
+  return out;
+}
+/** the text with every formula's characters replaced by a mark that is never part of a word (offsets unchanged) */
+export const maskMath = (s: string): string => {
+  let out = s;
+  for (const [a, b] of mathRanges(s)) out = out.slice(0, a) + '\u0001'.repeat(b - a) + out.slice(b);
+  return out;
+};
 /** puts the formulas back into the HTML the markdown made: drawn (libs.math) or as written (escaped) */
 export function restoreMath(html: string, math: readonly MathPart[], draw?: (tex: string, display: boolean) => string | null): string {
   if (!math.length) return html;
