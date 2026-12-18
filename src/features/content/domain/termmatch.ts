@@ -96,3 +96,10 @@ export const termRe = (t: string): RegExp | null => {
 /** a roman numeral as science text writes one (complex IV, type II, phase III, XXI): I to XXXIX only — MCM, CD, DC, MD or CV
     in a lesson are acronyms (minichromosome maintenance, cluster of differentiation…), never 1900 or 400 */
 export const ROMAN = /^X{0,3}(?:IX|IV|V?I{0,3})$/;
+/** a plain nucleic-acid sequence (TTAGGG, GATC, AUGC): 4 or more of the base letters A, C, G, T, U and N — a string of the
+    field, not an acronym, so neither Q0 nor the glossary asks a card for it (user rule 2026-12-17, docs/GLOSSARY.md §2) */
+export const SEQUENCE = /^[ACGTUN]{4,}$/;
+/** a sequence written between its ends, 5′-ATG-3′ or 3'-TAC-5' (any length): taken out of a text before acronyms are read */
+const SEQUENCE_SPAN = /(?<![\p{L}\p{N}])[35][′'’]?\s*[-–]\s*[ACGTUN](?:[ACGTUN\s-]*[ACGTUN])?\s*[-–]\s*[35][′'’]?(?![\p{L}\p{N}])/gu;
+/** the text with every 5′-…-3′ sequence blanked (same length is not kept: only the acronyms are read from it) */
+export const withoutSequences = (t: string): string => t.replace(SEQUENCE_SPAN, ' ');

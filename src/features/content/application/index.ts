@@ -14,6 +14,8 @@ import { checkPack, BLOCKS, ID_RE, TYPES, type PackCheckOptions } from '../domai
 import { checkQuality } from '../domain/quality.ts';
 import { checkLeaks, leakIssues } from '../domain/leaks.ts';
 import { checkGlossary, checkTrGlossary } from '../domain/glossary.ts';
+import { buildDrills } from '../domain/glossary_drills.ts';
+import { lexiconOf } from '../domain/glossary_model.ts';
 import { botReport, runBots } from '../domain/bots.ts';
 import { LEAKS } from '../domain/leak_rules.ts';
 import { LANGUAGES, PACK_RULES, QUALITY, RULES } from '../domain/rules.ts';
@@ -143,6 +145,10 @@ export function createContentChecks(env: CheckEnv) {
     /** the glossary rule alone (Q11, docs/GLOSSARY.md): checkGlossary(pack) → [{check, msg}]; checkTrGlossary(t, pack) → messages */
     checkGlossary: (p: unknown) => (isObjLike(p) ? checkGlossary(p) : []),
     checkTrGlossary: (t: unknown, p: unknown) => (isObjLike(t) && isObjLike(p) ? checkTrGlossary(t, p) : []),
+    /** a glossary's drills built from the author's kit (docs/GLOSSARY.md "The drill kit"): buildDrills(glossary, ontology, kit, lang) → {glossary, notes, built} */
+    buildDrills,
+    /** a pack's glossary as the app reads it (lexiconOf(pack, translated?, supplement?) → {entries, byId, ontology, derived}) */
+    lexiconOf,
     checkBridge,
     checkTranslation,
     requiredLocales,

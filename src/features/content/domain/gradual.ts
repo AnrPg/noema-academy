@@ -13,7 +13,7 @@
 import { spec, type RuleIssue, type Spec } from '../../../contracts/rules/spec.ts';
 import type { QualityCheck } from './rules.ts';
 import { isObj, isStr, list, obj, objs, s, type Obj } from './util.ts';
-import { esc, fold, folded, ROMAN, termRe } from './termmatch.ts';
+import { esc, fold, folded, ROMAN, SEQUENCE, termRe, withoutSequences } from './termmatch.ts';
 
 /** what the Q0 rules read of a chapter (quality.ts QualityContext has it all) */
 export interface GradualContext {
@@ -482,9 +482,9 @@ function acronymsIn(all: readonly (readonly [string, string])[], k: QualityCheck
   const seen = new Set<string>(),
     out: [string, string][] = [];
   for (const [where, t] of all)
-    for (const m of plain(t).matchAll(/(?<![\p{L}\p{N}])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?=s?(?![\p{L}\p{N}]))/gu)) {
+    for (const m of withoutSequences(plain(t)).matchAll(/(?<![\p{L}\p{N}])[A-Z][A-Z0-9]*[A-Z][A-Z0-9]*(?=s?(?![\p{L}\p{N}]))/gu)) {
       const a = m[0];
-      if (seen.has(a) || stop.has(a) || ROMAN.test(a) || unitTok.test(a)) continue;
+      if (seen.has(a) || stop.has(a) || ROMAN.test(a) || SEQUENCE.test(a) || unitTok.test(a)) continue;
       seen.add(a);
       out.push([where, a]);
     }

@@ -162,6 +162,21 @@ try:
         {"from": "inverse-square", "rel": "requires", "to": "point-source"}, {"from": "inverse-square", "rel": "contrasts_with", "to": "hookes-law"}]},
       open(os.path.join(d, "ontology.json"), "w"))
     r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: every card whole, every concept covered, one connected map of the field" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    # the drill kit (docs/GLOSSARY.md "The drill kit"): the author writes what needs research, glossary_drills.py the drills
+    json.dump({"format": "noema.glossary-kit/v1", "cards": {"inverse-square": {
+        "gist": "A rule where a quantity drops with the distance multiplied by itself",
+        "wrongGists": ["A rule where a quantity drops evenly with each metre of distance", "A rule where a quantity grows with the distance multiplied by itself", "A rule where a quantity stays the same at every distance from it"],
+        "does": "It tells how fast a field from a small source weakens far away",
+        "wrongDoes": ["It tells how fast a spring pulls back as it is stretched", "It tells how much heat a body loses each second to the air", "It tells how far a ball rolls on a slope before it stops"],
+        "example": "The pull of the Sun on a planet farther out",
+        "wrongExamples": ["The pull of a stretched spring on a hand", "The drag of air on a falling feather"],
+        "nearTerms": ["linear law", "Hooke's law", "exponential decay"],
+        "cue": "the law of gravity and light that falls as one over r squared"}}},
+      open(os.path.join(d, "glossary.kit.json"), "w"))
+    r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "glossary_drills.py"), d, "--write"], capture_output=True, text=True)
+    built = (json.load(open(os.path.join(d, "glossary.json")))["entries"][0].get("drills") or [])
+    ok(r.returncode == 0 and len(built) >= 6 and sum(1 for x in built if x.get("options")) * 2 >= len(built), "glossary_drills.py: >= 6 drills built from the kit, mostly choices, no NOTE or LEAK left" + ("" if r.returncode == 0 else "\n" + r.stdout))
+    r = P("check", d, "glossary"); ok(r.returncode == 0, "glossary: still whole with the built drills" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(P("done", d, "pictures", "--note", "no picture teaches here; none kept").returncode == 0, "pictures: a judgement, recorded with a note")
     r = P_OFF("check", d, "activities"); ok(r.returncode == 0 and "[paused] rule pack.games / pack.engines" in r.stdout, "activities, switch off (RULE_SWITCHES.minigames): a pack without activities/ passes the step, said as paused" + ("" if r.returncode == 0 else "\n" + r.stdout))
     r = P("check", d, "activities"); ok(r.returncode != 0 and "every pack has them" in r.stdout and "[paused]" not in r.stdout, "activities: mandatory — a pack without activities/ fails the step (rules pack.games, pack.engines; with activities/ the lint and the browser test run)" + ("" if r.returncode != 0 else "\n" + r.stdout))

@@ -98,6 +98,16 @@ const OPS: Readonly<Record<string, Op>> = {
   'glossary.translated': (t, pack) => C.checkTrGlossary(t, pack),
   /** the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (switches.ts): pipeline.py's steps follow them */
   'rules.switches': () => ({ ...ruleGate }),
+  /** the drills of every card a kit covers, built by code, then read by the answer-leak checks of a lesson's choices: the
+      notes name the kit field to rewrite (docs/GLOSSARY.md "The drill kit", glossary_drills.py) */
+  'glossary.drills': (glossary, ontology, kit, lang, base) => {
+    const language = (str(lang) || 'en').split('-')[0] ?? 'en';
+    const b = C.buildDrills(glossary, ontology, kit, language, base ?? undefined);
+    // the leak checks in that language (its own words: "όλα τα παραπάνω"…); a translation read merged with its base cards
+    const cards = base ? { entries: C.lexiconOf({ glossary: base, ontology }, b.glossary, false).entries } : b.glossary;
+    const leaks = C.checkLeaks({ subject: { language }, glossary: cards }, { fresh: true });
+    return { ...b, leaks: [...leaks.errors, ...leaks.warnings] };
+  },
   'bridge.check': (b, pack) => C.checkBridge(b, pack),
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),

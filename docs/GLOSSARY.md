@@ -43,7 +43,12 @@ translations/<locale>/glossary.json    → the translation file's "glossary" (sa
 * `kind`: `term`, `acronym` or `symbol`. `short` is the summary the drills test (30–320 characters); `explain` the whole
   card. An acronym has its `expansion` and **every part** (`part`, `stands`, `what` — or `ref`, the part's own card). A part
   that is itself an acronym or a term needs its own card.
-* `drills`: at least 6 questions of the card's own that test the card **independently of the lesson** (never the answer
+* **One card per idea** (user rule 2026-12-17): an acronym and its spelled-out name (ORC and *origin recognition complex*),
+  a singular and its plural, two words for one concept of the maps are **one** card — the other words its `aliases`, every
+  concept id in its `concepts`. A plain DNA / RNA sequence (`TTAGGG`, `GATC`, `5′-ATG-3′`: four or more of A, C, G, T, U and
+  N, or a span between its 5′ and 3′ ends) is a string of the field, not an acronym: neither Q0 nor this rule asks a card for
+  it (`SEQUENCE`, `withoutSequences`, `termmatch.ts`). A real acronym made of those letters may still have a card.
+* `drills`: at least 6 questions of the card's own, **built by code from the card's kit** (below, *The drill kit*), that test the card **independently of the lesson** (never the answer
   inside the question; a choice question has its answer among its options), mostly tapped — see *Quality of the drills*.
   The app makes many more from the cards.
 * `concepts`: the ids of `map.concepts` / `map.known` the card stands for (else it is matched by its words).
@@ -157,6 +162,7 @@ Each message starts with its check:
 | `[ontology.domain]` | no chapter, unit or lesson as a node (nor the chapters' titles as its classes); every broader idea has a `def` of ≥ 8 words |
 | `[ontology.relations]` | ≥ 5 kinds of relation; relations beyond the hierarchy for ≥ ½ of the cards |
 | `[glossary.research]` | ≥ 1 `refs` per card that is not one of the pack's sources; never "this lesson"; whole words, never a stem |
+| `[glossary.merge]` | one card per idea: no word (term, alias, expansion) of one card is a word or plural of another's, no two cards stand for one concept — errors for packs built since `QUALITY.glossary.mergeSince` (2026-12-18 00:00 UTC) |
 
 **Quality of the drills** (user rule 2026-12-17). A card's own drills follow the rules of a lesson's exercises:
 `leaks.ts` reads each card as a small chapter of its own (`glossaryChapters`: its drills with options as choices, its
@@ -166,6 +172,37 @@ drill's answer not in another's question…), at the same levels and behind the 
 every translation's. The answer is found among the options the way the drill grades it (accents, case and punctuation do
 not count). `[glossary.drillForm]` asks many drills per card, mostly tapped: ≥ 6, at least half choices with ≥ 3 options,
 a typed answer of at most 3 words (`QUALITY.glossary.drillsNew`, `drillOptions`, `drillWords`).
+
+### The drill kit (user rule 2026-12-17)
+
+The author (Claude, a sub-agent) writes only what needs research and judgement; code writes the drills. Per card, beside
+`short`, `explain` and `refs` in `glossary.json`, a **kit** in `glossary.kit.json` (an authoring file next to it, never put
+in the pack):
+
+```json
+{ "format": "noema.glossary-kit/v1", "cards": { "cmg": {
+    "gist": "The active eukaryotic helicase built from three parts at the start of S phase",
+    "wrongGists": ["The primase that lays short RNA starters on the lagging strand template", "…", "…"],
+    "does": "It unwinds the parental duplex ahead of the fork, on the leading template",
+    "wrongDoes": ["It joins Okazaki fragments into one continuous lagging strand", "…", "…"],
+    "example": "Budding-yeast replisomes moving along a chromosome arm",
+    "wrongExamples": ["Bacterial DnaB rings loaded by DnaC at oriC", "…"],
+    "nearTerms": ["MCM double hexamer", "DNA polymerase epsilon", "PCNA"],
+    "cue": "the eukaryotic replicative helicase, active only after origin firing",
+    "wrongExpansions": ["Cdt1–MCM–ORC", "Cdc6–ORC–GINS"] } } }
+```
+
+`python3 scripts/glossary_drills.py <dir> --write` (`buildDrills`, `src/features/content/domain/glossary_drills.ts`, through
+`noema-tools.cjs` op `glossary.drills`) writes ≥ 6 drills per card: *what is it* (gist among the wrong gists), *what does it
+do* (does among the wrong ones), *which term does this describe* (the card's own summary with its term masked, among the near
+terms), *which is an example*, *what is it a kind / part of* (the class the ontology puts it under, among the other classes),
+an acronym's expansion and two of its letters, and one typed answer of ≤ 3 words from the cue. The questions are in the
+pack's language (English, Greek, German, French, Russian; another language gets English and a note). The wrong options are
+the ones closest in length to the right one (and with a number where it has one); the right option stands at a stable
+place (the app shuffles them again); no question carries another drill's answer. Then it runs the answer-leak checks on them
+and prints a `NOTE` for each kit field to rewrite (a gist that names the term or copies the card, a wrong option far
+shorter, a number only the right option has, a missing field) and a `LEAK` for each finding; it exits 1 until there is none.
+A translation has its own kit (`translations/<locale>/glossary.kit.json`, same ids) and `--locale <locale>`.
 
 `checkTrGlossary` (`[glossary.translated]`) asks every card in each translation (short and explain at least, the same parts
 and drills).

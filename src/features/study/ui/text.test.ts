@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markdown, protectMath, restoreMath } from './text.ts';
+import { firstIn, type GlossaryEntry } from '../../content/domain/glossary_model.ts';
+import { markdown, maskMath, mathRanges, protectMath, restoreMath } from './text.ts';
 
 const draw = (tex: string, display: boolean): string => `[${display ? 'D' : 'I'}:${tex}]`;
 
@@ -33,4 +34,33 @@ test('money, code and escaped dollars are not formulas; without KaTeX a formula 
   const lib = markdown('A $x_1$ B\n\n$$y_2$$', 'Copy', { parse: x => `<p>${x}</p>`, sanitize: x => x, math: draw });
   assert.match(lib, /\[I:x_1\]/);
   assert.match(lib, /<div class="mathblock">\[D:y_2\]<\/div>/);
+});
+
+test('mathRanges / maskMath: no glossary link inside a formula KaTeX has not drawn yet (the TeX of a key idea was shown)', () => {
+  const s =
+    '$\\text{νουκλεοτίδιο} = \\text{αζωτούχα βάση} + \\text{πεντόζη (σάκχαρο 5 ανθράκων)} + \\text{φωσφορικό}$ — η αζωτούχα βάση είναι το μεταβλητό μέρος.';
+  const r = mathRanges(s);
+  assert.equal(r.length, 1);
+  const [start, end] = r[0] ?? [-1, -1];
+  assert.equal(start, 0);
+  assert.equal(s[end - 1], '$');
+  // the same formulas as KaTeX's auto-render: spaces inside, words around, braces, \\$, an unclosed one
+  assert.deepEqual(mathRanges('\\(a\\), $$b$$, \\[c\\] and $ \\text{data} $'), [
+    [0, 5],
+    [7, 12],
+    [14, 19],
+    [24, 39],
+  ]);
+  assert.deepEqual(mathRanges('quantity$\\text{data}$s'), [[8, 21]]);
+  assert.deepEqual(mathRanges('$\\text{a $ b}$ and $\\$5$'), [
+    [0, 14],
+    [19, 24],
+  ]);
+  assert.deepEqual(mathRanges('$x$ then $y'), [[0, 3]]);
+  const masked = maskMath(s);
+  assert.equal(masked.length, s.length);
+  const base = { id: 'base', kind: 'term', term: 'αζωτούχα βάση', short: '', explain: '' } as unknown as GlossaryEntry;
+  const at = firstIn(base, masked);
+  assert.ok(at && at[0] > end, 'the first use found is the one after the formula');
+  assert.equal(firstIn(base, maskMath('$\\text{αζωτούχα βάση}$')), null, 'a term used only inside a formula is not linked');
 });
