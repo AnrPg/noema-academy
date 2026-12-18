@@ -1,22 +1,29 @@
-/* Glossary cards shared across packs (docs/GLOSSARY.md "Shared cards across packs").
-   Every pack the connector saves puts each of its cards into the account's index of cards (cloud/supabase.sql §21,
-   noema_glossary_cards): one row per pack × card, with the words it is found by (`keys`), the card itself, its words in each
-   translation (`i18n`) and its place in the pack's map (`onto`). A new pack looks its terms up there first: a card that
-   another pack of the learner already has is COPIED into the new pack with a link to where it came from
-   (`shared: {pack, card, hash}`), so each pack stays whole on its own (it opens, imports and exports alone) and the link says
-   which cards are one idea across packs (the app keeps one memory for them).
+/* The app's own glossary (docs/GLOSSARY.md "The app's glossary"): one internal glossary for the whole app, grown by every
+   pack anyone saves (cloud/supabase.sql §21, noema_glossary; never shown in the app as such). Every card a pack brings goes
+   into it first; a new pack looks its terms up there before writing a card and takes the card that already exists — COPIED
+   into the pack with a link (`shared: {id, hash}`), so each pack stays whole on its own (it opens, imports and exports alone)
+   and the link says which cards are one idea across packs (the app keeps one memory for them).
+   ONE ENTRY PER MEANING (`sense`). A word can mean different things: an acronym above all (ORC = origin recognition complex
+   in biology, ORC = Optimal Reactive Control elsewhere), a symbol (P = power, pressure, probability), a term across fields
+   (cell in biology, in electrochemistry). So an entry is keyed by what the word means, not by the word:
+     acronym   a:<the acronym, exact case>|<its expansion, folded>          (the expansion IS the meaning)
+     symbol    s:<the symbol, exact case>|<what it stands for, folded>|<the field, folded>
+     term      t:<the term, folded>|<the field, folded>                       (the field: the root of the pack's ontology)
+   A lookup finds every entry whose words match (`keys`, below) and says for each how it fits the asking pack: `same` (same
+   expansion / same field), `other` (another meaning or another field: never taken without a choice).
    The keys are the same whichever side computes them (the connector when it saves, the sandbox when it looks up):
-     x:<word>   exact, case kept — an acronym, a symbol, any word of one or two characters (ORC ≠ orc, K ≠ k)
+     x:<word>   exact, case kept — an acronym, a symbol, any word of one or two characters (ORC ≠ orc, K ≠ k); a lookup
+                also tries every word exactly (mRNA, m/s)
      w:<word>   folded — no accents, lower case, spaces and dashes as one space, the trailing plural s dropped as a second key */
 import { ACRONYM_RE, TREE_RELS, type GlossaryEntry, type Ontology } from './glossary_model.ts';
 import { fold } from './termmatch.ts';
 import { isObj, isStr, lang0, list, obj, type Obj } from './util.ts';
 
-/** a copied card's link to the card it was copied from */
+/** a copied card's link to its entry in the app's glossary */
 export interface SharedRef {
-  readonly pack: string;
-  readonly card: string;
-  /** the source card's cardHash when it was copied: a different hash now means one of the two changed since */
+  /** the entry's id (noema_glossary.id) */
+  readonly id: string;
+  /** the entry's cardHash when it was copied: a different hash now means one of the two changed since */
   readonly hash: string;
 }
 /** where a card sits in its pack's map: the classes above it and its other links, with the labels the map gives them */
@@ -24,23 +31,34 @@ export interface CardPlace {
   readonly up: readonly { readonly rel: string; readonly to: string; readonly label?: string; readonly def?: string }[];
   readonly links: readonly { readonly rel: string; readonly to: string; readonly out: boolean }[];
 }
-/** one row of the index (noema_glossary_cards without the owner and the stamp) */
+/** one entry for the app's glossary (noema_glossary without its id, counters and stamps) */
 export interface ShareRow {
   readonly card_id: string;
+  readonly sense: string;
+  readonly kind: 'term' | 'acronym' | 'symbol';
+  readonly term: string;
+  readonly expansion: string | null;
+  readonly field: string;
   readonly lang: string;
   readonly keys: string[];
   readonly card: Obj;
   readonly i18n: Record<string, Obj>;
   readonly onto: CardPlace;
   readonly hash: string;
-  readonly from_pack: string | null;
-  readonly from_card: string | null;
+  /** the entry it was copied from (its link), if it was */
+  readonly from: string | null;
+}
+/** what a lookup asks for: a term with what it means in the asking pack (an acronym's expansion, a symbol's meaning) */
+export interface LookupItem {
+  readonly term: string;
+  readonly kind?: 'term' | 'acronym' | 'symbol';
+  readonly expansion?: string;
 }
 
-export const SHARE = { maxKeys: 64, maxKey: 200, maxTerms: 600 } as const;
+export const SHARE = { maxKeys: 64, maxKey: 200, maxTerms: 600, maxSense: 400 } as const;
 
 const exactWord = (w: string): boolean => w.length <= 2 || ACRONYM_RE.test(w);
-const foldWord = (w: string): string =>
+export const foldWord = (w: string): string =>
   fold(w)
     .toLowerCase()
     .replace(/[\s\u2010-\u2015_-]+/gu, ' ')
@@ -127,16 +145,42 @@ export function placeOf(onto: Ontology | Obj | undefined, id: string): CardPlace
 
 /** a shared link as the card carries it, or null */
 export function sharedOf(card: unknown): SharedRef | null {
-  const s = obj(obj(card)['shared']);
-  return isStr(s['pack']) && isStr(s['card']) && isStr(s['hash']) ? { pack: s['pack'], card: s['card'], hash: s['hash'] } : null;
+  const l = obj(obj(card)['shared']);
+  return isStr(l['id']) && isStr(l['hash']) ? { id: l['id'], hash: l['hash'] } : null;
 }
 
-/** the rows of a pack's cards for the index: every own card of the glossary (the app's derived cards are not indexed), with its
-    words in each translation the pack carries ({locale: {glossary: {entries}}} or {locale: {entries}}) */
+/** the field a pack's cards belong to: the label of its ontology's root (else the root's id, else the subject's title) */
+export function fieldOf(pack: unknown): string {
+  const p = obj(pack),
+    o = obj(p['ontology']),
+    root = o['root'];
+  const n = list(o['nodes'])
+    .filter(isObj)
+    .find(x => x['id'] === root);
+  const f = n && isStr(n['label']) ? n['label'] : isStr(root) ? root : obj(p['subject'])['title'];
+  return isStr(f) ? f.trim().slice(0, 120) : '';
+}
+
+/** what an entry means: the key of one meaning (an acronym by its expansion, a symbol by what it stands for and the field, a
+    term by the field) */
+export function senseOf(kind: string, term: string, expansion: string | null | undefined, field: string, category?: string): string {
+  const f = foldWord(field);
+  const x =
+    kind === 'acronym'
+      ? `a:${term.trim()}|${foldWord(expansion ?? '') || '?'}`
+      : kind === 'symbol'
+        ? `s:${term.trim()}|${foldWord(expansion ?? category ?? '') || '?'}|${f}`
+        : `t:${foldWord(term)}|${f}`;
+  return x.slice(0, SHARE.maxSense);
+}
+
+/** the entries of a pack's cards for the app's glossary: every own card of the glossary (the app's derived cards are not
+    taken), with its words in each translation the pack carries ({locale: {glossary: {entries}}} or {locale: {entries}}) */
 export function shareRows(pack: unknown): ShareRow[] {
   const p = obj(pack);
   const g = obj(p['glossary']);
   const lang = lang0(obj(p['subject'])['language']) || 'en';
+  const field = fieldOf(p);
   const tr = obj(p['translations']);
   const words = new Map<string, Record<string, Obj>>();
   for (const [loc, t] of Object.entries(tr)) {
@@ -158,32 +202,51 @@ export function shareRows(pack: unknown): ShareRow[] {
     if (!isStr(id) || !isStr(term) || !term.trim() || seen.has(id) || e['derived'] === true) continue;
     if (kind !== 'term' && kind !== 'acronym' && kind !== 'symbol') continue;
     seen.add(id);
-    const keys = cardKeys({
-      kind,
-      term,
-      aliases: list(e['aliases']).filter(isStr),
-      ...(isStr(e['expansion']) ? { expansion: e['expansion'] } : {}),
-    });
+    const expansion = isStr(e['expansion']) ? e['expansion'] : null;
+    const keys = cardKeys({ kind, term, aliases: list(e['aliases']).filter(isStr), ...(expansion ? { expansion } : {}) });
     if (!keys.length) continue;
-    const sh = sharedOf(e);
     out.push({
       card_id: id,
+      sense: senseOf(kind, term, expansion, field, isStr(e['category']) ? e['category'] : undefined),
+      kind,
+      term: term.trim(),
+      expansion,
+      field,
       lang,
       keys,
       card: e,
       i18n: words.get(id) ?? {},
       onto: placeOf(obj(p['ontology']), id),
       hash: cardHash(e),
-      from_pack: sh?.pack ?? null,
-      from_card: sh?.card ?? null,
+      from: sharedOf(e)?.id ?? null,
     });
   }
   return out;
 }
 
-/** the keys to look a list of terms up by, each with the term it came from (a lookup's request) */
-export function lookupKeys(terms: readonly unknown[]): { keys: string[]; of: Record<string, string> } {
-  const of: Record<string, string> = {};
-  for (const t of terms.slice(0, SHARE.maxTerms)) if (isStr(t)) for (const k of wordKeys(t)) of[k] ??= t.trim();
-  return { keys: Object.keys(of), of };
+/** a lookup's request → its keys, each with every item it came from (two spellings of one word both get their matches) */
+export function lookupKeys(items: readonly unknown[]): { keys: string[]; of: Record<string, LookupItem[]>; items: LookupItem[] } {
+  const of: Record<string, LookupItem[]> = {};
+  const all: LookupItem[] = [];
+  for (const raw of items.slice(0, SHARE.maxTerms)) {
+    const o = isStr(raw) ? { term: raw } : obj(raw);
+    if (!isStr(o['term'])) continue;
+    const it: LookupItem = {
+      term: o['term'].trim(),
+      ...(o['kind'] === 'term' || o['kind'] === 'acronym' || o['kind'] === 'symbol' ? { kind: o['kind'] } : {}),
+      ...(isStr(o['expansion']) ? { expansion: o['expansion'].trim() } : {}),
+    };
+    all.push(it);
+    // the word folded, and exactly as written (mRNA, m/s are indexed exactly), and an acronym's expansion
+    const ks = new Set([...wordKeys(it.term), ...wordKeys(it.term, true), ...(it.expansion ? wordKeys(it.expansion, false) : [])]);
+    for (const k of ks) (of[k] ??= []).push(it);
+  }
+  return { keys: Object.keys(of), of, items: all };
+}
+
+/** how an entry fits what a pack asked: same (the same meaning: an acronym's or symbol's expansion, a term's field) or other */
+export function fitOf(entry: { kind: string; expansion: string | null; field: string }, item: LookupItem, field: string): 'same' | 'other' {
+  if (entry.kind === 'acronym' || entry.kind === 'symbol')
+    return item.expansion && entry.expansion && foldWord(item.expansion) === foldWord(entry.expansion) ? 'same' : 'other';
+  return foldWord(entry.field) === foldWord(field) ? 'same' : 'other';
 }

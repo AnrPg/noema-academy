@@ -99,66 +99,68 @@ export class Bridges {
   }
 }
 
-/* 📇 The index of glossary cards shared across packs (cloud/supabase.sql §21, docs/GLOSSARY.md "Shared cards across packs"):
-   one row per pack × card. A save rewrites the pack's rows; a lookup finds the cards of the learner's other packs by their keys.
-   A database without the table (§21 not run yet) still saves packs: `installed` is false and the callers say so. */
-export interface GlossaryCardRow {
-  pack_id: string;
-  card_id: string;
+/* 📇 The app's glossary (cloud/supabase.sql §21, docs/GLOSSARY.md "The app's glossary"): one glossary for the whole app, one
+   entry per meaning, read and written only through its two functions. A database without it (§21 not run yet) still saves
+   packs: the calls fail with "not installed", and the callers say so. */
+export interface GlossaryEntryRow {
+  id: string;
+  sense: string;
+  kind: 'term' | 'acronym' | 'symbol';
+  term: string;
+  expansion: string | null;
+  field: string;
   lang: string;
   keys: string[];
   card: Record<string, unknown>;
   i18n: Record<string, Record<string, unknown>>;
   onto: { up?: unknown[]; links?: unknown[] };
   hash: string;
-  from_pack: string | null;
-  from_card: string | null;
+  uses: number;
   updated_at: string;
 }
-export type GlossaryCardPut = Omit<GlossaryCardRow, 'pack_id' | 'updated_at'>;
+/** what a contribution did to one card: new, refreshed, known, or invalid: <why> */
+export interface GlossaryContributed {
+  card_id: string;
+  id: string | null;
+  status: string;
+}
 /** PostgREST array literal: every element double-quoted, " and \ escaped */
 export const pgArray = (xs: readonly string[]): string => '{' + xs.map(x => '"' + x.replace(/["\\]/g, m => '\\' + m) + '"').join(',') + '}';
 
-export class GlossaryCards {
+export const GLOSSARY = { rowsPerCall: 400, keysPerCall: 200, entriesPerCall: 1000 } as const;
+
+export class AppGlossary {
   private readonly sb: Supabase;
-  private readonly uid: string;
-  constructor(sb: Supabase, uid: string) {
+  constructor(sb: Supabase) {
     this.sb = sb;
-    this.uid = uid;
   }
-  /** Make the pack's rows these (upsert each, then delete the rows of cards the pack no longer has). → rows written */
-  async replace(pack: string, rows: readonly GlossaryCardPut[]): Promise<number> {
-    const body = rows.map(r => ({ user_id: this.uid, pack_id: pack, ...r }));
-    for (let i = 0; i < body.length; i += 100)
-      await this.sb.request('/rest/v1/noema_glossary_cards?on_conflict=user_id,pack_id,card_id', {
-        method: 'POST',
-        body: body.slice(i, i + 100),
-        headers: upsert,
-      });
+  /** a pack's cards into the app's glossary (in calls of 400; the pack's uses become exactly these cards) → each card's result */
+  async contribute(pack: string, rows: readonly { card_id: string }[]): Promise<GlossaryContributed[]> {
     const keep = rows.map(r => r.card_id);
-    await this.sb.request(
-      `/rest/v1/noema_glossary_cards?pack_id=eq.${enc(pack)}${keep.length ? `&card_id=not.in.(${keep.map(k => enc(k)).join(',')})` : ''}`,
-      { method: 'DELETE' },
-    );
-    return body.length;
-  }
-  /** The cards of the learner's packs that any of these keys finds (other than the pack given), newest first. */
-  async find(keys: readonly string[], except?: string, limit = 400): Promise<GlossaryCardRow[]> {
-    const out: GlossaryCardRow[] = [];
-    for (let i = 0; i < keys.length && out.length < limit; i += 60) {
-      const rows = await this.sb.request<GlossaryCardRow[] | null>(
-        `/rest/v1/noema_glossary_cards?select=pack_id,card_id,lang,keys,card,i18n,onto,hash,from_pack,from_card,updated_at` +
-          `&keys=ov.${enc(pgArray(keys.slice(i, i + 60)))}${except ? '&pack_id=neq.' + enc(except) : ''}&order=updated_at.desc&limit=${String(limit)}`,
-      );
-      for (const r of rows ?? []) if (!out.some(o => o.pack_id === r.pack_id && o.card_id === r.card_id)) out.push(r);
+    const out: GlossaryContributed[] = [];
+    for (let i = 0; i === 0 || i < rows.length; i += GLOSSARY.rowsPerCall) {
+      const got = await this.sb.request<GlossaryContributed[] | null>('/rest/v1/rpc/noema_glossary_contribute', {
+        method: 'POST',
+        body: { p_pack: pack, p_rows: rows.slice(i, i + GLOSSARY.rowsPerCall), p_keep: keep },
+      });
+      out.push(...(got ?? []));
     }
-    return out.slice(0, limit);
+    return out;
   }
-  /** pack → number of indexed cards (to tell which saved packs the index still lacks) */
-  async packs(): Promise<Record<string, number>> {
-    const rows = await this.sb.request<{ pack_id: string }[] | null>('/rest/v1/noema_glossary_cards?select=pack_id&limit=20000');
-    const n: Record<string, number> = {};
-    for (const r of rows ?? []) n[r.pack_id] = (n[r.pack_id] ?? 0) + 1;
-    return n;
+  /** every entry these keys find (every key asked, in calls of 200; an entry once) → the entries, and whether a call was cut
+      at its limit (then some entries of those keys were left out: the caller says so, never "missing") */
+  async find(keys: readonly string[]): Promise<{ rows: GlossaryEntryRow[]; truncated: boolean }> {
+    const seen = new Map<string, GlossaryEntryRow>();
+    let truncated = false;
+    for (let i = 0; i < keys.length; i += GLOSSARY.keysPerCall) {
+      const got =
+        (await this.sb.request<GlossaryEntryRow[] | null>('/rest/v1/rpc/noema_glossary_find', {
+          method: 'POST',
+          body: { p_keys: keys.slice(i, i + GLOSSARY.keysPerCall), p_limit: GLOSSARY.entriesPerCall },
+        })) ?? [];
+      if (got.length >= GLOSSARY.entriesPerCall) truncated = true;
+      for (const r of got) if (!seen.has(r.id)) seen.set(r.id, { ...r, uses: Number(r.uses) || 0 });
+    }
+    return { rows: [...seen.values()], truncated };
   }
 }

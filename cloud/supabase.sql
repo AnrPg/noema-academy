@@ -1316,7 +1316,6 @@ begin
     elsif tg_table_name = 'noema_sagas' then new.key := old.key; new.kind := old.kind; new.created_at := old.created_at;
     elsif tg_table_name = 'noema_bookmarks' then new.bookmark_id := old.bookmark_id;
     elsif tg_table_name = 'noema_user_media' then new.subject_id := old.subject_id; new.media_id := old.media_id;
-    elsif tg_table_name = 'noema_glossary_cards' then new.pack_id := old.pack_id; new.card_id := old.card_id;
     end if;
     new.updated_at := greatest(date_trunc('milliseconds', clock_timestamp()), old.updated_at + interval '1 millisecond');
   else
@@ -1759,40 +1758,127 @@ grant execute on function public.noema_rag_job_scope(uuid, uuid, int, int) to au
 grant execute on function public.noema_rag_job_seen(uuid, jsonb) to authenticated;
 grant execute on function public.noema_rag_search(text, text, text, uuid[], int, int, float8, float8) to authenticated;
 
--- 21) 📇 GLOSSARY CARDS SHARED ACROSS PACKS (docs/GLOSSARY.md "Shared cards across packs"): the index of every glossary card
---     of the learner's packs, one row per pack × card, so a new pack finds the cards its terms already have (noema_glossary_lookup)
---     and COPIES them with a link (card.shared = {pack, card, hash}) instead of writing them again. The packs stay the truth:
---     the connector rewrites a pack's rows every time it saves the pack (rows of cards the pack no longer has are deleted),
---     and noema_glossary_lookup backfill indexes the packs saved before this table existed. Nothing else depends on it: a
---     database without it still saves packs (the index is then skipped, and said so).
---       keys     the words the card is found by: x:<exact> (acronyms, symbols, words of 1–2 characters), w:<folded> (the rest;
---                no accents, lower case, the plural s dropped as a second key) — src/features/content/domain/glossary_share.ts
---       card     the card as the pack has it; i18n {locale: its words in that translation}; onto {up, links}: its place in the
---                pack's map; hash: the card's content hash; from_pack / from_card: the card it was copied from, if it was
---     Owner only. Safe to run again (if not exists, create or replace).
-create table if not exists public.noema_glossary_cards (
-  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  pack_id    text not null check (char_length(pack_id) between 1 and 120),
-  card_id    text not null check (card_id ~ '^[a-z0-9][a-z0-9-]{0,119}$'),
+-- 21) 📇 THE APP'S GLOSSARY (docs/GLOSSARY.md "The app's glossary"): one glossary for the whole app, grown by every pack
+--     anyone saves and never shown as such. Every glossary card a pack brings goes into it first (the connector, when it saves
+--     a pack or a translation); before a new pack writes a card it looks the term up here (noema_glossary_lookup) and takes the
+--     card that already exists, COPIED into the pack with a link (card.shared = {id, hash}). Glossary cards are study content,
+--     shared like the index of sources: they carry no learner data, and who wrote an entry is never shown.
+--     ONE ENTRY PER MEANING (sense), not per word: an acronym is one entry per expansion (a:ORC|origin recognition complex),
+--     a symbol one per meaning and field (s:P|power|physics), a term one per field (t:cell|biology) — so a lookup may find
+--     several entries for one word, and says for each how it fits the asking pack (src/features/content/domain/glossary_share.ts).
+--       keys     the words an entry is found by: x:<exact> (acronyms, symbols, words of 1–2 characters), w:<folded> (the rest)
+--       card     the first card written for that meaning (the first one wins; its author may still refresh it while no one
+--                else uses it); i18n {locale: its words in that translation}: a new locale joins, the words there stay
+--       onto     its place in the map of the pack it came from; hash: the card's content hash
+--     noema_glossary_uses says which pack's card is which entry (one row per learner × pack × card): a save rewrites the
+--     pack's rows, and an entry's uses are the packs that use it (a lookup ranks by them).
+--     The table is read and written ONLY through the two functions below (security definer): no policy opens it directly.
+--     Nothing else depends on it: a database without it still saves packs (the connector says it skipped the glossary).
+--     Safe to run again (if not exists, create or replace).
+create table if not exists public.noema_glossary (
+  id         uuid primary key default gen_random_uuid(),
+  sense      text not null unique check (sense ~ '^[ast]:' and char_length(sense) between 4 and 400),
+  kind       text not null check (kind in ('term', 'acronym', 'symbol')),
+  term       text not null check (char_length(term) between 1 and 200),
+  expansion  text check (expansion is null or char_length(expansion) between 1 and 400),
+  field      text not null default '' check (char_length(field) <= 120),
   lang       text not null default 'en' check (lang ~ '^[a-z]{2,3}$'),
-  keys       text[] not null default '{}' check (cardinality(keys) between 1 and 64),
+  keys       text[] not null check (cardinality(keys) between 1 and 64),
   card       jsonb not null check (jsonb_typeof(card) = 'object' and pg_column_size(card) <= 65536),
   i18n       jsonb not null default '{}' check (jsonb_typeof(i18n) = 'object' and pg_column_size(i18n) <= 262144),
   onto       jsonb not null default '{}' check (jsonb_typeof(onto) = 'object' and pg_column_size(onto) <= 16384),
   hash       text not null check (char_length(hash) between 6 and 64),
-  from_pack  text check (from_pack is null or char_length(from_pack) between 1 and 120),
-  from_card  text check (from_card is null or char_length(from_card) between 1 and 120),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists noema_glossary_keys on public.noema_glossary using gin (keys);
+alter table public.noema_glossary enable row level security;
+revoke all on table public.noema_glossary from anon, authenticated;
+create table if not exists public.noema_glossary_uses (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  pack_id    text not null check (char_length(pack_id) between 1 and 120),
+  card_id    text not null check (card_id ~ '^[a-z0-9][a-z0-9-]{0,119}$'),
+  entry_id   uuid not null references public.noema_glossary(id) on delete cascade,
   updated_at timestamptz not null default now(),
   primary key (user_id, pack_id, card_id)
 );
-create index if not exists noema_glossary_cards_keys on public.noema_glossary_cards using gin (keys);
-create index if not exists noema_glossary_cards_changed on public.noema_glossary_cards (user_id, updated_at);
-create index if not exists noema_glossary_cards_from on public.noema_glossary_cards (user_id, from_pack, from_card) where from_pack is not null;
-drop trigger if exists noema_glossary_cards_stamp on public.noema_glossary_cards;
-create trigger noema_glossary_cards_stamp before insert or update on public.noema_glossary_cards for each row execute function public.noema_entry_stamp();
-alter table public.noema_glossary_cards enable row level security;
-drop policy if exists "own glossary cards" on public.noema_glossary_cards;
-create policy "own glossary cards" on public.noema_glossary_cards for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create index if not exists noema_glossary_uses_entry on public.noema_glossary_uses (entry_id);
+alter table public.noema_glossary_uses enable row level security;
+revoke insert, update, delete on table public.noema_glossary_uses from anon, authenticated;
+drop policy if exists "own glossary uses" on public.noema_glossary_uses;
+create policy "own glossary uses" on public.noema_glossary_uses for select to authenticated using (user_id = (select auth.uid()));
 
--- 14) Check: should list the 39 noema_ tables with rls_enabled = true
+-- a pack's cards into the app's glossary (at most 500 a call): each row {card_id, sense, kind, term, expansion, field, lang,
+-- keys, card, i18n, onto, hash} → per card its entry and what happened: new (the first card of that meaning), refreshed (its
+-- author's own entry that no one else uses yet, now this card), known (the entry stays as it is; a new locale's words joined),
+-- or invalid: <why> (that row only). The pack's uses become exactly these cards (or the cards p_keep names, when a pack's
+-- cards come in several calls).
+create or replace function public.noema_glossary_contribute(p_pack text, p_rows jsonb, p_keep text[] default null)
+  returns table (card_id text, id uuid, status text) language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare u uuid := auth.uid(); r jsonb; eid uuid; ins boolean; mine boolean; keep text[] := '{}';
+begin
+  if u is null then raise exception 'sign in first'; end if;
+  if p_pack is null or char_length(p_pack) not between 1 and 120 then raise exception 'p_pack: the pack id'; end if;
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 500 then raise exception 'p_rows: an array of at most 500 cards'; end if;
+  for r in select x from jsonb_array_elements(p_rows) x loop
+    card_id := r->>'card_id'; id := null;
+    begin
+      if card_id is null or card_id !~ '^[a-z0-9][a-z0-9-]{0,119}$' then raise exception 'card_id'; end if;
+      if jsonb_typeof(r->'keys') is distinct from 'array' then raise exception 'keys'; end if;
+      select g.id, g.created_by = u and not exists (select 1 from public.noema_glossary_uses x where x.entry_id = g.id and x.user_id <> u)
+        into eid, mine from public.noema_glossary g where g.sense = r->>'sense' for update;
+      if eid is null then
+        insert into public.noema_glossary (sense, kind, term, expansion, field, lang, keys, card, i18n, onto, hash, created_by)
+        values (r->>'sense', r->>'kind', r->>'term', nullif(r->>'expansion', ''), coalesce(r->>'field', ''), coalesce(r->>'lang', 'en'),
+                array(select jsonb_array_elements_text(r->'keys')), r->'card', coalesce(r->'i18n', '{}'), coalesce(r->'onto', '{}'), r->>'hash', u)
+        on conflict (sense) do nothing returning noema_glossary.id into eid;
+        ins := eid is not null;
+        if not ins then select g.id into eid from public.noema_glossary g where g.sense = r->>'sense'; end if;
+        status := case when ins then 'new' else 'known' end;
+      elsif mine then
+        update public.noema_glossary g set card = r->'card', onto = coalesce(r->'onto', '{}'), hash = r->>'hash',
+          keys = array(select jsonb_array_elements_text(r->'keys')), expansion = nullif(r->>'expansion', ''),
+          i18n = case when pg_column_size(g.i18n || coalesce(r->'i18n', '{}')) <= 262144 then g.i18n || coalesce(r->'i18n', '{}') else g.i18n end,
+          updated_at = now()
+        where g.id = eid;
+        status := 'refreshed';
+      else
+        update public.noema_glossary g set
+          i18n = case when pg_column_size(coalesce(r->'i18n', '{}') || g.i18n) <= 262144 then coalesce(r->'i18n', '{}') || g.i18n else g.i18n end,
+          keys = array(select distinct k from unnest(g.keys || array(select jsonb_array_elements_text(r->'keys'))) k order by k limit 64),
+          updated_at = now()
+        where g.id = eid and (coalesce(r->'i18n', '{}') - array(select jsonb_object_keys(g.i18n))) <> '{}'::jsonb;
+        status := 'known';
+      end if;
+      insert into public.noema_glossary_uses (user_id, pack_id, card_id, entry_id) values (u, p_pack, card_id, eid)
+      on conflict (user_id, pack_id, card_id) do update set entry_id = excluded.entry_id, updated_at = now();
+      keep := keep || card_id; id := eid;
+    exception when others then
+      status := 'invalid: ' || left(sqlerrm, 160);
+    end;
+    return next;
+  end loop;
+  delete from public.noema_glossary_uses x where x.user_id = u and x.pack_id = p_pack and not (x.card_id = any (coalesce(p_keep, keep)));
+end $$;
+
+-- the entries any of these keys finds (at most 200 keys, at most 1000 entries), the most used first: what a lookup reads
+create or replace function public.noema_glossary_find(p_keys text[], p_limit int default 500)
+  returns table (id uuid, sense text, kind text, term text, expansion text, field text, lang text, keys text[], card jsonb,
+                 i18n jsonb, onto jsonb, hash text, uses bigint, updated_at timestamptz)
+  language sql stable security definer set search_path = public as $$
+  select g.id, g.sense, g.kind, g.term, g.expansion, g.field, g.lang, g.keys, g.card, g.i18n, g.onto, g.hash,
+         (select count(*) from public.noema_glossary_uses x where x.entry_id = g.id) as uses, g.updated_at
+  from public.noema_glossary g
+  where auth.uid() is not null and cardinality(p_keys) <= 200 and g.keys && p_keys
+  order by uses desc, g.updated_at desc
+  limit least(greatest(coalesce(p_limit, 500), 1), 1000)
+$$;
+revoke execute on function public.noema_glossary_contribute(text, jsonb, text[]) from public, anon;
+revoke execute on function public.noema_glossary_find(text[], int) from public, anon;
+grant execute on function public.noema_glossary_contribute(text, jsonb, text[]) to authenticated;
+grant execute on function public.noema_glossary_find(text[], int) to authenticated;
+
+-- 14) Check: should list the 40 noema_ tables with rls_enabled = true
 select tablename, rowsecurity as rls_enabled from pg_tables where schemaname = 'public' and tablename like 'noema_%' order by 1;
