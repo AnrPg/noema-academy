@@ -15,6 +15,7 @@ import {
   type GlossaryEntry,
 } from './glossary_model.ts';
 import { checkPack } from './pack.ts';
+import { notAWord } from './termmatch.ts';
 import { ruleGate } from './switches.ts';
 
 // the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
@@ -517,6 +518,44 @@ test('a plain DNA sequence is not an acronym: no card asked for TTAGGG, GATC or 
     m.filter(x => /TTAGGG|GATC|ATG|UAC/.test(x)),
     [],
   );
+});
+
+test('a sequence or a number is no card, and the app never shows one (glossary.notword, user rule 2026-12-18)', () => {
+  const with_ = (...extra: object[]) => ({ ...glossary, entries: [...glossary.entries, ...extra] });
+  const bad = [
+    card('gatc', 'acronym', 'GATC'),
+    card('cgcg', 'acronym', 'CGCG'),
+    card('telo', 'acronym', 'GGGTTAGGGTTAGGG'),
+    card('start', 'term', '5′-ATG-3′'),
+    card('pep', 'term', 'Gly-Ala-Ser'),
+    card('n42', 'term', '42'),
+  ];
+  const all = checkGlossary(pack(with_(...bad))).filter(i => i.check === 'glossary.notword');
+  assert.deepEqual(
+    all.map(i => /\(([a-z0-9]+)\)/.exec(i.msg)?.[1]),
+    ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42'],
+  );
+  assert.ok(all.every(i => i.since === '2026-12-18T00:00:00Z'));
+  assert.match(all[0]?.msg ?? '', /DNA \/ RNA sequence/);
+  // a motif named after its sequence, an acronym with those letters among others, a symbol: still cards
+  const fine = [
+    card('tata', 'term', 'TATA box'),
+    card('cpg', 'term', 'CpG island'),
+    card('atp', 'acronym', 'ATP'),
+    card('na', 'symbol', 'Na'),
+  ];
+  assert.equal(checkGlossary(pack(with_(...fine))).filter(i => i.check === 'glossary.notword').length, 0);
+  // an alias that is a sequence
+  assert.ok(checks(pack(with_(card('dam-site', 'term', 'Dam site', { aliases: ['GATC'] })))).some(x => x.includes('the alias “GATC”')));
+  // the app drops such a card even from a pack saved before the rule
+  const lx = lexiconOf({ glossary: with_(...bad, ...fine) });
+  assert.deepEqual(
+    lx.entries.filter(e => ['gatc', 'cgcg', 'telo', 'start', 'pep', 'n42', 'tata', 'atp'].includes(e.id)).map(e => e.id),
+    ['tata', 'atp'],
+  );
+  assert.equal(notAWord('UUAGGG'), 'a DNA / RNA sequence');
+  assert.equal(notAWord('CAT'), '', 'three letters may be an acronym');
+  assert.equal(notAWord('ACTH'), '', 'H is no base');
 });
 
 test('glossary.merge reads symbols exactly and Greek words in every form', () => {

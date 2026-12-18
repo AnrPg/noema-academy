@@ -366,7 +366,13 @@ display and privacy: `references/MULTIMEDIA.md`.
 After the chapters and their review, before the translations, write `work/<id>/glossary.json` and `work/<id>/ontology.json`.
 **Fewer, better cards** (user rule 2026-12-17): one card per idea — an acronym and its spelled-out name, a singular and a
 plural, two words for one concept are ONE card (the other words its `aliases`, every concept id in its `concepts`;
-`[glossary.merge]` refuses two). Plain DNA / RNA sequences (`TTAGGG`, `GATC`, `5′-ATG-3′`) are not acronyms and need no card.
+`[glossary.merge]` refuses two). **Not every capitalised string is an acronym** (user rule 2026-12-18, `[glossary.notword]` refuses them): a DNA / RNA
+sequence (`TTAGGG`, `GATC`, `CGCG`, `5′-ATG-3′`), a peptide sequence (`Gly-Ala-Ser`) or a number is no card at all — write
+it in the text; a site or motif named after its sequence gets its card under its NAME (CpG island, TATA box, telomeric
+repeat). Kind `acronym` only when the letters stand for words; the same care in every science: a chemical formula (`CO2`,
+`NaCl`) is kind `symbol` (or a card under the substance's name), a gene or protein name read as a name (`p53`, `BRCA1`) is
+kind `term`, a unit or a constant is a `symbol`, a Roman numeral (complex IV) or a code is no acronym. Before you call a
+card an acronym, say what each letter stands for; if no letter stands for a word, it is not one.
 **You write what needs research; a script writes the drills**: per card `short`, `explain`, `refs` in glossary.json and its
 kit in `work/<id>/glossary.kit.json` (gist, wrongGists, does, wrongDoes, example, wrongExamples, nearTerms, cue, and for an
 acronym wrongExpansions — `python3 scripts/glossary_drills.py --help`); then `python3 scripts/glossary_drills.py work/<id>

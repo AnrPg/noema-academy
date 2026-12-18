@@ -10,7 +10,7 @@
    A pack without a glossary (made before the rule) still gets one: derived from its chapters' knowledge maps (map.concepts with
    their definitions, map.known, terms blocks) — marked derived, with an ontology of its chapters and the concepts' needs. */
 import { isStr, list, obj, objs, s, type Obj } from './util.ts';
-import { fold, folded, termRe } from './termmatch.ts';
+import { fold, folded, notAWord, termRe } from './termmatch.ts';
 
 export type EntryKind = 'term' | 'acronym' | 'symbol';
 export interface GlossaryPart {
@@ -449,7 +449,7 @@ export function deriveGlossary(chapters: readonly unknown[], field?: string): { 
   const root = '@field';
   const nodes: OntologyNode[] = [{ id: root, label: field ?? '', kind: 'field' }];
   for (const e of entries) relations.push({ from: e.id, rel: 'related_to', to: root });
-  return { entries: entries.map(e => ({ ...e, derived: true })), ontology: { root, nodes, relations } };
+  return { entries: entries.filter(e => !notAWord(e.term)).map(e => ({ ...e, derived: true })), ontology: { root, nodes, relations } };
 }
 
 /** the lexicon of a pack: its own glossary and ontology (in the language read, when a translation brings one), or the derived
@@ -462,7 +462,8 @@ export function lexiconOf(
 ): Lexicon {
   const own = objs(obj(pack.glossary).entries)
     .map(entryOf)
-    .filter((x): x is GlossaryEntry => x !== null);
+    // a card of something that is not a word (a sequence, a number) is never shown, even in a pack saved before [glossary.notword]
+    .filter((x): x is GlossaryEntry => x !== null && !notAWord(x.term));
   if (own.length) {
     // a partial glossary (an older pack that got its first cards from a lesson update) keeps the derived cards of the terms
     // it does not cover yet, so nothing the learner had disappears
