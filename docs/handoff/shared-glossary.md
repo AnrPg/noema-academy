@@ -4,6 +4,21 @@ Written 2026-12-18 for an agent on another account and environment. Everything b
 (AnrPg/noema-lite); nothing lives only in the old session. The downloadable bundle that came with this file is a
 backup of the same branches (`git clone shared-glossary.bundle noema-lite`).
 
+## Start here (you have no access to the previous session's files)
+
+```
+gh repo clone AnrPg/noema-lite && cd noema-lite
+git fetch origin claude/shared-glossary-cards && git checkout claude/shared-glossary-cards
+git merge origin/main          # main moves; resolve conflicts if any
+npm ci && npx tsc --noEmit -p .   # the errors it prints are your to-do list (section 4)
+```
+
+Everything is on GitHub; a git bundle with the same branches was attached to the owner's thread as a backup
+(`git clone shared-glossary.bundle noema-lite`). Two files describe your work: this one and
+`docs/handoff/token-audit-PROMPT.md` (a separate job, for after #116). Local tests need Python 3, Node 22, and for
+`tests/sql_policies.py` PostgreSQL 16 with pgvector. Do NOT run the e2e suites yourself (CI runs them), except one suite
+you changed (`ONLY=<suite> bash tests/run_e2e.sh`) when you need to see a failure.
+
 ## 0. Rules you must follow (from the owner, Konstantinos)
 
 * **Warnings are errors.** Any warning from builds, linters, tests, CI or review tools is fixed before work is called done
@@ -105,20 +120,21 @@ Commit `75626fd` (WIP) on top of `2ebb93c`. The branch was rebased on main befor
 `origin/main` into it** (`git fetch origin main && git merge origin/main`), fix conflicts (likely docs, steps.json,
 protocol.ts, application index/lazy, tools/esbuild.mjs budgets).
 
-DONE
-* `src/features/content/domain/glossary_share.ts`: `SharedRef {id, hash}`, `ShareRow` (card_id, sense, kind, term,
-  expansion, field, lang, keys, card, i18n, onto, hash, from), `LookupItem`, `foldWord`, `wordKeys`, `cardKeys`,
-  `cardHash`, `placeOf`, `sharedOf`, `fieldOf`, `senseOf`, `shareRows`, `lookupKeys(items) → {keys, of: key → LookupItem[], items}`,
-  `fitOf`.
-* `cloud/supabase.sql` §21 and `tests/sql_policies.py` (see §3).
-* `src/connector/services/rows.ts`: class `AppGlossary` (`contribute(pack, rows)` in calls of 400 with `p_keep` = all
-  card ids; `find(keys)` in calls of 200 keys, dedup by id, `truncated` when a call hit 1000). `GlossaryEntryRow`,
-  `GlossaryContributed`, `pgArray` kept.
+DONE (all pushed; `npx tsc --noEmit -p .` still fails on the connector files below, on purpose: that is the rest of the work)
+* `src/features/content/domain/glossary_share.ts`: `SharedRef {id, hash}`, `ShareRow`, `LookupItem {term, kind?, expansion?, qid?}`,
+  `foldWord`, `wordKeys`, `cardKeys` (adds `q:<QID>`), `cardHash`, `placeOf`, `sharedOf`, `fieldOf`, `senseOf` (`q:<QID>` when a
+  card names its Wikidata item, else the text sense), `shareRows` (skips bad ids and `notAWord` terms), `lookupKeys(items)`, `fitOf`
+  (same QID → same). Format only: the QID is checked as `^Q[0-9]{1,12}$`; verifying it against Wikidata is NOT done (see 2b).
+* Card model: `GlossaryEntry.shared {id, hash}` and `wikidata` (glossary_model.ts `entryOf`, the `[glossary.cards]` check in
+  glossary.ts, schema noema.glossary.v1). The old `{pack, card, hash}` link is gone.
+* `cloud/supabase.sql` §21 and `tests/sql_policies.py` (see §3). The `sense` check accepts the `q:` prefix.
+* `src/connector/services/rows.ts`: class `AppGlossary` (`contribute(pack, rows)` in calls of 400 with `p_keep`; `find(keys)`
+  in calls of 200 keys, dedup by id, `truncated`). `src/connector/index.ts` / `tool.ts` already build `ctx.glossary`.
+* origin/main was merged into the branch (commit 306730e): the conflicts are resolved.
 
 TO DO (in this order; `npx tsc --noEmit -p .` lists every broken caller)
 1. `shareRows`: skip cards whose id fails `^[a-z0-9][a-z0-9-]{0,119}$` and whose term `notAWord` (after #119 merges).
-2. `tool.ts` / `index.ts` (`contextFor`): replace `ctx.glossaryCards` (old per-account `GlossaryCards`) with
-   `ctx.glossary = new AppGlossary(sb)`.
+2. (done: `ctx.glossary`.) Fix the remaining callers: `tsc` lists them (glossaryshare.ts, its test, packsave.ts, glossary_lookup.ts, glossary_share.test.ts).
 3. `src/connector/services/glossaryshare.ts` — rewrite:
    * `contributePack(ctx, sid, pack)`: `withGlossaryWords` (translations from storage) → `shareRows` →
      `ctx.glossary.contribute` → a line for the answer ("📇 N cards into the app's glossary: a new, b known, c refreshed;
@@ -162,6 +178,13 @@ TO DO (in this order; `npx tsc --noEmit -p .` lists every broken caller)
     4977336830, 4977336881, 4977336941, 4977337004, 4977337080, 4977337126 — the last: lookup also tries the exact
     spelling, already in `lookupKeys`). Update the PR title/body ("The app's own crowdsourced glossary"), mark it ready
     (`gh api -X POST repos/AnrPg/noema-lite/pulls/116/ccr/ready_for_review`), wait for CI + Copilot, merge when green.
+
+## 4b. Other pending work in this repo (separate PRs, after #116)
+
+* **Token audit** — the owner's prompt for it is `docs/handoff/token-audit-PROMPT.md`. It starts with an inventory and a plan
+  that the owner must approve before any doc is changed.
+* **Unfinished decision from the owner's thread:** CI on #116 was red on purpose at 306730e (the branch did not compile);
+  do not treat that as a flake.
 
 ## 5. PR 4 (after #116): one memory per shared card
 

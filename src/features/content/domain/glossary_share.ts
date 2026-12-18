@@ -9,6 +9,8 @@
      acronym   a:<the acronym, exact case>|<its expansion, folded>          (the expansion IS the meaning)
      symbol    s:<the symbol, exact case>|<what it stands for, folded>|<the field, folded>
      term      t:<the term, folded>|<the field, folded>                       (the field: the root of the pack's ontology)
+     any kind  q:<Wikidata item, Q…> when the card names one: THE meaning, the same in every language and spelling; it also
+               is a key (x:/w: below), so a lookup that already knows the item reads nothing else
    A lookup finds every entry whose words match (`keys`, below) and says for each how it fits the asking pack: `same` (same
    expansion / same field), `other` (another meaning or another field: never taken without a choice).
    The keys are the same whichever side computes them (the connector when it saves, the sandbox when it looks up):
@@ -16,7 +18,7 @@
                 also tries every word exactly (mRNA, m/s)
      w:<word>   folded — no accents, lower case, spaces and dashes as one space, the trailing plural s dropped as a second key */
 import { ACRONYM_RE, TREE_RELS, type GlossaryEntry, type Ontology } from './glossary_model.ts';
-import { fold } from './termmatch.ts';
+import { fold, notAWord } from './termmatch.ts';
 import { isObj, isStr, lang0, list, obj, type Obj } from './util.ts';
 
 /** a copied card's link to its entry in the app's glossary */
@@ -53,6 +55,8 @@ export interface LookupItem {
   readonly term: string;
   readonly kind?: 'term' | 'acronym' | 'symbol';
   readonly expansion?: string;
+  /** the Wikidata item of the meaning, when the agent knows it: finds the entry directly */
+  readonly qid?: string;
 }
 
 export const SHARE = { maxKeys: 64, maxKey: 200, maxTerms: 600, maxSense: 400 } as const;
@@ -79,8 +83,9 @@ export function wordKeys(w: string, exact = exactWord(w.trim())): string[] {
 }
 
 /** every key of a card: its term (exact for an acronym or a symbol), its aliases and its expansion */
-export function cardKeys(e: Pick<GlossaryEntry, 'kind' | 'term' | 'aliases' | 'expansion'>): string[] {
+export function cardKeys(e: Pick<GlossaryEntry, 'kind' | 'term' | 'aliases' | 'expansion'> & { readonly wikidata?: string }): string[] {
   const out = new Set<string>();
+  if (e.wikidata) out.add('q:' + e.wikidata);
   const exact = e.kind !== 'term';
   for (const k of wordKeys(e.term, exact || exactWord(e.term.trim()))) out.add(k);
   for (const a of e.aliases ?? []) for (const k of wordKeys(a)) out.add(k);
@@ -163,7 +168,15 @@ export function fieldOf(pack: unknown): string {
 
 /** what an entry means: the key of one meaning (an acronym by its expansion, a symbol by what it stands for and the field, a
     term by the field) */
-export function senseOf(kind: string, term: string, expansion: string | null | undefined, field: string, category?: string): string {
+export function senseOf(
+  kind: string,
+  term: string,
+  expansion: string | null | undefined,
+  field: string,
+  category?: string,
+  qid?: string,
+): string {
+  if (qid) return `q:${qid}`;
   const f = foldWord(field);
   const x =
     kind === 'acronym'
@@ -199,15 +212,24 @@ export function shareRows(pack: unknown): ShareRow[] {
     const id = e['id'],
       term = e['term'],
       kind = e['kind'];
-    if (!isStr(id) || !isStr(term) || !term.trim() || seen.has(id) || e['derived'] === true) continue;
+    if (!isStr(id) || !/^[a-z0-9][a-z0-9-]{0,119}$/.test(id) || !isStr(term) || !term.trim() || seen.has(id) || e['derived'] === true)
+      continue;
+    if (notAWord(term)) continue; // an example sequence or a number is no entry of the glossary
     if (kind !== 'term' && kind !== 'acronym' && kind !== 'symbol') continue;
     seen.add(id);
     const expansion = isStr(e['expansion']) ? e['expansion'] : null;
-    const keys = cardKeys({ kind, term, aliases: list(e['aliases']).filter(isStr), ...(expansion ? { expansion } : {}) });
+    const qid = isStr(e['wikidata']) && /^Q[0-9]{1,12}$/.test(e['wikidata']) ? e['wikidata'] : undefined;
+    const keys = cardKeys({
+      kind,
+      term,
+      aliases: list(e['aliases']).filter(isStr),
+      ...(expansion ? { expansion } : {}),
+      ...(qid ? { wikidata: qid } : {}),
+    });
     if (!keys.length) continue;
     out.push({
       card_id: id,
-      sense: senseOf(kind, term, expansion, field, isStr(e['category']) ? e['category'] : undefined),
+      sense: senseOf(kind, term, expansion, field, isStr(e['category']) ? e['category'] : undefined, qid),
       kind,
       term: term.trim(),
       expansion,
@@ -235,17 +257,29 @@ export function lookupKeys(items: readonly unknown[]): { keys: string[]; of: Rec
       term: o['term'].trim(),
       ...(o['kind'] === 'term' || o['kind'] === 'acronym' || o['kind'] === 'symbol' ? { kind: o['kind'] } : {}),
       ...(isStr(o['expansion']) ? { expansion: o['expansion'].trim() } : {}),
+      ...(isStr(o['qid']) && /^Q[0-9]{1,12}$/.test(o['qid'].trim()) ? { qid: o['qid'].trim() } : {}),
     };
     all.push(it);
     // the word folded, and exactly as written (mRNA, m/s are indexed exactly), and an acronym's expansion
-    const ks = new Set([...wordKeys(it.term), ...wordKeys(it.term, true), ...(it.expansion ? wordKeys(it.expansion, false) : [])]);
+    const ks = new Set([
+      ...(it.qid ? ['q:' + it.qid] : []),
+      ...wordKeys(it.term),
+      ...wordKeys(it.term, true),
+      ...(it.expansion ? wordKeys(it.expansion, false) : []),
+    ]);
     for (const k of ks) (of[k] ??= []).push(it);
   }
   return { keys: Object.keys(of), of, items: all };
 }
 
-/** how an entry fits what a pack asked: same (the same meaning: an acronym's or symbol's expansion, a term's field) or other */
-export function fitOf(entry: { kind: string; expansion: string | null; field: string }, item: LookupItem, field: string): 'same' | 'other' {
+/** how an entry fits what a pack asked: same (the same meaning: the Wikidata item, else an acronym's or symbol's expansion, else a
+    term's field) or other */
+export function fitOf(
+  entry: { kind: string; expansion: string | null; field: string; sense?: string },
+  item: LookupItem,
+  field: string,
+): 'same' | 'other' {
+  if (item.qid && entry.sense === `q:${item.qid}`) return 'same';
   if (entry.kind === 'acronym' || entry.kind === 'symbol')
     return item.expansion && entry.expansion && foldWord(item.expansion) === foldWord(entry.expansion) ? 'same' : 'other';
   return foldWord(entry.field) === foldWord(field) ? 'same' : 'other';

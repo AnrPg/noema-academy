@@ -61,14 +61,18 @@
           "items": { "type": "string" }
         },
         "shared": {
-          "description": "Copied from a card of another of the learner's packs (noema_glossary_lookup, docs/GLOSSARY.md \"Shared cards across packs\"): that pack's id, that card's id and its hash when it was copied. The card stays whole in this pack; the link tells the app it is one idea across packs (one memory).",
+          "description": "Copied from the app's glossary (noema_glossary_lookup, docs/GLOSSARY.md \"The app's glossary\"): the entry's id and its hash when it was copied. The card stays whole in this pack; the link tells the app it is one idea across packs (one memory).",
           "type": "object",
-          "required": ["pack", "card", "hash"],
+          "required": ["id", "hash"],
           "properties": {
-            "pack": { "type": "string", "minLength": 1 },
-            "card": { "type": "string", "minLength": 1 },
+            "id": { "type": "string", "minLength": 1 },
             "hash": { "type": "string", "minLength": 1 }
           }
+        },
+        "wikidata": {
+          "description": "The Wikidata item of the meaning this card teaches (Q…). A hint: it finds the card in the app's glossary without reading the other meanings of the word; a card without one is still found by its word.",
+          "type": "string",
+          "pattern": "^Q[0-9]{1,12}$"
         }
       }
     },

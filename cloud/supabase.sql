@@ -1763,7 +1763,8 @@ grant execute on function public.noema_rag_search(text, text, text, uuid[], int,
 --     a pack or a translation); before a new pack writes a card it looks the term up here (noema_glossary_lookup) and takes the
 --     card that already exists, COPIED into the pack with a link (card.shared = {id, hash}). Glossary cards are study content,
 --     shared like the index of sources: they carry no learner data, and who wrote an entry is never shown.
---     ONE ENTRY PER MEANING (sense), not per word: an acronym is one entry per expansion (a:ORC|origin recognition complex),
+--     ONE ENTRY PER MEANING (sense), not per word — q:<Wikidata item> when the card names one (the same in every language),
+--     else: an acronym is one entry per expansion (a:ORC|origin recognition complex),
 --     a symbol one per meaning and field (s:P|power|physics), a term one per field (t:cell|biology) — so a lookup may find
 --     several entries for one word, and says for each how it fits the asking pack (src/features/content/domain/glossary_share.ts).
 --       keys     the words an entry is found by: x:<exact> (acronyms, symbols, words of 1–2 characters), w:<folded> (the rest)
@@ -1777,7 +1778,7 @@ grant execute on function public.noema_rag_search(text, text, text, uuid[], int,
 --     Safe to run again (if not exists, create or replace).
 create table if not exists public.noema_glossary (
   id         uuid primary key default gen_random_uuid(),
-  sense      text not null unique check (sense ~ '^[ast]:' and char_length(sense) between 4 and 400),
+  sense      text not null unique check (sense ~ '^[astq]:' and char_length(sense) between 4 and 400),
   kind       text not null check (kind in ('term', 'acronym', 'symbol')),
   term       text not null check (char_length(term) between 1 and 200),
   expansion  text check (expansion is null or char_length(expansion) between 1 and 400),

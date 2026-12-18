@@ -63,7 +63,9 @@ export interface GlossaryEntry {
       the idea in full whatever the lesson says of it */
   readonly refs?: readonly GlossaryRef[];
   /** copied from a card of another of the learner's packs (noema_glossary_lookup): that pack, that card and its hash then */
-  readonly shared?: { readonly pack: string; readonly card: string; readonly hash: string };
+  readonly shared?: { readonly id: string; readonly hash: string };
+  /** the Wikidata item of the meaning (Q…): a hint that finds the card in the app's glossary without reading others */
+  readonly wikidata?: string;
 }
 export interface GlossaryRef {
   readonly title: string;
@@ -215,7 +217,8 @@ const entryOf = (x: Obj): GlossaryEntry | null => {
     .map(r => ({ title: isStr(r.title) ? r.title : s(r.url), ...(isStr(r.url) ? { url: r.url } : {}) }));
   if (refs.length) out.refs = refs;
   const sh = isObj(x.shared) ? x.shared : null;
-  if (sh && isStr(sh.pack) && isStr(sh.card) && isStr(sh.hash)) out.shared = { pack: sh.pack, card: sh.card, hash: sh.hash };
+  if (sh && isStr(sh.id) && isStr(sh.hash)) out.shared = { id: sh.id, hash: sh.hash };
+  if (isStr(x.wikidata) && /^Q[0-9]{1,12}$/.test(x.wikidata)) out.wikidata = x.wikidata;
   return out as unknown as GlossaryEntry;
 };
 
