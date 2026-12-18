@@ -412,7 +412,8 @@ export const exampleRestated = rule('example.restated', (c, add) => {
 
 /** an exercise that only restates a sentence of the lesson is difficulty 1 and never an exam trap (restates.ts) */
 export const exerciseRestates = rule('exercise.restates', (c, add) => {
-  const chk = C('exercise.restates');
+  const chk = C('exercise.restates'),
+    stepChars = num(C('difficulty.steps').minChars, 0);
   const cfg = {
     minStems: num(chk.minStems, 3),
     share: num(chk.share, 1),
@@ -426,10 +427,15 @@ export const exerciseRestates = rule('exercise.restates', (c, add) => {
     if (!hard && !exam) continue;
     const r = restatement(e, c.sections, cfg);
     if (!r) continue;
+    // only the right answer stands in the text: the question may set a new case (a pedigree, a circuit…) that the lesson never
+    // solves — the exercise that names its step beyond the text in beyond is not recall
+    if (r.kind === 'answer' && list(e.beyond).some(x => isStr(x) && x.trim().length >= stepChars)) continue;
     const t = r.text.length > 140 ? r.text.slice(0, 137) + '…' : r.text;
     const fix = [hard ? `difficulty ${s(e.difficulty)} → 1` : '', exam ? 'no exam tag' : ''].filter(Boolean).join(', ');
     add(
-      `${s(e.id)}: the lesson already states it (${r.section}: “${t}”), so it is recall: ${fix} — or ask something that needs a step beyond the text`,
+      r.kind === 'claim'
+        ? `${s(e.id)}: the lesson already states it (${r.section}: “${t}”), so it is recall: ${fix} — or ask something that needs a step beyond the text`
+        : `${s(e.id)}: the right answer is a sentence of the lesson (${r.section}: “${t}”): ${fix} — or, if the question sets a case the lesson never solves, name the step beyond the text in beyond`,
     );
   }
 });

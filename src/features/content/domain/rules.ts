@@ -507,7 +507,7 @@ export const QUALITY: Quality = {
       share: 0.6,
       answerStems: 3,
       answerShare: 0.75,
-      what: 'an exercise whose question and right answer stand almost word for word in one or two sentences of the teaching text before it (its section or an earlier one of the chapter) is recall of that sentence, whatever its format: difficulty 1 and never tagged exam — or ask something that needs a step beyond the text (restates.ts)',
+      what: 'an exercise whose question and right answer stand almost word for word in one or two sentences of the teaching text before it (its section or an earlier one of the chapter) is recall of that sentence, whatever its format: difficulty 1 and never tagged exam — or ask something that needs a step beyond the text (restates.ts). Numbers are compared exactly: a question with other numbers is a new case. When only the right answer stands in the text (the question may set a new case, a pedigree or a circuit the lesson never solves), the exercise that names its step beyond the text in beyond passes',
       stop: [
         'which',
         'what',

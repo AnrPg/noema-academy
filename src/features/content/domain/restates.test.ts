@@ -136,3 +136,57 @@ test('the checker: honest labels pass', () => {
     'the trap option is a wrong option',
   );
 });
+
+test('numbers are compared exactly: a new calculation is not the lesson’s worked example', () => {
+  const lesson = [
+    {
+      id: 's1',
+      blocks: [{ t: 'p', text: 'A rectangle of 4 cm by 5 cm has a perimeter of 18 centimeters: twice the sum of its sides.' }],
+    },
+  ];
+  const ex = (q: string, right: string) => ({
+    id: 'e1',
+    type: 'mcq',
+    section: 's1',
+    difficulty: 2,
+    tags: ['calc'],
+    q,
+    options: [right, 'something else entirely'],
+    answer: 0,
+  });
+  assert.equal(restatement(ex('What is the perimeter of a rectangle of 7 cm by 8 cm?', '30 centimeters perimeter'), lesson, CFG), null);
+  assert.ok(restatement(ex('What is the perimeter of a rectangle of 4 cm by 5 cm?', '18 centimeters perimeter'), lesson, CFG));
+});
+
+test('only the answer in the text: a new case that names its step beyond the text passes', () => {
+  const lesson = [
+    {
+      id: 'ch01-s01',
+      blocks: [
+        {
+          t: 'p',
+          text: 'Autosomal recessive inheritance: a trait that skips generations, appears in both sexes, and needs two copies of the allele.',
+        },
+      ],
+    },
+  ];
+  const pedigree = {
+    id: 'ch01-e001',
+    type: 'mcq',
+    section: 'ch01-s01',
+    difficulty: 2,
+    tags: ['concept'],
+    q: 'Two unaffected cousins marry; two of their five children, a son and a daughter, are affected. Which mode fits?',
+    options: ['Autosomal recessive inheritance', 'X-linked dominant', 'Mitochondrial'],
+    answer: 0,
+  };
+  assert.equal(restatement(pedigree, lesson, CFG)?.kind, 'answer');
+  const issues = (e: object) =>
+    checkQuality({ id: 'ch01', sections: lesson, exercises: [e] }, { authoring: { rules: 4 } }).filter(i => i.rule === 'exercise.restates');
+  assert.equal(issues(pedigree).length, 1, 'without its step, flagged');
+  assert.match(issues(pedigree)[0]?.msg ?? '', /name the step beyond the text in beyond/);
+  assert.equal(
+    issues({ ...pedigree, beyond: ['Unaffected parents with affected children of both sexes: both parents carry it'] }).length,
+    0,
+  );
+});

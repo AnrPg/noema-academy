@@ -200,7 +200,10 @@ and tested, not only the hard ones.
 
 **Q4b · Restating the lesson is recall** (`exercise.restates`). An exercise whose question and right answer stand almost
 word for word in one or two sentences of the teaching text before it (its section, or an earlier one of the chapter) is
-recall of that sentence: difficulty 1 and never `exam`. The checker finds it by word stems, in every language. Keep such
+recall of that sentence: difficulty 1 and never `exam`. The checker finds it by word stems, in every language; numbers
+are compared exactly (a question with other numbers than the lesson's example is a new case). When only the right answer
+stands in the text — the question sets a case the lesson never solves (a new pedigree whose answer is "autosomal
+recessive") — name the step beyond the text in `beyond` and the exercise passes. Keep such
 exercises for the foundations, or ask something that needs a step beyond the text.
 - ✗ The lesson says "the backbone is the same at every position; only the order of the bases differs, so that is where the
   information is". Exercise: "Two strands have the same bases in another order — what differs?" → "only the order of the

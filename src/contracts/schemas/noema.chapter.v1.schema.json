@@ -284,6 +284,20 @@
         "lr": { "type": "string" },
         "think": { "type": "string" },
         "mode": { "type": "string" },
+        "beyond": {
+          "description": "difficulty 3: the reasoning steps beyond the lesson text, author-only (CONTENT_SPEC.md Q4, the quality rule difficulty.steps)",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "trap": {
+          "description": "the tag exam: the exam trap, author-only (CONTENT_SPEC.md Q4c, the quality rule tag.exam)",
+          "type": "object",
+          "properties": {
+            "option": { "type": "integer", "minimum": 0 },
+            "misconception": { "type": "string" },
+            "evidence": { "type": "string" }
+          }
+        },
         "cite": { "$ref": "#/$defs/cite" },
         "src": { "type": "string" },
         "attach": {

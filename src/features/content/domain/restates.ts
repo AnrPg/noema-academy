@@ -23,6 +23,8 @@ export interface Restatement {
   /** the window of teaching text the exercise restates */
   readonly text: string;
   readonly section: string;
+  /** 'claim': the question and the answer stand there; 'answer': only the right answer does (the question may set a new case) */
+  readonly kind: 'claim' | 'answer';
 }
 
 const fold = (t: string): string =>
@@ -30,11 +32,16 @@ const fold = (t: string): string =>
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
     .toLowerCase();
-/** the content words of a text: 4+ letters (or any number with a letter), accents dropped, stop words out */
+/** the content words of a text: 4+ letters, accents dropped, stop words out (numbers apart: numbersOf) */
 export function words(text: string, stop: ReadonlySet<string>): string[] {
   const out: string[] = [];
-  for (const w of fold(text).split(/[^\p{L}\p{N}]+/u)) if (w.length >= 4 && !stop.has(w) && !out.includes(w)) out.push(w);
+  for (const w of fold(text).split(/[^\p{L}\p{N}]+/u))
+    if (w.length >= 4 && !/\p{N}/u.test(w) && !stop.has(w) && !out.includes(w)) out.push(w);
   return out;
+}
+/** the numbers of a text, as written (decimal comma as a point): a new case differs from the lesson's example by them */
+export function numbersOf(text: string): string[] {
+  return [...new Set([...fold(text).matchAll(/\p{N}+(?:[.,]\p{N}+)*/gu)].map(m => m[0].replace(/,/g, '.')))];
 }
 /** two words are one stem: a shared prefix of min(5, the shorter length − 1) letters, at least 3 */
 export function sameStem(a: string, b: string): boolean {
@@ -82,6 +89,7 @@ export function sentencesOf(section: Obj): string[] {
 interface Window {
   readonly text: string;
   readonly words: readonly string[];
+  readonly numbers: ReadonlySet<string>;
 }
 /** the windows (one or two sentences) of a section with their words, worked out once per section and stop list */
 const WINDOWS = new WeakMap<readonly string[], WeakMap<Obj, Window[]>>();
@@ -93,7 +101,7 @@ function windowsOf(sec: Obj, cfg: RestateConfig, stop: ReadonlySet<string>): Win
     const ss = sentencesOf(sec);
     ws = ss.map((_, i) => {
       const text = ss.slice(i, i + 2).join(' ');
-      return { text, words: words(text, stop) };
+      return { text, words: words(text, stop), numbers: new Set(numbersOf(text)) };
     });
     bySec.set(sec, ws);
   }
@@ -108,16 +116,21 @@ export function restatement(e: Obj, sections: readonly Obj[], cfg: RestateConfig
   const A = words(claim.answer, stop);
   if (!A.length) return null;
   const C = [...A, ...words(claim.q, stop).filter(w => !inside(w, A))];
+  // every number of the question and the answer stands in the window too: other numbers make a new case, not a restatement
+  const N = numbersOf(claim.q + ' ' + claim.answer);
   const at = sections.findIndex(x => x.id === e.section);
   const upTo = at < 0 ? [] : sections.slice(0, at + 1);
+  let answerOnly: Restatement | null = null;
   for (const sec of upTo) {
-    for (const { text, words: W } of windowsOf(sec, cfg, stop)) {
+    for (const { text, words: W, numbers } of windowsOf(sec, cfg, stop)) {
+      if (!N.every(n => numbers.has(n))) continue;
       const hitA = A.filter(w => inside(w, W)).length;
       const hitC = C.filter(w => inside(w, W)).length;
       const byClaim = C.length >= cfg.minStems && hitA === A.length && hitC / C.length >= cfg.share;
       const byAnswer = A.length >= cfg.answerStems && hitA / A.length >= cfg.answerShare;
-      if (byClaim || byAnswer) return { text, section: String(obj(sec).id) };
+      if (byClaim) return { text, section: String(obj(sec).id), kind: 'claim' };
+      if (byAnswer) answerOnly ??= { text, section: String(obj(sec).id), kind: 'answer' };
     }
   }
-  return null;
+  return answerOnly;
 }
