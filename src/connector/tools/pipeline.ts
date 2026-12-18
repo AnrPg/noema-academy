@@ -10,9 +10,11 @@ import {
   MODEL_NAME,
   MODES,
   RUN_RE,
+  SAFE_PATH,
   newRunId,
   runPaths,
   segmentsOf,
+  snapshotParts,
   stale,
   stopText,
   tierOfModel,
@@ -39,13 +41,13 @@ export const tool: Tool = {
   definition: {
     name: 'noema_pipeline',
     description:
-      'Which content flow is this, and its steps in order (docs/PIPELINES.md). Call it FIRST for any content work: a Roadmap from sources or a goal, a new part of a Roadmap that exists, one Roadmap step, one subject, an addition, a translation, a language bridge, an import, a language-course task or a new language. action "detect" with the facts of the request gives the flow; "steps" gives each step: what to do, how it is checked (the local command python3 scripts/pipeline.py check …, a connector call, or a judgement) and its doc; "flows" lists every flow. In the sandbox the same steps run with scripts/pipeline.py (start → next → check), which records run.json; never skip a strict step. MODEL HANDOFF (docs/PIPELINES.md §3b): every step names the model it needs (Opus for plans, concept ladders, the ontology, the blind solve and review; Sonnet for the writing), grouped into segments. In Claude Desktop or claude.ai (handoff "stops", the default there) pipeline.py next prints STOP at the end of a segment: zip the work folder (pipeline.py handoff work/<id>), call action "handoff" (flow, subject_id, run = run.json, segment = the one to run next, model = the model you are), run the curl it gives, show the learner its text and STOP; the new chat calls action "resume" with run_id and model, and gets the snapshot and its steps — only when the model it says it is matches the segment. In Claude Code use the plugin’s pinned subagents instead (handoff "subagents": no stops). "runs" lists the learner’s runs.',
+      'Which content flow is this, and its steps in order (docs/PIPELINES.md). Call it FIRST for any content work: a Roadmap from sources or a goal, a new part of a Roadmap that exists, one Roadmap step, one subject, an addition, a translation, a language bridge, an import, a language-course task or a new language. action "detect" with the facts of the request gives the flow; "steps" gives each step: what to do, how it is checked (the local command python3 scripts/pipeline.py check …, a connector call, or a judgement) and its doc; "flows" lists every flow. In the sandbox the same steps run with scripts/pipeline.py (start → next → check), which records run.json; never skip a strict step. MODEL HANDOFF (docs/PIPELINES.md §3b): every step names the model it needs (Opus for plans, concept ladders, the ontology, the blind solve and review; Sonnet for the writing), grouped into segments. In Claude Desktop or claude.ai (handoff "stops", the default there) pipeline.py next prints STOP at the end of a segment: zip the work folder (pipeline.py handoff work/<id>), call action "handoff" with what it prints (flow, subject_id, segment, archive, parts, unzip_in; run = run.json, model = the model you are), run every curl it gives (a failed one: handoff again, same run_id and segment), show the learner its text and STOP; the new chat calls action "resume" with run_id and model, and gets the snapshot and its steps — only when the model it says it is matches the segment. In Claude Code use the plugin’s pinned subagents instead (handoff "subagents": no stops). "finish" (run_id, run) closes a run once every step is done; "runs" lists the learner’s runs.',
     inputSchema: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['detect', 'steps', 'flows', 'handoff', 'resume', 'runs'],
+          enum: ['detect', 'steps', 'flows', 'handoff', 'resume', 'finish', 'runs'],
         },
         run_id: {
           type: 'string',
@@ -62,6 +64,19 @@ export const tool: Tool = {
         model: {
           type: 'string',
           description: 'with handoff and resume: the model you are, as your system prompt names it (e.g. "Claude Sonnet 5.5")',
+        },
+        archive: {
+          type: 'string',
+          description:
+            'with handoff: the zip pipeline.py handoff wrote, as it prints it (e.g. work/demo.handoff.zip, work/lang/<course>.handoff.zip)',
+        },
+        parts: {
+          type: 'integer',
+          description: 'with handoff: how many parts pipeline.py handoff split the zip into (1 when it fits one object)',
+        },
+        unzip_in: {
+          type: 'string',
+          description: 'with handoff: the folder the zip is unzipped in, as pipeline.py handoff prints it (e.g. work, work/lang)',
         },
         mode: {
           type: 'string',
@@ -140,6 +155,7 @@ export const tool: Tool = {
     const act = argStr(args, 'action');
     if (act === 'handoff') return handoff(args, ctx);
     if (act === 'resume') return resume(args, ctx);
+    if (act === 'finish') return finish(args, ctx);
     if (act === 'runs') return runs(ctx);
     const base = await flowOf(args, ctx),
       q = argStr(args, 'level');
@@ -230,7 +246,7 @@ async function runRecords(ctx: ToolContext): Promise<RunRecord[]> {
     const run = o.name.replace(/\.json$/, '');
     const r = await ctx.storage.json<RunRecord>(runPaths(ctx.uid, run).record);
     if (!r) continue;
-    if (stale(r, Date.now())) drop.push(runPaths(ctx.uid, run).record, runPaths(ctx.uid, run).snapshot);
+    if (stale(r, Date.now())) drop.push(runPaths(ctx.uid, run).record, ...snapshotParts(runPaths(ctx.uid, run).snapshot, r.parts ?? 1));
     else out.push(r);
   }
   if (drop.length) await ctx.storage.remove(drop).catch(() => undefined);
@@ -247,13 +263,29 @@ const doneIn = (state: unknown, step: string): boolean => {
   return st?.status === 'done';
 };
 
-/** action handoff: the end of a segment — keep the run and its snapshot, give the learner the model and the prompt */
+/** the objects of a run's snapshot that are in the bucket */
+async function storedParts(ctx: ToolContext, r: RunRecord): Promise<{ want: string[]; have: Set<string> }> {
+  const want = r.snapshot ? snapshotParts(r.snapshot, r.parts ?? 1) : [];
+  const listed = await ctx.storage.list(`${ctx.uid}/runs/`, 1000, r.run).catch(() => []);
+  return { want, have: new Set(listed.map(o => `${ctx.uid}/runs/${o.name}`)) };
+}
+
+/** action handoff: the end of a segment — keep the run and its snapshot, give the learner the model and the prompt.
+    Called again for the same segment before the new chat resumes (a lost answer, a failed or expired upload), it hands out
+    fresh upload links for the same stop: nothing is recorded twice. */
 async function handoff(args: Args, ctx: ToolContext): Promise<ToolResult> {
   const F = ctx.env.docs.pipelineFlows ?? {},
     S = ctx.env.docs.pipelineSteps ?? {};
   const given = argStr(args, 'run_id'),
     model = argStr(args, 'model');
   if (!model) return fail('model: the model you are, as your system prompt names it (e.g. "Claude Opus 5.5")');
+  const archive = argStr(args, 'archive'),
+    unzipIn = argStr(args, 'unzip_in') || 'work',
+    parts = args.parts === undefined ? 1 : Number(args.parts);
+  if (archive && !SAFE_PATH.test(archive))
+    return fail(`archive "${archive}": the zip's path as pipeline.py handoff printed it (relative, no ..)`);
+  if (!SAFE_PATH.test(unzipIn)) return fail(`unzip_in "${unzipIn}": the folder pipeline.py handoff printed (relative, no ..)`);
+  if (!Number.isInteger(parts) || parts < 1 || parts > 40) return fail('parts: how many parts pipeline.py handoff wrote (1 … 40)');
   let r: RunRecord | null = null;
   if (given) {
     if (!RUN_RE.test(given)) return fail(`run_id "${given}": r_ and 8 letters or digits`);
@@ -285,22 +317,32 @@ async function handoff(args: Args, ctx: ToolContext): Promise<ToolResult> {
       finished: null,
     };
   }
+  if (r.finished) return fail(`run ${r.run} is finished (its upload is done): start a new run for more work`);
   const total = r.segments.length;
   const next = Number(args.segment) || r.next + 1;
-  if (!Number.isInteger(next) || next < 1 || next > total || next === r.next)
+  const lastStop = r.stops[r.stops.length - 1];
+  // the same stop again: the segment it handed out has not been resumed since
+  const retry =
+    !!lastStop &&
+    next === r.next &&
+    lastStop.next === next &&
+    !r.resumes.some(x => x.at >= lastStop.at && x.segment === next && (x.match || r.mode !== 'stops'));
+  if (!Number.isInteger(next) || next < 1 || next > total || (next === r.next && !retry))
     return fail(
-      `segment: the segment to run next (not the one just run), 1 … ${String(total)} (this run's segments: ${r.segments.map(g => `${String(g.n)} ${g.tier}`).join(', ')})`,
+      `segment: the segment pipeline.py handoff printed (not the one just run), 1 … ${String(total)} (this run's segments: ${r.segments.map(g => `${String(g.n)} ${g.tier}`).join(', ')})`,
     );
   const seg = r.segments[next - 1];
   if (!seg) return fail(`segment ${String(next)} is not a segment of run ${r.run}`);
   const paths = runPaths(ctx.uid, r.run);
-  const done = r.next;
-  r.stops.push({ at: now(), done, next, model });
+  const done = retry ? lastStop.done : r.next;
+  if (!retry) r.stops.push({ at: now(), done, next, model });
   r.next = next;
   r.snapshot = paths.snapshot;
+  r.parts = parts;
+  r.archive = archive || `work/${r.subject}.handoff.zip`;
+  r.unzipIn = unzipIn;
   if (args.run && typeof args.run === 'object') r.state = args.run;
   r.updated = now();
-  if (doneIn(r.state, 'upload')) r.finished = r.finished ?? now();
   await saveRecord(ctx, r);
   await runRecords(ctx); // drop the stale runs of this account
   const said = tierOfModel(model);
@@ -309,12 +351,20 @@ async function handoff(args: Args, ctx: ToolContext): Promise<ToolResult> {
     prev && said && said !== prev.tier
       ? `\n\nNote: segment ${String(prev.n)} needed ${MODEL_NAME[prev.tier]}, and this chat says it is ${model}. It is recorded; the checks of the pack still judge the work.`
       : '';
-  const url = await ctx.storage.uploadUrl(paths.snapshot);
+  const objs = snapshotParts(paths.snapshot, parts);
+  const zip = r.archive;
+  const files = parts <= 1 ? [zip] : objs.map((_, i) => `${zip}.p${String(i + 1).padStart(2, '0')}`);
+  const curls = await Promise.all(
+    objs.map(
+      async (o, i) =>
+        `curl -sS --fail -X PUT -H "Content-Type: application/octet-stream" -H "x-upsert: true" -H "apikey: ${ctx.sb.key}" --data-binary @"${files[i] ?? ''}" "${await ctx.storage.uploadUrl(o)}"`,
+    ),
+  );
   return text(
-    `Run ${r.run} (${r.subject}, flow ${r.flow}): segment ${String(done)} of ${String(total)} done.\n\n` +
-      `1. Upload the work folder — run in your sandbox (URL valid 2 h; pipeline.py handoff wrote the zip):\n` +
-      `curl -sS -X PUT -H "Content-Type: application/zip" -H "x-upsert: true" -H "apikey: ${ctx.sb.key}" --data-binary @work/${r.subject}.handoff.zip "${url}"\n\n` +
-      `2. Then:\n\n` +
+    `Run ${r.run} (${r.subject}, flow ${r.flow}): segment ${String(done)} of ${String(total)} done${retry ? ' (the same stop again: fresh upload links)' : ''}.\n\n` +
+      `1. Upload the work folder — run in your sandbox (links valid 2 h${parts > 1 ? `; ${String(parts)} parts` : ''}). If a curl fails, call this action again with run_id "${r.run}" and segment ${String(next)}:\n` +
+      curls.join('\n') +
+      `\n\n2. Then:\n\n` +
       stopText(r, seg, `segment ${String(done)} of ${String(total)} is done`) +
       warn,
   );
@@ -330,20 +380,41 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
   if (!model) return fail('model: the model you are, as your system prompt names it (e.g. "Claude Sonnet 5.5")');
   const r = await ctx.storage.json<RunRecord>(runPaths(ctx.uid, id).record);
   if (!r) return fail(`no run ${id} in this account (a run is kept 30 days after its last stop) — action "runs" lists them`);
+  if (r.finished) return fail(`run ${id} is finished (its upload is done): nothing to resume`);
   const seg = r.segments[r.next - 1];
   if (!seg) return fail(`run ${id} has no segment ${String(r.next)}`);
   const said = tierOfModel(model),
     match = said === seg.tier;
-  r.resumes.push({ at: now(), segment: seg.n, model, match });
-  r.updated = now();
-  await saveRecord(ctx, r);
-  if (!match && r.mode === 'stops')
+  if (!match && r.mode === 'stops') {
+    r.resumes.push({ at: now(), segment: seg.n, model, match });
+    r.updated = now();
+    await saveRecord(ctx, r);
     return text(
       `Not on the model this part needs: segment ${String(seg.n)} of run ${id} needs ${MODEL_NAME[seg.tier]}, and this chat says it is ${model || 'unknown'}. No step is handed out here.\n\n` +
         stopText(r, seg, 'wrong model for this segment'),
     );
+  }
+  // the snapshot must be whole before the new chat starts: a missing part means the old chat's upload did not finish
+  const { want, have } = await storedParts(ctx, r);
+  const missing = want.filter(w => !have.has(w));
+  if (!want.length || missing.length)
+    return fail(
+      `The work folder of run ${id} is not ${want.length > 1 ? 'fully ' : ''}uploaded yet${missing.length && want.length > 1 ? ` (${String(missing.length)} of ${String(want.length)} parts missing)` : ''}. In the previous chat: python3 scripts/pipeline.py handoff <the work folder>, then noema_pipeline action "handoff" with run_id "${id}" and segment ${String(seg.n)} (fresh upload links), run every curl it gives, then come back here and call resume again.`,
+    );
+  r.resumes.push({ at: now(), segment: seg.n, model, match });
+  r.updated = now();
+  await saveRecord(ctx, r);
   const f = F[r.flow];
-  const url = r.snapshot ? await ctx.storage.downloadUrl(r.snapshot, 7200) : null;
+  const archive = r.archive ?? `work/${r.subject}.handoff.zip`,
+    into = r.unzipIn ?? 'work';
+  const urls = await Promise.all(want.map(w => ctx.storage.downloadUrl(w, 7200)));
+  const dirOf = (p: string): string => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '.');
+  const fetch =
+    want.length === 1
+      ? `curl -sS --fail -o "${archive}" "${urls[0] ?? ''}"`
+      : urls.map((u, i) => `curl -sS --fail -o "${archive}.p${String(i + 1).padStart(2, '0')}" "${u}"`).join('\n') +
+        `\ncat "${archive}".p[0-9][0-9] > "${archive}"`;
+  const folder = `${into}/${archive.slice(dirOf(archive).length + 1).replace(/\.handoff\.zip$/, '')}`;
   const last = seg.n === r.segments.length;
   const stepLines = seg.steps
     .map(sid => {
@@ -353,17 +424,34 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
     .join('\n');
   return text(
     `Run ${id} (${r.subject}, flow ${r.flow}${f ? `: ${f.title}` : ''}) — segment ${String(seg.n)} of ${String(r.segments.length)} on ${MODEL_NAME[seg.tier]}.\n\n` +
-      (url
-        ? `1. Bring the work folder back — run in your sandbox (URL valid 2 h):\nmkdir -p work && curl -sS -o work/${r.subject}.handoff.zip "${url}" && python3 -c "import zipfile; zipfile.ZipFile('work/${r.subject}.handoff.zip').extractall('work')"\n` +
-          `   then: python3 scripts/pipeline.py resume work/${r.subject} --segment ${String(seg.n)} --model "${model}"\n\n`
-        : `1. No snapshot was uploaded at the last stop: ask the learner for the work folder, or start the flow again (pipeline.py start).\n\n`) +
+      `1. Bring the work folder back — run in your sandbox (links valid 2 h):\nmkdir -p "${dirOf(archive)}" "${into}"\n${fetch}\npython3 -c "import zipfile; zipfile.ZipFile('${archive}').extractall('${into}')"\n` +
+      `   then: python3 scripts/pipeline.py resume ${folder} --segment ${String(seg.n)} --model "${model}" --run-id ${id}\n\n` +
       `2. The steps of this segment, in order (pipeline.py next / check as usual; the skill's rules apply in full):\n${stepLines}\n\n` +
       (last
-        ? '3. This is the last segment: finish the flow (upload included). No stop follows.'
-        : `3. When pipeline.py next prints STOP: python3 scripts/pipeline.py handoff work/${r.subject}, then noema_pipeline action "handoff" with run_id "${id}", segment ${String(seg.n + 1)}, model and run (run.json).`) +
+        ? `3. This is the last segment: finish the flow (upload included). No stop follows; when every step is done, call noema_pipeline action "finish" with run_id "${id}" and run (run.json).`
+        : `3. When pipeline.py next prints STOP: python3 scripts/pipeline.py handoff ${folder}, then noema_pipeline action "handoff" with run_id "${id}", the segment it prints (it may go back to an earlier one when a fix re-opened a step), model, run (run.json), archive, parts and unzip_in as it prints them.`) +
       (match
         ? ''
         : `\n\n(Recorded: this chat says it is ${model}; the segment is meant for ${MODEL_NAME[seg.tier]}. Handoff mode ${r.mode}: no stop is enforced.)`),
+  );
+}
+
+/** action finish: the run's last step is done — the run is closed and its snapshot dropped (the record goes 14 days later) */
+async function finish(args: Args, ctx: ToolContext): Promise<ToolResult> {
+  const id = argStr(args, 'run_id');
+  if (!RUN_RE.test(id)) return fail('run_id: the run (r_ and 8 letters or digits); action "runs" lists them');
+  const r = await ctx.storage.json<RunRecord>(runPaths(ctx.uid, id).record);
+  if (!r) return fail(`no run ${id} in this account`);
+  if (args.run && typeof args.run === 'object') r.state = args.run;
+  if (r.finished) return text(`Run ${id} was already finished (${r.finished.slice(0, 16).replace('T', ' ')}).`);
+  const left = r.state ? (r.segments[r.segments.length - 1]?.steps ?? []).filter(x => x !== 'next' && !doneIn(r.state, x)) : [];
+  if (left.length) return fail(`run ${id} is not done yet: ${left.join(', ')} still open in run.json (pipeline.py status)`);
+  r.finished = now();
+  r.updated = r.finished;
+  await saveRecord(ctx, r);
+  if (r.snapshot) await ctx.storage.remove(snapshotParts(r.snapshot, r.parts ?? 1)).catch(() => undefined);
+  return text(
+    `✅ Run ${id} (${r.subject}) is finished: ${String(r.stops.length)} stop(s). Its snapshot is removed; the record goes in 14 days.`,
   );
 }
 

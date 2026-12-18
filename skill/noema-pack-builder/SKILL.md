@@ -50,8 +50,9 @@ needs: **Opus** for judgement (the plan, the knowledge maps, the blind solve and
   chat — and the prompt to paste there) → **stop**: start no step of the next segment in this chat. In the new chat the
   pasted prompt says to call `noema_pipeline` action `resume` with the run id and the model you are; it refuses while the
   model is the wrong one (repeat its text to the learner), else gives the download, the unzip command and
-  `pipeline.py resume work/<id> --segment N --model …`; go on with `next` until the following STOP, and so on until the
-  upload.
+  `pipeline.py resume work/<id> --segment N --model … --run-id …`; go on with `next` until the following STOP, and so on
+  until the upload. Pass `archive`, `parts` and `unzip_in` exactly as `pipeline.py handoff` prints them; a curl that fails:
+  `handoff` again with the same run_id and segment (fresh links). After the last step: action `finish` with the run_id.
 - **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-lite:<role>`) whose
   model the plugin pins; hand it that step.
 - One model throughout (or the learner says not to stop): `--handoff off`.

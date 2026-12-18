@@ -80,8 +80,12 @@ function world(): { files: Map<string, string>; ctx: ToolContext } {
         files.set(p, body);
         return Promise.resolve();
       },
-      list: (prefix: string) =>
-        Promise.resolve([...files.keys()].filter(k => k.startsWith(prefix)).map(k => ({ name: k.slice(prefix.length) }))),
+      list: (prefix: string, ...rest: [number?, string?]) =>
+        Promise.resolve(
+          [...files.keys()]
+            .filter(k => k.startsWith(prefix) && k.slice(prefix.length).includes(rest[1] ?? ''))
+            .map(k => ({ name: k.slice(prefix.length) })),
+        ),
       remove: (ps: string[]) => {
         for (const p of ps) files.delete(p);
         return Promise.resolve();
@@ -100,10 +104,23 @@ const call = async (ctx: ToolContext, args: Record<string, unknown>): Promise<{ 
 test('a stop keeps the run and its snapshot, and tells the learner the model and the prompt', async () => {
   const w = world();
   const run = { flow: '4', steps: { map: { status: 'done' } } };
-  const h = await call(w.ctx, { action: 'handoff', flow: '4', subject_id: 'dna-p1', segment: 2, model: 'Claude Opus 5.5', run });
+  const h = await call(w.ctx, {
+    action: 'handoff',
+    flow: '4',
+    subject_id: 'dna-p1',
+    segment: 2,
+    model: 'Claude Opus 5.5',
+    run,
+    archive: 'work/dna-p1.handoff.zip',
+    parts: 1,
+    unzip_in: 'work',
+  });
   assert.equal(h.error, false, h.text);
   assert.match(h.text, /segment 1 of 4 done/);
-  assert.match(h.text, /curl -sS -X PUT .*work\/dna-p1\.handoff\.zip/);
+  assert.match(
+    h.text,
+    /curl -sS --fail -X PUT .*--data-binary @"work\/dna-p1\.handoff\.zip" "https:\/\/sb\.test\/upload\/u1\/runs\/r_[a-z0-9]{8}\.zip"/,
+  );
   assert.match(h.text, /Pick Claude Sonnet 5\.5 in the model menu — that opens a new chat/);
   const id = /run (r_[a-z0-9]{8})/.exec(h.text)?.[1] ?? '';
   assert.ok(id, h.text);
@@ -117,11 +134,21 @@ test('a stop keeps the run and its snapshot, and tells the learner the model and
   const wrong = await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Opus 5.5' });
   assert.match(wrong.text, /Not on the model this part needs/);
   assert.doesNotMatch(wrong.text, /download/);
-  // on the right one: the snapshot and the segment's steps
+  // on the right one but before the upload finished: the old chat must upload first
+  const early = await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Sonnet 5.5' });
+  assert.ok(early.error && /not uploaded yet/.test(early.text), early.text);
+  // the same stop again (the upload failed): fresh links, no second stop recorded
+  const again = await call(w.ctx, { action: 'handoff', run_id: id, segment: 2, model: 'Claude Opus 5.5', run });
+  assert.equal(again.error, false, again.text);
+  assert.match(again.text, /the same stop again: fresh upload links/);
+  assert.equal((JSON.parse(w.files.get(`u1/runs/${id}.json`) ?? '{}') as RunRecord).stops.length, 1);
+  w.files.set(`u1/runs/${id}.zip`, 'zip');
   const ok = await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Sonnet 5.5' });
   assert.match(ok.text, /segment 2 of 4 on Claude Sonnet 5\.5/);
-  assert.match(ok.text, /https:\/\/sb\.test\/download\/u1\/runs\/r_/);
-  assert.match(ok.text, /pipeline\.py resume work\/dna-p1 --segment 2/);
+  assert.match(ok.text, /curl -sS --fail -o "work\/dna-p1\.handoff\.zip" "https:\/\/sb\.test\/download\/u1\/runs\/r_/);
+  assert.match(ok.text, /extractall\('work'\)/);
+  assert.match(ok.text, /pipeline\.py resume work\/dna-p1 --segment 2 --model "Claude Sonnet 5\.5" --run-id r_/);
+  assert.match(ok.text, /the segment it prints \(it may go back/);
   assert.match(ok.text, /- write — /);
   const after = JSON.parse(w.files.get(`u1/runs/${id}.json`) ?? '{}') as RunRecord;
   assert.deepEqual(
@@ -131,11 +158,51 @@ test('a stop keeps the run and its snapshot, and tells the learner the model and
   // the list of runs, and a run that is not this account's
   assert.match((await call(w.ctx, { action: 'runs' })).text, new RegExp(`${id} · dna-p1 \\(flow 4, stops\\) — next: segment 2 of 4`));
   assert.equal((await call(w.ctx, { action: 'resume', run_id: 'r_aaaaaaaa', model: 'Claude Sonnet 5.5' })).error, true);
-  // the next stop names the same run; a segment that is the one just run is refused
+  // after the resume the same segment is no longer a retry; the next stop names the same run
   assert.equal((await call(w.ctx, { action: 'handoff', run_id: id, segment: 2, model: 'Claude Sonnet 5.5' })).error, true);
+  assert.equal(
+    (await call(w.ctx, { action: 'handoff', run_id: id, segment: 3, model: 'Claude Sonnet 5.5', archive: '../etc/x' })).error,
+    true,
+  );
   const h2 = await call(w.ctx, { action: 'handoff', run_id: id, segment: 3, model: 'Claude Sonnet 5.5' });
   assert.match(h2.text, /segment 2 of 4 done/);
   assert.match(h2.text, /Pick Claude Opus 5\.5/);
+  // finish: refused while the last segment's steps are open, then the run closes and its snapshot goes
+  assert.equal((await call(w.ctx, { action: 'finish', run_id: id, run })).error, true);
+  const all = {
+    flow: '4',
+    steps: Object.fromEntries(['glossary', 'translate', 'bridges', 'checks', 'upload'].map(k => [k, { status: 'done' }])),
+  };
+  const fin = await call(w.ctx, { action: 'finish', run_id: id, run: all });
+  assert.match(fin.text, /is finished/);
+  assert.ok(!w.files.has(`u1/runs/${id}.zip`));
+  assert.match((await call(w.ctx, { action: 'runs' })).text, /finished/);
+  assert.equal((await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Opus 5.5' })).error, true);
+});
+
+test('a language run: the archive and the folder pipeline.py printed, a snapshot in parts', async () => {
+  const w = world();
+  const h = await call(w.ctx, {
+    action: 'handoff',
+    flow: 'L2',
+    subject_id: 'polyglot',
+    segment: 2,
+    model: 'Claude Opus 5.5',
+    archive: 'work/lang/polyglot.handoff.zip',
+    parts: 2,
+    unzip_in: 'work/lang',
+  });
+  assert.equal(h.error, false, h.text);
+  assert.match(h.text, /@"work\/lang\/polyglot\.handoff\.zip\.p01" "https:\/\/sb\.test\/upload\/u1\/runs\/r_[a-z0-9]{8}\.zip\.p01"/);
+  assert.match(h.text, /@"work\/lang\/polyglot\.handoff\.zip\.p02"/);
+  const id = /run (r_[a-z0-9]{8})/.exec(h.text)?.[1] ?? '';
+  w.files.set(`u1/runs/${id}.zip.p01`, 'a');
+  assert.match((await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Sonnet 5.5' })).text, /1 of 2 parts missing/);
+  w.files.set(`u1/runs/${id}.zip.p02`, 'b');
+  const ok = await call(w.ctx, { action: 'resume', run_id: id, model: 'Claude Sonnet 5.5' });
+  assert.match(ok.text, /cat "work\/lang\/polyglot\.handoff\.zip"\.p\[0-9\]\[0-9\] > "work\/lang\/polyglot\.handoff\.zip"/);
+  assert.match(ok.text, /extractall\('work\/lang'\)/);
+  assert.match(ok.text, /pipeline\.py resume work\/lang\/polyglot --segment 2/);
 });
 
 test('stale runs are dropped when the runs are listed', async () => {

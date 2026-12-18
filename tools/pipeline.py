@@ -77,6 +77,32 @@ MODEL_NAME = {"opus": "Claude Opus 5.5", "sonnet": "Claude Sonnet 5.5"}
 
 def tier_of(st): return st.get("tier") if st.get("tier") in ("opus", "sonnet") else None
 
+SNAP_PART = 45 * 2**20   # the private bucket takes ≤ 50 MiB per object (cloud/supabase.sql §6)
+SNAP_SIBLINGS = ("_phenomena", "_typology")   # a language run's shared workspace beside work/lang/<course> (language builder §2)
+
+def snapshot(d):
+    """DIR → (DIR.handoff.zip, [the parts to upload], the folder to unzip in): DIR and the shared language workspace beside it,
+    entries relative to DIR's parent; split in parts of ≤ 45 MiB when bigger."""
+    import zipfile
+    d = os.path.abspath(d).rstrip(os.sep); parent = os.path.dirname(d); z = d + ".handoff.zip"
+    for old in glob.glob(z + ".p[0-9][0-9]"): os.remove(old)
+    roots = [d] + [os.path.join(parent, x) for x in SNAP_SIBLINGS if os.path.isdir(os.path.join(parent, x))]
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
+        for r in roots:
+            for dp, dn, fs in os.walk(r):
+                dn[:] = [x for x in dn if x not in ("build", "__pycache__", "node_modules")]
+                for f in fs:
+                    full = os.path.join(dp, f)
+                    if not full.endswith(".handoff.zip"): zf.write(full, os.path.relpath(full, parent))
+    if os.path.getsize(z) <= SNAP_PART: return z, [z], parent
+    parts = []
+    with open(z, "rb") as fh:
+        while True:
+            b = fh.read(SNAP_PART)
+            if not b: break
+            p = f"{z}.p{len(parts) + 1:02d}"; open(p, "wb").write(b); parts.append(p)
+    return z, parts, parent
+
 def segments(flow):
     S = steps(); out = []; lead = []
     for sid in flows()[flow]["steps"]:
@@ -323,6 +349,8 @@ def run_check(d, sid, run):
         with tempfile.TemporaryDirectory() as td:
             v["tmp"] = td
             cmd = [x.format(**v) for x in ck["run"]]
+            # outside the repository (a skill's sandbox) a repository-only check gives way to the one the skill carries
+            if ck.get("fallback") and any(x.endswith((".py", ".js")) and not os.path.exists(x) for x in cmd[1:2]): cmd = [x.format(**v) for x in ck["fallback"]]
             if cmd[0] == "python3": cmd[0] = sys.executable
             try: r = subprocess.run(cmd, capture_output=True, text=True)
             except FileNotFoundError as e: return False, [f"cannot run {' '.join(cmd)}: {e}"]
@@ -472,7 +500,9 @@ def main(a):
             return 0
         waiting = [sid for sid, s in st.items() if s == "deferred"]
         if waiting: print(f"every other step is done; waiting: {', '.join(waiting)} — retry at the end of the run, all together (python3 pipeline.py pending <root>)"); return 0
-        print("every step is done"); return 0
+        ho = run.get("handoff") or {}
+        print("every step is done" + (f"\nclose the model handoff run: noema_pipeline action \"finish\" with run_id \"{ho['run_id']}\" and run (run.json)" if ho.get("mode") == "stops" and ho.get("run_id") else
+                                       ("\nclose the model handoff run: noema_pipeline action \"finish\" with its run_id and run (run.json)" if ho.get("mode") == "stops" and ho.get("segment", 1) > 1 else ""))); return 0
     if cmd == "handoff":
         ho = run.setdefault("handoff", {"mode": "stops", "segment": 1}); cur = int(ho.get("segment") or 1); segs = segments(run["flow"])
         st = states(d, run); todo = [x for x, v in st.items() if v not in ("done", "planned", "deferred")]
@@ -480,18 +510,17 @@ def main(a):
         target = segment_of(run["flow"], todo[0])
         if target == cur or segs[target - 1]["tier"] == segs[cur - 1]["tier"]:
             print(f"no handoff needed: the next step ({todo[0]}) runs on this model (python3 pipeline.py next {a[1]})"); return 1
-        z = os.path.abspath(d).rstrip(os.sep) + ".handoff.zip"; import zipfile
-        with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
-            for dp, dn, fs in os.walk(d):
-                dn[:] = [x for x in dn if x not in ("build", "__pycache__", "node_modules")]
-                for f in fs: full = os.path.join(dp, f); zf.write(full, os.path.join(os.path.basename(os.path.abspath(d)), os.path.relpath(full, d)))
+        if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]
+        z, parts, unzip_in = snapshot(d)
         ho["stopped"] = now(); save_run(d, run)
+        rel = lambda x: os.path.relpath(x).replace(os.sep, "/")
         args = {"action": "handoff", "flow": run["flow"], "subject_id": subject_id(d) or os.path.basename(os.path.abspath(d)), "segment": target,
-                "model": "<the model you are>", "mode": ho.get("mode", "stops"), "run": "<the contents of run.json>"}
+                "model": "<the model you are>", "mode": ho.get("mode", "stops"), "run": "<the contents of run.json>",
+                "archive": rel(z), "parts": len(parts), "unzip_in": rel(unzip_in)}
         if ho.get("run_id"): args["run_id"] = ho["run_id"]
-        print(f"→ {z} ({os.path.getsize(z) // 1024} KB)\nnoema_pipeline: {json.dumps(args, ensure_ascii=False)}\n"
-              "(after it answers, write its run id into run.json: python3 pipeline.py resume … is run in the new chat; or keep it with --run-id below)")
-        if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]; save_run(d, run)
+        print(f"→ {rel(z)} ({os.path.getsize(z) // 1024} KB" + (f", in {len(parts)} parts of ≤ {SNAP_PART // 2**20} MB: " + ", ".join(rel(x) for x in parts) if len(parts) > 1 else "") + ")\n"
+              f"noema_pipeline: {json.dumps(args, ensure_ascii=False)}\n"
+              f"segment {target} is next (send this segment, even when it goes back to an earlier one). A failed upload: run this again and call handoff again with the same run_id and segment.")
         return 0
     if cmd == "resume":
         if "--segment" not in a: print("--segment N: the segment noema_pipeline \"resume\" handed out"); return 1
@@ -502,6 +531,7 @@ def main(a):
             print(f"segment {n_} needs {MODEL_NAME[segs[n_ - 1]['tier']]} and this chat is {m}: ask the learner to open it on {MODEL_NAME[segs[n_ - 1]['tier']]}"); return 1
         ho["segment"] = n_; ho["resumed"] = now()
         if m: ho["model"] = m
+        if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]
         save_run(d, run); print(f"segment {n_} of {len(segs)} on {MODEL_NAME[segs[n_ - 1]['tier']]}: {', '.join(segs[n_ - 1]['steps'])}\nnext: python3 pipeline.py next {a[1]}")
         return 0
     if cmd == "defer":

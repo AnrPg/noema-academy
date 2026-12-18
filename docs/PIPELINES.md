@@ -176,6 +176,15 @@ the model does not match (it repeats the stop text); otherwise it returns the si
 the other model, until `upload` is done and the run is marked finished. `noema_pipeline` action `runs` lists the
 learner's runs; finished runs are removed after 14 days and untouched ones after 30.
 
+**Robust stops.** `pipeline.py handoff` prints everything `noema_pipeline` needs: the segment to go to next (an earlier one
+when a fix re-opened it), the zip's path (`archive`), how many parts it has (`parts`: a snapshot over 45 MiB is split, since
+the private bucket takes ≤ 50 MiB an object) and the folder to unzip in (`unzip_in`). A language run's snapshot also carries
+the shared workspace beside its course (`_phenomena/`, `_typology/`), so `work/lang/<course>` comes back whole. A failed
+upload or a lost answer: `handoff` again with the same `run_id` and segment gives fresh links for the same stop, recorded
+once. `resume` hands nothing out until every part is in storage. When every step is done, `next` says to call action
+`finish` (with `run_id` and run.json): the run closes, its snapshot is removed. Outside the repository a check that only
+the repository has (`L.green`'s `tests/lang_rules.py`) gives way to its `fallback` (the strict validator).
+
 A change that re-opens a step of an earlier segment (a fix found in the review) shows as a STOP back to that segment's
 model only when the model differs; going back within one model needs no stop.
 

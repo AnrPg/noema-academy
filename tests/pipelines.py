@@ -316,13 +316,27 @@ try:
     r = P("start", "4", rd3); ok(r.returncode == 0 and "model handoff: stops" in r.stdout, "start: stops between model segments by default")
     ok(all(P("check", rd3, x).returncode == 0 for x in ("start_subject", "map")), "segment 1 (Opus): start_subject and map")
     r = P("next", rd3); ok("STOP — model handoff" in r.stdout and "needs Claude Sonnet 5.5" in r.stdout and "next: pictures" not in r.stdout, "next: STOP at the end of segment 1, the step of segment 2 not handed out" + ("" if "STOP" in r.stdout else "\n" + r.stdout))
-    r = P("handoff", rd3); z = rd3 + ".handoff.zip"
+    r = rh = P("handoff", rd3); z = rd3 + ".handoff.zip"
     ok(r.returncode == 0 and os.path.exists(z) and '"segment": 2' in r.stdout and '"action": "handoff"' in r.stdout, "handoff: the work folder zipped, the connector's arguments printed (segment 2)" + ("" if r.returncode == 0 else "\n" + r.stdout))
     import zipfile as _zf
     ok(any(x.startswith("demo-coulomb/map/") for x in _zf.ZipFile(z).namelist()) and not any("/build/" in x for x in _zf.ZipFile(z).namelist()), "handoff: the zip holds the folder under its name, without build/")
     r = P("resume", rd3, "--segment", "2", "--model", "Claude Opus 5.5"); ok(r.returncode == 1 and "needs Claude Sonnet 5.5" in r.stdout, "resume: refused on the wrong model")
     r = P("resume", rd3, "--segment", "2", "--model", "Claude Sonnet 5.5"); ok(r.returncode == 0, "resume: segment 2 on Sonnet")
     r = P("next", rd3); ok("next: pictures" in r.stdout and "STOP" not in r.stdout, "next: the first step of segment 2" + ("" if "next: pictures" in r.stdout else "\n" + r.stdout))
+    ok('"archive": "' in rh.stdout and '"parts": 1' in rh.stdout and '"unzip_in": "' in rh.stdout, "handoff: prints the archive, its parts and the folder to unzip in, for the connector")
+    # a language run: the shared workspace beside the course travels too; a big snapshot comes in parts of <= 45 MiB
+    import pipeline as _pp
+    lw = os.path.join(work, "lw", "lang"); os.makedirs(os.path.join(lw, "polyglot", "lang")); os.makedirs(os.path.join(lw, "_phenomena")); os.makedirs(os.path.join(lw, "_typology"))
+    open(os.path.join(lw, "polyglot", "course.json"), "w").write("{}"); open(os.path.join(lw, "_phenomena", "fa.json"), "w").write("{}"); open(os.path.join(lw, "_typology", "languages.json"), "w").write("{}")
+    old_part = _pp.SNAP_PART; _pp.SNAP_PART = 200
+    try:
+        open(os.path.join(lw, "polyglot", "big.bin"), "wb").write(os.urandom(700))
+        zz, parts, into = _pp.snapshot(os.path.join(lw, "polyglot"))
+    finally: _pp.SNAP_PART = old_part
+    names = _zf.ZipFile(zz).namelist()
+    ok(into == lw and {"polyglot/course.json", "_phenomena/fa.json", "_typology/languages.json"} <= set(names) and len(parts) >= 4 and all(os.path.getsize(x) <= 200 for x in parts)
+       and b"".join(open(x, "rb").read() for x in parts) == open(zz, "rb").read(),
+       "snapshot: a language course with its _phenomena / _typology, unzipped in work/lang; split in parts that join back to the zip")
     rd4 = os.path.join(work, "subagents", "demo-coulomb"); shutil.copytree(rd, rd4); os.remove(os.path.join(rd4, "run.json"))
     P("start", "4", rd4, "--handoff", "subagents"); [P("check", rd4, x) for x in ("start_subject", "map")]
     r = P("next", rd4); ok("STOP" not in r.stdout and "noema-lite:chapter-writer" in r.stdout, "subagents (Claude Code): no stop, the step handed to its pinned role" + ("" if "chapter-writer" in r.stdout else "\n" + r.stdout))

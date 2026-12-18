@@ -85,6 +85,11 @@ export interface RunRecord {
   next: number;
   /** the snapshot of the work folder (<uid>/runs/<run>.zip), once a stop uploaded it */
   snapshot: string | null;
+  /** how the snapshot travels: its parts (≤ 45 MiB each: the bucket takes ≤ 50 MiB an object), the archive's path in the sandbox
+      as pipeline.py handoff printed it, and the folder it is unzipped in (a language run's shared workspace sits beside its course) */
+  parts?: number;
+  archive?: string;
+  unzipIn?: string;
   /** pipeline.py's run.json at the last stop (the steps and their states) */
   state: unknown;
   stops: RunStop[];
@@ -100,6 +105,11 @@ export const runPaths = (uid: string, run: string): { record: string; snapshot: 
   record: `${uid}/runs/${run}.json`,
   snapshot: `${uid}/runs/${run}.zip`,
 });
+/** the stored objects of a snapshot: <run>.zip, or <run>.zip.p01 … when it came in parts */
+export const snapshotParts = (snapshot: string, parts = 1): string[] =>
+  parts <= 1 ? [snapshot] : Array.from({ length: parts }, (_, i) => `${snapshot}.p${String(i + 1).padStart(2, '0')}`);
+/** a path the sandbox gave (relative, no .., safe in a shell double-quoted string) */
+export const SAFE_PATH = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._\/-]{1,240}$/;
 
 /** records to drop: a finished run after 14 days, any run untouched for 30 */
 export function stale(r: Pick<RunRecord, 'updated' | 'finished'>, now: number): boolean {
