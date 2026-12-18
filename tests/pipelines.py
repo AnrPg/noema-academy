@@ -58,7 +58,7 @@ try:
     sj = json.load(open(os.path.join(d, "subject.json"), encoding="utf-8"))
     sj["description"] = "Forces between charges."; sj["i18n"] = {"el": {"title": "Νόμος του Coulomb", "appTitle": "Coulomb Quest", "description": "Δυνάμεις μεταξύ φορτίων."}, "ru": {"title": "Закон Кулона", "appTitle": "Coulomb Quest", "description": "Силы между зарядами."}, "de": {"title": "Coulombsches Gesetz", "appTitle": "Coulomb Quest", "description": "Kräfte zwischen Ladungen."}, "fr": {"title": "Loi de Coulomb", "appTitle": "Coulomb Quest", "description": "Les forces entre les charges."}}   # the subject's name in each translation
     json.dump(sj, open(os.path.join(d, "subject.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    ok(sj["authoring"]["rules"] == 3 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 3, by claude, map/ and review/")
+    ok(sj["authoring"]["rules"] == 4 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 4 (honest labels, CONTENT_SPEC Q4), by claude, map/ and review/")
     ok(P("start", "4", d, "--handoff", "off").returncode == 0 and P("status", d).returncode == 1, "start 4 → run.json; status fails while strict steps are open")
     ok(P("check", d, "map").returncode == 1, "map: refused before start_subject is checked (needs)")
     ok(P("check", d, "start_subject").returncode == 0, "start_subject: checked")
@@ -67,7 +67,7 @@ try:
     T9 = ["mcq", "tf", "odd", "order", "match", "bucket", "cloze", "scenario", "free"]; TG = ["concept", "pitfall", "debug", "exam", "interview", "compare"]
     import noema_core; Q = noema_core.rules()["quality"]; M6 = Q["vocab"]["modes"][:6]
     SHAPE = {"tf": {"answer": True}, "order": {"items": ["a", "b", "c"]}, "match": {"pairs": [["a", "1"], ["b", "2"], ["c", "3"]]}, "bucket": {"buckets": ["x", "y"], "items": [{"text": f"t{i}", "bucket": i % 2} for i in range(4)]},
-             "cloze": {"text": "The force falls with the [[square]] of the distance."}, "scenario": {"steps": [{"prompt": "p", "options": [{"text": "a", "ok": True, "fb": "f"}, {"text": "b", "ok": False, "fb": "g"}]}]}, "free": {"model": "m", "rubric": ["r"]}}
+             "cloze": {"text": "At five times the distance, the force is [[a twenty-fifth]] of what it was."}, "scenario": {"steps": [{"prompt": "p", "options": [{"text": "a", "ok": True, "fb": "f"}, {"text": "b", "ok": False, "fb": "g"}]}]}, "free": {"model": "m", "rubric": ["r"]}}
     EX = "The rule holds because the force falls with the square of the distance. The tempting answer forgets the square and halves it."
     exs = []
     for i in range(40):
@@ -78,6 +78,9 @@ try:
         if i == 0: e["cite"]["sq"] = "ch01-q01"
         if t in ("mcq", "odd"): e.update(options=["a short one", "another one", "a third one", "a fourth one"], answer=0, why=[f"Option {k + 1} is {'right' if k == 0 else 'wrong'} because of the rule." for k in range(4)])
         else: e.update(SHAPE[t])
+        # honest labels (CONTENT_SPEC Q4, Q4c): a difficulty-3 exercise names its steps beyond the text, an exam trap its trap
+        if e["difficulty"] == 3: e["beyond"] = ["Turn the change of distance into a ratio of the two distances", "Square that ratio and invert it to get the factor"]
+        if "exam" in e["tags"]: e["trap"] = {**({"option": 1} if t in ("mcq", "odd") else {}), "misconception": "Halving the force when the distance doubles: the square is forgotten.", "evidence": "a common error in introductory physics exams"}
         exs.append(e)
     points = [{"id": f"ch01-k{i + 1:02d}", "text": f"Point {i + 1}", "level": ["foundation", "core", "advanced"][i % 3], "cite": {"src": "s1"}} for i in range(20)]
     m = {"format": "noema.map/v1", "chapter": "ch01", "points": points, "learnables": [{"id": f"ch01-l{i + 1:02d}", "kp": [points[i]["id"]], "goal": "g"} for i in range(20)],
