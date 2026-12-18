@@ -65,6 +65,7 @@ glossary of 177 cards**. The owner is auditing it in the app. **Wait for the own
 | `work-folders.tgz` | `/tmp/w/` both work folders (P1 and P2) without `build/`. P2's `glossary.json` here is the uploaded one. |
 | `glossary-builder-and-scripts.tgz` | `/tmp/work/`: the glossary builder `gl/` plus `anim_p2.py`, `media_p2.py`, `reveals.py`, `sync.sh`, `yt*.py`, `shot.js` |
 | `p2-scratch-with-new-glossary.tgz` | the scratch copy used to build the glossary (never copy scratch back over the real folder) |
+| `book-excerpts.tgz` | `books/`: README, `index.json`, `p1/ch01–10.md`, `p2/ch01–14.md`, ledgers. Includes the 6 "tangent" excerpts added at 12:44 on 2026-12-18. Extract next to the other handoff files (`tar xzf book-excerpts.tgz`). Book text is not in the repo (copyright). |
 | `p2-glossary-uploaded.json` | exactly the glossary that is in the app |
 
 Restore:
