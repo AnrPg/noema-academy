@@ -320,7 +320,7 @@ try:
         {"id": "okazaki", "kind": "term", "term": "Okazaki fragment", "short": "Own words of this pack.", "explain": "Own explanation."},
         {"id": "primer", "kind": "term", "term": "primer"},
         {"id": "ligase", "kind": "term", "term": "ligase"},
-        {"id": "cell", "kind": "term", "term": "cell", "wikidata": "Q7868"}]}, open(os.path.join(gs, "glossary.json"), "w"))
+        {"id": "cell", "kind": "term", "term": "cell", "wikidata": "Q7868"}, {"id": "k-rate", "kind": "symbol", "term": "k"}]}, open(os.path.join(gs, "glossary.json"), "w"))
     json.dump({"entries": [{"id": "helicase", "term": "ελικάση"}]}, open(os.path.join(gs, "translations", "el", "glossary.json"), "w"))
     E = lambda i, card, h, lang="en", qid=None, i18n=None, field="Q420", exp=None: {"id": i, "qid": qid, "provisional": qid is None, "kind": card.get("kind", "term"), "term": card["term"],
         "expansion": exp, "field": field, "lang": lang, "card": card, "i18n": i18n or {}, "hash": h, "uses": 1, "onto": {"up": [{"rel": "is_a", "to": "complex", "label": "Protein complex"}]}}
@@ -332,20 +332,22 @@ try:
             E(U(3), {"id": "primer", "term": "primer", "short": "a"}, "h-p2"), E(U(4), {"id": "rna-primer", "term": "primer", "short": "b"}, "h-p3", field="Q11351"),
             E(U(5), {"id": "hel", "term": "ελικάση", "short": "ελληνικά", "concepts": ["x"]}, "h-hel", lang="el", i18n={"en": {"term": "helicase", "short": "unwinds DNA", "explain": "e"}}),
             E(U(6), {"id": "lig", "term": "λιγάση", "short": "μόνο ελληνικά"}, "h-lig", lang="el"),
-            E(U(7), {"id": "cell", "term": "cell", "short": "unit of life"}, "h-cell", qid="Q7868"), E(U(8), {"id": "cell2", "term": "cell", "short": "battery"}, "h-c2", field="Q2329")]
+            E(U(7), {"id": "cell", "term": "cell", "short": "unit of life"}, "h-cell", qid="Q7868"), E(U(8), {"id": "cell2", "term": "cell", "short": "battery"}, "h-c2", field="Q2329"),
+            E(U(9), {"id": "kelvin", "kind": "symbol", "term": "K", "short": "kelvin"}, "h-k")]
     items = [{"term": "ORC", "qid": "Q7102374", "match": U(1), "likely": None, "meanings": [U(1)]},
              {"term": "Okazaki fragment", "qid": None, "match": None, "likely": U(2), "meanings": [U(2)]},
              {"term": "primer", "qid": None, "match": None, "likely": None, "meanings": [U(3), U(4)]},
              {"term": "helicase", "qid": None, "match": None, "likely": U(5), "meanings": [U(5)]},
              {"term": "ligase", "qid": None, "match": None, "likely": U(6), "meanings": [U(6)]},
-             {"term": "cell", "qid": None, "match": None, "likely": None, "meanings": [U(7), U(8)]}]
+             {"term": "cell", "qid": None, "match": None, "likely": None, "meanings": [U(7), U(8)]},
+             {"term": "K", "qid": None, "match": None, "likely": U(9), "meanings": [U(9)]}]
     json.dump({"format": "noema-glossary-lookup", "v": 2, "items": items, "entries": ents}, open(os.path.join(gs, "glossary.lookup.json"), "w"))
     GS = [sys.executable, os.path.join(ROOT, "skill", "noema-pack-builder", "scripts", "glossary_shared.py"), gs]
     r = subprocess.run(GS, capture_output=True, text=True)
     ok(r.returncode == 1 and "3 card(s) to copy" in r.stdout and f"copy  orc ← {U(1)[:8]} (its Wikidata item Q7102374)" in r.stdout and "own   okazaki" in r.stdout and "?     primer" in r.stdout
-       and "lang  ligase" in r.stdout and f"copy  cell ← {U(7)[:8]}" in r.stdout and "copy  helicase" in r.stdout
+       and "lang  ligase" in r.stdout and f"copy  cell ← {U(7)[:8]}" in r.stdout and "copy  helicase" in r.stdout and "k-rate" not in r.stdout
        and json.load(open(os.path.join(gs, "glossary.json")))["entries"][0].get("shared") is None,
-       "glossary_shared.py: a dry run copies the Wikidata matches and the likely meanings, names a card with its own words, a word of two meanings (exit 1) and an entry without words in the pack's language; nothing written\n" + r.stdout)
+       "glossary_shared.py: a dry run copies the Wikidata matches and the likely meanings, names a card with its own words, a word of two meanings (exit 1) and an entry without words in the pack's language; K is not k; nothing written\n" + r.stdout)
     r = subprocess.run(GS + ["--write", "--pick", f"primer={U(4)[:8]}"], capture_output=True, text=True)
     G2 = json.load(open(os.path.join(gs, "glossary.json")))["entries"]; T2 = json.load(open(os.path.join(gs, "translations", "el", "glossary.json")))["entries"]
     ok(r.returncode == 0 and G2[0]["shared"] == {"id": U(1), "hash": "h-orc"} and G2[0]["concepts"] == ["ch01-c03"] and G2[0]["related"] == ["helicase"] and G2[0]["wikidata"] == "Q7102374"

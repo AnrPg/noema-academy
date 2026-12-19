@@ -14,6 +14,7 @@ import { notInstalled } from './rag.ts';
 import { trNamed, trPath } from './packfiles.ts';
 import type { GlossaryContributed, GlossaryEntryRow } from './rows.ts';
 import { checkQids } from './wikidata.ts';
+import { VAULT_LOCALES } from './admin.ts';
 
 export const NOT_INSTALLED =
   "the app's glossary is not installed on this database yet (cloud/supabase.sql §21: run the script again — it is safe to re-run)";
@@ -24,6 +25,8 @@ const LOOKUP_DIR = (uid: string): string => `${uid}/glossary/`;
 export const lookupPath = (uid: string, now = Date.now(), rand = Math.random()): string =>
   `${LOOKUP_DIR(uid)}lookup-${String(now)}-${rand.toString(36).slice(2, 8) || '0'}.json`;
 const packPath = (uid: string, sid: string): string => `${uid}/packs/${sid}.json`;
+/** the objects a storage listing returns at most */
+const LIST_PAGE = 1000;
 const FIELD_ID = /^(Q[0-9]{1,12}|b_[a-z]{2}|u_[0-9a-f]{12})$/;
 
 /** the pack with each translation's glossary words beside it (the translation files of the account) */
@@ -49,7 +52,8 @@ export async function fieldOfPack(ctx: ToolContext, p: unknown, given = ''): Pro
     .trim()
     .slice(0, 60);
   if (w.length < 2) return { id: '', how: '' };
-  const or = ['en', 'el', 'ru', 'fr', 'de', 'es-ES', 'it'].map(l => `names->>${l}.ilike.${w}`).join(',');
+  // every UI locale an accepted field has a name in, and its aliases (any language)
+  const or = [...VAULT_LOCALES.map(l => `names->>${l}.ilike.${w}`), `aliases.cs.{"${w}"}`].join(',');
   const rows = await ctx.sb
     .request<{ id: string; names: Record<string, string>; aliases?: string[] }[] | null>(
       `/rest/v1/noema_vault_fields?select=id,names,aliases&status=eq.accepted&or=(${encodeURIComponent(or)})&limit=10`,
@@ -71,29 +75,46 @@ export async function contributePack(ctx: ToolContext, sid: string, p: Pack): Pr
   try {
     const field = await fieldOfPack(ctx, p);
     const all = ctx.engine.content.shareRows(await withGlossaryWords(ctx, sid, p), field.id || undefined);
-    if (!all.length) return '';
+    // a pack without cards still reconciles its uses (the ones of the cards it dropped go)
+    if (!all.length) {
+      await ctx.glossary.contribute(sid, []);
+      return '';
+    }
     // the Wikidata items, checked: a card whose item is not one of its words goes in by its word only
     const withQ = all.filter(r => r.qid).map(r => ({ qid: r.qid as string, words: words(r.card) }));
     const checked = await checkQids(ctx.env.fetch, withQ, ctx.engine.content.foldWord);
     const refused: string[] = [];
     let unchecked = 0;
+    // an item that was refused (or could not be checked) leaves the contributed card too, and its hash is that card's (the
+    // saved pack is not changed)
+    const byWord = (r: (typeof all)[number]): typeof r => {
+      const card = Object.fromEntries(Object.entries(r.card).filter(([k]) => k !== 'wikidata'));
+      return {
+        ...r,
+        qid: null,
+        keys: r.keys.filter(k => !k.startsWith('q:')),
+        card,
+        i18n: { ...r.i18n, [r.lang]: card },
+        hash: ctx.engine.content.cardHash(card),
+      };
+    };
     const rows = all.map(r => {
       if (!r.qid) return r;
       if (!checked) {
         unchecked++;
-        return { ...r, qid: null, keys: r.keys.filter(k => !k.startsWith('q:')) };
+        return byWord(r);
       }
       const c = checked.get(r.qid + '\u0000' + words(r.card).join('\u0000')) ?? checked.get(r.qid);
       if (c?.ok) return r;
       refused.push(
         `${r.card_id} (${r.term}): ${r.qid} is ${c?.labels.length ? '“' + c.labels.slice(0, 3).join('” / “') + '”' : 'no item of Wikidata'}`,
       );
-      return { ...r, qid: null, keys: r.keys.filter(k => !k.startsWith('q:')) };
+      return byWord(r);
     });
     // without a field, a card without an item has no meaning to be stored under: it is left out (and said)
     const send = rows.filter(r => r.qid || r.field);
     const nofield = rows.length - send.length;
-    const got: GlossaryContributed[] = send.length ? await ctx.glossary.contribute(sid, send) : [];
+    const got: GlossaryContributed[] = await ctx.glossary.contribute(sid, send);
     const n = (s: string): number => got.filter(g => g.status === s).length;
     const bad = got.filter(g => g.status.startsWith('invalid'));
     const parts = [
@@ -183,7 +204,8 @@ export async function lookup(
     term: m.item.term,
     qid: m.item.qid ?? null,
     match: m.match,
-    likely: m.likely,
+    // a cut result cannot show that one meaning is the only one in the field
+    likely: found.truncated ? null : m.likely,
     meanings: m.meanings,
   }));
   return { answers, meanings, rows: found.rows, truncated: found.truncated };
@@ -208,7 +230,13 @@ export async function backfill(
   budgetMs = 20_000,
 ): Promise<{ done: string[]; next: string; notes: string[] }> {
   const t0 = Date.now();
-  const files = await ctx.storage.list(`${ctx.uid}/packs/`, 1000);
+  // every saved pack, page by page (translation files share the folder and are left out after)
+  const files: { name: string }[] = [];
+  for (let off = 0; off < 50 * LIST_PAGE; off += LIST_PAGE) {
+    const page = await ctx.storage.list(`${ctx.uid}/packs/`, LIST_PAGE, '', off);
+    files.push(...page);
+    if (page.length < LIST_PAGE) break;
+  }
   const ids = files
     .map(f => f.name)
     .flatMap(n => (/^[^/]+\.json$/.test(n) && !/\.tr\.[^.]+\.json$/.test(n) ? [n.slice(0, -5)] : []))

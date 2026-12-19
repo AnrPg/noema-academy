@@ -108,7 +108,7 @@ function fakeCtx(installed = true, files: Record<string, unknown> = {}, wikidata
     uid: 'u1',
     env: { fetch: fetchFn },
     sb: db.sb,
-    engine: { content: { shareRows, lookupKeys, matchItems, fieldIdOf, fieldNameOf, foldWord } },
+    engine: { content: { shareRows, lookupKeys, matchItems, fieldIdOf, fieldNameOf, foldWord, cardHash } },
     glossary: new AppGlossary(db.sb),
     storage: {
       json: (p: string) => Promise.resolve(files[p] ?? null),
@@ -180,7 +180,14 @@ test("a saved pack's cards go into the app's glossary: its field found by name, 
     ],
   );
   assert.ok(!db.entries[1]?.keys.some(k => k.startsWith('q:')), 'a refused item is no key either');
-  assert.deepEqual(db.entries[0]?.i18n, { el: { id: 'orc', term: 'ORC', short: 'Ελληνικά' } }, "the translation file's words");
+  assert.equal(db.entries[1]?.card['wikidata'], undefined, '…nor in the card the glossary keeps');
+  assert.equal(db.entries[1]?.hash, cardHash(card('helicase', 'helicase')), "…whose hash is that card's");
+  assert.match(JSON.stringify(p2.glossary), /"wikidata":"Q7868"/, 'the saved pack is not changed');
+  const [e0, e1] = db.entries;
+  assert.ok(e0 && e1);
+  assert.equal(e1.i18n['en']?.['wikidata'], undefined, 'nor in its words in the pack’s language');
+  assert.deepEqual(db.entries[0]?.i18n['el'], { id: 'orc', term: 'ORC', short: 'Ελληνικά' }, "the translation file's words");
+  assert.equal(e0.i18n['en']?.['term'], 'ORC', "and the card itself in the pack's language");
   // saved again without a card: its use goes; a provisional entry gets its item later (linked)
   const again = await contributePack(ctx, 'p2', pack('p2', [card('cell', 'cell', 'term', { wikidata: 'Q7868' })]));
   assert.match(again, /1 card\(s\) into the app's glossary: 0 new, 0 known, 1 linked/);
@@ -188,6 +195,8 @@ test("a saved pack's cards go into the app's glossary: its field found by name, 
     db.uses.map(u => u.card),
     ['cell'],
   );
+  assert.equal(await contributePack(ctx, 'p2', pack('p2', [])), '');
+  assert.deepEqual(db.uses, [], 'a pack without cards: its uses go too');
 });
 
 test('Wikidata down: the cards go in by their word; a pack with no field leaves out the cards without an item', async () => {
@@ -245,6 +254,13 @@ test('a lookup: the item is THE match, a word brings every meaning (the likely o
   assert.equal(removed.length >= 3 && removed.every(p => /lookup-100[0-3]-a\.json$|lookup-\d+-[0-9a-z]+\.json$/.test(p)), true);
   assert.ok(removed.includes('u1/glossary/lookup-1000-a.json') && !removed.includes(path), 'the oldest go, the newest stay');
   assert.match(txt(await tool.handler({ items: [{ term: 'telomere' }], subject_id: 'p1' }, ctx)), /None of the 1 term\(s\)/);
+  // a cut result: nothing is likely, and the terms without a line are not called missing
+  const real = ctx.glossary.find.bind(ctx.glossary);
+  ctx.glossary.find = async keys => ({ ...(await real(keys)), truncated: true });
+  const cut = await lookup(ctx, ['cell'], 'Q420');
+  assert.equal(cut.answers[0]?.likely, null);
+  const ct = txt(await tool.handler({ items: [{ term: 'cell' }, { term: 'telomere' }], subject_id: 'p1' }, ctx));
+  assert.ok(/look the other 1 term\(s\) up again in smaller batches/.test(ct) && !/Write the cards of the/.test(ct), ct);
   assert.ok((await tool.handler({ items: [] }, ctx)).isError);
 });
 

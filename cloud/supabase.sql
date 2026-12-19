@@ -1921,7 +1921,8 @@ begin
         if eid is null then raise exception 'the entry was taken meanwhile: save again'; end if;
         status := case when ins then 'new' else 'known' end;
       elsif mine then
-        update public.noema_glossary g set card = r->'card', onto = coalesce(r->'onto', '{}'), hash = r->>'hash',
+        update public.noema_glossary g set card = r->'card', term = r->>'term', kind = r->>'kind', lang = coalesce(r->>'lang', 'en'),
+          onto = coalesce(r->'onto', '{}'), hash = r->>'hash',
           keys = array(select distinct k from unnest(array(select jsonb_array_elements_text(r->'keys')) || case when g.qid is null then '{}'::text[] else array['q:' || g.qid] end) k order by k limit 64),
           expansion = nullif(r->>'expansion', ''),
           i18n = case when pg_column_size(g.i18n || coalesce(r->'i18n', '{}')) <= 262144 then g.i18n || coalesce(r->'i18n', '{}') else g.i18n end,

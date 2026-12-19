@@ -49,8 +49,35 @@ def fold(w):
     return re.sub(r'[^\w ]', '', t).strip()
 
 
-def words(e):
-    return [w for w in [e.get('term'), *(e.get('aliases') or []), e.get('expansion')] if isinstance(w, str) and w.strip()]
+ACRONYM = re.compile(r'^[A-Z0-9][A-Z0-9-]*[A-Z][A-Z0-9-]*$')
+
+
+def word_keys(w, exact=None):
+    """the keys a written word is found by — the same as glossary_share.ts wordKeys: x:<exact> for an acronym, a symbol or a
+    word of one or two characters (K is not k), w:<folded> for the rest (and its singular)"""
+    t = (w or '').strip()
+    if not t: return []
+    if exact is None: exact = len(t) <= 2 or bool(ACRONYM.match(t))
+    if exact: return ['x:' + t]
+    f = fold(t)
+    if not f: return []
+    out = ['w:' + f]
+    if re.search(r'[a-z]{3}s$', f) and not f.endswith('ss'): out.append('w:' + f[:-1])
+    return out
+
+
+def card_keys(e):
+    """a card's keys: its term (exact for an acronym or a symbol), its aliases, its expansion (folded)"""
+    out = word_keys(e.get('term'), True if e.get('kind') in ('acronym', 'symbol') else None)
+    for a in e.get('aliases') or []:
+        if isinstance(a, str): out += word_keys(a)
+    if isinstance(e.get('expansion'), str): out += word_keys(e['expansion'], False)
+    return set(out)
+
+
+def asked_keys(w):
+    """what a lookup tries for a word: its keys, and the word exactly as written"""
+    return set(word_keys(w) + word_keys(w, True))
 
 
 def written(e):
@@ -80,10 +107,11 @@ def main(argv=None):
         print(f'no lookup file (or one from an older connector): call noema_glossary_lookup and download what it gives to {lp}'); return 1
     lang = lang0((load(os.path.join(a.dir, 'subject.json'), {}) or {}).get('language'))
     ents = {r['id']: r for r in lk.get('entries') or [] if isinstance(r, dict) and isinstance(r.get('id'), str)}
-    # each looked-up word (folded) → what the lookup answered for it
+    # each key a looked-up word was tried by → what the lookup answered for it (exact words stay exact: K is not k)
     asked = {}
     for it in lk.get('items') or []:
-        if isinstance(it, dict) and isinstance(it.get('term'), str): asked.setdefault(fold(it['term']), []).append(it)
+        if isinstance(it, dict) and isinstance(it.get('term'), str):
+            for k in asked_keys(it['term']): asked.setdefault(k, []).append(it)
     by_qid = {r['qid']: i for i, r in ents.items() if r.get('qid')}
 
     def entry_ref(ref):
@@ -95,22 +123,25 @@ def main(argv=None):
     for p in a.pick:
         t, _, ref = p.partition('=')
         if not (t.strip() and ref.strip()): print(f'--pick {p}: TERM=ENTRY'); return 2
-        picks[fold(t)] = ref.strip()
-    skips = {fold(s) for s in a.skip}
+        picks[t.strip()] = ref.strip()
+    skips = [s.strip() for s in a.skip if s.strip()]
     entries = g['entries']
     ids = {e.get('id') for e in entries if isinstance(e, dict)}
     plan, open_choices, lines = [], 0, []
     for e in entries:
         if not isinstance(e, dict) or not e.get('id'): continue
-        ws = [fold(w) for w in words(e)]
-        if any(w in skips for w in ws): lines.append(f'  skip  {e["id"]}: --skip, this pack writes its own card'); continue
-        its = [it for w in ws for it in asked.get(w, [])]
+        ks = card_keys(e)
+        if any(asked_keys(w) & ks for w in skips): lines.append(f'  skip  {e["id"]}: --skip, this pack writes its own card'); continue
+        its = []
+        for k in ks:
+            for it in asked.get(k, []):
+                if it not in its: its.append(it)
         meanings = []
         for it in its:
             for m in it.get('meanings') or []:
                 if m in ents and m not in meanings: meanings.append(m)
         chosen, why = None, ''
-        pk = next((picks[w] for w in ws if w in picks), None)
+        pk = next((ref for w, ref in picks.items() if asked_keys(w) & ks), None)
         if pk is not None:
             chosen = entry_ref(pk)
             if not chosen:
