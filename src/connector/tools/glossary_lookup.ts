@@ -1,29 +1,48 @@
-/* noema_glossary_lookup — the glossary cards the learner's other packs already have (docs/GLOSSARY.md "Shared cards across
-   packs", cloud/supabase.sql §21): look a new pack's terms up before writing their cards, and copy the ones that fit (with
-   glossary_shared.py: each copy keeps a link `shared`, so the app keeps one memory per idea across packs). */
-import { argFlag, argStr, fail, text, type Tool } from '../tool.ts';
-import { backfill, lookup, lookupPath, NOT_INSTALLED } from '../services/glossaryshare.ts';
+/* noema_glossary_lookup — what the app's own glossary already has for a new pack's terms (docs/GLOSSARY.md "The app's glossary",
+   cloud/supabase.sql §21): look the terms up before writing their cards, and copy the ones that fit (with glossary_shared.py:
+   each copy keeps a link `shared`, so the app keeps one memory per idea across packs). Two tiers: a term sent with its Wikidata
+   item gets that item's entry back, ready; any other term gets every meaning its word has, compactly, and the agent picks. */
+import { argStr, fail, text, type Tool } from '../tool.ts';
+import { backfill, fieldOfPack, lookup, lookupPath, NOT_INSTALLED, pruneLookups, type Meaning } from '../services/glossaryshare.ts';
 import { notInstalled } from '../services/rag.ts';
 import { message } from '../util.ts';
 
 const MAX_TERMS = 600;
+/** the answers the chat shows (the rest is in the file) */
+const SHOWN = 120;
+
+const meaningLine = (m: Meaning, names: Map<string, string>): string =>
+  `${m.id.slice(0, 8)} ${m.expansion ? `“${m.expansion}” ` : ''}[${names.get(m.field) ?? (m.field || '—')}${m.qid ? ' ' + m.qid : ''}] ${m.short}${m.uses ? ` (uses ${String(m.uses)})` : ''}`;
 
 export const tool: Tool = {
   definition: {
     name: 'noema_glossary_lookup',
     description:
-      'The glossary cards the learner’s OTHER packs already have, for the terms of a new pack (docs/GLOSSARY.md "Shared cards across packs"). Call it in the pipeline step "glossary", BEFORE writing any card: terms = every term, acronym and symbol of the term list (glossary.json after the step "ontology", with their aliases and expansions), subject_id = the pack being built. It answers which terms another pack already has a card for (that pack, its card, a summary) and a curl that downloads every match whole (the card, its words in each translation, its place in that pack’s map) to work/<id>/glossary.lookup.json; then python3 scripts/glossary_shared.py work/<id> --write copies each card that names the same idea into the pack, linked (shared: {pack, card, hash}), with its translations. Copy a card only when it is the same idea in the same sense; adapt its words where this pack needs, keep the link. Every pack the connector saves is indexed by itself; action "backfill" indexes the packs saved before the index existed (run it once if a lookup finds nothing although older packs have these terms).',
+      'What the app\'s own glossary already has for the terms of a new pack (docs/GLOSSARY.md "The app\'s glossary"; every card any pack brings goes into it). Call it in the pipeline step "glossary", BEFORE writing any card: items = every term, acronym and symbol of the term list (glossary.json after the step "ontology"), each {term, qid} with the Wikidata item (Q…) of the meaning when you know it — an item found is THE match, ready to copy, and you need read nothing else for it. A term without an item (or whose item is not in the glossary yet) gets EVERY meaning its word has, one line each: entry id (8 characters), expansion, [field], a short definition, uses; `likely` marks the one meaning in this pack\'s field. Read them in the context of this pack and choose: the same idea → keep it (likely) or --pick TERM=<entry id>; none fits → --skip TERM and write this pack\'s own card (it joins the glossary when the pack is saved). An acronym needs no expansion: its word finds every meaning (send its expansion as `expansion` to have the likely one marked by it). The answer gives a curl that downloads every entry whole to work/<id>/glossary.lookup.json; then python3 scripts/glossary_shared.py work/<id> --write copies the chosen ones, linked (shared: {id, hash}), in this pack\'s language. subject_id = the pack being built; its field (an id of the vault\'s fields: subject.json "field", find it with noema_vault_fields_find) marks the likely meanings. Action "backfill" puts the packs saved before the glossary existed into it (call it again with the cursor it gives until it says done).',
     inputSchema: {
       type: 'object',
       properties: {
         action: { type: 'string', enum: ['lookup', 'backfill'], description: 'lookup (default) or backfill' },
-        terms: {
+        items: {
           type: 'array',
-          items: { type: 'string' },
-          description: `lookup: every term, acronym, symbol, alias and expansion of the new pack's term list (≤ ${String(MAX_TERMS)})`,
+          items: {
+            type: 'object',
+            properties: {
+              term: { type: 'string', description: 'the term, acronym or symbol as the pack writes it' },
+              qid: { type: 'string', description: 'the Wikidata item of the meaning (Q…), when you know it' },
+              kind: { type: 'string', enum: ['term', 'acronym', 'symbol'] },
+              expansion: { type: 'string', description: "an acronym's expansion or what a symbol stands for (optional)" },
+            },
+            required: ['term'],
+          },
+          description: `lookup: every term, acronym and symbol of the new pack's term list (≤ ${String(MAX_TERMS)}), each {term, qid?}`,
         },
-        subject_id: { type: 'string', description: 'lookup: the pack being built (its own cards are left out)' },
-        all: { type: 'boolean', description: 'backfill: index every saved pack again, not only those the index lacks' },
+        subject_id: { type: 'string', description: 'lookup: the pack being built' },
+        field: {
+          type: 'string',
+          description: "lookup: the pack's field, an id of the vault's fields (Q…, b_…, u_…), when its subject.json names none yet",
+        },
+        cursor: { type: 'string', description: 'backfill: where the last call stopped' },
       },
     },
   },
@@ -31,60 +50,89 @@ export const tool: Tool = {
     const action = argStr(args, 'action') || 'lookup';
     try {
       if (action === 'backfill') {
-        const r = await backfill(ctx, argFlag(args, 'all'));
+        const r = await backfill(ctx, argStr(args, 'cursor'));
         return text(
-          `📇 Indexed ${String(r.done.length)} pack(s)${r.done.length ? ': ' + r.done.join(', ') : ''}.` +
-            (r.left.length
-              ? `\n${String(r.left.length)} more to go (${r.left.slice(0, 10).join(', ')}${r.left.length > 10 ? '…' : ''}) — call backfill again.`
-              : '\nEvery saved pack is in the index.') +
+          `📇 ${String(r.done.length)} pack(s) into the app's glossary${r.done.length ? ': ' + r.done.join(', ') : ''}.` +
+            (r.next ? `\nMore to go — call backfill again with cursor "${r.next}".` : '\nDone: every saved pack is in.') +
             (r.notes.length ? `\nSkipped:\n- ${r.notes.slice(0, 20).join('\n- ')}` : ''),
         );
       }
       if (action !== 'lookup') return fail(`action is lookup or backfill`);
-      const terms = (Array.isArray(args['terms']) ? args['terms'] : []).filter(
-        (t): t is string => typeof t === 'string' && t.trim() !== '',
+      const items = (Array.isArray(args['items']) ? args['items'] : []).filter(
+        t =>
+          (typeof t === 'string' && t.trim() !== '') ||
+          (typeof t === 'object' && t !== null && typeof (t as { term?: unknown }).term === 'string'),
       );
-      if (!terms.length) return fail('terms: every term, acronym and symbol of the new pack’s term list (with aliases and expansions)');
-      if (terms.length > MAX_TERMS) return fail(`terms: at most ${String(MAX_TERMS)} — look them up in batches`);
+      if (!items.length) return fail('items: every term, acronym and symbol of the new pack’s term list, each {term, qid?}');
+      if (items.length > MAX_TERMS) return fail(`items: at most ${String(MAX_TERMS)} — look them up in batches`);
       const sid = argStr(args, 'subject_id');
-      const r = await lookup(ctx, terms, sid);
-      if (!r.matches.length)
+      const pack = sid ? await ctx.storage.json(`${ctx.uid}/packs/${sid}.json`).catch(() => null) : null;
+      const field = await fieldOfPack(ctx, pack ?? {}, argStr(args, 'field'));
+      const r = await lookup(ctx, items, field.id);
+      const found = r.answers.filter(a => a.meanings.length);
+      const fieldNote = field.id
+        ? `Field: ${field.id} (${field.how}).`
+        : 'No field known for this pack (subject_id unsaved and no field given): no meaning is marked likely — pass field (noema_vault_fields_find).';
+      if (!found.length)
         return text(
-          `📇 None of the ${String(terms.length)} term(s) has a card in the learner’s other packs: write every card (pipeline step "glossary"). If older packs use these terms, run action "backfill" once, then look up again.`,
+          r.truncated
+            ? `📇 The app's glossary has more entries for these words than one lookup reads: look them up in smaller batches.`
+            : `📇 None of the ${String(r.answers.length)} term(s) is in the app's glossary yet: write every card (pipeline step "glossary"); they join it when the pack is saved.`,
         );
+      // the names of the fields the meanings sit in (one call; their ids otherwise)
+      const fids = [...new Set([...r.meanings.values()].map(m => m.field).filter(f => /^(Q\d+|b_[a-z]{2}|u_[0-9a-f]{12})$/.test(f)))];
+      const names = new Map<string, string>();
+      if (fids.length)
+        for (const f of (await ctx.sb
+          .request<{ id: string; en?: string }[] | null>(
+            `/rest/v1/noema_vault_fields?select=id,en:names->>en&id=in.(${fids.slice(0, 200).join(',')})`,
+          )
+          .catch(() => null)) ?? [])
+          if (f.en) names.set(f.id, f.en);
       const path = lookupPath(ctx.uid);
       await ctx.storage.writeJson(
         path,
         JSON.stringify({
           format: 'noema-glossary-lookup',
+          v: 2,
           subject: sid,
+          field: field.id,
           at: new Date().toISOString(),
-          terms,
-          matches: r.matches,
-          cards: r.rows,
+          items: r.answers,
+          entries: r.rows,
+          truncated: r.truncated,
         }),
         { noCache: true },
       );
+      await pruneLookups(ctx);
       const url = await ctx.storage.downloadUrl(path, 7200);
-      const byTerm = new Map<string, typeof r.matches>();
-      for (const m of r.matches) byTerm.set(m.term, [...(byTerm.get(m.term) ?? []), m]);
-      const lines = [...byTerm].slice(0, 80).map(
-        ([t, ms]) =>
-          `- ${t}: ` +
-          ms
-            .slice(0, 4)
-            .map(m => `${m.pack}/${m.card} “${m.cardTerm}” (${m.kind}) — ${m.short.slice(0, 110)}${m.short.length > 110 ? '…' : ''}`)
-            .join(' · ') +
-          (ms.length > 4 ? ` · +${String(ms.length - 4)} more` : ''),
-      );
+      const ready = found.filter(a => a.match);
+      const open = found.filter(a => !a.match);
+      const lines = [
+        ...ready.map(a => `- ${a.term} = ${a.qid ?? ''} ✓ ${(a.match ?? '').slice(0, 8)} (ready)`),
+        ...open.map(a => {
+          const ms = a.meanings.map(id => r.meanings.get(id)).filter((m): m is Meaning => !!m);
+          return (
+            `- ${a.term}${a.likely ? ` — likely ${a.likely.slice(0, 8)}` : ''}:\n` +
+            ms
+              .slice(0, 6)
+              .map(m => '    ' + meaningLine(m, names))
+              .join('\n') +
+            (ms.length > 6 ? `\n    +${String(ms.length - 6)} more (in the file)` : '')
+          );
+        }),
+      ];
+      const dir = `work/${sid || '<id>'}`;
       return text(
-        `📇 ${String(byTerm.size)} of ${String(new Set(terms).size)} term(s) already have a card in another pack of the learner:\n${lines.join('\n')}${byTerm.size > 80 ? '\n…' : ''}\n\n` +
-          `Download every match whole (valid 2 h), then copy the cards that name the SAME idea:\n\n` +
-          `curl -sS -o work/${sid || '<id>'}/glossary.lookup.json "${url}"\n` +
-          `python3 scripts/glossary_shared.py work/${sid || '<id>'}            # what it would copy, term by term\n` +
-          `python3 scripts/glossary_shared.py work/${sid || '<id>'} --write    # copy them, linked (shared), with their translations\n\n` +
-          `A term with cards in more than one pack: --pick <term>=<pack>/<card>. A card in another sense than this pack’s: --skip <term> and write this pack's own. ` +
-          `Write the cards of the ${String(r.missing.length)} other term(s) as usual.`,
+        `📇 ${String(found.length)} of ${String(r.answers.length)} term(s) are in the app's glossary (${String(ready.length)} by their Wikidata item). ${fieldNote}\n` +
+          lines.slice(0, SHOWN).join('\n') +
+          (lines.length > SHOWN ? `\n… ${String(lines.length - SHOWN)} more in the file` : '') +
+          (r.truncated ? '\n⚠️ Some words have more entries than one lookup reads: look the rest up in smaller batches.' : '') +
+          `\n\nChoose for each word: the same idea in this pack → keep the likely one or --pick "TERM=<entry id>"; none fits → --skip "TERM" (write this pack's own card). Then:\n\n` +
+          `curl -sS -o ${dir}/glossary.lookup.json "${url}"\n` +
+          `python3 scripts/glossary_shared.py ${dir}            # what it would copy, term by term\n` +
+          `python3 scripts/glossary_shared.py ${dir} --write    # copy them, linked (shared), in this pack's language\n\n` +
+          `Write the cards of the ${String(r.answers.length - found.length)} other term(s) as usual (with their Wikidata item, when you know it).`,
       );
     } catch (e) {
       return fail(

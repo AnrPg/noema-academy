@@ -253,9 +253,13 @@ go through `/api/img`, so the sandbox needs no other host for them.
   call reuses the check and saves. A 502 or a timeout from any tool: call it again — it answers what the first call did.
 
 ### Entry tables
-The **glossary cards shared across packs** are an index of the same kind — `noema_glossary_cards`, §21, one row per pack × card,
-written by every upload (saga step `glossary`; a database without §21 only skips it) and read by `noema_glossary_lookup`
-(lookup: the cards of the learner's other packs for a list of terms; backfill: the packs saved before). docs/GLOSSARY.md §3b.
+The **app's glossary** (§21, docs/GLOSSARY.md §3b) is shared study content, not an entry table of one learner: `noema_glossary`
+(one entry per meaning: its Wikidata item, else a provisional text sense in a field of `noema_vault_fields`),
+`noema_glossary_aliases` (old senses and ids of entries that became another) and `noema_glossary_uses` (learner × pack ×
+card → entry), read and written only through `noema_glossary_contribute` and `noema_glossary_find`. Every upload (saga step
+`glossary`) and every saved translation contributes the pack's cards (their Wikidata items checked against Wikidata first;
+a database without §21 only skips it); `noema_glossary_lookup` reads it (lookup: an item's entry, or every meaning of a
+word, compactly; backfill: the packs saved before, with a cursor).
 The 👁 source files of a subject and the 文A bridges are rows of their own — `noema_source_files` (one per source file per
 subject) and `noema_bridges` (one per pack × pair), cloud/supabase.sql §17 — instead of one JSON map in `noema_kv`
 (`a:srcfiles:<subject>`, `a:bridges`) that every writer read, changed and wrote back whole. The connector writes rows; the app

@@ -16,6 +16,11 @@
         "group": { "type": "string" },
         "description": { "type": "string" },
         "language": { "$ref": "noema.common.v1.schema.json#/$defs/language" },
+        "field": {
+          "description": "The field of study the subject is in: an id of the vault's field graph (noema_vault_fields: Q… Wikidata, b_… ISCED-F broad field, u_… proposed; find it with noema_vault_fields_find). The app's glossary stores a card without a Wikidata item under its word and this field (docs/GLOSSARY.md \"The app's glossary\").",
+          "type": "string",
+          "pattern": "^(Q[0-9]{1,12}|b_[a-z]{2}|u_[0-9a-f]{12})$"
+        },
         "owner": { "type": ["string", "null"] },
         "features": { "type": "object", "additionalProperties": { "type": "boolean" } },
         "hero": { "$ref": "#/$defs/hero" },

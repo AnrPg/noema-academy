@@ -1,5 +1,9 @@
 # Handoff: the app's crowdsourced glossary (PR #116) and what is left
 
+**Status 2026-12-19: §2b and the whole to-do list of §4 are implemented on the branch** (Wikidata items checked against
+Wikidata, provisional entries in a vault field, `noema_glossary_aliases`, compact lookups with `likely`, `glossary_shared.py`
+v2 files). What is left after #116: PR 4 (§5) and the token audit. The text below is the plan as it was handed over.
+
 Written 2026-12-18 for an agent on another account and environment. Everything below is pushed to GitHub
 (AnrPg/noema-lite); nothing lives only in the old session. The downloadable bundle that came with this file is a
 backup of the same branches (`git clone shared-glossary.bundle noema-lite`).

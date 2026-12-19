@@ -3,16 +3,19 @@
    into it first; a new pack looks its terms up there before writing a card and takes the card that already exists — COPIED
    into the pack with a link (`shared: {id, hash}`), so each pack stays whole on its own (it opens, imports and exports alone)
    and the link says which cards are one idea across packs (the app keeps one memory for them).
-   ONE ENTRY PER MEANING (`sense`). A word can mean different things: an acronym above all (ORC = origin recognition complex
-   in biology, ORC = Optimal Reactive Control elsewhere), a symbol (P = power, pressure, probability), a term across fields
-   (cell in biology, in electrochemistry). So an entry is keyed by what the word means, not by the word:
+   ONE ENTRY PER MEANING. A word can mean different things: an acronym above all (ORC = origin recognition complex in
+   biology, ORC = Optimal Reactive Control elsewhere), a symbol (P = power, pressure, probability), a term across fields
+   (cell in biology, in electrochemistry). The meaning is found in two tiers:
+     1. its Wikidata item (`qid`, Q…) when the card names one: THE meaning, the same in every language and spelling, checked
+        against Wikidata before it is stored (the connector); a lookup that sends it gets that entry back and reads nothing else
+     2. otherwise its word: a lookup gets every meaning the word has, compactly, and the agent (the LLM) picks one or none
+   An entry without a Wikidata item is PROVISIONAL, stored under its text sense; when a card later brings its item, the two
+   become one (cloud/supabase.sql §21 keeps the old key and id as aliases, so every pack's link still works):
      acronym   a:<the acronym, exact case>|<its expansion, folded>          (the expansion IS the meaning)
-     symbol    s:<the symbol, exact case>|<what it stands for, folded>|<the field, folded>
-     term      t:<the term, folded>|<the field, folded>                       (the field: the root of the pack's ontology)
-     any kind  q:<Wikidata item, Q…> when the card names one: THE meaning, the same in every language and spelling; it also
-               is a key (x:/w: below), so a lookup that already knows the item reads nothing else
-   A lookup finds every entry whose words match (`keys`, below) and says for each how it fits the asking pack: `same` (same
-   expansion / same field), `other` (another meaning or another field: never taken without a choice).
+     symbol    s:<the symbol, exact case>|<what it stands for, folded>|<the field id>
+     term      t:<the term, folded>|<the field id>
+   The field is an id of the vault's field graph (noema_vault_fields: Q…, b_…, u_…; docs/VAULT.md §1b), never free text: the
+   subject's `field`, else the field whose name is the root of the pack's ontology (the connector resolves it).
    The keys are the same whichever side computes them (the connector when it saves, the sandbox when it looks up):
      x:<word>   exact, case kept — an acronym, a symbol, any word of one or two characters (ORC ≠ orc, K ≠ k); a lookup
                 also tries every word exactly (mRNA, m/s)
@@ -36,10 +39,14 @@ export interface CardPlace {
 /** one entry for the app's glossary (noema_glossary without its id, counters and stamps) */
 export interface ShareRow {
   readonly card_id: string;
+  /** the text sense (a:/s:/t:), also when the card names its Wikidata item */
   readonly sense: string;
+  /** the Wikidata item the card names (format checked here; the connector checks it against Wikidata) */
+  readonly qid: string | null;
   readonly kind: 'term' | 'acronym' | 'symbol';
   readonly term: string;
   readonly expansion: string | null;
+  /** the field id (noema_vault_fields), '' when the pack names none */
   readonly field: string;
   readonly lang: string;
   readonly keys: string[];
@@ -60,6 +67,10 @@ export interface LookupItem {
 }
 
 export const SHARE = { maxKeys: 64, maxKey: 200, maxTerms: 600, maxSense: 400 } as const;
+/** a Wikidata item */
+export const QID_RE = /^Q[0-9]{1,12}$/;
+/** an id of the vault's field graph (cloud/supabase.sql §13b noema_vault_fields.id) */
+export const FIELD_ID_RE = /^(Q[0-9]{1,12}|b_[a-z]{2}|u_[0-9a-f]{12})$/;
 
 const exactWord = (w: string): boolean => w.length <= 2 || ACRONYM_RE.test(w);
 export const foldWord = (w: string): string =>
@@ -154,8 +165,15 @@ export function sharedOf(card: unknown): SharedRef | null {
   return isStr(l['id']) && isStr(l['hash']) ? { id: l['id'], hash: l['hash'] } : null;
 }
 
-/** the field a pack's cards belong to: the label of its ontology's root (else the root's id, else the subject's title) */
-export function fieldOf(pack: unknown): string {
+/** the field a pack's cards belong to, as the subject names it: its `field` (an id of noema_vault_fields), or '' */
+export function fieldIdOf(pack: unknown): string {
+  const f = obj(obj(pack)['subject'])['field'];
+  return isStr(f) && FIELD_ID_RE.test(f.trim()) ? f.trim() : '';
+}
+
+/** the NAME of a pack's field, to find its id when the subject names none: the label of its ontology's root (else the root's
+    id, else the subject's title) */
+export function fieldNameOf(pack: unknown): string {
   const p = obj(pack),
     o = obj(p['ontology']),
     root = o['root'];
@@ -166,18 +184,10 @@ export function fieldOf(pack: unknown): string {
   return isStr(f) ? f.trim().slice(0, 120) : '';
 }
 
-/** what an entry means: the key of one meaning (an acronym by its expansion, a symbol by what it stands for and the field, a
-    term by the field) */
-export function senseOf(
-  kind: string,
-  term: string,
-  expansion: string | null | undefined,
-  field: string,
-  category?: string,
-  qid?: string,
-): string {
-  if (qid) return `q:${qid}`;
-  const f = foldWord(field);
+/** the text sense of an entry: an acronym by its expansion, a symbol by what it stands for and the field (an id), a term by
+    the field (an id) */
+export function senseOf(kind: string, term: string, expansion: string | null | undefined, field: string, category?: string): string {
+  const f = field.trim();
   const x =
     kind === 'acronym'
       ? `a:${term.trim()}|${foldWord(expansion ?? '') || '?'}`
@@ -188,12 +198,13 @@ export function senseOf(
 }
 
 /** the entries of a pack's cards for the app's glossary: every own card of the glossary (the app's derived cards are not
-    taken), with its words in each translation the pack carries ({locale: {glossary: {entries}}} or {locale: {entries}}) */
-export function shareRows(pack: unknown): ShareRow[] {
+    taken), with its words in each translation the pack carries ({locale: {glossary: {entries}}} or {locale: {entries}}).
+    field: the pack's field id (noema_vault_fields), when the caller resolved it; else the subject's own `field` */
+export function shareRows(pack: unknown, field?: string): ShareRow[] {
   const p = obj(pack);
   const g = obj(p['glossary']);
   const lang = lang0(obj(p['subject'])['language']) || 'en';
-  const field = fieldOf(p);
+  const fid = field !== undefined && FIELD_ID_RE.test(field) ? field : fieldIdOf(p);
   const tr = obj(p['translations']);
   const words = new Map<string, Record<string, Obj>>();
   for (const [loc, t] of Object.entries(tr)) {
@@ -218,7 +229,7 @@ export function shareRows(pack: unknown): ShareRow[] {
     if (kind !== 'term' && kind !== 'acronym' && kind !== 'symbol') continue;
     seen.add(id);
     const expansion = isStr(e['expansion']) ? e['expansion'] : null;
-    const qid = isStr(e['wikidata']) && /^Q[0-9]{1,12}$/.test(e['wikidata']) ? e['wikidata'] : undefined;
+    const qid = isStr(e['wikidata']) && QID_RE.test(e['wikidata']) ? e['wikidata'] : undefined;
     const keys = cardKeys({
       kind,
       term,
@@ -229,11 +240,12 @@ export function shareRows(pack: unknown): ShareRow[] {
     if (!keys.length) continue;
     out.push({
       card_id: id,
-      sense: senseOf(kind, term, expansion, field, isStr(e['category']) ? e['category'] : undefined, qid),
+      sense: senseOf(kind, term, expansion, fid, isStr(e['category']) ? e['category'] : undefined),
+      qid: qid ?? null,
       kind,
       term: term.trim(),
       expansion,
-      field,
+      field: fid,
       lang,
       keys,
       card: e,
@@ -257,7 +269,7 @@ export function lookupKeys(items: readonly unknown[]): { keys: string[]; of: Rec
       term: o['term'].trim(),
       ...(o['kind'] === 'term' || o['kind'] === 'acronym' || o['kind'] === 'symbol' ? { kind: o['kind'] } : {}),
       ...(isStr(o['expansion']) ? { expansion: o['expansion'].trim() } : {}),
-      ...(isStr(o['qid']) && /^Q[0-9]{1,12}$/.test(o['qid'].trim()) ? { qid: o['qid'].trim() } : {}),
+      ...(isStr(o['qid']) && QID_RE.test(o['qid'].trim()) ? { qid: o['qid'].trim() } : {}),
     };
     all.push(it);
     // the word folded, and exactly as written (mRNA, m/s are indexed exactly), and an acronym's expansion
@@ -272,15 +284,54 @@ export function lookupKeys(items: readonly unknown[]): { keys: string[]; of: Rec
   return { keys: Object.keys(of), of, items: all };
 }
 
-/** how an entry fits what a pack asked: same (the same meaning: the Wikidata item, else an acronym's or symbol's expansion, else a
-    term's field) or other */
-export function fitOf(
-  entry: { kind: string; expansion: string | null; field: string; sense?: string },
-  item: LookupItem,
+/** an entry as a lookup reads it (noema_glossary_find) */
+export interface FoundEntry {
+  readonly id: string;
+  readonly kind: string;
+  readonly expansion: string | null;
+  readonly field: string;
+  readonly qid?: string | null;
+  readonly keys: readonly string[];
+}
+
+/** how an entry fits what a pack asked: same (the same meaning: the Wikidata item, else an acronym's or symbol's expansion
+    when the item gives one, else the field) or other */
+export function fitOf(entry: Omit<FoundEntry, 'id' | 'keys'>, item: LookupItem, field: string): 'same' | 'other' {
+  if (item.qid && entry.qid) return item.qid === entry.qid ? 'same' : 'other';
+  if ((entry.kind === 'acronym' || entry.kind === 'symbol') && item.expansion)
+    return entry.expansion && foldWord(item.expansion) === foldWord(entry.expansion) ? 'same' : 'other';
+  return field !== '' && entry.field === field ? 'same' : 'other';
+}
+
+/** what a lookup answers for one item: `match` — the entry of its Wikidata item (ready to copy); else `meanings` — every entry
+    its words find (most used first, as found), with `likely` the one meaning in the pack's field (or of its expansion) when
+    there is exactly one */
+export function matchItems(
+  entries: readonly FoundEntry[],
+  look: { readonly of: Record<string, LookupItem[]>; readonly items: readonly LookupItem[] },
   field: string,
-): 'same' | 'other' {
-  if (item.qid && entry.sense === `q:${item.qid}`) return 'same';
-  if (entry.kind === 'acronym' || entry.kind === 'symbol')
-    return item.expansion && entry.expansion && foldWord(item.expansion) === foldWord(entry.expansion) ? 'same' : 'other';
-  return foldWord(entry.field) === foldWord(field) ? 'same' : 'other';
+): { item: LookupItem; match: string | null; meanings: string[]; likely: string | null }[] {
+  const byItem = new Map<LookupItem, string[]>();
+  for (const e of entries)
+    for (const k of e.keys)
+      for (const it of look.of[k] ?? []) {
+        const l = byItem.get(it) ?? [];
+        if (!l.includes(e.id)) l.push(e.id);
+        byItem.set(it, l);
+      }
+  const of = new Map(entries.map(e => [e.id, e] as const));
+  return look.items.map(item => {
+    const plain: LookupItem = {
+      term: item.term,
+      ...(item.kind ? { kind: item.kind } : {}),
+      ...(item.expansion ? { expansion: item.expansion } : {}),
+    };
+    const meanings = byItem.get(item) ?? [];
+    const match = item.qid ? (meanings.find(id => of.get(id)?.qid === item.qid) ?? null) : null;
+    const same = meanings.filter(id => {
+      const e = of.get(id);
+      return e !== undefined && fitOf(e, plain, field) === 'same';
+    });
+    return { item, match, meanings, likely: !match && same.length === 1 ? (same[0] ?? null) : null };
+  });
 }

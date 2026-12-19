@@ -49,9 +49,9 @@ alter default privileges in schema public grant all on tables to anon, authentic
     psql(seed); psql(seed)
     ok(True, 'cloud/supabase.sql runs, and runs again (idempotent); so does the seed of the vault fields')
     tables = psql("select tablename from pg_tables where schemaname='public' and tablename like 'noema_%' and rowsecurity order by 1")
-    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bookmarks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_glossary', 'noema_glossary_uses', 'noema_kv',
+    ok(tables == ['noema_admins', 'noema_blocks', 'noema_bookmarks', 'noema_bridges', 'noema_buddies', 'noema_chat_files', 'noema_conversations', 'noema_curricula_shared', 'noema_curriculum_members', 'noema_curriculum_steps', 'noema_engine_requests', 'noema_error_reports', 'noema_events', 'noema_glossary', 'noema_glossary_aliases', 'noema_glossary_uses', 'noema_kv',
                   'noema_message_reports', 'noema_messages', 'noema_people', 'noema_profiles', 'noema_public_packs', 'noema_public_profiles', 'noema_rag_chunks', 'noema_rag_job_items', 'noema_rag_jobs', 'noema_rag_sources', 'noema_room_members', 'noema_room_roadmaps',
-                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_user_media', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 40 noema_ tables, all with row-level security: ' + ', '.join(tables))
+                  'noema_rooms', 'noema_sagas', 'noema_settings', 'noema_shares', 'noema_snapshots', 'noema_source_files', 'noema_user_media', 'noema_vault_fields', 'noema_vault_files', 'noema_vault_hits', 'noema_vault_ratings', 'noema_vault_reports'], 'the 41 noema_ tables, all with row-level security: ' + ', '.join(tables))
     A, B, C = (str(uuid.uuid4()) for _ in range(3)); EA, EB, EC = 'anna@example.com', 'bob@example.com', 'carl@example.com'
     psql(f"insert into auth.users values ('{A}','{EA}'),('{B}','{EB}'),('{C}','{EC}')")
     # own data
@@ -69,31 +69,54 @@ alter default privileges in schema public grant all on tables to anon, authentic
     psql(f"insert into noema_bridges (user_id, pack_id, pair, meta) values ('{A}', 'heart', 'en.ru', '{{\"v\":\"x\"}}')", A, EA)
     ok(psql("select count(*) from noema_bridges", B, EB) == ['0'] and psql("select pair from noema_bridges", A, EA) == ['en.ru'], 'bridges: one row per pack × pair, only the owner sees them')
     # the app's glossary (§21): one entry per meaning, written and read only through its two functions
-    def row(card, sense, kind='acronym', term='ORC', exp='origin recognition complex', i18n=None, h='abcdef12', keys=None):
-        return {'card_id': card, 'sense': sense, 'kind': kind, 'term': term, 'expansion': exp, 'field': 'Biology', 'lang': 'en',
-                'keys': keys or ['x:ORC'], 'card': {'id': card, 'term': term}, 'i18n': i18n or {}, 'onto': {}, 'hash': h}
+    def row(card, sense, kind='acronym', term='ORC', exp='origin recognition complex', i18n=None, h='abcdef12', keys=None, qid=None, frm=None, field='Q420'):
+        r = {'card_id': card, 'sense': sense, 'kind': kind, 'term': term, 'expansion': exp, 'field': field, 'lang': 'en',
+             'keys': keys or ['x:ORC'], 'card': {'id': card, 'term': term}, 'i18n': i18n or {}, 'onto': {}, 'hash': h}
+        if qid: r['qid'] = qid
+        if frm: r['from'] = frm
+        return r
     def contribute(user, email, pack, rows):
         q = json.dumps(rows).replace("'", "''")
         return psql(f"select card_id || '|' || status from noema_glossary_contribute('{pack}', '{q}'::jsonb)", user, email)
-    ok(contribute(A, EA, 'p2', [row('orc', 'a:ORC|origin recognition complex'), row('Bad Id', 't:x|')]) == ['orc|new', 'Bad Id|invalid: card_id'],
-       'glossary: the first card of a meaning makes its entry; a bad row is refused alone')
+    ok(contribute(A, EA, 'p2', [row('orc', 'a:ORC|origin recognition complex'), row('Bad Id', 't:x|Q420'), row('nofield', 't:x|', field=''), row('odd', 't:x|Q1', field='Q999999999')])
+       == ['orc|new', 'Bad Id|invalid: card_id', 'nofield|invalid: field: the pack names no field of noema_vault_fields', 'odd|invalid: field: Q999999999 is no field of noema_vault_fields'],
+       'glossary: the first card of a meaning makes its entry; a bad row (its id, no field, a field the vault lacks) is refused alone')
     ok(contribute(B, EB, 'q1', [row('orc', 'a:ORC|optimal reactive control', exp='Optimal Reactive Control', h='ffffff01')]) == ['orc|new'],
        'glossary: the same acronym with another expansion is another entry (one entry per meaning)')
     ok(contribute(B, EB, 'q2', [row('orc-c', 'a:ORC|origin recognition complex', h='99999999', i18n={'el': {'term': 'ORC'}})]) == ['orc-c|known'],
        'glossary: a second card of a known meaning keeps the entry (the first card wins)')
-    ok(psql("select hash || '|' || (i18n ? 'el')::text from noema_glossary_find(array['x:ORC']) where expansion = 'origin recognition complex'", C, EC) == ['abcdef12|true'],
-       'glossary: anyone signed in finds every meaning by its keys; a new locale\'s words joined the entry')
+    ok(psql("select hash || '|' || (i18n ? 'el')::text || '|' || provisional from noema_glossary_find(array['x:ORC']) where expansion = 'origin recognition complex'", C, EC) == ['abcdef12|true|true'],
+       'glossary: anyone signed in finds every meaning by its keys; a new locale\'s words joined the entry; without a Wikidata item it is provisional')
     ok(psql("select string_agg(sense || '=' || uses, ',' order by uses desc, sense) from noema_glossary_find(array['x:ORC'])", C, EC) == ['a:ORC|origin recognition complex=2,a:ORC|optimal reactive control=1'],
        'glossary: a lookup ranks the meanings by the packs that use them')
     ok(contribute(A, EA, 'p2', [row('orc', 'a:ORC|origin recognition complex', h='abcdef99')]) == ['orc|known'],
        'glossary: its author cannot rewrite an entry other packs use')
     ok(contribute(B, EB, 'q1', [row('orc', 'a:ORC|optimal reactive control', exp='Optimal Reactive Control', h='ffffff02')]) == ['orc|refreshed'],
        'glossary: its author refreshes an entry only they use')
+    old_id = psql("select id from noema_glossary_find(array['x:ORC']) where expansion = 'origin recognition complex'", C, EC)[0]
+    # the Wikidata item: a provisional entry takes it, and keeps its id; the item is then THE key
+    ok(contribute(C, EC, 'r1', [row('orc', 'a:ORC|origin recognition complex', qid='Q7102374', keys=['x:ORC', 'q:Q7102374'])]) == ['orc|linked']
+       and psql("select id || '|' || sense || '|' || provisional from noema_glossary_find(array['q:Q7102374'])", C, EC) == [f'{old_id}|q:Q7102374|false'],
+       'glossary: a card with the Wikidata item of a provisional entry gives it the item (linked); the entry keeps its id')
+    ok(contribute(A, EA, 'p3', [row('orc', 'a:ORC|origin recognition complex', h='abcdef77')]) == ['orc|known']
+       and psql(f"select entry_id from noema_glossary_uses where pack_id = 'p3'", A, EA) == [old_id],
+       'glossary: its old text sense still finds it (an alias): a card without the item joins the same entry')
+    # a second provisional entry of the same item (another field) joins the entry of the item, with its uses and its id
+    ok(contribute(A, EA, 'p4', [row('cell', 't:cell|Q413', kind='term', term='cell', exp=None, keys=['w:cell'], field='Q413')]) == ['cell|new'], 'glossary: a term of another field: its own provisional entry')
+    prov = psql("select id from noema_glossary_find(array['w:cell'])", A, EA)[0]
+    ok(contribute(B, EB, 'q3', [row('cell', 't:cell|Q420', kind='term', term='cell', exp=None, keys=['w:cell', 'q:Q7868'], qid='Q7868', field='Q420')]) == ['cell|new'], 'glossary: a term with its item: a new entry')
+    ok(contribute(A, EA, 'p5', [row('cell', 't:cell|Q413', kind='term', term='cell', exp=None, keys=['w:cell', 'q:Q7868'], qid='Q7868', frm=prov, field='Q413')]) == ['cell|linked']
+       and psql("select count(*) || '|' || min(uses) from noema_glossary_find(array['w:cell'])", A, EA) == ['1|3']
+       and contribute(C, EC, 'r2', [row('cell', 't:cell|Q413', kind='term', term='cell', exp=None, keys=['w:cell'], frm=prov, field='Q413')]) == ['cell|known']
+       and psql("select entry_id::text = (select id::text from noema_glossary_find(array['q:Q7868'])) from noema_glossary_uses where pack_id = 'r2'", C, EC) == ['t'],
+       'glossary: the item names one entry: the provisional one joins it (its uses move); a pack linked to its old id still finds the entry')
     psql("select * from noema_glossary_contribute('p2', '[]'::jsonb)", A, EA)
-    ok(psql("select count(*) from noema_glossary_uses", A, EA) == ['0'] and psql("select count(*) from noema_glossary_uses", B, EB) == ['2'],
+    ok(psql("select count(*) from noema_glossary_uses where pack_id = 'p2'", A, EA) == ['0'] and psql("select count(*) from noema_glossary_uses", B, EB) == ['3'],
        'glossary: a save makes the pack\'s uses exactly its cards; each learner sees only their own uses')
-    ok(psql("select count(*) from noema_glossary", A, EA, expect_error=True) and psql(f"insert into noema_glossary_uses (user_id, pack_id, card_id, entry_id) select '{A}', 'p', 'x', id from noema_glossary_find(array['x:ORC']) limit 1", A, EA, expect_error=True),
-       'glossary: nobody reads or writes the tables directly')
+    ok(all(psql(f"select count(*) from {t}", A, EA, expect_error=True) for t in ('noema_glossary', 'noema_glossary_aliases'))
+       and psql(f"insert into noema_glossary_uses (user_id, pack_id, card_id, entry_id) select '{A}', 'p', 'x', id from noema_glossary_find(array['x:ORC']) limit 1", A, EA, expect_error=True)
+       and psql("select noema_glossary_resolve('a', null)", A, EA, expect_error=True),
+       'glossary: nobody reads or writes the tables directly, nor calls the helpers')
     ok(psql("select count(*) from noema_glossary_find(array['x:ORC'])", role='anon', expect_error=True)
        and psql("select * from noema_glossary_contribute('p', '[]'::jsonb)", role='anon', expect_error=True), 'glossary: anonymous callers get nothing')
     # bookmarks and the media a learner adds (§17c): one row per entry, owner only, the later change of an entry wins

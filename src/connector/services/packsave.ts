@@ -30,7 +30,7 @@ import {
 } from './packfiles.ts';
 import { lineUpChapters, roadmapTodoText, scopeOfPack } from './roadmap.ts';
 import { type UploadChapter } from '../../features/roadmaps/domain/index.ts';
-import { indexPack } from './glossaryshare.ts';
+import { contributePack } from './glossaryshare.ts';
 import { ragGate } from './raggate.ts';
 import { sagaKey } from './sagas.ts';
 import { nameOf } from './supabase.ts';
@@ -170,8 +170,8 @@ export async function completePack(
             step ? { curriculum: step.c.id, node: step.nid, ...(step.c.title !== undefined ? { curTitle: step.c.title } : {}) } : {},
           ),
         );
-        // 📇 its glossary cards into the index the learner's other packs look up (never a gate: a missing table is only said)
-        let more = await s.step('glossary', () => indexPack(ctx, sid, p));
+        // 📇 its glossary cards into the app's glossary (never a gate: a missing table is only said)
+        let more = await s.step('glossary', () => contributePack(ctx, sid, p));
         if (step) {
           await s.step('inbox', async () => {
             const k = CJ.inboxKey(step.c.id, seq);

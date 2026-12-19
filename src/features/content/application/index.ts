@@ -16,7 +16,7 @@ import { checkLeaks, leakIssues } from '../domain/leaks.ts';
 import { checkGlossary, checkTrGlossary } from '../domain/glossary.ts';
 import { buildDrills } from '../domain/glossary_drills.ts';
 import { lexiconOf } from '../domain/glossary_model.ts';
-import { cardHash, lookupKeys, shareRows } from '../domain/glossary_share.ts';
+import { cardHash, fieldIdOf, fieldNameOf, foldWord, lookupKeys, matchItems, shareRows } from '../domain/glossary_share.ts';
 import { botReport, runBots } from '../domain/bots.ts';
 import { LEAKS } from '../domain/leak_rules.ts';
 import { LANGUAGES, PACK_RULES, QUALITY, RULES } from '../domain/rules.ts';
@@ -154,6 +154,11 @@ export function createContentChecks(env: CheckEnv) {
     shareRows,
     lookupKeys,
     cardHash,
+    /** the app's glossary: the pack's field (id, or its name to find the id), how the entries a lookup found answer each item */
+    fieldIdOf,
+    fieldNameOf,
+    matchItems,
+    foldWord,
     checkBridge,
     checkTranslation,
     requiredLocales,

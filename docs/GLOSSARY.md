@@ -235,36 +235,67 @@ repaired, never rebuilt: `noema_get_pack_url` → curl → `unpack.py PACK.json 
 above), their translations (`translations/<locale>/glossary.json`, nodes included), `pipeline.py check work/<id> glossary`,
 `make_pack.py` and upload again with the same id. `noema_quality_audit` names the packs and the checks that fail.
 
-## 3b. Shared cards across packs
+## 3b. The app's glossary
 
-A learner's packs share many terms (a Roadmap's steps on replication, repair and transcription all use *helicase*, *ORC*,
-*Okazaki fragment*). A term needs its researched card once: every later pack **copies** it, with a link to where it came
-from. Each pack stays whole on its own (it opens, imports and exports alone, with every card); the link says that the two
-cards are one idea.
+The app keeps a glossary of its own, behind the scenes: every glossary card any pack brings goes into it, and before a new
+pack writes a card it looks the term up there and takes the card that already exists. So the glossary grows with every pack
+anyone saves (crowdsourced), and a term needs its researched card once. The learner never sees it as such: a copied card is
+a card of the pack like any other. Each pack stays whole on its own (it opens, imports and exports alone, with every card);
+the copy's link says which cards of different packs are one idea (one memory, in a later change).
 
-* **The index** — `noema_glossary_cards` (cloud/supabase.sql §21): one row per pack × card of the learner's packs, with the
-  words it is found by (`keys`), the card, its words in each translation (`i18n`), its place in that pack's map (`onto`), its
-  content hash and, for a copy, the card it came from. Owner only (row-level security). The packs stay the truth: every
-  upload (`noema_finish_upload`, `noema_save_pack`, saga step `glossary`) rewrites that pack's rows and deletes those of
-  cards it dropped. `noema_glossary_lookup` action `backfill` indexes the packs saved before the table existed.
-* **Keys** (`src/features/content/domain/glossary_share.ts`): `x:<exact>` for an acronym, a symbol or a word of one or two
-  characters (ORC is not *orc*; *K* is not *k*), `w:<folded>` for the rest (no accents, lower case, dashes and spaces as
-  one space; a Latin word's plural *s* dropped as a second key). A card is found by its term, every alias and its expansion.
-* **The link** — `shared: {pack, card, hash}` on the copied card (`noema.glossary.v1` schema; `[glossary.cards]` checks
-  its shape and that it names another pack). The hash is the source card's content hash (its words and drills, never its
-  id or its link) when it was copied: a different hash later means one of the two changed.
-* **In the pipeline** — step `glossary`, before writing any card: `noema_glossary_lookup` with every term, acronym,
-  symbol, alias and expansion of the term list and the pack's `subject_id` → `curl` the matches to
-  `work/<id>/glossary.lookup.json` → `python3 scripts/glossary_shared.py work/<id>` (a dry run: what it would copy) →
-  `--write`. A copy keeps this pack's `id` and `concepts`, gets the link, keeps `related`, `confusedWith` and `parts[].ref`
-  only where they name a card of this pack, and brings its words in every translation the source has
-  (`translations/<locale>/glossary.json`, in the pack's order). A term with cards in two packs needs `--pick
-  TERM=PACK/CARD`; a term this pack uses in another sense gets `--skip TERM` and its own card. Cards that already have
-  their own words are filled only with `--replace`. The source card's place in its own map is printed, as a hint for this
-  pack's ontology (which the script never changes). Then the cards still empty are written as usual, and every rule of
-  this page holds for the copies too (they are checked like any card: research, drills, leaks).
-* **Safe to install late** — nothing depends on the table: a database without §21 saves packs as before (the upload says
-  *not indexed*), and the lookup says how to install it (run `cloud/supabase.sql` again: every statement is idempotent).
+* **One entry per meaning, not per word.** A word can mean different things: an acronym above all (*ORC* = origin
+  recognition complex in biology, *ORC* = Optimal Reactive Control in control theory), a symbol (*P* = power, pressure,
+  probability), a term across fields (*cell* in biology, in electrochemistry). The meaning is found in two tiers:
+  1. **By its Wikidata item** (`wikidata: "Q…"` on the card) — the cheap way, and a hint, never the only one. An item is the
+     same meaning in every language and spelling. Before a card goes in, the connector checks the item against Wikidata (a
+     label or an alias, in any language, must be the card's term, an alias or its expansion, folded); a mismatch is not
+     stored (the card goes in by its word, and the save answer says what the item names). A lookup that sends a term with
+     its item gets that entry back as THE match and reads nothing else.
+  2. **By its word otherwise — the agent decides.** A term without an item (or whose item is not in the glossary yet) gets
+     every meaning its word has, one compact line each: the entry id, its expansion, its field, a short definition
+     (≤ 110 characters) and how many packs use it. The agent reads them in the context of its pack and picks one or none
+     (and then writes its own card, which joins the glossary when the pack is saved). A word with ONE meaning in the pack's
+     field is marked *likely*; the whole entries stay in the downloaded file, never in the chat.
+* **Acronyms need nothing more**: the word finds every meaning; the item or the agent picks. (An expansion sent with the
+  acronym marks the likely meaning by it.)
+* **Without an item, an entry is provisional**, stored under its text sense: `a:<acronym>|<expansion>`,
+  `s:<symbol>|<what it stands for>|<field>`, `t:<term>|<field>` — the field an id of the vault's field graph
+  (`noema_vault_fields`, docs/VAULT.md §1b), never free text: the subject's `field` (subject.json, found with
+  `noema_vault_fields_find`), else the one accepted field named like the root of the pack's ontology. A card with neither an
+  item nor a field is left out (the save answer says so). When a card later brings the item of a provisional entry, the
+  entry takes it (*linked*), or joins the entry that already has it; `noema_glossary_aliases` keeps its old sense and old id,
+  so every pack's link (`shared.id`) and every later card still find it.
+* **First card wins.** The first card of a meaning makes the entry; its author may still refresh it while no other pack
+  uses it; later cards keep it as it is, except that the words of a locale it lacks join (`i18n`, existing locales win).
+  Every save rewrites the pack's uses (`noema_glossary_uses`: learner × pack × card → entry); a lookup ranks the meanings
+  by them.
+* **Storage** — `cloud/supabase.sql` §21: `noema_glossary` (sense, qid, kind, term, expansion, field, lang, keys, card,
+  i18n, onto, hash), `noema_glossary_aliases`, `noema_glossary_uses`. Study content only: who wrote an entry is never
+  returned; the tables are read and written only through `noema_glossary_contribute` and `noema_glossary_find`.
+* **Keys** (`src/features/content/domain/glossary_share.ts`): `q:<item>`; `x:<exact>` for an acronym, a symbol or a word of
+  one or two characters (ORC is not *orc*; *K* is not *k*); `w:<folded>` for the rest (no accents, lower case, dashes and
+  spaces as one space; a Latin word's plural *s* dropped as a second key). A card is found by its term, every alias and its
+  expansion; a lookup also tries every word exactly as written (*mRNA*, *m/s*).
+* **When cards go in** — every upload (`noema_finish_upload`, `noema_save_pack`, saga step `glossary`) and every saved
+  translation (`noema_save_translation`: its words join). `noema_glossary_lookup` action `backfill` puts the packs saved
+  before §21 in, a few a call, with a cursor.
+* **The link** — `shared: {id, hash}` on the copied card (`noema.glossary.v1` schema; `[glossary.cards]` checks that `id`
+  is an entry id and `hash` 6–64 characters). The hash is the entry's content hash (its words and drills, never its id or
+  its link) when it was copied: a different hash later means one of the two changed.
+* **In the pipeline** — step `glossary`, before writing any card: `noema_glossary_lookup` with `items` = every term,
+  acronym and symbol of the term list, each `{term, qid}` with its Wikidata item when known, and the pack's `subject_id` →
+  `curl` the file to `work/<id>/glossary.lookup.json` → `python3 scripts/glossary_shared.py work/<id>` (a dry run: what it
+  would copy) → `--write`. It copies the item's entry, the entry copied before, and the *likely* meaning; any other word
+  with meanings needs `--pick TERM=<entry id>` (8 characters are enough) or `--skip TERM` (this pack writes its own). A
+  copy is in the pack's language (the entry's card, or its words in that language; else it is not copied), keeps this
+  pack's `id` and its own `concepts` (never the source's), gets the link and the entry's item, keeps `related`,
+  `confusedWith` and `parts[].ref` only where they name a card of this pack, and brings its words in every other language
+  the entry has (`translations/<locale>/glossary.json`, in the pack's order). Cards that already have their own words are
+  filled only with `--replace`. The entry's place in its own map is printed, as a hint for this pack's ontology (which the
+  script never changes). Then the cards still empty are written as usual — with their Wikidata item when known — and every
+  rule of this page holds for the copies too (they are checked like any card: research, drills, leaks).
+* **Safe to install late** — nothing depends on the tables: a database without §21 saves packs as before (the upload says
+  so), and the lookup says how to install it (run `cloud/supabase.sql` again: every statement is idempotent).
 
 ## 4. Where Claude is told
 

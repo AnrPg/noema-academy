@@ -62,7 +62,7 @@ export interface GlossaryEntry {
   /** where the card's author read about the term beyond the pack's own sources (docs/GLOSSARY.md "Research"): a card teaches
       the idea in full whatever the lesson says of it */
   readonly refs?: readonly GlossaryRef[];
-  /** copied from a card of another of the learner's packs (noema_glossary_lookup): that pack, that card and its hash then */
+  /** copied from the app's glossary (noema_glossary_lookup): that entry's id and its hash when it was copied */
   readonly shared?: { readonly id: string; readonly hash: string };
   /** the Wikidata item of the meaning (Q…): a hint that finds the card in the app's glossary without reading others */
   readonly wikidata?: string;

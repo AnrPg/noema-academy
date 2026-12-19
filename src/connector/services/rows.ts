@@ -105,6 +105,9 @@ export class Bridges {
 export interface GlossaryEntryRow {
   id: string;
   sense: string;
+  /** its Wikidata item (null: provisional, found by its word only) */
+  qid: string | null;
+  provisional: boolean;
   kind: 'term' | 'acronym' | 'symbol';
   term: string;
   expansion: string | null;
@@ -118,7 +121,7 @@ export interface GlossaryEntryRow {
   uses: number;
   updated_at: string;
 }
-/** what a contribution did to one card: new, refreshed, known, or invalid: <why> */
+/** what a contribution did to one card: new, linked, refreshed, known, or invalid: <why> */
 export interface GlossaryContributed {
   card_id: string;
   id: string | null;
@@ -154,7 +157,7 @@ export class AppGlossary {
     let truncated = false;
     for (let i = 0; i < keys.length; i += GLOSSARY.keysPerCall) {
       const got =
-        (await this.sb.request<GlossaryEntryRow[] | null>('/rest/v1/rpc/noema_glossary_find', {
+        (await this.sb.request<(Omit<GlossaryEntryRow, 'uses'> & { uses: number | string })[] | null>('/rest/v1/rpc/noema_glossary_find', {
           method: 'POST',
           body: { p_keys: keys.slice(i, i + GLOSSARY.keysPerCall), p_limit: GLOSSARY.entriesPerCall },
         })) ?? [];

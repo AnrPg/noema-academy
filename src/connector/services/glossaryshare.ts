@@ -1,21 +1,30 @@
-/* 📇 Glossary cards shared across packs (docs/GLOSSARY.md "Shared cards across packs", cloud/supabase.sql §21).
-     indexPack   a saved pack's cards into the index (the saga step "glossary" of every upload): its own words, each
-                 translation's words for them and their place in the pack's map; rows of cards it no longer has go
-     lookup      the cards of the learner's OTHER packs that a list of terms finds, written to one file the sandbox downloads
-                 (glossary_shared.py then copies the chosen ones into the new pack, each with its link `shared`)
-     backfill    indexes every saved pack the index does not have yet (packs saved before §21, or while it was missing)
-   The index is a convenience, never a gate: a database without §21 still saves packs, and every function says what it skipped. */
+/* 📇 The app's glossary on the connector's side (docs/GLOSSARY.md "The app's glossary", cloud/supabase.sql §21):
+     contributePack  every card of a saved pack (or of a saved translation) goes into the app's glossary: each card's Wikidata
+                     item is checked against Wikidata first (a mismatch is not stored: the card goes in by its word, as a
+                     provisional entry, and the answer says which item names what)
+     lookup          what the app's glossary has for a new pack's terms: an item's entry when the agent sent its Wikidata item,
+                     else every meaning of the word, compactly (the agent picks); every entry whole in a file the sandbox
+                     downloads (glossary_shared.py copies the chosen ones into the pack, each linked: shared {id, hash})
+     backfill        contributes the packs saved before §21 (or while it was missing), a few at a time, with a cursor
+   The glossary is a convenience, never a gate: a database without §21 still saves packs, and every function says what it skipped. */
 import type { Pack } from '../engine/api.ts';
 import type { ToolContext } from '../tool.ts';
 import { message } from '../util.ts';
 import { notInstalled } from './rag.ts';
 import { trNamed, trPath } from './packfiles.ts';
-import type { GlossaryCardPut, GlossaryCardRow } from './rows.ts';
+import type { GlossaryContributed, GlossaryEntryRow } from './rows.ts';
+import { checkQids } from './wikidata.ts';
 
 export const NOT_INSTALLED =
-  'the index of shared glossary cards is not installed on this database yet (cloud/supabase.sql §21: run the script again — it is safe to re-run)';
-export const lookupPath = (uid: string): string => `${uid}/glossary/lookup.json`;
+  "the app's glossary is not installed on this database yet (cloud/supabase.sql §21: run the script again — it is safe to re-run)";
+/** the lookup files kept per learner (older ones are removed) */
+export const KEEP_LOOKUPS = 10;
+const LOOKUP_DIR = (uid: string): string => `${uid}/glossary/`;
+/** a file of its own for every lookup: two lookups at once never overwrite each other's */
+export const lookupPath = (uid: string, now = Date.now(), rand = Math.random()): string =>
+  `${LOOKUP_DIR(uid)}lookup-${String(now)}-${rand.toString(36).slice(2, 8) || '0'}.json`;
 const packPath = (uid: string, sid: string): string => `${uid}/packs/${sid}.json`;
+const FIELD_ID = /^(Q[0-9]{1,12}|b_[a-z]{2}|u_[0-9a-f]{12})$/;
 
 /** the pack with each translation's glossary words beside it (the translation files of the account) */
 async function withGlossaryWords(ctx: ToolContext, sid: string, p: Pack): Promise<Record<string, unknown>> {
@@ -28,91 +37,198 @@ async function withGlossaryWords(ctx: ToolContext, sid: string, p: Pack): Promis
   return { ...(p as unknown as Record<string, unknown>), translations };
 }
 
-/** a saved pack's cards into the index → a line for the upload's answer ('' when the pack has no cards) */
-export async function indexPack(ctx: ToolContext, sid: string, p: Pack): Promise<string> {
+/** the pack's field, an id of the vault's field graph: `given` (an argument), the subject's `field`, else the one accepted field
+    whose name (any language) or alias is the name of the pack's field (its ontology's root) → {id, how} ('' when none) */
+export async function fieldOfPack(ctx: ToolContext, p: unknown, given = ''): Promise<{ id: string; how: string }> {
+  if (FIELD_ID.test(given)) return { id: given, how: 'given' };
+  const own = ctx.engine.content.fieldIdOf(p);
+  if (own) return { id: own, how: 'subject.field' };
+  const name = ctx.engine.content.fieldNameOf(p);
+  const w = name
+    .replace(/[*,()"\\]/g, ' ')
+    .trim()
+    .slice(0, 60);
+  if (w.length < 2) return { id: '', how: '' };
+  const or = ['en', 'el', 'ru', 'fr', 'de', 'es-ES', 'it'].map(l => `names->>${l}.ilike.${w}`).join(',');
+  const rows = await ctx.sb
+    .request<{ id: string; names: Record<string, string>; aliases?: string[] }[] | null>(
+      `/rest/v1/noema_vault_fields?select=id,names,aliases&status=eq.accepted&or=(${encodeURIComponent(or)})&limit=10`,
+    )
+    .catch(() => null);
+  const f = ctx.engine.content.foldWord;
+  const want = f(name);
+  const hits = (rows ?? []).filter(r => [...Object.values(r.names), ...(r.aliases ?? [])].some(n => f(n) === want));
+  return hits.length === 1 && hits[0] ? { id: hits[0].id, how: `the field named “${name}”` } : { id: '', how: '' };
+}
+
+const words = (card: Record<string, unknown>): string[] =>
+  [card['term'], ...(Array.isArray(card['aliases']) ? (card['aliases'] as unknown[]) : []), card['expansion']].filter(
+    (w): w is string => typeof w === 'string' && w.trim() !== '',
+  );
+
+/** a pack's cards into the app's glossary → a line for the answer ('' when the pack has no cards) */
+export async function contributePack(ctx: ToolContext, sid: string, p: Pack): Promise<string> {
   try {
-    const rows = ctx.engine.content.shareRows(await withGlossaryWords(ctx, sid, p)) as GlossaryCardPut[];
-    const n = await ctx.glossaryCards.replace(sid, rows);
-    const copied = rows.filter(r => r.from_pack).length;
-    return n
-      ? `\n📇 ${String(n)} glossary card(s) indexed for the learner's other packs${copied ? ` (${String(copied)} copied from other packs, linked)` : ''}.`
-      : '';
+    const field = await fieldOfPack(ctx, p);
+    const all = ctx.engine.content.shareRows(await withGlossaryWords(ctx, sid, p), field.id || undefined);
+    if (!all.length) return '';
+    // the Wikidata items, checked: a card whose item is not one of its words goes in by its word only
+    const withQ = all.filter(r => r.qid).map(r => ({ qid: r.qid as string, words: words(r.card) }));
+    const checked = await checkQids(ctx.env.fetch, withQ, ctx.engine.content.foldWord);
+    const refused: string[] = [];
+    let unchecked = 0;
+    const rows = all.map(r => {
+      if (!r.qid) return r;
+      if (!checked) {
+        unchecked++;
+        return { ...r, qid: null, keys: r.keys.filter(k => !k.startsWith('q:')) };
+      }
+      const c = checked.get(r.qid + '\u0000' + words(r.card).join('\u0000')) ?? checked.get(r.qid);
+      if (c?.ok) return r;
+      refused.push(
+        `${r.card_id} (${r.term}): ${r.qid} is ${c?.labels.length ? '“' + c.labels.slice(0, 3).join('” / “') + '”' : 'no item of Wikidata'}`,
+      );
+      return { ...r, qid: null, keys: r.keys.filter(k => !k.startsWith('q:')) };
+    });
+    // without a field, a card without an item has no meaning to be stored under: it is left out (and said)
+    const send = rows.filter(r => r.qid || r.field);
+    const nofield = rows.length - send.length;
+    const got: GlossaryContributed[] = send.length ? await ctx.glossary.contribute(sid, send) : [];
+    const n = (s: string): number => got.filter(g => g.status === s).length;
+    const bad = got.filter(g => g.status.startsWith('invalid'));
+    const parts = [
+      `${String(n('new'))} new`,
+      `${String(n('known'))} known`,
+      ...(n('linked') ? [`${String(n('linked'))} linked to their Wikidata item`] : []),
+      ...(n('refreshed') ? [`${String(n('refreshed'))} refreshed`] : []),
+    ];
+    return (
+      `\n📇 ${String(got.length - bad.length)} card(s) into the app's glossary: ${parts.join(', ')}` +
+      (bad.length
+        ? `; ${String(bad.length)} invalid: ${bad
+            .slice(0, 5)
+            .map(b => `${b.card_id} (${b.status.replace(/^invalid: /, '')})`)
+            .join('; ')}${bad.length > 5 ? '…' : ''}`
+        : '') +
+      '.' +
+      (refused.length
+        ? `\n   Wikidata items that do not name the card (stored by the word only — fix the card's wikidata or drop it): ${refused.slice(0, 8).join('; ')}${refused.length > 8 ? '…' : ''}`
+        : '') +
+      (unchecked ? `\n   Wikidata could not be reached: ${String(unchecked)} card(s) stored by their word only (save again later).` : '') +
+      (nofield
+        ? `\n   ${String(nofield)} card(s) without a Wikidata item left out: the pack names no field — set subject.json "field" to an id of the vault's fields (noema_vault_fields_find) and save again.`
+        : '')
+    );
   } catch (e) {
     return notInstalled(e)
-      ? `\n📇 Not indexed: ${NOT_INSTALLED}.`
-      : `\n📇 The glossary cards were not indexed (${message(e).slice(0, 160)}); the pack is saved.`;
+      ? `\n📇 Not in the app's glossary: ${NOT_INSTALLED}.`
+      : `\n📇 The cards did not go into the app's glossary (${message(e).slice(0, 160)}); the pack is saved.`;
   }
 }
 
-export interface LookupMatch {
+/** one entry as a lookup's answer shows it (the whole entry is in the file) */
+export interface Meaning {
+  id: string;
   term: string;
-  pack: string;
-  card: string;
   kind: string;
-  cardTerm: string;
+  expansion: string | null;
   short: string;
-  hash: string;
-  updated: string;
-  copiedFrom: string | null;
+  field: string;
+  qid: string | null;
+  uses: number;
+}
+export interface LookupAnswer {
+  term: string;
+  qid: string | null;
+  /** the entry of the Wikidata item the agent sent: THE match */
+  match: string | null;
+  /** the one meaning in the pack's field (or of the expansion sent), when there is exactly one */
+  likely: string | null;
+  meanings: string[];
 }
 
-/** the cards of the learner's other packs for these terms: every match, and the file the sandbox downloads */
+const short = (c: Record<string, unknown>): string => {
+  const s = typeof c['short'] === 'string' ? c['short'].trim() : '';
+  return s.length > 110 ? s.slice(0, 109) + '…' : s;
+};
+
+/** what the app's glossary has for these items (in the pack's field) → per item its match or its meanings, every entry found */
 export async function lookup(
   ctx: ToolContext,
-  terms: readonly string[],
-  except: string,
-): Promise<{ matches: LookupMatch[]; rows: GlossaryCardRow[]; missing: string[] }> {
-  const { keys, of } = ctx.engine.content.lookupKeys(terms);
-  const rows = keys.length ? await ctx.glossaryCards.find(keys, except || undefined) : [];
-  const matches: LookupMatch[] = [];
-  const found = new Set<string>();
-  for (const r of rows)
-    for (const k of r.keys) {
-      const term = of[k];
-      if (term === undefined) continue;
-      found.add(term);
-      if (matches.some(m => m.term === term && m.pack === r.pack_id && m.card === r.card_id)) continue;
-      const c = r.card;
-      matches.push({
-        term,
-        pack: r.pack_id,
-        card: r.card_id,
-        kind: typeof c['kind'] === 'string' ? c['kind'] : 'term',
-        cardTerm: typeof c['term'] === 'string' ? c['term'] : r.card_id,
-        short: typeof c['short'] === 'string' ? c['short'] : '',
-        hash: r.hash,
-        updated: r.updated_at,
-        copiedFrom: r.from_pack ? `${r.from_pack}/${r.from_card ?? ''}` : null,
-      });
-    }
-  const missing = [...new Set(terms.map(t => t.trim()).filter(Boolean))].filter(t => !found.has(t));
-  return { matches, rows, missing };
+  items: readonly unknown[],
+  field: string,
+): Promise<{ answers: LookupAnswer[]; meanings: Map<string, Meaning>; rows: GlossaryEntryRow[]; truncated: boolean }> {
+  const look = ctx.engine.content.lookupKeys(items);
+  const found = look.keys.length ? await ctx.glossary.find(look.keys) : { rows: [], truncated: false };
+  const matched = ctx.engine.content.matchItems(found.rows, look, field);
+  const meanings = new Map(
+    found.rows.map(
+      r =>
+        [
+          r.id,
+          {
+            id: r.id,
+            term: r.term,
+            kind: r.kind,
+            expansion: r.expansion,
+            short: short(r.card),
+            field: r.field,
+            qid: r.qid ?? null,
+            uses: r.uses,
+          },
+        ] as const,
+    ),
+  );
+  const answers = matched.map(m => ({
+    term: m.item.term,
+    qid: m.item.qid ?? null,
+    match: m.match,
+    likely: m.likely,
+    meanings: m.meanings,
+  }));
+  return { answers, meanings, rows: found.rows, truncated: found.truncated };
 }
 
-/** index every saved pack the index lacks (or all of them, with all) → [indexed, skipped, notes] */
+/** the lookup files of a learner beyond the last `keep` go (best effort) */
+export async function pruneLookups(ctx: ToolContext, keep = KEEP_LOOKUPS): Promise<void> {
+  const dir = LOOKUP_DIR(ctx.uid);
+  const files = (await ctx.storage.list(dir, 1000, 'lookup-').catch(() => []))
+    .map(f => f.name)
+    .filter(n => /^lookup-\d+-[0-9a-z]+\.json$/.test(n))
+    .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+  const old = files.slice(keep).map(n => dir + n);
+  if (old.length) await ctx.storage.remove(old).catch(() => undefined);
+}
+
+/** the saved packs after `cursor` (in the order of their ids) into the app's glossary, within a time budget → what was done
+    and the cursor to go on from ('' when every pack is in) */
 export async function backfill(
   ctx: ToolContext,
-  all: boolean,
+  cursor = '',
   budgetMs = 20_000,
-): Promise<{ done: string[]; left: string[]; notes: string[] }> {
+): Promise<{ done: string[]; next: string; notes: string[] }> {
   const t0 = Date.now();
-  const have = await ctx.glossaryCards.packs();
   const files = await ctx.storage.list(`${ctx.uid}/packs/`, 1000);
-  const ids = files.map(f => f.name).flatMap(n => (/^[^/]+\.json$/.test(n) && !/\.tr\.[^.]+\.json$/.test(n) ? [n.slice(0, -5)] : []));
-  const todo = ids.filter(id => all || !(id in have));
+  const ids = files
+    .map(f => f.name)
+    .flatMap(n => (/^[^/]+\.json$/.test(n) && !/\.tr\.[^.]+\.json$/.test(n) ? [n.slice(0, -5)] : []))
+    .sort()
+    .filter(id => id > cursor);
   const done: string[] = [],
     notes: string[] = [];
   let i = 0;
-  for (; i < todo.length && Date.now() - t0 < budgetMs; i++) {
-    const sid = todo[i] as string;
+  for (; i < ids.length && (i === 0 || Date.now() - t0 < budgetMs); i++) {
+    const sid = ids[i] as string;
     const p = await ctx.storage.json<Pack>(packPath(ctx.uid, sid)).catch(() => null);
     if (!p?.subject) {
       notes.push(`${sid}: not a pack file`);
       continue;
     }
-    const line = await indexPack(ctx, sid, p);
-    if (/Not indexed|were not indexed/.test(line)) notes.push(`${sid}:${line.replace(/^\n📇/, '')}`);
-    else done.push(sid);
+    const line = await contributePack(ctx, sid, p);
+    if (/Not in the app's glossary|did not go into/.test(line)) {
+      notes.push(`${sid}:${line.replace(/^\n📇/, '')}`);
+      if (/Not in the app's glossary/.test(line)) return { done, next: '', notes };
+    } else done.push(sid);
   }
-  return { done, left: todo.slice(i), notes };
+  return { done, next: i < ids.length ? (ids[i - 1] ?? '') : '', notes };
 }
