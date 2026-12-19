@@ -6,7 +6,7 @@
  * long-term memory (FSRS: the glossary shows when it is due again).
  */
 import { TermDrill, typedOk, type DrillQuestion } from '../../domain/termdrill.ts';
-import { StudyApp } from '../app.ts';
+import type { StudyApp } from '../app.ts';
 import { cardT, wirePop } from '../glossary.ts';
 import { F, html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
@@ -102,7 +102,7 @@ export class StudyTermDrill extends StudyScreen {
   #record(id: string): void {
     if (this.#recorded.has(id)) return;
     this.#recorded.add(id);
-    this.app.host.learn('card.reviewed', StudyApp.termKey(id), { rating: this.#d.rating(id) });
+    this.app.termRecord(id, this.#d.rating(id));
   }
   #finish(): void {
     for (const c of this.#d.cards) if (this.#d.progress.get(c.id)?.mastered) this.#record(c.id);
