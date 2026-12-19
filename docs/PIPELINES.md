@@ -94,7 +94,7 @@ answered in `review/chNN.json`. Verdict `high` = no rule error and ≥ 85 (exit 
 
 `noema_check_pack` (connector, optional) runs the upload's checks on demand on an uploaded file or inline JSON and lists every
 issue by chapter, saving nothing. Nothing depends on it: make_pack.py, the pipeline's gates and the upload run every rule
-whether it was called or not.
+whether it was called or not. It lists the first 40 issues by default and counts the rest by rule (`limit` for more).
 
 ## 2. Flows
 

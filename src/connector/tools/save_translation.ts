@@ -7,7 +7,13 @@ import { languagesTodo, readTr, trCurl, trPath, verStr } from '../services/packf
 import { BUSY, packmetaKey, REPLAYED } from '../services/packsave.ts';
 import { roadmapTodoText, scopeOfPack } from '../services/roadmap.ts';
 import { sagaKey } from '../services/sagas.ts';
-import { ID_RE, jitter, LOCALE_RE, MAX_INLINE, message, sha256Hex, str, type Json } from '../util.ts';
+import { ID_RE, jitter, LOCALE_RE, message, sha256Hex, str, type Json } from '../util.ts';
+
+/** translation_json inline: a whole pack's translation is written once, in the sandbox, and goes through the upload URL —
+    pasting it into the call writes it a second time as output (docs/audits/token-usage-2026-12.md, finding 3) */
+export const TR_INLINE_MAX = 100_000;
+/** the size of an inline file in UTF-8 bytes, as the limit is stated (a Greek or Russian text is about twice its length) */
+export const inlineBytes = (raw: string): number => new TextEncoder().encode(raw).length;
 
 /** A fresh upload link for the translation file (valid 2 h, a new one on every call) — never a dead end. */
 const reupload = async (ctx: Parameters<Tool['handler']>[1], sid: string, loc: string): Promise<string> =>
@@ -17,7 +23,7 @@ export const tool: Tool = {
   definition: {
     name: 'noema_save_translation',
     description:
-      'Save one full translation of a subject (format "noema-translation": the chapters in one language, same ids, sections, answers and code as the pack; make_pack.py writes work/<id>/build/<id>.tr.<locale>.json) to the learner\'s account, beside their pack. Every new pack gets full translations into English, Greek, Russian, German and French (minus its own language, docs/PIPELINES.md §4b). Small files: pass translation_json; bigger ones: call with subject_id + locale only to get an upload URL, upload, then call again with the same subject_id + locale. It is checked against the pack exactly as the app checks it; the pack then names the language and every device shows the subject in it. A translation is the WHOLE pack in that language: its chapters (terms in brackets too) AND the subject\'s name — "subject": { title, appTitle, description, searchExamples, hero, tutor } in the file (make_pack.py puts subject.i18n.<locale> there); for a translation already saved, subject_json alone adds or fixes the name. Then the 文A bridges from this translation (noema_save_bridge with source).',
+      'Save one full translation of a subject (format "noema-translation": the chapters in one language, same ids, sections, answers and code as the pack; make_pack.py writes work/<id>/build/<id>.tr.<locale>.json) to the learner\'s account, beside their pack. Every new pack gets full translations into English, Greek, Russian, German and French (minus its own language, docs/PIPELINES.md §4b). Small files (≤ 100 KB) may pass translation_json; bigger ones (a whole pack\'s translation usually is): call with subject_id + locale only to get an upload URL, upload, then call again with the same subject_id + locale — never paste a big file. It is checked against the pack exactly as the app checks it; the pack then names the language and every device shows the subject in it. A translation is the WHOLE pack in that language: its chapters (terms in brackets too) AND the subject\'s name — "subject": { title, appTitle, description, searchExamples, hero, tutor } in the file (make_pack.py puts subject.i18n.<locale> there); for a translation already saved, subject_json alone adds or fixes the name. Then the 文A bridges from this translation (noema_save_bridge with source).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -31,7 +37,7 @@ export const tool: Tool = {
         },
         translation_json: {
           type: 'string',
-          description: 'Optional: the whole translation file as JSON text (≤ 1.5 MB)',
+          description: 'Optional: the whole translation file as JSON text (≤ 100 KB; bigger files go through the upload URL)',
         },
         subject_json: {
           type: 'string',
@@ -56,9 +62,10 @@ export const tool: Tool = {
       storedSha = '',
       raw = str(args.translation_json);
     if (raw) {
-      if (raw.length > MAX_INLINE)
+      const bytes = inlineBytes(raw);
+      if (bytes > TR_INLINE_MAX)
         return fail(
-          `Too big for inline saving (${Math.round(raw.length / 1024)} KB): call noema_save_translation with subject_id and locale only, for an upload URL.`,
+          `Too big for inline saving (${String(Math.round(bytes / 1024))} KB): call noema_save_translation with subject_id and locale only, for an upload URL.`,
         );
       try {
         f = JSON.parse(raw) as Translation;

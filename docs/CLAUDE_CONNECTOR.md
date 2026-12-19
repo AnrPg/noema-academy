@@ -102,6 +102,11 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   language, into the same languages as its packs: the whole map after `noema_create_roadmap`, each step with its pack's
   translations; merged and written straight into the Roadmap with a conditional write, plus an inbox entry;
   docs/CURRICULUM.md §10). Prompt `create_subject` (claude.ai: **+ → noema-lite → Create a noema-lite subject**).
+* **What a tool answer costs the model** (docs/audits/token-usage-2026-12.md): `noema_authoring_guide` without arguments returns
+  the index of the contract (every section's id and size); `section` returns one section in the doc's own words, `part` a whole part
+  under 120k characters (a bigger one, such as `interactive` at ≈ 0.9M, comes as its index — a client cuts such an answer short).
+  `noema_check_pack` lists the first 40 issues by default, then counts the rest by rule. `noema_save_translation` takes
+  `translation_json` inline only up to 100 KB: a whole pack's translation goes through its upload URL.
 * Without the connector: Claude hands over the package `<id>.noema.zip` → 📥 Import subject pack (pack + source files).
 * **文A language help** (docs/BRIDGE.md): `noema_bridge_guide` (the format and workflow, the account's bridges, the mistakes
   learners reported) and `noema_save_bridge` (one built `noema-bridge` file, ≤ 1.5 MB — uploaded with the `curl` command it returns for
