@@ -241,7 +241,8 @@ The app keeps a glossary of its own, behind the scenes: every glossary card any 
 pack writes a card it looks the term up there and takes the card that already exists. So the glossary grows with every pack
 anyone saves (crowdsourced), and a term needs its researched card once. The learner never sees it as such: a copied card is
 a card of the pack like any other. Each pack stays whole on its own (it opens, imports and exports alone, with every card);
-the copy's link says which cards of different packs are one idea (one memory: §5 "Term drills").
+the copy's link says which cards of different packs are one idea (one memory, in a later change). That change is made:
+one memory for every copy (§5 "Term drills").
 
 * **One entry per meaning, not per word.** A word can mean different things: an acronym above all (*ORC* = origin
   recognition complex in biology, *ORC* = Optimal Reactive Control in control theory), a symbol (*P* = power, pressure,
@@ -249,22 +250,22 @@ the copy's link says which cards of different packs are one idea (one memory: §
   1. **By its Wikidata item** (`wikidata: "Q…"` on the card) — the cheap way, and a hint, never the only one. An item is the
      same meaning in every language and spelling. Before a card goes in, the connector checks the item against Wikidata (a
      label or an alias, in any language, must be the card's term, an alias or its expansion, folded); a mismatch is not
-     stored (the card goes in by its word, without the item in the card the glossary keeps, and the save answer says what
-     the item names; the saved pack is not changed). A lookup that sends a term with
+     stored (the card goes in by its word, and the save answer says what the item names). The refused item is not in the
+     card the glossary keeps either, in any language; the saved pack is not changed. A lookup that sends a term with
      its item gets that entry back as THE match and reads nothing else.
   2. **By its word otherwise — the agent decides.** A term without an item (or whose item is not in the glossary yet) gets
      every meaning its word has, one compact line each: the entry id, its expansion, its field, a short definition
      (≤ 110 characters) and how many packs use it. The agent reads them in the context of its pack and picks one or none
      (and then writes its own card, which joins the glossary when the pack is saved). A word with ONE meaning in the pack's
-     field is marked *likely* (never when the lookup was cut by its limit: then nothing is likely, and the agent looks the
-     rest up in smaller batches); the whole entries stay in the downloaded file, never in the chat.
+     field is marked *likely*; the whole entries stay in the downloaded file, never in the chat. Never when the lookup was
+     cut by its limit: then nothing is likely, and the agent looks the rest up in smaller batches.
 * **Acronyms need nothing more**: the word finds every meaning; the item or the agent picks. (An expansion sent with the
   acronym marks the likely meaning by it.)
 * **Without an item, an entry is provisional**, stored under its text sense: `a:<acronym>|<expansion>`,
   `s:<symbol>|<what it stands for>|<field>`, `t:<term>|<field>` — the field an id of the vault's field graph
   (`noema_vault_fields`, docs/VAULT.md §1b), never free text: the subject's `field` (subject.json, found with
-  `noema_vault_fields_find`), else the one accepted field named like the root of the pack's ontology (by its name in any
-  UI locale, or an alias). A card with neither an
+  `noema_vault_fields_find`), else the one accepted field named like the root of the pack's ontology. That field is found by its name in
+  any UI locale, or an alias, case aside. A card with neither an
   item nor a field is left out (the save answer says so). When a card later brings the item of a provisional entry, the
   entry takes it (*linked*), or joins the entry that already has it; `noema_glossary_aliases` keeps its old sense and old id,
   so every pack's link (`shared.id`) and every later card still find it.
@@ -278,8 +279,8 @@ the copy's link says which cards of different packs are one idea (one memory: §
 * **Keys** (`src/features/content/domain/glossary_share.ts`): `q:<item>`; `x:<exact>` for an acronym, a symbol or a word of
   one or two characters (ORC is not *orc*; *K* is not *k*); `w:<folded>` for the rest (no accents, lower case, dashes and
   spaces as one space; a Latin word's plural *s* dropped as a second key). A card is found by its term, every alias and its
-  expansion — and by the words of every translation the pack has (a Greek lookup of *ελικάση* finds the English entry); a
-  lookup also tries every word exactly as written (*mRNA*, *m/s*). An entry's `i18n` holds the card in each language that
+  expansion; a lookup also tries every word exactly as written (*mRNA*, *m/s*). It is found by the words of every
+  translation the pack has too (a Greek lookup of *ελικάση* finds the English entry). An entry's `i18n` holds the card in each language that
   brought it, the pack's own included, so an entry written in English still gives a Greek pack its Greek card.
 * **When cards go in** — every upload (`noema_finish_upload`, `noema_save_pack`, saga step `glossary`) and every saved
   translation (`noema_save_translation`: its words join). `noema_glossary_lookup` action `backfill` puts the packs saved
