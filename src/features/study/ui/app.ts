@@ -300,18 +300,52 @@ export class StudyApp {
   }
   /** a card's key among the flashcards' memories (state.fc): its long-term schedule after each drill */
   static termKey = (id: string): string => `gl:${id}`;
+  /** a card copied from the app's glossary (shared.id): its key in the account's memory of shared cards (SHARED_CARDS) —
+      every pack's copy of one entry is one idea, so one memory (docs/GLOSSARY.md §3b) */
+  static sharedKey = (entry: string): string => `gs:${entry}`;
+  /** the account's subject that holds the memories of shared cards (never a pack: a pack id has no colon) */
+  static SHARED_CARDS = 'app:glossary';
+  /** where a card's memory is: the shared one (a copied card, when the app keeps them) or the pack's own */
+  termPlace(id: string): { readonly key: string; readonly subject?: string } {
+    const entry = this.lexicon.byId.get(id)?.shared?.id;
+    return entry && this.host.sharedCards
+      ? { key: StudyApp.sharedKey(entry), subject: StudyApp.SHARED_CARDS }
+      : { key: StudyApp.termKey(id) };
+  }
+  /** a card's memory: for a shared card the shared one, or the pack's own from before it was shared when that one has more
+      reviews (the better of the two; the first drill moves it over, termRecord) */
+  termMemory(id: string): unknown {
+    const own = this.state.fc[StudyApp.termKey(id)];
+    const at = this.termPlace(id);
+    if (!at.subject) return own;
+    const shared = this.host.sharedCards?.()[at.key];
+    const reps = (raw: unknown): number => cardMemoryOf(raw)?.reps ?? -1;
+    return reps(own) > reps(shared) ? own : shared;
+  }
+  /** a card's result to its long-term memory: a shared card's goes to the shared memory, which first takes over the pack's own
+      when that one has more reviews (one memory per idea, nothing of the learner's lost) */
+  termRecord(id: string, rating: number): void {
+    const at = this.termPlace(id);
+    if (at.subject) {
+      const own = this.state.fc[StudyApp.termKey(id)];
+      const shared = this.host.sharedCards?.()[at.key];
+      if (own && (cardMemoryOf(own)?.reps ?? 0) > (cardMemoryOf(shared)?.reps ?? -1))
+        this.host.learn('card.imported', at.key, { state: own }, { subject: at.subject });
+      this.host.learn('card.reviewed', at.key, { rating }, { subject: at.subject });
+    } else this.host.learn('card.reviewed', at.key, { rating });
+  }
   /** a card's mastery 0–5 (its five dots) */
   termBox(id: string): number {
-    return masteryBox(cardMemoryOf(this.state.fc[StudyApp.termKey(id)]));
+    return masteryBox(cardMemoryOf(this.termMemory(id)));
   }
   /** a card drilled before and due again today */
   termDue(id: string): boolean {
-    const raw = this.state.fc[StudyApp.termKey(id)];
+    const raw = this.termMemory(id);
     return !!raw && isDue(raw, this.clock.today());
   }
   /** a card never drilled */
   termNew(id: string): boolean {
-    return !this.state.fc[StudyApp.termKey(id)];
+    return !this.termMemory(id);
   }
 
   /* ---------- only my level ---------- */

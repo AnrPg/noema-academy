@@ -11,6 +11,8 @@ import type { Chapter, Exercise, StudyState } from '../features/study/domain/pac
 import type { StudyHost } from '../features/study/ui/host.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
 import { createStudyUi, type StudyUi } from '../features/study/ui/root.ts';
+import { StudyApp } from '../features/study/ui/app.ts';
+import { cardMemoryOf } from '../features/study/domain/fsrs.ts';
 
 const ex = (id: string, section: string, level?: string): Exercise => ({
   id,
@@ -491,4 +493,47 @@ test('the lightning round: ← is true; the game stops when its page leaves', ()
   ui.show('#/subject');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
   assert.equal(answer.n, 1, 'no answer after the game left');
+});
+
+test('📇 a card copied from the app’s glossary: one memory for every pack’s copy; the pack’s own memory is taken over, never lost', () => {
+  const mem = (reps: number) => ({ phase: 'review', step: null, s: 4, d: 5, dueAt: 0, last: reps, reps, lapses: 0 });
+  const shared: Record<string, unknown> = {};
+  const got: string[] = [];
+  const card = (id: string, term: string, more: Record<string, unknown> = {}) => ({
+    id,
+    kind: 'term',
+    term,
+    short: `What ${term} is.`,
+    explain: 'x',
+    ...more,
+  });
+  const host: StudyHost = {
+    ...f.host,
+    lexicon: { glossary: { entries: [card('helicase', 'helicase', { shared: { id: 'e-1', hash: 'abc123' } }), card('primer', 'primer')] } },
+    sharedCards: () => shared,
+    learn: (type, item, data = {}, more = {}) => {
+      got.push(`${more.subject ?? 'subj'} ${type} ${item ?? ''}`);
+      if (more.subject === StudyApp.SHARED_CARDS && item)
+        shared[item] = type === 'card.imported' ? data['state'] : mem((cardMemoryOf(shared[item])?.reps ?? 0) + 1);
+    },
+  };
+  (f.state.fc as Record<string, unknown>)['gl:helicase'] = mem(3);
+  const app = new StudyApp(host, i18n, clock);
+  assert.deepEqual(app.termPlace('helicase'), { key: 'gs:e-1', subject: 'app:glossary' });
+  assert.deepEqual(app.termPlace('primer'), { key: 'gl:primer' }, 'a card of the pack’s own: its memory stays in the pack');
+  assert.equal(app.termNew('helicase'), false, 'the pack’s own reviews count before the first shared one');
+  app.termRecord('helicase', 3);
+  assert.deepEqual(got, ['app:glossary card.imported gs:e-1', 'app:glossary card.reviewed gs:e-1'], 'moved over, then reviewed');
+  assert.equal(cardMemoryOf(app.termMemory('helicase'))?.reps, 4);
+  got.length = 0;
+  app.termRecord('helicase', 3);
+  assert.deepEqual(got, ['app:glossary card.reviewed gs:e-1'], 'once over, reviewed there only');
+  app.termRecord('primer', 3);
+  assert.equal(got.at(-1), 'subj card.reviewed gl:primer');
+  // another pack's copy of the same entry reads the same memory
+  const other = new StudyApp({ ...host, state: { ...f.state, fc: {} } }, i18n, clock);
+  assert.equal(cardMemoryOf(other.termMemory('helicase'))?.reps, 5);
+  // an app without the shared memories keeps every card in its pack
+  const plain: StudyHost = Object.fromEntries(Object.entries(host).filter(([k]) => k !== 'sharedCards')) as unknown as StudyHost;
+  assert.deepEqual(new StudyApp(plain, i18n, clock).termPlace('helicase'), { key: 'gl:helicase' });
 });

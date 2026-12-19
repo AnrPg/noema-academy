@@ -241,7 +241,7 @@ The app keeps a glossary of its own, behind the scenes: every glossary card any 
 pack writes a card it looks the term up there and takes the card that already exists. So the glossary grows with every pack
 anyone saves (crowdsourced), and a term needs its researched card once. The learner never sees it as such: a copied card is
 a card of the pack like any other. Each pack stays whole on its own (it opens, imports and exports alone, with every card);
-the copy's link says which cards of different packs are one idea (one memory, in a later change).
+the copy's link says which cards of different packs are one idea (one memory: §5 "Term drills").
 
 * **One entry per meaning, not per word.** A word can mean different things: an acronym above all (*ORC* = origin
   recognition complex in biology, *ORC* = Optimal Reactive Control in control theory), a symbol (*P* = power, pressure,
@@ -339,7 +339,11 @@ several kinds of relation.
   known after `need` right answers in a row (2 at first); a miss sets the streak to 0, asks one more (≤ 4) and
   brings the card back 2–3 questions later. ⏱️ timed mode: 20 s a question. At the end each card's result goes to its
   long-term memory (FSRS, key `gl:<id>`, event `card.reviewed`: 4 right every time, 3 right after extra questions, 2 one
-  miss, 1 two or more), so the glossary shows when it is due again.
+  miss, 1 two or more), so the glossary shows when it is due again. **A card copied from the app's glossary (§3b) has ONE
+  memory for every pack's copy**: key `gs:<shared.id>` in the account's subject `app:glossary` (never a pack: a pack id has
+  no colon), so drilling *helicase* in one pack makes it known in every pack that has it (`StudyApp.termPlace`). A memory
+  from before the card was shared is kept: while the pack's own `gl:<id>` has more reviews it is the one shown, and the
+  first drill moves it over (`card.imported`, then the review) — the better of the two, nothing lost.
 * **Ontology map** (`#/ontology[/<id>][?view=…]`) in four views: **outline** (the tree of kinds, parts, examples and
   members, the other relations beside each), **graph** (a force layout: zoom, pan, select a node to see its card or its
   definition and neighbourhood, focus on it; a **type of node in the legend shows that type alone**, a second tap shows all;

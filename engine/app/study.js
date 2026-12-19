@@ -103,7 +103,8 @@
         removeFile: k => SF() ? SF().remove(ACCOUNT.id, SUBJ.id, k) : Promise.resolve(),
       },
       state: S, save, flush: () => flushSave(),
-      learn: (type, item, data, more) => { learnt(type, item, data || {}, more || {}); },   // the learning log (10_core.js): S folds it in
+      learn: (type, item, data, more) => { learnt(type, item, data || {}, more || {}); },   // the learning log (10_core.js): S folds it in (more.subject: another subject of the account)
+      sharedCards: () => LOG.progress('app:glossary').fc || {},   // 📇 one memory per card shared across packs (docs/GLOSSARY.md §3b)
       addXP(n) {
         const before = Noema.stats.todayXP(), LV = window.NoemaShell?.level, lv0 = LV ? LV(LOG.stats().xp || 0).lv : 0;
         learnt('xp.earned', null, { amount: Math.max(1, Math.round(n)) });
