@@ -522,6 +522,8 @@ def lang_builder_files():
             (os.path.join(ROOT, 'tools', 'lang_sources', 'AGENT_BRIEF.md'), 'references/AGENT_BRIEF.md')]
     # the model handoff stops (docs/PIPELINES.md §3b): the step runner, the flows and their doc travel with it
     out += [(os.path.join(ROOT, 'tools', 'pipeline.py'), 'scripts/pipeline.py'), (os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'references/PIPELINES.md')]
+    # the first doc of every L.* step (steps.json "doc"), moved out of the pack builder's SKILL.md word for word
+    out += [(os.path.join(ROOT, 'skill', 'noema-pack-builder', 'references', 'steps', 'languages.md'), 'references/steps/languages.md')]
     out += [(f, 'scripts/pipelines/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'pipelines', '*.json')))]
     out += [(f, 'references/briefs/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'lang_sources', 'briefs', '*.txt')))]
     out += [(f, 'schemas/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'src', 'contracts', 'schemas', 'noema.lang*.schema.json')))]
@@ -533,8 +535,12 @@ def lang_builder_files():
 def build_lang_skill(out_zip):
     """dist/noema-language-builder.zip (and downloads/ on the website): one prompt → a whole language as a package."""
     os.makedirs(os.path.dirname(out_zip), exist_ok=True)
+    import doc_directives   # tools/ is on sys.path; the register reads the skill zips, so the cards come before this one is opened
+    cards = json.dumps({k: v for k, v in sorted(doc_directives.rules_cards().items()) if k.startswith('L.')}, ensure_ascii=False)
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as z:
         for a, b in lang_builder_files(): z.write(a, 'noema-language-builder/' + b)
+        # the rules cards of the language steps (pipeline.py card L.…), as the pack builder has them in references/cards.json
+        z.writestr('noema-language-builder/references/cards.json', cards)
     print('skill →', os.path.relpath(out_zip, ROOT))
 SKILL_MAX_FILES = 200   # claude.ai › Settings › Skills refuses a bigger zip
 

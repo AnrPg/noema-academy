@@ -193,40 +193,55 @@ def code_of(path):
 
 SPECIAL_DOCS = {'SKILL.md': 'skill/noema-pack-builder/SKILL.md', 'MEDIA_SCOUT.md': 'skill/noema-media-scout/SKILL.md'}   # inside the pack-builder skill
 def names_doc(name, path):
-    """does a step's doc name (a basename such as CONTENT_SPEC.md, SKILL.md, MEDIA_SCOUT.md) mean this file of the repository?"""
-    return path == SPECIAL_DOCS[name] if name in SPECIAL_DOCS else os.path.basename(path) == name and not path.endswith('/SKILL.md')
+    """does a step's doc name (as the skill sees it: SKILL.md, MEDIA_SCOUT.md, references/steps/map.md, references/CONTENT_SPEC.md)
+    mean this file of the repository? By the whole path in the skill (skill_path), so references/steps/map.md is never
+    docs/library/map.md; a bare name without a folder (an older doc line) still matches by basename"""
+    if name in SPECIAL_DOCS: return path == SPECIAL_DOCS[name]
+    if '/' in name: return skill_path(path).split(' §')[0] == name and not path.startswith('docs/library/')
+    return os.path.basename(path) == name and not path.endswith('/SKILL.md')
+
+def item_rule(lines, a):
+    """the rule a line belongs to: the id that opens its list item ("- **D24** …"), so a step that names D24 gets every sentence of it"""
+    i = a - 1
+    while i > 0 and lines[i].strip() and not re.match(r'\s*(?:[-*]|\d+\.)\s', lines[i]): i -= 1
+    m = re.match(r'\s*(?:[-*]|\d+\.)\s+\*\*([A-Z]\d+)\b', lines[i]) if 0 <= i < len(lines) else None
+    return m.group(1) if m else None
 
 def step_docs():
-    """step id → [(file basename, anchor or None)] from tools/pipelines/steps.json"""
+    """step id → [(the doc as the skill names it, anchor or None)] from tools/pipelines/steps.json (a range of rules expanded)"""
     S = json.load(open(os.path.join(ROOT, 'tools', 'pipelines', 'steps.json'), encoding='utf-8'))['steps']
     out = {}
     for sid, x in S.items():
         refs, cur = [], None
         for part in re.split(r',\s*', x.get('doc') or ''):
             m = re.match(r'(\S+\.md)\s*(.*)', part.strip())
-            if m: cur = os.path.basename(m.group(1)); refs.append((cur, m.group(2).strip('" ') or None))
-            elif part.strip() and cur: refs.append((cur, part.strip('" ')))   # "docs/LANGUAGE_RULES.md D14, D16"
+            if m: cur = m.group(1); refs += [(cur, a) for a in (expand_anchor(m.group(2).strip('" ')) if m.group(2).strip('" ') else [None])]
+            elif part.strip() and cur: refs += [(cur, a) for a in expand_anchor(part.strip('" '))]   # "LANGUAGE_RULES.md D14, D16", "D22–D24" → D22, D23, D24
         out[sid] = refs
     return S, out
 
 def build():
     review = json.load(open(REVIEW, encoding='utf-8')) if os.path.exists(REVIEW) else {}
     add, drop, relabel = set(review.get('add', [])), set(review.get('drop', [])), review.get('topics', {})
+    hash8 = lambda i: i.rsplit(':', 1)[-1].split('.')[0]
+    add_h, drop_h = {hash8(i) for i in add}, {hash8(i) for i in drop}
+    relabel_h = {hash8(i): t for i, t in relabel.items()}
     S, sdocs = step_docs()
     files, entries, seen = [], [], {}
-    def push(path, a, b, heads, kind, s, block_len):
+    def push(path, a, b, heads, kind, s, block_len, owner=None):
         trig, rules, dates, topic = classify(s, heads, path)
         hs = h(s); base = code_of(path) + ':' + hs[:8]
         n = seen.get(base, 0); seen[base] = n + 1
         eid = base if not n else f'{base}.{n}'
         directive = kind != 'heading' and bool(trig or rules or dates)
-        if eid in add: directive = True
-        if eid in drop: directive = False
+        # the review's corrections follow the text, not the file: a sentence moved word for word keeps its hash (its id names the new file)
+        if eid in add or hs[:8] in add_h: directive = True
+        if eid in drop or hs[:8] in drop_h: directive = False
         steps = [sid for sid, refs in sdocs.items() for f, anchor in refs
-                 if names_doc(f, path) and (anchor is None or anchor in ' '.join(heads) or anchor in rules or anchor.strip('§') in ' '.join(heads))]
+                 if names_doc(f, path) and (anchor is None or anchor in ' '.join(heads) or anchor in rules or anchor == owner or anchor.strip('§') in ' '.join(heads))]
         entries.append({'id': eid, 'file': path, 'lines': [a, b], 'hash': hs, 'start': ' '.join(norm(s).split(' ')[:12]), 'text': norm(s),
                         'chars': len(norm(s)), 'block': block_len, 'kind': kind, 'directive': directive, 'triggers': trig,
-                        'rules': rules, 'dates': dates, 'topic': relabel.get(eid, topic), 'heading': ' › '.join(heads[-2:]),
+                        'rules': rules, 'dates': dates, 'topic': relabel.get(eid, relabel_h.get(hs[:8], topic)), 'heading': ' › '.join(heads[-2:]),
                         'steps': sorted(set(steps))})
     for path, loaded in scope():
         text = open(os.path.join(ROOT, path), encoding='utf-8').read()
@@ -242,7 +257,7 @@ def build():
         lines = text.split('\n')
         for a, b, heads, kind, s in units:
             blk = sum(len(lines[i - 1]) for i in range(a, b + 1))
-            push(path, a, b, heads, kind, s, blk)
+            push(path, a, b, heads, kind, s, blk, item_rule(lines, a))
         files.append({'file': path, 'chars': len(text), 'tokens': len(text) // 4, 'loaded': loaded, 'units': len(units),
                       'uncovered_chars': max(lost, 0), 'sha': hashlib.sha256(text.encode()).hexdigest()[:16]})
     # the connector's texts and the pipeline steps

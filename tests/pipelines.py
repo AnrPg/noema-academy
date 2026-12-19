@@ -403,6 +403,17 @@ try:
     cat, _lib, _eng = json.loads(_r.stdout) if _r.returncode == 0 else ("", [], [])
     ok(_lib and all(f"section docs/library/{f} (" in cat for f in _lib) and all(f"`references/{f}`" in cat for f in _eng) and "`formula@1`" in cat and "an **ordinary `.h5p` file**" in cat and len(cat) < 40000,
        "the full list of engines (references/ENGINES_CATALOGUE.md, the guide's part \"engines\"): every library chapter and every other engine doc, each with its opening, in < 40k characters")
+    _r = subprocess.run([sys.executable, "-c", "import json, doc_directives as D; print(json.dumps([D.names_doc('references/steps/map.md', 'skill/noema-pack-builder/references/steps/map.md'), D.names_doc('references/steps/map.md', 'docs/library/map.md'), D.rules_cards()]))"],
+                        cwd=TOOLS, capture_output=True, text=True, encoding="utf-8")
+    _same, _lib_map, _cards = json.loads(_r.stdout) if _r.returncode == 0 else (False, True, {})
+    ok(_same and not _lib_map and "docs/library" not in _cards.get("map", "x docs/library") and "LIBRARY_ENGINES.md §library/map.md" not in _cards.get("map", "")
+       and "Transliteration is always shown" in _cards.get("L.sentences", ""),
+       "rules cards: a step's doc is matched by its whole path (references/steps/map.md is not docs/library/map.md), and a range of rules (D22–D24) brings every sentence of each rule" + ("" if _r.returncode == 0 else "\n" + _r.stderr[-500:]))
+    _r = subprocess.run([sys.executable, "-c", "import json, build, inspect; print(json.dumps([[b for a, b in build.lang_builder_files()], inspect.getsource(build.build_lang_skill)]))"],
+                        cwd=TOOLS, capture_output=True, text=True, encoding="utf-8")
+    _lf, _src = json.loads(_r.stdout) if _r.returncode == 0 else ([], "")
+    ok("references/steps/languages.md" in _lf and "references/cards.json" in _src and any(k.startswith("L.") for k in _cards),
+       "the language builder alone ships the first doc of every L.* step (references/steps/languages.md) and their rules cards" + ("" if _r.returncode == 0 else "\n" + _r.stderr[-500:]))
 finally:
     shutil.rmtree(work, ignore_errors=True)
 print(f"\n{n} checks passed")
