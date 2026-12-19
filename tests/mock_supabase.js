@@ -17,10 +17,13 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
     if (uid && mems.some(m => m.curriculum === cid && m.email === em && m.status === 'pending')) return 'invited';
     return c.public || so.roadmapInMyRoom(cid, uid) ? 'public' : null;   // public, or shared in one of my rooms (§12)
   };
-  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
+  const filt = (rows, sp) => rows.filter(r => { for (const [k, v] of sp) { if (['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k)) continue; const m = /^(eq|neq|lt|gt|in|not\.in|ov)\.([\s\S]*)$/.exec(v); if (!m) continue; const j = /^(\w+)->>(\w+)$/.exec(k), x = j ? (r[j[1]] || {})[j[2]] : r[k];
     if (m[1] === 'eq' && String(x) !== m[2]) return false; if (m[1] === 'neq' && String(x) === m[2]) return false;
     if (m[1] === 'lt' && !(x != null && Date.parse(x) < Date.parse(m[2]))) return false; if (m[1] === 'gt' && !(x != null && Date.parse(x) > Date.parse(m[2]))) return false;
-    if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false; } return true; });
+    if (m[1] === 'in' && !m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false;
+    if (m[1] === 'not.in' && m[2].replace(/^\(|\)$/g, '').split(',').includes(String(x))) return false;
+    // PostgREST ov.{"a","b"}: the row's array shares an element with the list (text[] && text[], §21)
+    if (m[1] === 'ov') { const want = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"|([^,{}]+)/g)].map(a => a[1] != null ? a[1].replace(/\\(.)/g, '$1') : a[2]); if (!(Array.isArray(x) && x.some(e => want.includes(e)))) return false; } } return true; });
   const rls = res => json(res, 403, { code: '42501', message: 'new row violates row-level security policy' });
   const dupe = res => json(res, 409, { code: '23505', message: 'duplicate key value violates unique constraint' });
   const repr = (req, res, code, rows) => /representation/.test(req.headers.prefer || '') ? json(res, code, rows) : json(res, code === 201 ? 201 : 204);
@@ -104,6 +107,78 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       res.writeHead(200, Object.assign({ 'Content-Type': vobj[k].type || 'application/octet-stream' }, cors)); return res.end(vobj[k].data); }
     if (p === '/storage/v1/object/noema-vault' && M === 'DELETE') { for (const k of data.prefixes || []) if (vfiles.some(f => f.path === k && f.uploader === uid)) delete vobj[k]; return json(res, 200, []); }
     return json(res, 404, { message: 'not found ' + p });
+  }
+  /* ---------- 📇 the app's glossary (cloud/supabase.sql §21): noema_glossary_contribute / noema_glossary_find with the same
+     rules — the entry of a row is its Wikidata item's, else the one it was copied from (an id or an old id), else its text
+     sense's (or an old sense); a provisional entry takes the item (linked) or joins the entry that has it; the first card
+     wins, its author refreshes it while no one else uses it, a new locale's words join; the pack's uses become p_keep.
+     Also the vault fields by name (or=(names->>xx.ilike.Name,…)), as the connector finds a pack's field. ---------- */
+  const gl = { entries: [], uses: [], aliases: {} };
+  function glossary(req, res, p, u, uid, data) {
+    if (p === '/rest/v1/noema_vault_fields' && req.method === 'GET' && u.searchParams.get('or')) {
+      if (!uid) return json(res, 401, { message: 'JWT required' });
+      const names = [...u.searchParams.get('or').matchAll(/names->>[\w-]+\.ilike\.([^,)]+)/g)].map(m => ffold(m[1]));
+      return json(res, 200, vfields.filter(f => fsees(f, uid) && [...Object.values(f.names), ...f.aliases].some(n => names.includes(ffold(n)))).slice(0, 10));
+    }
+    if (p !== '/rest/v1/rpc/noema_glossary_contribute' && p !== '/rest/v1/rpc/noema_glossary_find') return;
+    if (!uid) return json(res, 401, { message: 'JWT required' });
+    const byId = id => gl.entries.find(e => e.id === id) || gl.entries.find(e => e.id === gl.aliases['id:' + id]);
+    const bySense = s => gl.entries.find(e => e.sense === s) || gl.entries.find(e => e.id === gl.aliases['sense:' + s]);
+    const usesOf = e => gl.uses.filter(x => x.entry_id === e.id).length;
+    if (p === '/rest/v1/rpc/noema_glossary_find') {
+      const keys = data.p_keys || [];
+      if (keys.length > 200) return json(res, 400, { message: 'at most 200 keys' });
+      const rows = gl.entries.filter(e => e.keys.some(k => keys.includes(k))).map(e => ({ ...e, provisional: !e.qid, uses: usesOf(e) }))
+        .sort((a, b) => b.uses - a.uses || (a.updated_at < b.updated_at ? 1 : -1)).slice(0, Math.min(Math.max(data.p_limit || 500, 1), 1000));
+      return json(res, 200, rows.map(({ created_by, ...r }) => r));
+    }
+    const rows = data.p_rows, keep = [];
+    if (!Array.isArray(rows) || rows.length > 500) return json(res, 400, { message: 'p_rows: an array of at most 500 cards' });
+    const out = [];
+    for (const r of rows) {
+      const o = { card_id: r.card_id, id: null, status: '' };
+      try {
+        if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(r.card_id || '')) throw new Error('card_id');
+        if (!/^[ast]:/.test(r.sense || '')) throw new Error('sense: a text sense (a:, s:, t:)');
+        const q = r.qid || null;
+        if (q && !/^Q[0-9]{1,12}$/.test(q)) throw new Error('qid: a Wikidata item (Q…)');
+        if (!r.field && !q) throw new Error('field: the pack names no field of noema_vault_fields');
+        if (r.field && !vfields.some(f => f.id === r.field)) throw new Error(`field: ${r.field} is no field of noema_vault_fields`);
+        let prov = r.from ? byId(r.from) : null; if (prov && prov.qid) prov = null;
+        if (!prov) { const s2 = bySense(r.sense); prov = s2 && !s2.qid ? s2 : null; }
+        let e = null, linked = false;
+        if (q) {
+          e = gl.entries.find(x => x.qid === q) || null;
+          if (e && prov) {   // the provisional entry joins the entry of its item
+            for (const x of gl.uses) if (x.entry_id === prov.id) x.entry_id = e.id;
+            for (const k of Object.keys(gl.aliases)) if (gl.aliases[k] === prov.id) gl.aliases[k] = e.id;
+            gl.aliases['sense:' + prov.sense] = e.id; gl.aliases['id:' + prov.id] = e.id;
+            e.i18n = { ...prov.i18n, ...e.i18n }; e.keys = [...new Set([...e.keys, ...prov.keys])].sort().slice(0, 64);
+            gl.entries.splice(gl.entries.indexOf(prov), 1); linked = true;
+          } else if (!e && prov) { gl.aliases['sense:' + prov.sense] = prov.id; prov.qid = q; prov.sense = 'q:' + q; e = prov; linked = true; }
+        } else e = (r.from && byId(r.from)) || bySense(r.sense) || null;
+        const stamp = new Date().toISOString();
+        if (!e) {
+          e = { id: crypto.randomUUID(), sense: q ? 'q:' + q : r.sense, qid: q, kind: r.kind, term: r.term, expansion: r.expansion || null, field: r.field || '', lang: r.lang || 'en',
+                keys: r.keys.slice(0, 64), card: r.card, i18n: r.i18n || {}, onto: r.onto || {}, hash: r.hash, created_by: uid, updated_at: stamp };
+          gl.entries.push(e); o.status = 'new';
+        } else if (e.created_by === uid && !gl.uses.some(x => x.entry_id === e.id && x.user_id !== uid)) {
+          Object.assign(e, { card: r.card, onto: r.onto || {}, hash: r.hash, expansion: r.expansion || null, i18n: { ...e.i18n, ...(r.i18n || {}) }, updated_at: stamp,
+            keys: [...new Set([...r.keys, ...(e.qid ? ['q:' + e.qid] : [])])].sort().slice(0, 64) });
+          o.status = linked ? 'linked' : 'refreshed';
+        } else {
+          e.i18n = { ...(r.i18n || {}), ...e.i18n }; e.keys = [...new Set([...e.keys, ...r.keys])].sort().slice(0, 64); e.updated_at = stamp;
+          o.status = linked ? 'linked' : 'known';
+        }
+        const i = gl.uses.findIndex(x => x.user_id === uid && x.pack_id === data.p_pack && x.card_id === r.card_id);
+        if (i >= 0) gl.uses[i].entry_id = e.id; else gl.uses.push({ user_id: uid, pack_id: data.p_pack, card_id: r.card_id, entry_id: e.id });
+        keep.push(r.card_id); o.id = e.id;
+      } catch (err) { o.status = 'invalid: ' + err.message; }
+      out.push(o);
+    }
+    const k = data.p_keep || keep;
+    gl.uses = gl.uses.filter(x => !(x.user_id === uid && x.pack_id === data.p_pack && !k.includes(x.card_id)));
+    return json(res, 200, out);
   }
   /* ---------- entry tables (cloud/supabase.sql §17, §18): noema_source_files, noema_bridges, noema_sagas — owner only
      (a row for another user is refused), upsert (merge-duplicates / ignore-duplicates), filters eq/neq/lt/gt/in/like, order,
@@ -314,6 +389,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       const q = k => (u.searchParams.get(k) || '').replace(/^(eq|gt)\./, '');
       // ---- 👥 shared curricula (rules as in cloud/supabase.sql §10; anonymous reads of public ones)
       sharedCurricula(req, res, p, u, uid, data, buf); if (res.headersSent) return;
+      glossary(req, res, p, u, uid, data); if (res.headersSent) return;
       vault(req, res, p, u, uid, data, buf); if (res.headersSent) return;
       entryTables(req, res, p, u, uid, data); if (res.headersSent) return;
       sync(req, res, p, u, uid, data); if (res.headersSent) return;
@@ -452,6 +528,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
   server.bookmarks = uid => Object.fromEntries(entries.noema_bookmarks.filter(r => r.user_id === uid).map(r => [r.bookmark_id, r.meta]));
   server.usermedia = (uid, subj) => Object.fromEntries(entries.noema_user_media.filter(r => r.user_id === uid && r.subject_id === subj).map(r => [r.media_id, r.meta]));
   server.entries = entries;   // the tables of rows, for tests that change one as another device would
+  server.glossary = gl;   // the app's glossary: {entries, uses, aliases}
   server.bridges = uid => { const o = {}; for (const r of entries.noema_bridges.filter(x => x.user_id === uid)) (o[r.pack_id] = o[r.pack_id] || {})[r.pair] = r.meta; return o; };
   server.sagas = uid => entries.noema_sagas.filter(r => r.user_id === uid);
   return new Promise(r => server.listen(port, () => r(server)));

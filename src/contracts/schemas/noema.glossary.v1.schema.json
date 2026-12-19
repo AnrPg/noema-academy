@@ -59,6 +59,20 @@
           "description": "Forms that find the term in a text but are never shown (a derived card's stems of the knowledge map, such as \"πουρίν\").",
           "type": "array",
           "items": { "type": "string" }
+        },
+        "shared": {
+          "description": "Copied from the app's glossary (noema_glossary_lookup, docs/GLOSSARY.md \"The app's glossary\"): the entry's id and its hash when it was copied. The card stays whole in this pack; the link tells the app it is one idea across packs (one memory).",
+          "type": "object",
+          "required": ["id", "hash"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "hash": { "type": "string", "minLength": 1 }
+          }
+        },
+        "wikidata": {
+          "description": "The Wikidata item of the meaning this card teaches (Q…). A hint: it finds the card in the app's glossary without reading the other meanings of the word; a card without one is still found by its word.",
+          "type": "string",
+          "pattern": "^Q[0-9]{1,12}$"
         }
       }
     },

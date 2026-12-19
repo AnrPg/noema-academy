@@ -18,6 +18,7 @@ import { tool as savePack } from './save_pack.ts';
 import { tool as checkPack } from './check_pack.ts';
 import { tool as qualityAudit } from './quality_audit.ts';
 import { tool as pipeline } from './pipeline.ts';
+import { tool as glossaryLookup } from './glossary_lookup.ts';
 import { tool as bridgeGuide } from './bridge_guide.ts';
 import { tool as saveBridge } from './save_bridge.ts';
 import { tool as saveTranslation } from './save_translation.ts';
@@ -75,6 +76,7 @@ export const TOOLS: readonly Tool[] = [
   checkPack,
   qualityAudit,
   pipeline,
+  glossaryLookup,
   bridgeGuide,
   saveBridge,
   saveTranslation,

@@ -409,6 +409,19 @@ it again until it prints none (never hand-edit the drills). A translation: `tran
   its answer away (the answer-leak checks of the lessons' exercises apply to them: never the answer in the question, no
   option twice, no "all of the above", the right option never the longest, the only careful one or a copy of the card) —
   and `refs [{title, url}]`;
+- **reuse the cards the app's own glossary already has — FIRST, before writing any card** (references/GLOSSARY.md §3b):
+  set subject.json `field` to the pack's field (an id from `noema_vault_fields_find`), then call `noema_glossary_lookup`
+  with `items` = every term, acronym and symbol of the term list, each `{term, qid}` with the Wikidata item of its meaning
+  when you know it (an item found is THE match: nothing else to read), and `subject_id`. A term without an item gets every
+  meaning its word has, one line each (entry id, expansion, [field], short definition, uses), the one in this pack's field
+  marked *likely*: read them for this pack and decide. Run the `curl` it gives (→ `work/<id>/glossary.lookup.json`), then
+  `python3 scripts/glossary_shared.py work/<id>` (what it would copy) and `--write`: it takes the item's entry, the entry
+  copied before and the likely meaning; any other word with meanings needs `--pick TERM=<entry id>` or `--skip TERM` (this
+  pack writes its own card, which joins the glossary when the pack is saved; `--skip` a likely one that is another idea).
+  Each copy is in this pack's language, keeps this pack's id and concepts, and gets a link `shared: {id, hash}` (the app
+  keeps one memory per idea). Adapt a copy's words where this pack needs, keep the link; write only the cards still empty,
+  each with its `wikidata` item when you know it. If the lookup finds nothing although older packs use these terms, call it
+  with `action: "backfill"` (again with the cursor it gives, until done) and look up again;
 - **research every term yourself, online — not only from the sources or the lesson.** A card TEACHES the concept whatever
   the lesson says of it (a lesson that only names a term still gets a card that explains it in full, like a good
   encyclopedia). Look each term up (web search: textbooks, review articles, encyclopedias, standards, the field's reference

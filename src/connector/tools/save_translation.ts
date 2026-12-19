@@ -2,6 +2,7 @@
 import { argStr, fail, text, type Tool } from '../tool.ts';
 import type { Pack, Translation } from '../engine/api.ts';
 import { curState, stepOfPack } from '../services/curricula.ts';
+import { contributePack } from '../services/glossaryshare.ts';
 import { languagesTodo, readTr, trCurl, trPath, verStr } from '../services/packfiles.ts';
 import { BUSY, packmetaKey, REPLAYED } from '../services/packsave.ts';
 import { roadmapTodoText, scopeOfPack } from '../services/roadmap.ts';
@@ -202,6 +203,8 @@ export const tool: Tool = {
           return (
             `✅ Saved: “${p.subject.title}” in ${loc} — ${tr.chapters.length} of ${(p.chapters ?? []).length} chapters.${r.warnings.length ? `\n${r.warnings.length} warning(s):\n- ${r.warnings.slice(0, 20).join('\n- ')}` : ''}\nThe learner sees the subject in this language when their app is in it.` +
             (await languagesTodo(ctx, q, await scopeOfPack(ctx, q, cs)).catch(() => '')) +
+            // 📇 the new locale's words join the app's glossary entries of the pack's cards
+            (await contributePack(ctx, sid, q)) +
             rm
           );
         },

@@ -98,3 +98,72 @@ export class Bridges {
     await this.sb.request(`/rest/v1/noema_bridges?pack_id=eq.${enc(pack)}&pair=eq.${enc(pair)}`, { method: 'DELETE' });
   }
 }
+
+/* 📇 The app's glossary (cloud/supabase.sql §21, docs/GLOSSARY.md "The app's glossary"): one glossary for the whole app, one
+   entry per meaning, read and written only through its two functions. A database without it (§21 not run yet) still saves
+   packs: the calls fail with "not installed", and the callers say so. */
+export interface GlossaryEntryRow {
+  id: string;
+  sense: string;
+  /** its Wikidata item (null: provisional, found by its word only) */
+  qid: string | null;
+  provisional: boolean;
+  kind: 'term' | 'acronym' | 'symbol';
+  term: string;
+  expansion: string | null;
+  field: string;
+  lang: string;
+  keys: string[];
+  card: Record<string, unknown>;
+  i18n: Record<string, Record<string, unknown>>;
+  onto: { up?: unknown[]; links?: unknown[] };
+  hash: string;
+  uses: number;
+  updated_at: string;
+}
+/** what a contribution did to one card: new, linked, refreshed, known, or invalid: <why> */
+export interface GlossaryContributed {
+  card_id: string;
+  id: string | null;
+  status: string;
+}
+/** PostgREST array literal: every element double-quoted, " and \ escaped */
+export const pgArray = (xs: readonly string[]): string => '{' + xs.map(x => '"' + x.replace(/["\\]/g, m => '\\' + m) + '"').join(',') + '}';
+
+export const GLOSSARY = { rowsPerCall: 400, keysPerCall: 200, entriesPerCall: 1000 } as const;
+
+export class AppGlossary {
+  private readonly sb: Supabase;
+  constructor(sb: Supabase) {
+    this.sb = sb;
+  }
+  /** a pack's cards into the app's glossary (in calls of 400; the pack's uses become exactly these cards) → each card's result */
+  async contribute(pack: string, rows: readonly { card_id: string }[]): Promise<GlossaryContributed[]> {
+    const keep = rows.map(r => r.card_id);
+    const out: GlossaryContributed[] = [];
+    for (let i = 0; i === 0 || i < rows.length; i += GLOSSARY.rowsPerCall) {
+      const got = await this.sb.request<GlossaryContributed[] | null>('/rest/v1/rpc/noema_glossary_contribute', {
+        method: 'POST',
+        body: { p_pack: pack, p_rows: rows.slice(i, i + GLOSSARY.rowsPerCall), p_keep: keep },
+      });
+      out.push(...(got ?? []));
+    }
+    return out;
+  }
+  /** every entry these keys find (every key asked, in calls of 200; an entry once) → the entries, and whether a call was cut
+      at its limit (then some entries of those keys were left out: the caller says so, never "missing") */
+  async find(keys: readonly string[]): Promise<{ rows: GlossaryEntryRow[]; truncated: boolean }> {
+    const seen = new Map<string, GlossaryEntryRow>();
+    let truncated = false;
+    for (let i = 0; i < keys.length; i += GLOSSARY.keysPerCall) {
+      const got =
+        (await this.sb.request<(Omit<GlossaryEntryRow, 'uses'> & { uses: number | string })[] | null>('/rest/v1/rpc/noema_glossary_find', {
+          method: 'POST',
+          body: { p_keys: keys.slice(i, i + GLOSSARY.keysPerCall), p_limit: GLOSSARY.entriesPerCall },
+        })) ?? [];
+      if (got.length >= GLOSSARY.entriesPerCall) truncated = true;
+      for (const r of got) if (!seen.has(r.id)) seen.set(r.id, { ...r, uses: Number(r.uses) || 0 });
+    }
+    return { rows: [...seen.values()], truncated };
+  }
+}
