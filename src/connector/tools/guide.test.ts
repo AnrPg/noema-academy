@@ -10,7 +10,7 @@ import { guideSection, sectionsOf, WHOLE_PART_MAX } from '../services/guide.ts';
 import { ruleCounts } from '../services/issues.ts';
 import type { ToolContext, ToolResult } from '../tool.ts';
 import { TOOLS } from './index.ts';
-import { TR_INLINE_MAX } from './save_translation.ts';
+import { inlineBytes, TR_INLINE_MAX } from './save_translation.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const rd = (f: string): string => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -91,6 +91,7 @@ test('ruleCounts: the shape of a long list of issues in one line', () => {
 test('save_translation: inline only for small files; the description says the upload is for the rest', () => {
   const d = TOOLS.find(t => t.definition.name === 'noema_save_translation')?.definition;
   assert.equal(TR_INLINE_MAX, 100_000);
+  assert.equal(inlineBytes('αβγ'), 6); // bytes, not characters: 60,000 Greek letters are ≈ 120 KB and go through the upload
   assert.match(d?.description ?? '', /≤ 100 KB/);
   assert.match(JSON.stringify(d?.inputSchema), /bigger files go through the upload URL/);
 });

@@ -28,6 +28,7 @@ for (const t of TOOLS) {
 }
 for (const p of PROMPTS) {
   out.push({ source: 'src/connector/prompts.ts', key: `${p.name}.description`, text: p.description });
+  for (const a of p.arguments) out.push({ source: 'src/connector/prompts.ts', key: `${p.name}.arguments.${a.name}`, text: a.description });
   out.push({ source: 'src/connector/prompts.ts', key: `${p.name}.text`, text: p.text({}) });
 }
 process.stdout.write(JSON.stringify(out));

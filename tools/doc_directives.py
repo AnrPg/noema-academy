@@ -89,6 +89,21 @@ def sentences(block):
     if tail: out.append(tail)
     return [s for s in out if s]
 
+def covered_text(text):
+    """the doc's lines as md_units reads them: fence lines, table separator rows and rules dropped, heading marks and
+    blockquote marks taken off (the heading's text stays, it is a unit)"""
+    fence = False
+    for l in text.split('\n'):
+        l = l.rstrip()
+        if re.match(r'^\s*(```|~~~)', l): fence = not fence; continue
+        if fence: yield l; continue
+        if re.match(r'^\s*\|?[\s:|-]+\|[\s:|-]*$', l) and not re.match(r'^\s*#', l): continue
+        m = re.match(r'^(#{1,6})\s+(.*)', l)
+        if m: yield m.group(2).strip(); continue
+        body = re.sub(r'^\s*(?:>\s?)+', '', l)
+        if re.match(r'^\s*(-{3,}|\*{3,})\s*$', body): continue
+        yield body
+
 LIST = re.compile(r'^\s*(?:[-*+]|\d+[.)])\s+')
 def md_units(path, text):
     """a Markdown (or plain text) doc → units (lines a–b, heading path, kind, text). Paragraphs and list items are split into
@@ -132,14 +147,25 @@ def ts_pieces():
     if r.returncode: sys.exit('doc_directives_ts.ts failed:\n' + r.stderr[-2000:])
     return json.loads(r.stdout)
 
-def line_of(src_lines, s):
-    """the line of a source file (TypeScript, JSON) that holds the start of s, else 0"""
-    probe = [s[:40], s[:24], s[:14]]
-    for p in probe:
-        p = p.replace("'", "\\'")
-        for i, l in enumerate(src_lines, 1):
-            if p and (p in l or p.replace("\\'", "'") in l): return i
-    return 0
+def probes(s):
+    """short pieces of a sentence to find it in source code: windows of plain words (a ${…} of a template, an escaped quote or a
+    line break of the source can sit anywhere, so several windows are tried)"""
+    words = s.split(' ')
+    for n in (6, 4, 3):
+        for k in range(0, max(1, len(words) - n + 1)):
+            w = ' '.join(words[k:k + n])
+            if len(w) >= 14: yield w
+    if len(s) < 14 and s.strip(): yield s.strip()
+
+def locate(src_files, first, s, read):
+    """(file, line) of the source that holds s: the tool's own file first, then the others; None when nowhere"""
+    order = [first] + [f for f in src_files if f != first]
+    for w in probes(s):
+        for v in {w, w.replace("'", "\\'"), w.replace('"', '\\"')}:
+            for f in order:
+                for i, l in enumerate(read(f), 1):
+                    if v in l: return f, i
+    return None
 
 FILE_TOPIC = [(re.compile(r'docs/library/|INTERACTIVE'), 'interactive activities & engines (Q9, Q10)'),
               (re.compile(r'LANGUAGE|language-packs|lang_sources|noema-language-builder|LANGUAGES\.md|WORD_PARAMETERS|NEW_FRAME|SHELF_AND'), 'language courses (D/R rules)'),
@@ -163,6 +189,11 @@ def code_of(path):
         c = (d + '/' + b) if b in ('SKILL', 'index') or d in ('library', 'briefs', 'tools') and b not in ('CONTENT_SPEC', 'AGENT_BRIEF') else b
         FILE_CODE[path] = c
     return FILE_CODE[path]
+
+SPECIAL_DOCS = {'SKILL.md': 'skill/noema-pack-builder/SKILL.md', 'MEDIA_SCOUT.md': 'skill/noema-media-scout/SKILL.md'}   # inside the pack-builder skill
+def names_doc(name, path):
+    """does a step's doc name (a basename such as CONTENT_SPEC.md, SKILL.md, MEDIA_SCOUT.md) mean this file of the repository?"""
+    return path == SPECIAL_DOCS[name] if name in SPECIAL_DOCS else os.path.basename(path) == name and not path.endswith('/SKILL.md')
 
 def step_docs():
     """step id → [(file basename, anchor or None)] from tools/pipelines/steps.json"""
@@ -190,15 +221,8 @@ def build():
         directive = kind != 'heading' and bool(trig or rules or dates)
         if eid in add: directive = True
         if eid in drop: directive = False
-        steps = []
-        bn = os.path.basename(path).replace('MEDIA_SCOUT', 'SKILL')
-        for sid, refs in sdocs.items():
-            for f, anchor in refs:
-                f2 = 'SKILL.md' if f == 'MEDIA_SCOUT.md' else f
-                if os.path.basename(path) != f2 and not (f == 'MEDIA_SCOUT.md' and path == 'skill/noema-media-scout/SKILL.md'): continue
-                if f2 == 'SKILL.md' and f != 'MEDIA_SCOUT.md' and path != 'skill/noema-pack-builder/SKILL.md': continue
-                if anchor is None or anchor in ' '.join(heads) or anchor in rules or anchor.strip('§') in ' '.join(heads):
-                    steps.append(sid)
+        steps = [sid for sid, refs in sdocs.items() for f, anchor in refs
+                 if names_doc(f, path) and (anchor is None or anchor in ' '.join(heads) or anchor in rules or anchor.strip('§') in ' '.join(heads))]
         entries.append({'id': eid, 'file': path, 'lines': [a, b], 'hash': hs, 'start': ' '.join(norm(s).split(' ')[:12]),
                         'chars': len(norm(s)), 'block': block_len, 'kind': kind, 'directive': directive, 'triggers': trig,
                         'rules': rules, 'dates': dates, 'topic': relabel.get(eid, topic), 'heading': ' › '.join(heads[-2:]),
@@ -208,9 +232,11 @@ def build():
         units = md_units(path, text)
         # the proof of total coverage: every non-space character of the doc (minus Markdown markers) is in some unit
         got = re.sub(r'\s+', '', ''.join(u[4] for u in units))
-        want = re.sub(r'\s+', '', '\n'.join(re.sub(r'^\s*(?:>\s?)+', '', l) for l in text.split('\n') if not re.match(r'^\s*(```|~~~|#{1,6}\s|\|?[\s:|-]+\|[\s:|-]*$|(-{3,}|\*{3,})\s*$)', l)))
-        want = re.sub(r'^#{1,6}', '', want)
-        lost = len(want) - len(got)
+        want = re.sub(r'\s+', '', ''.join(covered_text(text)))
+        if got != want:   # the units, put back together, are the doc's text (Markdown markers aside): fail rather than miss a sentence
+            i = next((k for k in range(min(len(got), len(want))) if got[k] != want[k]), min(len(got), len(want)))
+            sys.exit(f'✗ {path}: the units do not cover the doc (first difference at character {i}: doc «{want[max(0, i - 40):i + 40]}» vs units «{got[max(0, i - 40):i + 40]}»)')
+        lost = 0
         # block sizes: how long the paragraph or line a unit sits in is (a short rule inside a long block is the risky kind)
         lines = text.split('\n')
         for a, b, heads, kind, s in units:
@@ -223,6 +249,7 @@ def build():
     def src_lines(p):
         if p not in src_cache: src_cache[p] = open(os.path.join(ROOT, p), encoding='utf-8').read().split('\n') if os.path.exists(os.path.join(ROOT, p)) else []
         return src_cache[p]
+    ts_files = sorted(os.path.relpath(f, ROOT).replace(os.sep, '/') for d in ('src/connector', 'src/features') for f in glob.glob(os.path.join(ROOT, d, '**', '*.ts'), recursive=True) if not f.endswith('.test.ts'))
     pieces = ts_pieces()
     for x in pieces:
         x['loaded'] = ALWAYS if not x['key'].endswith('.text') else 'when the learner picks the prompt'
@@ -238,8 +265,10 @@ def build():
         n = 0
         for x in xs:
             for s in sentences(x['text']):
-                ln = line_of(src_lines(src), s)
-                path = src
+                at = locate(ts_files, src, s, src_lines) or locate(ts_files, src, sentences(x['text'])[0], src_lines) \
+                    or locate([src], src, "'" + x['key'].split('.')[0] + "'", src_lines)   # a short piece: where its text starts, else its declaration (name: '…')
+                if not at: sys.exit(f"✗ {x['key']}: cannot find this text in the source ({s[:80]} …)")
+                path, ln = at if src.endswith('.ts') else (src, at[1])
                 push(path, ln, ln, [x['key']], 'text', s, len(x['text']))
                 if x.get('step'): entries[-1]['steps'] = sorted(set(entries[-1]['steps'] + [x['step']]))
                 entries[-1]['key'] = x['key']
@@ -268,8 +297,7 @@ def write(files, entries, S):
     for e in d: nd[e['file']] = nd.get(e['file'], 0) + 1
     for x in sorted(files, key=lambda x: (['always', 'once', 'per', 'when the agent', 'when the learner', 'not'].index(next(k for k in ['always', 'once', 'per', 'when the agent', 'when the learner', 'not'] if x['loaded'].startswith(k))), -x['chars'])):
         bn = os.path.basename(x['file'])
-        st = ', '.join(steps_of.get(bn, [])) if bn != 'SKILL.md' or x['file'] == 'skill/noema-pack-builder/SKILL.md' else ''
-        if x['file'] == 'skill/noema-media-scout/SKILL.md': st = ', '.join(steps_of.get('MEDIA_SCOUT.md', []))
+        st = ', '.join(v for fn, vs in steps_of.items() if names_doc(fn, x['file']) for v in vs)
         rows.append(f"| `{x['file']}` | {x['chars']:,} | {x['tokens']:,} | {x['loaded']} | {x['units']:,} | {nd.get(x['file'], 0):,} | {st} |")
     open(os.path.join(OUT, 'toc.md'), 'w', encoding='utf-8').write(
         '# Table of contents of the docs agents read (GENERATED by tools/doc_directives.py)\n\n'

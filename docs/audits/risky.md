@@ -24,7 +24,7 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 18 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
 | 19 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
 | 20 | `tools/curriculum_task:85986abe` | `src/connector/tools/curriculum_task.ts:12` | 1,234 | — | When the learner only asks what is next, pass peek = true. … |
-| 21 | `tools/extend_roadmap:6af76498` | `src/connector/tools/extend_roadmap.ts:0` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 21 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
 | 22 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 23 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
 | 24 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |

@@ -11,6 +11,8 @@ import { ID_RE, jitter, LOCALE_RE, message, sha256Hex, str, type Json } from '..
 /** translation_json inline: a whole pack's translation is written once, in the sandbox, and goes through the upload URL —
     pasting it into the call writes it a second time as output (docs/audits/token-usage-2026-12.md, finding 3) */
 export const TR_INLINE_MAX = 100_000;
+/** the size of an inline file in UTF-8 bytes, as the limit is stated (a Greek or Russian text is about twice its length) */
+export const inlineBytes = (raw: string): number => new TextEncoder().encode(raw).length;
 
 /** A fresh upload link for the translation file (valid 2 h, a new one on every call) — never a dead end. */
 const reupload = async (ctx: Parameters<Tool['handler']>[1], sid: string, loc: string): Promise<string> =>
@@ -59,9 +61,10 @@ export const tool: Tool = {
       storedSha = '',
       raw = str(args.translation_json);
     if (raw) {
-      if (raw.length > TR_INLINE_MAX)
+      const bytes = inlineBytes(raw);
+      if (bytes > TR_INLINE_MAX)
         return fail(
-          `Too big for inline saving (${Math.round(raw.length / 1024)} KB): call noema_save_translation with subject_id and locale only, for an upload URL.`,
+          `Too big for inline saving (${String(Math.round(bytes / 1024))} KB): call noema_save_translation with subject_id and locale only, for an upload URL.`,
         );
       try {
         f = JSON.parse(raw) as Translation;

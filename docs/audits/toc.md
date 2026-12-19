@@ -6,9 +6,9 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 |---|---:|---:|---|---:|---:|---|
 | `src/connector/protocol.ts` | 15,066 | 3,766 | always (every turn of a connector session) | 28 | 25 |  |
 | `src/connector/tools/pipeline.ts` | 3,074 | 768 | always (every turn of a connector session) | 26 | 12 |  |
-| `src/connector/tools/extend_roadmap.ts` | 2,871 | 717 | always (every turn of a connector session) | 17 | 14 |  |
+| `src/connector/tools/extend_roadmap.ts` | 2,871 | 717 | always (every turn of a connector session) | 17 | 11 |  |
 | `src/connector/tools/tutor_turn.ts` | 2,722 | 680 | always (every turn of a connector session) | 29 | 10 |  |
-| `src/connector/tools/create_roadmap.ts` | 2,470 | 617 | always (every turn of a connector session) | 13 | 10 |  |
+| `src/connector/tools/create_roadmap.ts` | 2,470 | 617 | always (every turn of a connector session) | 13 | 13 |  |
 | `src/connector/tools/tutor_session.ts` | 2,030 | 507 | always (every turn of a connector session) | 14 | 5 |  |
 | `src/connector/tools/curriculum_task.ts` | 2,022 | 505 | always (every turn of a connector session) | 11 | 9 |  |
 | `src/connector/tools/restructure_levels.ts` | 2,001 | 500 | always (every turn of a connector session) | 8 | 5 |  |
@@ -116,7 +116,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/briefs/field.txt` | 7,713 | 1,928 | when the agent reads it (skill references/, connector guide) | 31 | 26 |  |
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,489 | 1,622 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
-| `src/connector/prompts.ts` | 8,583 | 2,145 | when the learner picks the prompt | 32 | 30 |  |
+| `src/connector/prompts.ts` | 9,187 | 2,296 | when the learner picks the prompt | 45 | 34 |  |
 | `docs/i18n.md` | 60,627 | 15,156 | not shipped to agents (repository docs) | 428 | 256 |  |
 | `docs/ARCHITECTURE.md` | 55,846 | 13,961 | not shipped to agents (repository docs) | 372 | 159 |  |
 | `docs/CURRICULUM.md` | 53,772 | 13,443 | not shipped to agents (repository docs) | 316 | 185 | shape, dag, audit, expand, plan, next, import |
