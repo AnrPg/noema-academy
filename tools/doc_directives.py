@@ -340,6 +340,49 @@ def stats(files, entries):
             'by_topic': dict(sorted(by_topic.items(), key=lambda x: -x[1])), 'by_loaded': by_loaded,
             'by_trigger': dict(sorted(by_trig.items(), key=lambda x: -x[1]))}
 
+def expand_anchor(anchor):
+    """"D22–D24" → D22, D23, D24; "D14, D16" arrive one by one; "§4b", "Q11", "A. Process", "Packs in several languages" stay"""
+    m = re.fullmatch(r'([A-Z])(\d+)\s*[–-]\s*\1?(\d+)', anchor.strip())
+    return [f'{m.group(1)}{i}' for i in range(int(m.group(2)), int(m.group(3)) + 1)] if m else [anchor.strip()]
+
+def defines(body, a):
+    """does the doc define a (a heading for a section, the definition of a rule id), not only mention it?"""
+    heads = [l for l in body.split('\n') if re.match(r'^#{1,6}\s', l)]
+    key = a.lstrip('§').strip()
+    if re.fullmatch(r'[A-Z]\d+', key):   # a rule id: defined at the start of a list item or quote, or in a heading (also inside a range there)
+        if re.search(r'(?m)^\s*(?:[-*>]\s*)*\*\*' + key + r'\b', body): return True
+        for l in heads + re.findall(r'(?m)^\s*>\s*\*\*[^*]+\*\*', body):
+            if re.search(r'\b' + key + r'\b', l): return True
+            for r0, a0, b0 in re.findall(r'\b([A-Z])(\d+)\s*[–-]\s*\1?(\d+)\b', l):
+                if r0 == key[0] and int(a0) <= int(key[1:]) <= int(b0): return True
+        return False
+    if re.fullmatch(r'\d+(?:\.\d+)*[a-z]?', key):   # a section number: a heading that starts with it
+        return any(re.match(r'^#{1,6}\s+(?:§\s*)?' + re.escape(key) + r'[.\s]', l) for l in heads)
+    return any(key in l for l in heads)   # a section by its title
+
+def step_doc_problems():
+    """every doc a pipeline step names (steps.json "doc", as the skill sees it: SKILL.md, MEDIA_SCOUT.md, references/…) is in the
+    skill zip, and every section or rule id it names (§4b, Q11, D14, "Packs in several languages") is in that doc"""
+    zp = os.path.join(ROOT, 'dist', 'noema-pack-builder.zip')
+    if not os.path.exists(zp): return ['dist/noema-pack-builder.zip is missing: run python3 tools/build.py skill first']
+    z = zipfile.ZipFile(zp)
+    names = {n.split('/', 1)[1]: n for n in z.namelist() if '/' in n}
+    S = json.load(open(os.path.join(ROOT, 'tools', 'pipelines', 'steps.json'), encoding='utf-8'))['steps']
+    out = []
+    for sid, x in S.items():
+        cur = None
+        for part in re.split(r',\s*', x.get('doc') or ''):
+            m = re.match(r'(\S+\.md)\s*(.*)', part.strip())
+            if m: cur, anchor = m.group(1), m.group(2).strip('" ')
+            elif part.strip() and cur: anchor = part.strip('" ')
+            else: continue
+            if cur not in names: out.append(f'step {sid}: names {cur}, which the skill does not ship'); continue
+            if anchor:
+                body = z.read(names[cur]).decode('utf-8')
+                for a in expand_anchor(anchor):
+                    if not defines(body, a): out.append(f'step {sid}: names {cur} {a}, which that doc does not define (no heading or rule of that name)')
+    return out
+
 def check():
     """every directive of the committed register still exists, by hash, in some doc in scope (or the review lists it as merged)"""
     reg = json.load(open(os.path.join(OUT, 'directives.json'), encoding='utf-8'))
@@ -350,8 +393,13 @@ def check():
     # every other unit is protected too (a declarative rule may carry no directive word): by id, file and line
     gone += [{'id': i, 'file': f, 'lines': [ln], 'start': '(unit without a directive word)'} for i, hs, f, ln in reg.get('other_units', []) if hs not in have and i not in merged]
     for e in gone[:50]: print(f"✗ lost: {e['id']} ({e['file']}:{e['lines'][0]}) {e['start']} …")
-    print(f"{len(gone)} unit(s) lost of {len(reg['entries'])} directives and {len(reg.get('other_units', []))} other units")
-    return 1 if gone else 0
+    bad = step_doc_problems()
+    for b in bad: print('✗ ' + b)
+    if gone: print('A sentence of the agent docs was removed or changed. Moving text keeps it (same words, any file in scope). '
+                   'A deliberate change needs the owner\'s approval: list its id in docs/audits/directives_review.json "merged" and say so in the PR, '
+                   'then run python3 tools/doc_directives.py to refresh the register.')
+    print(f"{len(bad)} step doc problem(s); {len(gone)} unit(s) lost of {len(reg['entries'])} directives and {len(reg.get('other_units', []))} other units")
+    return 1 if gone or bad else 0
 
 if __name__ == '__main__':
     if '--check' in sys.argv: sys.exit(check())

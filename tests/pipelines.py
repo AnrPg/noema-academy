@@ -393,6 +393,11 @@ try:
     ag = dict(_pl.agent_files(ROOT))
     ok("agents/blind-solver.md" in ag and "\nmodel: opus\n" in ag["agents/blind-solver.md"] and "\nmodel: sonnet\n" in ag["agents/glossary-writer.md"] and "agents/orchestrator.md" not in ag,
        "the Claude plugin's role subagents: one per role of steps.json, pinned to its tier's model")
+    _r = subprocess.run([sys.executable, "-c", "import json, doc_directives as D; p = open('../docs/PIPELINES.md', encoding='utf-8').read(); L = open('../docs/LANGUAGE_RULES.md', encoding='utf-8').read(); "
+                         "print(json.dumps([D.defines(p, '§4b'), D.defines(p.replace('## 4b.', '## 4c.'), '§4b'), D.expand_anchor('D22–D24'), D.defines(L, 'D23'), D.defines(L, 'D99')]))"],
+                        cwd=TOOLS, capture_output=True, text=True, encoding="utf-8")
+    ok(_r.returncode == 0 and json.loads(_r.stdout) == [True, False, ["D22", "D23", "D24"], True, False],
+       "a step's doc anchor must be a heading or a rule's definition, not a mere mention; a range of rules is checked rule by rule" + ("" if _r.returncode == 0 else "\n" + _r.stderr[-500:]))
 finally:
     shutil.rmtree(work, ignore_errors=True)
 print(f"\n{n} checks passed")
