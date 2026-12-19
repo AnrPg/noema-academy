@@ -5,10 +5,12 @@ import { normalizeRequest, REQUEST_FIELDS, type EngineRequestRow, type RequestFi
 import { message } from '../util.ts';
 
 export const tool: Tool = {
+  after:
+    "The app's admins answer each request (status, the engine that now does it, a note, the PR); the person sees the answer on #/engines (⋮ › Engines of activities) and with noema_engine_requests.",
   definition: {
     name: 'noema_request_engine',
     description:
-      'Ask for a NEW engine of interactive activities when no engine of the library fits (docs/INTERACTIVE_LIBRARY.md §3) — also for the world of an educational minigame (rule pack.games: a mini-app calls library engines with noema.engine, so say what the game must compute, its inputs and outputs): what should be simulated, as precisely as possible. FIRST read noema_authoring_guide part "interactive": the library (formula, ode, des, field, agents, prob, graph, geom, logic, genetics, seq, med, clinic, anatomy, timeline, music, map, text, craft, rhetoric, philo, law) usually fits; build the game on the closest engine meanwhile. With check_only true it only ranks what may already do it (nothing is stored). The app\'s admins answer each request (status, the engine that now does it, a note, the PR); the person sees the answer on #/engines (⋮ › Engines of activities) and with noema_engine_requests. At most 20 a day.',
+      'Ask for a NEW engine of interactive activities when no engine of the library fits (docs/INTERACTIVE_LIBRARY.md §3) — also for the world of an educational minigame (rule pack.games: a mini-app calls library engines with noema.engine, so say what the game must compute, its inputs and outputs): what should be simulated, as precisely as possible. FIRST read noema_authoring_guide part "interactive": the library (formula, ode, des, field, agents, prob, graph, geom, logic, genetics, seq, med, clinic, anatomy, timeline, music, map, text, craft, rhetoric, philo, law) usually fits; build the game on the closest engine meanwhile. With check_only true it only ranks what may already do it (nothing is stored). At most 20 a day.',
     inputSchema: {
       type: 'object',
       properties: {

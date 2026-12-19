@@ -8,10 +8,11 @@ import type { Curriculum } from '../engine/api.ts';
 import { message, sha256Hex, str } from '../util.ts';
 
 export const tool: Tool = {
+  after: 'It is written straight into the Roadmap, so every device shows it at its next sync.',
   definition: {
     name: 'noema_save_roadmap_translation',
     description:
-      "Save the translation of a Roadmap's own words into one language: its title and goal, and per step EVERYTHING its panel shows: title, summary, learning goals, domains, and each chapter's title, teaching goals and coverage (the map, the list and the step panel then show them when the learner's app is in that language — nothing of a translated step may stay in the Roadmap's own language). Made together with the packs' translations, into the same languages (English, Greek, Russian, German, French minus the Roadmap's own): the whole map (title + every step's title and summary) right after noema_create_roadmap, then each step's learning goals, domains and chapters (title, goals, coverage) when that step's pack is translated. It is written straight into the Roadmap, so every device shows it at its next sync. Partial objects are merged into what is there. noema_save_translation and noema_curriculum_task list exactly what is still untranslated.",
+      "Save the translation of a Roadmap's own words into one language: its title and goal, and per step EVERYTHING its panel shows: title, summary, learning goals, domains, and each chapter's title, teaching goals and coverage (the map, the list and the step panel then show them when the learner's app is in that language — nothing of a translated step may stay in the Roadmap's own language). Made together with the packs' translations, into the same languages (English, Greek, Russian, German, French minus the Roadmap's own): the whole map (title + every step's title and summary) right after noema_create_roadmap, then each step's learning goals, domains and chapters (title, goals, coverage) when that step's pack is translated. Partial objects are merged into what is there. noema_save_translation and noema_curriculum_task list exactly what is still untranslated.",
     inputSchema: {
       type: 'object',
       properties: {

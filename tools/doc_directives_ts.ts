@@ -1,6 +1,6 @@
 /* The texts of the connector that reach the model, as JSON on stdout, for tools/doc_directives.py (the register of directives,
    docs/audits/directives.json): the server instructions, every tool's description and the descriptions in its input schema,
-   and every prompt's text (with its arguments left empty).
+   what a tool adds to each of its answers (after), and every prompt's text (with its arguments left empty).
    Run: node --experimental-strip-types --no-warnings tools/doc_directives_ts.ts */
 import { TOOLS } from '../src/connector/tools/index.ts';
 import { INSTRUCTIONS } from '../src/connector/protocol.ts';
@@ -22,6 +22,7 @@ for (const t of TOOLS) {
   const d = t.definition;
   const file = 'src/connector/tools/' + d.name.replace(/^noema_/, '') + '.ts';
   out.push({ source: file, key: `${d.name}.description`, text: d.description });
+  if (t.after) out.push({ source: file, key: `${d.name}.after`, text: t.after }); // moved out of the description: it comes with each answer
   const s: { key: string; text: string }[] = [];
   schemaTexts(d.inputSchema, '', s);
   for (const x of s) out.push({ source: file, key: `${d.name}.inputSchema.${x.key}`, text: x.text });

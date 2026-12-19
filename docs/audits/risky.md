@@ -24,13 +24,13 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 18 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 3,917 | — | The upload is never a prerequisite: if the network blocks it, go … |
 | 19 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
 | 20 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 21 | `tools/curriculum_task:85986abe` | `src/connector/tools/curriculum_task.ts:13` | 1,234 | — | When the learner only asks what is next, pass peek = true. … |
-| 22 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 23 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
-| 24 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
-| 25 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
-| 26 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 4,951 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
-| 27 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
-| 28 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
-| 29 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
-| 30 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
+| 21 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 22 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
+| 23 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
+| 24 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
+| 25 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 4,951 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
+| 26 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 27 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
+| 28 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 29 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
+| 30 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |

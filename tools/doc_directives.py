@@ -268,7 +268,7 @@ def build():
     ts_files = sorted(os.path.relpath(f, ROOT).replace(os.sep, '/') for d in ('src/connector', 'src/features') for f in glob.glob(os.path.join(ROOT, d, '**', '*.ts'), recursive=True) if not f.endswith('.test.ts'))
     pieces = ts_pieces()
     for x in pieces:
-        x['loaded'] = ALWAYS if not x['key'].endswith('.text') else 'when the learner picks the prompt'
+        x['loaded'] = 'when the learner picks the prompt' if x['key'].endswith('.text') else 'with each answer of the tool' if x['key'].endswith('.after') else ALWAYS
     for sid, st in S.items():
         for k in ('title', 'what'):
             if st.get(k): pieces.append({'source': 'tools/pipelines/steps.json', 'key': f'{sid}.{k}', 'text': st[k], 'loaded': 'per pipeline step', 'step': sid})

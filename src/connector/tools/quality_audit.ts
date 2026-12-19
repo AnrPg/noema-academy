@@ -6,10 +6,11 @@ import { argStr, fail, type Tool } from '../tool.ts';
 import { ID_RE, message, str } from '../util.ts';
 
 export const tool: Tool = {
+  after: 'Fix in place (unpack.py --repair if the work folder is gone), make_pack.py, upload again; the upload enforces the rules anyway.',
   definition: {
     name: 'noema_quality_audit',
     description:
-      "Deep quality audit of a pack, on demand: every quality rule at today's strictness (Q0 gradual introduction to Q8, whatever the pack's authoring.rules or age, so an older pack is measured against the newest requirements), plus a learning report per chapter — depth (teaching words per section and per new concept, think-first questions), gradual introduction (the concept ladder), retention (exercises per learnable in more than one type, flashcards, pitfalls, self-explanation), interactivity (activities, simulations, picture exercises, and the engines of the library that fit the chapter) and variety (exercise types, kinds of thinking, learning paradigms, ways of showing) — each scored 0–100 with what to add, and the judgement questions to answer by reading every section. Saves nothing. Pass subject_id (a saved or uploaded pack of the learner) or pack_json. Fix in place (unpack.py --repair if the work folder is gone), make_pack.py, upload again; the upload enforces the rules anyway.",
+      "Deep quality audit of a pack, on demand: every quality rule at today's strictness (Q0 gradual introduction to Q8, whatever the pack's authoring.rules or age, so an older pack is measured against the newest requirements), plus a learning report per chapter — depth (teaching words per section and per new concept, think-first questions), gradual introduction (the concept ladder), retention (exercises per learnable in more than one type, flashcards, pitfalls, self-explanation), interactivity (activities, simulations, picture exercises, and the engines of the library that fit the chapter) and variety (exercise types, kinds of thinking, learning paradigms, ways of showing) — each scored 0–100 with what to add, and the judgement questions to answer by reading every section. Saves nothing. Pass subject_id (a saved or uploaded pack of the learner) or pack_json.",
     inputSchema: {
       type: 'object',
       properties: {

@@ -8,10 +8,12 @@ import type { RagJob, RagSource } from '../services/rag.ts';
 const READ_MAX = 15;
 
 export const tool: Tool = {
+  after:
+    'Returns the job id and the plan: read with noema_source_read / search with noema_source_search (both with job_id, which logs what you received), record each chunk in noema_source_ledger, close it there.',
   definition: {
     name: 'noema_source_job',
     description:
-      'Start a READING JOB over indexed sources — required (with a closed ledger) before noema_finish_upload saves a pack whose new sources pass 20 pages. Pick the mode from what the learner wants: "whole" — a subject or Roadmap step from the whole source (every chunk must be read and then covered or set aside with a reason); "range" — the same for some pages (ranges); "enrich" — find what helps existing lessons (search; every relevant excerpt found must be used or rejected with a reason, and unused relevant ones are reported to the learner). Give subject_id when the result is a pack. Returns the job id and the plan: read with noema_source_read / search with noema_source_search (both with job_id, which logs what you received), record each chunk in noema_source_ledger, close it there.',
+      'Start a READING JOB over indexed sources — required (with a closed ledger) before noema_finish_upload saves a pack whose new sources pass 20 pages. Pick the mode from what the learner wants: "whole" — a subject or Roadmap step from the whole source (every chunk must be read and then covered or set aside with a reason); "range" — the same for some pages (ranges); "enrich" — find what helps existing lessons (search; every relevant excerpt found must be used or rejected with a reason, and unused relevant ones are reported to the learner). Give subject_id when the result is a pack.',
     inputSchema: {
       type: 'object',
       properties: {

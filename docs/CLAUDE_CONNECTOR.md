@@ -111,6 +111,10 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   translations, saving, activities and engines, the glossary, pictures) are in `docs/CONNECTOR_RULES.md`, moved there word for word.
   `noema_pipeline` adds them to its answer to `detect` and `resume` (not for the language-course flows), `noema_curriculum_task` to a
   step to build, and `noema_authoring_guide` part `rules` gives them at any time.
+* **A tool's description says how to call it; its answer says what to do next.** The sentences about a tool's answer (what it
+  returns, how it is checked, what to call after it) moved word for word from the description into the tool's `after`, which
+  `callTool` adds to each of its answers (`src/connector/router.ts` `withAfter`): every turn carries the descriptions, only an
+  answer carries these.
 * Without the connector: Claude hands over the package `<id>.noema.zip` → 📥 Import subject pack (pack + source files).
 * **文A language help** (docs/BRIDGE.md): `noema_bridge_guide` (the format and workflow, the account's bridges, the mistakes
   learners reported) and `noema_save_bridge` (one built `noema-bridge` file, ≤ 1.5 MB — uploaded with the `curl` command it returns for

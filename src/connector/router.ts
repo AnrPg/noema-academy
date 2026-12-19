@@ -38,7 +38,15 @@ export interface Router {
 export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Promise<ToolResult> {
   const c = checkArgs(tool.definition.inputSchema, args ?? {});
   if (!c.ok) return fail(`Invalid arguments for ${tool.definition.name}:\n- ${c.problems.join('\n- ')}`);
-  return tool.handler(c.value, ctx);
+  return withAfter(tool, await tool.handler(c.value, ctx));
+}
+
+/** a tool's answer with its "after" sentences (what to do with it), moved out of the description every turn carries */
+export function withAfter(tool: Tool, r: ToolResult): ToolResult {
+  const first = r.content[0];
+  // a JSON answer stays JSON: a client or a script may parse it
+  if (!tool.after || first?.type !== 'text' || /^\s*[[{]/.test(first.text)) return r;
+  return { ...r, content: [{ ...first, text: `${first.text}\n\n(${tool.definition.name}) ${tool.after}` }, ...r.content.slice(1)] };
 }
 
 export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context: (token: string, user: AuthUser) => ToolContext): Router {

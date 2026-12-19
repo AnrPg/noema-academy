@@ -152,7 +152,7 @@ test('a stop keeps the run and its snapshot, and tells the learner the model and
   assert.match(ok.text, /pipeline\.py resume work\/dna-p1 --segment 2 --model "Claude Sonnet 5\.5" --run-id r_/);
   assert.match(ok.text, /the segment it prints \(it may go back/);
   assert.match(ok.text, /- write — /);
-  assert.ok(ok.text.endsWith(RULES), 'a pack resume ends with the whole of docs/CONNECTOR_RULES.md: the new chat has no other copy');
+  assert.ok(ok.text.includes(RULES), 'a pack resume has the whole of docs/CONNECTOR_RULES.md: the new chat has no other copy');
   const after = JSON.parse(w.files.get(`u1/runs/${id}.json`) ?? '{}') as RunRecord;
   assert.deepEqual(
     after.resumes.map(x => x.match),
@@ -243,6 +243,6 @@ test('the content rules come with detect for a pack flow, never for a language-c
   };
   const pack = await answer({ sources: true });
   assert.match(pack, /^Flow 4:/);
-  assert.ok(pack.endsWith(rules), 'flow 4 ends with the whole of docs/CONNECTOR_RULES.md');
+  assert.ok(pack.includes(rules), 'flow 4 has the whole of docs/CONNECTOR_RULES.md');
   assert.ok(!(await answer({ lang_task: true })).includes(rules), 'a language-course task follows docs/LANGUAGE_RULES.md instead');
 });
