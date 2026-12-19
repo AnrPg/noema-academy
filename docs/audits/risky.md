@@ -4,10 +4,10 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 
 | # | Id | Where | Block chars | Rule | First words |
 |---:|---|---|---:|---|---|
-| 1 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 15,491 | — | For any content work call noema_pipeline first (action detect): it names the … |
+| 1 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 15,599 | — | For any content work call noema_pipeline first (action detect): it names the … |
 | 2 | `briefs/foundations:33834259` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | N) — never a later word (the learner would not know it). … |
 | 3 | `briefs/foundations:de5c665a` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | RULE: a sentence of lesson N uses only words of the lessons … |
-| 4 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 15,491 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
+| 4 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 15,599 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
 | 5 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
 | 6 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:114` | 2,896 | — | Never rename a correct term to get past the checker. … |
 | 7 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 3,917 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
@@ -29,8 +29,8 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 23 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
 | 24 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 25 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
-| 26 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:285` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
-| 27 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 26 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:290` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
+| 27 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:379` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
 | 28 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
 | 29 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
 | 30 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |
