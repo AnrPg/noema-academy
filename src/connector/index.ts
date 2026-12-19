@@ -7,7 +7,7 @@ import { createRouter, type Router } from './router.ts';
 import { geminiEmbedder } from './services/embed.ts';
 import { KvStore } from './services/kv.ts';
 import { supabaseRag } from './services/rag.ts';
-import { Bridges, SourceFiles } from './services/rows.ts';
+import { AppGlossary, Bridges, SourceFiles } from './services/rows.ts';
 import { Sagas } from './services/sagas.ts';
 import { Storage } from './services/storage.ts';
 import { Supabase, type AuthUser } from './services/supabase.ts';
@@ -31,6 +31,7 @@ export function contextFor(env: ConnectorEnv, token: string, user: AuthUser): To
     storage: new Storage(sb),
     sourceFiles: new SourceFiles(sb, user.id),
     bridges: new Bridges(sb, user.id),
+    glossary: new AppGlossary(sb),
     sagas: new Sagas(sb, user.id),
     rag: supabaseRag(sb, user.id),
     embedder: env.secrets?.geminiKey

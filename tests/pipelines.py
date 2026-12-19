@@ -311,6 +311,50 @@ try:
     P("start", "4", rd2); [P("check", rd2, x) for x in ("start_subject", "map", "pictures", "activities", "write", "blind_solve", "review")]; r = P("check", rd2, "translate")
     ok(r.returncode == 0 and "not needed" in r.stdout, "translate: not needed in a Roadmap of the pack's own language only" + ("" if r.returncode == 0 else "\n" + r.stdout))
     ok(json.load(open(os.path.join(ROOT, "tools", "pipelines", "steps.json")))["steps"]["checks"]["needs"] == ["review"], "checks needs only the review: it (and the upload) can be recorded while translations are made")
+    # 📇 the app's glossary (docs/GLOSSARY.md "The app's glossary"): glossary_shared.py copies the entries a lookup found
+    gs = os.path.join(work, "shared"); os.makedirs(os.path.join(gs, "translations", "el"))
+    json.dump({"id": "p1", "language": "en"}, open(os.path.join(gs, "subject.json"), "w"))
+    json.dump({"format": "noema-glossary", "entries": [
+        {"id": "orc", "kind": "acronym", "term": "ORC", "concepts": ["ch01-c03"]},
+        {"id": "helicase", "kind": "term", "term": "helicase", "concepts": []},
+        {"id": "okazaki", "kind": "term", "term": "Okazaki fragment", "short": "Own words of this pack.", "explain": "Own explanation."},
+        {"id": "primer", "kind": "term", "term": "primer"},
+        {"id": "ligase", "kind": "term", "term": "ligase"},
+        {"id": "cell", "kind": "term", "term": "cell", "wikidata": "Q7868"}]}, open(os.path.join(gs, "glossary.json"), "w"))
+    json.dump({"entries": [{"id": "helicase", "term": "ελικάση"}]}, open(os.path.join(gs, "translations", "el", "glossary.json"), "w"))
+    E = lambda i, card, h, lang="en", qid=None, i18n=None, field="Q420", exp=None: {"id": i, "qid": qid, "provisional": qid is None, "kind": card.get("kind", "term"), "term": card["term"],
+        "expansion": exp, "field": field, "lang": lang, "card": card, "i18n": i18n or {}, "hash": h, "uses": 1, "onto": {"up": [{"rel": "is_a", "to": "complex", "label": "Protein complex"}]}}
+    U = lambda n: f"{n:08x}-0000-4000-8000-000000000000"
+    src_orc = {"id": "orc", "kind": "acronym", "term": "ORC", "expansion": "origin recognition complex", "short": "s", "explain": "e", "related": ["mcm", "helicase"],
+               "parts": [{"part": "O", "stands": "origin", "ref": "origin"}], "concepts": ["p2-c1"]}
+    ents = [E(U(1), src_orc, "h-orc", qid="Q7102374", i18n={"el": {"id": "orc", "term": "ORC", "short": "Ελληνικά"}}, exp="origin recognition complex"),
+            E(U(2), {"id": "okazaki", "kind": "term", "term": "Okazaki fragment", "short": "s2", "explain": "e2"}, "h-ok"),
+            E(U(3), {"id": "primer", "term": "primer", "short": "a"}, "h-p2"), E(U(4), {"id": "rna-primer", "term": "primer", "short": "b"}, "h-p3", field="Q11351"),
+            E(U(5), {"id": "hel", "term": "ελικάση", "short": "ελληνικά", "concepts": ["x"]}, "h-hel", lang="el", i18n={"en": {"term": "helicase", "short": "unwinds DNA", "explain": "e"}}),
+            E(U(6), {"id": "lig", "term": "λιγάση", "short": "μόνο ελληνικά"}, "h-lig", lang="el"),
+            E(U(7), {"id": "cell", "term": "cell", "short": "unit of life"}, "h-cell", qid="Q7868"), E(U(8), {"id": "cell2", "term": "cell", "short": "battery"}, "h-c2", field="Q2329")]
+    items = [{"term": "ORC", "qid": "Q7102374", "match": U(1), "likely": None, "meanings": [U(1)]},
+             {"term": "Okazaki fragment", "qid": None, "match": None, "likely": U(2), "meanings": [U(2)]},
+             {"term": "primer", "qid": None, "match": None, "likely": None, "meanings": [U(3), U(4)]},
+             {"term": "helicase", "qid": None, "match": None, "likely": U(5), "meanings": [U(5)]},
+             {"term": "ligase", "qid": None, "match": None, "likely": U(6), "meanings": [U(6)]},
+             {"term": "cell", "qid": None, "match": None, "likely": None, "meanings": [U(7), U(8)]}]
+    json.dump({"format": "noema-glossary-lookup", "v": 2, "items": items, "entries": ents}, open(os.path.join(gs, "glossary.lookup.json"), "w"))
+    GS = [sys.executable, os.path.join(ROOT, "skill", "noema-pack-builder", "scripts", "glossary_shared.py"), gs]
+    r = subprocess.run(GS, capture_output=True, text=True)
+    ok(r.returncode == 1 and "3 card(s) to copy" in r.stdout and f"copy  orc ← {U(1)[:8]} (its Wikidata item Q7102374)" in r.stdout and "own   okazaki" in r.stdout and "?     primer" in r.stdout
+       and "lang  ligase" in r.stdout and f"copy  cell ← {U(7)[:8]}" in r.stdout and "copy  helicase" in r.stdout
+       and json.load(open(os.path.join(gs, "glossary.json")))["entries"][0].get("shared") is None,
+       "glossary_shared.py: a dry run copies the Wikidata matches and the likely meanings, names a card with its own words, a word of two meanings (exit 1) and an entry without words in the pack's language; nothing written\n" + r.stdout)
+    r = subprocess.run(GS + ["--write", "--pick", f"primer={U(4)[:8]}"], capture_output=True, text=True)
+    G2 = json.load(open(os.path.join(gs, "glossary.json")))["entries"]; T2 = json.load(open(os.path.join(gs, "translations", "el", "glossary.json")))["entries"]
+    ok(r.returncode == 0 and G2[0]["shared"] == {"id": U(1), "hash": "h-orc"} and G2[0]["concepts"] == ["ch01-c03"] and G2[0]["related"] == ["helicase"] and G2[0]["wikidata"] == "Q7102374"
+       and "ref" not in G2[0]["parts"][0] and G2[0]["expansion"] == "origin recognition complex" and G2[3]["shared"]["id"] == U(4) and G2[3]["id"] == "primer" and "concepts" not in G2[3]
+       and G2[1]["term"] == "helicase" and G2[1]["short"] == "unwinds DNA" and G2[1]["concepts"] == [] and G2[4].get("shared") is None
+       and G2[2]["short"] == "Own words of this pack." and [x["id"] for x in T2] == ["orc", "helicase"] and T2[0]["short"] == "Ελληνικά",
+       "glossary_shared.py --write --pick: copies keep this pack's id and its own concepts (also empty, never the source's), get the link and the item, are in the pack's language, drop links to cards it lacks, bring their translations in the pack's order; own words stay\n" + r.stdout)
+    r = subprocess.run(GS, capture_output=True, text=True)
+    ok(r.returncode == 0 and "=     orc: already copied" in r.stdout and "=     primer: already copied" in r.stdout, "glossary_shared.py again: an unchanged copy is left as it is (the entry picked before stays picked)\n" + r.stdout)
     # model handoff stops (docs/PIPELINES.md §3b): Opus decides, Sonnet writes; a chat cannot pin its model, so the run stops between
     r = P("segments", "4"); ok(r.returncode == 0 and r.stdout.splitlines()[0].startswith("1. Claude Opus 5.5: classify, start_subject, map")
        and r.stdout.splitlines()[1].startswith("2. Claude Sonnet 5.5: pictures") and "3. Claude Opus 5.5: blind_solve (blind-solver), review (reviewer), ontology (ontologist)" in r.stdout

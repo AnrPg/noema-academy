@@ -134,6 +134,23 @@ export function checkGlossary(pack: Obj): GlossaryIssue[] {
       if (!isStr(c.why) || c.why.trim().length < 15)
         add('glossary.cards', `${at}: confusedWith ${s(c.id)} needs why (what separates them)`);
     }
+    // a card copied from the app's glossary keeps its link whole (docs/GLOSSARY.md "The app's glossary"); a Wikidata item is a Q number
+    if (x.shared !== undefined) {
+      const l = obj(x.shared);
+      if (
+        !isStr(l.id) ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(l.id) ||
+        !isStr(l.hash) ||
+        l.hash.length < 6 ||
+        l.hash.length > 64
+      )
+        add(
+          'glossary.cards',
+          `${at}: shared is the link to the app's glossary entry it was copied from — {id: the entry's id, hash: its hash}, as noema_glossary_lookup gives it`,
+        );
+    }
+    if (x.wikidata !== undefined && (!isStr(x.wikidata) || !/^Q[0-9]{1,12}$/.test(x.wikidata)))
+      add('glossary.cards', `${at}: wikidata is the Q number of the meaning's Wikidata item (Q12345), or leave it out`);
   }
 
   // [glossary.merge] one idea, one card (since mergeSince): the words of every card, folded, and the concepts it stands for

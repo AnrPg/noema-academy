@@ -475,6 +475,55 @@
       },
       "required": ["action"]
     },
+    "noema_glossary_lookup": {
+      "description": "What the app's own glossary already has for the terms of a new pack (docs/GLOSSARY.md \"The app's glossary\"; every card any pack brings goes into it). Call it in the pipeline step \"glossary\", BEFORE writing any card: items = every term, acronym and symbol of the term list (glossary.json after the step \"ontology\"), each {term, qid} with the Wikidata item (Q…) of the meaning when you know it — an item found is THE match, ready to copy, and you need read nothing else for it. A term without an item (or whose item is not in the glossary yet) gets EVERY meaning its word has, one line each: entry id (8 characters), expansion, [field], a short definition, uses; `likely` marks the one meaning in this pack's field. Read them in the context of this pack and choose: the same idea → keep it (likely) or --pick TERM=<entry id>; none fits → --skip TERM and write this pack's own card (it joins the glossary when the pack is saved). An acronym needs no expansion: its word finds every meaning (send its expansion as `expansion` to have the likely one marked by it). The answer gives a curl that downloads every entry whole to work/<id>/glossary.lookup.json; then python3 scripts/glossary_shared.py work/<id> --write copies the chosen ones, linked (shared: {id, hash}), in this pack's language. subject_id = the pack being built; its field (an id of the vault's fields: subject.json \"field\", find it with noema_vault_fields_find) marks the likely meanings. Action \"backfill\" puts the packs saved before the glossary existed into it (call it again with the cursor it gives until it says done).",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["lookup", "backfill"],
+          "description": "lookup (default) or backfill"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "description": "the term, acronym or symbol as the pack writes it"
+              },
+              "qid": {
+                "type": "string",
+                "description": "the Wikidata item of the meaning (Q…), when you know it"
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["term", "acronym", "symbol"]
+              },
+              "expansion": {
+                "type": "string",
+                "description": "an acronym's expansion or what a symbol stands for (optional)"
+              }
+            },
+            "required": ["term"]
+          },
+          "description": "lookup: every term, acronym and symbol of the new pack's term list (≤ 600), each {term, qid?}"
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "lookup: the pack being built"
+        },
+        "field": {
+          "type": "string",
+          "description": "lookup: the pack's field, an id of the vault's fields (Q…, b_…, u_…), when its subject.json names none yet"
+        },
+        "cursor": {
+          "type": "string",
+          "description": "backfill: where the last call stopped"
+        }
+      }
+    },
     "noema_bridge_guide": {
       "description": "Language help (文A, docs/BRIDGE.md) for students who study a subject in a language that is not their own: a sidecar per pack × native language with the words of the pack in the meaning they have IN it, translated, plus per section the key words and a short preview. Returns the format, the workflow (tools/bridge.py todo → core.json → <native>.json → check → build → noema_save_bridge), the bridges this account already has and the mistakes learners reported in them. Works for any pair of languages (tested: every direction among English, Greek, Russian, Arabic, German and French). Read it before writing a bridge.",
       "type": "object",
