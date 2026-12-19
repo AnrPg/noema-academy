@@ -21,7 +21,7 @@
    "check": {
     "mcp": "noema_create_roadmap"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "strict",
    "tier": "opus",
    "role": "orchestrator"
@@ -35,7 +35,7 @@
    "check": {
     "mcp": "noema_curriculum_submit"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "strict",
    "tier": "opus",
    "role": "curriculum-architect"
@@ -49,7 +49,7 @@
    "check": {
     "mcp": "noema_curriculum_submit"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "strict",
    "tier": "opus",
    "role": "curriculum-architect"
@@ -63,7 +63,7 @@
    "check": {
     "mcp": "noema_curriculum_submit"
    },
-   "doc": "references/CURRICULUM.md, references/PIPELINES.md §4",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md, references/PIPELINES.md §4",
    "gate": "strict",
    "tier": "opus",
    "role": "curriculum-architect"
@@ -74,7 +74,7 @@
    "check": {
     "mcp": "noema_roadmap_map"
    },
-   "doc": "references/FROM_SOURCES.md §6",
+   "doc": "references/steps/grow.md, references/FROM_SOURCES.md §6",
    "gate": "strict",
    "tier": "opus",
    "role": "orchestrator"
@@ -88,7 +88,7 @@
    "check": {
     "mcp": "noema_extend_roadmap"
    },
-   "doc": "references/FROM_SOURCES.md §6",
+   "doc": "references/steps/grow.md, references/FROM_SOURCES.md §6",
    "gate": "strict",
    "tier": "opus",
    "role": "orchestrator"
@@ -102,7 +102,7 @@
    "check": {
     "mcp": "noema_curriculum_submit"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "strict",
    "tier": "opus",
    "role": "curriculum-architect"
@@ -132,7 +132,7 @@
    "check": {
     "local": "map"
    },
-   "doc": "references/CONTENT_SPEC.md, references/PIPELINES.md §4",
+   "doc": "references/steps/map.md, references/CONTENT_SPEC.md, references/PIPELINES.md §4",
    "gate": "strict",
    "per": "chapter",
    "tier": "opus",
@@ -147,7 +147,7 @@
    "check": {
     "manual": "every picture kept teaches something the text alone cannot show"
    },
-   "doc": "references/VISUAL.md §5",
+   "doc": "references/steps/pictures.md, references/VISUAL.md §5",
    "gate": "review",
    "tier": "sonnet",
    "role": "chapter-writer"
@@ -161,7 +161,7 @@
    "check": {
     "local": "activities"
    },
-   "doc": "references/INTERACTIVE.md, references/INTERACTIVE_AUTHORING.md",
+   "doc": "references/steps/activities.md, references/INTERACTIVE.md, references/INTERACTIVE_AUTHORING.md",
    "gate": "review",
    "tier": "sonnet",
    "role": "activity-builder"
@@ -178,7 +178,7 @@
    "check": {
     "local": "write"
    },
-   "doc": "references/CONTENT_SPEC.md",
+   "doc": "references/steps/write.md, references/CONTENT_SPEC.md",
    "gate": "strict",
    "per": "chapter",
    "tier": "sonnet",
@@ -201,7 +201,7 @@
      "{course}"
     ]
    },
-   "doc": "MEDIA_SCOUT.md, references/MULTIMEDIA.md",
+   "doc": "references/steps/media.md, MEDIA_SCOUT.md, references/MULTIMEDIA.md",
    "gate": "strict",
    "tier": "sonnet",
    "role": "media-scout"
@@ -215,7 +215,7 @@
    "check": {
     "local": "blind"
    },
-   "doc": "references/PIPELINES.md §4",
+   "doc": "references/steps/blind_solve.md, references/PIPELINES.md §4",
    "gate": "strict",
    "per": "chapter",
    "tier": "opus",
@@ -233,7 +233,7 @@
    "check": {
     "local": "review"
    },
-   "doc": "references/PIPELINES.md §4",
+   "doc": "references/steps/blind_solve.md, references/PIPELINES.md §4",
    "gate": "strict",
    "per": "chapter",
    "tier": "opus",
@@ -252,7 +252,7 @@
    "check": {
     "local": "ontology"
    },
-   "doc": "references/GLOSSARY.md §1, references/CONTENT_SPEC.md Q11",
+   "doc": "references/steps/glossary.md, references/GLOSSARY.md §1, references/CONTENT_SPEC.md Q11",
    "gate": "strict",
    "tier": "opus",
    "role": "ontologist"
@@ -270,7 +270,7 @@
    "check": {
     "local": "glossary"
    },
-   "doc": "references/GLOSSARY.md, references/CONTENT_SPEC.md Q11",
+   "doc": "references/steps/glossary.md, references/GLOSSARY.md, references/CONTENT_SPEC.md Q11",
    "gate": "strict",
    "tier": "sonnet",
    "role": "glossary-writer"
@@ -314,7 +314,7 @@
    "check": {
     "local": "translations"
    },
-   "doc": "references/CONTENT_SPEC.md \"Packs in several languages\", references/PIPELINES.md §4b",
+   "doc": "references/steps/translate.md, references/CONTENT_SPEC.md \"Packs in several languages\", references/PIPELINES.md §4b",
    "gate": "strict",
    "needs": [
     "review"
@@ -336,7 +336,7 @@
    "check": {
     "local": "bridges"
    },
-   "doc": "references/BRIDGE.md, references/PIPELINES.md §4b",
+   "doc": "references/steps/bridges.md, references/BRIDGE.md, references/PIPELINES.md §4b",
    "gate": "strict",
    "tier": "sonnet",
    "role": "translator"
@@ -347,7 +347,7 @@
    "check": {
     "mcp": "noema_curriculum_task"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "review",
    "tier": "any",
    "role": "orchestrator"
@@ -358,7 +358,7 @@
    "check": {
     "local": "pack"
    },
-   "doc": "references/CURRICULUM.md",
+   "doc": "references/steps/curricula.md, references/CURRICULUM.md",
    "gate": "review",
    "tier": "none"
   },
@@ -368,7 +368,7 @@
    "check": {
     "manual": "the brief names D13, D14/D15, D19, R2, R3, D20, D22–D24, D25"
    },
-   "doc": "references/LANGUAGE_RULES.md",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md",
    "gate": "strict",
    "tier": "opus",
    "role": "lang-architect"
@@ -387,7 +387,7 @@
      "{lang}"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D14, D16",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D14, D16",
    "gate": "strict",
    "tier": "opus",
    "role": "lang-architect"
@@ -407,7 +407,7 @@
      "{lang}"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md R3",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md R3",
    "gate": "strict",
    "tier": "opus",
    "role": "lang-architect"
@@ -427,7 +427,7 @@
      "{lang}"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D13",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D13",
    "gate": "strict",
    "tier": "opus",
    "role": "lang-architect"
@@ -448,7 +448,7 @@
      "--strict"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D14, D15",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D14, D15",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -469,7 +469,7 @@
      "--offline"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -490,7 +490,7 @@
      "--strict"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -510,7 +510,7 @@
      "--strict"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D19, R2",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D19, R2",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -528,7 +528,7 @@
      "{course}"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D22–D24",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D22–D24",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -549,7 +549,7 @@
      "--strict"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D3, D27",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D3, D27",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -573,7 +573,7 @@
      "{tmp}/langpack.json"
     ]
    },
-   "doc": "references/LANGUAGES.md §10.2",
+   "doc": "references/steps/languages.md, references/LANGUAGES.md §10.2",
    "gate": "strict",
    "tier": "none"
   },
@@ -594,7 +594,7 @@
      "--no-write"
     ]
    },
-   "doc": "references/LANGUAGE_RULES.md D1",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md D1",
    "gate": "strict",
    "tier": "sonnet",
    "role": "lang-writer"
@@ -608,7 +608,7 @@
    "check": {
     "mcp": "noema_lang_submit"
    },
-   "doc": "references/LANGUAGES.md",
+   "doc": "references/steps/languages.md, references/LANGUAGES.md",
    "gate": "strict",
    "tier": "opus",
    "role": "lang-architect"
@@ -623,7 +623,7 @@
     ],
     "fallback": ["python3", "{lt}/validate_lang.py", "{course}", "--strict"]
    },
-   "doc": "references/LANGUAGE_RULES.md A. Process",
+   "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md A. Process",
    "gate": "review",
    "tier": "none"
   }

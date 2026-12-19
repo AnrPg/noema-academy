@@ -522,6 +522,8 @@ def lang_builder_files():
             (os.path.join(ROOT, 'tools', 'lang_sources', 'AGENT_BRIEF.md'), 'references/AGENT_BRIEF.md')]
     # the model handoff stops (docs/PIPELINES.md §3b): the step runner, the flows and their doc travel with it
     out += [(os.path.join(ROOT, 'tools', 'pipeline.py'), 'scripts/pipeline.py'), (os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'references/PIPELINES.md')]
+    # the first doc of every L.* step (steps.json "doc"), moved out of the pack builder's SKILL.md word for word
+    out += [(os.path.join(ROOT, 'skill', 'noema-pack-builder', 'references', 'steps', 'languages.md'), 'references/steps/languages.md')]
     out += [(f, 'scripts/pipelines/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'pipelines', '*.json')))]
     out += [(f, 'references/briefs/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'tools', 'lang_sources', 'briefs', '*.txt')))]
     out += [(f, 'schemas/' + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'src', 'contracts', 'schemas', 'noema.lang*.schema.json')))]
@@ -533,8 +535,12 @@ def lang_builder_files():
 def build_lang_skill(out_zip):
     """dist/noema-language-builder.zip (and downloads/ on the website): one prompt → a whole language as a package."""
     os.makedirs(os.path.dirname(out_zip), exist_ok=True)
+    import doc_directives   # tools/ is on sys.path; the register reads the skill zips, so the cards come before this one is opened
+    cards = json.dumps({k: v for k, v in sorted(doc_directives.rules_cards().items()) if k.startswith('L.')}, ensure_ascii=False)
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as z:
         for a, b in lang_builder_files(): z.write(a, 'noema-language-builder/' + b)
+        # the rules cards of the language steps (pipeline.py card L.…), as the pack builder has them in references/cards.json
+        z.writestr('noema-language-builder/references/cards.json', cards)
     print('skill →', os.path.relpath(out_zip, ROOT))
 SKILL_MAX_FILES = 200   # claude.ai › Settings › Skills refuses a bigger zip
 
@@ -579,6 +585,8 @@ def build_skill(out_zip):
         for f in sorted(os.listdir(gk)): z.write(os.path.join(gk, f), 'noema-pack-builder/scripts/activity_host/gamekit/' + f)
         for f in ('INTERACTIVE.md', 'INTERACTIVE_AUTHORING.md', 'INTERACTIVE_LIBRARY.md', 'INTERACTIVE_SIMEXPR.md', 'INTERACTIVE_CIRCUIT.md', 'INTERACTIVE_ENGINES.md', 'INTERACTIVE_PYTHON.md', 'INTERACTIVE_H5P.md', 'INTERACTIVE_GAMEKIT.md') + INTERACTIVE_P6:
             if os.path.exists(os.path.join(ROOT, 'docs', f)): z.write(os.path.join(ROOT, 'docs', f), f'noema-pack-builder/references/{f}')
+        sys.path.insert(0, os.path.join(ROOT, 'tools')); import doc_directives
+        z.writestr('noema-pack-builder/references/cards.json', json.dumps(dict(sorted(doc_directives.rules_cards().items())), ensure_ascii=False))   # each step's must / never rules, quoted, in one file (claude.ai: ≤ 200 files): pipeline.py card <step>
         z.writestr('noema-pack-builder/references/ENGINES_CATALOGUE.md', engines_catalogue())   # the full list of engines, short (generated from the chapters)
         z.writestr('noema-pack-builder/references/LIBRARY_ENGINES.md', '# The chapters of the engine library (docs/library/*.md), one per engine\n\n' + ''.join(f'\n\n---\n\n<!-- docs/library/{f} -->\n\n' + open(os.path.join(ROOT, 'docs', 'library', f), encoding='utf-8').read() for f in LIB_DOCS))   # the engine library: every engine's chapter in ONE file (claude.ai accepts at most 200 files in a skill)
         if os.path.exists(os.path.join(ROOT, 'docs', 'PIPELINES.md')): z.write(os.path.join(ROOT, 'docs', 'PIPELINES.md'), 'noema-pack-builder/references/PIPELINES.md')
@@ -647,7 +655,8 @@ def build_mcp_function(metas, out_dir):
     cfg['library'] = [{**{k: m.get(k) for k in ('id', 'title', 'counts', 'version')}, **({'bridgeLocales': m['bridgeLocales']} if m.get('bridgeLocales') else {})} for m in metas if not m.get('owner')]
     cfg['languages'] = [{k: m.get(k) for k in ('id', 'title', 'languages', 'path', 'profiles')} for m in LANG_METAS]   # language courses (D13 peers, refills)
     rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
-    docs = {'workflow': rd('skill/noema-pack-builder/SKILL.md'), 'content': rd('tools/CONTENT_SPEC.md') + ('\n\n---\n\n' + rd('docs/GLOSSARY.md') if os.path.exists(os.path.join(ROOT, 'docs', 'GLOSSARY.md')) else ''), 'visual': rd('docs/VISUAL.md')}   # content: the contract + the glossary rule (Q11, docs/GLOSSARY.md)
+    steps_md = sorted(glob.glob(os.path.join(ROOT, 'skill', 'noema-pack-builder', 'references', 'steps', '*.md')))   # the steps' own rules, moved out of SKILL.md (references/steps/)
+    docs = {'workflow': rd('skill/noema-pack-builder/SKILL.md') + ''.join('\n\n---\n\n<!-- references/steps/' + os.path.basename(f) + ' -->\n\n' + open(f, encoding='utf-8').read() for f in steps_md), 'content': rd('tools/CONTENT_SPEC.md') + ('\n\n---\n\n' + rd('docs/GLOSSARY.md') if os.path.exists(os.path.join(ROOT, 'docs', 'GLOSSARY.md')) else ''), 'visual': rd('docs/VISUAL.md')}   # content: the contract + the glossary rule (Q11, docs/GLOSSARY.md)
     if os.path.exists(os.path.join(ROOT, 'docs', 'INTERACTIVE.md')): docs['interactive'] = rd('docs/INTERACTIVE.md') + ''.join('\n\n---\n\n' + rd('docs/' + f) for f in ('INTERACTIVE_AUTHORING.md', 'INTERACTIVE_LIBRARY.md', *('library/' + g for g in LIB_DOCS), 'INTERACTIVE_SIMEXPR.md', 'INTERACTIVE_CIRCUIT.md', 'INTERACTIVE_ENGINES.md', 'INTERACTIVE_PYTHON.md', 'INTERACTIVE_H5P.md', 'INTERACTIVE_GAMEKIT.md') + INTERACTIVE_P6 if os.path.exists(os.path.join(ROOT, 'docs', f)))   # interactive activities: the contract + the playbook + the expression language
     docs['engines'] = engines_catalogue()   # the full list of engines in one short part (noema_authoring_guide part "engines")
     if os.path.exists(os.path.join(ROOT, 'docs', 'BRIDGE.md')): docs['bridge'] = rd('docs/BRIDGE.md')   # 文A language bridges (noema_bridge_guide)

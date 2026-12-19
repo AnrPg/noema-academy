@@ -75,9 +75,9 @@
   "noema-pack-builder/SKILL:710d1b0a": "reworded in PR 3 (engine catalogue: the full list is references/ENGINES_CATALOGUE.md, then the chapter of each engine considered); listed in the PR, owner asked to proceed without asking (2026-12-19)",
   "CONTENT_SPEC:b7b81873": "reworded in PR 3 (engine catalogue: the full list is references/ENGINES_CATALOGUE.md, then the chapter of each engine considered); listed in the PR, owner asked to proceed without asking (2026-12-19)",
   "protocol:5cfea81f": "reworded in PR 3 (engine catalogue: the full list is references/ENGINES_CATALOGUE.md, then the chapter of each engine considered); listed in the PR, owner asked to proceed without asking (2026-12-19)",
-  "GLOSSARY:49c2c1f6": "changed by PR #122 (the app's glossary, Copilot review fixes), merged into main before the loss test ran there; recorded in PR 3 of the token audit",
-  "GLOSSARY:50addfe4": "changed by PR #122 (the app's glossary, Copilot review fixes), merged into main before the loss test ran there; recorded in PR 3 of the token audit",
-  "GLOSSARY:fe276e00": "changed by PR #122 (the app's glossary, Copilot review fixes), merged into main before the loss test ran there; recorded in PR 3 of the token audit",
-  "GLOSSARY:4789e9c6": "changed by PR #122 (the app's glossary, Copilot review fixes), merged into main before the loss test ran there; recorded in PR 3 of the token audit"
+  "GLOSSARY:de8ffd69": "PR #122's wording; PR #125 put back the register's original sentence word for word and said what #122 added in sentences of its own (nothing dropped); recorded in PR 4 of the token audit",
+  "GLOSSARY:11d0a25e": "PR #122's wording; PR #125 put back the register's original sentence word for word and said what #122 added in sentences of its own (nothing dropped); recorded in PR 4 of the token audit",
+  "GLOSSARY:9352621b": "PR #122's wording; PR #125 put back the register's original sentence word for word and said what #122 added in sentences of its own (nothing dropped); recorded in PR 4 of the token audit",
+  "GLOSSARY:2b29d0f3": "PR #122's wording; PR #125 put back the register's original sentence word for word and said what #122 added in sentences of its own (nothing dropped); recorded in PR 4 of the token audit"
  }
 }
