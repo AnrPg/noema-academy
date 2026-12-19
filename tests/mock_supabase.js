@@ -120,6 +120,11 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       const names = [...u.searchParams.get('or').matchAll(/names->>[\w-]+\.ilike\.([^,)]+)/g)].map(m => ffold(m[1]));
       return json(res, 200, vfields.filter(f => fsees(f, uid) && [...Object.values(f.names), ...f.aliases].some(n => names.includes(ffold(n)))).slice(0, 10));
     }
+    if (p === '/rest/v1/rpc/noema_glossary_field_named') {
+      if (!uid) return json(res, 401, { message: 'JWT required' });
+      const n = String(data.p_name || '').toLowerCase();
+      return json(res, 200, vfields.filter(f => f.status === 'accepted' && [...Object.values(f.names), ...f.aliases].some(x => String(x).toLowerCase() === n)).slice(0, 10).map(f => ({ id: f.id, names: f.names, aliases: f.aliases })));
+    }
     if (p !== '/rest/v1/rpc/noema_glossary_contribute' && p !== '/rest/v1/rpc/noema_glossary_find') return;
     if (!uid) return json(res, 401, { message: 'JWT required' });
     const byId = id => gl.entries.find(e => e.id === id) || gl.entries.find(e => e.id === gl.aliases['id:' + id]);

@@ -120,6 +120,11 @@ alter default privileges in schema public grant all on tables to anon, authentic
        and psql(f"insert into noema_glossary_uses (user_id, pack_id, card_id, entry_id) select '{A}', 'p', 'x', id from noema_glossary_find(array['x:ORC']) limit 1", A, EA, expect_error=True)
        and psql("select noema_glossary_resolve('a', null)", A, EA, expect_error=True),
        'glossary: nobody reads or writes the tables directly, nor calls the helpers')
+    psql("update noema_vault_fields set aliases = array['Life Science'] where id = 'Q420'")
+    ok(psql("select string_agg(id, ',') from noema_glossary_field_named('life science')", C, EC) == ['Q420']
+       and psql("select string_agg(id, ',') from noema_glossary_field_named('BIOLOGY')", C, EC) == ['Q420']
+       and psql("select count(*) from noema_glossary_field_named('Biology')", role='anon', expect_error=True),
+       'glossary: a field by its name in any locale or an alias, case aside; signed in only')
     ok(psql("select count(*) from noema_glossary_find(array['x:ORC'])", role='anon', expect_error=True)
        and psql("select * from noema_glossary_contribute('p', '[]'::jsonb)", role='anon', expect_error=True), 'glossary: anonymous callers get nothing')
     # bookmarks and the media a learner adds (§17c): one row per entry, owner only, the later change of an entry wins

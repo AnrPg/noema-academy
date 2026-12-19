@@ -52,13 +52,19 @@ export async function fieldOfPack(ctx: ToolContext, p: unknown, given = ''): Pro
     .trim()
     .slice(0, 60);
   if (w.length < 2) return { id: '', how: '' };
-  // every UI locale an accepted field has a name in, and its aliases (any language)
-  const or = [...VAULT_LOCALES.map(l => `names->>${l}.ilike.${w}`), `aliases.cs.{"${w}"}`].join(',');
+  // the accepted fields named so in any locale or by an alias, case aside (§21); a database from before it: the names by locale
+  type FieldRow = { id: string; names: Record<string, string>; aliases?: string[] };
   const rows = await ctx.sb
-    .request<{ id: string; names: Record<string, string>; aliases?: string[] }[] | null>(
-      `/rest/v1/noema_vault_fields?select=id,names,aliases&status=eq.accepted&or=(${encodeURIComponent(or)})&limit=10`,
-    )
-    .catch(() => null);
+    .request<FieldRow[] | null>('/rest/v1/rpc/noema_glossary_field_named', { method: 'POST', body: { p_name: w } })
+    .catch(async (e: unknown) => {
+      if (!notInstalled(e)) return null;
+      const or = VAULT_LOCALES.map(l => `names->>${l}.ilike.${w}`).join(',');
+      return ctx.sb
+        .request<FieldRow[] | null>(
+          `/rest/v1/noema_vault_fields?select=id,names,aliases&status=eq.accepted&or=(${encodeURIComponent(or)})&limit=10`,
+        )
+        .catch(() => null);
+    });
   const f = ctx.engine.content.foldWord;
   const want = f(name);
   const hits = (rows ?? []).filter(r => [...Object.values(r.names), ...(r.aliases ?? [])].some(n => f(n) === want));
@@ -94,7 +100,13 @@ export async function contributePack(ctx: ToolContext, sid: string, p: Pack): Pr
         qid: null,
         keys: r.keys.filter(k => !k.startsWith('q:')),
         card,
-        i18n: { ...r.i18n, [r.lang]: card },
+        // and from its words in every language (a translation's copy of the item goes too)
+        i18n: Object.fromEntries(
+          Object.entries({ ...r.i18n, [r.lang]: card }).map(([l, w]) => [
+            l,
+            Object.fromEntries(Object.entries(w).filter(([k]) => k !== 'wikidata')),
+          ]),
+        ),
         hash: ctx.engine.content.cardHash(card),
       };
     };
@@ -230,33 +242,32 @@ export async function backfill(
   budgetMs = 20_000,
 ): Promise<{ done: string[]; next: string; notes: string[] }> {
   const t0 = Date.now();
-  // every saved pack, page by page (translation files share the folder and are left out after)
-  const files: { name: string }[] = [];
-  for (let off = 0; off < 50 * LIST_PAGE; off += LIST_PAGE) {
-    const page = await ctx.storage.list(`${ctx.uid}/packs/`, LIST_PAGE, '', off);
-    files.push(...page);
-    if (page.length < LIST_PAGE) break;
-  }
-  const ids = files
-    .map(f => f.name)
-    .flatMap(n => (/^[^/]+\.json$/.test(n) && !/\.tr\.[^.]+\.json$/.test(n) ? [n.slice(0, -5)] : []))
-    .sort()
-    .filter(id => id > cursor);
   const done: string[] = [],
     notes: string[] = [];
-  let i = 0;
-  for (; i < ids.length && (i === 0 || Date.now() - t0 < budgetMs); i++) {
-    const sid = ids[i] as string;
-    const p = await ctx.storage.json<Pack>(packPath(ctx.uid, sid)).catch(() => null);
-    if (!p?.subject) {
-      notes.push(`${sid}: not a pack file`);
-      continue;
+  const after = cursor ? cursor + '.json' : '';
+  let last = '',
+    first = true;
+  // the saved packs page by page, in the listing's order (by name), from the cursor on: the listing goes on to its real end,
+  // and the call stops only by its time budget (then `next` says where to go on)
+  for (let off = 0; ; off += LIST_PAGE) {
+    const page = await ctx.storage.list(`${ctx.uid}/packs/`, LIST_PAGE, '', off);
+    const names = page.map(f => f.name).filter(n => /^[^/]+\.json$/.test(n) && !/\.tr\.[^.]+\.json$/.test(n) && n > after);
+    for (const n of names) {
+      if (!first && Date.now() - t0 >= budgetMs) return { done, next: last, notes };
+      first = false;
+      const sid = n.slice(0, -5);
+      last = sid;
+      const p = await ctx.storage.json<Pack>(packPath(ctx.uid, sid)).catch(() => null);
+      if (!p?.subject) {
+        notes.push(`${sid}: not a pack file`);
+        continue;
+      }
+      const line = await contributePack(ctx, sid, p);
+      if (/Not in the app's glossary|did not go into/.test(line)) {
+        notes.push(`${sid}:${line.replace(/^\n📇/, '')}`);
+        if (/Not in the app's glossary/.test(line)) return { done, next: '', notes };
+      } else done.push(sid);
     }
-    const line = await contributePack(ctx, sid, p);
-    if (/Not in the app's glossary|did not go into/.test(line)) {
-      notes.push(`${sid}:${line.replace(/^\n📇/, '')}`);
-      if (/Not in the app's glossary/.test(line)) return { done, next: '', notes };
-    } else done.push(sid);
+    if (page.length < LIST_PAGE) return { done, next: '', notes };
   }
-  return { done, next: i < ids.length ? (ids[i - 1] ?? '') : '', notes };
 }

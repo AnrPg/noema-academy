@@ -41,6 +41,15 @@ function fakeDb(installed = true) {
         );
       }
       if (!installed) return Promise.reject(new SupabaseError(404, '{"code":"PGRST202","message":"Could not find the function"}'));
+      if (path === '/rest/v1/rpc/noema_glossary_field_named') {
+        const name = (o.body as { p_name: string }).p_name;
+        fieldsAsked.push('named:' + name);
+        return Promise.resolve(
+          ['biology', 'life science'].includes(name.toLowerCase())
+            ? [{ id: 'Q420', names: { en: 'Biology' }, aliases: ['Life Science'] }]
+            : [],
+        );
+      }
       if (path === '/rest/v1/rpc/noema_glossary_contribute') {
         const b = o.body as { p_pack: string; p_rows: (ShareRow & { from: string | null })[]; p_keep: string[] };
         const out = b.p_rows.map(r => {
@@ -153,7 +162,14 @@ const pack = (id: string, entries: unknown[], more: Partial<Pack> & { field?: st
 
 test("a saved pack's cards go into the app's glossary: its field found by name, its translations' words, its items checked", async () => {
   const { ctx, db } = fakeCtx(true, {
-    'u1/packs/p2.tr.el.json': { glossary: { entries: [{ id: 'orc', term: 'ORC', short: 'Ελληνικά' }] } },
+    'u1/packs/p2.tr.el.json': {
+      glossary: {
+        entries: [
+          { id: 'orc', term: 'ORC', short: 'Ελληνικά' },
+          { id: 'helicase', aliases: ['ελικάση'], wikidata: 'Q7868' },
+        ],
+      },
+    },
   });
   const p2 = pack(
     'p2',
@@ -167,10 +183,7 @@ test("a saved pack's cards go into the app's glossary: its field found by name, 
   const line = await contributePack(ctx, 'p2', p2);
   assert.match(line, /3 card\(s\) into the app's glossary: 3 new, 0 known\./);
   assert.match(line, /helicase \(helicase\): Q7868 is “cell” \/ “κύτταρο”/, 'an item that names another idea is refused, with its labels');
-  assert.ok(
-    db.fieldsAsked.some(q => q.includes('names->>en.ilike.Biology')),
-    'the field by the name of the ontology root',
-  );
+  assert.ok(db.fieldsAsked.includes('named:Biology'), 'the field by the name of the ontology root');
   assert.deepEqual(
     db.entries.map(e => [e.card_id, e.qid, e.field]),
     [
@@ -186,6 +199,8 @@ test("a saved pack's cards go into the app's glossary: its field found by name, 
   const [e0, e1] = db.entries;
   assert.ok(e0 && e1);
   assert.equal(e1.i18n['en']?.['wikidata'], undefined, 'nor in its words in the pack’s language');
+  assert.equal(e1.i18n['el']?.['wikidata'], undefined, 'nor in a translation');
+  assert.ok(e1.keys.includes('w:ελικαση'), "a translation's alias finds it, without a term of its own");
   assert.deepEqual(db.entries[0]?.i18n['el'], { id: 'orc', term: 'ORC', short: 'Ελληνικά' }, "the translation file's words");
   assert.equal(e0.i18n['en']?.['term'], 'ORC', "and the card itself in the pack's language");
   // saved again without a card: its use goes; a provisional entry gets its item later (linked)
@@ -197,6 +212,9 @@ test("a saved pack's cards go into the app's glossary: its field found by name, 
   );
   assert.equal(await contributePack(ctx, 'p2', pack('p2', [])), '');
   assert.deepEqual(db.uses, [], 'a pack without cards: its uses go too');
+  const viaAlias = pack('p5', [card('x', 'xylem')]);
+  viaAlias.ontology = { root: 'r', nodes: [{ id: 'r', label: 'life science' }], relations: [] };
+  assert.match(await contributePack(ctx, 'p5', viaAlias), /1 new/, 'or by an alias, case aside');
 });
 
 test('Wikidata down: the cards go in by their word; a pack with no field leaves out the cards without an item', async () => {

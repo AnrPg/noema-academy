@@ -243,10 +243,11 @@ export function shareRows(pack: unknown, field?: string): ShareRow[] {
     const i18n: Record<string, Obj> = { ...(words.get(id) ?? {}), [lang]: e };
     const all = new Set(keys);
     for (const [loc, t] of Object.entries(i18n)) {
-      if (loc === lang || !isStr(t['term'])) continue;
+      if (loc === lang) continue;
+      // a translated card needs only its id: its aliases and expansion count without a term of its own (the base term then)
       const tx = isStr(t['expansion']) ? t['expansion'] : null;
-      for (const k of cardKeys({ kind, term: t['term'], aliases: list(t['aliases']).filter(isStr), ...(tx ? { expansion: tx } : {}) }))
-        all.add(k);
+      const tt = isStr(t['term']) && t['term'].trim() ? t['term'] : term;
+      for (const k of cardKeys({ kind, term: tt, aliases: list(t['aliases']).filter(isStr), ...(tx ? { expansion: tx } : {}) })) all.add(k);
     }
     out.push({
       card_id: id,
