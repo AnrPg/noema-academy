@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { guideSection, sectionsOf, WHOLE_PART_MAX } from '../services/guide.ts';
+import { INSTRUCTIONS } from '../protocol.ts';
+import { guideSection, rulesPart, sectionsOf, WHOLE_PART_MAX } from '../services/guide.ts';
 import { ruleCounts } from '../services/issues.ts';
 import type { ToolContext, ToolResult } from '../tool.ts';
 import { TOOLS } from './index.ts';
@@ -30,6 +31,7 @@ const docs = {
     ...lib.map(f => rd('docs/library/' + f)),
   ].join('\n\n---\n\n'),
   languages: rd('docs/LANGUAGE_RULES.md'),
+  rules: rd('docs/CONNECTOR_RULES.md'),
   engines: '# The engines — the full list\n\nintro\n\n## `ode@1` — dynamical systems\n\nA general engine.\n',
 };
 const guide = TOOLS.find(t => t.definition.name === 'noema_authoring_guide');
@@ -101,4 +103,15 @@ test('save_translation: inline only for small files; the description says the up
   assert.equal(inlineBytes('αβγ'), 6); // bytes, not characters: 60,000 Greek letters are ≈ 120 KB and go through the upload
   assert.match(d?.description ?? '', /≤ 100 KB/);
   assert.match(JSON.stringify(d?.inputSchema), /bigger files go through the upload URL/);
+});
+
+test('the server instructions are a router: the content rules are in docs/CONNECTOR_RULES.md, part "rules", word for word', async () => {
+  assert.ok(INSTRUCTIONS.length < 6000, `INSTRUCTIONS has ${String(INSTRUCTIONS.length)} characters, every turn carries them`);
+  assert.match(INSTRUCTIONS, /CONTENT RULES: .*noema_pipeline.*detect and resume.*part "rules"/);
+  assert.ok(!INSTRUCTIONS.includes('FIRST RULE, before every other one'));
+  assert.match(docs.rules, /^FIRST RULE, before every other one \(Q0, gradual introduction\)/m);
+  assert.equal(body(await call({ part: 'rules' })), docs.rules);
+  assert.match(body(await call({})), /## rules/);
+  assert.equal(rulesPart(docs.rules, 'L1'), '');
+  assert.ok(rulesPart(docs.rules, '2').endsWith(docs.rules));
 });

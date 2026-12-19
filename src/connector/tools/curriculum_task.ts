@@ -4,6 +4,7 @@ import { claimStep, curState, downloadLines, pickCurriculum, sharedOn } from '..
 import type { Task } from '../engine/api.ts';
 import { findLevel, ladderLine } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
+import { rulesPart } from '../services/guide.ts';
 
 export const tool: Tool = {
   definition: {
@@ -115,6 +116,6 @@ export const tool: Tool = {
     const lines = t.downloads?.length
       ? await downloadLines(ctx, `work/${t.packId}/sources`, t.downloads, sharedOn(ctx, c) ? (c.shared?.files ?? null) : null)
       : [];
-    return text(CJ.stepText(c, t, { mode: 'connector', fileLines: lines }));
+    return text(CJ.stepText(c, t, { mode: 'connector', fileLines: lines }) + rulesPart(ctx.env.docs.rules, '2'));
   },
 };

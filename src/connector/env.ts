@@ -55,6 +55,8 @@ export interface ConnectorDocs {
   interactive?: string;
   /** the full list of engines, short: each chapter's title and opening paragraph (tools/build.py engines_catalogue) */
   engines?: string;
+  /** the content rules of every pack (docs/CONNECTOR_RULES.md): noema_pipeline detect / resume and a step of noema_curriculum_task hand them over */
+  rules?: string;
   bridge?: string;
   pipelines?: string;
   languages?: string;
