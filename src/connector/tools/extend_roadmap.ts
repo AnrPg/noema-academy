@@ -9,10 +9,12 @@ import { LEVELS_DOC } from './create_roadmap.ts';
 import { ladderLine } from '../../features/roadmaps/domain/index.ts';
 
 export const tool: Tool = {
+  after:
+    'It is checked like noema_create_roadmap plus the joins (every "@id" exists, no cycle, the part is connected); the learner\'s app adds it at its next sync and nothing already prepared changes. Then plan and prepare the new steps with noema_curriculum_task.',
   definition: {
     name: 'noema_extend_roadmap',
     description:
-      'Grow an EXISTING Roadmap with a new part, from new material the learner gave you (e.g. this week\'s lectures) — the way to build a Roadmap little by little as a course goes on (skill §0c, pipeline flow 9). Never make a second Roadmap for new material of a course that has one. First call noema_roadmap_map and read every new file. Send only the NEW steps, each joined to the map by the one canonical connection: "@<step id>" (ids from noema_roadmap_map) — in "prerequisites" for what a new step builds on, in "before" for a step on the map (not prepared yet) that a new step must come before. A topic the map already has is linked, never added again. It is checked like noema_create_roadmap plus the joins (every "@id" exists, no cycle, the part is connected); the learner\'s app adds it at its next sync and nothing already prepared changes. Then plan and prepare the new steps with noema_curriculum_task.',
+      'Grow an EXISTING Roadmap with a new part, from new material the learner gave you (e.g. this week\'s lectures) — the way to build a Roadmap little by little as a course goes on (skill §0c, pipeline flow 9). Never make a second Roadmap for new material of a course that has one. First call noema_roadmap_map and read every new file. Send only the NEW steps, each joined to the map by the one canonical connection: "@<step id>" (ids from noema_roadmap_map) — in "prerequisites" for what a new step builds on, in "before" for a step on the map (not prepared yet) that a new step must come before. A topic the map already has is linked, never added again.',
     inputSchema: {
       type: 'object',
       required: ['plan_json'],

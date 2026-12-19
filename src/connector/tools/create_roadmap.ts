@@ -13,10 +13,11 @@ export const LEVELS_DOC =
   ' Levels (optional; propose them when the material has them — school grades, semesters, years of study, or a difficulty ladder): "levels" is a preset — "grade:5-9", "semester:6", "year:4", "difficulty" (introductory · intermediate · advanced) — or a list [{ "id": "s1", "names": { "<lang>": "…" } }, …] lowest first (kind "custom" unless named); each step may then carry "level": "<level id>" or { "from": "<id>", "to": "<id>" } (a step spanning levels). A prerequisite never sits at a higher level than the step that builds on it. The learner moves up a level by itself once every step up to it is mastered (with an optional level test).';
 
 export const tool: Tool = {
+  after: "It is checked like the app's own proposal; then plan the chapters and prepare the steps with noema_curriculum_task.",
   definition: {
     name: 'noema_create_roadmap',
     description:
-      "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-lite account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from). It is checked like the app's own proposal; then plan the chapters and prepare the steps with noema_curriculum_task.",
+      "Make a new Roadmap (a curriculum: a map of steps, each step becomes a subject) in the learner's noema-lite account from the material the learner gave you — the From-your-sources way (skill §0b): use it when the material is several topics that build on each other, or more than one subject can hold; for ONE coherent topic build one subject pack instead. New material for a Roadmap that exists (the next lectures of the same course) is a new PART of that Roadmap: noema_extend_roadmap, never a second Roadmap. Read every file first, then send the steps (each with its prerequisites and the files and pages it is made from).",
     inputSchema: {
       type: 'object',
       required: ['plan_json'],

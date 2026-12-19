@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { INSTRUCTIONS } from '../protocol.ts';
 import { guideSection, rulesPart, sectionsOf, WHOLE_PART_MAX } from '../services/guide.ts';
 import { ruleCounts } from '../services/issues.ts';
-import type { ToolContext, ToolResult } from '../tool.ts';
+import { fail, text, type Tool, type ToolContext, type ToolResult } from '../tool.ts';
+import { callTool, withAfter } from '../router.ts';
 import { TOOLS } from './index.ts';
 import { inlineBytes, TR_INLINE_MAX } from './save_translation.ts';
 
@@ -114,4 +115,42 @@ test('the server instructions are a router: the content rules are in docs/CONNEC
   assert.match(body(await call({})), /## rules/);
   assert.equal(rulesPart(docs.rules, 'L1'), '');
   assert.ok(rulesPart(docs.rules, '2').endsWith(docs.rules));
+});
+
+test('a tool\'s "after" (what to do with its answer, moved out of the description) comes with each of its answers', () => {
+  const moved = TOOLS.filter(t => t.after);
+  assert.ok(moved.length >= 15);
+  for (const t of moved) {
+    const after = t.after ?? '';
+    assert.ok(!t.definition.description.includes(after.slice(0, 40)), `${t.definition.name}: the description no longer carries it`);
+    if (t.afterIf) continue; // checked on their own below
+    for (const r of [text('the answer'), fail('the problems')]) {
+      const got = withAfter(t, r).content[0];
+      assert.ok(got?.type === 'text' && got.text.endsWith(`(${t.definition.name}) ${after}`), t.definition.name);
+    }
+  }
+  const plain = TOOLS.find(t => !t.after);
+  if (plain) assert.deepEqual(withAfter(plain, text('x')), text('x'));
+  const t = moved[0];
+  if (t) assert.deepEqual(withAfter(t, text('{"a": 1}')), text('{"a": 1}'), 'a JSON answer stays JSON');
+});
+
+test('"after" only where it applies, and on a refusal of the arguments too', async () => {
+  const byName = (n: string): Tool => {
+    const t = TOOLS.find(x => x.definition.name === n);
+    if (!t) throw new Error(n);
+    return t;
+  };
+  const has = (r: ToolResult, t: Tool): boolean => r.content[0]?.type === 'text' && r.content[0].text.includes(t.after ?? '\u0000');
+  const cur = byName('noema_curriculum_task'),
+    glo = byName('noema_glossary_lookup'),
+    turn = byName('noema_tutor_turn');
+  assert.ok(!has(withAfter(cur, text('Next step (not claimed — peek)'), { peek: true }), cur), 'a peek claims nothing');
+  assert.ok(has(withAfter(cur, text('Step task'), {}), cur));
+  assert.ok(!has(withAfter(glo, text('Backfill: 3 packs'), { action: 'backfill' }), glo), 'backfill lists no meanings');
+  assert.ok(!has(withAfter(glo, text('No term is in the glossary yet'), {}), glo), 'no file, no meanings to choose from');
+  assert.ok(has(withAfter(glo, text('curl -sS -o work/x/glossary.lookup.json "…"'), {}), glo));
+  const bad = await callTool(turn, { exercises: 'not a list' }, {} as ToolContext);
+  assert.equal(bad.isError, true);
+  assert.ok(has(bad, turn), 'a refusal of the arguments says what to do next as well');
 });

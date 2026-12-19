@@ -6,10 +6,11 @@ import { sagaKey } from '../services/sagas.ts';
 import { sha256Hex, str } from '../util.ts';
 
 export const tool: Tool = {
+  after: "The learner's app applies it the next time it is open or syncs; noema_roadmap_map shows it at once.",
   definition: {
     name: 'noema_link_roadmap_steps',
     description:
-      'Add prerequisite links between steps that are ALREADY on a Roadmap (and remove wrong ones) — for a connection found later, e.g. while growing the map, that noema_extend_roadmap cannot make because it only joins new steps. Prepared steps may get a new prerequisite too: adding or removing a link changes only the map (study order, arrows, the "after …" lines); it never changes any prepared subject, never re-plans a step and never touches the learner\'s progress. First call noema_roadmap_map for the "@<step id>"s. Checked all at once: both steps exist, from ≠ to, no cycle (from must not come after to), a removed link exists; a link already there is reported, not an error. The learner\'s app applies it the next time it is open or syncs; noema_roadmap_map shows it at once.',
+      'Add prerequisite links between steps that are ALREADY on a Roadmap (and remove wrong ones) — for a connection found later, e.g. while growing the map, that noema_extend_roadmap cannot make because it only joins new steps. Prepared steps may get a new prerequisite too: adding or removing a link changes only the map (study order, arrows, the "after …" lines); it never changes any prepared subject, never re-plans a step and never touches the learner\'s progress. First call noema_roadmap_map for the "@<step id>"s. Checked all at once: both steps exist, from ≠ to, no cycle (from must not come after to), a removed link exists; a link already there is reported, not an error.',
     inputSchema: {
       type: 'object',
       required: ['links_json'],

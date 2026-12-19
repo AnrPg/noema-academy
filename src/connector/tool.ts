@@ -48,6 +48,11 @@ export type Args = Record<string, unknown>;
 
 export interface Tool {
   definition: ToolDefinition;
+  /** What to do with the tool's answer: sentences moved word for word out of its description (every turn of a session carries
+   *  the descriptions; only an answer of this tool carries these). Added to each of its answers (docs/audits/token-usage-2026-12.md). */
+  after?: string;
+  /** when "after" applies (default: every answer): e.g. not to a peek that claims nothing */
+  afterIf?: (args: Args, answer: string) => boolean;
   handler(args: Args, ctx: ToolContext): Promise<ToolResult>;
 }
 

@@ -10,10 +10,12 @@ import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { sha256Hex, str } from '../util.ts';
 
 export const tool: Tool = {
+  after:
+    "Returns the step's chapters as they now are, to check. Then translate the new chapters with noema_save_roadmap_translation (it accepts them at once).",
   definition: {
     name: 'noema_add_roadmap_chapters',
     description:
-      "Add chapters to a step of a Roadmap at any time — also to a PREPARED step whose pack ended up with more chapters than its plan (the learner asked for extra material while it was built). Each chapter gets its ref, title, teaching goals, coverage and its place (after or before a chapter ref of the step, or position start / end). Only the step's chapter list grows: nothing is removed or reordered, and the pack, the prepared state, the links, the learner's progress and the other steps never change. The same request again changes nothing (a chapter already there with the same ref and title is reported, not added twice); a ref the step already uses for another chapter, a place that names no chapter of the step, an empty title or the same title twice are refused with the reason. Returns the step's chapters as they now are, to check. Then translate the new chapters with noema_save_roadmap_translation (it accepts them at once). First call noema_roadmap_map for the step's \"@id\" and its chapter refs. With { \"from_pack\": true } it lines a PREPARED step's planned chapters up again with its pack's chapters (after an upload warned that they did not line up, or after chapter titles changed).",
+      "Add chapters to a step of a Roadmap at any time — also to a PREPARED step whose pack ended up with more chapters than its plan (the learner asked for extra material while it was built). Each chapter gets its ref, title, teaching goals, coverage and its place (after or before a chapter ref of the step, or position start / end). Only the step's chapter list grows: nothing is removed or reordered, and the pack, the prepared state, the links, the learner's progress and the other steps never change. The same request again changes nothing (a chapter already there with the same ref and title is reported, not added twice); a ref the step already uses for another chapter, a place that names no chapter of the step, an empty title or the same title twice are refused with the reason. First call noema_roadmap_map for the step's \"@id\" and its chapter refs. With { \"from_pack\": true } it lines a PREPARED step's planned chapters up again with its pack's chapters (after an upload warned that they did not line up, or after chapter titles changed).",
     inputSchema: {
       type: 'object',
       required: ['step', 'chapters_json'],

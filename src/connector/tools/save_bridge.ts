@@ -33,10 +33,12 @@ async function packFor(ctx: ToolContext, id: string): Promise<Pack | null> {
 }
 
 export const tool: Tool = {
+  after:
+    'It is checked exactly as the app checks it (against the pack: its id, its language, plain text only, no function words); problems come back as a list. On success every device of the learner shows the 文A help for that pack and native language.',
   definition: {
     name: 'noema_save_bridge',
     description:
-      "Save one built language bridge (format \"noema-bridge\", made by tools/bridge.py build, ≤ 1.5 MB) to the learner's account, for one of their own packs or a library pack. A bridge is one pair: the language the learner READS → their native language. The language read is the pack's own or one of its translations (source, e.g. the el translation of an en pack: el→en, el→ru, el→ar), and every new pack gets every pair (the pack rules' languages.bridgesFrom, src/features/content/domain/rules.ts); a translation's bridges are built from that translation's text (tools/bridge.py --from <locale>) after it is saved. Bridges are usually 50–150 KB: do NOT paste the file — call with subject_id + native only to get an upload command, run it (curl), then call again with the same subject_id + native. bridge_json (inline) is only for small files. It is checked exactly as the app checks it (against the pack: its id, its language, plain text only, no function words); problems come back as a list. On success every device of the learner shows the 文A help for that pack and native language. To publish a draft (status reviewed), change \"status\" in the file and save it again the same way.",
+      "Save one built language bridge (format \"noema-bridge\", made by tools/bridge.py build, ≤ 1.5 MB) to the learner's account, for one of their own packs or a library pack. A bridge is one pair: the language the learner READS → their native language. The language read is the pack's own or one of its translations (source, e.g. the el translation of an en pack: el→en, el→ru, el→ar), and every new pack gets every pair (the pack rules' languages.bridgesFrom, src/features/content/domain/rules.ts); a translation's bridges are built from that translation's text (tools/bridge.py --from <locale>) after it is saved. Bridges are usually 50–150 KB: do NOT paste the file — call with subject_id + native only to get an upload command, run it (curl), then call again with the same subject_id + native. bridge_json (inline) is only for small files. To publish a draft (status reviewed), change \"status\" in the file and save it again the same way.",
     inputSchema: {
       type: 'object',
       properties: {
