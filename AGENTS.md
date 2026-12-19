@@ -7,4 +7,9 @@ facade of every word, every meaning a concept, no built-in point of view, the op
 learner chooses to study). Briefs you write for other agents start with `tools/lang_sources/AGENT_BRIEF.md`. A plan
 change goes into `docs/LANGUAGES.md` and `docs/LANGUAGE_RULES.md` first; `tests/lang_rules.py` checks they agree.
 
+**Agent docs (skills, references, CONTENT_SPEC, docs/*.md, steps.json, the connector's tool texts):** no sentence is lost.
+`python3 tools/doc_directives.py --check` (in CI) finds every sentence of `docs/audits/directives.json` by hash; move text
+word for word, and list a deliberate rewording or removal, approved by the owner, under "merged" in
+`docs/audits/directives_review.json`, then refresh the register with `python3 tools/doc_directives.py`.
+
 Everything else: see `README.md` (layout, commands) and the docs it links.

@@ -17,20 +17,20 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 11 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 3,917 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
 | 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:77` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
-| 14 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:311` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
-| 15 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
-| 16 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
-| 17 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 3,917 | — | The upload is never a prerequisite: if the network blocks it, go … |
-| 18 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
-| 19 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 20 | `tools/curriculum_task:85986abe` | `src/connector/tools/curriculum_task.ts:12` | 1,234 | — | When the learner only asks what is next, pass peek = true. … |
-| 21 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 22 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
-| 23 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
-| 24 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:285` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
-| 25 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
-| 26 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
-| 27 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
-| 28 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |
-| 29 | `tools/extend_roadmap:52d65659` | `src/connector/tools/extend_roadmap.ts:27` | 1,597 | — | "files" lists EVERY new file the learner gave you (pages for PDFs); … |
-| 30 | `briefs/field:b9eee59f` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | A language note names only its own language (concrete examples in it, … |
+| 14 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
+| 15 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:311` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
+| 16 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
+| 17 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
+| 18 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
+| 19 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 3,917 | — | The upload is never a prerequisite: if the network blocks it, go … |
+| 20 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
+| 21 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
+| 22 | `tools/curriculum_task:85986abe` | `src/connector/tools/curriculum_task.ts:12` | 1,234 | — | When the learner only asks what is next, pass peek = true. … |
+| 23 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 24 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
+| 25 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
+| 26 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:285` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
+| 27 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 28 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 29 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
+| 30 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |

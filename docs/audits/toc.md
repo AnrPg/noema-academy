@@ -19,13 +19,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/save_bridge.ts` | 1,627 | 406 | always (every turn of a connector session) | 11 | 7 |  |
 | `src/connector/tools/save_translation.ts` | 1,606 | 401 | always (every turn of a connector session) | 10 | 8 |  |
 | `src/connector/tools/request_engine.ts` | 1,554 | 388 | always (every turn of a connector session) | 16 | 12 |  |
-| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 5 |  |
+| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 4 |  |
 | `src/connector/tools/language_package_guide.ts` | 1,326 | 331 | always (every turn of a connector session) | 4 | 3 |  |
 | `src/connector/tools/lang_task.ts` | 1,225 | 306 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/quality_audit.ts` | 1,180 | 295 | always (every turn of a connector session) | 7 | 3 |  |
 | `src/connector/tools/lesson_update_submit.ts` | 1,127 | 281 | always (every turn of a connector session) | 8 | 6 |  |
 | `src/connector/tools/finish_upload.ts` | 1,109 | 277 | always (every turn of a connector session) | 6 | 4 |  |
-| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 5 |  |
+| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 6 |  |
 | `src/connector/tools/source_job.ts` | 1,067 | 266 | always (every turn of a connector session) | 8 | 5 |  |
 | `src/connector/tools/roadmap_map.ts` | 1,005 | 251 | always (every turn of a connector session) | 5 | 4 |  |
 | `src/connector/tools/set_roadmap_languages.ts` | 976 | 244 | always (every turn of a connector session) | 6 | 5 |  |
@@ -69,6 +69,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/pipelines/steps.json` | 16,961 | 4,240 | per pipeline step | 106 | 77 |  |
 | `docs/LANGUAGES.md` | 243,910 | 60,977 | when the agent reads it (skill references/, connector guide) | 1,175 | 673 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 80,123 | 20,030 | when the agent reads it (skill references/, connector guide) | 537 | 369 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
+| `docs/CURRICULUM.md` | 53,772 | 13,443 | when the agent reads it (skill references/, connector guide) | 316 | 185 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |
 | `docs/library/logic.md` | 48,739 | 12,184 | when the agent reads it (skill references/, connector guide) | 502 | 173 |  |
 | `docs/INTERACTIVE.md` | 46,276 | 11,569 | when the agent reads it (skill references/, connector guide) | 340 | 178 | activities |
@@ -96,7 +97,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/NEW_LANGUAGE_PLAYBOOK.md` | 20,705 | 5,176 | when the agent reads it (skill references/, connector guide) | 157 | 95 |  |
 | `docs/BRIDGE.md` | 19,877 | 4,969 | when the agent reads it (skill references/, connector guide) | 142 | 64 | bridges |
 | `docs/library/des.md` | 19,157 | 4,789 | when the agent reads it (skill references/, connector guide) | 206 | 58 |  |
-| `docs/LANGUAGE_RULES.md` | 18,763 | 4,690 | when the agent reads it (skill references/, connector guide) | 104 | 92 | L.brief, L.phenomena (D14), L.phenomena (D16), L.params (R3), L.order (D13), L.words (D14), L.words (D15), L.grounding, L.grammar, L.notes (D19), L.notes (R2), L.sentences (D22–D24), L.exercises (D3), L.exercises (D27), L.facades (D1), L.green (A2) |
+| `docs/LANGUAGE_RULES.md` | 18,763 | 4,690 | when the agent reads it (skill references/, connector guide) | 104 | 92 | L.brief, L.phenomena (D14), L.phenomena (D16), L.params (R3), L.order (D13), L.words (D14), L.words (D15), L.grounding, L.grammar, L.notes (D19), L.notes (R2), L.sentences (D22–D24), L.exercises (D3), L.exercises (D27), L.facades (D1), L.green (A. Process) |
 | `docs/INTERACTIVE_PYTHON.md` | 18,049 | 4,512 | when the agent reads it (skill references/, connector guide) | 142 | 77 |  |
 | `docs/INTERACTIVE_H5P.md` | 17,221 | 4,305 | when the agent reads it (skill references/, connector guide) | 125 | 57 |  |
 | `docs/VISUAL.md` | 15,805 | 3,951 | when the agent reads it (skill references/, connector guide) | 133 | 56 | pictures (§5) |
@@ -108,6 +109,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/music.md` | 11,860 | 2,965 | when the agent reads it (skill references/, connector guide) | 92 | 29 |  |
 | `docs/INTERACTIVE_EMBED.md` | 11,166 | 2,791 | when the agent reads it (skill references/, connector guide) | 79 | 52 |  |
 | `docs/library/field.md` | 10,954 | 2,738 | when the agent reads it (skill references/, connector guide) | 105 | 33 |  |
+| `docs/FROM_SOURCES.md` | 10,596 | 2,649 | when the agent reads it (skill references/, connector guide) | 61 | 29 | read_map (§6), grow (§6) |
 | `tools/lang_sources/briefs/core.txt` | 10,261 | 2,565 | when the agent reads it (skill references/, connector guide) | 38 | 31 |  |
 | `docs/MULTIMEDIA.md` | 10,236 | 2,559 | when the agent reads it (skill references/, connector guide) | 85 | 39 | media |
 | `skill/noema-pack-builder/LANGUAGES.md` | 9,218 | 2,304 | when the agent reads it (skill references/, connector guide) | 52 | 38 | L.package (§10.2), L.task |
@@ -120,7 +122,6 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/prompts.ts` | 9,187 | 2,296 | when the learner picks the prompt | 45 | 34 |  |
 | `docs/i18n.md` | 60,627 | 15,156 | not shipped to agents (repository docs) | 428 | 256 |  |
 | `docs/ARCHITECTURE.md` | 55,846 | 13,961 | not shipped to agents (repository docs) | 372 | 159 |  |
-| `docs/CURRICULUM.md` | 53,772 | 13,443 | not shipped to agents (repository docs) | 316 | 185 | shape, dag, audit, expand, plan, next, import |
 | `docs/ANSWER_LEAKS.md` | 46,127 | 11,531 | not shipped to agents (repository docs) | 237 | 139 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 29,146 | 7,286 | not shipped to agents (repository docs) | 164 | 80 |  |
 | `docs/UI_MAP.md` | 23,045 | 5,761 | not shipped to agents (repository docs) | 192 | 68 |  |
@@ -128,7 +129,6 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/SYNC.md` | 15,529 | 3,882 | not shipped to agents (repository docs) | 120 | 68 |  |
 | `docs/TECH_DEBT.md` | 14,541 | 3,635 | not shipped to agents (repository docs) | 109 | 63 |  |
 | `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |
-| `docs/FROM_SOURCES.md` | 10,596 | 2,649 | not shipped to agents (repository docs) | 61 | 29 | read_map (§6), grow (§6) |
 | `docs/RAG.md` | 10,434 | 2,608 | not shipped to agents (repository docs) | 87 | 25 |  |
 | `docs/LESSON_UPDATES.md` | 10,077 | 2,519 | not shipped to agents (repository docs) | 76 | 37 |  |
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |

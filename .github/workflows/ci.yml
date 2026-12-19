@@ -60,6 +60,9 @@ jobs:
         shell: bash
         run: |
           left="$(git ls-files -ci --exclude-standard)"; [ -z "$left" ] || { echo "::error::generated files are in git (git rm --cached them): $left"; exit 1; }
+      - name: no sentence of the agent docs lost, and every doc a pipeline step names is in the skill (docs/audits/token-usage-2026-12.md)
+        if: runner.os == 'Linux'
+        run: python tools/doc_directives.py --check
       - name: validator & licence tests
         run: python tests/validate_visual.py
       - name: skill round trip (unpack the Databricks pack → rebuild → same version)
