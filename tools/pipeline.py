@@ -22,6 +22,7 @@
                                                               translate and review pass only once each changed
                                                               entity is redone (--same: ids the change does not touch)
   python3 pipeline.py done DIR STEP [--note "…"]              record a connector call (mcp) or a judgement (manual)
+  python3 pipeline.py card STEP                               the step's rules card: every must / never rule of its docs, quoted
   python3 pipeline.py defer DIR upload --note "why"           the upload failed (network): record it as waiting and go on
                                                               with the rest of the flow — it is retried at the end
   python3 pipeline.py pending ROOT                            every subject under ROOT (e.g. work) whose upload still waits,
@@ -41,6 +42,10 @@ def rj(p, d=None):
     try: return json.load(open(p, encoding="utf-8"))
     except Exception: return d
 
+def rules_cards():
+    """the rules cards of the steps (references/cards.json in the skill, built by tools/build.py from docs/audits' register): {} in the repo"""
+    f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", "cards.json")
+    return rj(f) if os.path.exists(f) else {}
 def steps(): return rj(os.path.join(PIPES, "steps.json"))["steps"]
 def flows(): return {f["id"]: f for f in (rj(p) for p in sorted(glob.glob(os.path.join(PIPES, "*.json")))) if f and f.get("format") == "noema.pipeline/v1"}
 
@@ -436,6 +441,10 @@ def pending(root):
 def main(a):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 0
     cmd = a[0]
+    if cmd == "card":   # the rules card of a step: its must / never rules, each quoted from its doc with the place
+        c = rules_cards().get(a[1] if len(a) > 1 else "")
+        if c is None: print(f"no rules card for {a[1] if len(a) > 1 else '?'} (the cards travel in the skill: references/cards.json)"); return 1
+        print(c, end=""); return 0
     if cmd == "flows":
         for f in flows().values(): print(f"{f['id']:>3}  {f['title']} — {f['when']}\n     {' → '.join(f['steps'])}")
         return 0
@@ -495,7 +504,10 @@ def main(a):
                 return 0
             if ho.get("mode") == "subagents" and x.get("role") and x.get("role") != "orchestrator":
                 print(f"role: hand this step to the subagent noema-lite:{x['role']} ({MODEL_NAME.get(x.get('tier'), 'any model')}) — the plugin pins its model")
-            print(f"next: {sid} — {x['title']} ({s})\n{x['what']}\ndoc: {x.get('doc', '')}\ncheck: python3 pipeline.py " + ("check" if ("local" in ck or "run" in ck) else "done") + f" {a[1]} {sid}")
+            card = sid in rules_cards()
+            print(f"next: {sid} — {x['title']} ({s})\n{x['what']}\ndoc: {x.get('doc', '')} — read the doc of this step (its first file in full) rather than every reference"
+                  + (f"\nrules card: python3 scripts/pipeline.py card {sid} — every must / never rule of this step, quoted; go through it before the check" if card else "")
+                  + "\ncheck: python3 pipeline.py " + ("check" if ("local" in ck or "run" in ck) else "done") + f" {a[1]} {sid}")
             if sid in why: print(f"only what changed since it was done (everything else stays as it is): {scope(why[sid])}")
             return 0
         waiting = [sid for sid, s in st.items() if s == "deferred"]

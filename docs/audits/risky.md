@@ -15,7 +15,7 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 9 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
 | 10 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:632` | 1,400 | — | Other languages only when the user asks. … |
 | 11 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 3,917 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
-| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:77` | 1,328 | — | Never invent levels the material lacks. … |
+| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:98` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
 | 14 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
 | 15 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:311` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
@@ -30,7 +30,7 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 24 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 25 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
 | 26 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:290` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
-| 27 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:379` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
-| 28 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
-| 29 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
-| 30 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |
+| 27 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 28 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
+| 29 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 30 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
