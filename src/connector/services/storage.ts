@@ -36,13 +36,13 @@ export class Storage {
     });
     return this.sb.storageUrl(r.signedURL);
   }
-  /** The objects directly in a folder (prefix ends with '/'), only those whose name contains `search` when given; [] when it
-      cannot be listed. A list carries each object's size and eTag (its metadata), never its bytes: no egress to speak of. */
-  async list(prefix: string, limit = 1000, search = ''): Promise<StorageObject[]> {
+  /** The objects directly in a folder (prefix ends with '/'), only those whose name contains `search` when given, `limit`
+      from `offset` on (by name); [] when it cannot be listed. A list carries each object's size and eTag (its metadata), never its bytes: no egress to speak of. */
+  async list(prefix: string, limit = 1000, search = '', offset = 0): Promise<StorageObject[]> {
     const r = await this.sb
       .request<StorageObject[] | null>(`/storage/v1/object/list/${PRIVATE}`, {
         method: 'POST',
-        body: search ? { prefix, limit, search } : { prefix, limit },
+        body: { prefix, limit, ...(search ? { search } : {}), ...(offset ? { offset } : {}) },
       })
       .catch(() => []);
     return r ?? [];

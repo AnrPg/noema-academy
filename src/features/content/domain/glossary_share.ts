@@ -238,6 +238,17 @@ export function shareRows(pack: unknown, field?: string): ShareRow[] {
       ...(qid ? { wikidata: qid } : {}),
     });
     if (!keys.length) continue;
+    // its words in every language the pack has: the card itself in the pack's own (another learner's entry of the same
+    // meaning in another language takes them as a new locale), and each translation's words, which find it too
+    const i18n: Record<string, Obj> = { ...(words.get(id) ?? {}), [lang]: e };
+    const all = new Set(keys);
+    for (const [loc, t] of Object.entries(i18n)) {
+      if (loc === lang) continue;
+      // a translated card needs only its id: its aliases and expansion count without a term of its own (the base term then)
+      const tx = isStr(t['expansion']) ? t['expansion'] : null;
+      const tt = isStr(t['term']) && t['term'].trim() ? t['term'] : term;
+      for (const k of cardKeys({ kind, term: tt, aliases: list(t['aliases']).filter(isStr), ...(tx ? { expansion: tx } : {}) })) all.add(k);
+    }
     out.push({
       card_id: id,
       sense: senseOf(kind, term, expansion, fid, isStr(e['category']) ? e['category'] : undefined),
@@ -247,9 +258,9 @@ export function shareRows(pack: unknown, field?: string): ShareRow[] {
       expansion,
       field: fid,
       lang,
-      keys,
+      keys: [...all].slice(0, SHARE.maxKeys),
       card: e,
-      i18n: words.get(id) ?? {},
+      i18n,
       onto: placeOf(obj(p['ontology']), id),
       hash: cardHash(e),
       from: sharedOf(e)?.id ?? null,

@@ -1921,7 +1921,8 @@ begin
         if eid is null then raise exception 'the entry was taken meanwhile: save again'; end if;
         status := case when ins then 'new' else 'known' end;
       elsif mine then
-        update public.noema_glossary g set card = r->'card', onto = coalesce(r->'onto', '{}'), hash = r->>'hash',
+        update public.noema_glossary g set card = r->'card', term = r->>'term', kind = r->>'kind', lang = coalesce(r->>'lang', 'en'),
+          onto = coalesce(r->'onto', '{}'), hash = r->>'hash',
           keys = array(select distinct k from unnest(array(select jsonb_array_elements_text(r->'keys')) || case when g.qid is null then '{}'::text[] else array['q:' || g.qid] end) k order by k limit 64),
           expansion = nullif(r->>'expansion', ''),
           i18n = case when pg_column_size(g.i18n || coalesce(r->'i18n', '{}')) <= 262144 then g.i18n || coalesce(r->'i18n', '{}') else g.i18n end,
@@ -1961,6 +1962,18 @@ create or replace function public.noema_glossary_find(p_keys text[], p_limit int
   order by uses desc, g.updated_at desc
   limit least(greatest(coalesce(p_limit, 500), 1), 1000)
 $$;
+-- the accepted fields of the vault named so (a name in any locale or an alias, case aside): how the connector finds a pack's
+-- field from the name of its ontology's root (it then compares folded)
+create or replace function public.noema_glossary_field_named(p_name text)
+  returns table (id text, names jsonb, aliases text[]) language sql stable security definer set search_path = public as $$
+  select f.id, f.names, f.aliases from public.noema_vault_fields f
+  where auth.uid() is not null and f.status = 'accepted' and char_length(p_name) between 2 and 120
+    and (exists (select 1 from jsonb_each_text(f.names) n where lower(n.value) = lower(p_name))
+         or exists (select 1 from unnest(f.aliases) a where lower(a) = lower(p_name)))
+  order by f.id limit 10
+$$;
+revoke execute on function public.noema_glossary_field_named(text) from public, anon;
+grant execute on function public.noema_glossary_field_named(text) to authenticated;
 revoke execute on function public.noema_glossary_contribute(text, jsonb, text[]) from public, anon;
 revoke execute on function public.noema_glossary_find(text[], int) from public, anon;
 grant execute on function public.noema_glossary_contribute(text, jsonb, text[]) to authenticated;

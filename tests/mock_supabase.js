@@ -120,6 +120,11 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       const names = [...u.searchParams.get('or').matchAll(/names->>[\w-]+\.ilike\.([^,)]+)/g)].map(m => ffold(m[1]));
       return json(res, 200, vfields.filter(f => fsees(f, uid) && [...Object.values(f.names), ...f.aliases].some(n => names.includes(ffold(n)))).slice(0, 10));
     }
+    if (p === '/rest/v1/rpc/noema_glossary_field_named') {
+      if (!uid) return json(res, 401, { message: 'JWT required' });
+      const n = String(data.p_name || '').toLowerCase();
+      return json(res, 200, vfields.filter(f => f.status === 'accepted' && [...Object.values(f.names), ...f.aliases].some(x => String(x).toLowerCase() === n)).slice(0, 10).map(f => ({ id: f.id, names: f.names, aliases: f.aliases })));
+    }
     if (p !== '/rest/v1/rpc/noema_glossary_contribute' && p !== '/rest/v1/rpc/noema_glossary_find') return;
     if (!uid) return json(res, 401, { message: 'JWT required' });
     const byId = id => gl.entries.find(e => e.id === id) || gl.entries.find(e => e.id === gl.aliases['id:' + id]);
@@ -163,7 +168,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
                 keys: r.keys.slice(0, 64), card: r.card, i18n: r.i18n || {}, onto: r.onto || {}, hash: r.hash, created_by: uid, updated_at: stamp };
           gl.entries.push(e); o.status = 'new';
         } else if (e.created_by === uid && !gl.uses.some(x => x.entry_id === e.id && x.user_id !== uid)) {
-          Object.assign(e, { card: r.card, onto: r.onto || {}, hash: r.hash, expansion: r.expansion || null, i18n: { ...e.i18n, ...(r.i18n || {}) }, updated_at: stamp,
+          Object.assign(e, { card: r.card, term: r.term, kind: r.kind, lang: r.lang || 'en', onto: r.onto || {}, hash: r.hash, expansion: r.expansion || null, i18n: { ...e.i18n, ...(r.i18n || {}) }, updated_at: stamp,
             keys: [...new Set([...r.keys, ...(e.qid ? ['q:' + e.qid] : [])])].sort().slice(0, 64) });
           o.status = linked ? 'linked' : 'refreshed';
         } else {
@@ -478,7 +483,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       }
       // ---- Storage subset
       let m;
-      if ((m = p.match(/^\/storage\/v1\/object\/list\/noema-private$/))) { const pre = data.prefix.replace(/\/+$/, '') + '/'; if (pre.split('/')[0] !== uid) return json(res, 200, []); return json(res, 200, Object.keys(files).filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/') && (!data.search || k.slice(pre.length).includes(data.search))).map(k => ({ name: k.slice(pre.length), metadata: { size: files[k].data.length, eTag: '"' + crypto.createHash('md5').update(files[k].data).digest('hex') + '"' } }))); }
+      if ((m = p.match(/^\/storage\/v1\/object\/list\/noema-private$/))) { const pre = data.prefix.replace(/\/+$/, '') + '/'; if (pre.split('/')[0] !== uid) return json(res, 200, []); return json(res, 200, Object.keys(files).filter(k => k.startsWith(pre) && !k.slice(pre.length).includes('/') && (!data.search || k.slice(pre.length).includes(data.search))).sort().slice(data.offset || 0, (data.offset || 0) + (data.limit || 100)).map(k => ({ name: k.slice(pre.length), metadata: { size: files[k].data.length, eTag: '"' + crypto.createHash('md5').update(files[k].data).digest('hex') + '"' } }))); }
       if (p === '/storage/v1/object/list/noema-shared') return json(res, 200, []);
       if ((m = p.match(/^\/storage\/v1\/object\/(noema-private|noema-public|noema-shared)$/)) && req.method === 'DELETE') {
         for (const k of data.prefixes || []) {

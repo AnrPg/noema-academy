@@ -88,7 +88,16 @@ test("a pack's rows: own cards with their translations' words, their place in th
         { from: 'cdc6', rel: 'binds', to: 'orc' },
       ],
     },
-    translations: { el: { glossary: { entries: [{ id: 'orc', term: 'ORC', short: 'Το σύμπλοκο…' }] } } },
+    translations: {
+      el: {
+        glossary: {
+          entries: [
+            { id: 'orc', term: 'ORC', short: 'Το σύμπλοκο…' },
+            { id: 'mcm', term: 'ΜΣΜ' },
+          ],
+        },
+      },
+    },
   };
   const rows = shareRows(pack);
   assert.deepEqual(
@@ -99,7 +108,8 @@ test("a pack's rows: own cards with their translations' words, their place in th
   const [r0, r1] = rows;
   assert.ok(r0 && r1);
   assert.equal(r0.lang, 'en');
-  assert.deepEqual(Object.keys(r0.i18n), ['el']);
+  assert.deepEqual(Object.keys(r0.i18n), ['el', 'en'], "the translations' words and the card itself, in the pack's language");
+  assert.ok(r1.keys.includes('x:ΜΣΜ'), "a translation's words find the card too");
   assert.deepEqual(r0.onto.up, [
     { rel: 'is_a', to: 'complex', label: 'Protein complex', def: 'a group of proteins that work as one unit together' },
   ]);

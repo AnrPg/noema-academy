@@ -132,7 +132,9 @@ export const tool: Tool = {
           `curl -sS -o ${dir}/glossary.lookup.json "${url}"\n` +
           `python3 scripts/glossary_shared.py ${dir}            # what it would copy, term by term\n` +
           `python3 scripts/glossary_shared.py ${dir} --write    # copy them, linked (shared), in this pack's language\n\n` +
-          `Write the cards of the ${String(r.answers.length - found.length)} other term(s) as usual (with their Wikidata item, when you know it).`,
+          (r.truncated
+            ? `The lookup was cut: a term without a line here may still be in the glossary — look the other ${String(r.answers.length - found.length)} term(s) up again in smaller batches before writing their cards.`
+            : `Write the cards of the ${String(r.answers.length - found.length)} other term(s) as usual (with their Wikidata item, when you know it).`),
       );
     } catch (e) {
       return fail(
