@@ -53,6 +53,8 @@ export interface ConnectorDocs {
   content?: string;
   visual?: string;
   interactive?: string;
+  /** the full list of engines, short: each chapter's title and opening paragraph (tools/build.py engines_catalogue) */
+  engines?: string;
   bridge?: string;
   pipelines?: string;
   languages?: string;

@@ -187,9 +187,10 @@ INTERACTIVE_AUTHORING.md "Every activity is a minigame"). A minigame is:
 
 **And every pack — every Roadmap node on its own — uses a heterogeneous mix of engines, each chosen as the best fit for its idea**
 (rule `pack.engines`, Q9 of CONTENT_SPEC.md; make_pack.py and every upload refuse a pack that fails it):
-1. **First read the FULL list of engines** — references/INTERACTIVE_LIBRARY.md and every section of references/LIBRARY_ENGINES.md,
-   INTERACTIVE_CIRCUIT.md, INTERACTIVE_ENGINES.md (thermal, pid, rf, twin), INTERACTIVE_PYTHON.md, INTERACTIVE_H5P.md, mini-apps,
-   WASM, outside pages — and `python3 scripts/audit.py work/<id>`, which names the library engines that fit each chapter.
+1. **First read the FULL list of engines** — references/ENGINES_CATALOGUE.md (every engine and runtime — the library, the circuit,
+   thermal, pid, rf and twin engines, Python, H5P, mini-apps, WASM, outside pages — each in its chapter's own words) and
+   references/INTERACTIVE_LIBRARY.md, then the whole chapter of every engine you consider for an idea (its section of
+   references/LIBRARY_ENGINES.md, or its references/INTERACTIVE_*.md) — and `python3 scripts/audit.py work/<id>`, which names the library engines that fit each chapter.
 2. **For each idea where playing teaches, pick the engine that models that idea best** (a process over time → ode or des, chance →
    prob, a network → graph, a shape → geom, inheritance → genetics, events in time → timeline, a place → map, an argument → logic,
    rhetoric, philo or law, a diagnosis → clinic or med, a crowd → agents, a field → field…), never the familiar one out of habit.
