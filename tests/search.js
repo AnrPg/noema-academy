@@ -98,7 +98,7 @@ const ready = async page => { await wait(600); return until(() => page.evaluate(
   ok(await page.evaluate(() => NoemaCore.community.search.collections().some(c => c.name === 'Energy things' && c.p.q === 'energy')) && (await page.evaluate(() => location.hash)).includes('c=q'), 'save the search as a collection (kept with the account)');
   await page.goto(url + '#/search'); await page.reload(); await until(() => page.$('.ns-srcols'), 8000);
   ok((await texts(page, '.ns-srcols .nc-item b')).includes('Energy things') && (await texts(page, '.ns-srcols .nc-label'))[0] === 'Saved searches', 'the empty page lists the saved searches');
-  await page.goto(url + '#/search?q=kinetic'); await page.reload(); await until(() => page.$('#ns-top .ns-menubtn'), 8000);
+  await page.goto(url + '#/search?q=kinetic'); await page.reload(); await ready(page); await until(() => page.$('#ns-top .ns-menubtn'), 8000);   // after the first read: it renders the page again, which would close the menu
   await page.click('#ns-top .ns-menubtn'); await page.waitForSelector('.ns-pop');
   const popT = await texts(page, '.ns-pop button');
   ok(popT.some(t => t.startsWith('Saved searches (1)')), 'the search page’s ⋮ leads to the saved searches ' + JSON.stringify(popT));
