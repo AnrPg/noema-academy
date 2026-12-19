@@ -4,11 +4,11 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 
 | # | Id | Where | Block chars | Rule | First words |
 |---:|---|---|---:|---|---|
-| 1 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 15,066 | — | For any content work call noema_pipeline first (action detect): it names the … |
+| 1 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 15,491 | — | For any content work call noema_pipeline first (action detect): it names the … |
 | 2 | `briefs/foundations:33834259` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | N) — never a later word (the learner would not know it). … |
 | 3 | `briefs/foundations:de5c665a` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | RULE: a sentence of lesson N uses only words of the lessons … |
-| 4 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
-| 5 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 15,066 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
+| 4 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 15,491 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
+| 5 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
 | 6 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:114` | 2,896 | — | Never rename a correct term to get past the checker. … |
 | 7 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 3,917 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
 | 8 | `briefs/core:ffcfd6fa` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | Never edit core/, tools/, engine/, tests/, _typology/ or another language's files. … |
@@ -27,10 +27,10 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 21 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
 | 22 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 23 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
-| 24 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
-| 25 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
-| 26 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
-| 27 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |
-| 28 | `tools/extend_roadmap:52d65659` | `src/connector/tools/extend_roadmap.ts:27` | 1,597 | — | "files" lists EVERY new file the learner gave you (pages for PDFs); … |
-| 29 | `briefs/field:b9eee59f` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | A language note names only its own language (concrete examples in it, … |
-| 30 | `AGENT_BRIEF:ab11a680` | `tools/lang_sources/AGENT_BRIEF.md:6` | 1,280 | D19 | - **D19 FIRST — taught through the learner's native language** (`docs/language-packs.md`). … |
+| 24 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:285` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
+| 25 | `noema-pack-builder/SKILL:001cda58` | `skill/noema-pack-builder/SKILL.md:378` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 26 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1190` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |
+| 27 | `LANGUAGES:effa5d3a` | `docs/LANGUAGES.md:760` | 1,429 | — | Other words of the course appear only when the learner has met … |
+| 28 | `PIPELINES:2b425bb7` | `docs/PIPELINES.md:49` | 1,319 | — | Only a step marked `deferrable` in `steps.json` may wait — today only … |
+| 29 | `tools/extend_roadmap:52d65659` | `src/connector/tools/extend_roadmap.ts:27` | 1,597 | — | "files" lists EVERY new file the learner gave you (pages for PDFs); … |
+| 30 | `briefs/field:b9eee59f` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | A language note names only its own language (concrete examples in it, … |
