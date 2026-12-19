@@ -521,7 +521,7 @@ test('📇 a card copied from the app’s glossary: one memory for every pack’
   const app = new StudyApp(host, i18n, clock);
   assert.deepEqual(app.termPlace('helicase'), { key: 'gs:e-1', subject: 'app:glossary' });
   assert.deepEqual(app.termPlace('primer'), { key: 'gl:primer' }, 'a card of the pack’s own: its memory stays in the pack');
-  assert.equal(app.termNew('helicase'), false, 'the pack’s own reviews count before the first shared one');
+  assert.equal(app.termNew('helicase'), false, 'the pack’s own reviews count before the shared memory exists');
   app.termRecord('helicase', 3);
   assert.deepEqual(got, ['app:glossary card.imported gs:e-1', 'app:glossary card.reviewed gs:e-1'], 'moved over, then reviewed');
   assert.equal(cardMemoryOf(app.termMemory('helicase'))?.reps, 4);
@@ -530,9 +530,13 @@ test('📇 a card copied from the app’s glossary: one memory for every pack’
   assert.deepEqual(got, ['app:glossary card.reviewed gs:e-1'], 'once over, reviewed there only');
   app.termRecord('primer', 3);
   assert.equal(got.at(-1), 'subj card.reviewed gl:primer');
-  // another pack's copy of the same entry reads the same memory
-  const other = new StudyApp({ ...host, state: { ...f.state, fc: {} } }, i18n, clock);
+  // another pack's copy of the same entry reads the same memory, and never imports its own over it (whatever its reviews)
+  const more = { ...f.state, fc: { 'gl:helicase': mem(9) } };
+  const other = new StudyApp({ ...host, state: more }, i18n, clock);
   assert.equal(cardMemoryOf(other.termMemory('helicase'))?.reps, 5);
+  got.length = 0;
+  other.termRecord('helicase', 3);
+  assert.deepEqual(got, ['app:glossary card.reviewed gs:e-1'], 'the shared memory exists: no import');
   // an app without the shared memories keeps every card in its pack
   const plain: StudyHost = Object.fromEntries(Object.entries(host).filter(([k]) => k !== 'sharedCards')) as unknown as StudyHost;
   assert.deepEqual(new StudyApp(plain, i18n, clock).termPlace('helicase'), { key: 'gl:helicase' });

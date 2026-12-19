@@ -343,8 +343,9 @@ several kinds of relation.
   miss, 1 two or more), so the glossary shows when it is due again. **A card copied from the app's glossary (§3b) has ONE
   memory for every pack's copy**: key `gs:<shared.id>` in the account's subject `app:glossary` (never a pack: a pack id has
   no colon), so drilling *helicase* in one pack makes it known in every pack that has it (`StudyApp.termPlace`). A memory
-  from before the card was shared is kept: while the pack's own `gl:<id>` has more reviews it is the one shown, and the
-  first drill moves it over (`card.imported`, then the review) — the better of the two, nothing lost.
+  from before the card was shared is kept: until the shared memory exists, the pack's own `gl:<id>` is the one shown, and
+  the first drill moves it over (`card.imported`, then the review). Only a shared memory that does not exist yet is
+  imported, so every projection of the log (the app's, the study read models) takes it the same way.
 * **Ontology map** (`#/ontology[/<id>][?view=…]`) in four views: **outline** (the tree of kinds, parts, examples and
   members, the other relations beside each), **graph** (a force layout: zoom, pan, select a node to see its card or its
   definition and neighbourhood, focus on it; a **type of node in the legend shows that type alone**, a second tap shows all;

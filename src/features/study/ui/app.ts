@@ -312,25 +312,22 @@ export class StudyApp {
       ? { key: StudyApp.sharedKey(entry), subject: StudyApp.SHARED_CARDS }
       : { key: StudyApp.termKey(id) };
   }
-  /** a card's memory: for a shared card the shared one, or the pack's own from before it was shared when that one has more
-      reviews (the better of the two; the first drill moves it over, termRecord) */
+  /** a card's memory: for a shared card the shared one once it exists, else the pack's own from before it was shared (the
+      first drill moves it over, termRecord) */
   termMemory(id: string): unknown {
     const own = this.state.fc[StudyApp.termKey(id)];
     const at = this.termPlace(id);
     if (!at.subject) return own;
-    const shared = this.host.sharedCards?.()[at.key];
-    const reps = (raw: unknown): number => cardMemoryOf(raw)?.reps ?? -1;
-    return reps(own) > reps(shared) ? own : shared;
+    return this.host.sharedCards?.()[at.key] ?? own;
   }
   /** a card's result to its long-term memory: a shared card's goes to the shared memory, which first takes over the pack's own
-      when that one has more reviews (one memory per idea, nothing of the learner's lost) */
+      when it has none yet (one memory per idea, the learner's earlier reviews kept). Only a memory that does not exist yet is
+      imported: the log's projections (the app's and the study read models) then both take it, whatever the dates */
   termRecord(id: string, rating: number): void {
     const at = this.termPlace(id);
     if (at.subject) {
       const own = this.state.fc[StudyApp.termKey(id)];
-      const shared = this.host.sharedCards?.()[at.key];
-      if (own && (cardMemoryOf(own)?.reps ?? 0) > (cardMemoryOf(shared)?.reps ?? -1))
-        this.host.learn('card.imported', at.key, { state: own }, { subject: at.subject });
+      if (own && !this.host.sharedCards?.()[at.key]) this.host.learn('card.imported', at.key, { state: own }, { subject: at.subject });
       this.host.learn('card.reviewed', at.key, { rating }, { subject: at.subject });
     } else this.host.learn('card.reviewed', at.key, { rating });
   }
