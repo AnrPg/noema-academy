@@ -19,13 +19,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/save_bridge.ts` | 1,627 | 406 | always (every turn of a connector session) | 11 | 7 |  |
 | `src/connector/tools/save_translation.ts` | 1,606 | 401 | always (every turn of a connector session) | 10 | 8 |  |
 | `src/connector/tools/request_engine.ts` | 1,554 | 388 | always (every turn of a connector session) | 16 | 12 |  |
-| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 4 |  |
+| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 5 |  |
 | `src/connector/tools/language_package_guide.ts` | 1,326 | 331 | always (every turn of a connector session) | 4 | 3 |  |
 | `src/connector/tools/lang_task.ts` | 1,225 | 306 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/quality_audit.ts` | 1,180 | 295 | always (every turn of a connector session) | 7 | 3 |  |
 | `src/connector/tools/lesson_update_submit.ts` | 1,127 | 281 | always (every turn of a connector session) | 8 | 6 |  |
 | `src/connector/tools/finish_upload.ts` | 1,109 | 277 | always (every turn of a connector session) | 6 | 4 |  |
-| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 6 |  |
+| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/source_job.ts` | 1,067 | 266 | always (every turn of a connector session) | 8 | 5 |  |
 | `src/connector/tools/roadmap_map.ts` | 1,005 | 251 | always (every turn of a connector session) | 5 | 4 |  |
 | `src/connector/tools/set_roadmap_languages.ts` | 976 | 244 | always (every turn of a connector session) | 6 | 5 |  |

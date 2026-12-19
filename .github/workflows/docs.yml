@@ -1,0 +1,31 @@
+# The agent docs (docs/audits/token-usage-2026-12.md): no sentence of the register docs/audits/directives.json is lost, and every
+# doc a pipeline step names ships with the skill. Its own small workflow, so that a change to the docs alone runs it too (ci.yml
+# skips content-only changes to keep minutes low).
+name: agent docs
+on:
+  pull_request:
+    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
+  push:
+    branches: [main]
+    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
+  workflow_dispatch: {}
+permissions: { contents: read }
+concurrency:
+  group: docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  loss:
+    name: agent docs · no sentence lost · step docs shipped
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: the skill zip (the docs as agents get them)
+        run: python tools/build.py skill
+      - name: no sentence lost, every step's doc in the skill
+        run: python tools/doc_directives.py --check
