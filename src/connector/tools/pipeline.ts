@@ -3,6 +3,7 @@ import { promised } from '../../kernel/promise.ts';
 import { argStr, fail, text, type Args, type Tool, type ToolContext, type ToolResult } from '../tool.ts';
 import type { PipelineFlow } from '../env.ts';
 import { rec, str } from '../util.ts';
+import { rulesPart } from '../services/guide.ts';
 import { pickCurriculum } from '../services/curricula.ts';
 import { findLevel, ladderLine, levelBrief } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
@@ -226,7 +227,7 @@ function flowOf(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolRe
                                 : null;
       const f = id ? F[id] : undefined;
       return f
-        ? text(show(f))
+        ? text(show(f) + rulesPart(ctx.env.docs.rules, f.id))
         : fail(
             'Say what the learner gave: facts.sources, facts.topics, goal, step, queue, grow, extend, bridge, translate, import, lang_task, new_language.',
           );
@@ -432,7 +433,8 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
         : `3. When pipeline.py next prints STOP: python3 scripts/pipeline.py handoff ${folder}, then noema_pipeline action "handoff" with run_id "${id}", the segment it prints (it may go back to an earlier one when a fix re-opened a step), model, run (run.json), archive, parts and unzip_in as it prints them.`) +
       (match
         ? ''
-        : `\n\n(Recorded: this chat says it is ${model}; the segment is meant for ${MODEL_NAME[seg.tier]}. Handoff mode ${r.mode}: no stop is enforced.)`),
+        : `\n\n(Recorded: this chat says it is ${model}; the segment is meant for ${MODEL_NAME[seg.tier]}. Handoff mode ${r.mode}: no stop is enforced.)`) +
+      rulesPart(ctx.env.docs.rules, r.flow),
   );
 }
 

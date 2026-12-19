@@ -4,7 +4,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 
 | File | Chars | ≈ Tokens | Loaded | Units | Directives | Steps that name it |
 |---|---:|---:|---|---:|---:|---|
-| `src/connector/protocol.ts` | 15,599 | 3,899 | always (every turn of a connector session) | 28 | 25 |  |
+| `src/connector/protocol.ts` | 4,951 | 1,237 | always (every turn of a connector session) | 14 | 11 |  |
 | `src/connector/tools/pipeline.ts` | 3,074 | 768 | always (every turn of a connector session) | 26 | 12 |  |
 | `src/connector/tools/extend_roadmap.ts` | 2,871 | 717 | always (every turn of a connector session) | 17 | 11 |  |
 | `src/connector/tools/tutor_turn.ts` | 2,722 | 680 | always (every turn of a connector session) | 29 | 10 |  |
@@ -14,18 +14,18 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/curriculum_task.ts` | 2,022 | 505 | always (every turn of a connector session) | 11 | 9 |  |
 | `src/connector/tools/restructure_levels.ts` | 2,001 | 500 | always (every turn of a connector session) | 8 | 5 |  |
 | `src/connector/tools/add_roadmap_chapters.ts` | 1,927 | 481 | always (every turn of a connector session) | 12 | 9 |  |
+| `src/connector/tools/authoring_guide.ts` | 1,880 | 470 | always (every turn of a connector session) | 9 | 8 |  |
 | `src/connector/tools/source_index.ts` | 1,794 | 448 | always (every turn of a connector session) | 17 | 14 |  |
-| `src/connector/tools/authoring_guide.ts` | 1,746 | 436 | always (every turn of a connector session) | 8 | 7 |  |
 | `src/connector/tools/save_bridge.ts` | 1,627 | 406 | always (every turn of a connector session) | 11 | 7 |  |
 | `src/connector/tools/save_translation.ts` | 1,606 | 401 | always (every turn of a connector session) | 10 | 8 |  |
 | `src/connector/tools/request_engine.ts` | 1,554 | 388 | always (every turn of a connector session) | 16 | 12 |  |
-| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 4 |  |
+| `src/connector/tools/save_roadmap_translation.ts` | 1,340 | 335 | always (every turn of a connector session) | 6 | 5 |  |
 | `src/connector/tools/language_package_guide.ts` | 1,326 | 331 | always (every turn of a connector session) | 4 | 3 |  |
 | `src/connector/tools/lang_task.ts` | 1,225 | 306 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/quality_audit.ts` | 1,180 | 295 | always (every turn of a connector session) | 7 | 3 |  |
 | `src/connector/tools/lesson_update_submit.ts` | 1,127 | 281 | always (every turn of a connector session) | 8 | 6 |  |
 | `src/connector/tools/finish_upload.ts` | 1,109 | 277 | always (every turn of a connector session) | 6 | 4 |  |
-| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 6 |  |
+| `src/connector/tools/link_roadmap_steps.ts` | 1,070 | 267 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/source_job.ts` | 1,067 | 266 | always (every turn of a connector session) | 8 | 5 |  |
 | `src/connector/tools/roadmap_map.ts` | 1,005 | 251 | always (every turn of a connector session) | 5 | 4 |  |
 | `src/connector/tools/set_roadmap_languages.ts` | 976 | 244 | always (every turn of a connector session) | 6 | 5 |  |
@@ -136,12 +136,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/i18n.md` | 60,627 | 15,156 | not shipped to agents (repository docs) | 428 | 256 |  |
 | `docs/ARCHITECTURE.md` | 55,846 | 13,961 | not shipped to agents (repository docs) | 372 | 159 |  |
 | `docs/ANSWER_LEAKS.md` | 46,127 | 11,531 | not shipped to agents (repository docs) | 237 | 139 |  |
-| `docs/CLAUDE_CONNECTOR.md` | 29,146 | 7,286 | not shipped to agents (repository docs) | 164 | 80 |  |
+| `docs/CLAUDE_CONNECTOR.md` | 29,623 | 7,405 | not shipped to agents (repository docs) | 166 | 82 |  |
 | `docs/UI_MAP.md` | 23,045 | 5,761 | not shipped to agents (repository docs) | 192 | 68 |  |
 | `docs/TUTOR_MODE.md` | 19,194 | 4,798 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 15,529 | 3,882 | not shipped to agents (repository docs) | 120 | 68 |  |
 | `docs/TECH_DEBT.md` | 14,541 | 3,635 | not shipped to agents (repository docs) | 109 | 63 |  |
 | `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |
+| `docs/CONNECTOR_RULES.md` | 11,917 | 2,979 | not shipped to agents (repository docs) | 27 | 17 |  |
 | `docs/RAG.md` | 10,434 | 2,608 | not shipped to agents (repository docs) | 87 | 25 |  |
 | `docs/LESSON_UPDATES.md` | 10,077 | 2,519 | not shipped to agents (repository docs) | 76 | 37 |  |
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |

@@ -107,6 +107,10 @@ and not needed, because the connector's `noema_get_toolkit` hands Claude the sam
   under 120k characters (a bigger one, such as `interactive` at ≈ 0.9M, comes as its index — a client cuts such an answer short).
   `noema_check_pack` lists the first 40 issues by default, then counts the rest by rule. `noema_save_translation` takes
   `translation_json` inline only up to 100 KB: a whole pack's translation goes through its upload URL.
+* **The server instructions are a router** (every turn of a session carries them): the content rules of every pack (Q0, Q1–Q11,
+  translations, saving, activities and engines, the glossary, pictures) are in `docs/CONNECTOR_RULES.md`, moved there word for word.
+  `noema_pipeline` adds them to its answer to `detect` and `resume` (not for the language-course flows), `noema_curriculum_task` to a
+  step to build, and `noema_authoring_guide` part `rules` gives them at any time.
 * Without the connector: Claude hands over the package `<id>.noema.zip` → 📥 Import subject pack (pack + source files).
 * **文A language help** (docs/BRIDGE.md): `noema_bridge_guide` (the format and workflow, the account's bridges, the mistakes
   learners reported) and `noema_save_bridge` (one built `noema-bridge` file, ≤ 1.5 MB — uploaded with the `curl` command it returns for

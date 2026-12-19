@@ -226,3 +226,19 @@ test('stale runs are dropped when the runs are listed', async () => {
   assert.match((await call(w.ctx, { action: 'runs' })).text, /No model handoff runs/);
   assert.equal(w.files.size, 0);
 });
+
+test('the content rules come with detect for a pack flow, never for a language-course flow', async () => {
+  const pipeline = TOOLS.find(t => t.definition.name === 'noema_pipeline');
+  if (!pipeline) throw new Error('no noema_pipeline');
+  const rules = fs.readFileSync(path.join(ROOT, 'docs', 'CONNECTOR_RULES.md'), 'utf8');
+  const ctx = { env: { config: {}, docs: { pipelineSteps: STEPS, pipelineFlows: FLOWS, rules } } } as unknown as ToolContext;
+  const answer = async (facts: Record<string, unknown>): Promise<string> => {
+    const r = await pipeline.handler({ action: 'detect', facts }, ctx);
+    const c = r.content[0];
+    return c?.type === 'text' ? c.text : '';
+  };
+  const pack = await answer({ sources: true });
+  assert.match(pack, /^Flow 4:/);
+  assert.ok(pack.endsWith(rules), 'flow 4 ends with the whole of docs/CONNECTOR_RULES.md');
+  assert.ok(!(await answer({ lang_task: true })).includes(rules), 'a language-course task follows docs/LANGUAGE_RULES.md instead');
+});
