@@ -67,5 +67,10 @@
  ],
  "drop": [],
  "topics": {},
- "merged": {}
+ "merged": {
+  "tools/check_pack:27d855b3": "reworded in PR 1 (connector answers), listed in the PR for the owner's approval",
+  "tools/save_translation:faf504bc": "reworded in PR 1 (connector answers), listed in the PR for the owner's approval",
+  "tools/save_translation:a1f01781": "reworded in PR 1 (connector answers), listed in the PR for the owner's approval",
+  "tools/authoring_guide:94bccea1": "reworded in PR 1 (connector answers), listed in the PR for the owner's approval"
+ }
 }

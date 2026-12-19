@@ -3,7 +3,7 @@
    that fails them, whether this tool was called or not. */
 import { argStr, fail, type Tool } from '../tool.ts';
 import type { Pack } from '../engine/api.ts';
-import { issueReport } from '../services/issues.ts';
+import { issueReport, ruleCounts } from '../services/issues.ts';
 import { ID_RE, message, str } from '../util.ts';
 
 export const tool: Tool = {
@@ -17,7 +17,7 @@ export const tool: Tool = {
         subject_id: { type: 'string', description: "the pack uploaded with noema_start_upload's curl (not yet saved, or saved)" },
         pack_json: { type: 'string', description: 'or: the whole noema-pack JSON document as a string' },
         warnings: { type: 'boolean', description: 'also list the warnings (default false: errors only)' },
-        limit: { type: 'number', description: 'at most this many issues (default 300)' },
+        limit: { type: 'number', description: 'at most this many issues (default 40; the rest are counted by rule)' },
       },
     },
   },
@@ -33,10 +33,14 @@ export const tool: Tool = {
       return fail(`Could not read the pack (${message(e).slice(0, 160)}).`);
     }
     const res = ctx.engine.content.checkPack(p, sid || undefined, { requireQuality: true });
-    const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : 300;
+    const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : 40;
     const head = res.errors.length
       ? `✗ ${res.errors.length} error(s), ${res.warnings.length} warning(s): the upload would refuse this pack.`
       : `✓ No errors (${res.warnings.length} warning(s)): the upload would accept it.`;
-    return { content: [{ type: 'text', text: head + issueReport(res.errors, res.warnings, { warnings: args.warnings === true, limit }) }] };
+    const shown = res.errors.length + (args.warnings === true ? res.warnings.length : 0);
+    const counts = shown > limit ? ruleCounts(args.warnings === true ? [...res.errors, ...res.warnings] : res.errors) : '';
+    return {
+      content: [{ type: 'text', text: head + counts + issueReport(res.errors, res.warnings, { warnings: args.warnings === true, limit }) }],
+    };
   },
 };

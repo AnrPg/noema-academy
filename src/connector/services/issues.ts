@@ -39,6 +39,19 @@ export function issueReport(
   return out.join('\n');
 }
 
+/** how many issues each rule has ("[rule.id]" in the text; the rest under "other"), most first: the shape of a long list in one line */
+export function ruleCounts(issues: readonly string[]): string {
+  const m = new Map<string, number>();
+  for (const x of issues) {
+    const r = /\[([\w.*-]+)\]/.exec(x)?.[1] ?? 'other';
+    m.set(r, (m.get(r) ?? 0) + 1);
+  }
+  return `\nBy rule: ${[...m]
+    .sort((a, b) => b[1] - a[1])
+    .map(([r, n]) => `${r} ${String(n)}`)
+    .join(' · ')}`;
+}
+
 /** a refusal of the upload: how many, the issues by chapter, and how to repair without redoing anything */
 export function refusal(errors: readonly string[], limit = 60): string {
   return (

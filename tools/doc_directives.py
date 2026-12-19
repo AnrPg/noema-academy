@@ -319,8 +319,10 @@ def check():
     _, now, _ = build()
     have = {e['hash'] for e in now}
     gone = [e for e in reg['entries'] if e['hash'] not in have and e['id'] not in merged]
+    # every other unit is protected too (a declarative rule may carry no directive word): by id, file and line
+    gone += [{'id': i, 'file': f, 'lines': [ln], 'start': '(unit without a directive word)'} for i, hs, f, ln in reg.get('other_units', []) if hs not in have and i not in merged]
     for e in gone[:50]: print(f"✗ lost: {e['id']} ({e['file']}:{e['lines'][0]}) {e['start']} …")
-    print(f"{len(gone)} directive(s) of {len(reg['entries'])} lost")
+    print(f"{len(gone)} unit(s) lost of {len(reg['entries'])} directives and {len(reg.get('other_units', []))} other units")
     return 1 if gone else 0
 
 if __name__ == '__main__':

@@ -10,13 +10,17 @@
       "properties": {}
     },
     "noema_authoring_guide": {
-      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11: cards researched online beyond the sources, an ontology that classifies the field in the style of its reference ontologies), quantities, pack format.",
+      "description": "The noema-lite content contract. READ IT before creating or changing a subject pack: workflow, chapter/section/exercise schema, visual exercises & pictures (sources, web, function graphs), interactive activities (every new one an educational minigame driven by the engine library: in the theory and as graded sim exercises), the glossary with its acronym appendix and the ontology map (rule pack.glossary, Q11: cards researched online beyond the sources, an ontology that classifies the field in the style of its reference ontologies), quantities, pack format. Without arguments it returns the index of the contract (every section with its id and size); then fetch only the section the current step needs (section), or a whole part under 120k characters (part).",
       "type": "object",
       "properties": {
         "part": {
           "type": "string",
           "enum": ["workflow", "content", "visual", "interactive", "languages", "all"],
-          "description": "Default: all (subject packs). \"interactive\": interactive activities — every new one an educational minigame (rule pack.games), the contract (docs/INTERACTIVE.md: tiers, the interactive block, the sim exercise, the window.noema API, sim-spec@1 specs and the checks grader, h5p@1 items (.h5p files beside the pack, h5pByLocale), limits, fallbacks), the authoring playbook, the expression language of sim-spec@1 and the H5P runtime. \"languages\": the binding rules for language courses (docs/LANGUAGE_RULES.md — D19 first: taught through the learner's native language, docs/language-packs.md — and how to answer a task)"
+          "description": "Default: the index of every part (subject packs); a part bigger than 120k characters (interactive, all) is answered with its own index. \"interactive\": interactive activities — every new one an educational minigame (rule pack.games), the contract (docs/INTERACTIVE.md: tiers, the interactive block, the sim exercise, the window.noema API, sim-spec@1 specs and the checks grader, h5p@1 items (.h5p files beside the pack, h5pByLocale), limits, fallbacks), the authoring playbook, the expression language of sim-spec@1 and the H5P runtime. \"languages\": the binding rules for language courses (docs/LANGUAGE_RULES.md — D19 first: taught through the learner's native language, docs/language-packs.md — and how to answer a task)"
+        },
+        "section": {
+          "type": "string",
+          "description": "One section of the contract by its id from the index (e.g. \"content/quality-rules-q0-q12-binding-for-every-chapter-claude-or-gem\"): its text in full, as the doc has it"
         }
       }
     },
@@ -341,7 +345,7 @@
         },
         "limit": {
           "type": "number",
-          "description": "at most this many issues (default 300)"
+          "description": "at most this many issues (default 40; the rest are counted by rule)"
         }
       }
     },
@@ -504,7 +508,7 @@
       }
     },
     "noema_save_translation": {
-      "description": "Save one full translation of a subject (format \"noema-translation\": the chapters in one language, same ids, sections, answers and code as the pack; make_pack.py writes work/<id>/build/<id>.tr.<locale>.json) to the learner's account, beside their pack. Every new pack gets full translations into English, Greek, Russian, German and French (minus its own language, docs/PIPELINES.md §4b). Small files: pass translation_json; bigger ones: call with subject_id + locale only to get an upload URL, upload, then call again with the same subject_id + locale. It is checked against the pack exactly as the app checks it; the pack then names the language and every device shows the subject in it. A translation is the WHOLE pack in that language: its chapters (terms in brackets too) AND the subject's name — \"subject\": { title, appTitle, description, searchExamples, hero, tutor } in the file (make_pack.py puts subject.i18n.<locale> there); for a translation already saved, subject_json alone adds or fixes the name. Then the 文A bridges from this translation (noema_save_bridge with source).",
+      "description": "Save one full translation of a subject (format \"noema-translation\": the chapters in one language, same ids, sections, answers and code as the pack; make_pack.py writes work/<id>/build/<id>.tr.<locale>.json) to the learner's account, beside their pack. Every new pack gets full translations into English, Greek, Russian, German and French (minus its own language, docs/PIPELINES.md §4b). Small files (≤ 100 KB) may pass translation_json; bigger ones (a whole pack's translation usually is): call with subject_id + locale only to get an upload URL, upload, then call again with the same subject_id + locale — never paste a big file. It is checked against the pack exactly as the app checks it; the pack then names the language and every device shows the subject in it. A translation is the WHOLE pack in that language: its chapters (terms in brackets too) AND the subject's name — \"subject\": { title, appTitle, description, searchExamples, hero, tutor } in the file (make_pack.py puts subject.i18n.<locale> there); for a translation already saved, subject_json alone adds or fixes the name. Then the 文A bridges from this translation (noema_save_bridge with source).",
       "type": "object",
       "properties": {
         "subject_id": {
@@ -517,7 +521,7 @@
         },
         "translation_json": {
           "type": "string",
-          "description": "Optional: the whole translation file as JSON text (≤ 1.5 MB)"
+          "description": "Optional: the whole translation file as JSON text (≤ 100 KB; bigger files go through the upload URL)"
         },
         "subject_json": {
           "type": "string",

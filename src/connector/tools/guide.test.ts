@@ -1,0 +1,96 @@
+/* What a tool answer costs the model (docs/audits/token-usage-2026-12.md): the contract comes as an index plus the section a step
+   needs, never as one answer of ≈ 1.1M characters that a client cuts short; a section is the doc's own text, unchanged; a long
+   list of pack issues is cut to a few with counts by rule; a whole translation goes through the upload, not the call. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { guideSection, sectionsOf, WHOLE_PART_MAX } from '../services/guide.ts';
+import { ruleCounts } from '../services/issues.ts';
+import type { ToolContext, ToolResult } from '../tool.ts';
+import { TOOLS } from './index.ts';
+import { TR_INLINE_MAX } from './save_translation.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const rd = (f: string): string => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const lib = fs
+  .readdirSync(path.join(ROOT, 'docs', 'library'))
+  .filter(f => f.endsWith('.md'))
+  .sort();
+// the same parts tools/build.py bundles (build_mcp_function)
+const docs = {
+  workflow: rd('skill/noema-pack-builder/SKILL.md'),
+  content: rd('tools/CONTENT_SPEC.md') + '\n\n---\n\n' + rd('docs/GLOSSARY.md'),
+  visual: rd('docs/VISUAL.md'),
+  interactive: [
+    rd('docs/INTERACTIVE.md'),
+    rd('docs/INTERACTIVE_AUTHORING.md'),
+    rd('docs/INTERACTIVE_LIBRARY.md'),
+    ...lib.map(f => rd('docs/library/' + f)),
+  ].join('\n\n---\n\n'),
+  languages: rd('docs/LANGUAGE_RULES.md'),
+};
+const guide = TOOLS.find(t => t.definition.name === 'noema_authoring_guide');
+const ctx = { env: { docs } } as unknown as ToolContext;
+const call = async (args: Record<string, unknown>): Promise<ToolResult> => {
+  if (!guide) throw new Error('no noema_authoring_guide');
+  return guide.handler(args, ctx);
+};
+const body = (r: ToolResult): string => {
+  const c = r.content[0];
+  return c?.type === 'text' ? c.text : '';
+};
+
+test('noema_authoring_guide: without arguments an index, small enough for one answer', async () => {
+  const r = body(await call({}));
+  assert.ok(r.length < 40_000, `index ${String(r.length)} characters`);
+  assert.match(r, /## workflow/);
+  assert.match(r, /## interactive/);
+  assert.match(r, /content\/quality-rules-q0/);
+  assert.match(r, /Before writing any content read part "workflow"/);
+});
+
+test('noema_authoring_guide: small parts whole as before, a part too big for one answer as its index', async () => {
+  assert.equal(body(await call({ part: 'visual' })), docs.visual);
+  assert.equal(body(await call({ part: 'content' })), docs.content);
+  assert.ok(docs.interactive.length > WHOLE_PART_MAX);
+  const i = body(await call({ part: 'interactive' }));
+  assert.ok(i.length < WHOLE_PART_MAX && /interactive\//.test(i) && !/## workflow/.test(i));
+  assert.ok(body(await call({ part: 'all' })).length < WHOLE_PART_MAX);
+});
+
+test("a section is the doc's own text, and the sections together are the whole part", async () => {
+  for (const [p, t] of Object.entries(docs)) {
+    const s = sectionsOf(p, t);
+    assert.equal(s.map(x => x.text).join('\n'), t.replace(/^\n+/, ''), p);
+    assert.equal(new Set(s.map(x => x.id)).size, s.length, `${p}: ids unique`);
+  }
+  const q = sectionsOf('content', docs.content).find(s => s.id.startsWith('content/quality-rules-q0'));
+  assert.ok(q && guideSection(docs, q.id)?.text === q.text);
+  assert.equal(body(await call({ section: q.id })), q.text);
+  const bad = await call({ section: 'content/nope' });
+  assert.ok(bad.isError === true && /without arguments for the index/.test(body(bad)));
+});
+
+test('headings inside code fences do not start a section', () => {
+  const s = sectionsOf('x', '# A\ntext\n```\n# not a heading\n```\n## B\nmore');
+  assert.deepEqual(
+    s.map(x => x.id),
+    ['x/a', 'x/b'],
+  );
+});
+
+test('ruleCounts: the shape of a long list of issues in one line', () => {
+  assert.equal(
+    ruleCounts(['ch01: [concept.early] a', 'ch02: [concept.early] b', 'ch02: [theory.depth] c', 'no rule']),
+    '\nBy rule: concept.early 2 · theory.depth 1 · other 1',
+  );
+});
+
+test('save_translation: inline only for small files; the description says the upload is for the rest', () => {
+  const d = TOOLS.find(t => t.definition.name === 'noema_save_translation')?.definition;
+  assert.equal(TR_INLINE_MAX, 100_000);
+  assert.match(d?.description ?? '', /≤ 100 KB/);
+  assert.match(JSON.stringify(d?.inputSchema), /bigger files go through the upload URL/);
+});
