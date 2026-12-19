@@ -30,6 +30,7 @@ const docs = {
     ...lib.map(f => rd('docs/library/' + f)),
   ].join('\n\n---\n\n'),
   languages: rd('docs/LANGUAGE_RULES.md'),
+  engines: '# The engines — the full list\n\nintro\n\n## `ode@1` — dynamical systems\n\nA general engine.\n',
 };
 const guide = TOOLS.find(t => t.definition.name === 'noema_authoring_guide');
 const ctx = { env: { docs } } as unknown as ToolContext;
@@ -71,6 +72,12 @@ test("a section is the doc's own text, and the sections together are the whole p
   assert.equal(body(await call({ section: q.id })), q.text);
   const bad = await call({ section: 'content/nope' });
   assert.ok(bad.isError === true && /without arguments for the index/.test(body(bad)));
+});
+
+test('part "engines" (the full list of engines) is a part like the others: whole, in the index, by section', async () => {
+  assert.equal(body(await call({ part: 'engines' })), docs.engines);
+  assert.match(body(await call({})), /## engines/);
+  assert.match(body(await call({ section: 'engines/ode-1-dynamical-systems' })), /A general engine/);
 });
 
 test('headings inside code fences do not start a section', () => {

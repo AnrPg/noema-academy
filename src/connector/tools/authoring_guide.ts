@@ -38,8 +38,8 @@ export const tool: Tool = {
         content: D.content,
         visual: D.visual,
         ...(D.interactive ? { interactive: D.interactive } : {}),
+        ...(D.engines ? { engines: D.engines } : {}), // the full list of engines, short (rule pack.engines)
       };
-      if (part === 'engines') return text(D.engines || guideIndex({ interactive: D.interactive ?? '' })); // the full list of engines, short (rule pack.engines)
       const all: Record<string, string> = Object.fromEntries(
         Object.entries({ ...parts, languages: D.languages }).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''),
       );

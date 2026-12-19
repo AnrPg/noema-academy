@@ -401,7 +401,7 @@ try:
     _r = subprocess.run([sys.executable, "-c", "import json, build; print(json.dumps([build.engines_catalogue(), build.LIB_DOCS, build.ENGINE_DOCS]))"],
                         cwd=TOOLS, capture_output=True, text=True, encoding="utf-8")   # the repository's own tools/build.py, from the repository
     cat, _lib, _eng = json.loads(_r.stdout) if _r.returncode == 0 else ("", [], [])
-    ok(_lib and all(f"section docs/library/{f} (" in cat for f in _lib) and all(f"`references/{f}`" in cat for f in _eng) and "`formula@1`" in cat and len(cat) < 40000,
+    ok(_lib and all(f"section docs/library/{f} (" in cat for f in _lib) and all(f"`references/{f}`" in cat for f in _eng) and "`formula@1`" in cat and "an **ordinary `.h5p` file**" in cat and len(cat) < 40000,
        "the full list of engines (references/ENGINES_CATALOGUE.md, the guide's part \"engines\"): every library chapter and every other engine doc, each with its opening, in < 40k characters")
 finally:
     shutil.rmtree(work, ignore_errors=True)
