@@ -144,7 +144,7 @@ def md_units(path, text):
 def ts_pieces():
     """the connector's texts (tools/doc_directives_ts.ts): instructions, tool descriptions, schema descriptions, prompts"""
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tools', 'doc_directives_ts.ts')],
-                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+                       cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=120)
     if r.returncode: sys.exit('doc_directives_ts.ts failed:\n' + r.stderr[-2000:])
     return json.loads(r.stdout)
 
