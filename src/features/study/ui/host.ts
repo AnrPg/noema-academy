@@ -24,6 +24,7 @@ export type StudyEventType =
   | 'boss.won'
   | 'drill.scored'
   | 'card.reviewed'
+  | 'card.imported'
   | 'playbook.reviewed'
   | 'exercise.flagged'
   | 'exercise.unflagged'
@@ -219,8 +220,17 @@ export interface StudyHost {
   readonly lexicon?: { readonly glossary?: unknown; readonly ontology?: unknown; readonly translated?: unknown };
   /** the learner's progress in this subject: the fold of the learning log, live (an event recorded folds in at once) */
   readonly state: StudyState;
-  /** records one learning event of this subject in the account's log (src/features/study/domain/events) */
-  learn(type: StudyEventType, item: string | null, data?: Readonly<Record<string, unknown>>, more?: { readonly day?: string }): void;
+  /** records one learning event of this subject in the account's log (src/features/study/domain/events); `more.subject`
+      records it under another subject of the account (the app's glossary memory, SHARED_CARDS) */
+  learn(
+    type: StudyEventType,
+    item: string | null,
+    data?: Readonly<Record<string, unknown>>,
+    more?: { readonly day?: string; readonly subject?: string },
+  ): void;
+  /** the memories of the cards shared across packs (the fold of the account's SHARED_CARDS subject: {gs:<entry id>: memory});
+      absent: an app without them keeps every card's memory in its pack */
+  sharedCards?(): Readonly<Record<string, unknown>>;
   save(): void;
   flush(): void;
   /** XP for the subject and the account (the day's goal and the XP level follow) → what it crossed */

@@ -121,6 +121,24 @@ test('cards and drills: FSRS-6 memories replayed on the imports; the import revi
   assert.deepEqual(q.fc['ch01-f001'], replay(fromLeitner(2, '2026-11-03'), [[T0 + 1, 3]], fsrs));
 });
 
+test("a card copied from the app's glossary: its first memory imported once, then reviewed, in the fold and in the feed", () => {
+  const G = 'app:glossary';
+  const own = fromLeitner(3, '2026-11-05');
+  const evs = [
+    ev({ type: 'card.imported', subject: G, item: 'gs:e-1', data: { state: own } }, T0),
+    ev({ type: 'card.reviewed', subject: G, item: 'gs:e-1', data: { rating: 3 } }, T0 + 1, '2026-11-05'),
+  ];
+  assert.deepEqual(Projection.fold(evs).subjectProgress(G).fc['gs:e-1'], replay(own, [[T0 + 1, 3]], DEFAULT_FSRS));
+  assert.deepEqual(
+    feedEvents(evs).map(f => [f.type, f.item]),
+    [
+      ['card.imported', 'gs:e-1'],
+      ['card.reviewed', 'gs:e-1'],
+    ],
+    'the feed carries the import too',
+  );
+});
+
 test('XP and streak: per subject, across subjects, per day; the import merged as the old copies merged', () => {
   const evs = [
     ev(
