@@ -7,6 +7,7 @@ import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { rulesPart } from '../services/guide.ts';
 
 export const tool: Tool = {
+  afterIf: args => !argFlag(args, 'peek'), // a peek claims nothing and prepares nothing
   after:
     'A step handed to you is claimed for you: other runs skip it until you save it (or for 4 hours; 72 hours once noema_start_upload was called for its pack, so a step whose upload waits is not built twice), so each queued step is prepared once — prepare the step you got. Call it again after each accepted answer or saved step — or after a step whose upload the network blocked (it waits; retry every waiting upload together at the end). Every step pack has its glossary (a card for every term, acronym and symbol its lessons use, every acronym expanded part by part) and its ontology map: glossary.json and ontology.json (rule pack.glossary, Q11) — every card researched online beyond the sources (refs) so it teaches the idea whole, the ontology a deep, branched classification of the FIELD (never of the chapters) with many kinds of relation.',
   definition: {

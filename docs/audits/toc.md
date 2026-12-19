@@ -5,33 +5,33 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | File | Chars | ≈ Tokens | Loaded | Units | Directives | Steps that name it |
 |---|---:|---:|---|---:|---:|---|
 | `src/connector/protocol.ts` | 4,951 | 1,237 | always (every turn of a connector session) | 14 | 11 |  |
-| `src/connector/tools/pipeline.ts` | 3,073 | 768 | always (every turn of a connector session) | 26 | 12 |  |
-| `src/connector/tools/extend_roadmap.ts` | 2,870 | 717 | always (every turn of a connector session) | 17 | 11 |  |
-| `src/connector/tools/tutor_turn.ts` | 2,721 | 680 | always (every turn of a connector session) | 29 | 10 |  |
-| `src/connector/tools/create_roadmap.ts` | 2,469 | 617 | always (every turn of a connector session) | 13 | 13 |  |
-| `src/connector/tools/glossary_lookup.ts` | 2,041 | 510 | always (every turn of a connector session) | 15 | 8 |  |
+| `src/connector/tools/extend_roadmap.ts` | 2,616 | 654 | always (every turn of a connector session) | 15 | 9 |  |
+| `src/connector/tools/tutor_turn.ts` | 2,529 | 632 | always (every turn of a connector session) | 27 | 9 |  |
+| `src/connector/tools/pipeline.ts` | 2,492 | 623 | always (every turn of a connector session) | 25 | 11 |  |
+| `src/connector/tools/create_roadmap.ts` | 2,354 | 588 | always (every turn of a connector session) | 12 | 12 |  |
 | `src/connector/tools/tutor_session.ts` | 2,030 | 507 | always (every turn of a connector session) | 14 | 5 |  |
-| `src/connector/tools/curriculum_task.ts` | 2,021 | 505 | always (every turn of a connector session) | 11 | 9 |  |
-| `src/connector/tools/restructure_levels.ts` | 2,000 | 500 | always (every turn of a connector session) | 8 | 5 |  |
-| `src/connector/tools/add_roadmap_chapters.ts` | 1,926 | 481 | always (every turn of a connector session) | 12 | 9 |  |
 | `src/connector/tools/authoring_guide.ts` | 1,880 | 470 | always (every turn of a connector session) | 9 | 8 |  |
+| `src/connector/tools/glossary_lookup.ts` | 1,829 | 457 | always (every turn of a connector session) | 14 | 7 |  |
 | `src/connector/tools/source_index.ts` | 1,794 | 448 | always (every turn of a connector session) | 17 | 14 |  |
-| `src/connector/tools/save_bridge.ts` | 1,626 | 406 | always (every turn of a connector session) | 11 | 7 |  |
+| `src/connector/tools/add_roadmap_chapters.ts` | 1,777 | 444 | always (every turn of a connector session) | 10 | 8 |  |
+| `src/connector/tools/restructure_levels.ts` | 1,756 | 439 | always (every turn of a connector session) | 7 | 4 |  |
 | `src/connector/tools/save_translation.ts` | 1,606 | 401 | always (every turn of a connector session) | 10 | 8 |  |
-| `src/connector/tools/request_engine.ts` | 1,553 | 388 | always (every turn of a connector session) | 16 | 12 |  |
-| `src/connector/tools/save_roadmap_translation.ts` | 1,339 | 334 | always (every turn of a connector session) | 6 | 4 |  |
+| `src/connector/tools/save_bridge.ts` | 1,384 | 346 | always (every turn of a connector session) | 9 | 5 |  |
+| `src/connector/tools/request_engine.ts` | 1,362 | 340 | always (every turn of a connector session) | 15 | 11 |  |
 | `src/connector/tools/language_package_guide.ts` | 1,326 | 331 | always (every turn of a connector session) | 4 | 3 |  |
+| `src/connector/tools/save_roadmap_translation.ts` | 1,256 | 314 | always (every turn of a connector session) | 5 | 3 |  |
 | `src/connector/tools/lang_task.ts` | 1,225 | 306 | always (every turn of a connector session) | 7 | 5 |  |
-| `src/connector/tools/quality_audit.ts` | 1,179 | 294 | always (every turn of a connector session) | 7 | 3 |  |
-| `src/connector/tools/lesson_update_submit.ts` | 1,126 | 281 | always (every turn of a connector session) | 8 | 6 |  |
+| `src/connector/tools/curriculum_task.ts` | 1,180 | 295 | always (every turn of a connector session) | 8 | 6 |  |
 | `src/connector/tools/finish_upload.ts` | 1,109 | 277 | always (every turn of a connector session) | 6 | 4 |  |
-| `src/connector/tools/link_roadmap_steps.ts` | 1,069 | 267 | always (every turn of a connector session) | 7 | 6 |  |
-| `src/connector/tools/source_job.ts` | 1,066 | 266 | always (every turn of a connector session) | 8 | 5 |  |
+| `src/connector/tools/quality_audit.ts` | 1,052 | 263 | always (every turn of a connector session) | 6 | 2 |  |
 | `src/connector/tools/roadmap_map.ts` | 1,005 | 251 | always (every turn of a connector session) | 5 | 4 |  |
 | `src/connector/tools/set_roadmap_languages.ts` | 976 | 244 | always (every turn of a connector session) | 6 | 5 |  |
+| `src/connector/tools/link_roadmap_steps.ts` | 970 | 242 | always (every turn of a connector session) | 6 | 5 |  |
 | `src/connector/tools/vault_fields_save.ts` | 965 | 241 | always (every turn of a connector session) | 7 | 4 |  |
 | `src/connector/tools/source_ledger.ts` | 943 | 235 | always (every turn of a connector session) | 9 | 6 |  |
+| `src/connector/tools/lesson_update_submit.ts` | 929 | 232 | always (every turn of a connector session) | 6 | 5 |  |
 | `src/connector/tools/check_pack.ts` | 890 | 222 | always (every turn of a connector session) | 9 | 7 |  |
+| `src/connector/tools/source_job.ts` | 864 | 216 | always (every turn of a connector session) | 7 | 4 |  |
 | `src/connector/tools/lesson_update_task.ts` | 828 | 207 | always (every turn of a connector session) | 4 | 3 |  |
 | `src/connector/tools/start_upload.ts` | 746 | 186 | always (every turn of a connector session) | 5 | 4 |  |
 | `src/connector/tools/curriculum_submit.ts` | 744 | 186 | always (every turn of a connector session) | 7 | 4 |  |
@@ -80,6 +80,21 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `skill/noema-pack-builder/references/steps/lesson_update.md` | 1,721 | 430 | per pipeline step (the step names it) | 9 | 6 |  |
 | `skill/noema-pack-builder/references/steps/media.md` | 1,450 | 362 | per pipeline step (the step names it) | 8 | 5 | media |
 | `skill/noema-pack-builder/references/steps/blind_solve.md` | 1,302 | 325 | per pipeline step (the step names it) | 10 | 8 | blind_solve, review |
+| `src/connector/tools/curriculum_task.ts` | 841 | 210 | with each answer of the tool | 3 | 3 |  |
+| `src/connector/tools/pipeline.ts` | 581 | 145 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/extend_roadmap.ts` | 254 | 63 | with each answer of the tool | 2 | 2 |  |
+| `src/connector/tools/restructure_levels.ts` | 244 | 61 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/save_bridge.ts` | 242 | 60 | with each answer of the tool | 2 | 2 |  |
+| `src/connector/tools/glossary_lookup.ts` | 212 | 53 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/source_job.ts` | 202 | 50 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/lesson_update_submit.ts` | 197 | 49 | with each answer of the tool | 2 | 1 |  |
+| `src/connector/tools/tutor_turn.ts` | 192 | 48 | with each answer of the tool | 2 | 1 |  |
+| `src/connector/tools/request_engine.ts` | 191 | 47 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/add_roadmap_chapters.ts` | 149 | 37 | with each answer of the tool | 2 | 1 |  |
+| `src/connector/tools/quality_audit.ts` | 127 | 31 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/create_roadmap.ts` | 115 | 28 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
+| `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
 | `docs/LANGUAGES.md` | 243,910 | 60,977 | when the agent reads it (skill references/, connector guide) | 1,175 | 673 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 80,226 | 20,056 | when the agent reads it (skill references/, connector guide) | 537 | 369 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
 | `docs/CURRICULUM.md` | 53,772 | 13,443 | when the agent reads it (skill references/, connector guide) | 316 | 185 | shape, dag, audit, expand, plan, next, import |

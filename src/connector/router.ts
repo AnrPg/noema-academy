@@ -4,8 +4,8 @@ import { trimSlash, type ConnectorEnv } from './env.ts';
 import { PROMPTS } from './prompts.ts';
 import { INSTRUCTIONS, PROTOCOLS, SERVER_INFO } from './protocol.ts';
 import { currentUser, Supabase, SupabaseError, type AuthUser } from './services/supabase.ts';
-import { fail, type Tool, type ToolContext, type ToolResult } from './tool.ts';
-import { message } from './util.ts';
+import { fail, type Args, type Tool, type ToolContext, type ToolResult } from './tool.ts';
+import { message, rec } from './util.ts';
 import { checkArgs } from './validate.ts';
 
 const CORS = {
@@ -37,15 +37,17 @@ export interface Router {
 /** Run a tool: its arguments checked against its schema first. */
 export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Promise<ToolResult> {
   const c = checkArgs(tool.definition.inputSchema, args ?? {});
-  if (!c.ok) return fail(`Invalid arguments for ${tool.definition.name}:\n- ${c.problems.join('\n- ')}`);
-  return withAfter(tool, await tool.handler(c.value, ctx));
+  // a refusal of the arguments gets the tool's after too: its description no longer says what to do next
+  if (!c.ok) return withAfter(tool, fail(`Invalid arguments for ${tool.definition.name}:\n- ${c.problems.join('\n- ')}`), rec(args));
+  return withAfter(tool, await tool.handler(c.value, ctx), c.value);
 }
 
 /** a tool's answer with its "after" sentences (what to do with it), moved out of the description every turn carries */
-export function withAfter(tool: Tool, r: ToolResult): ToolResult {
+export function withAfter(tool: Tool, r: ToolResult, args: Args = {}): ToolResult {
   const first = r.content[0];
   // a JSON answer stays JSON: a client or a script may parse it
   if (!tool.after || first?.type !== 'text' || /^\s*[[{]/.test(first.text)) return r;
+  if (tool.afterIf && !tool.afterIf(args, first.text)) return r;
   return { ...r, content: [{ ...first, text: `${first.text}\n\n(${tool.definition.name}) ${tool.after}` }, ...r.content.slice(1)] };
 }
 
