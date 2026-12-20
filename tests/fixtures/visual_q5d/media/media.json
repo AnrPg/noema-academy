@@ -1,0 +1,229 @@
+{
+ "format": "noema.media/v1",
+ "items": [
+  {
+   "id": "aa-grid",
+   "file": "aa-grid.svg",
+   "origin": "drawn",
+   "alt": "Six category boxes of amino acids in a grid",
+   "credit": "Drawn by noema-lite (original diagram)",
+   "license": "own",
+   "layout": "arbitrary",
+   "regions": [
+    {
+     "id": "small",
+     "shape": "rect",
+     "x": 40,
+     "y": 70,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Μικρά / μη πολικά"
+    },
+    {
+     "id": "arom",
+     "shape": "rect",
+     "x": 440,
+     "y": 70,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Αρωματικά"
+    },
+    {
+     "id": "sulf",
+     "shape": "rect",
+     "x": 40,
+     "y": 240,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Θειούχα"
+    },
+    {
+     "id": "polar",
+     "shape": "rect",
+     "x": 440,
+     "y": 240,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Πολικά αφόρτιστα"
+    },
+    {
+     "id": "acid",
+     "shape": "rect",
+     "x": 40,
+     "y": 410,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Όξινα"
+    },
+    {
+     "id": "basic",
+     "shape": "rect",
+     "x": 440,
+     "y": 410,
+     "w": 380,
+     "h": 150,
+     "rx": 8,
+     "label": "Βασικά"
+    },
+    {
+     "id": "struct",
+     "shape": "rect",
+     "x": 230,
+     "y": 580,
+     "w": 400,
+     "h": 120,
+     "rx": 8,
+     "label": "Δομικά ασυνήθιστα"
+    }
+   ]
+  },
+  {
+   "id": "aa-members",
+   "file": "aa-members.svg",
+   "origin": "drawn",
+   "alt": "The six categories with an empty place for one member each",
+   "credit": "Drawn by noema-lite (original diagram)",
+   "license": "own",
+   "derivedFrom": "aa-grid",
+   "derivedWhy": "the category titles stay visible, one member of each is taken out to be placed",
+   "regions": [
+    {
+     "id": "small-t",
+     "shape": "rect",
+     "x": 40,
+     "y": 70,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Μικρά / μη πολικά"
+    },
+    {
+     "id": "m-small",
+     "shape": "rect",
+     "x": 150,
+     "y": 172,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Gly"
+    },
+    {
+     "id": "arom-t",
+     "shape": "rect",
+     "x": 440,
+     "y": 70,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Αρωματικά"
+    },
+    {
+     "id": "m-arom",
+     "shape": "rect",
+     "x": 550,
+     "y": 172,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Phe"
+    },
+    {
+     "id": "sulf-t",
+     "shape": "rect",
+     "x": 40,
+     "y": 240,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Θειούχα"
+    },
+    {
+     "id": "m-sulf",
+     "shape": "rect",
+     "x": 150,
+     "y": 342,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Cys"
+    },
+    {
+     "id": "polar-t",
+     "shape": "rect",
+     "x": 440,
+     "y": 240,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Πολικά αφόρτιστα"
+    },
+    {
+     "id": "m-polar",
+     "shape": "rect",
+     "x": 550,
+     "y": 342,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Ser"
+    },
+    {
+     "id": "acid-t",
+     "shape": "rect",
+     "x": 40,
+     "y": 410,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Όξινα"
+    },
+    {
+     "id": "m-acid",
+     "shape": "rect",
+     "x": 150,
+     "y": 512,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Asp"
+    },
+    {
+     "id": "basic-t",
+     "shape": "rect",
+     "x": 440,
+     "y": 410,
+     "w": 380,
+     "h": 60,
+     "rx": 8,
+     "label": "Βασικά"
+    },
+    {
+     "id": "m-basic",
+     "shape": "rect",
+     "x": 550,
+     "y": 512,
+     "w": 160,
+     "h": 44,
+     "rx": 8,
+     "label": "Lys"
+    },
+    {
+     "id": "struct",
+     "shape": "rect",
+     "x": 230,
+     "y": 580,
+     "w": 400,
+     "h": 120,
+     "rx": 8,
+     "label": "Δομικά ασυνήθιστα"
+    }
+   ],
+   "layout": "arbitrary"
+  }
+ ]
+}

@@ -228,6 +228,11 @@ by them). Add new chapters (next `chNN`) or `patches/*.json` with `appendBlocks`
 - Every type and focus tag that fits ≥ 3 times per chapter, the difficulty and `think` mix, every learnable in ≥ 2 types (make_pack.py checks it).
 - Pictures: only those that teach, from all three places, each verified, licensed, sharp, ≥ 3 exercises each, each
   explained in detail right after it (Q7b); `img_sequence` rarely on a diagram whose arrows show the order (Q5c).
+- **Every picture exercise is decided by its picture** (Q5d): each answer names its cue (`cues`), every picture with
+  placement exercises its `layout`, every graph its `axes`; never names dragged onto boxes placed to fit, never numbered
+  steps whose flow is not drawn. The picture quotas stay: a picture that cannot carry them gets new pictures drawn for
+  one point, or variants (`svgkit.derive`, the original unchanged). Every picture exercise solved from
+  `scripts/visual_render.js` and recorded in `review/chNN.json` `visual`.
 - No exercise tests or points at a lesson's example; an example it needs is written out in it (Q5b).
 - Q1–Q8: no exercise or theory points at a source; every source question is an exercise, solved twice; the map is
   exhaustive; difficulty, `think` and paradigm mix as above; blind solve and review done (`review/chNN.json`).

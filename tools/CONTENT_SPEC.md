@@ -266,6 +266,53 @@ gets ≥ 2 exercises of different types and its own treatment in the theory (`co
 for sequences, `terms` for acronyms and nomenclature, a callout for traps and edge cases, a `mnemonic` for what is hard to
 remember).
 
+**Q5d · A picture exercise exists only if the picture decides the answer** (user rule 2026-12-20; docs/VISUAL.md §5 rule 9,
+src/features/content/domain/visual.ts). What stays **visible** once the mask is on must (1) show the learner what is asked
+and (2) narrow the answers to one, found from the picture and what was taught, never guessed and never remembered from where
+a box happened to be drawn. ✗ Real case: "the 20 amino acids by chemical character" drawn as a 2 × 3 grid of category
+boxes placed to fit; the mask covered each box whole (its name, its members, its property) and the learner dragged the
+category names onto the boxes. Nothing visible decided which name went where: any swap was as "right" as the key.
+✓ The titles stay visible and the learner places the **members** (Asp, Lys…) by their chemistry; or the side chains are
+drawn and named; or the amino acids sit on an **axis** (charge at pH 7); or a **Venn diagram** shows the overlaps.
+✗ Also: numbered steps whose flow is not drawn, a cycle with no start, a mask over the axis or the legend.
+* **A cue for every answer.** Each target of `img_drag` / `img_label` / `img_select` / `img_occlusion` and each answer
+  region of `img_hotspot` / `img_sequence` names its cue: `"cues": {"<region id>": {"see": "the visible thing that leads
+  here and to no other", "at": ["<visible region id>", …]}}` (a plain string is `{see}`): ≥ 20 characters, never the
+  answer's own name. `at` names the parts that show it; they stay visible in that exercise (not masked, not answers)
+  (`visual.cue`, `visual.masked-cue`).
+* **The swap test.** Swapping any two answers must contradict something visible: no two answers share a cue
+  (`visual.swap`). Overlapping categories are drawn as a Venn diagram, or both places are accepted.
+* **Layout that means something.** Every picture with placement exercises says in media.json `layout`: `meaningful` with
+  `layoutWhy` (what the position, order, connection or shape tells: an axis, a flow, anatomy, a map) or `arbitrary`
+  (boxes placed to fit). On an arbitrary layout every cue names visible parts (`at`): ask about what the parts
+  **contain**, never about where they are (`visual.layout`).
+* **The picture is needed, and not only read.** The exercise cannot be answered without the picture (else it is an `mcq`)
+  nor by reading a label left visible (else it tests reading); the same picture with the same arbitrary layout as in the
+  theory tests the memory of a drawing, not knowledge.
+* **Sequences**: the order follows from what is drawn (hidden arrows rebuilt from the logic of the field, a branch to
+  choose on a visible path); one order (or every right order accepted); every cycle has its start; visible step numbers
+  agree with the arrows and do not give the answer (with Q5c).
+* **Diagrams**: a legend for what colours, lines and shapes mean (colour never the only cue); one meaning per kind of
+  arrow; few crossings, ≤ ~12 nodes for a phone; the same names and structure as the theory.
+* **Graphs**: both axes with title and unit, a log axis marked (`plot.axes`; svgkit `Plot(..., xunit=, yunit=)`); curves
+  told apart not only by colour; drawn from the function or data; a reading with its tolerance; the feature asked in view;
+  one exercise per graph asks for a conclusion.
+* **Phone and languages**: tap answers ≥ 20 px at 320 px (`visual.tap-size`, a warning); labels fit in every language.
+* **The explanation names the cue**: `explain` (and `why`) says which visible thing led to the right answer.
+* **The quotas stay** (docs/VISUAL.md §5 rules 1–2: ≥ 3 exercises of ≥ 2 visual types per picture, every fitting picture
+  type ≥ 3 times per chapter) and are met only with exercises that pass Q5d. When a picture cannot carry them, **make
+  pictures**: a new diagram, graph or plot (svgkit.py) drawn to test one point of the knowledge map, or a **variant** of
+  a picture: the original stays unchanged (in the theory and its own exercises); a copy with its own id and file is
+  changed only for the exercise (an axis, an order, arrows added or hidden, the content that will be the cue drawn) and
+  records `derivedFrom`, `derivedWhy` and the original's credit and licence (`visual.derived`; svgkit.py `derive()`).
+* **The visual blind solve** (Q8): every picture exercise is solved from its picture **as the learner sees it**:
+  `node scripts/visual_render.js work/<id> build/visual` draws each one with its masks on and nothing of the key; solve each
+  from the picture alone, then compare with the key and record `review/chNN.json` `"visual": [{"id", "decided", "unique",
+  "matches", "note"}]`. An exercise the picture did not decide, that had a second consistent answer or that disagreed with
+  its key is rewritten, given a variant picture or replaced, then marked `"fixed": true` (`visual.blind`).
+These checks are errors for packs with `subject.authoring.rules >= 5` (start_subject.py writes 5 since 2026-12-20) and
+warnings for older packs.
+
 **Q7 · Theory of high value.** Each section: hook → the basic idea → the mechanism (why) → a self-contained example →
 contrast with what it is confused with → edge cases → a `reveal` "think first". Every acronym is expanded at first use and
 listed in a `terms` block. Never "the source says".
@@ -513,6 +560,7 @@ IDs: `chNN-eNNN`, unique, sequential.
 | `debate` | `q` = the claim; `sides:[{position, counters:[str] (2–4), best:int, why:[str per counter]}]` (2–3) | **debate**: the learner takes ANY side (not graded), then picks the strongest objection to it. Pairs well with `mode: "dialectic"`. |
 | `sim` | `activity` (an id of pack.activities), `task: {seed: "auto"\|int, params: {…}}`, `grade: {"mode": "reported"}` (html-app@1, h5p@1: the score H5P reports) or `{"mode": "checks", "checks": [{"expr", "label"?, "weight"?}], "pass"?}` (sim-spec@1, py-module@1 and wasm-module@1 — a Python activity may also be graded "reported" through noema.result: rules in the expression language the app evaluates on the activity's values, docs/INTERACTIVE.md §12.5; never on an external-embed@1 page (explore only); on a fault-finding bench also `diagnosis`, `measurements`, `correct`, and `task.params.fault` picks the hidden fault — an id or a list the seed draws from, docs/INTERACTIVE_CIRCUIT.md §2), optional `hints:[str]` (≤ 6), `reveal` | **interactive task** (docs/INTERACTIVE.md §4): the learner reaches the goal stated in `q` inside the activity; the activity reports the result. Opt-in per chapter: only when the chapter map's `fits.types` names `sim` (then ≥ 1); a minigame is graded with `grade: {"mode": "reported"}` and `task.params` picks the level (Q10) and the pack as a whole uses a heterogeneous mix of engines, each the best fit for its idea (Q9). Hints lead to the idea, never the answer (each one: score × 0.85, floor 0.5). |
 | `img_hotspot` `img_sequence` `img_reveal` `img_drag` `img_label` `img_select` `img_occlusion` | `media` + regions/targets/answer… | **visual exercises — full schema in docs/VISUAL.md**; `img_sequence` rarely on a diagram whose arrows already show the order (Q5c) |
+| (every picture type but `img_reveal`) | `cues: {"<region id>": {"see": …, "at": […]}}` | the visible cue of each answer: the picture decides every answer (Q5d) |
 
 ## Debug playbook
 ```json
@@ -545,6 +593,8 @@ that `tools/noema_core.py` calls — `validate.py` / `make_pack.py` / `build.py`
 * **warnings only** (soft): an exercise that points at a lesson's example instead of writing it out (`example.restated`,
   Q5b); a `figure` or `diagram` not explained in detail right after it (`figure.explained`, Q7b); an `img_sequence`
   without its reason in `map.sequenceWhy` (`sequence.arrows`, Q5c).
+* **pictures that decide the answer** (Q5d, errors from `authoring.rules` 5): `visual.cue`, `visual.layout`,
+  `visual.masked-cue`, `visual.swap`, `visual.derived`, `plot.axes`, `visual.blind`; `visual.tap-size` is a warning.
 * **Sizes are a mild suggestion, never an error or a warning**: about 2 facades per learnable in the core set and a
   reserve without a cap; 40–70 learnables per node give ~80–140 core and 160–280 exercises in all; above ~180 in the
   core, think about splitting the node.

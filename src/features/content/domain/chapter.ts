@@ -7,6 +7,7 @@ import { check } from '../../../contracts/index.ts';
 import { checkBalance } from './balance.ts';
 import { anyOrderIssues, clozeBlankCount } from './exercise.ts';
 import { checkQuality } from './quality.ts';
+import { checkVisual as checkPictureAnswers } from './visual.ts';
 import { attachments } from './multimedia.ts';
 import { has, isNum, isObj, isStr, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
 
@@ -443,7 +444,8 @@ export function checkChapter(chIn: unknown, o: ChapterOptions = {}): ChapterRepo
       authoring: { rules: o.rules ?? 0, ...(o.known !== undefined ? { known: o.known } : {}) },
     };
     const place = o.before || o.after ? { before: o.before ?? [], after: o.after ?? [] } : undefined;
-    for (const i of checkQuality(ch, subject, place)) {
+    const q = [...checkQuality(ch, subject, place), ...(o.media ? checkPictureAnswers(ch, o.media, o.rules ?? 0) : [])];
+    for (const i of q) {
       const m = i.msg.startsWith(cid + ': ') ? i.msg.slice(cid.length + 2) : i.msg;
       (i.level === 'error' && o.quality === 'error' ? E : W)(m);
     }

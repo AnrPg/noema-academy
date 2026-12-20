@@ -28,6 +28,15 @@
       "minItems": 2,
       "maxItems": 2
     },
+    "axis": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "unit": { "type": "string" },
+        "log": { "type": "boolean" }
+      }
+    },
     "region": {
       "type": "object",
       "required": ["id", "shape"],
@@ -208,6 +217,28 @@
         "lowResOk": {
           "type": "string",
           "minLength": 3
+        },
+        "layout": {
+          "description": "Q5d (docs/VISUAL.md §5 rule 9): whether the place, order, connection or shape of the parts means something — required for a picture with placement exercises",
+          "enum": ["meaningful", "arbitrary"]
+        },
+        "layoutWhy": {
+          "type": "string"
+        },
+        "derivedFrom": {
+          "description": "a variant made for exercises: the id of the original picture, which stays unchanged",
+          "$ref": "#/$defs/id"
+        },
+        "derivedWhy": {
+          "type": "string"
+        },
+        "axes": {
+          "description": "a graph (origin plot): the title, unit ('' for a pure number) and scale of each axis",
+          "type": "object",
+          "properties": {
+            "x": { "$ref": "#/$defs/axis" },
+            "y": { "$ref": "#/$defs/axis" }
+          }
         }
       },
       "allOf": [
@@ -292,6 +323,20 @@
         },
         "maskLabels": {
           "type": "boolean"
+        },
+        "cues": {
+          "description": "Q5d: for each answer region, the visible thing that leads to it — {regionId: {see, at: [visible region ids]}} or {regionId: see}",
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "required": ["see"],
+                "properties": { "see": { "type": "string" }, "at": { "type": "array", "items": { "type": "string" } } }
+              }
+            ]
+          }
         },
         "any": {
           "type": "boolean"

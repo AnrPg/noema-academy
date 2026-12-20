@@ -208,7 +208,7 @@
   },
   "blind_solve": {
    "title": "Blind re-solve",
-   "what": "Solve every exercise without looking at the key; record solved and every mismatch in review/chNN.json \"blind\", fix each one (fixed: true). (The review step hashes review/chNN.json for both.)",
+   "what": "Solve every exercise without looking at the key; record solved and every mismatch in review/chNN.json \"blind\", fix each one (fixed: true). Solve every picture exercise from its picture as the learner sees it (node scripts/visual_render.js) and record review/chNN.json \"visual\" (Q5d). (The review step hashes review/chNN.json for both.)",
    "needs": [
     "write"
    ],

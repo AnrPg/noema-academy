@@ -242,6 +242,10 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | example.restated (warning) | no exercise points at a lesson's example ("the example above"); it writes the example out and asks a question that needs thinking (CONTENT_SPEC Q5b) |
 | figure.explained (warning) | every `figure` / `diagram` is explained in detail right after it: what it shows, how to read it, what it teaches (Q7b) |
 | sequence.arrows (warning) | an `img_sequence` names why tracing teaches on that picture in `map.sequenceWhy`; on a diagram whose arrows show the order it rarely does (Q5c) |
+| visual.cue, visual.layout, visual.masked-cue, visual.swap (Q5d) | the picture decides every answer: each answer names its cue (`cues`), the visible thing that leads to it and to no other; every picture with placement exercises says its `layout` (on an `arbitrary` one the cues name visible parts); a cue's parts stay visible; no two answers share a cue (the swap test); errors from `authoring.rules` 5 |
+| visual.derived, plot.axes (Q5d) | a variant picture made for exercises is a changed copy with `derivedFrom`, `derivedWhy` and the original's credit and licence (the original unchanged); a graph states the title and unit of both axes (`axes`) |
+| visual.blind (Q5d) | every picture exercise solved from its picture as the learner sees it (`scripts/visual_render.js`), recorded in `review/chNN.json` `visual`; what the picture did not decide is rewritten or given a variant and marked `fixed` |
+| visual.tap-size (warning) | an answer region of a tap is ≥ 20 px at 320 px |
 | pack.animations (Q12) | ≥ 1 `animation` block per chapter, explained right after it by a `p` / `list` / `callout` of ≥ 200 characters (docs/MULTIMEDIA.md §4); errors for packs built since 2026-12-16 |
 | pack.mediaSearch (Q12) | every chapter records its search for videos in `map.mediaSearch` (queries, verdict `used` / `none`, why ≥ 30 characters, the ids kept and shown; docs/MULTIMEDIA.md §5); errors for packs built since 2026-12-16 |
 

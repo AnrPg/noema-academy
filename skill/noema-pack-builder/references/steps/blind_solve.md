@@ -3,6 +3,14 @@
 ## 4b. Solve blind, then review (mandatory — `review/chNN.json`)
 1. Answer every exercise of the chapter **without looking at its key**; list each disagreement in `blind.mismatches`
    and fix the key or rewrite the exercise until it is unambiguous (`fixed: true`).
+   **Picture exercises are solved from the picture as the learner sees it** (Q5d, `visual.blind`):
+   `node scripts/visual_render.js work/<id> build/visual chNN` draws each one (its question, the masks numbered, the
+   label chips) with nothing of the key. Look at every PNG and answer each numbered place **from what is visible only**,
+   then open the key and record `"visual": [{"id": "chNN-eNNN", "decided": true, "unique": true, "matches": true,
+   "note": "…"}]` in `review/chNN.json`: `decided` false when the picture did not tell you (the place of a box that means
+   nothing, a flow you could not see), `unique` false when a second answer fitted as well, `matches` false when yours
+   differs from the key. Rewrite each such exercise, give it a new picture or a variant, or replace it (the quotas stay),
+   then `"fixed": true`.
 2. Review ≥ 15 learnables (all of them if fewer) in `rubric`: are their exercises self-contained, deep enough, with real
    distractors and teaching explanations? Rewrite what is not. If you can start a sub-agent, let one that has not read
    the sources do it.
