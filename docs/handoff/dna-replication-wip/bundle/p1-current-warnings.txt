@@ -1,0 +1,34 @@
+WARN source m1: sources/20261007-0-Teach DNA Biology-ChatGPT.md is not in the folder — kept from the previous version (the learner already has it)
+ch06: WARN: [trivial.longest] ch06-e020: the right option is by far the longest
+ch06: WARN: [trivial.longest] ch06-e029: the right option is by far the longest
+WARN: ch01-e005: [leak.unique] only the right option has a parenthesis
+WARN: ch01-e005: [leak.terms] the right option carries 7 technical terms, every other at most 4
+WARN: ch01-e016: [leak.unique] only the right option has a parenthesis
+WARN: ch01-e016: [leak.unique] only the right option has a number
+WARN: ch01-e060#side2: [leak.hedge] the right option is the only careful one while the wrong ones say always / never: give some wrong options care and the key some firmness
+WARN: ch01-e064#step1: [leak.longest] the right option is by far the longest (55 characters, the others <= 31): shorten it or give the wrong ones the same care
+WARN: ch01-e064#step1: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: ch01-e024#step1: [leak.longest] the right option is by far the longest (44 characters, the others <= 25): shorten it or give the wrong ones the same care
+WARN: ch01-e024#step2: [leak.terms] the right option carries 3 technical terms, every other at most 0
+WARN: ch01-e067: [leak.stem] only the right option repeats words of the question (2): reword it or let the wrong ones use the question's words too
+WARN: ch01-e036: [leak.bank] the labels to place have no distractor: the last label is given away; add plausible wrong labels (distractors)
+WARN: ch02-e047#reason: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: ch02-e047#reason: [leak.unique] only the right option has a parenthesis
+WARN: ch02-e047#reason: [leak.terms] the right option carries 2 technical terms, every other at most 0
+WARN: ch02-e050: [leak.near] options 1 and 3 are near copies: make them differ in the idea, not in a word or two
+WARN: ch02-e052#side1: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: ch02-e056: [leak.unique] only the right option has a number
+WARN: ch02-e023#step1: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: ch02-e023#step1: [leak.terms] the right option carries 3 technical terms, every other at most 0
+WARN: ch02-e023#step2: [leak.shortest] the right option is by far the shortest (6 characters, the others >= 12)
+WARN: ch02-e023#step2: [leak.unique] only the right option has a number
+WARN: ch02-e063#step2: [leak.hedge] the right option is the only careful one while the wrong ones say always / never: give some wrong options care and the key some firmness
+WARN: ch02-e082#side1: [leak.terms] the right option carries 2 technical terms, every other at most 0
+WARN: ch02-e075#side1: [leak.unique] only the right option has an example ("e.g.")
+WARN: ch02-e076: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: ch02-e076: [leak.unique] only the right option has an example ("e.g.")
+WARN: ch02-e706: [leak.unique] only the right option has a number
+WARN: ch03-e001: [leak.textbook] the right option copies 6+ words of the lesson's text while no wrong one echoes it: paraphrase it (recognising a sentence is not understanding it)
+WARN: ch03-e047: [leak.longest] the right option is by far the longest (65 characters, the others <= 37): shorten it or give the wrong ones the same care
+WARN: ch03-e048#reason: [leak.sentences] only the right option explains itself (a second sentence, a dash or colon, "because"): explain in the why, or give every option the same shape
+WARN: … +97 more answer-leak warnings (scripts/audit.py lists them with the bots)
