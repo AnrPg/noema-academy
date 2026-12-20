@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 66 εργασίες σε 26 πακέτα και 7 φάσεις, 93 κωδικοί λειτουργιών, 308 λειτουργίες API/MCP, 185 γεγονότα. Κατάσταση: proposal.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 348 λειτουργίες API/MCP, 206 γεγονότα. Κατάσταση: proposal.
 
 ## Κανόνες
 
@@ -19,10 +19,10 @@
 
 | Φάση | Τίτλος | Εργασίες | Βάρος | Σημείωση |
 | --- | --- | --- | --- | --- |
-| 1 | Σήματα και μοντέλο μαθητή | 13 | 34 | Στη συσκευή· χωρίς νέο backend. |
-| 2 | Ιδιαίτερος και μικρή τάξη | 22 | 55 | Πρώτο backend: noema-api, noema-worker, tenants, RLS. |
-| 3 | Επιμόρφωση, βάση | 5 | 14 | Κατάλογος παιδαγωγικής από το lil_greekling, σχέδιο μαθήματος. |
-| 4 | Σχολείο | 16 | 43 | Ιεραρχία, SSO, εξετάσεις, ανακοινώσεις, φόρτος. |
+| 1 | Σήματα και μοντέλο μαθητή | 26 | 71 | Στη συσκευή· χωρίς νέο backend. |
+| 2 | Ιδιαίτερος και μικρή τάξη | 24 | 60 | Πρώτο backend: noema-api, noema-worker, tenants, RLS. |
+| 3 | Επιμόρφωση, βάση | 7 | 20 | Κατάλογος παιδαγωγικής από το lil_greekling, σχέδιο μαθήματος. |
+| 4 | Σχολείο | 18 | 47 | Ιεραρχία, SSO, εξετάσεις, ανακοινώσεις, φόρτος. |
 | 5 | Πανεπιστήμιο | 6 | 16 | Προγράμματα, ECTS, αποφοίτηση, OB3/VC, LTI. |
 | 6 | Προχωρημένη επιμόρφωση | 2 | 7 | Εικονική τάξη, αναστοχασμός, σύμβουλος. |
 | 7 | Συμμόρφωση | 2 | 4 | Παράλληλα από τη φάση 1· η πύλη X1-GATE κλείνει πριν το πρώτο ίδρυμα (UI-2 την προαπαιτεί), ο πλήρης φάκελος πριν τις 2/12/2027. |
@@ -37,6 +37,8 @@ flowchart LR
   X1["X1 Συμμόρφωση"]
   L1["L1 Attempt v2 και σήματα"]
   L2["L2 Μοντέλο και πράκτορες μαθητή"]
+  LX["LX Εμπειρία και μαθησιακοί βρόχοι"]
+  UI["UI Οθόνες"]
   F3["F3 Παρατηρησιμότητα"]
   P0["P0 noema-api και noema-worker"]
   I1["I1 Identity & Access"]
@@ -47,7 +49,6 @@ flowchart LR
   A1["A1 Εργασίες"]
   T1["T1 Ιδιαίτερος"]
   G1["G1 Βαθμολόγιο"]
-  UI["UI Οθόνες"]
   PD1["PD1 Κατάλογος παιδαγωγικής"]
   PD2["PD2 Σχεδιασμός με παιδαγωγική"]
   TD0["TD0 Επιμόρφωση, βάση"]
@@ -63,10 +64,12 @@ flowchart LR
   C1 --> UI
   C4 --> A1
   C4 --> D1
+  C4 --> LX
   C4 --> S1
   D1 --> L4
   E1 --> A1
   E1 --> C4
+  E1 --> LX
   E1 --> S1
   E1 --> T1
   E1 --> TH1
@@ -85,6 +88,7 @@ flowchart LR
   F1 --> X1
   F2 --> L1
   F2 --> L2
+  F2 --> LX
   F3 --> P0
   G1 --> S1
   G1 --> UI
@@ -94,26 +98,33 @@ flowchart LR
   I1 --> X1
   L1 --> E1
   L1 --> L2
+  L1 --> LX
+  L2 --> LX
   L2 --> PD2
   L2 --> S1
   L2 --> TD1
   L4 --> UI
+  LX --> UI
   O1 --> E1
   O1 --> S1
   P0 --> I1
+  P0 --> LX
   P0 --> U1
   PD1 --> PD2
   PD1 --> TD0
+  PD2 --> LX
   PD2 --> S1
   PD2 --> TD1
   PD2 --> U1
   PD2 --> UI
   S1 --> D1
+  S1 --> LX
   S1 --> TH1
   S1 --> U1
   S1 --> UI
   T1 --> S1
   T1 --> UI
+  TD0 --> LX
   TD0 --> TD1
   TD0 --> UI
   TD1 --> UI
@@ -125,6 +136,7 @@ flowchart LR
   UI --> X1
   X1 --> I1
   X1 --> L2
+  X1 --> LX
   X1 --> UI
 ```
 
@@ -135,7 +147,7 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph PH1["Φάση 1: Σήματα και μοντέλο μαθητή"]
-    F0_ADR["F0-ADR<br/>ADR 010–024 και οδηγός μοτίβων"]
+    F0_ADR["F0-ADR<br/>ADR 010–028 και οδηγός μοτίβων"]
     F0_OPS["F0-OPS<br/>Μητρώο λειτουργιών (OperationDescriptor)"]
     F0_RES["F0-RES<br/>Περίβλημα αποτελέσματος και κατάλογος σφαλμάτων"]
     F1_EVT["F1-EVT<br/>Γεγονότα: φάκελος CloudEvents και schemas"]
@@ -146,8 +158,21 @@ flowchart TB
     L1_ATT["L1-ATT<br/>Attempt v2 και ημερολόγιο σημάτων"]
     X1_FILE["X1-FILE<br/>Τεχνικός φάκελος και DPIA ανά λειτουργία"]
     L2_MOD["L2-MOD<br/>Μοντέλο μαθητή L0–L4"]
+    LX_ERR["LX-ERR<br/>Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων"]
+    LX_EVD["LX-EVD<br/>Τεκμήρια με συνθήκη παρατήρησης"]
     L2_AGT["L2-AGT<br/>Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών"]
+    LX_DIAG["LX-DIAG<br/>Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο"]
+    LX_META["LX-META<br/>Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο"]
+    LX_REM["LX-REM<br/>Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής"]
     L2_EVAL["L2-EVAL<br/>Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος"]
+    LX_FB["LX-FB<br/>Συνθέτης ανατροφοδότησης και αυτοεξήγηση"]
+    LX_MCP["LX-MCP<br/>Εργαλεία MCP μάθησης και Claude ως καθρέφτης"]
+    LX_PED0["LX-PED0<br/>Παιδαγωγική πολιτική αυτομελέτης (πρότυπο «Αυτομελέτη noema»)"]
+    LX_PROG["LX-PROG<br/>Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια"]
+    LX_SESS["LX-SESS<br/>Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο"]
+    LX_WELL["LX-WELL<br/>Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο"]
+    LX_OUT["LX-OUT<br/>Αξιολόγηση παρεμβάσεων και ανατροφοδότησης"]
+    LX_UI1["LX-UI1<br/>Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ"]
   end
   subgraph PH2["Φάση 2: Ιδιαίτερος και μικρή τάξη"]
     F3_OBS["F3-OBS<br/>Παρατηρησιμότητα: OpenTelemetry και SLO"]
@@ -167,6 +192,8 @@ flowchart TB
     E1_SHARE["E1-SHARE<br/>Κοινή προβολή ανά εγγραφή (share contract)"]
     TH1_NOT["TH1-NOT<br/>Ειδοποιήσεις (υποδομή)"]
     A1_ASG["A1-ASG<br/>Εργασίες, υποβολές, ρουμπρίκες, ομαδικές"]
+    LX_CLASS["LX-CLASS<br/>Εικόνα τάξης, παρατηρήσεις, αντίθετο τεκμήριο, διαφωνία"]
+    LX_QUAL["LX-QUAL<br/>Ποιότητα περιεχομένου από τα λάθη"]
     T1_TUT["T1-TUT<br/>Ιδιαίτερος: πελάτες, κρατήσεις, χρεώσεις, αναφορά γονέα"]
     A1_BOARD["A1-BOARD<br/>Πίνακας εκκρεμοτήτων"]
     G1_BOOK["G1-BOOK<br/>Βαθμολόγιο, κλίμακες, πρόοδος στόχων"]
@@ -178,6 +205,8 @@ flowchart TB
     PD2_PLAN["PD2-PLAN<br/>Σχέδιο μαθήματος με παιδαγωγική και έλεγχοι διαστάσεων"]
     TD0_BASE["TD0-BASE<br/>Επιμόρφωση: πρόβα, σύντομες προσομοιώσεις, πρόοδος"]
     PD2_AI["PD2-AI<br/>Πρόχειρο με AI (review)"]
+    LX_PED["LX-PED<br/>Παιδαγωγική στο runtime με εκπαιδευτικό και προβλέψεις εκπαιδευτικού"]
+    LX_TDX["LX-TDX<br/>Από την τάξη στην επιμόρφωση και διαγνωστική ικανότητα"]
     UI_3["UI-3<br/>Οθόνες φάσης 3"]
   end
   subgraph PH4["Φάση 4: Σχολείο"]
@@ -192,9 +221,11 @@ flowchart TB
     S1_ASG["S1-ASG<br/>Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα"]
     S1_ASM["S1-ASM<br/>Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις"]
     S1_OFF["S1-OFF<br/>Ώρες γραφείου και δημόσιο προφίλ"]
+    LX_EXAM["LX-EXAM<br/>Διάγνωση μετά την οριστικοποίηση"]
     S1_MARK["S1-MARK<br/>Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων"]
     S1_GRD["S1-GRD<br/>Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio"]
     S1_REP["S1-REP<br/>Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές"]
+    LX_INST["LX-INST<br/>Συγκεντρωτικά μάθησης ιδρύματος"]
     S1_LRS["S1-LRS<br/>LRS και ευεξία"]
     UI_4["UI-4<br/>Οθόνες φάσης 4"]
   end
@@ -229,9 +260,36 @@ flowchart TB
   X1_REC --> X1_FILE
   L1_ATT --> L2_MOD
   F2_SET --> L2_MOD
+  L1_ATT --> LX_ERR
+  L1_ATT --> LX_EVD
   L2_MOD --> L2_AGT
   X1_REC --> L2_AGT
+  LX_EVD --> LX_DIAG
+  LX_ERR --> LX_DIAG
+  L2_MOD --> LX_DIAG
+  L2_MOD --> LX_META
+  LX_EVD --> LX_META
+  LX_ERR --> LX_REM
   L2_AGT --> L2_EVAL
+  LX_EVD --> LX_FB
+  LX_REM --> LX_FB
+  LX_DIAG --> LX_MCP
+  LX_META --> LX_MCP
+  X1_REC --> LX_MCP
+  L2_AGT --> LX_PED0
+  F2_SET --> LX_PED0
+  LX_DIAG --> LX_PROG
+  LX_META --> LX_PROG
+  L2_AGT --> LX_SESS
+  LX_DIAG --> LX_SESS
+  L2_AGT --> LX_WELL
+  L2_EVAL --> LX_OUT
+  LX_FB --> LX_OUT
+  LX_SESS --> LX_UI1
+  LX_FB --> LX_UI1
+  LX_PROG --> LX_UI1
+  LX_META --> LX_UI1
+  LX_WELL --> LX_UI1
   F0_OPS --> F3_OBS
   F1_EVT --> F1_DSP
   F0_GEN --> P0_API
@@ -261,6 +319,13 @@ flowchart TB
   F1_DSP --> TH1_NOT
   E1_INV --> A1_ASG
   C4_SPACE --> A1_ASG
+  C4_SPACE --> LX_CLASS
+  E1_SHARE --> LX_CLASS
+  LX_DIAG --> LX_CLASS
+  P0_API --> LX_CLASS
+  E1_SHARE --> LX_QUAL
+  LX_ERR --> LX_QUAL
+  P0_WRK --> LX_QUAL
   E1_INV --> T1_TUT
   TH1_NOT --> T1_TUT
   A1_ASG --> A1_BOARD
@@ -273,13 +338,22 @@ flowchart TB
   TH1_NOT --> UI_2
   E1_SHARE --> UI_2
   X1_GATE --> UI_2
+  LX_CLASS --> UI_2
+  LX_QUAL --> UI_2
   F0_OPS --> PD1_CAT
   PD1_CAT --> PD2_PLAN
   PD1_CAT --> TD0_BASE
   PD2_PLAN --> PD2_AI
   L2_AGT --> PD2_AI
+  PD2_PLAN --> LX_PED
+  LX_PED0 --> LX_PED
+  TD0_BASE --> LX_TDX
+  LX_CLASS --> LX_TDX
+  LX_ERR --> LX_TDX
   PD2_AI --> UI_3
   TD0_BASE --> UI_3
+  LX_PED --> UI_3
+  LX_TDX --> UI_3
   I1_AUTHZ --> S1_HIER
   O1_ORG --> S1_HIER
   S1_HIER --> S1_ENR
@@ -300,11 +374,15 @@ flowchart TB
   A1_ASG --> S1_ASM
   TH1_COMM --> S1_OFF
   T1_TUT --> S1_OFF
+  S1_ASM --> LX_EXAM
+  LX_DIAG --> LX_EXAM
   S1_ASM --> S1_MARK
   G1_BOOK --> S1_GRD
   S1_MARK --> S1_GRD
   L2_AGT --> S1_GRD
   S1_GRD --> S1_REP
+  S1_REP --> LX_INST
+  LX_CLASS --> LX_INST
   S1_REP --> S1_LRS
   L2_AGT --> S1_LRS
   S1_REP --> UI_4
@@ -314,6 +392,8 @@ flowchart TB
   S1_SSO --> UI_4
   L4_ICS --> UI_4
   TH1_COMM --> UI_4
+  LX_INST --> UI_4
+  LX_EXAM --> UI_4
   P0_API --> U1_LTI
   S1_SSO --> U1_LTI
   S1_ENR --> U1_PROG
@@ -357,16 +437,16 @@ flowchart TB
 | 3 | `F0-RES`, `F1-EVT`, `F2-SET`, `F3-OBS`, `PD1-CAT` |
 | 4 | `F0-GEN`, `F1-DSP`, `F2-PLG`, `PD2-PLAN`, `TD0-BASE`, `X1-REC` |
 | 5 | `L1-ATT`, `P0-API`, `X1-FILE` |
-| 6 | `I1-TEN`, `L2-MOD`, `P0-HOOK`, `P0-WRK` |
-| 7 | `I1-AUTHZ`, `L2-AGT`, `O1-ORG`, `P0-DEP`, `X1-AUD` |
-| 8 | `E1-INV`, `I1-CONS`, `L2-EVAL`, `M2-RET`, `PD2-AI`, `S1-HIER` |
-| 9 | `C4-SPACE`, `E1-SHARE`, `S1-ENR`, `S1-LIB`, `S1-SSO`, `TD1-SIM`, `TH1-NOT`, `UI-3` |
-| 10 | `A1-ASG`, `D1-SYL`, `S1-CLS`, `T1-TUT`, `TH1-COMM`, `U1-LTI`, `U1-PROG`, `UI-6`, `X1-GATE` |
-| 11 | `A1-BOARD`, `G1-BOOK`, `L4-ICS`, `S1-ASG`, `S1-ASM`, `S1-OFF` |
-| 12 | `G1-DASH`, `S1-MARK` |
+| 6 | `I1-TEN`, `L2-MOD`, `LX-ERR`, `LX-EVD`, `P0-HOOK`, `P0-WRK` |
+| 7 | `I1-AUTHZ`, `L2-AGT`, `LX-DIAG`, `LX-META`, `LX-REM`, `O1-ORG`, `P0-DEP`, `X1-AUD` |
+| 8 | `E1-INV`, `I1-CONS`, `L2-EVAL`, `LX-FB`, `LX-MCP`, `LX-PED0`, `LX-PROG`, `LX-SESS`, `LX-WELL`, `M2-RET`, `PD2-AI`, `S1-HIER` |
+| 9 | `C4-SPACE`, `E1-SHARE`, `LX-OUT`, `LX-PED`, `LX-UI1`, `S1-ENR`, `S1-LIB`, `S1-SSO`, `TD1-SIM`, `TH1-NOT` |
+| 10 | `A1-ASG`, `D1-SYL`, `LX-CLASS`, `LX-QUAL`, `S1-CLS`, `T1-TUT`, `TH1-COMM`, `U1-LTI`, `U1-PROG`, `UI-6`, `X1-GATE` |
+| 11 | `A1-BOARD`, `G1-BOOK`, `L4-ICS`, `LX-TDX`, `S1-ASG`, `S1-ASM`, `S1-OFF` |
+| 12 | `G1-DASH`, `LX-EXAM`, `S1-MARK`, `UI-3` |
 | 13 | `S1-GRD`, `UI-2` |
 | 14 | `S1-REP`, `U1-GRAD` |
-| 15 | `C1-CRED`, `S1-LRS`, `U1-QA` |
+| 15 | `C1-CRED`, `LX-INST`, `S1-LRS`, `U1-QA` |
 | 16 | `UI-4`, `UI-5` |
 | 17 | `X1-CONF` |
 
@@ -376,7 +456,7 @@ flowchart TB
 
 | Εργασία | Προαπαιτεί | Κωδικοί | Παραδοτέα | Αποδοχή και πύλη | Μέγεθος, κίνδυνος |
 | --- | --- | --- | --- | --- | --- |
-| **F0-ADR** ★ ADR 010–024 και οδηγός μοτίβων | — | — | 15 ADR με κατάσταση Accepted; Ενότητα «Ιδρύματα» στο docs/ARCHITECTURE.md | Κάθε απόφαση του εγγράφου αρχιτεκτονικής έχει ADR· οι ανοιχτές Α1–Α4 γράφονται ως Proposed μέχρι να απαντηθούν. Πύλη: tests/adr_index.py: κάθε ADR στο ευρετήριο, μοναδικός αριθμός, κατάσταση έγκυρη | M, L |
+| **F0-ADR** ★ ADR 010–028 και οδηγός μοτίβων | — | — | 19 ADR με κατάσταση Accepted (025 τεκμήρια και συνθήκες, 026 οντολογία λαθών, 027 παιδαγωγική στο runtime, 028 μεταγνώση και διαφάνεια προς τον μαθητή); Ενότητα «Ιδρύματα» στο docs/ARCHITECTURE.md | Κάθε απόφαση του εγγράφου αρχιτεκτονικής έχει ADR· οι ανοιχτές Α1–Α4 γράφονται ως Proposed μέχρι να απαντηθούν. Πύλη: tests/adr_index.py: κάθε ADR στο ευρετήριο, μοναδικός αριθμός, κατάσταση έγκυρη | M, L |
 | **F0-OPS** ★ Μητρώο λειτουργιών (OperationDescriptor) | F0-ADR | — | Τύπος OperationDescriptor (kind, input/output JSON Schema 2020-12, scope, oversight, idempotent, sideEffects, costClass, timeoutMs, events, deprecation, examples); Μητρώο με register/describe/search; Πρώτες 10 λειτουργίες: ops.*, jobs.*, platform.get_effective_setting | Κάθε descriptor περνά JSON Schema validation και κάθε command δηλώνει ≥1 γεγονός. Πύλη: tests/ops_registry.js: έγκυροι descriptors, μοναδικά ονόματα, command ⇒ events.length ≥ 1, query ⇒ events κενό | L, M |
 | **F0-RES** ★ Περίβλημα αποτελέσματος και κατάλογος σφαλμάτων | F0-OPS | — | OperationResult (data, receipt, reasons, nextActions, warnings, provenance); NoemaError code ↔ failureClass/retryClass/HTTP (RFC 9457) | Κάθε κωδικός NoemaError έχει failureClass, retryClass, HTTP status και ενέργεια πελάτη. Πύλη: tests/error_catalog.js: πλήρης χαρτογράφηση, Problem Details round-trip | M, L |
 | **F1-EVT** Γεγονότα: φάκελος CloudEvents και schemas | F0-OPS | — | Φάκελος CloudEvents 1.0 (tenantid, correlationid, traceparent); Schema ανά γεγονός (209 του καταλόγου ως stubs); Το υπάρχον outbox της συσκευής γράφει τον νέο φάκελο; Συγχώνευση συχνών αλλαγών ανά παράθυρο | Κάθε γεγονός της συσκευής περνά το schema του και γράφεται στην ίδια συναλλαγή με την αλλαγή. Πύλη: tests/event_envelope.js: schemas, φάκελος, διακοπή μετά το commit στο IndexedDB | L, H |
@@ -387,8 +467,21 @@ flowchart TB
 | **L1-ATT** Attempt v2 και ημερολόγιο σημάτων | F0-OPS, F1-EVT, F2-PLG | — | attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή | Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά). Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte | L, M |
 | **X1-FILE** Τεχνικός φάκελος και DPIA ανά λειτουργία | X1-REC | — | Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73); DPIA template; Ενημέρωση σε κάθε πακέτο | Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει. Πύλη: tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα | M, L |
 | **L2-MOD** Μοντέλο μαθητή L0–L4 | L1-ATT, F2-SET | — | Στρώματα L0 γεγονότα → L1 σήματα → L2 κατάσταση → L3 ερμηνεία → L4 σχέδιο, χωρίς εξαρτήσεις προς τα πάνω; Snapshots και rebuild | Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser). Πύλη: tests/learner_layers.js + κανόνας lint no-upward-deps | L, M |
+| **LX-ERR** Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων | L1-ATT | Ξ2, Ξ3, Ξ4 | ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα; Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση» | Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα. Πύλη: tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check | L, M |
+| **LX-EVD** Τεκμήρια με συνθήκη παρατήρησης | L1-ATT | Ξ1 | Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w); Ακύρωση τεκμηρίου και επανυπολογισμός | Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα. Πύλη: tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα | M, M |
 | **L2-AGT** Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών | L2-MOD, X1-REC | — | 10 πράκτορες ως plugins με ελάχιστη δύναμη; Proposal → κυβερνήτης (κανόνες, όρια, rollout mode) → Decision → OutcomeMeasured; Σχεδιαστής συνεδρίας (session blueprint); Το LLM γράφει μόνο κείμενο | Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο. Πύλη: tests/agents_governor.js: πρόταση εκτός ορίων απορρίπτεται, observe_only δεν εφαρμόζει, override καταγράφεται | XL, H |
+| **LX-DIAG** Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο | LX-EVD, LX-ERR, L2-MOD | Ξ5, Ξ6, Ξ7, Ξ9 | Hypothesis με καταστάσεις και επίπεδα στήριξης; ProbeSelector (IG − κόστος) με κανόνες διακοπής; Δυαδική αναζήτηση προαπαιτουμένου; Επανέλεγχος 1/7/21/35 και υποτροπή; Συμφιλίωση κενού και παρανόησης | Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή. Πύλη: tests/hypotheses.js + tests/probe_selection.js + tests/prereq_search.js + tests/closure.js | XL, H |
+| **LX-META** Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο | L2-MOD, LX-EVD | Ξ14, Ξ15, Ξ16, Ξ17 | Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Επιλογή και απόδοση στρατηγικής; Μεταγνωστικό χρονολόγιο, αποστολές | Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια. Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js | L, M |
+| **LX-REM** Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής | LX-ERR | Ξ8, Ξ33 | 20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις | Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε. Πύλη: tests/remediation_cards.js + tests/presets_learning.py | L, M |
 | **L2-EVAL** Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος | L2-AGT | — | Μετρική επιτυχίας ανά πράκτορα; Shadow σύγκριση πριν από soft_block | Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture. Πύλη: tests/agents_eval.js | M, M |
+| **LX-FB** Συνθέτης ανατροφοδότησης και αυτοεξήγηση | LX-EVD, LX-REM | Ξ12, Ξ13 | 13 μορφές με πίνακα επιλογής; Νύξεις H0–H5 ως συνθήκη τεκμηρίου; 4 επίπεδα αποκάλυψης, feedforward; 14 μορφές αυτοεξήγησης χωρίς πληκτρολόγηση | Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση. Πύλη: tests/feedback_choice.js + tests/self_explanation.js | L, M |
+| **LX-MCP** Εργαλεία MCP μάθησης και Claude ως καθρέφτης | LX-DIAG, LX-META, X1-REC | Ξ32 | get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ρόλοι καθρέφτη χωρίς λύσεις | Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema. Πύλη: tests/mcp_learning_tools.js | M, M |
+| **LX-PED0** Παιδαγωγική πολιτική αυτομελέτης (πρότυπο «Αυτομελέτη noema») | L2-AGT, F2-SET | — | Προεπιλεγμένα bindings για ανάκληση, διάστημα, ανακάτεμα, υπερδιόρθωση, μεταγνώση, σκαλωσιά; Απαντήσεις ερωτηματολογίου tutor ως όροι | Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση. Πύλη: tests/pedagogy_default.js | M, M |
+| **LX-PROG** Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια | LX-DIAG, LX-META | Ξ20, Ξ31 | Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη; Ορατότητα: ο μαθητής πρώτος | «Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract. Πύλη: tests/progress_views.js + tests/visibility.js | M, L |
+| **LX-SESS** Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο | L2-AGT, LX-DIAG | Ξ10, Ξ11, Ξ34 | SessionBlueprint με φάσεις και dual-lane; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία | Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο. Πύλη: tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js | L, M |
+| **LX-WELL** Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο | L2-AGT | Ξ18, Ξ19 | CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, Memory Integrity Score, ορόσημα | Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής. Πύλη: tests/intervention_budget.js + tests/no_dark_patterns.js | M, M |
+| **LX-OUT** Αξιολόγηση παρεμβάσεων και ανατροφοδότησης | L2-EVAL, LX-FB | Ξ28 | Προδηλωμένο μέτρο ανά παρέμβαση; Αποτελεσματικότητα ανατροφοδότησης (5 ερωτήματα); Μέτρα-φύλακες | Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται. Πύλη: tests/outcomes.js | M, M |
+| **LX-UI1** Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ | LX-SESS, LX-FB, LX-PROG, LX-META, LX-WELL | Μ4 | Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων | axe + 320px + i18n (en, el, ru, de, fr). Πύλη: tests/a11y.js + e2e φάσης 1 | XL, M |
 
 ### Φάση 2: Ιδιαίτερος και μικρή τάξη
 
@@ -411,11 +504,13 @@ flowchart TB
 | **E1-SHARE** Κοινή προβολή ανά εγγραφή (share contract) | E1-INV, L1-ATT | Β10 | 5 βήματα του share contract; Φίλτρο στη συσκευή πριν το outbox; Portability: ο μαθητής κρατά το ιστορικό του | Κανένα γεγονός εκτός contract δεν φτάνει στον server. Πύλη: tests/share_contract.js: 20 γεγονότα, μόνο τα επιτρεπτά φεύγουν | L, H |
 | **TH1-NOT** Ειδοποιήσεις (υποδομή) | E1-INV, F1-DSP | Θ3 | NotificationPreference, Delivery, Web Push/SMTP; Ήσυχες ώρες | Ήσυχες ώρες τηρούνται ανά ζώνη ώρας. Πύλη: tests/notifications_quiet.js | M, M |
 | **A1-ASG** ★ Εργασίες, υποβολές, ρουμπρίκες, ομαδικές | E1-INV, C4-SPACE | Ε1, Ε2, Ε3, Ε4, Ε5, Ε6 | Ανάθεση από πακέτο/τράπεζα/AI (review); Παραλήπτες, παραλλαγές, προθεσμίες, παρατάσεις; Υποβολή αρχείου/φωτογραφίας/ήχου; Ρουμπρίκα, σχόλια, επανυποβολή; GroupSubmission, PeerReview | Υποβολή offline συγχρονίζεται μία φορά και κρατά τη σωστή ώρα. Πύλη: tests/submission_offline.js | XL, M |
+| **LX-CLASS** Εικόνα τάξης, παρατηρήσεις, αντίθετο τεκμήριο, διαφωνία | C4-SPACE, E1-SHARE, LX-DIAG, P0-API | Ξ22, Ξ23 | ClassInsight (4 ερωτήσεις), χάρτης παρανοήσεων, ομάδες, μάθημα ανατροφοδότησης; Παρατήρηση 2 πατημάτων, αντίθετο τεκμήριο, επανεκτίμηση, διαφωνία | Κελί με λιγότερους από 5 μαθητές δεν φαίνεται· αντίθετο τεκμήριο αλλάζει την υπόθεση με DecisionRecord. Πύλη: tests/class_insight.js + tests/counter_evidence.js | L, M |
+| **LX-QUAL** Ποιότητα περιεχομένου από τα λάθη | E1-SHARE, LX-ERR, P0-WRK | Ξ27 | DistractorStats, αρνητική διάκριση, διαρροή, ύποπτα αποσπάσματα | Απόσπασμα που διαλέγουν οι καλύτεροι σημαίνεται και τα τεκμήρια επανυπολογίζονται. Πύλη: tests/distractor_stats.js | M, L |
 | **T1-TUT** Ιδιαίτερος: πελάτες, κρατήσεις, χρεώσεις, αναφορά γονέα | E1-INV, TH1-NOT | Ι1, Ι2, Ι3, Ι4 | Client, ClientNote; Availability, Booking, CancellationPolicy; LessonPackage, Charge (καταγραφή); Αναφορά γονέα | Διπλή κράτηση της ίδιας ώρας απορρίπτεται. Πύλη: tests/booking_conflict.js | L, M |
 | **A1-BOARD** Πίνακας εκκρεμοτήτων | A1-ASG | Ε7 | PendingWorkBoard ανά ρόλο | Ο πίνακας ενημερώνεται σε <5 s από την υποβολή. Πύλη: tests/pending_board.js | S, L |
 | **G1-BOOK** Βαθμολόγιο, κλίμακες, πρόοδος στόχων | A1-ASG | Ζ1, Ζ2, Ζ3 | Κατηγορίες, βάρη, GradeEntry; Κλίμακες ως plugins (20βαθμη, 10βαθμη, A–F, ECTS); OutcomeProgress | Ο τελικός βαθμός ξαναϋπολογίζεται ίδιος από τα entries. Πύλη: tests/gradebook_calc.js | L, M |
 | **G1-DASH** Πίνακες ελέγχου ανά ρόλο | G1-BOOK, A1-BOARD | Ζ4 | Μαθητής, καθηγητής, γονέας, διεύθυνση | Κάθε αριθμός έχει «από πού βγαίνει». Πύλη: tests/dashboards.js | M, L |
-| **UI-2** Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο) | T1-TUT, A1-BOARD, G1-DASH, TH1-NOT, E1-SHARE, X1-GATE | Μ4 | Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA | Κάθε οθόνη περνά axe και τον έλεγχο 320px. Πύλη: tests/a11y.js + tests/i18n.js + e2e φάσης 2 | XL, M |
+| **UI-2** Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο) | T1-TUT, A1-BOARD, G1-DASH, TH1-NOT, E1-SHARE, X1-GATE, LX-CLASS, LX-QUAL | Μ4 | Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA | Κάθε οθόνη περνά axe και τον έλεγχο 320px. Πύλη: tests/a11y.js + tests/i18n.js + e2e φάσης 2 | XL, M |
 
 ### Φάση 3: Επιμόρφωση, βάση
 
@@ -425,7 +520,9 @@ flowchart TB
 | **PD2-PLAN** Σχέδιο μαθήματος με παιδαγωγική και έλεγχοι διαστάσεων | PD1-CAT | Δ2, Δ3, Τ3 | LearningOutcome, ταξινομίες στόχων (objective-taxonomy); LessonPlan (φάσεις, χρόνος, στόχοι, παιδαγωγική ανά άξονα); Πρότυπα, πρότυπο «Αυτομελέτη noema», DimensionCheck | Ένα σχέδιο με όρο που απαιτεί διάσταση χωρίς κάλυψη δείχνει σαφές μήνυμα. Πύλη: tests/dimension_check.js | L, M |
 | **TD0-BASE** Επιμόρφωση: πρόβα, σύντομες προσομοιώσεις, πρόοδος | PD1-CAT | Δ8, Τ2 | Rehearsal; Σύντομα σενάρια | Ένα σενάριο ξαναπαίζεται ντετερμινιστικά με seed. Πύλη: tests/simulation_seed.js | L, M |
 | **PD2-AI** Πρόχειρο με AI (review) | PD2-PLAN, L2-AGT | Δ4 | DraftRequest → πρόχειρο που ελέγχει ο καθηγητής | Τίποτα από AI δεν φτάνει στον μαθητή χωρίς έγκριση. Πύλη: tests/draft_review.js | M, M |
-| **UI-3** Οθόνες φάσης 3 | PD2-AI, TD0-BASE | Μ4 | Σχεδιασμός μαθήματος, κατάλογος, επιμόρφωση | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 3 | L, M |
+| **LX-PED** Παιδαγωγική στο runtime με εκπαιδευτικό και προβλέψεις εκπαιδευτικού | PD2-PLAN, LX-PED0 | Ξ21, Ξ24 | PedagogyBinding και κάλυψη ανά όρο; PedagogyPolicy με 7 επίπεδα προτεραιότητας; Μύθοι απορρίπτονται; Προβλέψεις εκπαιδευτικού | Ο αυτόματος επιλογέας δεν αλλάζει σιωπηρά επιλογή εκπαιδευτικού· κάθε απόρριψη έχει κωδικό λόγου. Πύλη: tests/pedagogy_policy.js + tests/teacher_prediction.js | L, M |
+| **LX-TDX** Από την τάξη στην επιμόρφωση και διαγνωστική ικανότητα | TD0-BASE, LX-CLASS, LX-ERR | Ξ25, Ξ26 | Ιδιωτικές προτάσεις επιμόρφωσης από μοτίβα; 4 κριτήρια διαγνωστικής ικανότητας, ανασύνθεση λάθους, assessment of assessment; Εικονικοί μαθητές με κρυφή παρανόηση από τη βιβλιοθήκη | Δύο διαφορετικές καλές δοκιμές παίρνουν πλήρη πίστωση· καμία πρόταση δεν φτάνει σε τρίτο. Πύλη: tests/diagnostic_competence.js + tests/training_suggestions.js | L, M |
+| **UI-3** Οθόνες φάσης 3 | PD2-AI, TD0-BASE, LX-PED, LX-TDX | Μ4 | Σχεδιασμός μαθήματος, κατάλογος, επιμόρφωση | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 3 | L, M |
 
 ### Φάση 4: Σχολείο
 
@@ -442,11 +539,13 @@ flowchart TB
 | **S1-ASG** Φόρτος ανάμεσα στα μαθήματα και αυθεντικότητα | A1-ASG, S1-CLS | Ε8, Ε9 | WorkloadCalendar με προειδοποίηση; AuthenticityCheck (προφορικός έλεγχος, όχι proctoring) | Φόρτος πάνω από όριο δίνει προειδοποίηση πριν τη δημοσίευση. Πύλη: tests/workload.js | L, M |
 | **S1-ASM** ★ Εξετάσεις: τράπεζα, blueprint, παραλλαγές, διευκολύνσεις | S1-ENR, A1-ASG | ΣΤ1, ΣΤ2, ΣΤ3, ΣΤ4, ΣΤ8 | Assessment, ItemBank, Blueprint; VariantPlan (seed, παραμετρικά, ισόμορφα, multistage); Διευκολύνσεις από το προφίλ με σημαία συγκρισιμότητας; Προφορικές και πρακτικές | Δύο μαθητές με διαφορετική παραλλαγή παίρνουν ισοδύναμο blueprint. Πύλη: tests/variants_blueprint.js | XL, H |
 | **S1-OFF** Ώρες γραφείου και δημόσιο προφίλ | TH1-COMM, T1-TUT | Θ4, Ι5 | OfficeHours, Booking; PublicProfile | Κράτηση ώρας γραφείου σέβεται το ημερολόγιο. Πύλη: tests/office_hours.js | S, L |
+| **LX-EXAM** Διάγνωση μετά την οριστικοποίηση | S1-ASM, LX-DIAG | Ξ30 | Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά | Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised. Πύλη: tests/post_final_diagnosis.js | M, M |
 | **S1-MARK** ★ Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων | S1-ASM | ΣΤ5, ΣΤ6, ΣΤ7 | Τυφλή διόρθωση με κωδικούς, ανακάτεμα ανά θέμα; Αποκάλυψη μετά το κλείδωμα (approve); Appeal, Regrade; p-value, διακριτική, point-biserial | Ο διορθωτής δεν βλέπει ταυτότητα πριν το κλείδωμα· κάθε πρόωρη αποκάλυψη καταγράφεται. Πύλη: tests/blind_marking.js | L, H |
 | **S1-GRD** ★ Πρώιμη ειδοποίηση, αναφορές προόδου, κανονικοποίηση, portfolio | G1-BOOK, S1-MARK, L2-AGT | Ζ5, Ζ6, Ζ7, ΣΤ9 | EarlyWarning ως πρόταση; ProgressReport; NormalisationRun με preview (z/T, percentiles, curve, IRT), ωμοί βαθμοί κρατιούνται; Portfolio | Η κανονικοποίηση αναιρείται και οι ωμοί βαθμοί δεν αλλάζουν ποτέ. Πύλη: tests/normalisation.js | L, M |
 | **S1-REP** Αναφορές ιδρύματος, φόρτος καθηγητών, αξιολόγηση μαθημάτων, εξαγωγές | S1-GRD | Κ1, Κ2, Κ3, Κ5 | InstitutionReports; TeacherWorkload; Ανώνυμη CourseEvaluation (ελάχιστο πλήθος); CSV, xAPI | Η ανώνυμη αξιολόγηση δεν εμφανίζεται κάτω από 5 απαντήσεις. Πύλη: tests/anon_eval.js | M, M |
+| **LX-INST** Συγκεντρωτικά μάθησης ιδρύματος | S1-REP, LX-CLASS | Ξ29 | Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών | Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται. Πύλη: tests/programme_learning.js | M, M |
 | **S1-LRS** LRS και ευεξία | S1-REP, L2-AGT | Λ3, Μ5 | xAPI 2.0 προς LRS; WellbeingAlert με δρομολόγηση σε άνθρωπο (review) | Η ειδοποίηση ευεξίας δεν φεύγει χωρίς ανθρώπινο έλεγχο. Πύλη: tests/wellbeing_route.js | M, H |
-| **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
+| **UI-4** Οθόνες φάσης 4 | S1-REP, S1-LRS, S1-OFF, S1-LIB, S1-SSO, L4-ICS, TH1-COMM, LX-INST, LX-EXAM | Μ4 | Οθόνες σχολείου | axe + 320px + i18n. Πύλη: tests/a11y.js + e2e φάσης 4 | XL, M |
 
 ### Φάση 5: Πανεπιστήμιο
 
@@ -475,13 +574,13 @@ flowchart TB
 
 ## Λεπτομέρειες εργασιών
 
-### F0-ADR ADR 010–024 και οδηγός μοτίβων
+### F0-ADR ADR 010–028 και οδηγός μοτίβων
 
 - Φάση 1, πακέτο F0, ροή εργασίας `architecture`, μέγεθος M, κίνδυνος L.
 - Προαπαιτεί: —.
-- Contexts: όλα. ADR: 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022, 023, 024. Μοτίβα: Hexagonal, Modular monolith.
+- Contexts: όλα. ADR: 010, 011, 012, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022, 023, 024, 025, 026, 027, 028. Μοτίβα: Hexagonal, Modular monolith.
 - Αρχεία: `docs/adr`, `docs/ARCHITECTURE.md`.
-- Παραδοτέα: 15 ADR με κατάσταση Accepted; Ενότητα «Ιδρύματα» στο docs/ARCHITECTURE.md.
+- Παραδοτέα: 19 ADR με κατάσταση Accepted (025 τεκμήρια και συνθήκες, 026 οντολογία λαθών, 027 παιδαγωγική στο runtime, 028 μεταγνώση και διαφάνεια προς τον μαθητή); Ενότητα «Ιδρύματα» στο docs/ARCHITECTURE.md.
 - Αποδοχή: Κάθε απόφαση του εγγράφου αρχιτεκτονικής έχει ADR· οι ανοιχτές Α1–Α4 γράφονται ως Proposed μέχρι να απαντηθούν.
 - Πύλη: tests/adr_index.py: κάθε ADR στο ευρετήριο, μοναδικός αριθμός, κατάσταση έγκυρη
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -617,6 +716,33 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-ERR Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων
+
+- Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `L1-ATT`.
+- Contexts: C15, C6. ADR: 026. Μοτίβα: Registry, Versioned data, Specification.
+- Αρχεία: `src/contracts/errors`, `src/features/study/learning/errors`, `tools/validate.py`, `skill/`, `docs/CONTENT_SPEC.md`.
+- Λειτουργίες (2): `learn.get_misconception_map`, `library.tag_distractor`.
+- Γεγονότα (1): `DistractorTagged`.
+- Παραδοτέα: ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα; Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση».
+- Αποδοχή: Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα.
+- Πύλη: tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check
+- Μετάβαση: Τα παλιά πακέτα μένουν έγκυρα· ετικέτες μόνο ως προτάσεις με έγκριση.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-EVD Τεκμήρια με συνθήκη παρατήρησης
+
+- Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `L1-ATT`.
+- Contexts: C13, C14. ADR: 025. Μοτίβα: Value object, Event sourcing.
+- Αρχεία: `src/features/study/learning/evidence`, `src/engines/learning/evidence`, `src/contracts/schemas`.
+- Λειτουργίες (1): `learn.get_evidence`.
+- Παραδοτέα: Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w); Ακύρωση τεκμηρίου και επανυπολογισμός.
+- Αποδοχή: Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα.
+- Πύλη: tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### L2-AGT Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών
 
 - Φάση 1, πακέτο L2, ροή εργασίας `agents`, μέγεθος XL, κίνδυνος H.
@@ -631,6 +757,46 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-DIAG Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος XL, κίνδυνος H.
+- Προαπαιτεί: `LX-EVD`, `LX-ERR`, `L2-MOD`.
+- Contexts: C15, C16. ADR: 026, 019. Μοτίβα: State machine, Strategy, Bayes update.
+- Αρχεία: `src/features/study/learning/diagnosis`, `src/engines/learning/diagnosis`.
+- Λειτουργίες (4): `learn.answer_probe`, `learn.answer_what_happened`, `learn.explain_hypothesis`, `learn.list_hypotheses`.
+- Γεγονότα (2): `ErrorCauseReported`, `ProbeAnswered`.
+- Παραδοτέα: Hypothesis με καταστάσεις και επίπεδα στήριξης; ProbeSelector (IG − κόστος) με κανόνες διακοπής; Δυαδική αναζήτηση προαπαιτουμένου; Επανέλεγχος 1/7/21/35 και υποτροπή; Συμφιλίωση κενού και παρανόησης.
+- Αποδοχή: Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή.
+- Πύλη: tests/hypotheses.js + tests/probe_selection.js + tests/prereq_search.js + tests/closure.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-META Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο
+
+- Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `L2-MOD`, `LX-EVD`.
+- Contexts: C15. ADR: 028. Μοτίβα: State machine, Progressive disclosure, Projection.
+- Αρχεία: `src/features/study/learning/metacog`, `src/engines/learning/metacog`, `library/`.
+- Λειτουργίες (5): `learn.choose_strategy`, `learn.get_metacog_profile`, `learn.record_prediction`, `learn.record_reflection`, `learn.set_metacog_stage`.
+- Γεγονότα (4): `LearnerReflectionRecorded`, `MetacogStageChanged`, `PredictionRecorded`, `StrategyChosen`.
+- Παραδοτέα: Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Επιλογή και απόδοση στρατηγικής; Μεταγνωστικό χρονολόγιο, αποστολές.
+- Αποδοχή: Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.
+- Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-REM Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `LX-ERR`.
+- Contexts: C16, C6. ADR: 026. Μοτίβα: Abstract Factory, Prototype (προρυθμίσεις).
+- Αρχεία: `src/features/study/learning/remediation`, `src/engines/learning/remediation`.
+- Παραδοτέα: 20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις.
+- Αποδοχή: Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε.
+- Πύλη: tests/remediation_cards.js + tests/presets_learning.py
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### L2-EVAL Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος
 
 - Φάση 1, πακέτο L2, ροή εργασίας `agents`, μέγεθος M, κίνδυνος M.
@@ -641,6 +807,111 @@ flowchart TB
 - Παραδοτέα: Μετρική επιτυχίας ανά πράκτορα; Shadow σύγκριση πριν από soft_block.
 - Αποδοχή: Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture.
 - Πύλη: tests/agents_eval.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-FB Συνθέτης ανατροφοδότησης και αυτοεξήγηση
+
+- Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `LX-EVD`, `LX-REM`.
+- Contexts: C16, C14. ADR: 025. Μοτίβα: Strategy ανά μορφή, Template method.
+- Αρχεία: `src/features/study/learning/feedback`, `src/ui/study`.
+- Λειτουργίες (2): `learn.request_hint`, `learn.submit_self_explanation`.
+- Γεγονότα (2): `HintUsed`, `SelfExplanationGiven`.
+- Παραδοτέα: 13 μορφές με πίνακα επιλογής; Νύξεις H0–H5 ως συνθήκη τεκμηρίου; 4 επίπεδα αποκάλυψης, feedforward; 14 μορφές αυτοεξήγησης χωρίς πληκτρολόγηση.
+- Αποδοχή: Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση.
+- Πύλη: tests/feedback_choice.js + tests/self_explanation.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-MCP Εργαλεία MCP μάθησης και Claude ως καθρέφτης
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `LX-DIAG`, `LX-META`, `X1-REC`.
+- Contexts: C16, C22. ADR: 011, 024. Μοτίβα: Facade, Schema-validated LLM output.
+- Αρχεία: `src/connector`, `src/features/agents/mirror`.
+- Λειτουργίες (1): `agents.explain_decision`.
+- Παραδοτέα: get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ρόλοι καθρέφτη χωρίς λύσεις.
+- Αποδοχή: Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema.
+- Πύλη: tests/mcp_learning_tools.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-PED0 Παιδαγωγική πολιτική αυτομελέτης (πρότυπο «Αυτομελέτη noema»)
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `L2-AGT`, `F2-SET`.
+- Contexts: C17, C16. ADR: 027. Μοτίβα: Policy, Strategy.
+- Αρχεία: `src/engines/learning/pedagogy`, `src/features/study/learning/session`.
+- Παραδοτέα: Προεπιλεγμένα bindings για ανάκληση, διάστημα, ανακάτεμα, υπερδιόρθωση, μεταγνώση, σκαλωσιά; Απαντήσεις ερωτηματολογίου tutor ως όροι.
+- Αποδοχή: Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση.
+- Πύλη: tests/pedagogy_default.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-PROG Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια
+
+- Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος M, κίνδυνος L.
+- Προαπαιτεί: `LX-DIAG`, `LX-META`.
+- Contexts: C15. ADR: 025, 028. Μοτίβα: CQRS read model, Filter at source.
+- Αρχεία: `src/features/study/learning/progress`.
+- Λειτουργίες (1): `learn.get_progress`.
+- Παραδοτέα: Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη; Ορατότητα: ο μαθητής πρώτος.
+- Αποδοχή: «Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract.
+- Πύλη: tests/progress_views.js + tests/visibility.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-SESS Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `L2-AGT`, `LX-DIAG`.
+- Contexts: C16, C15. ADR: 019, 027. Μοτίβα: Builder, Strategy, Explainable scoring.
+- Αρχεία: `src/features/study/learning/session`, `src/engines/learning/planner`.
+- Λειτουργίες (2): `agents.choose_alternative`, `agents.get_next_activity`.
+- Γεγονότα (1): `AlternativeChosen`.
+- Παραδοτέα: SessionBlueprint με φάσεις και dual-lane; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία.
+- Αποδοχή: Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο.
+- Πύλη: tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-WELL Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `L2-AGT`.
+- Contexts: C16, C15. ADR: 019, 028. Μοτίβα: Circuit breaker, Rules.
+- Αρχεία: `src/features/study/learning/wellbeing`, `src/engines/learning/agents/wellbeing`.
+- Λειτουργίες (2): `learn.set_quiet_mode`, `learn.use_streak_freeze`.
+- Γεγονότα (2): `QuietModeSet`, `StreakFrozen`.
+- Παραδοτέα: CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, Memory Integrity Score, ορόσημα.
+- Αποδοχή: Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής.
+- Πύλη: tests/intervention_budget.js + tests/no_dark_patterns.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-OUT Αξιολόγηση παρεμβάσεων και ανατροφοδότησης
+
+- Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `L2-EVAL`, `LX-FB`.
+- Contexts: C16. ADR: 019, 024. Μοτίβα: Shadow mode, Guardrail metrics.
+- Αρχεία: `src/features/study/learning/outcomes`, `src/engines/learning/outcomes`.
+- Λειτουργίες (1): `agents.compare_interventions`.
+- Παραδοτέα: Προδηλωμένο μέτρο ανά παρέμβαση; Αποτελεσματικότητα ανατροφοδότησης (5 ερωτήματα); Μέτρα-φύλακες.
+- Αποδοχή: Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται.
+- Πύλη: tests/outcomes.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-UI1 Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ
+
+- Φάση 1, πακέτο UI, ροή εργασίας `ui`, μέγεθος XL, κίνδυνος M.
+- Προαπαιτεί: `LX-SESS`, `LX-FB`, `LX-PROG`, `LX-META`, `LX-WELL`.
+- Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
+- Αρχεία: `src/ui`, `i18n`.
+- Παραδοτέα: Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων.
+- Αποδοχή: axe + 320px + i18n (en, el, ru, de, fr).
+- Πύλη: tests/a11y.js + e2e φάσης 1
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -871,6 +1142,33 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-CLASS Εικόνα τάξης, παρατηρήσεις, αντίθετο τεκμήριο, διαφωνία
+
+- Φάση 2, πακέτο LX, ροή εργασίας `analytics`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `C4-SPACE`, `E1-SHARE`, `LX-DIAG`, `P0-API`.
+- Contexts: C19, C13, C15. ADR: 018, 026. Μοτίβα: Read model, k-anonymity, Command.
+- Αρχεία: `src/features/analytics/class`, `src/features/classroom`.
+- Λειτουργίες (7): `learn.add_counter_evidence`, `learn.disagree`, `learn.record_teacher_observation`, `learn.request_reestimate`, `plan.add_reteach`, `report.get_class_insight`, `report.get_class_misconception_map`.
+- Γεγονότα (5): `CounterEvidenceAdded`, `DisagreementRecorded`, `ReestimateRequested`, `ReteachAdded`, `TeacherObservationRecorded`.
+- Παραδοτέα: ClassInsight (4 ερωτήσεις), χάρτης παρανοήσεων, ομάδες, μάθημα ανατροφοδότησης; Παρατήρηση 2 πατημάτων, αντίθετο τεκμήριο, επανεκτίμηση, διαφωνία.
+- Αποδοχή: Κελί με λιγότερους από 5 μαθητές δεν φαίνεται· αντίθετο τεκμήριο αλλάζει την υπόθεση με DecisionRecord.
+- Πύλη: tests/class_insight.js + tests/counter_evidence.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-QUAL Ποιότητα περιεχομένου από τα λάθη
+
+- Φάση 2, πακέτο LX, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος L.
+- Προαπαιτεί: `E1-SHARE`, `LX-ERR`, `P0-WRK`.
+- Contexts: C6, C19. ADR: 026. Μοτίβα: Read model, Job.
+- Αρχεία: `src/features/content/quality`.
+- Λειτουργίες (1): `library.get_distractor_stats`.
+- Παραδοτέα: DistractorStats, αρνητική διάκριση, διαρροή, ύποπτα αποσπάσματα.
+- Αποδοχή: Απόσπασμα που διαλέγουν οι καλύτεροι σημαίνεται και τα τεκμήρια επανυπολογίζονται.
+- Πύλη: tests/distractor_stats.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### T1-TUT Ιδιαίτερος: πελάτες, κρατήσεις, χρεώσεις, αναφορά γονέα
 
 - Φάση 2, πακέτο T1, ροή εργασίας `tutoring`, μέγεθος L, κίνδυνος M.
@@ -928,7 +1226,7 @@ flowchart TB
 ### UI-2 Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο)
 
 - Φάση 2, πακέτο UI, ροή εργασίας `ui`, μέγεθος XL, κίνδυνος M.
-- Προαπαιτεί: `T1-TUT`, `A1-BOARD`, `G1-DASH`, `TH1-NOT`, `E1-SHARE`, `X1-GATE`.
+- Προαπαιτεί: `T1-TUT`, `A1-BOARD`, `G1-DASH`, `TH1-NOT`, `E1-SHARE`, `X1-GATE`, `LX-CLASS`, `LX-QUAL`.
 - Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `src/features/*/ui`, `i18n`.
 - Παραδοτέα: Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA.
@@ -993,10 +1291,38 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-PED Παιδαγωγική στο runtime με εκπαιδευτικό και προβλέψεις εκπαιδευτικού
+
+- Φάση 3, πακέτο LX, ροή εργασίας `planning`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `PD2-PLAN`, `LX-PED0`.
+- Contexts: C17, C5, C16. ADR: 027. Μοτίβα: Policy, Strategy, Abstract Factory.
+- Αρχεία: `src/engines/learning/pedagogy`, `src/features/planning`.
+- Λειτουργίες (7): `pedagogy.explain_decision`, `pedagogy.get_coverage`, `pedagogy.list_bindings`, `pedagogy.preview_plan`, `pedagogy.publish_policy`, `pedagogy.save_binding`, `plan.record_class_prediction`.
+- Γεγονότα (3): `ClassPredictionRecorded`, `PedagogyBindingSaved`, `PedagogyPolicyPublished`.
+- Παραδοτέα: PedagogyBinding και κάλυψη ανά όρο; PedagogyPolicy με 7 επίπεδα προτεραιότητας; Μύθοι απορρίπτονται; Προβλέψεις εκπαιδευτικού.
+- Αποδοχή: Ο αυτόματος επιλογέας δεν αλλάζει σιωπηρά επιλογή εκπαιδευτικού· κάθε απόρριψη έχει κωδικό λόγου.
+- Πύλη: tests/pedagogy_policy.js + tests/teacher_prediction.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### LX-TDX Από την τάξη στην επιμόρφωση και διαγνωστική ικανότητα
+
+- Φάση 3, πακέτο LX, ροή εργασίας `teacher-dev`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `TD0-BASE`, `LX-CLASS`, `LX-ERR`.
+- Contexts: C18. ADR: 026, 028. Μοτίβα: Rules, Rubric, Simulation.
+- Αρχεία: `src/features/teacher-dev`.
+- Λειτουργίες (3): `tdev.get_diagnostic_profile`, `tdev.get_training_suggestions`, `tdev.submit_diagnosis`.
+- Γεγονότα (1): `DiagnosisSubmitted`.
+- Παραδοτέα: Ιδιωτικές προτάσεις επιμόρφωσης από μοτίβα; 4 κριτήρια διαγνωστικής ικανότητας, ανασύνθεση λάθους, assessment of assessment; Εικονικοί μαθητές με κρυφή παρανόηση από τη βιβλιοθήκη.
+- Αποδοχή: Δύο διαφορετικές καλές δοκιμές παίρνουν πλήρη πίστωση· καμία πρόταση δεν φτάνει σε τρίτο.
+- Πύλη: tests/diagnostic_competence.js + tests/training_suggestions.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### UI-3 Οθόνες φάσης 3
 
 - Φάση 3, πακέτο UI, ροή εργασίας `ui`, μέγεθος L, κίνδυνος M.
-- Προαπαιτεί: `PD2-AI`, `TD0-BASE`.
+- Προαπαιτεί: `PD2-AI`, `TD0-BASE`, `LX-PED`, `LX-TDX`.
 - Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `i18n`.
 - Παραδοτέα: Σχεδιασμός μαθήματος, κατάλογος, επιμόρφωση.
@@ -1159,6 +1485,18 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-EXAM Διάγνωση μετά την οριστικοποίηση
+
+- Φάση 4, πακέτο LX, ροή εργασίας `assessment`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `S1-ASM`, `LX-DIAG`.
+- Contexts: C8, C15. ADR: 026. Μοτίβα: Blueprint, State machine.
+- Αρχεία: `src/features/assessment/postfinal`.
+- Παραδοτέα: Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση; Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά.
+- Αποδοχή: Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.
+- Πύλη: tests/post_final_diagnosis.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### S1-MARK Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων
 
 - Φάση 4, πακέτο S1, ροή εργασίας `assessment`, μέγεθος L, κίνδυνος H.
@@ -1201,6 +1539,19 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### LX-INST Συγκεντρωτικά μάθησης ιδρύματος
+
+- Φάση 4, πακέτο LX, ροή εργασίας `analytics`, μέγεθος M, κίνδυνος M.
+- Προαπαιτεί: `S1-REP`, `LX-CLASS`.
+- Contexts: C19. ADR: 018, 023. Μοτίβα: Read model, k-anonymity.
+- Αρχεία: `src/features/analytics/programme`.
+- Λειτουργίες (1): `report.get_programme_learning`.
+- Παραδοτέα: Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών.
+- Αποδοχή: Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.
+- Πύλη: tests/programme_learning.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### S1-LRS LRS και ευεξία
 
 - Φάση 4, πακέτο S1, ροή εργασίας `integrations`, μέγεθος M, κίνδυνος H.
@@ -1218,7 +1569,7 @@ flowchart TB
 ### UI-4 Οθόνες φάσης 4
 
 - Φάση 4, πακέτο UI, ροή εργασίας `ui`, μέγεθος XL, κίνδυνος M.
-- Προαπαιτεί: `S1-REP`, `S1-LRS`, `S1-OFF`, `S1-LIB`, `S1-SSO`, `L4-ICS`, `TH1-COMM`.
+- Προαπαιτεί: `S1-REP`, `S1-LRS`, `S1-OFF`, `S1-LIB`, `S1-SSO`, `L4-ICS`, `TH1-COMM`, `LX-INST`, `LX-EXAM`.
 - Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `i18n`.
 - Παραδοτέα: Οθόνες σχολείου.
@@ -1449,13 +1800,47 @@ flowchart TB
 | Μ1 | X1-AUD |
 | Μ2 | M2-RET |
 | Μ3 | I1-CONS |
-| Μ4 | UI-2, UI-3, UI-4, UI-5, UI-6 |
+| Μ4 | LX-UI1, UI-2, UI-3, UI-4, UI-5, UI-6 |
 | Μ5 | S1-LRS |
 | Τ1 | PD1-CAT |
 | Τ2 | TD0-BASE, TD1-SIM |
 | Τ3 | PD2-PLAN |
 | Τ4 | TD1-SIM |
 | Τ5 | TD1-SIM |
+| Ξ1 | LX-EVD |
+| Ξ2 | LX-ERR |
+| Ξ3 | LX-ERR |
+| Ξ4 | LX-ERR |
+| Ξ5 | LX-DIAG |
+| Ξ6 | LX-DIAG |
+| Ξ7 | LX-DIAG |
+| Ξ8 | LX-REM |
+| Ξ9 | LX-DIAG |
+| Ξ10 | LX-SESS |
+| Ξ11 | LX-SESS |
+| Ξ12 | LX-FB |
+| Ξ13 | LX-FB |
+| Ξ14 | LX-META |
+| Ξ15 | LX-META |
+| Ξ16 | LX-META |
+| Ξ17 | LX-META |
+| Ξ18 | LX-WELL |
+| Ξ19 | LX-WELL |
+| Ξ20 | LX-PROG |
+| Ξ21 | LX-PED |
+| Ξ22 | LX-CLASS |
+| Ξ23 | LX-CLASS |
+| Ξ24 | LX-PED |
+| Ξ25 | LX-TDX |
+| Ξ26 | LX-TDX |
+| Ξ27 | LX-QUAL |
+| Ξ28 | LX-OUT |
+| Ξ29 | LX-INST |
+| Ξ30 | LX-EXAM |
+| Ξ31 | LX-PROG |
+| Ξ32 | LX-MCP |
+| Ξ33 | LX-REM |
+| Ξ34 | LX-SESS |
 
 ## Ανοιχτές αποφάσεις
 

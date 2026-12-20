@@ -12,7 +12,10 @@
   "pedagogy_audit": "https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq",
   "architecture": "https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg",
   "feature_details": "https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1",
-  "contracts": "https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t"
+  "contracts": "https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t",
+  "learning_experience": "https://claude.ai/artifact/YLkTqTLrgoQU6GFMt6LkUf",
+  "error_ontology": "https://claude.ai/artifact/74UtDLuh3NS5KQ2YbUyjy1",
+  "reuse_inventory": "https://claude.ai/artifact/UEhyE7MaXaBNtobi29oJAD"
  },
  "phases": [
   {
@@ -204,7 +207,41 @@
   "Τ2",
   "Τ3",
   "Τ4",
-  "Τ5"
+  "Τ5",
+  "Ξ1",
+  "Ξ2",
+  "Ξ3",
+  "Ξ4",
+  "Ξ5",
+  "Ξ6",
+  "Ξ7",
+  "Ξ8",
+  "Ξ9",
+  "Ξ10",
+  "Ξ11",
+  "Ξ12",
+  "Ξ13",
+  "Ξ14",
+  "Ξ15",
+  "Ξ16",
+  "Ξ17",
+  "Ξ18",
+  "Ξ19",
+  "Ξ20",
+  "Ξ21",
+  "Ξ22",
+  "Ξ23",
+  "Ξ24",
+  "Ξ25",
+  "Ξ26",
+  "Ξ27",
+  "Ξ28",
+  "Ξ29",
+  "Ξ30",
+  "Ξ31",
+  "Ξ32",
+  "Ξ33",
+  "Ξ34"
  ],
  "packages": [
   {
@@ -259,6 +296,42 @@
     "L2-MOD",
     "L2-AGT",
     "L2-EVAL"
+   ]
+  },
+  {
+   "id": "LX",
+   "title": "Εμπειρία και μαθησιακοί βρόχοι",
+   "tasks": [
+    "LX-ERR",
+    "LX-EVD",
+    "LX-DIAG",
+    "LX-META",
+    "LX-REM",
+    "LX-FB",
+    "LX-MCP",
+    "LX-PED0",
+    "LX-PROG",
+    "LX-SESS",
+    "LX-WELL",
+    "LX-OUT",
+    "LX-CLASS",
+    "LX-QUAL",
+    "LX-PED",
+    "LX-TDX",
+    "LX-EXAM",
+    "LX-INST"
+   ]
+  },
+  {
+   "id": "UI",
+   "title": "Οθόνες",
+   "tasks": [
+    "LX-UI1",
+    "UI-2",
+    "UI-3",
+    "UI-4",
+    "UI-5",
+    "UI-6"
    ]
   },
   {
@@ -338,17 +411,6 @@
    "tasks": [
     "G1-BOOK",
     "G1-DASH"
-   ]
-  },
-  {
-   "id": "UI",
-   "title": "Οθόνες",
-   "tasks": [
-    "UI-2",
-    "UI-3",
-    "UI-4",
-    "UI-5",
-    "UI-6"
    ]
   },
   {
@@ -433,7 +495,7 @@
  "tasks": [
   {
    "id": "F0-ADR",
-   "title": "ADR 010–024 και οδηγός μοτίβων",
+   "title": "ADR 010–028 και οδηγός μοτίβων",
    "phase": 1,
    "package": "F0",
    "workstream": "architecture",
@@ -457,7 +519,11 @@
     "021",
     "022",
     "023",
-    "024"
+    "024",
+    "025",
+    "026",
+    "027",
+    "028"
    ],
    "patterns": [
     "Hexagonal",
@@ -470,7 +536,7 @@
     "docs/ARCHITECTURE.md"
    ],
    "deliverables": [
-    "15 ADR με κατάσταση Accepted",
+    "19 ADR με κατάσταση Accepted (025 τεκμήρια και συνθήκες, 026 οντολογία λαθών, 027 παιδαγωγική στο runtime, 028 μεταγνώση και διαφάνεια προς τον μαθητή)",
     "Ενότητα «Ιδρύματα» στο docs/ARCHITECTURE.md"
    ],
    "operations": [],
@@ -916,6 +982,105 @@
    "status": "planned"
   },
   {
+   "id": "LX-ERR",
+   "title": "Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "learner",
+   "depends_on": [
+    "L1-ATT"
+   ],
+   "codes": [
+    "Ξ2",
+    "Ξ3",
+    "Ξ4"
+   ],
+   "contexts": [
+    "C15",
+    "C6"
+   ],
+   "adrs": [
+    "026"
+   ],
+   "patterns": [
+    "Registry",
+    "Versioned data",
+    "Specification"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/contracts/errors",
+    "src/features/study/learning/errors",
+    "tools/validate.py",
+    "skill/",
+    "docs/CONTENT_SPEC.md"
+   ],
+   "deliverables": [
+    "ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες)",
+    "Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα",
+    "Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση",
+    "Misconception (16 πεδία) στο πακέτο",
+    "Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση»"
+   ],
+   "operations": [
+    "learn.get_misconception_map",
+    "library.tag_distractor"
+   ],
+   "events": [
+    "DistractorTagged"
+   ],
+   "acceptance": "Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα.",
+   "gate_fixture": "tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check",
+   "migration": "Τα παλιά πακέτα μένουν έγκυρα· ετικέτες μόνο ως προτάσεις με έγκριση.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-EVD",
+   "title": "Τεκμήρια με συνθήκη παρατήρησης",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "learner",
+   "depends_on": [
+    "L1-ATT"
+   ],
+   "codes": [
+    "Ξ1"
+   ],
+   "contexts": [
+    "C13",
+    "C14"
+   ],
+   "adrs": [
+    "025"
+   ],
+   "patterns": [
+    "Value object",
+    "Event sourcing"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/evidence",
+    "src/engines/learning/evidence",
+    "src/contracts/schemas"
+   ],
+   "deliverables": [
+    "Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w)",
+    "Ακύρωση τεκμηρίου και επανυπολογισμός"
+   ],
+   "operations": [
+    "learn.get_evidence"
+   ],
+   "events": [],
+   "acceptance": "Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα.",
+   "gate_fixture": "tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "L2-AGT",
    "title": "Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών",
    "phase": 1,
@@ -973,6 +1138,167 @@
    "status": "planned"
   },
   {
+   "id": "LX-DIAG",
+   "title": "Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "LX-EVD",
+    "LX-ERR",
+    "L2-MOD"
+   ],
+   "codes": [
+    "Ξ5",
+    "Ξ6",
+    "Ξ7",
+    "Ξ9"
+   ],
+   "contexts": [
+    "C15",
+    "C16"
+   ],
+   "adrs": [
+    "026",
+    "019"
+   ],
+   "patterns": [
+    "State machine",
+    "Strategy",
+    "Bayes update"
+   ],
+   "complexity": "XL",
+   "risk": "H",
+   "allowed_paths": [
+    "src/features/study/learning/diagnosis",
+    "src/engines/learning/diagnosis"
+   ],
+   "deliverables": [
+    "Hypothesis με καταστάσεις και επίπεδα στήριξης",
+    "ProbeSelector (IG − κόστος) με κανόνες διακοπής",
+    "Δυαδική αναζήτηση προαπαιτουμένου",
+    "Επανέλεγχος 1/7/21/35 και υποτροπή",
+    "Συμφιλίωση κενού και παρανόησης"
+   ],
+   "operations": [
+    "learn.answer_probe",
+    "learn.answer_what_happened",
+    "learn.explain_hypothesis",
+    "learn.list_hypotheses"
+   ],
+   "events": [
+    "ErrorCauseReported",
+    "ProbeAnswered"
+   ],
+   "acceptance": "Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή.",
+   "gate_fixture": "tests/hypotheses.js + tests/probe_selection.js + tests/prereq_search.js + tests/closure.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-META",
+   "title": "Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "learner",
+   "depends_on": [
+    "L2-MOD",
+    "LX-EVD"
+   ],
+   "codes": [
+    "Ξ14",
+    "Ξ15",
+    "Ξ16",
+    "Ξ17"
+   ],
+   "contexts": [
+    "C15"
+   ],
+   "adrs": [
+    "028"
+   ],
+   "patterns": [
+    "State machine",
+    "Progressive disclosure",
+    "Projection"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/metacog",
+    "src/engines/learning/metacog",
+    "library/"
+   ],
+   "deliverables": [
+    "Στάδια 0–5 με πύλες και σβήσιμο προτροπών",
+    "Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0)",
+    "Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας",
+    "Επιλογή και απόδοση στρατηγικής",
+    "Μεταγνωστικό χρονολόγιο, αποστολές"
+   ],
+   "operations": [
+    "learn.choose_strategy",
+    "learn.get_metacog_profile",
+    "learn.record_prediction",
+    "learn.record_reflection",
+    "learn.set_metacog_stage"
+   ],
+   "events": [
+    "LearnerReflectionRecorded",
+    "MetacogStageChanged",
+    "PredictionRecorded",
+    "StrategyChosen"
+   ],
+   "acceptance": "Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.",
+   "gate_fixture": "tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-REM",
+   "title": "Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "LX-ERR"
+   ],
+   "codes": [
+    "Ξ8",
+    "Ξ33"
+   ],
+   "contexts": [
+    "C16",
+    "C6"
+   ],
+   "adrs": [
+    "026"
+   ],
+   "patterns": [
+    "Abstract Factory",
+    "Prototype (προρυθμίσεις)"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/remediation",
+    "src/engines/learning/remediation"
+   ],
+   "deliverables": [
+    "20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται",
+    "Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις"
+   ],
+   "operations": [],
+   "events": [],
+   "acceptance": "Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε.",
+   "gate_fixture": "tests/remediation_cards.js + tests/presets_learning.py",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "L2-EVAL",
    "title": "Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος",
    "phase": 1,
@@ -1009,6 +1335,379 @@
    "events": [],
    "acceptance": "Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture.",
    "gate_fixture": "tests/agents_eval.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-FB",
+   "title": "Συνθέτης ανατροφοδότησης και αυτοεξήγηση",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "learner",
+   "depends_on": [
+    "LX-EVD",
+    "LX-REM"
+   ],
+   "codes": [
+    "Ξ12",
+    "Ξ13"
+   ],
+   "contexts": [
+    "C16",
+    "C14"
+   ],
+   "adrs": [
+    "025"
+   ],
+   "patterns": [
+    "Strategy ανά μορφή",
+    "Template method"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/feedback",
+    "src/ui/study"
+   ],
+   "deliverables": [
+    "13 μορφές με πίνακα επιλογής",
+    "Νύξεις H0–H5 ως συνθήκη τεκμηρίου",
+    "4 επίπεδα αποκάλυψης, feedforward",
+    "14 μορφές αυτοεξήγησης χωρίς πληκτρολόγηση"
+   ],
+   "operations": [
+    "learn.request_hint",
+    "learn.submit_self_explanation"
+   ],
+   "events": [
+    "HintUsed",
+    "SelfExplanationGiven"
+   ],
+   "acceptance": "Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση.",
+   "gate_fixture": "tests/feedback_choice.js + tests/self_explanation.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-MCP",
+   "title": "Εργαλεία MCP μάθησης και Claude ως καθρέφτης",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "LX-DIAG",
+    "LX-META",
+    "X1-REC"
+   ],
+   "codes": [
+    "Ξ32"
+   ],
+   "contexts": [
+    "C16",
+    "C22"
+   ],
+   "adrs": [
+    "011",
+    "024"
+   ],
+   "patterns": [
+    "Facade",
+    "Schema-validated LLM output"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/connector",
+    "src/features/agents/mirror"
+   ],
+   "deliverables": [
+    "get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision",
+    "Ρόλοι καθρέφτη χωρίς λύσεις"
+   ],
+   "operations": [
+    "agents.explain_decision"
+   ],
+   "events": [],
+   "acceptance": "Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema.",
+   "gate_fixture": "tests/mcp_learning_tools.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-PED0",
+   "title": "Παιδαγωγική πολιτική αυτομελέτης (πρότυπο «Αυτομελέτη noema»)",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "L2-AGT",
+    "F2-SET"
+   ],
+   "codes": [],
+   "contexts": [
+    "C17",
+    "C16"
+   ],
+   "adrs": [
+    "027"
+   ],
+   "patterns": [
+    "Policy",
+    "Strategy"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/engines/learning/pedagogy",
+    "src/features/study/learning/session"
+   ],
+   "deliverables": [
+    "Προεπιλεγμένα bindings για ανάκληση, διάστημα, ανακάτεμα, υπερδιόρθωση, μεταγνώση, σκαλωσιά",
+    "Απαντήσεις ερωτηματολογίου tutor ως όροι"
+   ],
+   "operations": [],
+   "events": [],
+   "acceptance": "Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση.",
+   "gate_fixture": "tests/pedagogy_default.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-PROG",
+   "title": "Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "learner",
+   "depends_on": [
+    "LX-DIAG",
+    "LX-META"
+   ],
+   "codes": [
+    "Ξ20",
+    "Ξ31"
+   ],
+   "contexts": [
+    "C15"
+   ],
+   "adrs": [
+    "025",
+    "028"
+   ],
+   "patterns": [
+    "CQRS read model",
+    "Filter at source"
+   ],
+   "complexity": "M",
+   "risk": "L",
+   "allowed_paths": [
+    "src/features/study/learning/progress"
+   ],
+   "deliverables": [
+    "Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη",
+    "Ορατότητα: ο μαθητής πρώτος"
+   ],
+   "operations": [
+    "learn.get_progress"
+   ],
+   "events": [],
+   "acceptance": "«Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract.",
+   "gate_fixture": "tests/progress_views.js + tests/visibility.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-SESS",
+   "title": "Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "L2-AGT",
+    "LX-DIAG"
+   ],
+   "codes": [
+    "Ξ10",
+    "Ξ11",
+    "Ξ34"
+   ],
+   "contexts": [
+    "C16",
+    "C15"
+   ],
+   "adrs": [
+    "019",
+    "027"
+   ],
+   "patterns": [
+    "Builder",
+    "Strategy",
+    "Explainable scoring"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/session",
+    "src/engines/learning/planner"
+   ],
+   "deliverables": [
+    "SessionBlueprint με φάσεις και dual-lane",
+    "Κινήσεις με έναυσμα και δύναμη",
+    "«Γιατί αυτό» και 2–3 εναλλακτικές",
+    "FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο",
+    "Placement και επιστροφή μετά από απουσία"
+   ],
+   "operations": [
+    "agents.choose_alternative",
+    "agents.get_next_activity"
+   ],
+   "events": [
+    "AlternativeChosen"
+   ],
+   "acceptance": "Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο.",
+   "gate_fixture": "tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-WELL",
+   "title": "Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "L2-AGT"
+   ],
+   "codes": [
+    "Ξ18",
+    "Ξ19"
+   ],
+   "contexts": [
+    "C16",
+    "C15"
+   ],
+   "adrs": [
+    "019",
+    "028"
+   ],
+   "patterns": [
+    "Circuit breaker",
+    "Rules"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/wellbeing",
+    "src/engines/learning/agents/wellbeing"
+   ],
+   "deliverables": [
+    "CognitiveState μόνο από συμπεριφορά",
+    "InterventionBudget, ήσυχη λειτουργία",
+    "Πάγωμα σερί, Memory Integrity Score, ορόσημα"
+   ],
+   "operations": [
+    "learn.set_quiet_mode",
+    "learn.use_streak_freeze"
+   ],
+   "events": [
+    "QuietModeSet",
+    "StreakFrozen"
+   ],
+   "acceptance": "Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής.",
+   "gate_fixture": "tests/intervention_budget.js + tests/no_dark_patterns.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-OUT",
+   "title": "Αξιολόγηση παρεμβάσεων και ανατροφοδότησης",
+   "phase": 1,
+   "package": "LX",
+   "workstream": "agents",
+   "depends_on": [
+    "L2-EVAL",
+    "LX-FB"
+   ],
+   "codes": [
+    "Ξ28"
+   ],
+   "contexts": [
+    "C16"
+   ],
+   "adrs": [
+    "019",
+    "024"
+   ],
+   "patterns": [
+    "Shadow mode",
+    "Guardrail metrics"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/study/learning/outcomes",
+    "src/engines/learning/outcomes"
+   ],
+   "deliverables": [
+    "Προδηλωμένο μέτρο ανά παρέμβαση",
+    "Αποτελεσματικότητα ανατροφοδότησης (5 ερωτήματα)",
+    "Μέτρα-φύλακες"
+   ],
+   "operations": [
+    "agents.compare_interventions"
+   ],
+   "events": [],
+   "acceptance": "Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται.",
+   "gate_fixture": "tests/outcomes.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-UI1",
+   "title": "Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ",
+   "phase": 1,
+   "package": "UI",
+   "workstream": "ui",
+   "depends_on": [
+    "LX-SESS",
+    "LX-FB",
+    "LX-PROG",
+    "LX-META",
+    "LX-WELL"
+   ],
+   "codes": [
+    "Μ4"
+   ],
+   "contexts": [
+    "όλα"
+   ],
+   "adrs": [
+    "002"
+   ],
+   "patterns": [
+    "Lit components",
+    "i18n"
+   ],
+   "complexity": "XL",
+   "risk": "M",
+   "allowed_paths": [
+    "src/ui",
+    "i18n"
+   ],
+   "deliverables": [
+    "Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων"
+   ],
+   "operations": [],
+   "events": [],
+   "acceptance": "axe + 320px + i18n (en, el, ru, de, fr).",
+   "gate_fixture": "tests/a11y.js + e2e φάσης 1",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
@@ -1837,6 +2536,111 @@
    "status": "planned"
   },
   {
+   "id": "LX-CLASS",
+   "title": "Εικόνα τάξης, παρατηρήσεις, αντίθετο τεκμήριο, διαφωνία",
+   "phase": 2,
+   "package": "LX",
+   "workstream": "analytics",
+   "depends_on": [
+    "C4-SPACE",
+    "E1-SHARE",
+    "LX-DIAG",
+    "P0-API"
+   ],
+   "codes": [
+    "Ξ22",
+    "Ξ23"
+   ],
+   "contexts": [
+    "C19",
+    "C13",
+    "C15"
+   ],
+   "adrs": [
+    "018",
+    "026"
+   ],
+   "patterns": [
+    "Read model",
+    "k-anonymity",
+    "Command"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/analytics/class",
+    "src/features/classroom"
+   ],
+   "deliverables": [
+    "ClassInsight (4 ερωτήσεις), χάρτης παρανοήσεων, ομάδες, μάθημα ανατροφοδότησης",
+    "Παρατήρηση 2 πατημάτων, αντίθετο τεκμήριο, επανεκτίμηση, διαφωνία"
+   ],
+   "operations": [
+    "learn.add_counter_evidence",
+    "learn.disagree",
+    "learn.record_teacher_observation",
+    "learn.request_reestimate",
+    "plan.add_reteach",
+    "report.get_class_insight",
+    "report.get_class_misconception_map"
+   ],
+   "events": [
+    "CounterEvidenceAdded",
+    "DisagreementRecorded",
+    "ReestimateRequested",
+    "ReteachAdded",
+    "TeacherObservationRecorded"
+   ],
+   "acceptance": "Κελί με λιγότερους από 5 μαθητές δεν φαίνεται· αντίθετο τεκμήριο αλλάζει την υπόθεση με DecisionRecord.",
+   "gate_fixture": "tests/class_insight.js + tests/counter_evidence.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-QUAL",
+   "title": "Ποιότητα περιεχομένου από τα λάθη",
+   "phase": 2,
+   "package": "LX",
+   "workstream": "analytics",
+   "depends_on": [
+    "E1-SHARE",
+    "LX-ERR",
+    "P0-WRK"
+   ],
+   "codes": [
+    "Ξ27"
+   ],
+   "contexts": [
+    "C6",
+    "C19"
+   ],
+   "adrs": [
+    "026"
+   ],
+   "patterns": [
+    "Read model",
+    "Job"
+   ],
+   "complexity": "M",
+   "risk": "L",
+   "allowed_paths": [
+    "src/features/content/quality"
+   ],
+   "deliverables": [
+    "DistractorStats, αρνητική διάκριση, διαρροή, ύποπτα αποσπάσματα"
+   ],
+   "operations": [
+    "library.get_distractor_stats"
+   ],
+   "events": [],
+   "acceptance": "Απόσπασμα που διαλέγουν οι καλύτεροι σημαίνεται και τα τεκμήρια επανυπολογίζονται.",
+   "gate_fixture": "tests/distractor_stats.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "T1-TUT",
    "title": "Ιδιαίτερος: πελάτες, κρατήσεις, χρεώσεις, αναφορά γονέα",
    "phase": 2,
@@ -2052,7 +2856,9 @@
     "G1-DASH",
     "TH1-NOT",
     "E1-SHARE",
-    "X1-GATE"
+    "X1-GATE",
+    "LX-CLASS",
+    "LX-QUAL"
    ],
    "codes": [
     "Μ4"
@@ -2300,6 +3106,116 @@
    "status": "planned"
   },
   {
+   "id": "LX-PED",
+   "title": "Παιδαγωγική στο runtime με εκπαιδευτικό και προβλέψεις εκπαιδευτικού",
+   "phase": 3,
+   "package": "LX",
+   "workstream": "planning",
+   "depends_on": [
+    "PD2-PLAN",
+    "LX-PED0"
+   ],
+   "codes": [
+    "Ξ21",
+    "Ξ24"
+   ],
+   "contexts": [
+    "C17",
+    "C5",
+    "C16"
+   ],
+   "adrs": [
+    "027"
+   ],
+   "patterns": [
+    "Policy",
+    "Strategy",
+    "Abstract Factory"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/engines/learning/pedagogy",
+    "src/features/planning"
+   ],
+   "deliverables": [
+    "PedagogyBinding και κάλυψη ανά όρο",
+    "PedagogyPolicy με 7 επίπεδα προτεραιότητας",
+    "Μύθοι απορρίπτονται",
+    "Προβλέψεις εκπαιδευτικού"
+   ],
+   "operations": [
+    "pedagogy.explain_decision",
+    "pedagogy.get_coverage",
+    "pedagogy.list_bindings",
+    "pedagogy.preview_plan",
+    "pedagogy.publish_policy",
+    "pedagogy.save_binding",
+    "plan.record_class_prediction"
+   ],
+   "events": [
+    "ClassPredictionRecorded",
+    "PedagogyBindingSaved",
+    "PedagogyPolicyPublished"
+   ],
+   "acceptance": "Ο αυτόματος επιλογέας δεν αλλάζει σιωπηρά επιλογή εκπαιδευτικού· κάθε απόρριψη έχει κωδικό λόγου.",
+   "gate_fixture": "tests/pedagogy_policy.js + tests/teacher_prediction.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
+   "id": "LX-TDX",
+   "title": "Από την τάξη στην επιμόρφωση και διαγνωστική ικανότητα",
+   "phase": 3,
+   "package": "LX",
+   "workstream": "teacher-dev",
+   "depends_on": [
+    "TD0-BASE",
+    "LX-CLASS",
+    "LX-ERR"
+   ],
+   "codes": [
+    "Ξ25",
+    "Ξ26"
+   ],
+   "contexts": [
+    "C18"
+   ],
+   "adrs": [
+    "026",
+    "028"
+   ],
+   "patterns": [
+    "Rules",
+    "Rubric",
+    "Simulation"
+   ],
+   "complexity": "L",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/teacher-dev"
+   ],
+   "deliverables": [
+    "Ιδιωτικές προτάσεις επιμόρφωσης από μοτίβα",
+    "4 κριτήρια διαγνωστικής ικανότητας, ανασύνθεση λάθους, assessment of assessment",
+    "Εικονικοί μαθητές με κρυφή παρανόηση από τη βιβλιοθήκη"
+   ],
+   "operations": [
+    "tdev.get_diagnostic_profile",
+    "tdev.get_training_suggestions",
+    "tdev.submit_diagnosis"
+   ],
+   "events": [
+    "DiagnosisSubmitted"
+   ],
+   "acceptance": "Δύο διαφορετικές καλές δοκιμές παίρνουν πλήρη πίστωση· καμία πρόταση δεν φτάνει σε τρίτο.",
+   "gate_fixture": "tests/diagnostic_competence.js + tests/training_suggestions.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "UI-3",
    "title": "Οθόνες φάσης 3",
    "phase": 3,
@@ -2307,7 +3223,9 @@
    "workstream": "ui",
    "depends_on": [
     "PD2-AI",
-    "TD0-BASE"
+    "TD0-BASE",
+    "LX-PED",
+    "LX-TDX"
    ],
    "codes": [
     "Μ4"
@@ -3020,6 +3938,47 @@
    "status": "planned"
   },
   {
+   "id": "LX-EXAM",
+   "title": "Διάγνωση μετά την οριστικοποίηση",
+   "phase": 4,
+   "package": "LX",
+   "workstream": "assessment",
+   "depends_on": [
+    "S1-ASM",
+    "LX-DIAG"
+   ],
+   "codes": [
+    "Ξ30"
+   ],
+   "contexts": [
+    "C8",
+    "C15"
+   ],
+   "adrs": [
+    "026"
+   ],
+   "patterns": [
+    "Blueprint",
+    "State machine"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/assessment/postfinal"
+   ],
+   "deliverables": [
+    "Καμία δοκιμή ή βοήθεια πριν την οριστικοποίηση",
+    "Αναφορά με ανεξάρτητη και υποστηριζόμενη επίδοση χωριστά"
+   ],
+   "operations": [],
+   "events": [],
+   "acceptance": "Η διάγνωση ανοίγει μόνο μετά το ScoreFinalised.",
+   "gate_fixture": "tests/post_final_diagnosis.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "S1-MARK",
    "title": "Βαθμολόγηση, τυφλή διόρθωση, ενστάσεις, ανάλυση θεμάτων",
    "phase": 4,
@@ -3218,6 +4177,48 @@
    "status": "planned"
   },
   {
+   "id": "LX-INST",
+   "title": "Συγκεντρωτικά μάθησης ιδρύματος",
+   "phase": 4,
+   "package": "LX",
+   "workstream": "analytics",
+   "depends_on": [
+    "S1-REP",
+    "LX-CLASS"
+   ],
+   "codes": [
+    "Ξ29"
+   ],
+   "contexts": [
+    "C19"
+   ],
+   "adrs": [
+    "018",
+    "023"
+   ],
+   "patterns": [
+    "Read model",
+    "k-anonymity"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/analytics/programme"
+   ],
+   "deliverables": [
+    "Κάλυψη στόχων, παρανοήσεις προγράμματος, αποτελεσματικότητα πολιτικών"
+   ],
+   "operations": [
+    "report.get_programme_learning"
+   ],
+   "events": [],
+   "acceptance": "Καμία κατάταξη εκπαιδευτικών· κελιά κάτω από το ελάχιστο πλήθος κρύβονται.",
+   "gate_fixture": "tests/programme_learning.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "S1-LRS",
    "title": "LRS και ευεξία",
    "phase": 4,
@@ -3283,7 +4284,9 @@
     "S1-LIB",
     "S1-SSO",
     "L4-ICS",
-    "TH1-COMM"
+    "TH1-COMM",
+    "LX-INST",
+    "LX-EXAM"
    ],
    "codes": [
     "Μ4"
