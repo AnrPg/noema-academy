@@ -305,11 +305,8 @@ drawn and named; or the amino acids sit on an **axis** (charge at pH 7); or a **
   a picture: the original stays unchanged (in the theory and its own exercises); a copy with its own id and file is
   changed only for the exercise (an axis, an order, arrows added or hidden, the content that will be the cue drawn) and
   records `derivedFrom`, `derivedWhy` and the original's credit and licence (`visual.derived`; svgkit.py `derive()`).
-* **The visual blind solve** (Q8): every picture exercise is solved from its picture **as the learner sees it**:
-  `node scripts/visual_render.js work/<id> build/visual` draws each one with its masks on and nothing of the key; solve each
-  from the picture alone, then compare with the key and record `review/chNN.json` `"visual": [{"id", "decided", "unique",
-  "matches", "note"}]`. An exercise the picture did not decide, that had a second consistent answer or that disagreed with
-  its key is rewritten, given a variant picture or replaced, then marked `"fixed": true` (`visual.blind`).
+* **The visual blind solve** (Q8, `visual.blind`): every picture exercise is solved from its picture as the learner sees
+  it (`scripts/visual_render.js`) and recorded in `review/chNN.json` `visual` (references/steps/blind_solve.md).
 These checks are errors for packs with `subject.authoring.rules >= 5` (start_subject.py writes 5 since 2026-12-20) and
 warnings for older packs.
 

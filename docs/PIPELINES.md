@@ -188,6 +188,13 @@ the repository has (`L.green`'s `tests/lang_rules.py`) gives way to its `fallbac
 A change that re-opens a step of an earlier segment (a fix found in the review) shows as a STOP back to that segment's
 model only when the model differs; going back within one model needs no stop.
 
+**The user is always told.** Every stop for a model, and `start` or `resume` on the wrong model, prints a block
+**TELL THE USER NOW** with the words to give the user: that they must change the model, the suggested model (name and id,
+e.g. Claude Sonnet 5.5, `claude-sonnet-5-5`) and how; the agent gives it as its whole reply and ends its turn. The
+connector's stop text says the same. In Claude Code (its shell sets `CLAUDECODE=1`) a `stops` run asks the user to type
+`/model <id>` in the same session, since the work folder stays where it is: no snapshot, no new chat; when the user writes
+back, `pipeline.py resume work/<id> --segment N --model "<the model you are>"`, then `next`.
+
 ## 4. The quality rules (per chapter)
 
 On for every pack with `subject.authoring.rules` ≥ 2 (`start_subject.py` writes 3; the Q0 checks are errors from 3 on,

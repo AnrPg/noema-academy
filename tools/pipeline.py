@@ -79,6 +79,22 @@ def subject_id(d): return (rj(os.path.join(d, "subject.json")) or {}).get("id", 
 # segmentsOf (src/connector/services/handoff.ts). A step that needs no particular model (tier none / any) joins the segment it
 # stands in, so it never causes a stop.
 MODEL_NAME = {"opus": "Claude Opus 5.5", "sonnet": "Claude Sonnet 5.5"}
+MODEL_ID = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5"}   # what /model takes in Claude Code
+
+def in_claude_code():
+    """Claude Code sets CLAUDECODE=1 in the shell of its Bash tool: there the model is switched in the same session (/model)."""
+    return os.environ.get("CLAUDECODE") == "1" or bool(os.environ.get("CLAUDE_CODE_ENTRYPOINT"))
+
+def tell_user(tier, why, cont, chat=""):
+    """The words the agent must give the user when the model has to change: that they must switch, the suggested model and how.
+    Printed by start, next and resume, so no stop is ever silent about the model. chat = what to do in the new chat outside
+    Claude Code (where picking another model opens one)."""
+    name, mid = MODEL_NAME[tier], MODEL_ID[tier]
+    how = (f"type  /model {mid}  here (or pick {name} in the model menu) — this same session goes on with it — then write: {cont}"
+           if in_claude_code() else
+           f"pick {name} in the model menu (that opens a new chat) and there {chat or 'ask me again for the same thing'}")
+    return ("\n>>> TELL THE USER NOW — in these words, as your whole reply, then end your turn (start no step of the next part):\n"
+            f"    “⏸ You need to change the model. Suggested model: {name} ({mid}). {why} Please {how}.”\n")
 
 def tier_of(st): return st.get("tier") if st.get("tier") in ("opus", "sonnet") else None
 
@@ -466,7 +482,13 @@ def main(a):
         save_run(d, run); print(f"run.json → {d}\nflow {fid}: {' → '.join(flows()[fid]['steps'])}")
         segs = segments(fid)
         print(f"model handoff: {mode} — " + " · ".join(f"{g['n']}. {MODEL_NAME[g['tier']]}: {', '.join(g['steps'])}" for g in segs))
-        if mode == "stops" and len(segs) > 1: print(f"segment 1 needs {MODEL_NAME[segs[0]['tier']]}: if this chat is another model, stop now and ask the learner to start it on {MODEL_NAME[segs[0]['tier']]}")
+        if mode == "stops" and any(tier_of(steps()[x]) for x in flows()[fid]["steps"]):   # one segment too: it still has a model
+            t0 = segs[0]["tier"]; m = opt("--model")
+            print(f"segment 1 needs {MODEL_NAME[t0]}: if this chat is another model, stop now and ask the learner to start it on {MODEL_NAME[t0]}")
+            if tier_of_model(m) != t0:
+                print(("" if m else f"(no --model given: if you are {MODEL_NAME[t0]}, go on; otherwise)") +
+                      tell_user(t0, f"The first part of this run (segment 1 of {len(segs)}: {', '.join(segs[0]['steps'])}) needs it"
+                                    + (f", and this session is {m}." if m else "."), "continue"))
         return 0
     if cmd == "segments":
         fid = a[1] if a[1] in flows() else (rj(os.path.join(d, "run.json")) or {}).get("flow")
@@ -497,10 +519,20 @@ def main(a):
             # a run.json written before model handoffs has none: it runs as "off"
             ho = run.get("handoff") or {"mode": "off"}; seg = segment_of(run["flow"], sid); cur = int(ho.get("segment") or 1)
             if ho.get("mode", "stops") == "stops" and seg != cur and tier_of(S[sid]) and segments(run["flow"])[seg - 1]["tier"] != segments(run["flow"])[cur - 1]["tier"]:
-                g = segments(run["flow"])[seg - 1]
-                print(f"STOP — model handoff: {'segment ' + str(cur) + ' of ' + str(len(segments(run['flow']))) + ' is done' if seg > cur else 'a step of an earlier segment must be redone (' + sid + ')'}; segment {seg} ({', '.join(g['steps'])}) needs {MODEL_NAME[g['tier']]}.\n"
-                      f"1. python3 pipeline.py handoff {a[1]}\n2. call noema_pipeline action \"handoff\" with the arguments it prints, run the curl it gives,"
-                      f" show the learner its text, and stop: segment {seg} runs in a new chat on {MODEL_NAME[g['tier']]}")
+                g = segments(run["flow"])[seg - 1]; total = len(segments(run["flow"]))
+                print(f"STOP — model handoff: {'segment ' + str(cur) + ' of ' + str(total) + ' is done' if seg > cur else 'a step of an earlier segment must be redone (' + sid + ')'}; segment {seg} ({', '.join(g['steps'])}) needs {MODEL_NAME[g['tier']]}.")
+                why = f"The next part (segment {seg} of {total}: {', '.join(g['steps'])}) is done best by that model."
+                if in_claude_code():
+                    # Claude Code switches the model in the same session and keeps the folder: no snapshot, no new chat
+                    print(tell_user(g["tier"], why, "continue") +
+                          f"When the user writes back after switching: python3 pipeline.py resume {a[1]} --segment {seg} --model \"<the model you are>\", then next.\n"
+                          "(To run without these stops in Claude Code, start the run with --handoff subagents: the plugin's subagents pin each step's model.)")
+                else:
+                    print(f"1. python3 pipeline.py handoff {a[1]}\n2. call noema_pipeline action \"handoff\" with the arguments it prints, run the curl it gives,"
+                          f" show the learner its text, and stop: segment {seg} runs in a new chat on {MODEL_NAME[g['tier']]}\n"
+                          f">>> TELL THE USER NOW — after the curl, as your whole reply, then end your turn: the connector's stop text. It opens with"
+                          f" “⏸ You need to change the model. Suggested model: {MODEL_NAME[g['tier']]} ({MODEL_ID[g['tier']]}).” and holds the"
+                          " prompt to paste in the new chat (the run id in it): give it whole, never without that prompt.")
                 return 0
             if ho.get("mode") == "subagents" and x.get("role") and x.get("role") != "orchestrator":
                 print(f"role: hand this step to the subagent noema-lite:{x['role']} ({MODEL_NAME.get(x.get('tier'), 'any model')}) — the plugin pins its model")
@@ -514,7 +546,7 @@ def main(a):
         if waiting: print(f"every other step is done; waiting: {', '.join(waiting)} — retry at the end of the run, all together (python3 pipeline.py pending <root>)"); return 0
         ho = run.get("handoff") or {}
         print("every step is done" + (f"\nclose the model handoff run: noema_pipeline action \"finish\" with run_id \"{ho['run_id']}\" and run (run.json)" if ho.get("mode") == "stops" and ho.get("run_id") else
-                                       ("\nclose the model handoff run: noema_pipeline action \"finish\" with its run_id and run (run.json)" if ho.get("mode") == "stops" and ho.get("segment", 1) > 1 else ""))); return 0
+                                       ("\nclose the model handoff run: noema_pipeline action \"finish\" with its run_id and run (run.json)" if ho.get("mode") == "stops" and ho.get("segment", 1) > 1 and not ho.get("local") else ""))); return 0
     if cmd == "handoff":
         ho = run.setdefault("handoff", {"mode": "stops", "segment": 1}); cur = int(ho.get("segment") or 1); segs = segments(run["flow"])
         st = states(d, run); todo = [x for x, v in st.items() if v not in ("done", "planned", "deferred")]
@@ -540,8 +572,12 @@ def main(a):
         if not 1 <= n_ <= len(segs): print(f"--segment: 1 … {len(segs)}"); return 1
         ho = run.setdefault("handoff", {"mode": "stops"}); m = a[a.index("--model") + 1] if "--model" in a else ""
         if m and tier_of_model(m) != segs[n_ - 1]["tier"] and ho.get("mode", "stops") == "stops":
-            print(f"segment {n_} needs {MODEL_NAME[segs[n_ - 1]['tier']]} and this chat is {m}: ask the learner to open it on {MODEL_NAME[segs[n_ - 1]['tier']]}"); return 1
+            t = segs[n_ - 1]["tier"]
+            print(f"segment {n_} needs {MODEL_NAME[t]} and this chat is {m}: ask the learner to open it on {MODEL_NAME[t]}"
+                  + tell_user(t, f"This session is still {m}, and the next part (segment {n_} of {len(segs)}: {', '.join(segs[n_ - 1]['steps'])}) needs {MODEL_NAME[t]}.", "continue",
+                              "paste the same prompt you pasted here")); return 1
         ho["segment"] = n_; ho["resumed"] = now()
+        if in_claude_code() and not ho.get("run_id") and "--run-id" not in a: ho["local"] = True   # /model in the same session: no server run to finish
         if m: ho["model"] = m
         if "--run-id" in a: ho["run_id"] = a[a.index("--run-id") + 1]
         save_run(d, run); print(f"segment {n_} of {len(segs)} on {MODEL_NAME[segs[n_ - 1]['tier']]}: {', '.join(segs[n_ - 1]['steps'])}\nnext: python3 pipeline.py next {a[1]}")

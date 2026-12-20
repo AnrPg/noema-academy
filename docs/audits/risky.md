@@ -14,11 +14,11 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 8 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 5,057 | — | For any content work call noema_pipeline first (action detect): it names the … |
 | 9 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
 | 10 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 4,314 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
-| 11 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:682` | 1,400 | — | Other languages only when the user asks. … |
-| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:98` | 1,328 | — | Never invent levels the material lacks. … |
+| 11 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:679` | 1,400 | — | Other languages only when the user asks. … |
+| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:102` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
 | 14 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
-| 15 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:358` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
+| 15 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:355` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
 | 16 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,314 | — | The upload is never a prerequisite: if the network blocks it, go … |
 | 17 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
 | 18 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |

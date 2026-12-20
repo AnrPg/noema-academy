@@ -166,19 +166,11 @@ Rules:
    enough. The checker warns when a figure is not followed by its explanation (`figure.explained`).
 8. Accessibility: meaningful `alt`, readable label sizes (≥ 14 image units at 800 wide), colour is
    never the only cue.
-9. **The picture decides the answer** (user rule 2026-12-20; CONTENT_SPEC Q5d, the checks of
-   `src/features/content/domain/visual.ts`). A picture exercise exists only if what stays visible once its mask is on
-   shows what is asked and leaves one answer, found from the picture and what was taught. A grid of boxes placed to fit,
-   each covered whole while the learner drags names onto them, decides nothing; nor do numbered steps whose flow is not
-   drawn. Every answer names its **cue** (`cues`, above); every picture with placement exercises says its **`layout`**
-   (on an `arbitrary` one, ask what the parts contain, never where they are); two answers never share a cue (the swap
-   test); a graph states its **`axes`**. The quotas of rules 1–2 stay and are met only with such exercises: when a
-   picture cannot carry them, **draw a new picture** for one point of the knowledge map (svgkit.py) or make a
-   **variant**: `svgkit.derive(media_dir, "heart-photo", "heart-valves", why)` copies the picture to its own file and
-   item (`derivedFrom`, `derivedWhy`, the original's credit and licence); change the copy, never the original, which
-   stays in the theory and its own exercises. Before the review, every picture exercise is solved from its picture as
-   the learner sees it (`node scripts/visual_render.js work/<id> build/visual`, the masks on, nothing of the key) and
-   recorded in `review/chNN.json` `visual` (`visual.blind`).
+9. **The picture decides the answer** (user rule 2026-12-20; the full rule is CONTENT_SPEC Q5d, checked by
+   `src/features/content/domain/visual.ts`): what stays visible under the mask shows what is asked and leaves one
+   answer. Every answer names its `cues`, every picture with placement exercises its `layout`, every graph its `axes`.
+   The quotas of rules 1–2 stay, met with new pictures or variants (`svgkit.derive(media_dir, src, new_id, why)`, the
+   original unchanged), and every picture exercise is solved from `scripts/visual_render.js` (`visual.blind`).
 
 ## 6. Where web pictures may come from (licences)
 
