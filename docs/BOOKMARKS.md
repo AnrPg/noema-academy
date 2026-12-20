@@ -30,6 +30,13 @@ A text can also be kept **in an exercise** (since 2026-12-20): a selection insid
 same bar. Its `bid` is `ex:<exercise id>/<field>`, it has no `sec` (a section's highlights never take it), it opens at
 `#/ex/<id>`, and the card draws its highlight again each time it is drawn (`watchExerciseText`).
 
+**In the tutor's chat** (since 2026-12-20): each reply of the character has 🔖 in its bar (beside copy and regenerate),
+kind `reply`, key `reply:<conversation id>/<turn id>`; a text selected in a reply shows the same bar (🔖 · 💡) and is kept
+with `bid` `chat:<conversation id>/<turn id>`, no `sec`. Both open at `#/talk/<conversation id>/<turn id>`: the subject's
+page with the drawer on that conversation, scrolled to that reply (outlined a moment), its highlights drawn. The study
+area hands the tutor these bookmarks (`TutorPort.useBookmarks`, `chatBookmarks` in `src/features/study/ui/bookmarks.ts`).
+Escape on a bookmark's popover closes the popover only, not the drawer. Tested by `tests/tutor_chat.js` (§8).
+
 ## 2a. Where the buttons are (🔖 and 💡 on every part of a lesson)
 
 Chosen 2026-12-18 (option D of the design comparison): the buttons never sit on the text and never all show at once.

@@ -419,6 +419,20 @@ export class TutorSession {
     this.persist(key);
     this.changed();
   }
+  /** Brings the turn with this id onto the open conversation's path (another version of it, or of a turn before it, may be
+      shown): → false when the conversation has no such turn. */
+  showTurn(id: string): boolean {
+    const key = this.key(),
+      hist = this.history(key);
+    if (hist.some(m => m.id === id)) return true;
+    const br = this.branches(key);
+    if (this.busy || !br.some(m => m.id === id) || !switchTo(hist, br, id)) return false;
+    if (usesThreads(this.mode)) this.tstate[key] = replayThreadState(hist).state;
+    this.error = null;
+    this.persist(key);
+    this.changed();
+    return true;
+  }
   /** the versions of the turn i: [which one (from 1), how many] */
   version(i: number): readonly [number, number] {
     const { list, index } = versions(this.history(), this.branches(), i);

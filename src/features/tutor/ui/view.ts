@@ -52,6 +52,16 @@ export interface TutorView {
   toast(text: string, ms?: number): void;
   /** a file the learner chose, ready to keep (a big picture made smaller) */
   readFile(f: File): Promise<StoredFile>;
+  /** 🔖 the study area's bookmarks for the replies (null until the study area is up, or without bookmarks) */
+  bookmarks(): ChatBookmarks | null;
+}
+
+/** 🔖 bookmarks in the chat, as the study area offers them (src/features/study/ui/parts.ts ChatBookmarkPort) */
+export interface ChatBookmarks {
+  /** the 🔖 of a whole reply */
+  replyButton(r: { readonly cv: string; readonly turn: string; readonly text: string; readonly convo: string }): HTMLElement;
+  /** the selection bar and the highlights in the replies (.msg.ai[data-turn], children of box) */
+  watch(box: HTMLElement, cv: () => { readonly id: string; readonly title: string } | null): { draw(): void; stop(): void };
 }
 
 /** The base of the tutor's elements: light DOM, drawn again whenever the session changes. */

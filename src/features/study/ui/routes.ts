@@ -118,6 +118,10 @@ export function showStudyRoute(app: StudyApp, hash: string): boolean {
     case 'exercise':
       if (!oneExercise(app, m.params.id)) homeView(app);
       break;
+    case 'talk':
+      homeView(app);
+      if (app.tutor.openAt?.(m.params.cv, m.params.turn) === false) app.toast(app.L('bm_chatGone'));
+      break;
   }
   return true;
 }

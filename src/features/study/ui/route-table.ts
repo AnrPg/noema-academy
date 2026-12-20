@@ -25,6 +25,8 @@ export const STUDY_ROUTES = defineRoutes({
   ontology: '/ontology/:id?',
   whatsNew: '/new',
   exercise: '/ex/:id',
+  // 🔖 a bookmarked reply of the tutor: the subject's page, with the drawer open on that conversation at that turn
+  talk: '/talk/:cv/:turn?',
 });
 export type StudyRoutes = typeof STUDY_ROUTES.table;
 
@@ -47,4 +49,5 @@ export const STUDY_SEGMENTS: ReadonlySet<string> = new Set([
   'ontology',
   'new',
   'ex',
+  'talk',
 ]);
