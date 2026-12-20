@@ -25,6 +25,11 @@ bookmark has a small popover (a note, a highlight colour, take it away, all book
 The button is a line icon (an empty bookmark; filled once kept); pressing it again opens its popover. One bookmark per
 thing (its `key`); a text can be kept several times (by its place).
 
+A text can also be kept **in an exercise** (since 2026-12-20): a selection inside one of its fields with the pack's own words
+(`[data-nf]`, not inside a button: the question, its code, the explanation, the fix of a find-the-bug or a flaw) shows the
+same bar. Its `bid` is `ex:<exercise id>/<field>`, it has no `sec` (a section's highlights never take it), it opens at
+`#/ex/<id>`, and the card draws its highlight again each time it is drawn (`watchExerciseText`).
+
 ## 2a. Where the buttons are (🔖 and 💡 on every part of a lesson)
 
 Chosen 2026-12-18 (option D of the design comparison): the buttons never sit on the text and never all show at once.

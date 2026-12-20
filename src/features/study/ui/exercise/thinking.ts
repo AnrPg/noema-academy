@@ -7,7 +7,7 @@ import type { Answer } from '../../domain/grading/grade.ts';
 import { letter, shuffle } from '../dom.ts';
 import { codeT, F, html, M, nothing, tag, type TemplateResult } from '../lit/base.ts';
 import { guessLang, highlight } from '../text.ts';
-import { calc, mcq, newer, showLast, stepOptions, tf, tipT, type StepView } from './basic.ts';
+import { calc, looksLikeCode, mcq, newer, showLast, stepOptions, tf, tipT, type StepView } from './basic.ts';
 import { ExerciseWidget, indices, strings, verdictOf, type Renderer, type Widget, type WidgetApi, type WidgetCtx } from './widget.ts';
 
 const labelT = (text: string, top = '12px'): TemplateResult => html`<div class="lbl" style=${`margin:${top} 0 6px`}>${text}</div>`;
@@ -83,7 +83,9 @@ class FlawWidget extends ExerciseWidget {
         rv && fix
           ? html`<div class="fb ok">
               <b>🔧 ${app.t('engine.ex.fix')} </b>${
-                this.#code && /\n|;|\(|=/.test(fix) ? codeT(fix, this.#lang, app.t('engine.core.copy')) : html`<span>${F(fix)}</span>`
+                this.#code && looksLikeCode(fix)
+                  ? html`<div data-nf="fix">${codeT(fix, this.#lang, app.t('engine.core.copy'))}</div>`
+                  : html`<span data-nf="fix">${F(fix)}</span>`
               }
             </div>`
           : nothing

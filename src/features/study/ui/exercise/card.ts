@@ -19,8 +19,10 @@ import * as thinking from './thinking.ts';
 import { VISUAL_TYPES } from './visual.ts';
 import type { Renderer, Widget, WidgetApi } from './widget.ts';
 import { attachments } from '../../../content/domain/multimedia.ts';
-import { bmButton } from '../bookmarks.ts';
-import { addMediaDialog, canAddMedia, learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
+import { bmButton, watchExerciseText } from '../bookmarks.ts';
+// 🎬 an exercise's own media (the learner's) still show with it; its "Add a video" button, addMediaDialog(app, { ex: id }),
+// is no longer on the card (owner, 2026-12-20; docs/MULTIMEDIA.md §6)
+import { learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
 import { StudyMedia } from '../media.ts';
 
 const TYPE_ICON: Readonly<Record<string, string>> = {
@@ -262,16 +264,28 @@ export class ExerciseCard extends StudyElement {
   #mediaEls = new Map<string, HTMLElement>();
   #bmEl: HTMLElement | null = null;
   #offMedia: (() => void) | null = null;
+  /** 🔖 a text selected in the question, the code, the explanation or the fix (not in an AI-made exercise: it is not kept) */
+  #texts: { draw: () => void; stop: () => void } | null = null;
   override connectedCallback(): void {
     super.connectedCallback();
     this.#offMedia = onLearnerMedia(this.#app, () => {
       this.redraw();
     });
+    if (!this.#ex._ai) {
+      this.#texts = watchExerciseText(this.#app, this, this.#ex);
+      this.#texts.draw();
+    }
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#offMedia?.();
     this.#offMedia = null;
+    this.#texts?.stop();
+    this.#texts = null;
+  }
+  /** the kept texts' highlights, again on every draw (a new field, such as the explanation, may hold one) */
+  protected override updated(): void {
+    this.#texts?.draw();
   }
   /** 🎬 the videos, audio and animations shown with the exercise: the pack's ("attach") and the learner's */
   #media(): unknown {
@@ -332,22 +346,7 @@ export class ExerciseCard extends StudyElement {
               h: `#/ex/${ex.id}`,
               title: ex.q ? ex.q.replace(/\s+/g, ' ').slice(0, 90) : typeLabel(app, ex.type),
               path: ch ? [`${String(ch.num)}. ${ch.title}`, ...(sec ? [sec.title] : [])] : [],
-            })))}${
-              canAddMedia(app)
-                ? html`<button
-                    class="exmm"
-                    type="button"
-                    title=${app.L('mm_addEx')}
-                    aria-label=${app.L('mm_addEx')}
-                    @click=${(e: Event) => {
-                      e.stopPropagation();
-                      addMediaDialog(app, { ex: ex.id });
-                    }}
-                  >
-                    🎬
-                  </button>`
-                : nothing
-            }${this.#flag()}`
+            })))}${this.#flag()}`
       }
     </div>`;
   }

@@ -43,6 +43,23 @@ const opacity = (p, sel) => p.$eval(sel, b => +getComputedStyle(b).opacity);
     ok(await opacity(p, `${blk} > .xbtn`) > 0.5, 'shown too while the keyboard is in the part (focus-within)');
     ok(!(await p.evaluate(() => document.documentElement.classList.contains('lb-tap'))), 'no tap bar with a mouse');
     await p.screenshot({ path: SHOTS + '/lb_rail.png' });
+
+    console.log('— a text selected in an exercise: the same bar, kept as a highlight (docs/BOOKMARKS.md §1)');
+    const exId = await p.evaluate(() => COURSE.flatMap(c => c.exercises || []).find(e => e.q && e.q.length > 20 && !e._ai).id);
+    await p.evaluate(id => { location.hash = '#/ex/' + id; }, exId); await wait(1200);
+    const card = `study-ex-card[data-ex="${exId}"]`;
+    ok(!(await p.$(`${card} .exmm`)), 'no 🎬 "add a video" button on the exercise');
+    const q = await p.locator(`${card} .q`).boundingBox();
+    await p.mouse.move(q.x + 2, q.y + q.height / 2); await p.mouse.down(); await p.mouse.move(q.x + Math.min(160, q.width - 4), q.y + q.height / 2, { steps: 8 }); await p.mouse.up();
+    ok(await until(() => p.$('.bm-pop .bm-selbar'), 2500), 'selecting words of the question shows 🔖 Bookmark · 💡 Explain');
+    await p.click('.bm-selbar .btn.primary'); await wait(400);
+    const kept = await p.evaluate(c => { const m = document.querySelector(c + ' .q mark.bm-hl'); const all = JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks')) || '{}'); const b = Object.values(all).find(x => x.kind === 'text' && !x.del); return { mark: !!m, bid: b && b.bid, h: b && b.h, sec: b && b.sec }; }, card);
+    ok(kept.mark && kept.bid === `ex:${exId}/q` && kept.h === `#/ex/${exId}` && !kept.sec, 'kept: highlighted in the question, opens at the exercise ' + JSON.stringify(kept));
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => { location.hash = '#/subject'; }); await wait(400);
+    await p.evaluate(id => { location.hash = '#/ex/' + id; }, exId); await wait(1000);
+    ok(!!(await p.$(`${card} .q mark.bm-hl`)), 'and drawn again when the exercise is opened again');
+    await p.screenshot({ path: SHOTS + '/lb_ex_text.png' });
     ok(!E.length, 'no errors: ' + E.slice(0, 3).join(' | '));
     await ctx.close();
   }
