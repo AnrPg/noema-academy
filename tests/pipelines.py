@@ -368,7 +368,8 @@ try:
     r = P("start", "4", rd3); ok(r.returncode == 0 and "model handoff: stops" in r.stdout, "start: stops between model segments by default")
     ok(all(P("check", rd3, x).returncode == 0 for x in ("start_subject", "map")), "segment 1 (Opus): start_subject and map")
     r = P("next", rd3); ok("STOP — model handoff" in r.stdout and "needs Claude Sonnet 5.5" in r.stdout and "next: pictures" not in r.stdout, "next: STOP at the end of segment 1, the step of segment 2 not handed out" + ("" if "STOP" in r.stdout else "\n" + r.stdout))
-    c = "TELL THE USER NOW" in r.stdout and "You need to change the model. Suggested model: Claude Sonnet 5.5 (claude-sonnet-5-5)" in r.stdout and "pipeline.py handoff" in r.stdout
+    c = ("TELL THE USER NOW" in r.stdout and "You need to change the model. Suggested model: Claude Sonnet 5.5 (claude-sonnet-5-5)" in r.stdout and "pipeline.py handoff" in r.stdout
+         and "the connector's stop text" in r.stdout and "never without that prompt" in r.stdout)
     ok(c, "next: the STOP gives the words for the user — that the model must change, and the suggested model" + ("" if c else "\n" + r.stdout))
     r = PC("next", rd3); c = ("STOP — model handoff" in r.stdout and "You need to change the model. Suggested model: Claude Sonnet 5.5" in r.stdout and "/model claude-sonnet-5-5" in r.stdout
        and "pipeline.py resume" in r.stdout and "--segment 2" in r.stdout and "pipeline.py handoff" not in r.stdout and "next: pictures" not in r.stdout)
@@ -376,6 +377,10 @@ try:
     r = PC("start", "4", os.path.join(work, "handoff-cc", "x"), "--model", "Claude Sonnet 5.5")
     c = "You need to change the model. Suggested model: Claude Opus 5.5" in r.stdout and "/model claude-opus-5-5" in r.stdout
     ok(c, "start on the wrong model: the user is told which model to switch to" + ("" if c else "\n" + r.stdout))
+    r = PC("start", "7", os.path.join(work, "handoff-cc", "t"), "--model", "Claude Opus 5.5"); c = "Suggested model: Claude Sonnet 5.5" in r.stdout
+    ok(c, "start of a one-segment flow (7, Sonnet) on the wrong model: the user is told too" + ("" if c else "\n" + r.stdout))
+    r = P("start", "7", os.path.join(work, "handoff-cc", "t2"), "--model", "Claude Opus 5.5"); c = "Suggested model: Claude Sonnet 5.5" in r.stdout and "new chat" in r.stdout and "/model" not in r.stdout
+    ok(c, "start outside Claude Code: pick the model (a new chat) and ask again" + ("" if c else "\n" + r.stdout))
     r = rh = P("handoff", rd3); z = rd3 + ".handoff.zip"
     ok(r.returncode == 0 and os.path.exists(z) and '"segment": 2' in r.stdout and '"action": "handoff"' in r.stdout, "handoff: the work folder zipped, the connector's arguments printed (segment 2)" + ("" if r.returncode == 0 else "\n" + r.stdout))
     import zipfile as _zf
