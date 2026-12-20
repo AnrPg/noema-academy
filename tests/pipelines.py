@@ -46,7 +46,10 @@ for f in os.listdir(SCRIPTS): shutil.copy(os.path.join(SCRIPTS, f), sk) if f.end
 for t in re.search(r"SKILL_TOOLS = \[([^\]]*)\]", open(os.path.join(TOOLS, "build.py"), encoding="utf-8").read()).group(1).replace("'", "").split(", "): shutil.copy(os.path.join(TOOLS, t), sk)
 shutil.copy(os.path.join(ROOT, "build", "noema-tools.cjs"), sk)   # the content checks the scripts call (tools/noema_core.py), as build_skill puts them in scripts/
 for f in os.listdir(pipeline.PIPES): shutil.copy(os.path.join(pipeline.PIPES, f), os.path.join(sk, "pipelines"))
-P = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True)
+# outside Claude Code by default (its shell sets CLAUDECODE / CLAUDE_CODE_ENTRYPOINT, which change the stop's words); PC = inside it
+_ENV = lambda **x: {**{k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}, **x}
+P = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env=_ENV())
+PC = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env=_ENV(CLAUDECODE="1"))
 # the rules pack.glossary and pack.games / pack.engines as they work when they are on (their TEMPORARY switches, src/features/content/
 # domain/switches.ts RULE_SWITCHES, pause them for now at the owner's request): every step below checks them on; P_OFF with them off
 SW_ON = json.dumps({"glossary": True, "minigames": True}); SW_OFF = json.dumps({"glossary": False, "minigames": False})
@@ -365,11 +368,19 @@ try:
     r = P("start", "4", rd3); ok(r.returncode == 0 and "model handoff: stops" in r.stdout, "start: stops between model segments by default")
     ok(all(P("check", rd3, x).returncode == 0 for x in ("start_subject", "map")), "segment 1 (Opus): start_subject and map")
     r = P("next", rd3); ok("STOP — model handoff" in r.stdout and "needs Claude Sonnet 5.5" in r.stdout and "next: pictures" not in r.stdout, "next: STOP at the end of segment 1, the step of segment 2 not handed out" + ("" if "STOP" in r.stdout else "\n" + r.stdout))
+    c = "TELL THE USER NOW" in r.stdout and "You need to change the model. Suggested model: Claude Sonnet 5.5 (claude-sonnet-5-5)" in r.stdout and "pipeline.py handoff" in r.stdout
+    ok(c, "next: the STOP gives the words for the user — that the model must change, and the suggested model" + ("" if c else "\n" + r.stdout))
+    r = PC("next", rd3); c = ("STOP — model handoff" in r.stdout and "You need to change the model. Suggested model: Claude Sonnet 5.5" in r.stdout and "/model claude-sonnet-5-5" in r.stdout
+       and "pipeline.py resume" in r.stdout and "--segment 2" in r.stdout and "pipeline.py handoff" not in r.stdout and "next: pictures" not in r.stdout)
+    ok(c, "next in Claude Code: the user is told to switch with /model in the same session, then resume — no snapshot, no new chat" + ("" if c else "\n" + r.stdout))
+    r = PC("start", "4", os.path.join(work, "handoff-cc", "x"), "--model", "Claude Sonnet 5.5")
+    c = "You need to change the model. Suggested model: Claude Opus 5.5" in r.stdout and "/model claude-opus-5-5" in r.stdout
+    ok(c, "start on the wrong model: the user is told which model to switch to" + ("" if c else "\n" + r.stdout))
     r = rh = P("handoff", rd3); z = rd3 + ".handoff.zip"
     ok(r.returncode == 0 and os.path.exists(z) and '"segment": 2' in r.stdout and '"action": "handoff"' in r.stdout, "handoff: the work folder zipped, the connector's arguments printed (segment 2)" + ("" if r.returncode == 0 else "\n" + r.stdout))
     import zipfile as _zf
     ok(any(x.startswith("demo-coulomb/map/") for x in _zf.ZipFile(z).namelist()) and not any("/build/" in x for x in _zf.ZipFile(z).namelist()), "handoff: the zip holds the folder under its name, without build/")
-    r = P("resume", rd3, "--segment", "2", "--model", "Claude Opus 5.5"); ok(r.returncode == 1 and "needs Claude Sonnet 5.5" in r.stdout, "resume: refused on the wrong model")
+    r = P("resume", rd3, "--segment", "2", "--model", "Claude Opus 5.5"); ok(r.returncode == 1 and "needs Claude Sonnet 5.5" in r.stdout and "Suggested model: Claude Sonnet 5.5" in r.stdout, "resume: refused on the wrong model, the user told which model to pick")
     r = P("resume", rd3, "--segment", "2", "--model", "Claude Sonnet 5.5"); ok(r.returncode == 0, "resume: segment 2 on Sonnet")
     r = P("next", rd3); ok("next: pictures" in r.stdout and "STOP" not in r.stdout, "next: the first step of segment 2" + ("" if "next: pictures" in r.stdout else "\n" + r.stdout))
     ok('"archive": "' in rh.stdout and '"parts": 1' in rh.stdout and '"unzip_in": "' in rh.stdout, "handoff: prints the archive, its parts and the folder to unzip in, for the connector")

@@ -12,7 +12,7 @@ scripts/svgkit.py).
 """
 import json, os, zipfile
 
-PLUGIN_VERSION = '1.5.0'
+PLUGIN_VERSION = '1.5.1'
 DESCRIPTION = ('noema-lite: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
                'interactive subject packs and Roadmaps, index large books once on the server '
                '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '

@@ -124,6 +124,9 @@ test('a stop keeps the run and its snapshot, and tells the learner the model and
     /curl -sS --fail -X PUT .*--data-binary @"work\/dna-p1\.handoff\.zip" "https:\/\/sb\.test\/upload\/u1\/runs\/r_[a-z0-9]{8}\.zip"/,
   );
   assert.match(h.text, /Pick Claude Sonnet 5\.5 in the model menu — that opens a new chat/);
+  // the learner is told plainly that the model must change, the suggested model, and the Claude Code way (/model, same session)
+  assert.match(h.text, /You need to change the model\. Suggested model: Claude Sonnet 5\.5 \(claude-sonnet-5-5\)/);
+  assert.match(h.text, /In Claude Code, type \/model claude-sonnet-5-5 instead/);
   const id = /run (r_[a-z0-9]{8})/.exec(h.text)?.[1] ?? '';
   assert.ok(id, h.text);
   const rec = JSON.parse(w.files.get(`u1/runs/${id}.json`) ?? '{}') as RunRecord;

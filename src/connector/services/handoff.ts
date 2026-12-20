@@ -22,6 +22,8 @@ export interface Segment {
 
 /** the model of each tier, as the learner finds it in the model menu */
 export const MODEL_NAME: Readonly<Record<Tier, string>> = { opus: 'Claude Opus 5.5', sonnet: 'Claude Sonnet 5.5' };
+/** the model id of each tier, as Claude Code's /model takes it */
+export const MODEL_ID: Readonly<Record<Tier, string>> = { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5' };
 
 /** the tier a step needs: opus or sonnet; null for none / any (scripts, the connector, whatever runs) */
 export const tierOf = (st: PipelineStep | undefined): Tier | null => (st?.tier === 'opus' || st?.tier === 'sonnet' ? st.tier : null);
@@ -128,11 +130,13 @@ export function stopText(r: Pick<RunRecord, 'run' | 'subject' | 'segments'>, seg
   return [
     `⏸ MODEL HANDOFF — ${done}`,
     ``,
-    `Tell the learner, in these words or close to them:`,
-    `“This is a planned stop. The next part (segment ${String(seg.n)} of ${String(r.segments.length)}: ${seg.steps.join(', ')}) is best done by ${name}. Pick ${name} in the model menu — that opens a new chat — and paste this there:`,
+    `Tell the learner, in these words or close to them, and say plainly that they must change the model and which model is suggested:`,
+    `“⏸ You need to change the model. Suggested model: ${name} (${MODEL_ID[seg.tier]}).`,
+    `This is a planned stop. The next part (segment ${String(seg.n)} of ${String(r.segments.length)}: ${seg.steps.join(', ')}) is best done by ${name}. Pick ${name} in the model menu — that opens a new chat — and paste this there:`,
     ``,
     continuePrompt(r, seg),
-    `”`,
+    ``,
+    `In Claude Code, type /model ${MODEL_ID[seg.tier]} instead: the same session goes on with that model; then paste the same line.”`,
     ``,
     `Then STOP: do not start any step of segment ${String(seg.n)} in this chat. The work and the run are saved on the server.`,
   ].join('\n');

@@ -55,6 +55,10 @@ needs: **Opus** for judgement (the plan, the knowledge maps, the blind solve and
   `handoff` again with the same run_id and segment (fresh links). After the last step: action `finish` with the run_id.
 - **Claude Code with the plugin**: `--handoff subagents` — no stops; `next` names the subagent (`noema-lite:<role>`) whose
   model the plugin pins; hand it that step.
+- **Every stop for a model** (any mode, `start` or `resume` on the wrong model too) prints **TELL THE USER NOW**: give the
+  user those words as your whole reply — that they must change the model, and the suggested model — and end your turn.
+  In Claude Code a `stops` run asks for `/model <id>` in the same session; when the user writes back, `pipeline.py resume
+  work/<id> --segment N --model "<the model you are>"`, then `next`.
 - One model throughout (or the learner says not to stop): `--handoff off`.
 
 ## Each step's own rules — read the file of the step you are on, in full, before you do it
