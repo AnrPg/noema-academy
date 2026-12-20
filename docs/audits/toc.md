@@ -96,12 +96,15 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
 | `docs/LANGUAGES.md` | 243,910 | 60,977 | when the agent reads it (skill references/, connector guide) | 1,175 | 673 | L.package (§10.2), L.task |
-| `tools/CONTENT_SPEC.md` | 85,235 | 21,308 | when the agent reads it (skill references/, connector guide) | 561 | 389 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
+| `tools/CONTENT_SPEC.md` | 85,110 | 21,277 | when the agent reads it (skill references/, connector guide) | 560 | 388 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
+| `docs/i18n.md` | 60,627 | 15,156 | when the agent reads it (skill references/, connector guide) | 428 | 256 |  |
+| `docs/ARCHITECTURE.md` | 55,846 | 13,961 | when the agent reads it (skill references/, connector guide) | 372 | 159 |  |
 | `docs/CURRICULUM.md` | 53,772 | 13,443 | when the agent reads it (skill references/, connector guide) | 316 | 185 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |
 | `docs/library/logic.md` | 48,739 | 12,184 | when the agent reads it (skill references/, connector guide) | 502 | 173 |  |
 | `docs/INTERACTIVE.md` | 46,276 | 11,569 | when the agent reads it (skill references/, connector guide) | 340 | 178 | activities |
-| `docs/INTERACTIVE_AUTHORING.md` | 45,725 | 11,431 | when the agent reads it (skill references/, connector guide) | 285 | 175 | activities |
+| `docs/ANSWER_LEAKS.md` | 45,998 | 11,499 | when the agent reads it (skill references/, connector guide) | 236 | 138 |  |
+| `docs/INTERACTIVE_AUTHORING.md` | 45,682 | 11,420 | when the agent reads it (skill references/, connector guide) | 284 | 176 | activities |
 | `docs/library/prob.md` | 44,576 | 11,144 | when the agent reads it (skill references/, connector guide) | 329 | 106 |  |
 | `docs/library/med.md` | 42,845 | 10,711 | when the agent reads it (skill references/, connector guide) | 341 | 82 |  |
 | `docs/library/philo.md` | 41,174 | 10,293 | when the agent reads it (skill references/, connector guide) | 469 | 124 |  |
@@ -110,66 +113,63 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
-| `docs/GLOSSARY.md` | 33,694 | 8,423 | when the agent reads it (skill references/, connector guide) | 219 | 129 | ontology (§1), glossary |
+| `docs/GLOSSARY.md` | 33,654 | 8,413 | when the agent reads it (skill references/, connector guide) | 218 | 130 | ontology (§1), glossary |
 | `docs/PIPELINES.md` | 31,309 | 7,827 | when the agent reads it (skill references/, connector guide) | 189 | 131 | classify (§2), expand (§4), map (§4), blind_solve (§4), review (§4), checks (§4), translate (§4b), bridges (§4b) |
 | `docs/library/seq.md` | 30,297 | 7,574 | when the agent reads it (skill references/, connector guide) | 296 | 103 |  |
 | `docs/library/clinic.md` | 30,230 | 7,557 | when the agent reads it (skill references/, connector guide) | 223 | 90 |  |
+| `docs/CLAUDE_CONNECTOR.md` | 30,025 | 7,506 | when the agent reads it (skill references/, connector guide) | 167 | 83 |  |
 | `docs/library/ode.md` | 29,737 | 7,434 | when the agent reads it (skill references/, connector guide) | 321 | 96 |  |
 | `docs/INTERACTIVE_CIRCUIT.md` | 28,201 | 7,050 | when the agent reads it (skill references/, connector guide) | 215 | 96 |  |
 | `docs/library/map.md` | 25,463 | 6,365 | when the agent reads it (skill references/, connector guide) | 245 | 61 |  |
 | `docs/library/graph.md` | 24,925 | 6,231 | when the agent reads it (skill references/, connector guide) | 252 | 79 |  |
+| `docs/UI_MAP.md` | 23,349 | 5,837 | when the agent reads it (skill references/, connector guide) | 193 | 69 |  |
 | `docs/library/text.md` | 23,131 | 5,782 | when the agent reads it (skill references/, connector guide) | 220 | 71 |  |
 | `docs/INTERACTIVE_LIBRARY.md` | 23,066 | 5,766 | when the agent reads it (skill references/, connector guide) | 134 | 61 |  |
 | `docs/library/genetics.md` | 21,623 | 5,405 | when the agent reads it (skill references/, connector guide) | 202 | 65 |  |
 | `docs/library/geom.md` | 21,347 | 5,336 | when the agent reads it (skill references/, connector guide) | 199 | 52 |  |
 | `docs/NEW_LANGUAGE_PLAYBOOK.md` | 20,705 | 5,176 | when the agent reads it (skill references/, connector guide) | 157 | 95 |  |
 | `docs/BRIDGE.md` | 19,877 | 4,969 | when the agent reads it (skill references/, connector guide) | 142 | 64 | bridges |
+| `docs/TUTOR_MODE.md` | 19,194 | 4,798 | when the agent reads it (skill references/, connector guide) | 133 | 79 |  |
 | `docs/library/des.md` | 19,157 | 4,789 | when the agent reads it (skill references/, connector guide) | 206 | 58 |  |
 | `docs/LANGUAGE_RULES.md` | 18,763 | 4,690 | when the agent reads it (skill references/, connector guide) | 104 | 92 | L.brief, L.phenomena (D14), L.phenomena (D16), L.params (R3), L.order (D13), L.words (D14), L.words (D15), L.grounding, L.grammar, L.notes (D19), L.notes (R2), L.sentences (D22), L.sentences (D23), L.sentences (D24), L.exercises (D3), L.exercises (D27), L.facades (D1), L.green (A. Process) |
 | `docs/INTERACTIVE_PYTHON.md` | 18,049 | 4,512 | when the agent reads it (skill references/, connector guide) | 142 | 77 |  |
 | `docs/VISUAL.md` | 17,420 | 4,355 | when the agent reads it (skill references/, connector guide) | 142 | 65 | pictures (§5) |
 | `docs/INTERACTIVE_H5P.md` | 17,221 | 4,305 | when the agent reads it (skill references/, connector guide) | 125 | 57 |  |
 | `docs/language-packs.md` | 15,708 | 3,927 | when the agent reads it (skill references/, connector guide) | 101 | 53 |  |
+| `docs/SYNC.md` | 15,529 | 3,882 | when the agent reads it (skill references/, connector guide) | 120 | 68 |  |
+| `docs/TECH_DEBT.md` | 14,541 | 3,635 | when the agent reads it (skill references/, connector guide) | 109 | 63 |  |
 | `tools/lang_sources/briefs/foundations.txt` | 13,047 | 3,261 | when the agent reads it (skill references/, connector guide) | 46 | 39 |  |
 | `docs/library/timeline.md` | 12,547 | 3,136 | when the agent reads it (skill references/, connector guide) | 117 | 27 |  |
+| `docs/SEARCH.md` | 12,506 | 3,126 | when the agent reads it (skill references/, connector guide) | 90 | 37 |  |
 | `docs/INTERACTIVE_WASM.md` | 12,295 | 3,073 | when the agent reads it (skill references/, connector guide) | 89 | 54 |  |
+| `docs/CONNECTOR_RULES.md` | 11,917 | 2,979 | when the agent reads it (skill references/, connector guide) | 27 | 17 |  |
 | `docs/library/agents.md` | 11,901 | 2,975 | when the agent reads it (skill references/, connector guide) | 115 | 21 |  |
 | `docs/library/music.md` | 11,860 | 2,965 | when the agent reads it (skill references/, connector guide) | 92 | 29 |  |
 | `docs/INTERACTIVE_EMBED.md` | 11,166 | 2,791 | when the agent reads it (skill references/, connector guide) | 79 | 52 |  |
 | `docs/library/field.md` | 10,954 | 2,738 | when the agent reads it (skill references/, connector guide) | 105 | 33 |  |
 | `docs/FROM_SOURCES.md` | 10,596 | 2,649 | when the agent reads it (skill references/, connector guide) | 61 | 29 | read_map (§6), grow (§6) |
+| `docs/MULTIMEDIA.md` | 10,482 | 2,620 | when the agent reads it (skill references/, connector guide) | 86 | 41 | media |
+| `docs/RAG.md` | 10,434 | 2,608 | when the agent reads it (skill references/, connector guide) | 87 | 25 |  |
 | `tools/lang_sources/briefs/core.txt` | 10,261 | 2,565 | when the agent reads it (skill references/, connector guide) | 38 | 31 |  |
-| `docs/MULTIMEDIA.md` | 10,236 | 2,559 | when the agent reads it (skill references/, connector guide) | 85 | 40 | media |
+| `docs/LESSON_UPDATES.md` | 10,077 | 2,519 | when the agent reads it (skill references/, connector guide) | 76 | 37 |  |
+| `docs/VAULT.md` | 10,044 | 2,511 | when the agent reads it (skill references/, connector guide) | 75 | 38 |  |
 | `skill/noema-pack-builder/LANGUAGES.md` | 9,218 | 2,304 | when the agent reads it (skill references/, connector guide) | 52 | 38 |  |
 | `docs/INTERACTIVE_XAPI.md` | 8,687 | 2,171 | when the agent reads it (skill references/, connector guide) | 67 | 30 |  |
 | `docs/library/space.md` | 8,457 | 2,114 | when the agent reads it (skill references/, connector guide) | 73 | 18 |  |
+| `docs/language-packs-status.md` | 8,206 | 2,051 | when the agent reads it (skill references/, connector guide) | 69 | 21 |  |
 | `docs/INTERACTIVE_GAMEKIT.md` | 7,909 | 1,977 | when the agent reads it (skill references/, connector guide) | 67 | 36 |  |
+| `docs/BOOKMARKS.md` | 7,826 | 1,956 | when the agent reads it (skill references/, connector guide) | 61 | 29 |  |
+| `docs/CONVERSATIONS.md` | 7,727 | 1,931 | when the agent reads it (skill references/, connector guide) | 78 | 25 |  |
 | `tools/lang_sources/briefs/field.txt` | 7,713 | 1,928 | when the agent reads it (skill references/, connector guide) | 31 | 26 |  |
+| `docs/SHARING.md` | 7,338 | 1,834 | when the agent reads it (skill references/, connector guide) | 64 | 27 |  |
+| `docs/SOURCES.md` | 7,212 | 1,803 | when the agent reads it (skill references/, connector guide) | 63 | 26 |  |
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |
+| `docs/REPORTS.md` | 6,994 | 1,748 | when the agent reads it (skill references/, connector guide) | 47 | 13 |  |
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,489 | 1,622 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
+| `docs/SOCIAL.md` | 6,183 | 1,545 | when the agent reads it (skill references/, connector guide) | 52 | 25 |  |
+| `docs/NEW_FRAME_AND_LANGUAGES.md` | 6,084 | 1,521 | when the agent reads it (skill references/, connector guide) | 56 | 21 |  |
+| `docs/SHELF_AND_LANGUAGES.md` | 5,151 | 1,287 | when the agent reads it (skill references/, connector guide) | 36 | 20 |  |
+| `docs/WORD_PARAMETERS_PLAN.md` | 4,738 | 1,184 | when the agent reads it (skill references/, connector guide) | 46 | 6 |  |
+| `docs/TUTORING.md` | 4,097 | 1,024 | when the agent reads it (skill references/, connector guide) | 26 | 16 |  |
+| `docs/PROFILE.md` | 2,960 | 740 | when the agent reads it (skill references/, connector guide) | 29 | 14 |  |
 | `src/connector/prompts.ts` | 9,584 | 2,396 | when the learner picks the prompt | 46 | 35 |  |
-| `docs/i18n.md` | 60,627 | 15,156 | not shipped to agents (repository docs) | 428 | 256 |  |
-| `docs/ARCHITECTURE.md` | 55,846 | 13,961 | not shipped to agents (repository docs) | 372 | 159 |  |
-| `docs/ANSWER_LEAKS.md` | 46,127 | 11,531 | not shipped to agents (repository docs) | 237 | 139 |  |
-| `docs/CLAUDE_CONNECTOR.md` | 30,025 | 7,506 | not shipped to agents (repository docs) | 167 | 83 |  |
-| `docs/UI_MAP.md` | 23,045 | 5,761 | not shipped to agents (repository docs) | 192 | 68 |  |
-| `docs/TUTOR_MODE.md` | 19,194 | 4,798 | not shipped to agents (repository docs) | 133 | 79 |  |
-| `docs/SYNC.md` | 15,529 | 3,882 | not shipped to agents (repository docs) | 120 | 68 |  |
-| `docs/TECH_DEBT.md` | 14,541 | 3,635 | not shipped to agents (repository docs) | 109 | 63 |  |
-| `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |
-| `docs/CONNECTOR_RULES.md` | 11,917 | 2,979 | not shipped to agents (repository docs) | 27 | 17 |  |
-| `docs/RAG.md` | 10,434 | 2,608 | not shipped to agents (repository docs) | 87 | 25 |  |
-| `docs/LESSON_UPDATES.md` | 10,077 | 2,519 | not shipped to agents (repository docs) | 76 | 37 |  |
-| `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
-| `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |
-| `docs/CONVERSATIONS.md` | 7,727 | 1,931 | not shipped to agents (repository docs) | 78 | 25 |  |
-| `docs/SHARING.md` | 7,338 | 1,834 | not shipped to agents (repository docs) | 64 | 27 |  |
-| `docs/SOURCES.md` | 7,212 | 1,803 | not shipped to agents (repository docs) | 63 | 26 |  |
-| `docs/REPORTS.md` | 6,994 | 1,748 | not shipped to agents (repository docs) | 47 | 13 |  |
-| `docs/BOOKMARKS.md` | 6,646 | 1,661 | not shipped to agents (repository docs) | 54 | 25 |  |
-| `docs/SOCIAL.md` | 6,183 | 1,545 | not shipped to agents (repository docs) | 52 | 25 |  |
-| `docs/NEW_FRAME_AND_LANGUAGES.md` | 6,084 | 1,521 | not shipped to agents (repository docs) | 56 | 21 |  |
-| `docs/SHELF_AND_LANGUAGES.md` | 5,151 | 1,287 | not shipped to agents (repository docs) | 36 | 20 |  |
-| `docs/WORD_PARAMETERS_PLAN.md` | 4,738 | 1,184 | not shipped to agents (repository docs) | 46 | 6 |  |
-| `docs/TUTORING.md` | 4,097 | 1,024 | not shipped to agents (repository docs) | 26 | 16 |  |
-| `docs/PROFILE.md` | 2,960 | 740 | not shipped to agents (repository docs) | 29 | 14 |  |

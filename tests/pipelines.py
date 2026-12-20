@@ -50,8 +50,8 @@ for f in os.listdir(pipeline.PIPES): shutil.copy(os.path.join(pipeline.PIPES, f)
 _ENV = lambda **x: {**{k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}, **x}
 P = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env=_ENV())
 PC = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env=_ENV(CLAUDECODE="1"))
-# the rules pack.glossary and pack.games / pack.engines as they work when they are on (their TEMPORARY switches, src/features/content/
-# domain/switches.ts RULE_SWITCHES, pause them for now at the owner's request): every step below checks them on; P_OFF with them off
+# the rules pack.glossary and pack.games / pack.engines as they work when they are on (their switches, src/features/content/
+# domain/switches.ts RULE_SWITCHES, on since 2026-12-20): every step below checks them on; P_OFF with them off
 SW_ON = json.dumps({"glossary": True, "minigames": True}); SW_OFF = json.dumps({"glossary": False, "minigames": False})
 os.environ["NOEMA_RULE_SWITCHES"] = SW_ON
 P_OFF = lambda *a: subprocess.run([sys.executable, os.path.join(sk, "pipeline.py"), *a], capture_output=True, text=True, env={**os.environ, "NOEMA_RULE_SWITCHES": SW_OFF})

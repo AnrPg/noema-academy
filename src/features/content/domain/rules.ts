@@ -918,7 +918,7 @@ export const PACK_RULES = {
   languages: LANGUAGES,
   /** answer leaks: the deterministic checks, the bots' bands and the word lists (docs/ANSWER_LEAKS.md) */
   leaks: LEAKS,
-  /** the TEMPORARY switches of pack.glossary and pack.games / pack.engines (switches.ts): part of the rule set, so a verdict kept
+  /** the switches of pack.glossary and pack.games / pack.engines (switches.ts): part of the rule set, so a verdict kept
       under the rules' hash (noema_finish_upload's checks/<id>.json) is checked again when one is flipped */
   switches: RULE_SWITCHES,
 } as const;

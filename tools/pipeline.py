@@ -230,7 +230,7 @@ def local_check(kind, d, run):
     """→ (ok, lines). The checks pipeline.py runs itself, with the same code as make_pack.py and the app (the quality rules of
     src/features/content, through noema_core.py)."""
     import noema_core
-    # the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (src/features/content/domain/switches.ts
+    # the switches of the rules pack.glossary and pack.games / pack.engines (src/features/content/domain/switches.ts
     # RULE_SWITCHES): a paused rule's step passes, its issues listed as [paused]
     rule_on = lambda k: (noema_core.call("rules.switches") or {}).get(k, True) is not False
     PAUSE = lambda k, rule: f"[paused] rule {rule} is switched off for now (RULE_SWITCHES.{k} = false in src/features/content/domain/switches.ts): its issues below do not fail this step"

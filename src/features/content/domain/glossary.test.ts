@@ -18,7 +18,7 @@ import { checkPack } from './pack.ts';
 import { notAWord } from './termmatch.ts';
 import { ruleGate } from './switches.ts';
 
-// the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
+// the rules as they work when they are on (switches.ts RULE_SWITCHES, on: switches.test.ts)
 ruleGate.glossary = true;
 ruleGate.minigames = true;
 

@@ -7,7 +7,7 @@ activity, a runtime this version does not know). Uses the skill zip (dist/noema-
 With $NOEMA_ACT_PACK set it also writes the built pack there (tests/activities_app.js imports it)."""
 import os, sys, json, shutil, subprocess, tempfile, zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-os.environ['NOEMA_RULE_SWITCHES'] = json.dumps({'glossary': True, 'minigames': True})   # the rules as they work when on (src/features/content/domain/switches.ts: paused for now)
+os.environ['NOEMA_RULE_SWITCHES'] = json.dumps({'glossary': True, 'minigames': True})   # the rules as they work when on (src/features/content/domain/switches.ts)
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass

@@ -147,10 +147,10 @@ piece. A translation's `glossary.json` may carry `nodes` (`[{id, label, def, syn
 
 ## 2. The rule (`pack.glossary`, Q11)
 
-> **Paused since 2026-12-17, at the owner's request** (`RULE_SWITCHES.glossary: false` in
-> `src/features/content/domain/switches.ts`): until it is turned back on, every error of this rule — the cards, the ontology,
-> the cards' drills, the translated cards — is reported as a `[paused]` warning, and pipeline.py's `glossary` step passes. The
-> rule's own tests switch it on for themselves. To enforce it again: `glossary: true`, and update `switches.test.ts`.
+> **Enforced again since 2026-12-20, at the owner's request** (`RULE_SWITCHES.glossary: true` in
+> `src/features/content/domain/switches.ts`; paused from 2026-12-17 to 2026-12-20). Set to `false`, every error of this rule —
+> the cards, the ontology, the cards' drills, the translated cards — is reported as a `[paused]` warning, and pipeline.py's
+> `glossary` step passes; `switches.test.ts` asserts the switch's value.
 
 `checkGlossary` (`src/features/content/domain/glossary.ts`) runs inside `checkPack` for packs with `authoring.rules ≥ 2`.
 Each message starts with its check:

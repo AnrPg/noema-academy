@@ -19,7 +19,7 @@ export interface Leaks {
   /** errors for packs built since this moment (older packs: warnings, so no bank disappears; ANSWER_LEAKS.md §6) */
   readonly since: string;
   /** the switch of the whole gate: false → every leak error (the deterministic checks and the bots) is only a warning, for every
-      pack, until the owner turns it back on (2026-12-16: off at the owner's request, the library's Databricks pack fails the bots) */
+      pack (off from 2026-12-16 to 2026-12-20 at the owner's request; on again since 2026-12-20, owner's request) */
   readonly enforced: boolean;
   readonly checks: readonly LeakCheck[];
   /** the advantage bands of a bot over chance, in percentage points (ANSWER_LEAKS.md §4.2) */
@@ -33,7 +33,7 @@ export interface Leaks {
 
 export const LEAKS: Leaks = {
   since: '2026-12-16T00:00:00Z',
-  enforced: false,
+  enforced: true,
   checks: [
     {
       id: 'leak.same',

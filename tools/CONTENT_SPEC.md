@@ -87,9 +87,8 @@ rule below (Q1–Q8) applies to it** — self-contained, explained, testing the 
 8. **Visual learning (docs/VISUAL.md §5–6) — only pictures with high teaching value.** A picture is used only when it teaches something the text alone cannot (where things are, what they look like, how they connect, how a quantity behaves); **no picture is better than a decorative or weak one**, and pictures are never added to meet a count. Look for them in three places: (a) the pictures of the sources (`tools/extract_images.py`), (b) the web — high-quality, information-rich photographs and diagrams, any licence for personal study, always with the source recorded (`tools/fetch_image.py`), (c) redrawn diagrams and **function graphs** where the subject has them (`tools/svgkit.py`). Verify each picture is correct, relevant and sharp. **Explain every picture in detail** right after it: what it shows, how to read it and what it teaches (Q7b). **Every picture gets ≥ 3 exercises of ≥ 2 visual types** and a `figure`; a chapter that has pictures has ≥ 3 visual exercises and every picture exercise type ≥ 3 times (the pack rules, `src/features/content/domain/rules.ts`). A chapter without a picture that teaches has none. Enforced by `"authoring": {"minVisualPerChapter": 3, "minExercisesPerPicture": 3, "minPerKind": 3}`.
 
 ## Quality rules Q0–Q12 (binding for every chapter Claude or Gemini writes; Q0 first; Q9, Q10, Q11 and Q12 for the whole pack)
-> **Paused for now (2026-12-17, the owner's request):** Q9 + Q10 (`RULE_SWITCHES.minigames`) and Q11 (`RULE_SWITCHES.glossary`)
-> are switched off in `src/features/content/domain/switches.ts` — their errors are `[paused]` warnings and refuse no pack. The rules
-> below still describe what a pack should have; flip each switch back to `true` to enforce them again.
+> **Enforced again since 2026-12-20 (the owner's request):** Q9 + Q10 (`RULE_SWITCHES.minigames`), Q11 (`RULE_SWITCHES.glossary`)
+> and the answer-leak gate (`LEAKS.enforced`), paused from 2026-12-16/17 to 2026-12-20, refuse a pack again.
 
 The learner never reads the sources. The app is the only place they learn from, so every lesson and exercise must stand
 on its own and train real understanding. Lineage stays, but as data, not as text the learner must decode.

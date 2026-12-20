@@ -1,4 +1,4 @@
-/* noema-lite — TEMPORARY switches of two pack rules (owner's request, 2026-12-17: "deactivate the rule of mini-games and
+/* noema-lite — switches of two pack rules (owner's request, 2026-12-17: "deactivate the rule of mini-games and
    glossary temporarily, just for now … do not delete any code … add guard variables that switch these rules on and off").
 
    Each rule keeps all its code; its switch only decides whether its errors are errors. Off → every error of that rule is
@@ -11,8 +11,9 @@
      RULE_SWITCHES.minigames  rules pack.games (a minigame and enough activities in every chapter) and pack.engines (>= 5 kinds of
                               engine, none over 35 %, >= 4 in effect), pipeline.py's "activities" step without activities/
 
-   TODO(temporary, 2026-12-17): turn both back on by setting each value below to true (and update the test that asserts
-   they are off: switches.test.ts). Docs: CONTENT_SPEC.md Q11, docs/GLOSSARY.md, docs/INTERACTIVE_AUTHORING.md. */
+   Both are ON again since 2026-12-20 (owner's request: "toggle-on the rules for ontologies and glossary and any other off
+   rule"). To pause one again, set its value below to false and update switches.test.ts, which asserts they are on.
+   Docs: CONTENT_SPEC.md Q11, docs/GLOSSARY.md, docs/INTERACTIVE_AUTHORING.md. */
 
 export interface RuleSwitches {
   /** rule pack.glossary (Q11) */
@@ -23,10 +24,10 @@ export interface RuleSwitches {
 
 /** THE TWO VALUES TO FLIP: true = the rule is enforced (its errors refuse a pack), false = paused (its errors are warnings) */
 export const RULE_SWITCHES: RuleSwitches = {
-  // TODO(temporary, 2026-12-17): set back to true to enforce the glossary and ontology rule again
-  glossary: false,
-  // TODO(temporary, 2026-12-17): set back to true to enforce the minigame and engine-mix rules again
-  minigames: false,
+  // on again since 2026-12-20 at the owner's request (paused 2026-12-17 to 2026-12-20)
+  glossary: true,
+  // on again since 2026-12-20 at the owner's request (paused 2026-12-17 to 2026-12-20)
+  minigames: true,
 };
 
 /** The switches as the checks read them: RULE_SWITCHES (the rules' own unit tests turn them on for themselves; the Node tools
