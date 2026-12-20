@@ -378,7 +378,10 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
     },
     openAt: (cv, turn) => {
       if (!session.resume(cv)) return false;
-      if (turn) panel?.focusTurn(turn);
+      if (!turn) return true;
+      // a reply kept before it was regenerated or before an earlier message was edited is on another branch: shown again
+      if (!session.showTurn(turn)) return false;
+      panel?.focusTurn(turn);
       return true;
     },
   };

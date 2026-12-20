@@ -195,10 +195,13 @@ const MATH = 'The power is $p(t) = V_p I_p \\cos(\\omega t)\\cos(\\omega t - \\p
       all = await bms();
       const txt = all.find(b => b.kind === 'text');
       ok(txt && txt.bid === `chat:${cv}/${turn}` && txt.h === `#/talk/${cv}/${turn}` && !txt.sec && await el.locator('mark.bm-hl').count() > 0, 'the text is kept and highlighted in the reply: ' + JSON.stringify(txt && { bid: txt.bid, quote: txt.quote }));
-      // opened again from the bookmarks page's address: the drawer on that conversation, at that reply, highlight drawn
+      // another answer (↻): the kept reply leaves the path for a branch
+      await p.locator('.drawer .ns-msgbar.ai').last().locator('button[aria-label="Answer again"]').click(); await idle();
+      ok(await p.evaluate(t => !__tut().history().some(m => m.id === t), turn), '↻ another answer: the kept reply is now another version');
+      // opened again from the bookmarks page's address: the drawer on that conversation, at that reply (its version brought back), highlight drawn
       await p.evaluate(() => { __tut().fresh(); __tut().close(); }); await wait(300);
       await p.evaluate(h => { location.hash = h; }, txt.h); await wait(1200);
-      ok(await p.evaluate(c => __tut().open && __tut().current()?.id === c, cv), '#/talk/… opens the drawer on that conversation');
+      ok(await p.evaluate(([c, t]) => __tut().open && __tut().current()?.id === c && __tut().history().some(m => m.id === t), [cv, turn]), '#/talk/… opens the drawer on that conversation, with the kept version of the reply');
       const seen = await p.$eval(`.drawer .msgs > .msg.ai[data-turn="${turn}"]`, (e) => { const b = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return { box: [Math.round(b.top), Math.round(b.bottom), e.parentElement.scrollTop, e.parentElement.scrollHeight, e.parentElement.clientHeight], r: [Math.round(r.top), Math.round(r.bottom)], inView: r.top >= b.top - 2 && r.top < b.bottom - 40, mark: !!e.querySelector('mark.bm-hl') }; });
       ok(seen.inView && seen.mark, 'at that reply, with its highlight: ' + JSON.stringify(seen));
       await p.screenshot({ path: `/tmp/noema_shots/chat_${tag}_5_bookmarks.png` });

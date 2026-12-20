@@ -26,10 +26,10 @@
 }
 
 /* a touch screen: nothing on the parts (the bar offers them); the buttons stay in the page for the keyboard and screen readers */
-html.lb-tap :is(.xbtn,.exask,.exmm,.bmbtn):not(:is(.flash,.runner) *):not(:focus-visible){opacity:0!important;pointer-events:none}
+html.lb-tap :is(.xbtn,.exask,.exmm,.bmbtn):not(:is(.flash,.runner,.drawer) *):not(:focus-visible){opacity:0!important;pointer-events:none}
 /* a kept bookmark: a ribbon at the part's edge (the bar opens its card) */
-html.lb-tap .bmbtn.on:not(:is(.flash,.runner) *):not(:focus-visible){opacity:1!important;width:10px;height:16px;border-radius:0;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
-html.lb-tap .bmbtn.on:not(:is(.flash,.runner) *):not(:focus-visible) svg{display:none}
+html.lb-tap .bmbtn.on:not(:is(.flash,.runner,.drawer) *):not(:focus-visible){opacity:1!important;width:10px;height:16px;border-radius:0;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+html.lb-tap .bmbtn.on:not(:is(.flash,.runner,.drawer) *):not(:focus-visible) svg{display:none}
 html.lb-tap .reader .blk>.bm-blk:has(.bmbtn.on),html.lb-tap .callout>.bm-blk:has(.bmbtn.on){top:2px;inset-inline-start:-12px;inset-inline-end:auto}
 html.lb-tap .reader .sechead.xable>.row{padding-inline-end:0}
 /* the part a tap picked */

@@ -128,6 +128,7 @@ export class NoemaTutorPanel extends TutorElement {
     if (!B) return;
     if (this.#bmWatch?.box !== box) {
       this.#bmWatch?.w.stop();
+      this.#bmShown = [];
       const s = v.session;
       this.#bmWatch = {
         box,
@@ -137,8 +138,15 @@ export class NoemaTutorPanel extends TutorElement {
         }),
       };
     }
+    // drawn again only when the replies shown change (another conversation, a new or other version of a turn, a reply
+    // drawn anew): a reply streaming in leaves the others, their highlights and a selection in them alone; a change of the
+    // bookmarks themselves redraws them by itself (the watcher)
+    const shown = [...box.querySelectorAll<HTMLElement>(':scope > .msg.ai[data-turn]')].map(e => e.firstElementChild);
+    if (shown.length === this.#bmShown.length && shown.every((e, i) => e === this.#bmShown[i])) return;
+    this.#bmShown = shown;
     this.#bmWatch.w.draw();
   }
+  #bmShown: readonly (Element | null)[] = [];
   /** brings a turn of the open conversation into view (a bookmark of it was opened) */
   focusTurn(id: string): void {
     this.#goTurn = { id, until: Date.now() + 1500, shown: false };
