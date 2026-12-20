@@ -16,9 +16,25 @@ const whyOf = (ex: Exercise, i: number): string | undefined => {
   const w = ex.why;
   return Array.isArray(w) ? (w as readonly string[])[i] : (w as Readonly<Record<string, string>> | undefined)?.[String(i)];
 };
-/** a fix as code when it reads like code, else as text */
+/** Does a text read like code? A whole SQL statement is; otherwise markers of code (a call, a brace, an assignment, a
+    statement's ";" at a line's end, a comment) and not mostly words, leaving out `inline examples` in a sentence: "(π.χ. …)"
+    or a ";" in a sentence are prose, shown as text without a copy button. */
+export function looksLikeCode(text: string): boolean {
+  if (SQL_STATEMENT.test(text)) return true;
+  const bare = text.replace(/`[^`\n]*`/g, ' ');
+  if (!/\w\(|[{}]|[\w\])]\s*:?=\s*\S|==|=>|;\s*$|^\s*(#|\/\/|--)\s*\S/m.test(bare)) return false;
+  const words = bare.match(/\p{L}{2,}/gu) ?? [];
+  const symbols = bare.match(/[{}()[\];=<>.:_'"`|&+*/-]/g) ?? [];
+  return symbols.length * 3 >= words.length;
+}
+/** a text that is one SQL statement or more: it starts with a statement's keyword and has the clause that keyword needs */
+const SQL_STATEMENT =
+  /^\s*(?:(?:select|with)\b[\s\S]*\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|merge\s+into\b|(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:table|view|schema|catalog|database|function|index)\b)/i;
+/** a fix (the corrected version of what was wrong) as code when it reads like code, else as text; its own field for 🔖 */
 export const fixT = (app: StudyApp, fix: string, lang: string | undefined): TemplateResult =>
-  /\n|;|\(|=/.test(fix) ? html`${codeT(fix, lang ?? guessLang(fix), app.t('engine.core.copy'))}` : html`<div>${F(fix)}</div>`;
+  looksLikeCode(fix)
+    ? html`<div data-nf="fix">${codeT(fix, lang ?? guessLang(fix), app.t('engine.core.copy'))}</div>`
+    : html`<div data-nf="fix">${F(fix)}</div>`;
 
 /* ---------- 🎯 choices (and 🕵️ the odd one out) ---------- */
 export class McqWidget extends ExerciseWidget {

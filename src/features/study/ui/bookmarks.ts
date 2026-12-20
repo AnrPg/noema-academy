@@ -23,8 +23,10 @@ import {
   type BookmarkKind,
   type BookmarkStore,
 } from '../../bookmarks/domain/bookmarks.ts';
-import type { Chapter, Section } from '../domain/pack.ts';
+import type { Chapter, Exercise, Section } from '../domain/pack.ts';
 import type { StudyApp } from './app.ts';
+import type { ExplainWhat } from './parts.ts';
+import { mathRanges } from './text.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { html, nothing, render, StudyElement, tag, type TemplateResult } from './lit/base.ts';
 
@@ -77,8 +79,12 @@ class Keeper {
   }
   /** the text bookmarks of a section */
   texts(sec: string): Bookmark[] {
+    return this.textsWhere(b => b.sec === sec);
+  }
+  /** this subject's text bookmarks that pass a test */
+  textsWhere(ok: (b: Bookmark) => boolean): Bookmark[] {
     const sj = this.#app.host.subject.id;
-    return bookmarks(this.store()).filter(b => b.kind === 'text' && b.sj === sj && b.sec === sec);
+    return bookmarks(this.store()).filter(b => b.kind === 'text' && b.sj === sj && ok(b));
   }
   keep(t: Omit<Bookmark, 'id' | 'sj' | 'sjTitle' | 'at' | 'upd'>): Bookmark {
     const app = this.#app,
@@ -390,31 +396,57 @@ function unwrap(root: Element): void {
   });
 }
 
-/** draws the section's text bookmarks as highlights in its blocks (again after every change of the bookmarks) */
-export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): void {
+/** Where a text bookmark can be kept: the parts of a page (its "units": a theory block, a field of an exercise) whose words
+    are the subject's, how each is named, and what a kept selection in one of them is. */
+interface TextPlace {
+  /** the units on the page now */
+  units(): HTMLElement[];
+  /** the unit an element is in (null: not one of them) */
+  unitOf(el: Element): HTMLElement | null;
+  /** a unit's id (the bookmark's bid) */
+  bidOf(unit: HTMLElement): string;
+  /** this place's text bookmarks */
+  kept(): Bookmark[];
+  /** a bookmark whose own unit lost it may be drawn in another unit (theory: a block's id comes from its content, so an
+      edited block has a new one). An exercise's fields keep their names: its bookmark waits for its own field (the
+      explanation only shows once answered) */
+  readonly fallback: boolean;
+  /** what a selection kept here is: its key, address and path */
+  target(bid: string, at: number): { key: string; h: string; title?: string; path: string[]; sec?: string };
+  /** the 💡 of a selection here */
+  explain(quote: string, text: string, bid: string): ExplainWhat;
+}
+
+/** the joined text of a unit (its words, not its buttons) */
+const textOf = (el: HTMLElement): string =>
+  textNodes(el)
+    .map(t => t.data)
+    .join('');
+
+/** draws a place's text bookmarks as highlights in its units (again after every change of the bookmarks) */
+function drawPlace(app: StudyApp, P: TextPlace): void {
   const K = keeper(app);
-  for (const blk of body.querySelectorAll<HTMLElement>(':scope > .blk')) unwrap(blk);
+  const units = P.units();
+  for (const u of units) unwrap(u);
   if (!K.on) return;
-  const blocks = [...body.querySelectorAll<HTMLElement>(':scope > .blk')];
-  const textOf = (el: HTMLElement): string =>
-    textNodes(el)
-      .map(t => t.data)
-      .join('');
-  for (const b of K.texts(s.id)) {
-    // its block by id; when the block was edited (its id comes from its content), the quote is looked for in every block
-    const own = blocks.find(x => x.dataset['bid'] === b.bid);
+  for (const b of P.kept()) {
+    // its unit by id; when the unit was edited (a block's id comes from its content), the quote is looked for in every unit
+    const own = units.find(x => P.bidOf(x) === b.bid);
     let hit: { el: HTMLElement; r: [number, number]; score: number } | null = null;
     const ownHit = own ? locateScored(textOf(own), b.quote ?? '', b.pre, b.post) : null;
     if (ownHit) hit = { el: own as HTMLElement, r: ownHit.at, score: ownHit.score };
-    // only when its own block lost it: the place whose saved context matches best, across the section
-    else
-      for (const el of blocks) {
+    // only when its own unit lost it: the place whose saved context matches best, across the page
+    else if (P.fallback)
+      for (const el of units) {
         const x = locateScored(textOf(el), b.quote ?? '', b.pre, b.post);
         if (x && (!hit || x.score > hit.score)) hit = { el, r: x.at, score: x.score };
       }
     if (!hit) continue;
-    const [blk, r] = [hit.el, hit.r];
-    wrap(blk, r[0], r[1], () => {
+    // a formula not typeset yet ($…$ still as written): a mark inside it would split it, so it waits (drawn again once the
+    // formula is typeset: watchExerciseText's observer)
+    const [a0, b0] = hit.r;
+    if (mathRanges(textOf(hit.el)).some(([ma, mb]) => a0 < mb && b0 > ma)) continue;
+    wrap(hit.el, hit.r[0], hit.r[1], () => {
       const m = document.createElement('mark');
       m.className = `bm-hl bm-${b.color ?? 'yellow'}`;
       m.dataset['bm'] = b.id;
@@ -425,12 +457,103 @@ export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): vo
   }
 }
 
+/** a section's theory blocks as a place for text bookmarks */
+function sectionPlace(app: StudyApp, body: HTMLElement, s: Section, c: Chapter | null): TextPlace {
+  return {
+    units: () => [...body.querySelectorAll<HTMLElement>(':scope > .blk')],
+    unitOf: el => {
+      const blk = el.closest<HTMLElement>('.blk');
+      return blk && body.contains(blk) ? blk : null;
+    },
+    bidOf: u => u.dataset['bid'] ?? '',
+    fallback: true,
+    kept: () => keeper(app).texts(s.id),
+    target: (bid, at) => ({
+      key: `text:${s.id}/${bid}/${String(at)}`,
+      h: `#/s/${s.id}/${bid}`,
+      path: c ? secPath(c, s) : [s.title],
+      sec: s.id,
+    }),
+    explain: (quote, text, bid) => ({ label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, sec: s, what: 'passage', bid }),
+  };
+}
+
+/** draws the section's text bookmarks as highlights in its blocks (again after every change of the bookmarks) */
+export function drawHighlights(app: StudyApp, body: HTMLElement, s: Section): void {
+  drawPlace(app, sectionPlace(app, body, s, null));
+}
+
+/** the exercise fields a selection can be kept in: its parts with the pack's own words (data-nf), not inside a control */
+const EX_UNIT = '[data-nf]';
+/** an exercise card as a place for text bookmarks: its question, code, explanation, fix… (docs/BOOKMARKS.md §1) */
+function exercisePlace(app: StudyApp, card: HTMLElement, ex: Exercise): TextPlace {
+  const own = (u: Element): boolean => !u.closest('button') && u.closest('study-ex-card') === card;
+  const pre = `ex:${ex.id}/`;
+  return {
+    // the outermost field: a field inside another (a "why" in an option) is part of it
+    units: () => [...card.querySelectorAll<HTMLElement>(EX_UNIT)].filter(u => own(u) && !u.parentElement?.closest(EX_UNIT)),
+    unitOf: el => {
+      let u = el.closest<HTMLElement>(EX_UNIT);
+      for (let up = u?.parentElement?.closest<HTMLElement>(EX_UNIT); up; up = up.parentElement?.closest<HTMLElement>(EX_UNIT)) u = up;
+      return u && card.contains(u) && own(u) ? u : null;
+    },
+    bidOf: u => pre + (u.dataset['nf'] ?? ''),
+    fallback: false,
+    kept: () => keeper(app).textsWhere(b => !b.sec && (b.bid ?? '').startsWith(pre)),
+    target: (bid, at) => {
+      const ch = app.course.chapterOf(ex);
+      const sec = app.course.section(ex.section);
+      return {
+        key: `text:${bid}/${String(at)}`,
+        h: `#/ex/${ex.id}`,
+        path: ch ? [`${String(ch.num)}. ${ch.title}`, ...(sec ? [sec.title] : [])] : [],
+      };
+    },
+    explain: (quote, text, bid) => {
+      const sec = app.course.section(ex.section);
+      return { label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, ...(sec ? { sec } : {}), what: 'passage', bid };
+    },
+  };
+}
+
 /** how long a touch screen's selection stays still before its bar comes (its handles are still being dragged until then) */
 export const SETTLE_MS = 1500;
 
 /** Watches the learner's selections in a section's blocks: a popover offers 🔖 (and 💡 Explain); a tap on a highlight opens
     its popover. → stop watching. */
 export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: Chapter): () => void {
+  return watchPlace(app, body, sectionPlace(app, body, s, c));
+}
+
+/** The same in an exercise card (its question, code, explanation, fix): the highlights drawn again whenever the card is.
+    → { draw: draws the highlights, stop: stop watching }. */
+export function watchExerciseText(app: StudyApp, card: HTMLElement, ex: Exercise): { draw: () => void; stop: () => void } {
+  const P = exercisePlace(app, card, ex);
+  const draw = (): void => {
+    drawPlace(app, P);
+  };
+  // a field's words change after the card is drawn (the formulas are typeset a moment later, engine/src/80_math.js): drawn
+  // again then. Only new elements count: a highlight drawn or taken away adds only marks and plain text, so it never loops.
+  let later: ReturnType<typeof setTimeout> | null = null;
+  const mo = new MutationObserver(ms => {
+    const grown = ms.some(m => [...m.addedNodes].some(n => n instanceof Element && !n.matches('mark.bm-hl')));
+    if (!grown) return;
+    if (later) clearTimeout(later);
+    later = setTimeout(draw, 60);
+  });
+  mo.observe(card, { childList: true, subtree: true });
+  const stop = watchPlace(app, card, P);
+  return {
+    draw,
+    stop: () => {
+      mo.disconnect();
+      if (later) clearTimeout(later);
+      stop();
+    },
+  };
+}
+
+function watchPlace(app: StudyApp, body: HTMLElement, P: TextPlace): () => void {
   const K = keeper(app);
   if (!K.on) return () => undefined;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -443,8 +566,8 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
     const range = sel.getRangeAt(0);
     const startEl = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
     const endEl = range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement;
-    const blk = startEl?.closest<HTMLElement>('.blk');
-    if (!blk || !body.contains(blk) || endEl?.closest('.blk') !== blk) return;
+    const blk = startEl ? P.unitOf(startEl) : null;
+    if (!blk || !body.contains(blk) || (endEl ? P.unitOf(endEl) : null) !== blk) return;
     const nodes = textNodes(blk);
     const text = nodes.map(t => t.data).join('');
     const a = offsetIn(nodes, range.startContainer, range.startOffset),
@@ -453,7 +576,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
     const quote = text.slice(a, e).replace(/\s+/g, ' ').trim();
     if (quote.length < 2) return;
     const rect = range.getBoundingClientRect();
-    const bid = blk.dataset['bid'] ?? '';
+    const bid = P.bidOf(blk);
     popover(
       rect,
       close =>
@@ -463,17 +586,18 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
             class="btn small primary"
             @click=${() => {
               const ctx = contextOf(text, a, e);
+              const t = P.target(bid, a);
               const b = K.keep({
                 kind: 'text',
-                key: `text:${s.id}/${bid}/${String(a)}`,
-                h: `#/s/${s.id}/${bid}`,
+                key: t.key,
+                h: t.h,
                 title: firstWords(quote, 90),
-                path: [`${String(c.num)}. ${c.title}`, s.title],
+                path: t.path,
                 quote: quote.slice(0, 1200),
                 pre: ctx.pre,
                 post: ctx.post,
                 bid,
-                sec: s.id,
+                ...(t.sec ? { sec: t.sec } : {}),
                 color: 'yellow',
               });
               close();
@@ -490,13 +614,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
             @click=${() => {
               close();
               const tmp = document.createElement('div');
-              app.tutor.explainable(tmp, () => ({
-                label: quote,
-                text: `${quote}\n\n(In: ${text.slice(0, 1500)})`,
-                sec: s,
-                what: 'passage',
-                bid,
-              }));
+              app.tutor.explainable(tmp, () => P.explain(quote, text, bid));
               tmp.querySelector<HTMLButtonElement>('.xbtn')?.click();
             }}
           >
@@ -548,7 +666,7 @@ export function watchSelection(app: StudyApp, body: HTMLElement, s: Section, c: 
   body.addEventListener('click', onMark);
   body.addEventListener('keydown', onMarkKey);
   const off = K.subscribe(() => {
-    drawHighlights(app, body, s);
+    drawPlace(app, P);
   });
   return () => {
     if (timer) clearTimeout(timer);
