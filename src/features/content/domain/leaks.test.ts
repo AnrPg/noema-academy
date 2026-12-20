@@ -6,7 +6,7 @@ import { checkLeaks, checkTranslationLeaks, choiceItems, leakGate, leakIssues, t
 import { LEAKS } from './leak_rules.ts';
 import { ruleGate } from './switches.ts';
 
-// the gate as it works when it is on (LEAKS.enforced; off for now at the owner's request: see the test of the switch below)
+// the gate as it works when it is on (LEAKS.enforced, on since 2026-12-20: see the test of the switch below)
 leakGate.enforced = true;
 ruleGate.glossary = true; // the glossary cards' drills too (switches.ts RULE_SWITCHES.glossary)
 
@@ -181,7 +181,7 @@ test('leak.translation: a translation that explains only the key', () => {
 });
 
 test('the switch: with the gate off (LEAKS.enforced false) every leak error is a warning, for every pack', () => {
-  assert.equal(LEAKS.enforced, false, "turned off at the owner's request on 2026-12-16 — set it back to true to enforce the gate");
+  assert.equal(LEAKS.enforced, true, "on again since 2026-12-20 at the owner's request (off 2026-12-16 to 2026-12-20)");
   const ch = {
     id: 'ch01',
     exercises: [{ id: 'ch01-e1', type: 'mcq', q: 'Which one is right here?', options: ['Same', 'Same', 'Other', 'Else'], answer: 0 }],

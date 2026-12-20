@@ -64,6 +64,9 @@ jobs:
         run: python tests/validate_visual.py
       - name: skill round trip (unpack the Databricks pack → rebuild → same version)
         shell: python
+        # the library's Databricks pack predates the answer-leak rules (docs/TECH_DEBT.md TD-11): this step checks the round trip,
+        # not its exercises, so it runs with the leak gate off; every other build and upload has it on (LEAKS.enforced)
+        env: { NOEMA_RULE_SWITCHES: '{"leaks": false}' }
         run: |
           import json, os, subprocess, sys, tempfile, zipfile
           d = tempfile.mkdtemp(); zipfile.ZipFile('dist/noema-pack-builder.zip').extractall(d)

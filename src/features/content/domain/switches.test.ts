@@ -1,5 +1,5 @@
-/* noema-lite — the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (switches.ts, owner's request
-   2026-12-17): off, a pack without a glossary, an ontology or minigames passes every check that would refuse it, each issue
+/* noema-lite — the switches of the rules pack.glossary and pack.games / pack.engines (switches.ts; paused 2026-12-17, on again
+   since 2026-12-20, both at the owner's request): off, a pack without a glossary, an ontology or minigames passes every check that would refuse it, each issue
    still reported as a [paused] warning; on, the refusal is back. The two switches are independent; other rules stay on. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,13 +40,13 @@ function withSwitches<T>(s: { glossary: boolean; minigames: boolean }, fn: () =>
   }
 }
 
-test("the switches: both rules are paused for now, at the owner's request (2026-12-17)", () => {
+test("the switches: both rules are enforced again, at the owner's request (2026-12-20)", () => {
   assert.deepEqual(
     RULE_SWITCHES,
-    { glossary: false, minigames: false },
-    'TODO(temporary): set RULE_SWITCHES.glossary and .minigames back to true to enforce the rules again, and update this test',
+    { glossary: true, minigames: true },
+    'both rules are on since 2026-12-20; to pause one, set it to false in switches.ts and update this test',
   );
-  assert.deepEqual(ruleGate, { glossary: false, minigames: false }, 'the checks read the switches as RULE_SWITCHES sets them');
+  assert.deepEqual(ruleGate, { glossary: true, minigames: true }, 'the checks read the switches as RULE_SWITCHES sets them');
 });
 
 test('switches off: a pack without a glossary, an ontology or minigames is not refused for them; each issue is a [paused] warning', () => {
@@ -97,7 +97,7 @@ test("the glossary switch covers the cards' drills (answer leaks) and the transl
     drills: [{ q: 'Which?', a: 'Same', options: ['Same', 'Same', 'Other', 'Else'] }],
   };
   const p = bare({ glossary: { entries: [card] } });
-  // with the leak gate on (it is off for now too, LEAKS.enforced), the glossary switch alone decides for the cards' drills
+  // with the leak gate on (LEAKS.enforced), the glossary switch alone decides for the cards' drills
   const leaks = (on: boolean) => {
     const was = leakGate.enforced;
     leakGate.enforced = true;

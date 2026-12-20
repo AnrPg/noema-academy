@@ -13,7 +13,7 @@ import { BLOCKS, checkPack, TYPES } from './pack.ts';
 import { QUALITY } from './rules.ts';
 import { ruleGate } from './switches.ts';
 
-// the rules as they work when they are on (switches.ts RULE_SWITCHES; paused for now at the owner's request: switches.test.ts)
+// the rules as they work when they are on (switches.ts RULE_SWITCHES, on: switches.test.ts)
 ruleGate.glossary = true;
 ruleGate.minigames = true;
 import { DIFFICULTY_MIX } from '../../../contracts/rules/levels.ts';

@@ -22,16 +22,22 @@ import { isObj, type Obj } from '../features/content/domain/util.ts';
 import { contentChecks, runtimeCheckers } from '../features/content/application/index.ts';
 import { RUNTIME_CHECKS } from '../runtimes/checks.ts';
 import { ruleGate } from '../features/content/domain/switches.ts';
+import { leakGate } from '../features/content/domain/leaks.ts';
 import { createAuthoring } from '../features/author/application/index.ts';
 import { schemaApi } from '../features/author/domain/schema.ts';
 
-/** the TEMPORARY rule switches (src/features/content/domain/switches.ts RULE_SWITCHES): NOEMA_RULE_SWITCHES='{"glossary": true,
-    "minigames": true}' overrides them for this run (the Python tests of the rules); the server always uses RULE_SWITCHES */
+/** the rule switches (src/features/content/domain/switches.ts RULE_SWITCHES, and the answer-leak gate LEAKS.enforced):
+    NOEMA_RULE_SWITCHES='{"glossary": true, "minigames": true, "leaks": true}' overrides them for this run (the Python tests of
+    the rules; CI's round trip of the library's older Databricks pack, which predates the leak rules, with "leaks": false); the
+    server always uses RULE_SWITCHES and LEAKS.enforced */
 {
   const env = process.env.NOEMA_RULE_SWITCHES;
   if (env) {
     const o = JSON.parse(env) as unknown;
-    if (isObj(o)) for (const k of ['glossary', 'minigames'] as const) if (typeof o[k] === 'boolean') ruleGate[k] = o[k];
+    if (isObj(o)) {
+      for (const k of ['glossary', 'minigames'] as const) if (typeof o[k] === 'boolean') ruleGate[k] = o[k];
+      if (typeof o.leaks === 'boolean') leakGate.enforced = o.leaks;
+    }
   }
 }
 const engines = nodeEngines();
@@ -96,7 +102,7 @@ const OPS: Readonly<Record<string, Op>> = {
   /** the glossary rule alone (Q11): build.py's warnings for the library's packs */
   'glossary.check': pack => C.checkGlossary(pack).map(i => i.msg),
   'glossary.translated': (t, pack) => C.checkTrGlossary(t, pack),
-  /** the TEMPORARY switches of the rules pack.glossary and pack.games / pack.engines (switches.ts): pipeline.py's steps follow them */
+  /** the switches of the rules pack.glossary and pack.games / pack.engines (switches.ts): pipeline.py's steps follow them */
   'rules.switches': () => ({ ...ruleGate }),
   /** the drills of every card a kit covers, built by code, then read by the answer-leak checks of a lesson's choices: the
       notes name the kit field to rewrite (docs/GLOSSARY.md "The drill kit", glossary_drills.py) */
