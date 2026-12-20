@@ -320,6 +320,9 @@ def image_size(path):
     except Exception: return None
     return None
 
+# what the checks of a picture read besides its size and regions (Q5d: src/features/content/domain/visual.ts)
+PICTURE_FIELDS = ('origin', 'layout', 'layoutWhy', 'derivedFrom', 'derivedWhy', 'credit', 'license', 'axes', 'sha')
+
 def load_media(sdir, embed=True, stills=()):
     """Return ({id: item}, report). Items carry mime, w, h and (embed=True) a data: URI.
     stills: the ids of the activities' still pictures (fallback_media): one registered with origin "own" (a license value,

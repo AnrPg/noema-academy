@@ -19,7 +19,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part
+from noema_lib import ROOT, LIB, ACC, rj, wt, now_iso, subject_dirs, load_subject, load_media, PICTURE_FIELDS, load_multimedia, content_hash, load_translations, pack_i18n, translation_file, load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part
 from bridge import build_library as build_bridges
 import noema_core   # the content checks (src/features/content) through the Node bridge build/noema-tools.cjs
 
@@ -111,7 +111,7 @@ def validate(chapters, label, media=None, min_visual=0, sdir=None, translations=
     """the authoring check of every chapter, of subject.json and of every translated chapter (the skill's validate.py, the
     same code: src/features/content/domain/chapter.ts), in ONE run of the bridge"""
     if not VALIDATE: return True
-    mm = {k: {'w': v['w'], 'h': v['h'], 'regions': v.get('regions')} for k, v in (media or {}).items()}
+    mm = {k: {'w': v['w'], 'h': v['h'], 'regions': v.get('regions'), **{f: v[f] for f in PICTURE_FIELDS if f in v}} for k, v in (media or {}).items()}
     base = {'media': mm, 'minVisual': min_visual, **(opts or {})}
     jobs, what = [], []
     for c in chapters: jobs.append(('chapter.check', c, base)); what.append(c['id'])
@@ -153,7 +153,7 @@ def build_packs():
                 for k in ('map', 'review'):
                     f = os.path.join(sdir, k, c['id'] + '.json')
                     if os.path.exists(f): c[k] = rj(f)
-            balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats}
+            balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats, 'rules': int(auth.get('rules', 0))}
         else:   # older subjects: every exercise type, difficulty and focus tag >= minPerKind per chapter (the quantity rules)
             balance = {'balance': int(auth['minPerKind']), 'features': feats} if auth.get('minPerKind') else {}
         if mmedia or os.path.exists(os.path.join(sdir, 'media', 'multimedia.json')): balance = {**balance, 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}

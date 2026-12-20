@@ -31,6 +31,29 @@ run(mut(lambda c: ex(c, 'ch01-e106').update(targets=None, regions=[{'id': 'a', '
 run(mut(lambda c: c.update(exercises=[e for e in c['exercises'] if not e['type'].startswith('img_')])), 'visual exercises (subject requires >= 3', 'chapter without visual exercises is rejected')
 run(mut(lambda c: c['sections'][0].update(blocks=[b for b in c['sections'][0]['blocks'] if b['t'] != 'figure'])), "no 'figure' block", 'chapter without a figure is rejected')
 
+# ---- Q5d: the picture decides the answer (the real amino-acid case, tests/fixtures/visual_q5d; src/features/content/domain/visual.ts) ----
+Q5 = os.path.join(ROOT, 'tests', 'fixtures', 'visual_q5d')
+q5media = {it['id']: dict(it, **dict(zip(('w', 'h'), image_size(os.path.join(Q5, 'media', it['file']))))) for it in json.load(open(os.path.join(Q5, 'media', 'media.json'), encoding='utf-8'))['items']}
+q5ch = json.load(open(os.path.join(Q5, 'chapters', 'ch01.json'), encoding='utf-8'))
+def q5(c, rules):
+    with tempfile.TemporaryDirectory() as td:
+        p, m = os.path.join(td, 'ch01.json'), os.path.join(td, 'm.json')
+        json.dump(c, open(p, 'w', encoding='utf-8')); json.dump(q5media, open(m, 'w', encoding='utf-8'))
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'validate.py'), p, '--media', m, '--quality', 'error', '--rules', str(rules)], capture_output=True, text=True)
+        return [l for l in r.stdout.splitlines() if '[visual.' in l or '[plot.' in l]
+def only(c, keep): return dict(c, exercises=[e for e in c['exercises'] if e['id'] in keep])
+def check(cond, why, out):
+    global fails
+    print(('  ✅ ' if cond else '  ❌ ') + why + ('' if cond else '\n' + '\n'.join(out))); fails += not cond
+o = q5(only(q5ch, {'ch01-e040'}), 5)
+check(sum('ERROR' in l and '[visual.cue]' in l for l in o) == 4, 'the amino-acid grid: no cue for any of the four boxes (errors)', o)
+o = q5(only(q5ch, {'ch01-e040'}), 4)
+check(o and all(l.startswith('WARN') for l in o), 'an older pack (rules 4): the same issues as warnings', o)
+o = q5(only(q5ch, {'ch01-e041'}), 5)
+check(o == ['ERROR: [visual.blind] 1 picture exercise(s) not solved from the rendered picture (review/ch01.json visual; scripts/visual_render.js): ch01-e041'], 'the good version (titles visible, members asked) passes every check but the blind solve it still needs', o)
+o = q5(dict(only(q5ch, {'ch01-e041'}), review={'visual': [{'id': 'ch01-e041', 'decided': True, 'unique': True, 'matches': True}]}), 5)
+check(o == [], '… and passes once it is solved from its picture', o)
+
 # ---- flashcard ids (progress is keyed by them) ----
 run(mut(lambda c: c['flashcards'][0].pop('id')), 'flashcard needs an id like ch01-f001', 'flashcard without id is rejected')
 run(mut(lambda c: c['flashcards'].append(dict(c['flashcards'][0]))), 'duplicate flashcard id', 'duplicate flashcard id is rejected')

@@ -35,3 +35,13 @@ count. Look in all three places below, keep only the valuable ones:
 
 **Every picture gets ≥ 3 exercises of ≥ 2 visual types** + a `figure` block, explained in detail right after it (Q7b), in the section that teaches it; a chapter
 with pictures has every picture exercise type that fits it ≥ 3 times (step 4). A chapter without a picture that teaches has none.
+
+**Pictures for exercises decide the answer** (Q5d, VISUAL.md §5 rule 9). Give every picture with placement exercises its
+`layout` (`d.save(..., layout='meaningful', layout_why='…')` or `'arbitrary'` for boxes placed to fit); a graph its units
+(`Plot(..., xunit='s', yunit='m/s', xlog=False)`: svgkit writes `axes`). The quotas above stay: when a picture cannot
+carry ≥ 3 exercises whose answers it decides, **draw more pictures**: a new diagram or graph made to test one point of the
+knowledge map (an axis where the place is a value, a Venn diagram of overlapping groups, the structures drawn), or a
+**variant**: `item = svgkit.derive(media_dir, 'aa-grid', 'aa-members', why='the titles stay, the members are placed')`
+copies the picture to its own file and item (`derivedFrom`, `derivedWhy`, the original's credit and licence); change the
+copy (redraw it with svgkit under the new id, or edit the raster with Pillow) and its regions, then
+`svgkit.write_registry(media_dir, [item])`. Never change the original: it stays in the theory and its own exercises.

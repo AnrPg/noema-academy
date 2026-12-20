@@ -678,6 +678,20 @@
         },
         "multi": { "type": "boolean" },
         "maskLabels": { "type": "boolean" },
+        "cues": {
+          "description": "Q5d (docs/VISUAL.md §5 rule 9): for each answer region, the visible thing that leads to it and to no other — {regionId: {see, at: [visible region ids]}} or {regionId: see}; never shown to the learner",
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string" },
+              {
+                "type": "object",
+                "required": ["see"],
+                "properties": { "see": { "type": "string" }, "at": { "type": "array", "items": { "type": "string" } } }
+              }
+            ]
+          }
+        },
         "any": { "type": "boolean" },
         "mask": { "type": "boolean" },
         "why": {
@@ -929,6 +943,22 @@
             "mismatches": {
               "type": "array",
               "items": { "type": "object", "properties": { "id": { "type": "string" }, "fixed": { "type": "boolean" } } }
+            }
+          }
+        },
+        "visual": {
+          "description": "The visual blind solve (Q5d, visual.blind): every picture exercise solved from its rendered picture (scripts/visual_render.js), the masks on and nothing of the key.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "decided": { "type": "boolean" },
+              "unique": { "type": "boolean" },
+              "matches": { "type": "boolean" },
+              "fixed": { "type": "boolean" },
+              "note": { "type": "string" }
             }
           }
         },

@@ -37,6 +37,10 @@ library/subjects/<subject-id>/media/
       "license": "own",                          // REQUIRED: own | CC0 | CC BY 4.0 | … (only reuse what the license allows)
       "src": "part1",                            // optional: the source (sources.json id) the content comes from
       "w": 800, "h": 520,                        // optional: auto-detected for svg/png/jpeg/webp
+      "layout": "meaningful",                    // REQUIRED with placement exercises (rule 9): meaningful | arbitrary
+      "layoutWhy": "frontal section: every chamber is where it is in the body",   // with layout meaningful: what the place, order, connection or shape tells
+      "derivedFrom": "heart-photo", "derivedWhy": "the valves drawn in, to ask where each sits",   // a variant made for exercises (rule 9); the original stays unchanged
+      "axes": { "x": { "title": "time", "unit": "s" }, "y": { "title": "pressure", "unit": "mmHg", "log": false } },   // REQUIRED for origin "plot" (svgkit Plot writes it)
       "regions": [ Region, … ]                   // optional: the named parts of the picture, defined ONCE here
     }
   ]
@@ -88,6 +92,11 @@ All the common exercise fields apply (`id`, `type`, `section`, `difficulty`, `ta
 | `img_label` | ✏️ Label the image | types the name of each covered part | `fuzzy: bool` (default true: tolerate a small typo, the correct spelling is shown), `mask` |
 | `img_select` | 🔽 Pick the labels | chooses from a dropdown at each part | `distractors: [str]` (added to the shared list), per-region `options` override, `mask` |
 | `img_occlusion` | 🙈 Cover & recall | sees one covered part at a time (optionally its `q`), recalls, reveals, marks ✓ / ✗ | `pass: 0–1` (share of ✓ needed, default 0.8), `order: "listed" \| "random"` |
+
+Every exercise of these types except `img_reveal` also carries **`cues`** (rule 9, CONTENT_SPEC Q5d): for each answer (each
+target, each answer region) the visible thing that leads to it and to no other —
+`"cues": {"lv": {"see": "the thickest wall, opening into the aorta", "at": ["aorta"]}}` (`at`: the visible regions that
+show it; a plain string is `{"see": …}`). Learners never see it; the checks and the review read it.
 
 Rules:
 * `answer`, `targets`, `start` refer to existing region ids.
@@ -157,6 +166,11 @@ Rules:
    enough. The checker warns when a figure is not followed by its explanation (`figure.explained`).
 8. Accessibility: meaningful `alt`, readable label sizes (≥ 14 image units at 800 wide), colour is
    never the only cue.
+9. **The picture decides the answer** (user rule 2026-12-20; the full rule is CONTENT_SPEC Q5d, checked by
+   `src/features/content/domain/visual.ts`): what stays visible under the mask shows what is asked and leaves one
+   answer. Every answer names its `cues`, every picture with placement exercises its `layout`, every graph its `axes`.
+   The quotas of rules 1–2 stay, met with new pictures or variants (`svgkit.derive(media_dir, src, new_id, why)`, the
+   original unchanged), and every picture exercise is solved from `scripts/visual_render.js` (`visual.blind`).
 
 ## 6. Where web pictures may come from (licences)
 

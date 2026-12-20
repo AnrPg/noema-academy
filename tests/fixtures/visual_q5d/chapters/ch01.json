@@ -1,0 +1,68 @@
+{
+ "id": "ch01",
+ "sections": [
+  {
+   "id": "ch01-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch01-e040",
+   "type": "img_drag",
+   "section": "ch01-s01",
+   "media": "aa-grid",
+   "q": "Σύρε κάθε κατηγορία στη θέση της.",
+   "targets": [
+    "arom",
+    "sulf",
+    "acid",
+    "basic"
+   ],
+   "distractors": [
+    "Νουκλεοτίδια"
+   ]
+  },
+  {
+   "id": "ch01-e041",
+   "type": "img_drag",
+   "section": "ch01-s01",
+   "media": "aa-members",
+   "q": "Σύρε κάθε αμινοξύ στην κατηγορία του.",
+   "targets": [
+    "m-acid",
+    "m-basic",
+    "m-sulf",
+    "m-arom"
+   ],
+   "distractors": [
+    "Gly"
+   ],
+   "cues": {
+    "m-acid": {
+     "see": "the box titled Όξινα: a carboxyl side chain is negative at pH 7",
+     "at": [
+      "acid-t"
+     ]
+    },
+    "m-basic": {
+     "see": "the box titled Βασικά: an amino side chain is positive at pH 7",
+     "at": [
+      "basic-t"
+     ]
+    },
+    "m-sulf": {
+     "see": "the box titled Θειούχα: the side chain carries sulfur",
+     "at": [
+      "sulf-t"
+     ]
+    },
+    "m-arom": {
+     "see": "the box titled Αρωματικά: an aromatic ring in the side chain",
+     "at": [
+      "arom-t"
+     ]
+    }
+   }
+  }
+ ]
+}

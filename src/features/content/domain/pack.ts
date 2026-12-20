@@ -11,6 +11,7 @@ import { engineSpread, engineUses, gameUses, isGame } from './activities/registr
 import { QUALITY } from './rules.ts';
 import { pausable, ruleGate } from './switches.ts';
 import { checkI18n, type Counted } from './translation.ts';
+import { checkPictures, checkVisual, picturesOf } from './visual.ts';
 import { animationUses, checkMultimediaItem, mediaSearchIssues, multimediaRefs } from './multimedia.ts';
 import { isObj, list, obj, objs, s, type Report } from './util.ts';
 
@@ -155,7 +156,11 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
     chapters.forEach((c, k) => {
       for (const i of checkQuality(c, sj, { before: chapters.slice(0, k), after: chapters.slice(k + 1) }))
         (i.level === 'error' && hard ? E : W).push(i.msg);
+      // Q5d: the pictures of its exercises constrain their answers (visual.ts)
+      for (const i of checkVisual(c, media, Number(auth.rules) || 0)) (i.level === 'error' && hard ? E : W).push(i.msg);
     });
+    const pics = new Set(chapters.flatMap(c => [...picturesOf(c)]));
+    for (const i of checkPictures(media, pics, Number(auth.rules) || 0)) (i.level === 'error' && hard ? E : W).push(i.msg);
   } else {
     const per = opts.balance ?? (auth.minPerKind as number | null | undefined);
     if (per !== 0) for (const c of chapters) for (const i of checkBalance(c, sj, { min: per ?? undefined })) (per ? E : W).push(i.msg);
