@@ -104,13 +104,16 @@ function wireKeys(app: StudyApp): void {
     if (e.key === 'Escape' && app.sourcesUi.deckOpen) app.sourcesUi.toggleDeck(false);
     const t = e.target;
     if (t instanceof Element && t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+    if (t instanceof Element && t.closest('.runtop, .runner > .row')) return; // a round's own buttons (‹ › ✕, Back, Next): their own activation
     if (e.key === 'Escape') {
       app.tutor.close();
       document.querySelector('.modal')?.remove();
       return;
     }
     const main = app.host.frame.main();
-    const card = [...main.querySelectorAll('.ex')].find((c): c is CardElement => c instanceof ExerciseCard && !c._locked());
+    const card = [...main.querySelectorAll('.ex')].find(
+      (c): c is CardElement => c instanceof ExerciseCard && !c._locked() && !c.closest('[hidden]'),
+    );
     if (!card) {
       if (e.key !== 'Enter') return;
       const next = main.querySelector<HTMLButtonElement>('.btn.primary[data-next]');

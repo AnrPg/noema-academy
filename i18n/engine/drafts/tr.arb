@@ -1796,5 +1796,9 @@
   "engine.space.notKeptLine": "Cihazda yer azaldığında tarayıcı uygulamanın verilerini silebilir. Verilerini saklamasını iste ya da uygulamayı Ana Ekran’a ekle.",
   "engine.space.keep": "Verilerimi bu cihazda sakla",
   "engine.space.refused": "Tarayıcı kabul etmedi. Uygulamayı Ana Ekran’a eklemek genellikle işe yarar.",
-  "engine.space.info": "Konuların, Yol haritaların ve ilerlemen bu cihazda tarayıcının kendi veritabanında saklanır; bu alan cihazın boş alanıyla birlikte büyür. Oturum açtığında bulutta da bir kopyası tutulur."
+  "engine.space.info": "Konuların, Yol haritaların ve ilerlemen bu cihazda tarayıcının kendi veritabanında saklanır; bu alan cihazın boş alanıyla birlikte büyür. Oturum açtığında bulutta da bir kopyası tutulur.",
+  "engine.run.prevEx": "Önceki alıştırma",
+  "engine.run.nextEx": "Sonraki alıştırma",
+  "engine.run.viewOnly": "Yalnızca görüntüleme",
+  "engine.run.backToCurrent": "{num}. alıştırmaya dön"
 }

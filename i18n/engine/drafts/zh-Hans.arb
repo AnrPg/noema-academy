@@ -1796,5 +1796,9 @@
   "engine.space.notKeptLine": "设备空间不足时，浏览器可能会清除应用的数据。请让它保留你的数据，或将应用添加到主屏幕。",
   "engine.space.keep": "在本设备上保留我的数据",
   "engine.space.refused": "浏览器拒绝了。将应用添加到主屏幕通常会有帮助。",
-  "engine.space.info": "你的科目、路线图和学习进度保存在本设备浏览器自己的数据库中，空间随设备可用空间增长。登录后，云端也会保留一份副本。"
+  "engine.space.info": "你的科目、路线图和学习进度保存在本设备浏览器自己的数据库中，空间随设备可用空间增长。登录后，云端也会保留一份副本。",
+  "engine.run.prevEx": "上一题",
+  "engine.run.nextEx": "下一题",
+  "engine.run.viewOnly": "仅供查看",
+  "engine.run.backToCurrent": "返回第 {num} 题"
 }
