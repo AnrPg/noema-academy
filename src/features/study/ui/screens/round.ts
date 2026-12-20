@@ -4,7 +4,9 @@
  * draws its snapshot and sends ANSWER (the exercise card's verdict) and NEXT.
  *
  * ‹ and › step back through the exercises already met in this round, view only: each one's card stays as it was left
- * (the answer given, its feedback), kept mounted but inert, so nothing in it can be changed or answered again.
+ * (the answer given, its feedback), kept mounted in place (an activity's iframe is never moved, so never reloaded) and
+ * readable (screen readers included), while every click, key and input in it is stopped: nothing can be changed or
+ * answered again.
  */
 import { roundResult } from '../../domain/session.ts';
 import type { Exercise } from '../../domain/pack.ts';
@@ -12,6 +14,40 @@ import { HOME, type Round, type StudyApp } from '../app.ts';
 import { exerciseCard } from '../exercise/card.ts';
 import { F, html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
+
+/** the cards already left behind in a round, kept with the round (a redraw of the page, e.g. a new source filter, keeps
+ * them); siblings are only ever inserted after the current exercise, so their order never changes */
+const pastOf = new WeakMap<Round, HTMLElement[]>();
+
+/** What a past card may still do: be read, scrolled, pointed at, tabbed through. Everything else stops at its wrapper. */
+const VIEW_ONLY = [
+  'click',
+  'dblclick',
+  'pointerdown',
+  'mousedown',
+  'touchstart',
+  'keydown',
+  'beforeinput',
+  'input',
+  'change',
+  'submit',
+  'dragstart',
+  'drop',
+];
+const viewOnly = {
+  handleEvent(e: Event): void {
+    if (e instanceof KeyboardEvent && e.key === 'Tab') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  capture: true,
+};
+function readOnly(wrap: HTMLElement): void {
+  for (const t of VIEW_ONLY) wrap.addEventListener(t, viewOnly, true);
+  wrap.querySelectorAll('iframe').forEach(f => {
+    f.tabIndex = -1; // its own events never reach the wrapper: not focusable, not clickable (CSS)
+  });
+}
 
 const hearts = (lives: number): string => '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives));
 
@@ -42,10 +78,9 @@ export class StudyRound extends StudyScreen {
   /** the index of the exercise drawn, and its card */
   #at = -1;
   #card: HTMLElement | null = null;
-  /** the cards of the exercises already left behind, by index in the round (siblings are only ever inserted after the
-   * current one, so these indexes never move) */
-  readonly #past: HTMLElement[] = [];
-  /** the index of the past exercise being looked at (null: the current one) */
+  /** the cards of the exercises already left behind, in order (the last one is just before the current one) */
+  readonly #past: HTMLElement[];
+  /** the index in #past of the exercise being looked at (null: the current one) */
   #view: number | null = null;
   #summary: Summary | null = null;
   #drawn = false;
@@ -53,6 +88,9 @@ export class StudyRound extends StudyScreen {
   constructor(app: StudyApp, round: Round) {
     super(app);
     this.#round = round;
+    const past = pastOf.get(round) ?? [];
+    pastOf.set(round, past);
+    this.#past = past;
     this.#follow();
   }
 
@@ -90,6 +128,7 @@ export class StudyRound extends StudyScreen {
   #look(i: number): void {
     this.#view = i >= this.#past.length ? null : Math.max(0, i);
     this.redraw();
+    this.querySelectorAll<HTMLElement>('.runpast').forEach(readOnly);
     scrollTo({ top: 0 });
   }
 
@@ -147,7 +186,9 @@ export class StudyRound extends StudyScreen {
     const answered = state === 'answered';
     const lastOne = c.i + 1 >= c.list.length;
     const view = this.#view,
-      shown = view ?? this.#past.length;
+      shown = view ?? this.#past.length,
+      first = c.i - this.#past.length; // the round's index of #past[0]
+    const cards = this.#card ? [...this.#past, this.#card] : this.#past;
     const step = (to: number, sign: string, key: string): TemplateResult =>
       html`<button
         class="iconbtn"
@@ -183,7 +224,7 @@ export class StudyRound extends StudyScreen {
         <div class="bar"><i style="width:${String((this.#at / c.list.length) * 100)}%"></i></div>
         ${c.boss !== null ? html`<span class="hearts">${hearts(c.lives)}</span>` : nothing}
         ${this.#past.length ? step(shown - 1, '‹', 'engine.run.prevEx') : nothing}
-        <b class="tiny">${app.nf(shown + 1)}/${app.nf(c.list.length)}</b>
+        <b class="tiny">${app.nf(first + shown + 1)}/${app.nf(c.list.length)}</b>
         ${this.#past.length ? step(shown + 1, '›', 'engine.run.nextEx') : nothing}
       </div>
       <div class="tiny" style="margin-bottom:8px;font-weight:700">
@@ -195,8 +236,9 @@ export class StudyRound extends StudyScreen {
               : nothing
         }
       </div>
-      ${this.#past.map((card, i) => html`<div class="runpast" ?hidden=${i !== view} inert>${card}</div>`)}
-      <div ?hidden=${view !== null}>${this.#card}</div>
+      ${cards.map(
+        (card, i) => html`<div class=${i < this.#past.length ? 'runcard runpast' : 'runcard'} ?hidden=${i !== shown}>${card}</div>`,
+      )}
       <div class="row" style="justify-content:flex-end" ?hidden=${view === null}>
         <button
           class="btn primary"

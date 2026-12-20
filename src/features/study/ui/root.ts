@@ -104,6 +104,7 @@ function wireKeys(app: StudyApp): void {
     if (e.key === 'Escape' && app.sourcesUi.deckOpen) app.sourcesUi.toggleDeck(false);
     const t = e.target;
     if (t instanceof Element && t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+    if (t instanceof Element && t.closest('.runtop, .runner > .row')) return; // a round's own buttons (‹ › ✕, Back, Next): their own activation
     if (e.key === 'Escape') {
       app.tutor.close();
       document.querySelector('.modal')?.remove();

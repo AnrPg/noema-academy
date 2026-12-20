@@ -324,6 +324,7 @@ textarea.answer:focus{border-color:var(--c)}
 .runner{max-width:760px;margin:0 auto}
 .runtop{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .runtop .bar{flex:1;height:12px}
+.runner [hidden]{display:none!important}.runpast iframe{pointer-events:none}
 .hearts{font-size:20px;letter-spacing:2px}
 .summary{text-align:center;padding:34px 22px}
 .summary .big{font-size:64px;animation:pop .6s}

@@ -16,7 +16,7 @@ const until = async (fn, ms = 15000, step = 200) => { const t = Date.now(); whil
 
 /** what the round page shows now */
 const look = page => page.evaluate(() => {
-  const main = document.querySelector('main'), vis = el => !!el && !el.closest('[hidden]') && el.offsetParent !== null;
+  const main = document.querySelector('main'), vis = el => !!el && el.offsetParent !== null;   // shown on screen (a [hidden] .row is display:none too)
   const btn = re => [...main.querySelectorAll('.runtop .iconbtn')].find(b => re.test(b.getAttribute('aria-label') || ''));
   const prev = btn(/previous|προηγούμενη/i), next = btn(/next exercise|επόμενη άσκηση/i);
   const shown = [...main.querySelectorAll('.runner .ex')].filter(vis);
@@ -24,7 +24,7 @@ const look = page => page.evaluate(() => {
   return {
     hash: location.hash, i: ctx?.i, count: main.querySelector('.runtop b.tiny')?.textContent,
     prev: prev ? !prev.disabled : null, next: next ? !next.disabled : null,
-    shown: shown.length, shownInert: shown.map(x => !!x.closest('[inert]')), shownLocked: shown.map(x => x._locked?.()),
+    shown: shown.length, shownInert: shown.map(x => !!x.closest('.runpast')), shownLocked: shown.map(x => x._locked?.()),
     shownQ: shown.map(x => (x.querySelector('.q')?.textContent || '').slice(0, 50)),
     tag: [...main.querySelectorAll('.runner > .tiny .pill')].map(p => p.textContent.trim()).join('|'),
     nextBtn: vis(main.querySelector('[data-next]')), back: [...main.querySelectorAll('.runner .btn')].filter(vis).map(b => b.textContent.trim()).join('|'),
@@ -79,6 +79,7 @@ const look = page => page.evaluate(() => {
   await page.keyboard.press('1'); await page.keyboard.press('Enter'); await wait(300);
   const st = await page.evaluate(() => NoemaCore.studyUi.current().app.round.actor.snapshot);
   ok(st.state === 'asking' && st.context.i === 1, 'the keyboard did not answer the hidden current exercise: ' + st.state);
+  ok(await page.evaluate(() => { const p = document.querySelector('main .runpast:not([hidden]) .ex'); return !!p.querySelector('.q') && p.closest('[inert]') === null; }), 'the past card stays readable (not inert: screen readers read it)');
 
   console.log('D. › and “Back to exercise 2”');
   await page.click('main .runtop .iconbtn[aria-label="Next exercise"]'); await wait(300);
@@ -89,8 +90,14 @@ const look = page => page.evaluate(() => {
   s = await look(page);
   ok(s.shownQ[0] === secondQ && !s.shownLocked[0] && s.count === '2/3', '“Back to exercise 2” too');
 
-  console.log('E. answered but not moved on: look back, come back, Next still there');
+  console.log('D2. Enter on ‹ only looks back, it never answers nor moves the round on');
   await answer(page); await wait(300);
+  await page.focus('main .runtop .iconbtn[aria-label="Previous exercise"]'); await page.keyboard.press('Enter'); await wait(300);
+  s = await look(page);
+  ok(s.i === 1 && s.count === '1/3' && s.shownQ[0] === firstQ && !s.nextBtn, 'Enter on ‹: the 1st shown, the round still on the 2nd, no Next on screen: ' + JSON.stringify(s));
+  await page.click('main .btn:has-text("Back to exercise 2")'); await wait(300);
+
+  console.log('E. answered but not moved on: look back, come back, Next still there');
   await page.click('main .runtop .iconbtn[aria-label="Previous exercise"]'); await wait(200);
   await page.click('main .runtop .iconbtn[aria-label="Next exercise"]'); await wait(200);
   s = await look(page);
@@ -102,6 +109,16 @@ const look = page => page.evaluate(() => {
   await page.click('main .runtop .iconbtn[aria-label="Previous exercise"]'); await wait(150);
   s = await look(page);
   ok(s.shownQ[0] === firstQ && s.prev === false && s.count === '1/3', '‹ ‹ goes back two');
+  ok(await page.evaluate(() => document.querySelectorAll('main .runcard').length === 3 && [...document.querySelectorAll('main .runcard')].every(w => w.children.length === 1)), 'one stable wrapper per exercise, the cards never moved');
+
+  console.log('E2. a redraw of the page (a new source filter) keeps the past and the numbers');
+  await page.evaluate(() => NoemaCore.studyUi.current().app.rerender()); await wait(400);
+  s = await look(page);
+  ok(s.count === '3/3' && s.prev === true, 'after the redraw: 3/3 and ‹: ' + JSON.stringify(s));
+  await page.click('main .runtop .iconbtn[aria-label="Previous exercise"]'); await wait(200);
+  s = await look(page);
+  ok(s.count === '2/3' && s.shownQ[0] === secondQ, '‹ shows the 2nd as 2/3');
+  await page.click('main .runtop .iconbtn[aria-label="Previous exercise"]'); await wait(150);
 
   console.log('F. 320 px');
   await page.setViewportSize({ width: 320, height: 700 }); await wait(300);
