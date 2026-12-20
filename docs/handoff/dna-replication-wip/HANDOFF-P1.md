@@ -27,3 +27,12 @@ round (only P2 was). The owner asked to skip P1 on 2026-12-18; resume it only wh
 
 ## Order for P1 (cheapest first)
 1. Fix the 31 warnings in place. 2. Glossary from P2's cards plus new P1 cards, then ontology. 3. Animations and mediaSearch (patterns from P2). 4. Book patches. 5. Form classifier, blind solve, `make_pack` + `audit` at 0/0. 6. Ask the owner, then upload (`noema_start_upload` → curl → `noema_finish_upload`, called twice).
+
+## Build note: the three book `.rag.md` files are not in the folder (on purpose)
+`sources.json` lists `leh`, `ecb`, `tt` as `sources/*.rag.md`; the real extracts were never part of the handoff (big, copyrighted, and the
+original files were not kept). Without them `make_pack.py` stops with 3 errors. Use `bundle/p1-scratch-with-placeholder-sources.tgz`:
+the same P1 folder plus 12-byte placeholder files with the right names, which is enough to build and check locally. **Never upload a build
+made with placeholders as if the files were real**: the server already holds the learner's copies of these sources ("kept from the previous
+version"), and the new index covers the books. Keep using the real work folder for edits and sync them into the scratch copy
+(`/tmp/work/sync.sh` pattern); do not copy scratch back over the real folder. If the real `.rag.md` files are ever needed, re-extract
+from the owner's book files with the toolkit's `source_pages.py`, or ask the owner.
