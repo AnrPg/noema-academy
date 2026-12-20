@@ -162,7 +162,7 @@ flowchart TB
     LX_EVD["LX-EVD<br/>Τεκμήρια με συνθήκη παρατήρησης"]
     L2_AGT["L2-AGT<br/>Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών"]
     LX_DIAG["LX-DIAG<br/>Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο"]
-    LX_META["LX-META<br/>Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο"]
+    LX_META["LX-META<br/>Πρόγραμμα μεταγνώσης, βαθμονόμηση, τρόποι μελέτης, χρονολόγιο"]
     LX_REM["LX-REM<br/>Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής"]
     L2_EVAL["L2-EVAL<br/>Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος"]
     LX_FB["LX-FB<br/>Συνθέτης ανατροφοδότησης και αυτοεξήγηση"]
@@ -464,24 +464,24 @@ flowchart TB
 | **F0-GEN** ★ Γεννήτριες OpenAPI 3.2, MCP, SDK TS, docs | F0-OPS, F0-RES | — | tools/gen/openapi.mjs → dist/openapi.json; tools/gen/mcp.mjs → tool definitions με inputSchema/outputSchema/annotations; tools/gen/sdk-ts.mjs; tools/gen/docs.mjs → docs/api/*.md | Τα παραγόμενα αρχεία είναι ντετερμινιστικά (ίδια είσοδος ⇒ ίδια bytes) και περνούν τους validators. Πύλη: tests/gen_golden.js: golden files για 10 λειτουργίες· openapi lint· MCP tools/list ταξινομημένο | L, M |
 | **F2-PLG** Plugin kinds και sandbox | F2-SET, F0-OPS | — | Kinds: κλίμακα, ανιχνευτής σήματος, πράκτορας, παραλλαγή, εξαγωγή, πάροχος; Manifest με δικαιώματα; Sandbox (Worker/iframe) για τρίτους | Plugin χωρίς δικαίωμα δεν φτάνει σε δεδομένα άλλου context. Πύλη: tests/plugin_sandbox.js | M, H |
 | **X1-REC** Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act) | F1-EVT | — | DecisionRecord για κάθε απόφαση πράκτορα (λόγοι, εκδόσεις, είσοδοι); Εξήγηση στον μαθητή | Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει. Πύλη: tests/decision_records.js | M, M |
-| **L1-ATT** Attempt v2 και ημερολόγιο σημάτων | F0-OPS, F1-EVT, F2-PLG | — | attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή | Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά). Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte | L, M |
+| **L1-ATT** Attempt v2 και ημερολόγιο σημάτων | F0-OPS, F1-EVT, F2-PLG | — | Attempt v2 ως επέκταση του answer.given του noema.events/v1 (choice, ms, hints, changes, mode, probe) και νέοι τύποι μόνο για πράξεις του μαθητή (Δ §13.2), με EVENT_INFO, xAPI και μεταναστεύσεις; Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή | Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά). Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte | L, M |
 | **X1-FILE** Τεχνικός φάκελος και DPIA ανά λειτουργία | X1-REC | — | Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73); DPIA template; Ενημέρωση σε κάθε πακέτο | Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει. Πύλη: tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα | M, L |
 | **L2-MOD** Μοντέλο μαθητή L0–L4 | L1-ATT, F2-SET | — | Στρώματα L0 γεγονότα → L1 σήματα → L2 κατάσταση → L3 ερμηνεία → L4 σχέδιο, χωρίς εξαρτήσεις προς τα πάνω; Snapshots και rebuild | Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser). Πύλη: tests/learner_layers.js + κανόνας lint no-upward-deps | L, M |
-| **LX-ERR** Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων | L1-ATT | Ξ2, Ξ3, Ξ4 | ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα; Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση» | Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα. Πύλη: tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check | L, M |
-| **LX-EVD** Τεκμήρια με συνθήκη παρατήρησης | L1-ATT | Ξ1 | Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w); Ακύρωση τεκμηρίου και επανυπολογισμός | Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα. Πύλη: tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα | M, M |
+| **LX-ERR** Οντολογία λαθών, ετικέτες περιεχομένου, βιβλιοθήκη παρανοήσεων | L1-ATT | Ξ2, Ξ3, Ξ4 | ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk: οι 13 cats του χάρτη κεφαλαίου → υποτύποι → D01–D21 → διάσταση → τρόπος αποκατάστασης; Κανόνας pipeline: tags δίπλα στο why κάθε επιλογής· κάθε trap.misconception γίνεται εγγραφή της βιβλιοθήκης; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση» | Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα. Πύλη: tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check | L, M |
+| **LX-EVD** Τεκμήρια με συνθήκη παρατήρησης | L1-ATT | Ξ1 | Evidence ως προβολή του υπάρχοντος fold (domain/projections): συνθήκη, οικογένεια, revealed, εγκυρότητα, w ανά learnable (lr); Boss και lightning ως ανεξάρτητα τεκμήρια, νύξεις δραστηριοτήτων ως υποστηριζόμενα; ⚑ ακυρώνει τεκμήριο και ξαναϋπολογίζει | Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα. Πύλη: tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα | M, M |
 | **L2-AGT** Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών | L2-MOD, X1-REC | — | 10 πράκτορες ως plugins με ελάχιστη δύναμη; Proposal → κυβερνήτης (κανόνες, όρια, rollout mode) → Decision → OutcomeMeasured; Σχεδιαστής συνεδρίας (session blueprint); Το LLM γράφει μόνο κείμενο | Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο. Πύλη: tests/agents_governor.js: πρόταση εκτός ορίων απορρίπτεται, observe_only δεν εφαρμόζει, override καταγράφεται | XL, H |
 | **LX-DIAG** Ιχνηλάτης υποθέσεων, διακριτικές δοκιμές, εντοπισμός κενού, κλείσιμο | LX-EVD, LX-ERR, L2-MOD | Ξ5, Ξ6, Ξ7, Ξ9 | Hypothesis με καταστάσεις και επίπεδα στήριξης; ProbeSelector (IG − κόστος) με κανόνες διακοπής; Δυαδική αναζήτηση προαπαιτουμένου; Επανέλεγχος 1/7/21/35 και υποτροπή; Συμφιλίωση κενού και παρανόησης | Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή. Πύλη: tests/hypotheses.js + tests/probe_selection.js + tests/prereq_search.js + tests/closure.js | XL, H |
-| **LX-META** Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο | L2-MOD, LX-EVD | Ξ14, Ξ15, Ξ16, Ξ17 | Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Επιλογή και απόδοση στρατηγικής; Μεταγνωστικό χρονολόγιο, αποστολές | Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια. Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js | L, M |
-| **LX-REM** Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής | LX-ERR | Ξ8, Ξ33 | 20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις | Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε. Πύλη: tests/remediation_cards.js + tests/presets_learning.py | L, M |
+| **LX-META** Πρόγραμμα μεταγνώσης, βαθμονόμηση, τρόποι μελέτης, χρονολόγιο | L2-MOD, LX-EVD | Ξ14, Ξ15, Ξ16, Ξ17 | Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Βαθμονόμηση από τα υπάρχοντα κουμπιά βεβαιότητας (answer.given.conf); Επιλογή τρόπου μελέτης από τους υπάρχοντες τρόπους εξάσκησης και απόδοσή του (όχι loadouts); Μεταγνωστικό χρονολόγιο, προκλήσεις | Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια. Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/study_method_outcome.js | L, M |
+| **LX-REM** Βιβλιοθήκη αποκατάστασης και τεχνικές αντιπαραβολής | LX-ERR | Ξ8, Ξ33 | 20 τρόποι αποκατάστασης από υλικό του πακέτου (πίνακες compare, ασκήσεις distinguish και predict, ζεύγη with, σημεία edge, debug playbooks, reveal, mnemonic), LLM μόνο όταν δεν υπάρχει υλικό; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις | Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε. Πύλη: tests/remediation_cards.js + tests/presets_learning.py | L, M |
 | **L2-EVAL** Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος | L2-AGT | — | Μετρική επιτυχίας ανά πράκτορα; Shadow σύγκριση πριν από soft_block | Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture. Πύλη: tests/agents_eval.js | M, M |
 | **LX-FB** Συνθέτης ανατροφοδότησης και αυτοεξήγηση | LX-EVD, LX-REM | Ξ12, Ξ13 | 13 μορφές με πίνακα επιλογής; Νύξεις H0–H5 ως συνθήκη τεκμηρίου; 4 επίπεδα αποκάλυψης, feedforward; 14 μορφές αυτοεξήγησης χωρίς πληκτρολόγηση | Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση. Πύλη: tests/feedback_choice.js + tests/self_explanation.js | L, M |
-| **LX-MCP** Εργαλεία MCP μάθησης και Claude ως καθρέφτης | LX-DIAG, LX-META, X1-REC | Ξ32 | get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ρόλοι καθρέφτη χωρίς λύσεις | Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema. Πύλη: tests/mcp_learning_tools.js | M, M |
+| **LX-MCP** Εργαλεία MCP μάθησης και Claude ως καθρέφτης | LX-DIAG, LX-META, X1-REC | Ξ32 | get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ασκήσεις του tutor ως tutor.exercise_graded στο ημερολόγιο; Ρόλοι καθρέφτη χωρίς λύσεις | Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema. Πύλη: tests/mcp_learning_tools.js | M, M |
 | **LX-PED0** Παιδαγωγική πολιτική αυτομελέτης (πρότυπο «Αυτομελέτη noema») | L2-AGT, F2-SET | — | Προεπιλεγμένα bindings για ανάκληση, διάστημα, ανακάτεμα, υπερδιόρθωση, μεταγνώση, σκαλωσιά; Απαντήσεις ερωτηματολογίου tutor ως όροι | Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση. Πύλη: tests/pedagogy_default.js | M, M |
-| **LX-PROG** Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια | LX-DIAG, LX-META | Ξ20, Ξ31 | Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη; Ορατότητα: ο μαθητής πρώτος | «Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract. Πύλη: tests/progress_views.js + tests/visibility.js | M, L |
-| **LX-SESS** Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο | L2-AGT, LX-DIAG | Ξ10, Ξ11, Ξ34 | SessionBlueprint με φάσεις και dual-lane; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία | Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο. Πύλη: tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js | L, M |
-| **LX-WELL** Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο | L2-AGT | Ξ18, Ξ19 | CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, Memory Integrity Score, ορόσημα | Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής. Πύλη: tests/intervention_budget.js + tests/no_dark_patterns.js | M, M |
+| **LX-PROG** Πρόοδος μαθητή, κριτήρια κατάκτησης, διαφάνεια | LX-DIAG, LX-META | Ξ20, Ξ31 | Καρτέλες στην υπάρχουσα Πρόοδο: προφίλ δεξιοτήτων, χρονολόγιο, τα λάθη μου, διατήρηση από FSRS, εβδομαδιαία σύνοψη; Κατάσταση ανά learnable στις «Πληροφορίες» του κεφαλαίου και ανά βήμα στον χάρτη του Roadmap; Κριτήρια κατάκτησης → πρόταση τεστ επιπέδου; Ορατότητα: ο μαθητής πρώτος | «Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract. Πύλη: tests/progress_views.js + tests/visibility.js | M, L |
+| **LX-SESS** Συνθέτης συνεδρίας, γιατί αυτό, κατάσταση ανά πλαίσιο | L2-AGT, LX-DIAG | Ξ10, Ξ11, Ξ34 | SessionBlueprint με φάσεις και δύο λωρίδες, πάνω στους υπάρχοντες γύρους (statechart, «↻ άλλη γωνία» από την υπόθεση), ανοίγει από το «Συνέχεια» του Today; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία | Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο. Πύλη: tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js | L, M |
+| **LX-WELL** Κατάσταση κόπωσης και βαρεμάρας, προϋπολογισμός παρεμβάσεων, κίνητρο | L2-AGT | Ξ18, Ξ19 | CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, δείκτης διατήρησης, ορόσημα | Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής. Πύλη: tests/intervention_budget.js + tests/no_dark_patterns.js | M, M |
 | **LX-OUT** Αξιολόγηση παρεμβάσεων και ανατροφοδότησης | L2-EVAL, LX-FB | Ξ28 | Προδηλωμένο μέτρο ανά παρέμβαση; Αποτελεσματικότητα ανατροφοδότησης (5 ερωτήματα); Μέτρα-φύλακες | Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται. Πύλη: tests/outcomes.js | M, M |
-| **LX-UI1** Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ | LX-SESS, LX-FB, LX-PROG, LX-META, LX-WELL | Μ4 | Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων | axe + 320px + i18n (en, el, ru, de, fr). Πύλη: tests/a11y.js + e2e φάσης 1 | XL, M |
+| **LX-UI1** Οθόνες φάσης 1: συνεδρία, ανατροφοδότηση, πρόοδος, μεταγνώση, ήσυχο πάνελ | LX-SESS, LX-FB, LX-PROG, LX-META, LX-WELL | Μ4 | Μέσα στις υπάρχουσες οθόνες, χωρίς νέες: Today (συνεδρία, «γιατί αυτό»), γύρος (νύξεις, επίπεδα αποκάλυψης, «τι έγινε;»), γυμναστήριο λαθών ανά μοτίβο, καρτέλες Προόδου, στάδια μεταγνώσης, ήσυχο πάνελ πρακτόρων | axe + 320px + i18n (en, el, ru, de, fr). Πύλη: tests/a11y.js + e2e φάσης 1 | XL, M |
 
 ### Φάση 2: Ιδιαίτερος και μικρή τάξη
 
@@ -684,7 +684,7 @@ flowchart TB
 - Αρχεία: `src/features/study`, `src/contracts/schemas`, `src/engines/signals`.
 - Λειτουργίες (4): `learn.get_signals`, `learn.record_attempt`, `learn.record_mood`, `learn.record_session`.
 - Γεγονότα (3): `AttemptRecorded`, `MoodRecorded`, `SessionEnded`.
-- Παραδοτέα: attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή.
+- Παραδοτέα: Attempt v2 ως επέκταση του answer.given του noema.events/v1 (choice, ms, hints, changes, mode, probe) και νέοι τύποι μόνο για πράξεις του μαθητή (Δ §13.2), με EVENT_INFO, xAPI και μεταναστεύσεις; Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή.
 - Αποδοχή: Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά).
 - Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte
 - Μετάβαση: Ο reader v1 μένει· τα παλιά attempts μετατρέπονται στο διάβασμα (upcaster).
@@ -721,10 +721,10 @@ flowchart TB
 - Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `L1-ATT`.
 - Contexts: C15, C6. ADR: 026. Μοτίβα: Registry, Versioned data, Specification.
-- Αρχεία: `src/contracts/errors`, `src/features/study/learning/errors`, `tools/validate.py`, `skill/`, `docs/CONTENT_SPEC.md`.
+- Αρχεία: `src/contracts/errors`, `src/features/study/learning/errors`, `src/features/content`, `tools/validate.py`, `tools/CONTENT_SPEC.md`.
 - Λειτουργίες (2): `learn.get_misconception_map`, `library.tag_distractor`.
 - Γεγονότα (1): `DistractorTagged`.
-- Παραδοτέα: ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα; Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση».
+- Παραδοτέα: ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες); Crosswalk: οι 13 cats του χάρτη κεφαλαίου → υποτύποι → D01–D21 → διάσταση → τρόπος αποκατάστασης; Κανόνας pipeline: tags δίπλα στο why κάθε επιλογής· κάθε trap.misconception γίνεται εγγραφή της βιβλιοθήκης; Misconception (16 πεδία) στο πακέτο; Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση».
 - Αποδοχή: Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα.
 - Πύλη: tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check
 - Μετάβαση: Τα παλιά πακέτα μένουν έγκυρα· ετικέτες μόνο ως προτάσεις με έγκριση.
@@ -737,7 +737,7 @@ flowchart TB
 - Contexts: C13, C14. ADR: 025. Μοτίβα: Value object, Event sourcing.
 - Αρχεία: `src/features/study/learning/evidence`, `src/engines/learning/evidence`, `src/contracts/schemas`.
 - Λειτουργίες (1): `learn.get_evidence`.
-- Παραδοτέα: Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w); Ακύρωση τεκμηρίου και επανυπολογισμός.
+- Παραδοτέα: Evidence ως προβολή του υπάρχοντος fold (domain/projections): συνθήκη, οικογένεια, revealed, εγκυρότητα, w ανά learnable (lr); Boss και lightning ως ανεξάρτητα τεκμήρια, νύξεις δραστηριοτήτων ως υποστηριζόμενα; ⚑ ακυρώνει τεκμήριο και ξαναϋπολογίζει.
 - Αποδοχή: Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα.
 - Πύλη: tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -771,17 +771,17 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
-### LX-META Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο
+### LX-META Πρόγραμμα μεταγνώσης, βαθμονόμηση, τρόποι μελέτης, χρονολόγιο
 
 - Φάση 1, πακέτο LX, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `L2-MOD`, `LX-EVD`.
 - Contexts: C15. ADR: 028. Μοτίβα: State machine, Progressive disclosure, Projection.
 - Αρχεία: `src/features/study/learning/metacog`, `src/engines/learning/metacog`, `library/`.
-- Λειτουργίες (5): `learn.choose_strategy`, `learn.get_metacog_profile`, `learn.record_prediction`, `learn.record_reflection`, `learn.set_metacog_stage`.
-- Γεγονότα (4): `LearnerReflectionRecorded`, `MetacogStageChanged`, `PredictionRecorded`, `StrategyChosen`.
-- Παραδοτέα: Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Επιλογή και απόδοση στρατηγικής; Μεταγνωστικό χρονολόγιο, αποστολές.
+- Λειτουργίες (5): `learn.choose_study_method`, `learn.get_metacog_profile`, `learn.record_prediction`, `learn.record_reflection`, `learn.set_metacog_stage`.
+- Γεγονότα (4): `LearnerReflectionRecorded`, `MetacogStageChanged`, `PredictionRecorded`, `StudyMethodChosen`.
+- Παραδοτέα: Στάδια 0–5 με πύλες και σβήσιμο προτροπών; Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0); Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας; Βαθμονόμηση από τα υπάρχοντα κουμπιά βεβαιότητας (answer.given.conf); Επιλογή τρόπου μελέτης από τους υπάρχοντες τρόπους εξάσκησης και απόδοσή του (όχι loadouts); Μεταγνωστικό χρονολόγιο, προκλήσεις.
 - Αποδοχή: Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.
-- Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js
+- Πύλη: tests/metacog_stages.js + tests/calibration.js + tests/study_method_outcome.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -791,7 +791,7 @@ flowchart TB
 - Προαπαιτεί: `LX-ERR`.
 - Contexts: C16, C6. ADR: 026. Μοτίβα: Abstract Factory, Prototype (προρυθμίσεις).
 - Αρχεία: `src/features/study/learning/remediation`, `src/engines/learning/remediation`.
-- Παραδοτέα: 20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις.
+- Παραδοτέα: 20 τρόποι αποκατάστασης από υλικό του πακέτου (πίνακες compare, ασκήσεις distinguish και predict, ζεύγη with, σημεία edge, debug playbooks, reveal, mnemonic), LLM μόνο όταν δεν υπάρχει υλικό; Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις.
 - Αποδοχή: Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε.
 - Πύλη: tests/remediation_cards.js + tests/presets_learning.py
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -831,7 +831,7 @@ flowchart TB
 - Contexts: C16, C22. ADR: 011, 024. Μοτίβα: Facade, Schema-validated LLM output.
 - Αρχεία: `src/connector`, `src/features/agents/mirror`.
 - Λειτουργίες (1): `agents.explain_decision`.
-- Παραδοτέα: get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ρόλοι καθρέφτη χωρίς λύσεις.
+- Παραδοτέα: get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision; Ασκήσεις του tutor ως tutor.exercise_graded στο ημερολόγιο; Ρόλοι καθρέφτη χωρίς λύσεις.
 - Αποδοχή: Τα εργαλεία δίνουν μόνο ό,τι επιτρέπει το grant· η έξοδος του LLM περνά schema.
 - Πύλη: tests/mcp_learning_tools.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -856,7 +856,7 @@ flowchart TB
 - Contexts: C15. ADR: 025, 028. Μοτίβα: CQRS read model, Filter at source.
 - Αρχεία: `src/features/study/learning/progress`.
 - Λειτουργίες (1): `learn.get_progress`.
-- Παραδοτέα: Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη; Ορατότητα: ο μαθητής πρώτος.
+- Παραδοτέα: Καρτέλες στην υπάρχουσα Πρόοδο: προφίλ δεξιοτήτων, χρονολόγιο, τα λάθη μου, διατήρηση από FSRS, εβδομαδιαία σύνοψη; Κατάσταση ανά learnable στις «Πληροφορίες» του κεφαλαίου και ανά βήμα στον χάρτη του Roadmap; Κριτήρια κατάκτησης → πρόταση τεστ επιπέδου; Ορατότητα: ο μαθητής πρώτος.
 - Αποδοχή: «Χρειάζεται δοκιμή» όπου λείπει κάλυψη· καμία υπόθεση δεν φεύγει χωρίς share contract.
 - Πύλη: tests/progress_views.js + tests/visibility.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -867,10 +867,10 @@ flowchart TB
 - Φάση 1, πακέτο LX, ροή εργασίας `agents`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `L2-AGT`, `LX-DIAG`.
 - Contexts: C16, C15. ADR: 019, 027. Μοτίβα: Builder, Strategy, Explainable scoring.
-- Αρχεία: `src/features/study/learning/session`, `src/engines/learning/planner`.
+- Αρχεία: `src/features/study/learning/session`, `src/engines/learning/planner`, `src/features/study/domain/session.ts`.
 - Λειτουργίες (2): `agents.choose_alternative`, `agents.get_next_activity`.
 - Γεγονότα (1): `AlternativeChosen`.
-- Παραδοτέα: SessionBlueprint με φάσεις και dual-lane; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία.
+- Παραδοτέα: SessionBlueprint με φάσεις και δύο λωρίδες, πάνω στους υπάρχοντες γύρους (statechart, «↻ άλλη γωνία» από την υπόθεση), ανοίγει από το «Συνέχεια» του Today; Κινήσεις με έναυσμα και δύναμη; «Γιατί αυτό» και 2–3 εναλλακτικές; FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο; Placement και επιστροφή μετά από απουσία.
 - Αποδοχή: Ίδια γεγονότα και έκδοση πολιτικής δίνουν ίδια συνεδρία· κάθε πρόταση έχει λόγο.
 - Πύλη: tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -884,7 +884,7 @@ flowchart TB
 - Αρχεία: `src/features/study/learning/wellbeing`, `src/engines/learning/agents/wellbeing`.
 - Λειτουργίες (2): `learn.set_quiet_mode`, `learn.use_streak_freeze`.
 - Γεγονότα (2): `QuietModeSet`, `StreakFrozen`.
-- Παραδοτέα: CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, Memory Integrity Score, ορόσημα.
+- Παραδοτέα: CognitiveState μόνο από συμπεριφορά; InterventionBudget, ήσυχη λειτουργία; Πάγωμα σερί, δείκτης διατήρησης, ορόσημα.
 - Αποδοχή: Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής.
 - Πύλη: tests/intervention_budget.js + tests/no_dark_patterns.js
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
@@ -909,7 +909,7 @@ flowchart TB
 - Προαπαιτεί: `LX-SESS`, `LX-FB`, `LX-PROG`, `LX-META`, `LX-WELL`.
 - Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `i18n`.
-- Παραδοτέα: Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων.
+- Παραδοτέα: Μέσα στις υπάρχουσες οθόνες, χωρίς νέες: Today (συνεδρία, «γιατί αυτό»), γύρος (νύξεις, επίπεδα αποκάλυψης, «τι έγινε;»), γυμναστήριο λαθών ανά μοτίβο, καρτέλες Προόδου, στάδια μεταγνώσης, ήσυχο πάνελ πρακτόρων.
 - Αποδοχή: axe + 320px + i18n (en, el, ru, de, fr).
 - Πύλη: tests/a11y.js + e2e φάσης 1
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.

@@ -877,7 +877,7 @@
     "src/engines/signals"
    ],
    "deliverables": [
-    "attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά)",
+    "Attempt v2 ως επέκταση του answer.given του noema.events/v1 (choice, ms, hints, changes, mode, probe) και νέοι τύποι μόνο για πράξεις του μαθητή (Δ §13.2), με EVENT_INFO, xAPI και μεταναστεύσεις",
     "Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα)",
     "Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή"
    ],
@@ -1012,14 +1012,14 @@
    "allowed_paths": [
     "src/contracts/errors",
     "src/features/study/learning/errors",
+    "src/features/content",
     "tools/validate.py",
-    "skill/",
-    "docs/CONTENT_SPEC.md"
+    "tools/CONTENT_SPEC.md"
    ],
    "deliverables": [
     "ErrorTaxonomy (10 οικογένειες, ~70 υποτύποι + item_defect, interface_barrier, 5 γλώσσες)",
-    "Crosswalk υποτύπος → D01–D21 → διάσταση → κάρτα",
-    "Κανόνας pipeline: κάθε λάθος επιλογή δηλώνει υποτύπο ή παρανόηση",
+    "Crosswalk: οι 13 cats του χάρτη κεφαλαίου → υποτύποι → D01–D21 → διάσταση → τρόπος αποκατάστασης",
+    "Κανόνας pipeline: tags δίπλα στο why κάθε επιλογής· κάθε trap.misconception γίνεται εγγραφή της βιβλιοθήκης",
     "Misconception (16 πεδία) στο πακέτο",
     "Έλεγχος «δύο υποθέσεις χωρίς διακριτική άσκηση»"
    ],
@@ -1067,8 +1067,9 @@
     "src/contracts/schemas"
    ],
    "deliverables": [
-    "Evidence (συνθήκη, οικογένεια, revealed, εγκυρότητα, w)",
-    "Ακύρωση τεκμηρίου και επανυπολογισμός"
+    "Evidence ως προβολή του υπάρχοντος fold (domain/projections): συνθήκη, οικογένεια, revealed, εγκυρότητα, w ανά learnable (lr)",
+    "Boss και lightning ως ανεξάρτητα τεκμήρια, νύξεις δραστηριοτήτων ως υποστηριζόμενα",
+    "⚑ ακυρώνει τεκμήριο και ξαναϋπολογίζει"
    ],
    "operations": [
     "learn.get_evidence"
@@ -1198,7 +1199,7 @@
   },
   {
    "id": "LX-META",
-   "title": "Πρόγραμμα μεταγνώσης, βαθμονόμηση, στρατηγικές, χρονολόγιο",
+   "title": "Πρόγραμμα μεταγνώσης, βαθμονόμηση, τρόποι μελέτης, χρονολόγιο",
    "phase": 1,
    "package": "LX",
    "workstream": "learner",
@@ -1234,11 +1235,12 @@
     "Στάδια 0–5 με πύλες και σβήσιμο προτροπών",
     "Πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες, Q0)",
     "Brier, ECE, bias, resolution, JOL, καταλληλότητα βοήθειας",
-    "Επιλογή και απόδοση στρατηγικής",
-    "Μεταγνωστικό χρονολόγιο, αποστολές"
+    "Βαθμονόμηση από τα υπάρχοντα κουμπιά βεβαιότητας (answer.given.conf)",
+    "Επιλογή τρόπου μελέτης από τους υπάρχοντες τρόπους εξάσκησης και απόδοσή του (όχι loadouts)",
+    "Μεταγνωστικό χρονολόγιο, προκλήσεις"
    ],
    "operations": [
-    "learn.choose_strategy",
+    "learn.choose_study_method",
     "learn.get_metacog_profile",
     "learn.record_prediction",
     "learn.record_reflection",
@@ -1248,10 +1250,10 @@
     "LearnerReflectionRecorded",
     "MetacogStageChanged",
     "PredictionRecorded",
-    "StrategyChosen"
+    "StudyMethodChosen"
    ],
    "acceptance": "Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.",
-   "gate_fixture": "tests/metacog_stages.js + tests/calibration.js + tests/strategy_outcome.js",
+   "gate_fixture": "tests/metacog_stages.js + tests/calibration.js + tests/study_method_outcome.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
@@ -1287,7 +1289,7 @@
     "src/engines/learning/remediation"
    ],
    "deliverables": [
-    "20 κάρτες από το υλικό του πακέτου, χωρίς LLM όπου γίνεται",
+    "20 τρόποι αποκατάστασης από υλικό του πακέτου (πίνακες compare, ασκήσεις distinguish και predict, ζεύγη with, σημεία edge, debug playbooks, reveal, mnemonic), LLM μόνο όταν δεν υπάρχει υλικό",
     "Προρυθμίσεις: ελάχιστα ζεύγη, ανασύνθεση, παραγωγική αποτυχία, εμβόλιο, POE, προεξέταση, χρονικές προκλήσεις"
    ],
    "operations": [],
@@ -1424,6 +1426,7 @@
    ],
    "deliverables": [
     "get_learner_model, get_failure_trace, explain_hypothesis, get_metacog_profile, explain_decision",
+    "Ασκήσεις του tutor ως tutor.exercise_graded στο ημερολόγιο",
     "Ρόλοι καθρέφτη χωρίς λύσεις"
    ],
    "operations": [
@@ -1507,7 +1510,9 @@
     "src/features/study/learning/progress"
    ],
    "deliverables": [
-    "Προφίλ δεξιοτήτων, χρονολόγιο, χάρτης λαθών, άγνωστες ζώνες, εβδομαδιαία σύνοψη",
+    "Καρτέλες στην υπάρχουσα Πρόοδο: προφίλ δεξιοτήτων, χρονολόγιο, τα λάθη μου, διατήρηση από FSRS, εβδομαδιαία σύνοψη",
+    "Κατάσταση ανά learnable στις «Πληροφορίες» του κεφαλαίου και ανά βήμα στον χάρτη του Roadmap",
+    "Κριτήρια κατάκτησης → πρόταση τεστ επιπέδου",
     "Ορατότητα: ο μαθητής πρώτος"
    ],
    "operations": [
@@ -1552,10 +1557,11 @@
    "risk": "M",
    "allowed_paths": [
     "src/features/study/learning/session",
-    "src/engines/learning/planner"
+    "src/engines/learning/planner",
+    "src/features/study/domain/session.ts"
    ],
    "deliverables": [
-    "SessionBlueprint με φάσεις και dual-lane",
+    "SessionBlueprint με φάσεις και δύο λωρίδες, πάνω στους υπάρχοντες γύρους (statechart, «↻ άλλη γωνία» από την υπόθεση), ανοίγει από το «Συνέχεια» του Today",
     "Κινήσεις με έναυσμα και δύναμη",
     "«Γιατί αυτό» και 2–3 εναλλακτικές",
     "FSRS ή HLR ανά τύπο κάρτας, κατάσταση ανά πλαίσιο",
@@ -1608,7 +1614,7 @@
    "deliverables": [
     "CognitiveState μόνο από συμπεριφορά",
     "InterventionBudget, ήσυχη λειτουργία",
-    "Πάγωμα σερί, Memory Integrity Score, ορόσημα"
+    "Πάγωμα σερί, δείκτης διατήρησης, ορόσημα"
    ],
    "operations": [
     "learn.set_quiet_mode",
@@ -1702,7 +1708,7 @@
     "i18n"
    ],
    "deliverables": [
-    "Blueprint συνεδρίας, «γιατί αυτό», νύξεις και επίπεδα αποκάλυψης, προφίλ και χρονολόγιο, στάδια μεταγνώσης, πάνελ πρακτόρων"
+    "Μέσα στις υπάρχουσες οθόνες, χωρίς νέες: Today (συνεδρία, «γιατί αυτό»), γύρος (νύξεις, επίπεδα αποκάλυψης, «τι έγινε;»), γυμναστήριο λαθών ανά μοτίβο, καρτέλες Προόδου, στάδια μεταγνώσης, ήσυχο πάνελ πρακτόρων"
    ],
    "operations": [],
    "events": [],
