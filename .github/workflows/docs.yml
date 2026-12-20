@@ -29,3 +29,5 @@ jobs:
         run: python tools/build.py skill
       - name: no sentence lost, every step's doc in the skill
         run: python tools/doc_directives.py --check
+      - name: implementation plans (graph, coverage, generated Markdown)
+        run: python tests/plan_institutions.py
