@@ -1796,5 +1796,9 @@
   "engine.space.notKeptLine": "Quando o dispositivo fica sem espaço, o navegador pode apagar os dados da app. Pede-lhe que os guarde ou adiciona a app ao ecrã principal.",
   "engine.space.keep": "Guardar os meus dados neste dispositivo",
   "engine.space.refused": "O navegador recusou. Adicionar a app ao ecrã principal costuma ajudar.",
-  "engine.space.info": "As tuas disciplinas, Roadmaps e progresso ficam na base de dados do navegador neste dispositivo, que cresce com o espaço livre. Com sessão iniciada, a nuvem também guarda uma cópia."
+  "engine.space.info": "As tuas disciplinas, Roadmaps e progresso ficam na base de dados do navegador neste dispositivo, que cresce com o espaço livre. Com sessão iniciada, a nuvem também guarda uma cópia.",
+  "engine.run.prevEx": "Exercício anterior",
+  "engine.run.nextEx": "Exercício seguinte",
+  "engine.run.viewOnly": "Só leitura",
+  "engine.run.backToCurrent": "Voltar ao exercício {num}"
 }

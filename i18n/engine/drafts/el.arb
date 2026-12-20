@@ -2830,5 +2830,9 @@
   "engine.onto.fam.regulation": "Ρύθμιση",
   "engine.onto.fam.interaction": "Αλληλεπιδράσεις",
   "engine.onto.fam.property": "Ιδιότητες και ρόλοι",
-  "engine.onto.fam.comparison": "Συγκρίσεις"
+  "engine.onto.fam.comparison": "Συγκρίσεις",
+  "engine.run.prevEx": "Προηγούμενη άσκηση",
+  "engine.run.nextEx": "Επόμενη άσκηση",
+  "engine.run.viewOnly": "Μόνο προβολή",
+  "engine.run.backToCurrent": "Πίσω στην άσκηση {num}"
 }

@@ -1796,5 +1796,9 @@
   "engine.space.notKeptLine": "Cuando el dispositivo se queda sin espacio, el navegador puede borrar los datos de la app. Pídele que los guarde o añade la app a la pantalla de inicio.",
   "engine.space.keep": "Guardar mis datos en este dispositivo",
   "engine.space.refused": "El navegador se ha negado. Suele ayudar añadir la app a la pantalla de inicio.",
-  "engine.space.info": "Tus asignaturas, rutas y progreso se guardan en la base de datos del navegador en este dispositivo, que crece con el espacio libre. Cuando has iniciado sesión, la nube también guarda una copia."
+  "engine.space.info": "Tus asignaturas, rutas y progreso se guardan en la base de datos del navegador en este dispositivo, que crece con el espacio libre. Cuando has iniciado sesión, la nube también guarda una copia.",
+  "engine.run.prevEx": "Ejercicio anterior",
+  "engine.run.nextEx": "Ejercicio siguiente",
+  "engine.run.viewOnly": "Solo lectura",
+  "engine.run.backToCurrent": "Volver al ejercicio {num}"
 }

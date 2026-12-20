@@ -423,7 +423,7 @@ test('the words for the engine: an exercise and a section as text for the AI; pr
 
 const optionClick = (word: string): void => {
   const b = [...main().querySelectorAll<HTMLButtonElement>('.ex .opt')].find(
-    x => x.textContent.trim().endsWith(word) && !x.textContent.includes('also'),
+    x => !x.closest('[hidden]') && x.textContent.trim().endsWith(word) && !x.textContent.includes('also'), // the card in play, not one looked back at
   );
   assert.ok(b, `the option “${word}”`);
   b.click();

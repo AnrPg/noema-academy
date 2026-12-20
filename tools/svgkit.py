@@ -151,16 +151,45 @@ class Diagram:
                 '<path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker></defs>'
                 f'<rect width="{self.w}" height="{self.h}" fill="#ffffff"/>' + ''.join(self.parts) + '</svg>')
 
-    def save(self, media_dir, mid, alt, credit='Drawn by noema-lite (original diagram)', license='own', src=None, caption=None, keep=None):
-        """Write <mid>.svg and return its media.json item (with regions). keep=[ids] limits the stored regions."""
+    def save(self, media_dir, mid, alt, credit='Drawn by noema-lite (original diagram)', license='own', src=None, caption=None, keep=None,
+             layout=None, layout_why=None, derived_from=None, derived_why=None):
+        """Write <mid>.svg and return its media.json item (with regions). keep=[ids] limits the stored regions.
+        layout (Q5d, docs/VISUAL.md §5 rule 9): 'meaningful' with layout_why (what the position, order, connection or shape of
+        the parts tells) or 'arbitrary' (boxes placed to fit) — required for a picture with placement exercises.
+        derived_from / derived_why: this drawing is a variant of another picture made for exercises (the original unchanged)."""
         os.makedirs(media_dir, exist_ok=True)
         with open(os.path.join(media_dir, mid + '.svg'), 'w', encoding='utf-8') as f: f.write(self.svg())
         regs = [r for r in self.regions if keep is None or r['id'] in keep]
         item = {'id': mid, 'file': mid + '.svg', 'origin': 'plot' if isinstance(self, Plot) else 'drawn', 'alt': alt, 'credit': credit, 'license': license}
         if caption: item['caption'] = caption
         if src: item['src'] = src
+        if layout: item['layout'] = layout
+        if layout_why: item['layoutWhy'] = layout_why
+        if derived_from: item.update(derivedFrom=derived_from, derivedWhy=derived_why or '')
+        if isinstance(self, Plot):   # plot.axes (Q5d P1): every graph states its axes
+            item['axes'] = {k: {'title': t, **({'unit': u} if u is not None else {}), **({'log': True} if lg else {})}
+                            for k, t, u, lg in (('x', self.xlabel, self.xunit, self.xlog), ('y', self.ylabel, self.yunit, self.ylog))}
+            item.setdefault('layout', 'meaningful')
+            item.setdefault('layoutWhy', 'a graph: the place of every part is its value on the axes')
         item['regions'] = regs
         return item
+
+
+def derive(media_dir, src_id, new_id, why, regions=None, file=None, **over):
+    """A variant of a picture for exercises (Q5d, docs/VISUAL.md §5 rule 9): the original stays as it is (in the theory and its
+    own exercises); this copies its file to <new_id><ext> (or takes file= you made, e.g. a raster changed with PIL) and returns
+    the new item with derivedFrom, derivedWhy, the original's credit, licence, origin and source, and regions (default: the
+    original's). Change the copy (add an axis, an order, the content that will be the cue…), then write_registry([...])."""
+    import shutil
+    reg = json.load(open(os.path.join(media_dir, 'media.json'), encoding='utf-8'))
+    o = next(it for it in reg['items'] if it['id'] == src_id)
+    if file is None:
+        file = new_id + os.path.splitext(o['file'])[1]
+        shutil.copyfile(os.path.join(media_dir, o['file']), os.path.join(media_dir, file))
+    item = {k: v for k, v in o.items() if k in ('origin', 'credit', 'license', 'url', 'retrieved', 'src', 'lowResOk', 'w', 'h', 'alt')}
+    item.update(id=new_id, file=file, derivedFrom=src_id, derivedWhy=why, regions=regions if regions is not None else o.get('regions', []))
+    item.update(over)
+    return item
 
 
 def write_registry(media_dir, items):
@@ -186,11 +215,13 @@ class Plot(Diagram):
     """
     CURVE = {'blue': '#3b82f6', 'red': '#e5484d', 'green': '#2f9e44', 'violet': '#7c5cff', 'orange': '#f08c00', 'teal': '#12a5a0', 'pink': '#d6336c', 'ink': '#343a40'}
 
-    def __init__(self, w, h, xr, yr, title=None, xlabel='x', ylabel='y', margin=(64, 30, 46, 54)):
+    def __init__(self, w, h, xr, yr, title=None, xlabel='x', ylabel='y', margin=(64, 30, 46, 54), xunit=None, yunit=None, xlog=False, ylog=False):
+        """xunit / yunit: the unit of each axis ('' for a pure number) — media.json axes, the check plot.axes (Q5d P1);
+        drawn after the axis title as "title (unit)". xlog / ylog: mark an axis whose scale is logarithmic."""
         super().__init__(w, h, title=title)
         self.xr, self.yr = xr, yr
         self.ml, self.mr, self.mb, self.mt = margin[0], margin[1], margin[2], margin[3] + (24 if title else 0)
-        self.xlabel, self.ylabel = xlabel, ylabel
+        self.xlabel, self.ylabel, self.xunit, self.yunit, self.xlog, self.ylog = xlabel, ylabel, xunit, yunit, xlog, ylog
 
     def X(self, x): return self.ml + (x - self.xr[0]) / (self.xr[1] - self.xr[0]) * (self.w - self.ml - self.mr)
     def Y(self, y): return self.h - self.mb - (y - self.yr[0]) / (self.yr[1] - self.yr[0]) * (self.h - self.mb - self.mt)
@@ -219,8 +250,9 @@ class Plot(Diagram):
             if abs(y - y0) < 1e-9: continue
             self.parts.append(f'<line x1="{self.X(x0) - 4:.1f}" y1="{self.Y(y):.1f}" x2="{self.X(x0) + 4:.1f}" y2="{self.Y(y):.1f}" stroke="#343a40"/>')
             self.text(self.X(x0) - 8, self.Y(y), fmt(y), size=13, anchor='end', color='#5b6172')
-        self.text(self.X(self.xr[1]) + 2, self.Y(y0) - 14, self.xlabel, size=15, weight=700, anchor='end', italic=True)
-        self.text(self.X(x0) + 12, self.Y(self.yr[1]) + 2, self.ylabel, size=15, weight=700, italic=True)
+        name = lambda t, u, lg: t + (f' ({u})' if u else '') + (' · log' if lg else '')
+        self.text(self.X(self.xr[1]) + 2, self.Y(y0) - 14, name(self.xlabel, self.xunit, self.xlog), size=15, weight=700, anchor='end', italic=True)
+        self.text(self.X(x0) + 12, self.Y(self.yr[1]) + 2, name(self.ylabel, self.yunit, self.ylog), size=15, weight=700, italic=True)
 
     def curve(self, rid, f, color='blue', label=None, note=None, q=None, n=400, xr=None, width=3, dashed=False, tag=None, tag_at=None):
         """Plot y = f(x). The region is a band around the curve's visible points (good for hotspot / drag)."""

@@ -10,7 +10,8 @@ import type { MenuEntry } from '../host.ts';
 import { knowledgeMap } from '../kmap.ts';
 import { bmButton } from '../bookmarks.ts';
 import { chapterTerms, termsButtonT } from '../glossary.ts';
-import { F, html, nothing, show, StudyElement, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
+import { F, html, M, nothing, show, StudyElement, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
+import { fmt } from '../text.ts';
 import { setAccent } from '../parts.ts';
 import { typeLabel } from '../exercise/card.ts';
 import { flashDeck, drillList } from './cards.ts';
@@ -342,10 +343,12 @@ export class StudyChapter extends StudyScreen {
 }
 tag('study-chapter', StudyChapter);
 
-/** a message with markup around one pack text: the text goes in as safe markup (the rest is the catalog's) */
+/** a message with markup around one pack text: the catalog's markup (its <b>…</b>) is drawn as markup, and the pack
+ * text goes in made safe (fmt). The message is parsed whole, so a tag that opens in one part and closes in the other
+ * stays one element. */
 function M2(message: string, text: string): unknown {
   const [a = '', b = ''] = message.split('\u0000');
-  return html`${a}${F(text)}${b}`;
+  return M(a + fmt(text) + b);
 }
 
 export function chapterView(app: StudyApp, id: string, tab0?: string, focus?: string): void {

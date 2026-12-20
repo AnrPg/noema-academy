@@ -94,7 +94,8 @@ def agent_files(root):
         if role == 'blind-solver':
             body += ("\nYou solve each exercise WITHOUT its answer: read only the questions and options the orchestrator gives you "
                      "(never the answers, the explanations or chapters/ with keys), answer each, then compare and record every "
-                     "mismatch in review/chNN.json.\n")
+                     "mismatch in review/chNN.json. Picture exercises: solve each from its PNG of scripts/visual_render.js (the masks on, no key) "
+                     "and record review/chNN.json visual (Q5d).\n")
         out.append((f'agents/{role}.md', body))
     return out
 

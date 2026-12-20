@@ -21,7 +21,7 @@ if os.path.exists(d): sys.exit(f'{d} exists')
 for sub in ('chapters', 'patches', 'sources', 'coverage', 'authoring', 'media', 'map', 'review'): os.makedirs(os.path.join(d, sub))
 wj(os.path.join(d, 'subject.json'), {'id': sid, 'title': title, 'appTitle': f'{title} Quest', 'emoji': opt('--emoji', '📘'), 'group': grp, 'description': '', 'language': opt('--lang', 'en'),
    'features': {'math': '--math' in a, 'code': '--code' in a}, 'hero': {'headline': f'Master **{title}**, one bite at a time.', 'mantra': ''}, 'searchExamples': '',
-   'authoring': {'minVisualPerChapter': 3, 'minExercisesPerPicture': 3, 'rules': 4, 'by': 'claude'},
+   'authoring': {'minVisualPerChapter': 3, 'minExercisesPerPicture': 3, 'rules': 5, 'by': 'claude'},
    'tutor': {'name': 'Brick', 'avatar': '🦉', 'domain': title, 'prior': '', 'examples': '', 'interviewer': f'an examiner for {title}', 'simulation': '', 'terminology': '', 'examinerRole': f'{title} examiner'}})
 wj(os.path.join(d, 'media', 'media.json'), {'format': 'noema.media/v1', 'items': []})
 wj(os.path.join(d, 'sources.json'), {'sources': [], 'chapters': {}, 'patches': {}})

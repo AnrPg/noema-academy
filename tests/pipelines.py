@@ -61,7 +61,7 @@ try:
     sj = json.load(open(os.path.join(d, "subject.json"), encoding="utf-8"))
     sj["description"] = "Forces between charges."; sj["i18n"] = {"el": {"title": "Νόμος του Coulomb", "appTitle": "Coulomb Quest", "description": "Δυνάμεις μεταξύ φορτίων."}, "ru": {"title": "Закон Кулона", "appTitle": "Coulomb Quest", "description": "Силы между зарядами."}, "de": {"title": "Coulombsches Gesetz", "appTitle": "Coulomb Quest", "description": "Kräfte zwischen Ladungen."}, "fr": {"title": "Loi de Coulomb", "appTitle": "Coulomb Quest", "description": "Les forces entre les charges."}}   # the subject's name in each translation
     json.dump(sj, open(os.path.join(d, "subject.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    ok(sj["authoring"]["rules"] == 4 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 4 (honest labels, CONTENT_SPEC Q4), by claude, map/ and review/")
+    ok(sj["authoring"]["rules"] == 5 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 5 (pictures that constrain the answer, CONTENT_SPEC Q5d), by claude, map/ and review/")
     ok(P("start", "4", d, "--handoff", "off").returncode == 0 and P("status", d).returncode == 1, "start 4 → run.json; status fails while strict steps are open")
     ok(P("check", d, "map").returncode == 1, "map: refused before start_subject is checked (needs)")
     ok(P("check", d, "start_subject").returncode == 0, "start_subject: checked")

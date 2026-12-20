@@ -2830,5 +2830,9 @@
   "engine.onto.fam.regulation": "Регуляция",
   "engine.onto.fam.interaction": "Взаимодействия",
   "engine.onto.fam.property": "Свойства и роли",
-  "engine.onto.fam.comparison": "Сравнения"
+  "engine.onto.fam.comparison": "Сравнения",
+  "engine.run.prevEx": "Предыдущее упражнение",
+  "engine.run.nextEx": "Следующее упражнение",
+  "engine.run.viewOnly": "Только просмотр",
+  "engine.run.backToCurrent": "Назад к упражнению {num}"
 }

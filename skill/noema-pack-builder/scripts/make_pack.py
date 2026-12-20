@@ -13,7 +13,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 output on Windows / macOS / Linux 
     except Exception: pass
 from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from noema_lib import load_subject, load_media, load_multimedia, content_hash, package_sources, write_bundle, load_translations, pack_i18n, translation_file, \
+from noema_lib import load_subject, load_media, PICTURE_FIELDS, load_multimedia, content_hash, package_sources, write_bundle, load_translations, pack_i18n, translation_file, \
     load_activities, fallback_media, hash_part, multimedia_version, ACTIVITIES_FORMAT, load_glossary, glossary_part   # interactive activities (docs/INTERACTIVE.md): activities/activities.json + activities/<id>/
 import noema_core   # the content checks: the app's and the connector's own code, run in node (scripts/noema-tools.cjs)
 a = sys.argv[1:]
@@ -83,7 +83,7 @@ for m in media:   # (an activity's still picture, its fallback, needs no exercis
     if used[m] < per_pic and m not in fallback_media(acts): errs.append(f'ERROR media {m}: used by {used[m]} exercise(s); every picture needs >= {per_pic}')
 # the authoring check of every chapter, of subject.json and of every translated chapter (validate.py's own code:
 # src/features/content/domain/chapter.ts), in ONE run of the bridge (noema_core.py → noema-tools.cjs)
-mm = {k: {'w': v['w'], 'h': v['h'], 'regions': v.get('regions')} for k, v in media.items()}
+mm = {k: {'w': v['w'], 'h': v['h'], 'regions': v.get('regions'), **{f: v[f] for f in PICTURE_FIELDS if f in v}} for k, v in media.items()}
 areg = {a['id']: {k: v for k, v in a.items() if k not in ('html', 'python')} for a in (acts or {}).get('items', []) if isinstance(a, dict) and 'id' in a} if acts else None
 base = {'media': mm, 'minVisual': min_vis, **({'activities': areg} if areg is not None else {}), 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}
 jobs, what = [], []

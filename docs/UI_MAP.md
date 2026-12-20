@@ -89,6 +89,9 @@ Unchanged, except "Ask <character>": on every kind of exercise (a question, a fl
 drills and the Lightning round are in reading mode. The run summary, the daily goal, a new level, a beaten boss, a
 mastered station and the last 5 seconds of a timed round can bring a big reaction of the character (at most one every
 3 minutes, milestones always; Me › Language & appearance › How much game: playful / calm / off).
+In a run (#/run), ‹ and › beside the counter look back at the exercises already met in that round, view only: each
+as it was left (the answer given, its feedback), tagged “View only”, nothing in it can be changed; “Back to exercise N”
+(or ›) returns to the one in play, as it was (tests/run_preview.js).
 
 ## 6. The tutor (TU1–TU20, CV1–CV9)
 | Old | New home |

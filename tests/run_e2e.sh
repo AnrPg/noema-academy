@@ -34,8 +34,10 @@ suites() {
   run xapi node "$ROOT/tests/xapi.js"            # the xAPI 1.0.3 / cmi5 export (docs/INTERACTIVE_XAPI.md)
   run h5p_import python3 "$ROOT/tests/h5p_import.py"   # H5P import into the exercise types (docs/INTERACTIVE_AUTHORING.md §H5P)
   run shell node "$ROOT/tests/shell.js" "$T"
+  run visual_render node "$ROOT/tests/visual_render.js"   # the visual blind solve: a picture exercise rendered as the learner sees it, masks on, nothing of the key (Q5d)
   run subject_switch node "$ROOT/tests/subject_switch.js" "$T"   # opening another subject reopens that one, even over a slow network
   run notices node "$ROOT/tests/notices.js" "$T"   # news (a step ready, a new part…): at most 2 toasts at once, the rest in the 🔔 until cleared
+  run run_preview node "$ROOT/tests/run_preview.js" "$T"   # #/run: ‹ › look back at the exercises already met in the round, view only (inert), then back to the one in play
   run device_storage node "$ROOT/tests/device_storage.js" "$T"   # an account larger than localStorage (5 MB): kept in IndexedDB, nothing lost, no storage-full warning (src/adapters/browser/kv-mirror.ts)
   run roadmap_levels node "$ROOT/tests/roadmap_levels.js" "$T"   # 🪜 the levels of a Roadmap (src/features/roadmaps/ui): the ladder, the level-reached moment, the level test, Claude’s proposed arrangement; 320 px, axe, keyboard, RTL
   run roadmap_map node "$ROOT/tests/roadmap_map.js" "$T"   # 🗺️ the treasure map of a real 20-step Roadmap (Greek): across the whole width, Fit, no path through a label, whole titles, few crossings, no repeated title; 320 px

@@ -2,6 +2,11 @@
  * #/run: the round in play, one exercise at a time, and its summary. The round is the session's statechart
  * (domain/session.ts: asking → answered → summary, a boss battle's lives, a sibling after a mistake); this page only
  * draws its snapshot and sends ANSWER (the exercise card's verdict) and NEXT.
+ *
+ * ‹ and › step back through the exercises already met in this round, view only: each one's card stays as it was left
+ * (the answer given, its feedback), kept mounted in place (an activity's iframe is never moved, so never reloaded) and
+ * readable (screen readers included), while every click, key and input in it is stopped: nothing can be changed or
+ * answered again.
  */
 import { roundResult } from '../../domain/session.ts';
 import type { Exercise } from '../../domain/pack.ts';
@@ -9,6 +14,40 @@ import { HOME, type Round, type StudyApp } from '../app.ts';
 import { exerciseCard } from '../exercise/card.ts';
 import { F, html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
+
+/** the cards already left behind in a round, kept with the round (a redraw of the page, e.g. a new source filter, keeps
+ * them); siblings are only ever inserted after the current exercise, so their order never changes */
+const pastOf = new WeakMap<Round, HTMLElement[]>();
+
+/** What a past card may still do: be read, scrolled, pointed at, tabbed through. Everything else stops at its wrapper. */
+const VIEW_ONLY = [
+  'click',
+  'dblclick',
+  'pointerdown',
+  'mousedown',
+  'touchstart',
+  'keydown',
+  'beforeinput',
+  'input',
+  'change',
+  'submit',
+  'dragstart',
+  'drop',
+];
+const viewOnly = {
+  handleEvent(e: Event): void {
+    if (e instanceof KeyboardEvent && e.key === 'Tab') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  capture: true,
+};
+function readOnly(wrap: HTMLElement): void {
+  for (const t of VIEW_ONLY) wrap.addEventListener(t, viewOnly, true);
+  wrap.querySelectorAll('iframe').forEach(f => {
+    f.tabIndex = -1; // its own events never reach the wrapper: not focusable, not clickable (CSS)
+  });
+}
 
 const hearts = (lives: number): string => '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives));
 
@@ -39,12 +78,19 @@ export class StudyRound extends StudyScreen {
   /** the index of the exercise drawn, and its card */
   #at = -1;
   #card: HTMLElement | null = null;
+  /** the cards of the exercises already left behind, in order (the last one is just before the current one) */
+  readonly #past: HTMLElement[];
+  /** the index in #past of the exercise being looked at (null: the current one) */
+  #view: number | null = null;
   #summary: Summary | null = null;
   #drawn = false;
 
   constructor(app: StudyApp, round: Round) {
     super(app);
     this.#round = round;
+    const past = pastOf.get(round) ?? [];
+    pastOf.set(round, past);
+    this.#past = past;
     this.#follow();
   }
 
@@ -55,6 +101,8 @@ export class StudyRound extends StudyScreen {
     if (state === 'summary' || !ex) {
       this.#summary ??= this.#finish();
     } else if (c.i !== this.#at) {
+      if (this.#card) this.#past.push(this.#card);
+      this.#view = null;
       this.#at = c.i;
       setAccent(document.body, this.app.course.chapterOf(ex));
       this.app.tutor.setContext({ kind: 'section', id: ex.section });
@@ -74,6 +122,14 @@ export class StudyRound extends StudyScreen {
     setTimeout(() => {
       this.querySelector('[data-next]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 300);
+  }
+
+  /** Looks at the past exercise `i` (view only), or back at the current one when `i` reaches it. */
+  #look(i: number): void {
+    this.#view = i >= this.#past.length ? null : Math.max(0, i);
+    this.redraw();
+    this.querySelectorAll<HTMLElement>('.runpast').forEach(readOnly);
+    scrollTo({ top: 0 });
   }
 
   #next(): void {
@@ -129,6 +185,23 @@ export class StudyRound extends StudyScreen {
     const ex = c.list[c.i];
     const answered = state === 'answered';
     const lastOne = c.i + 1 >= c.list.length;
+    const view = this.#view,
+      shown = view ?? this.#past.length,
+      first = c.i - this.#past.length; // the round's index of #past[0]
+    const cards = this.#card ? [...this.#past, this.#card] : this.#past;
+    const step = (to: number, sign: string, key: string): TemplateResult =>
+      html`<button
+        class="iconbtn"
+        type="button"
+        title=${app.t(key)}
+        aria-label=${app.t(key)}
+        ?disabled=${to < 0 || to > this.#past.length}
+        @click=${() => {
+          this.#look(to);
+        }}
+      >
+        ${sign}
+      </button>`;
     const label =
       answered && c.boss !== null && c.lives <= 0
         ? app.t('engine.run.seeResult')
@@ -150,13 +223,34 @@ export class StudyRound extends StudyScreen {
         </button>
         <div class="bar"><i style="width:${String((this.#at / c.list.length) * 100)}%"></i></div>
         ${c.boss !== null ? html`<span class="hearts">${hearts(c.lives)}</span>` : nothing}
-        <b class="tiny">${app.nf(c.i + 1)}/${app.nf(c.list.length)}</b>
+        ${this.#past.length ? step(shown - 1, '‹', 'engine.run.prevEx') : nothing}
+        <b class="tiny">${app.nf(first + shown + 1)}/${app.nf(c.list.length)}</b>
+        ${this.#past.length ? step(shown + 1, '›', 'engine.run.nextEx') : nothing}
       </div>
       <div class="tiny" style="margin-bottom:8px;font-weight:700">
-        ${R.title}${ex && c.siblings.includes(ex.id) ? html`<span class="pill sibpill">↻ ${app.t('engine.run.sibling')}</span>` : nothing}
+        ${R.title}${
+          view !== null
+            ? html`<span class="pill">${app.t('engine.run.viewOnly')}</span>`
+            : ex && c.siblings.includes(ex.id)
+              ? html`<span class="pill sibpill">↻ ${app.t('engine.run.sibling')}</span>`
+              : nothing
+        }
       </div>
-      ${this.#card}
-      <div class="row" style="justify-content:flex-end">
+      ${cards.map(
+        (card, i) => html`<div class=${i < this.#past.length ? 'runcard runpast' : 'runcard'} ?hidden=${i !== shown}>${card}</div>`,
+      )}
+      <div class="row" style="justify-content:flex-end" ?hidden=${view === null}>
+        <button
+          class="btn primary"
+          type="button"
+          @click=${() => {
+            this.#look(this.#past.length);
+          }}
+        >
+          ${app.t('engine.run.backToCurrent', { num: app.nf(c.i + 1) })}
+        </button>
+      </div>
+      <div class="row" style="justify-content:flex-end" ?hidden=${view !== null}>
         <button
           class="btn primary${answered ? ' pop' : ''}"
           type="button"

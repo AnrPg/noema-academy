@@ -76,3 +76,14 @@ arrows, so tapping its parts in order copies them. Use it where the order is not
 diagram only rarely, when tracing teaches something (arrows hidden, a path to choose), with the reason in
 `map.sequenceWhy[<media id>]`; otherwise ask about the diagram (what breaks without a step, which step a symptom points
 to) and give `img_sequence` a reason in `unfit`.
+
+**The picture decides the answer** (Q5d, VISUAL.md §5 rule 9): what stays visible once the mask is on shows what is asked
+and leaves ONE answer, found from the picture and what was taught. ✗ the real case: six amino-acid category boxes in a
+grid placed to fit, each covered whole, the learner dragging the category names onto them: nothing decides where a name
+goes. ✓ the titles stay and the members are placed; the side chains are drawn and named; the amino acids sit on a charge
+axis; a Venn diagram for the overlaps. For every answer write its cue: `"cues": {"<region>": {"see": "what visible thing
+leads here and to no other", "at": ["<visible region>"]}}`; run the swap test in your head (swap two answers: does
+anything visible object?). Graphs: both axes with title and unit, curves told apart not only by colour, the feature asked
+in view, a reading with its tolerance. The explanation names the cue. The quotas of pictures stay: when a picture cannot
+carry them, draw a new picture for one point of the map or a variant of it (`svgkit.derive(media_dir, src, new_id, why)`,
+the original unchanged), never a weak exercise.

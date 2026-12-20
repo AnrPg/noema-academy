@@ -96,6 +96,8 @@ const pick = async (page, btn, label) => { await page.click(btn); await page.wai
   ok(await page.$$eval('.plist .pitem', l => l.length) >= 3, 'Practice: the ways to practise the chapter, one list');
   await page.click('.tabs button:nth-child(3)'); await wait(300);
   ok(await page.evaluate(() => location.hash.endsWith('/traps')), 'Traps: its own tab');
+  { const t = await page.$$eval('.callout.pitfall', l => l.map(x => ({ text: x.textContent, fix: !!x.querySelector(':scope > div > b') })));
+    ok(t.length && t.every(x => !/<\/?b>/.test(x.text)) && t.some(x => x.fix), 'Traps: the fix line’s label is bold, no raw <b> tags (' + t.length + ' cards)'); }
   await page.goto(url + '#/s/' + sec); await until(() => page.$('.reader'));
   ok(await page.evaluate(() => document.body.classList.contains('ns-reading')) && await page.$eval('#ns-fab', b => !b.hidden && b.classList.contains('full')), 'reading: the tutor stays, whole, with its name');
   await page.evaluate(() => document.querySelector('.continue .btn.ghost')?.click()); await wait(300);
