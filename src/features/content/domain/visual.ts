@@ -73,8 +73,69 @@ function side(r: Obj): number {
   return Math.min(n('w'), n('h'));
 }
 
+/** the mask's padding around a covered part, in picture units (study/ui/exercise/picture/stage.ts: shape(…, 2)) */
+const MASK_PAD = 2;
+const pts = (r: Obj): number[][] => list(r.points).filter(Array.isArray) as number[][];
+/** a region's bounding box [x0, y0, x1, y1] */
+function box(r: Obj): [number, number, number, number] {
+  const n = (k: string): number => Number(r[k]) || 0;
+  if (r.shape === 'circle') return [n('cx') - n('r'), n('cy') - n('r'), n('cx') + n('r'), n('cy') + n('r')];
+  if (r.shape === 'poly') {
+    const P = pts(r);
+    if (!P.length) return [0, 0, 0, 0];
+    const xs = P.map(p => Number(p[0])),
+      ys = P.map(p => Number(p[1]));
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  }
+  return [n('x'), n('y'), n('x') + n('w'), n('y') + n('h')];
+}
+/** is a point inside a mask (the region grown by MASK_PAD; a polygon as drawn)? */
+function under(m: Obj, x: number, y: number): boolean {
+  const n = (k: string): number => Number(m[k]) || 0;
+  if (m.shape === 'circle') return Math.hypot(x - n('cx'), y - n('cy')) <= n('r') + MASK_PAD;
+  if (m.shape === 'poly') {
+    const P = pts(m);
+    let inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const xi = Number(P[i]?.[0]),
+        yi = Number(P[i]?.[1]),
+        xj = Number(P[j]?.[0]),
+        yj = Number(P[j]?.[1]);
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  return x >= n('x') - MASK_PAD && x <= n('x') + n('w') + MASK_PAD && y >= n('y') - MASK_PAD && y <= n('y') + n('h') + MASK_PAD;
+}
+/** the mask that hides a part whole (its corners and centre under it), whatever the part's id */
+export function hiddenBy(part: Obj, masks: readonly Obj[]): Obj | undefined {
+  const [x0, y0, x1, y1] = box(part);
+  const probe: [number, number][] = [
+    [x0, y0],
+    [x1, y0],
+    [x0, y1],
+    [x1, y1],
+    [(x0 + x1) / 2, (y0 + y1) / 2],
+  ];
+  return masks.find(m => probe.every(([x, y]) => under(m, x, y)));
+}
+/** the pictures a chapter shows: in its exercises and in its figure blocks */
+export function picturesOf(chapter: unknown): Set<string> {
+  const ch = obj(chapter);
+  const ids = [
+    ...objs(ch.exercises).map(e => e.media),
+    ...objs(ch.sections).flatMap(x =>
+      objs(x.blocks)
+        .filter(b => b.t === 'figure')
+        .map(b => b.media),
+    ),
+  ];
+  return new Set(ids.filter(isStr));
+}
+
 /** the pictures of a pack: every check of a picture itself (variant, axes), once per pack, at their level */
-export function checkPictures(media: unknown, used: ReadonlySet<string>, rules: number): QualityIssue[] {
+/** only: the pictures to check (a chapter's own); default every picture of the pack */
+export function checkPictures(media: unknown, used: ReadonlySet<string>, rules: number, only?: ReadonlySet<string>): QualityIssue[] {
   const M = obj(media),
     out: QualityIssue[] = [];
   const add = (rule: string, msg: string): void => {
@@ -82,7 +143,7 @@ export function checkPictures(media: unknown, used: ReadonlySet<string>, rules: 
     out.push({ level: chk.minRules && rules < chk.minRules ? 'warn' : chk.level, rule, msg: `[${rule}] ${msg}` });
   };
   for (const [mid, raw] of Object.entries(M)) {
-    if (!isObj(raw)) continue;
+    if (!isObj(raw) || (only && !only.has(mid))) continue;
     const m = raw;
     // a variant: its own file, the original unchanged, what changed, the same credit and licence
     if (m.derivedFrom !== undefined) {
@@ -145,6 +206,7 @@ export function checkVisual(chapter: unknown, media: unknown, rules: number): Qu
       byId = new Map(regs.map(r => [s(r.id ?? ''), r]));
     const answers = answersOf(e, regs),
       covered = coveredOf(e, regs),
+      masks = regs.filter(r => covered.has(s(r.id ?? ''))),
       cues = obj(e.cues);
     // the picture says whether its layout means something
     const layout = m.layout;
@@ -181,12 +243,17 @@ export function checkVisual(chapter: unknown, media: unknown, rules: number): Qu
           `${eid}: ${qv(mid)} has an arbitrary layout, so the place of ${qv(a)} tells nothing — name the visible parts that show its answer (cues[${qv(a)}].at), ask about what the parts contain, or draw a variant whose structure means something (derivedFrom)`,
         );
       for (const p of c.at) {
-        if (!byId.has(p)) add('visual.masked-cue', `${eid}: the cue of ${qv(a)} points at ${qv(p)}, which is not a region of ${qv(mid)}`);
+        const part = byId.get(p);
+        if (!part) add('visual.masked-cue', `${eid}: the cue of ${qv(a)} points at ${qv(p)}, which is not a region of ${qv(mid)}`);
         else if (covered.has(p) || p === a)
           add(
             'visual.masked-cue',
             `${eid}: the cue of ${qv(a)} is ${qv(p)}, which is hidden while the learner answers (under the mask or an answer itself)`,
           );
+        else {
+          const m = hiddenBy(part, masks);
+          if (m) add('visual.masked-cue', `${eid}: the cue of ${qv(a)} is ${qv(p)}, which lies under the mask of ${qv(m.id)}`);
+        }
       }
       const key = norm(c.see) + '|' + [...c.at].sort().join(',');
       const twin = seen.get(key);

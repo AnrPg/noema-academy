@@ -11,7 +11,7 @@ import { engineSpread, engineUses, gameUses, isGame } from './activities/registr
 import { QUALITY } from './rules.ts';
 import { pausable, ruleGate } from './switches.ts';
 import { checkI18n, type Counted } from './translation.ts';
-import { checkPictures, checkVisual } from './visual.ts';
+import { checkPictures, checkVisual, picturesOf } from './visual.ts';
 import { animationUses, checkMultimediaItem, mediaSearchIssues, multimediaRefs } from './multimedia.ts';
 import { isObj, list, obj, objs, s, type Report } from './util.ts';
 
@@ -159,7 +159,7 @@ export function checkPack(p: unknown, expectId: unknown, opts: PackCheckOptions,
       // Q5d: the pictures of its exercises constrain their answers (visual.ts)
       for (const i of checkVisual(c, media, Number(auth.rules) || 0)) (i.level === 'error' && hard ? E : W).push(i.msg);
     });
-    const pics = new Set(chapters.flatMap(c => objs(c.exercises).map(e => s(e.media ?? ''))));
+    const pics = new Set(chapters.flatMap(c => [...picturesOf(c)]));
     for (const i of checkPictures(media, pics, Number(auth.rules) || 0)) (i.level === 'error' && hard ? E : W).push(i.msg);
   } else {
     const per = opts.balance ?? (auth.minPerKind as number | null | undefined);

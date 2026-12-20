@@ -153,7 +153,7 @@ def build_packs():
                 for k in ('map', 'review'):
                     f = os.path.join(sdir, k, c['id'] + '.json')
                     if os.path.exists(f): c[k] = rj(f)
-            balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats}
+            balance = {'quality': 'error' if auth.get('by', 'claude') in ('claude', 'gemini') else 'warn', 'features': feats, 'rules': int(auth.get('rules', 0))}
         else:   # older subjects: every exercise type, difficulty and focus tag >= minPerKind per chapter (the quantity rules)
             balance = {'balance': int(auth['minPerKind']), 'features': feats} if auth.get('minPerKind') else {}
         if mmedia or os.path.exists(os.path.join(sdir, 'media', 'multimedia.json')): balance = {**balance, 'multimedia': {k: {'kind': v['kind']} for k, v in mmedia.items()}}

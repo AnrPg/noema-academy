@@ -4,7 +4,7 @@
    goes where. The good versions keep the categories visible and ask for the members, or draw a structure that means something. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPictures, checkVisual } from './visual.ts';
+import { checkPictures, checkVisual, hiddenBy, picturesOf } from './visual.ts';
 
 const box = (id: string, x: number, y: number, label: string) => ({ id, shape: 'rect', x, y, w: 380, h: 150, label });
 const CATS = [
@@ -186,4 +186,45 @@ test('the visual blind solve: every picture exercise solved from its rendered pi
 test('older packs (rules < 5) get every Q5d issue as a warning', () => {
   const r = checkVisual(chapter([BAD]), { 'aa-grid': GRID }, 4);
   assert.ok(r.length && r.every(i => i.level === 'warn'));
+});
+
+test('a cue part lying under a mask is hidden, whatever its id', () => {
+  const inner = { id: 'acid-members', shape: 'rect', x: 60, y: 440, w: 200, h: 40 };
+  assert.equal(hiddenBy(inner, [CATS[4] as never])?.id, 'acid', 'inside the covered acid box');
+  assert.equal(hiddenBy({ ...inner, y: 300 }, [CATS[4] as never]), undefined, 'outside it');
+  assert.equal(
+    hiddenBy({ id: 'c', shape: 'circle', cx: 100, cy: 100, r: 5 }, [
+      {
+        id: 'p',
+        shape: 'poly',
+        points: [
+          [80, 80],
+          [130, 80],
+          [130, 130],
+          [80, 130],
+        ],
+      },
+    ])?.id,
+    'p',
+  );
+  const cues = Object.fromEntries(
+    BAD.targets.map((t, i) => [t, { see: `the members written inside the box, line ${String(i)}`, at: ['acid-members'] }]),
+  );
+  const pic = { 'aa-grid': { ...GRID, regions: [...CATS, inner] } };
+  const r = checkVisual(chapter([{ ...BAD, cues }]), pic, 5);
+  assert.ok(r.some(i => i.rule === 'visual.masked-cue' && i.msg.includes('under the mask of "acid"')));
+});
+
+test('the pictures of a chapter: its exercises and its figures, so a graph shown only in the theory states its axes', () => {
+  const ch = {
+    id: 'ch01',
+    exercises: [{ id: 'e', type: 'img_drag', media: 'a' }],
+    sections: [{ id: 's', blocks: [{ t: 'figure', media: 'g' }] }],
+  };
+  assert.deepEqual([...picturesOf(ch)].sort(), ['a', 'g']);
+  const plot = { origin: 'plot', credit: 'x', license: 'own' };
+  assert.deepEqual(
+    checkPictures({ g: plot, other: plot }, picturesOf(ch), 5, picturesOf(ch)).map(i => i.msg.slice(0, 26)),
+    ['[plot.axes] media "g": axe', '[plot.axes] media "g": axe'],
+  );
 });
