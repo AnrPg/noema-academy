@@ -25,7 +25,7 @@ import {
 } from '../../bookmarks/domain/bookmarks.ts';
 import type { Chapter, Exercise, Section } from '../domain/pack.ts';
 import type { StudyApp } from './app.ts';
-import type { ExplainWhat } from './parts.ts';
+import type { ChatBookmarkPort, ExplainWhat } from './parts.ts';
 import { mathRanges } from './text.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { html, nothing, render, StudyElement, tag, type TemplateResult } from './lit/base.ts';
@@ -145,7 +145,10 @@ function popover(at: Element | DOMRect, body: (close: () => void) => TemplateRes
     if (!el.contains(e.target as Node)) close();
   };
   const esc = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') close();
+    if (e.key !== 'Escape') return;
+    // Escape closes the popover only: not the tutor's drawer it may sit over, nor a dialog under it
+    e.stopPropagation();
+    close();
   };
   const place = (): void => {
     const r = at instanceof Element ? at.getBoundingClientRect() : at;
@@ -334,7 +337,7 @@ export function blockTarget(app: StudyApp, el: HTMLElement, s: Section, c: Chapt
 }
 
 /* ---------- a piece of text: the selection's popover, the highlights ---------- */
-const SKIP = '.xbtn, study-bm, .bm-host, .newtag, .copy, button, .nb-gloss, noema-bridge-prep';
+const SKIP = '.xbtn, study-bm, .bm-host, .newtag, .copy, button, .nb-gloss, noema-bridge-prep, .lessonchips';
 /** the text nodes of a block that are the lesson's words (not its buttons) */
 function textNodes(root: Element): Text[] {
   const out: Text[] = [];
@@ -512,6 +515,62 @@ function exercisePlace(app: StudyApp, card: HTMLElement, ex: Exercise): TextPlac
     explain: (quote, text, bid) => {
       const sec = app.course.section(ex.section);
       return { label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, ...(sec ? { sec } : {}), what: 'passage', bid };
+    },
+  };
+}
+
+/** the address of a reply in the tutor's chat: the subject opens the drawer on that conversation, at that turn */
+const talkAddress = (cv: string, turn: string): string => `#/talk/${encodeURIComponent(cv)}/${encodeURIComponent(turn)}`;
+/** the tutor's replies in a conversation as a place for text bookmarks: each reply is a unit (.msg.ai[data-turn]) */
+function chatPlace(app: StudyApp, box: HTMLElement, cv: () => { readonly id: string; readonly title: string } | null): TextPlace {
+  const pre = (): string => `chat:${cv()?.id ?? ''}/`;
+  return {
+    units: () => [...box.querySelectorAll<HTMLElement>(':scope > .msg.ai[data-turn]')],
+    unitOf: el => {
+      const u = el.closest<HTMLElement>('.msg.ai[data-turn]');
+      return u?.parentElement === box ? u : null;
+    },
+    bidOf: u => pre() + (u.dataset['turn'] ?? ''),
+    fallback: false,
+    kept: () => {
+      const p = pre();
+      return cv() ? keeper(app).textsWhere(b => !b.sec && (b.bid ?? '').startsWith(p)) : [];
+    },
+    target: (bid, at) => {
+      const c = cv();
+      return {
+        key: `text:${bid}/${String(at)}`,
+        h: talkAddress(c?.id ?? '', bid.slice(pre().length)),
+        path: [app.L('bm_chat', { name: app.host.frame.character().name }), ...(c?.title ? [c.title] : [])],
+      };
+    },
+    // a reply is the tutor's own words: Explain asks about the passage in the subject's tutor
+    explain: (quote, text, bid) => ({ label: quote, text: `${quote}\n\n(In: ${text.slice(0, 1500)})`, what: 'passage', bid }),
+  };
+}
+/** 🔖 in the tutor's chat: a reply kept whole, a text selected in a reply (docs/BOOKMARKS.md §1) */
+export function chatBookmarks(app: StudyApp): ChatBookmarkPort {
+  return {
+    replyButton: r =>
+      bmButton(
+        app,
+        () => ({
+          kind: 'reply',
+          key: `reply:${r.cv}/${r.turn}`,
+          h: talkAddress(r.cv, r.turn),
+          title: firstWords(plain(r.text), 90) || r.convo,
+          path: [app.L('bm_chat', { name: app.host.frame.character().name }), ...(r.convo ? [r.convo] : [])],
+        }),
+        'bm-reply',
+      ),
+    watch: (box, cv) => {
+      const P = chatPlace(app, box, cv);
+      return {
+        draw: () => {
+          drawPlace(app, P);
+        },
+        stop: watchPlace(app, box, P),
+      };
     },
   };
 }

@@ -21,7 +21,7 @@ import { TutorJobs } from '../features/tutor/application/jobs.ts';
 import { TutorSession, type TutorAi } from '../features/tutor/application/tutor.ts';
 import { toRecord, type Conversation } from '../features/tutor/domain/conversation.ts';
 import type { CourseLookup, Persona, ReplyLanguage } from '../features/tutor/domain/prompts.ts';
-import { defineTutorUi, explainable, type NoemaTutorPanel, type TutorView } from '../features/tutor/ui/index.ts';
+import { defineTutorUi, explainable, type ChatBookmarks, type NoemaTutorPanel, type TutorView } from '../features/tutor/ui/index.ts';
 import type { Chapter, Drill, Exercise, Section } from '../features/study/domain/pack.ts';
 import type { AiPort, TutorContext, TutorPort } from '../features/study/ui/parts.ts';
 import { fmt as inlineMd } from '../features/study/ui/text.ts';
@@ -266,6 +266,8 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
     tutorAvatar: host.tutor().avatar,
     source: `${host.appTitle} (${host.appName})`,
   });
+  /** 🔖 the study area's bookmarks for the replies (handed in by the study area: port.useBookmarks) */
+  let chatBm: ChatBookmarks | null = null;
   const view: TutorView = {
     session,
     i18n,
@@ -323,6 +325,7 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
         }
       : undefined,
     readFile,
+    bookmarks: () => chatBm,
   };
 
   /* the drawer follows the session: open / closed, the panel drawn in it */
@@ -369,6 +372,15 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
         },
       }),
     intent: (name, given) => session.intent(name, given ?? ''),
+    useBookmarks: b => {
+      chatBm = b;
+      session.changed();
+    },
+    openAt: (cv, turn) => {
+      if (!session.resume(cv)) return false;
+      if (turn) panel?.focusTurn(turn);
+      return true;
+    },
   };
   const shuffle = <T>(a: T[]): T[] => {
     for (let i = a.length - 1; i > 0; i--) {

@@ -170,6 +170,39 @@ const MATH = 'The power is $p(t) = V_p I_p \\cos(\\omega t)\\cos(\\omega t - \\p
     await p.$eval('.drawer .msgs', m => { const e = [...m.querySelectorAll('.mathblock')][0]; m.scrollTop = e.offsetTop - 120; });
     await wait(300);
     await p.screenshot({ path: `/tmp/noema_shots/chat_${tag}_3_math.png` });
+
+    /* 8. 🔖 bookmarks: a reply kept whole, a text selected in a reply, both opened again at their turn (docs/BOOKMARKS.md §1) */
+    if (tag === 'desktop') {
+      await type('a reply to keep'); await idle(); await wait(300);
+      const bms = () => p.evaluate(() => Object.values(JSON.parse(Noema.kv.get(Noema.kv.accountKey('bookmarks')) || '{}')).filter(b => !b.del));
+      const lastBar = p.locator('.drawer .ns-msgbar.ai').last();
+      ok(await lastBar.locator('.bm-reply .bmbtn').count() === 1, '🔖 under each reply, beside copy and regenerate');
+      await lastBar.locator('.bm-reply .bmbtn').click(); await wait(300);
+      let all = await bms();
+      const reply = all.find(b => b.kind === 'reply');
+      const cv = await p.evaluate(() => __tut().current().id), turn = await p.evaluate(() => __tut().history().at(-1).id);
+      ok(reply && reply.h === `#/talk/${cv}/${turn}` && /Answer \d+ to: a reply to keep/.test(reply.title) && (await p.$('.bm-pop')), 'the whole reply is kept (its popover opens): ' + JSON.stringify(reply && { h: reply.h, title: reply.title, path: reply.path }));
+      await p.keyboard.press('Escape'); await wait(150);
+      ok(!(await p.$('.bm-pop')) && await p.evaluate(() => __tut().open), 'Escape closes the popover, not the drawer');
+      ok(await lastBar.locator('.bm-reply .bmbtn.on').count() === 1, '… and its 🔖 shows it kept');
+      const el = p.locator(`.drawer .msgs > .msg.ai[data-turn="${turn}"]`);
+      await el.evaluate(e => e.scrollIntoView({ block: 'center' })); await wait(300);
+      const r = await el.boundingBox();
+      await p.mouse.move(r.x + 14, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + 120, r.y + r.height / 2, { steps: 8 }); await p.mouse.up();
+
+      ok(await (async () => { for (let i = 0; i < 20; i++) { if (await p.$('.bm-pop .bm-selbar')) return true; await wait(100); } return false; })(), 'selecting words of a reply shows 🔖 Bookmark · 💡 Explain');
+      await p.click('.bm-selbar .btn.primary'); await wait(400); await p.keyboard.press('Escape');
+      all = await bms();
+      const txt = all.find(b => b.kind === 'text');
+      ok(txt && txt.bid === `chat:${cv}/${turn}` && txt.h === `#/talk/${cv}/${turn}` && !txt.sec && await el.locator('mark.bm-hl').count() > 0, 'the text is kept and highlighted in the reply: ' + JSON.stringify(txt && { bid: txt.bid, quote: txt.quote }));
+      // opened again from the bookmarks page's address: the drawer on that conversation, at that reply, highlight drawn
+      await p.evaluate(() => { __tut().fresh(); __tut().close(); }); await wait(300);
+      await p.evaluate(h => { location.hash = h; }, txt.h); await wait(1200);
+      ok(await p.evaluate(c => __tut().open && __tut().current()?.id === c, cv), '#/talk/… opens the drawer on that conversation');
+      const seen = await p.$eval(`.drawer .msgs > .msg.ai[data-turn="${turn}"]`, (e) => { const b = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect(); return { box: [Math.round(b.top), Math.round(b.bottom), e.parentElement.scrollTop, e.parentElement.scrollHeight, e.parentElement.clientHeight], r: [Math.round(r.top), Math.round(r.bottom)], inView: r.top >= b.top - 2 && r.top < b.bottom - 40, mark: !!e.querySelector('mark.bm-hl') }; });
+      ok(seen.inView && seen.mark, 'at that reply, with its highlight: ' + JSON.stringify(seen));
+      await p.screenshot({ path: `/tmp/noema_shots/chat_${tag}_5_bookmarks.png` });
+    }
     ok(!E.length, 'no page errors' + (E.length ? ': ' + E.join(' | ') : ''));
     await ctx.close();
   };

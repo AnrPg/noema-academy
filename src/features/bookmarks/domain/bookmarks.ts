@@ -7,13 +7,26 @@
  */
 
 /** What a bookmark keeps. */
-export type BookmarkKind = 'subject' | 'chapter' | 'section' | 'block' | 'exercise' | 'card' | 'trap' | 'drill' | 'media' | 'text';
+export type BookmarkKind =
+  | 'subject'
+  | 'chapter'
+  | 'section'
+  | 'block'
+  | 'exercise'
+  | 'card'
+  | 'trap'
+  | 'drill'
+  | 'media'
+  | 'text'
+  /** a reply of the tutor (the character's chat) */
+  | 'reply';
 export const BOOKMARK_KINDS: readonly BookmarkKind[] = [
   'text',
   'block',
   'section',
   'chapter',
   'exercise',
+  'reply',
   'card',
   'trap',
   'drill',

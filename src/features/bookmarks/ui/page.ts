@@ -36,6 +36,7 @@ const ICON: Readonly<Record<BookmarkKind, string>> = {
   trap: '⚠️',
   drill: '🔧',
   media: '🎬',
+  reply: '💬',
   subject: '📚',
 };
 

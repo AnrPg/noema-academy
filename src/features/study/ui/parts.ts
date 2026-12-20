@@ -36,6 +36,15 @@ export interface TutorContext {
   readonly origin?: Readonly<Record<string, string>>;
 }
 
+/** 🔖 in the tutor's chat (the study area's bookmarks, handed to the tutor: src/features/study/ui/bookmarks.ts chatBookmarks) */
+export interface ChatBookmarkPort {
+  /** the 🔖 of a whole reply: keeps it (then its popover), or opens the popover of the one kept */
+  replyButton(r: { readonly cv: string; readonly turn: string; readonly text: string; readonly convo: string }): HTMLElement;
+  /** watches the selections in a conversation's replies (.msg.ai[data-turn], children of box): the bar offers 🔖 and the
+      kept texts are drawn as highlights by draw(); → stop watching */
+  watch(box: HTMLElement, cv: () => { readonly id: string; readonly title: string } | null): { draw(): void; stop(): void };
+}
+
 /** The tutor (tutor/tutor.ts): its drawer, its modes, the 💡 on a part of the lesson. */
 export interface TutorPort {
   open(ctx?: TutorContext | null, mode?: string, firstMessage?: string | null, o?: { readonly intent?: string }): void;
@@ -48,6 +57,11 @@ export interface TutorPort {
   explainable(el: HTMLElement, what: () => ExplainWhat): HTMLElement;
   /** the tasks for the AI by name (intent texts, English) */
   intent(name: string, given?: string): string;
+  /** 🔖 the study area's bookmarks for the chat's replies (the study area hands them in once it is up) */
+  useBookmarks?(b: ChatBookmarkPort): void;
+  /** opens a conversation of this subject in the drawer, at one of its turns (a bookmark's address #/talk/<cv>/<turn>);
+      → false when it is not there */
+  openAt?(cv: string, turn?: string): boolean;
 }
 export interface ExplainWhat {
   readonly label: string;

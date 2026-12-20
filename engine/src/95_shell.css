@@ -577,6 +577,10 @@ body.ns-on .drawer .composer .send{width:56px;height:48px}
 .drawer .msgs>.ns-msgbar{display:flex;align-items:center;gap:2px;margin-top:-8px;min-height:28px;color:var(--ink3);opacity:.55;transition:opacity .15s}
 .drawer .msgs>.ns-msgbar.me{align-self:flex-end}
 .drawer .msgs>.ns-msgbar.ai{align-self:flex-start}
+/* 🔖 a reply kept whole: the same line icon as the bar's others, always seen once kept; a bookmark opened brings its reply into view, outlined a moment */
+.drawer .msgs>.ns-msgbar .bm-reply .bmbtn{opacity:1;color:inherit;padding:5px}
+.drawer .msgs>.ns-msgbar .bm-reply .bmbtn.on{color:var(--accent,var(--ink))}
+.drawer .msgs>.msg.ns-found{outline:2px solid var(--accent,var(--ink3));outline-offset:3px;transition:outline-color 1s}
 .drawer .msgs>.ns-msgbar:hover,.drawer .msgs>.ns-msgbar:focus-within,.drawer .msgs>.msg:hover+.ns-msgbar{opacity:1}
 @media (hover:none){.drawer .msgs>.ns-msgbar{opacity:.8}}
 .ns-mb{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer;padding:0}

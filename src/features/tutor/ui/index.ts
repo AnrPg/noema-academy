@@ -4,7 +4,7 @@ import { NoemaTutorPanel, NoemaTutorThreads } from './panel.ts';
 
 export { NoemaTutorPanel, NoemaTutorThreads };
 export { explainable } from './explain.ts';
-export type { MenuItem, TutorView } from './view.ts';
+export type { ChatBookmarks, MenuItem, TutorView } from './view.ts';
 
 export function defineTutorUi(registry: CustomElementRegistry = customElements): void {
   const def = (name: string, c: CustomElementConstructor): void => {

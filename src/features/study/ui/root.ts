@@ -12,6 +12,7 @@ import { ExerciseCard, exerciseCard, exerciseText, type CardElement, type CardOp
 import { figureBlock, rCenter, vRegions, vTargets } from './exercise/visual.ts';
 import { defineStudyElements } from './lit/base.ts';
 import { knowledgeMap, reportedView } from './kmap.ts';
+import { chatBookmarks } from './bookmarks.ts';
 import { wireLessonBar } from './lessonbar.ts';
 import type { MenuEntry, StudyHost } from './host.ts';
 import type { AiPort, TutorPort } from './parts.ts';
@@ -53,6 +54,7 @@ export function createStudyUi(host: StudyHost & { readonly tutor: TutorPort; rea
   const app = new StudyApp(host, i18n, clock);
   app.tutor = host.tutor;
   app.ai = host.ai;
+  host.tutor.useBookmarks?.(chatBookmarks(app));
   const show = (hash: string): boolean => showStudyRoute(app, hash);
   app.rerender = () => {
     show(location.hash);

@@ -3823,6 +3823,19 @@
   "@sh.bm_k_subject": {
     "description": "A kind of bookmark (the subject: chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
   },
+  "sh.bm_k_reply": "reply",
+  "@sh.bm_k_reply": {
+    "description": "A kind of bookmark: a whole reply of the tutor (the character) in its chat (chip on the bookmarks page, popover heading, and inside “Bookmark this {what}”). Lower case where the language allows it in mid-sentence."
+  },
+  "sh.bm_chat": "Chat with {name}",
+  "@sh.bm_chat": {
+    "description": "Where a bookmark from the tutor's chat is, shown before the conversation's title on the bookmarks page ({name}: the character's name).",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "sh.bm_chatGone": "That conversation is no longer here",
+  "@sh.bm_chatGone": {
+    "description": "Toast when a bookmark of a chat reply is opened but its conversation was deleted."
+  },
   "sh.mm_from": "from {from}",
   "@sh.mm_from": {
     "description": "Under a video's title before it plays, when the author chose only where it starts: e.g. from 0:42 (to the end).",

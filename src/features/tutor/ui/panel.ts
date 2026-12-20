@@ -5,6 +5,7 @@
  * The thread tracker (noema-tutor-threads) is an element of its own.
  */
 import { html, nothing, type TemplateResult } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { MODE_WORDS, type ModeId } from '../domain/prompts.ts';
 import { THREAD_BUDGET, openThreads, usesThreads, type Thread } from '../domain/threads.ts';
@@ -46,6 +47,11 @@ export class NoemaTutorPanel extends TutorElement {
   readonly #md = new WeakMap<Turn, { readonly text: string; readonly el: HTMLElement }>();
   /** a file's picture (an object URL), null when it is not on this device */
   readonly #urls = new Map<string, string | null>();
+  /** 🔖 each reply's button (by conversation and turn), and the selection bar + highlights of the conversation's box */
+  readonly #bm = new Map<string, HTMLElement>();
+  #bmWatch: { readonly box: HTMLElement; readonly w: { draw(): void; stop(): void } } | null = null;
+  /** a turn to bring into view once drawn (a bookmark opened: focusTurn) */
+  #goTurn: { readonly id: string; readonly until: number; shown: boolean } | null = null;
 
   constructor() {
     super();
@@ -62,6 +68,8 @@ export class NoemaTutorPanel extends TutorElement {
     super.disconnectedCallback();
     this.#resize?.disconnect();
     this.#resize = null;
+    this.#bmWatch?.w.stop();
+    this.#bmWatch = null;
     for (const u of this.#urls.values()) if (u) URL.revokeObjectURL(u);
     this.#urls.clear();
   }
@@ -102,6 +110,8 @@ export class NoemaTutorPanel extends TutorElement {
       }
     }
     this.#fitMath(box);
+    this.#marks(v, box);
+    this.#toGoTurn(box);
     this.#checkJump(box);
     if (!this.#resize) {
       this.#resize = new ResizeObserver(() => {
@@ -112,6 +122,67 @@ export class NoemaTutorPanel extends TutorElement {
     }
   }
   #resize: ResizeObserver | null = null;
+  /** 🔖 the selection bar over a reply and the kept texts' highlights (again after every draw) */
+  #marks(v: TutorView, box: HTMLElement): void {
+    const B = v.bookmarks();
+    if (!B) return;
+    if (this.#bmWatch?.box !== box) {
+      this.#bmWatch?.w.stop();
+      const s = v.session;
+      this.#bmWatch = {
+        box,
+        w: B.watch(box, () => {
+          const cv = s.current();
+          return cv ? { id: cv.id, title: s.displayTitle(cv) } : null;
+        }),
+      };
+    }
+    this.#bmWatch.w.draw();
+  }
+  /** brings a turn of the open conversation into view (a bookmark of it was opened) */
+  focusTurn(id: string): void {
+    this.#goTurn = { id, until: Date.now() + 1500, shown: false };
+    this.requestUpdate();
+    // the conversation is still being laid out (its formulas, the room under it): its turn is brought back a few times
+    for (const ms of [150, 500, 1000, 1400])
+      setTimeout(() => {
+        const box = this.#box();
+        if (box) this.#toGoTurn(box);
+      }, ms);
+  }
+  /** a bookmark opened: its turn stays at the top of the talk while the conversation finishes loading (each load would
+      otherwise open it at its end), outlined a moment */
+  #toGoTurn(box: HTMLElement): void {
+    const go = this.#goTurn;
+    if (!go) return;
+    if (Date.now() > go.until) {
+      this.#goTurn = null;
+      return;
+    }
+    const t = box.querySelector<HTMLElement>(`:scope > [data-turn="${CSS.escape(go.id)}"]`);
+    if (!t) return;
+    box.scrollTop += t.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    if (!go.shown) {
+      go.shown = true;
+      t.classList.add('ns-found');
+      setTimeout(() => {
+        t.classList.remove('ns-found');
+      }, 2400);
+    }
+  }
+  /** the 🔖 of a reply (one element per reply, kept: it follows the bookmarks by itself) */
+  #bmButton(v: TutorView, m: Turn): HTMLElement | typeof nothing {
+    const B = v.bookmarks(),
+      cv = v.session.current();
+    if (!B || !cv || !m.id) return nothing;
+    const k = `${cv.id}/${m.id}`;
+    let el = this.#bm.get(k);
+    if (!el) {
+      el = B.replyButton({ cv: cv.id, turn: m.id, text: m.text, convo: v.session.displayTitle(cv) });
+      this.#bm.set(k, el);
+    }
+    return el;
+  }
   /** a display formula wider than the talk even after its breaks is drawn smaller to fit: the talk never scrolls sideways */
   #fitMath(box: HTMLElement, all = false): void {
     for (const b of box.querySelectorAll<HTMLElement>('.mathblock')) {
@@ -494,7 +565,7 @@ export class NoemaTutorPanel extends TutorElement {
       }
       const lessons = (m.meta?.noemaState?.resolved ?? []).filter(r => r?.lesson);
       out.push(
-        html`<div class="msg ai">
+        html`<div class="msg ai" data-turn=${ifDefined(m.id)}>
           ${this.#text(v, m)}${
             lessons.length
               ? html`<div class="lessonchips">
@@ -515,7 +586,7 @@ export class NoemaTutorPanel extends TutorElement {
           ${this.#iconBtn('regenerate', this.t('engine.tutor.regenerate'), () => {
             void s.regenerate(i);
           })}
-          ${m.meta?.['stopped'] ? html`<span class="ns-stopped">${this.t('engine.tutor.stopped')}</span>` : nothing}
+          ${this.#bmButton(v, m)} ${m.meta?.['stopped'] ? html`<span class="ns-stopped">${this.t('engine.tutor.stopped')}</span>` : nothing}
         </div>`,
       );
     });
