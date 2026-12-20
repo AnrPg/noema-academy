@@ -4,11 +4,11 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 65 εργασίες σε 26 πακέτα και 7 φάσεις, 93 κωδικοί λειτουργιών, 308 λειτουργίες API/MCP, 185 γεγονότα. Κατάσταση: proposal.
+Σύνολο: 66 εργασίες σε 26 πακέτα και 7 φάσεις, 93 κωδικοί λειτουργιών, 308 λειτουργίες API/MCP, 185 γεγονότα. Κατάσταση: proposal.
 
 ## Κανόνες
 
-- **ready**: Μια εργασία είναι έτοιμη όταν status == planned και κάθε depends_on έχει status done.
+- **ready**: Μια εργασία είναι έτοιμη όταν status == planned, κάθε depends_on έχει status done και κάθε απόφαση του open_decisions που τη μπλοκάρει έχει status decided.
 - **done**: Περνά το gate_fixture, τα acceptance, npm run typecheck && npm run lint && npm run test:unit && npm run build, και ό,τι αλλάζει σε οθόνη περνά tests/a11y.js, τον έλεγχο 320px και έχει κείμενα σε en, el, ru, de, fr.
 - **contracts**: Κάθε λειτουργία μπαίνει πρώτα στο μητρώο λειτουργιών· κάθε command εκπέμπει ≥1 γεγονός· νέα port μέθοδος υλοποιείται σε κάθε adapter και περνά τα contract tests.
 - **adr**: Κάθε απόφαση γράφεται ως ADR στο ίδιο PR· όταν αλλάζει, αλλάζει και το ADR.
@@ -25,7 +25,7 @@
 | 4 | Σχολείο | 16 | 43 | Ιεραρχία, SSO, εξετάσεις, ανακοινώσεις, φόρτος. |
 | 5 | Πανεπιστήμιο | 6 | 16 | Προγράμματα, ECTS, αποφοίτηση, OB3/VC, LTI. |
 | 6 | Προχωρημένη επιμόρφωση | 2 | 7 | Εικονική τάξη, αναστοχασμός, σύμβουλος. |
-| 7 | Συμμόρφωση | 1 | 2 | Παράλληλα από τη φάση 1· κλείνει πριν το πρώτο ίδρυμα και πριν τις 2/12/2027. |
+| 7 | Συμμόρφωση | 2 | 4 | Παράλληλα από τη φάση 1· η πύλη X1-GATE κλείνει πριν το πρώτο ίδρυμα (UI-2 την προαπαιτεί), ο πλήρης φάκελος πριν τις 2/12/2027. |
 
 ## Γράφος εξαρτήσεων πακέτων
 
@@ -34,8 +34,8 @@ flowchart LR
   F0["F0 Θεμέλια συμβολαίων"]
   F1["F1 Γεγονότα"]
   F2["F2 Ρυθμίσεις, flags, plugins"]
-  L1["L1 Attempt v2 και σήματα"]
   X1["X1 Συμμόρφωση"]
+  L1["L1 Attempt v2 και σήματα"]
   L2["L2 Μοντέλο και πράκτορες μαθητή"]
   F3["F3 Παρατηρησιμότητα"]
   P0["P0 noema-api και noema-worker"]
@@ -71,6 +71,7 @@ flowchart LR
   E1 --> T1
   E1 --> TH1
   E1 --> UI
+  E1 --> X1
   F0 --> F1
   F0 --> F2
   F0 --> F3
@@ -82,6 +83,7 @@ flowchart LR
   F1 --> P0
   F1 --> TH1
   F1 --> X1
+  F2 --> L1
   F2 --> L2
   F3 --> P0
   G1 --> S1
@@ -89,7 +91,6 @@ flowchart LR
   I1 --> E1
   I1 --> O1
   I1 --> S1
-  I1 --> UI
   I1 --> X1
   L1 --> E1
   L1 --> L2
@@ -123,6 +124,7 @@ flowchart LR
   U1 --> UI
   UI --> X1
   X1 --> I1
+  X1 --> L2
   X1 --> UI
 ```
 
@@ -140,10 +142,10 @@ flowchart TB
     F2_SET["F2-SET<br/>Μητρώο ρυθμίσεων, flags, rollout modes"]
     F0_GEN["F0-GEN<br/>Γεννήτριες OpenAPI 3.2, MCP, SDK TS, docs"]
     F2_PLG["F2-PLG<br/>Plugin kinds και sandbox"]
-    L1_ATT["L1-ATT<br/>Attempt v2 και ημερολόγιο σημάτων"]
     X1_REC["X1-REC<br/>Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act)"]
-    L2_MOD["L2-MOD<br/>Μοντέλο μαθητή L0–L4"]
+    L1_ATT["L1-ATT<br/>Attempt v2 και ημερολόγιο σημάτων"]
     X1_FILE["X1-FILE<br/>Τεχνικός φάκελος και DPIA ανά λειτουργία"]
+    L2_MOD["L2-MOD<br/>Μοντέλο μαθητή L0–L4"]
     L2_AGT["L2-AGT<br/>Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών"]
     L2_EVAL["L2-EVAL<br/>Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος"]
   end
@@ -209,6 +211,7 @@ flowchart TB
     UI_6["UI-6<br/>Οθόνες φάσης 6"]
   end
   subgraph PH7["Φάση 7: Συμμόρφωση"]
+    X1_GATE["X1-GATE<br/>Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα"]
     X1_CONF["X1-CONF<br/>Αξιολόγηση συμμόρφωσης και παρακολούθηση μετά τη διάθεση"]
   end
   F0_ADR --> F0_OPS
@@ -219,13 +222,15 @@ flowchart TB
   F0_RES --> F0_GEN
   F2_SET --> F2_PLG
   F0_OPS --> F2_PLG
+  F1_EVT --> X1_REC
   F0_OPS --> L1_ATT
   F1_EVT --> L1_ATT
-  F1_EVT --> X1_REC
+  F2_PLG --> L1_ATT
+  X1_REC --> X1_FILE
   L1_ATT --> L2_MOD
   F2_SET --> L2_MOD
-  X1_REC --> X1_FILE
   L2_MOD --> L2_AGT
+  X1_REC --> L2_AGT
   L2_AGT --> L2_EVAL
   F0_OPS --> F3_OBS
   F1_EVT --> F1_DSP
@@ -267,8 +272,7 @@ flowchart TB
   G1_DASH --> UI_2
   TH1_NOT --> UI_2
   E1_SHARE --> UI_2
-  I1_CONS --> UI_2
-  M2_RET --> UI_2
+  X1_GATE --> UI_2
   F0_OPS --> PD1_CAT
   PD1_CAT --> PD2_PLAN
   PD1_CAT --> TD0_BASE
@@ -326,7 +330,12 @@ flowchart TB
   L2_EVAL --> TD1_SIM
   PD2_AI --> TD1_SIM
   TD1_SIM --> UI_6
-  X1_FILE --> X1_CONF
+  X1_FILE --> X1_GATE
+  X1_AUD --> X1_GATE
+  I1_CONS --> X1_GATE
+  M2_RET --> X1_GATE
+  E1_SHARE --> X1_GATE
+  X1_GATE --> X1_CONF
   UI_5 --> X1_CONF
   UI_6 --> X1_CONF
   classDef crit stroke-width:3px
@@ -346,13 +355,13 @@ flowchart TB
 | 1 | `F0-ADR` |
 | 2 | `F0-OPS` |
 | 3 | `F0-RES`, `F1-EVT`, `F2-SET`, `F3-OBS`, `PD1-CAT` |
-| 4 | `F0-GEN`, `F1-DSP`, `F2-PLG`, `L1-ATT`, `PD2-PLAN`, `TD0-BASE`, `X1-REC` |
-| 5 | `L2-MOD`, `P0-API`, `X1-FILE` |
-| 6 | `I1-TEN`, `L2-AGT`, `P0-HOOK`, `P0-WRK` |
-| 7 | `I1-AUTHZ`, `L2-EVAL`, `O1-ORG`, `P0-DEP`, `PD2-AI`, `X1-AUD` |
-| 8 | `E1-INV`, `I1-CONS`, `M2-RET`, `S1-HIER`, `TD1-SIM`, `UI-3` |
-| 9 | `C4-SPACE`, `E1-SHARE`, `S1-ENR`, `S1-LIB`, `S1-SSO`, `TH1-NOT`, `UI-6` |
-| 10 | `A1-ASG`, `D1-SYL`, `S1-CLS`, `T1-TUT`, `TH1-COMM`, `U1-LTI`, `U1-PROG` |
+| 4 | `F0-GEN`, `F1-DSP`, `F2-PLG`, `PD2-PLAN`, `TD0-BASE`, `X1-REC` |
+| 5 | `L1-ATT`, `P0-API`, `X1-FILE` |
+| 6 | `I1-TEN`, `L2-MOD`, `P0-HOOK`, `P0-WRK` |
+| 7 | `I1-AUTHZ`, `L2-AGT`, `O1-ORG`, `P0-DEP`, `X1-AUD` |
+| 8 | `E1-INV`, `I1-CONS`, `L2-EVAL`, `M2-RET`, `PD2-AI`, `S1-HIER` |
+| 9 | `C4-SPACE`, `E1-SHARE`, `S1-ENR`, `S1-LIB`, `S1-SSO`, `TD1-SIM`, `TH1-NOT`, `UI-3` |
+| 10 | `A1-ASG`, `D1-SYL`, `S1-CLS`, `T1-TUT`, `TH1-COMM`, `U1-LTI`, `U1-PROG`, `UI-6`, `X1-GATE` |
 | 11 | `A1-BOARD`, `G1-BOOK`, `L4-ICS`, `S1-ASG`, `S1-ASM`, `S1-OFF` |
 | 12 | `G1-DASH`, `S1-MARK` |
 | 13 | `S1-GRD`, `UI-2` |
@@ -374,11 +383,11 @@ flowchart TB
 | **F2-SET** Μητρώο ρυθμίσεων, flags, rollout modes | F0-OPS | — | Schema ρύθμισης (τύπος, προεπιλογή, επίπεδα, κλείδωμα, εύρος); Resolver platform›tenant›unit›programme›section›group›person με προέλευση; Rollout modes disabled/observe_only/soft_block/hard_block | Η ενεργή τιμή και η προέλευσή της βγαίνουν σωστά για κάθε συνδυασμό επιπέδων και κλειδωμάτων. Πύλη: tests/settings_resolver.js: πίνακας 40 περιπτώσεων, κλείδωμα από ανώτερο επίπεδο, εύρος | M, M |
 | **F0-GEN** ★ Γεννήτριες OpenAPI 3.2, MCP, SDK TS, docs | F0-OPS, F0-RES | — | tools/gen/openapi.mjs → dist/openapi.json; tools/gen/mcp.mjs → tool definitions με inputSchema/outputSchema/annotations; tools/gen/sdk-ts.mjs; tools/gen/docs.mjs → docs/api/*.md | Τα παραγόμενα αρχεία είναι ντετερμινιστικά (ίδια είσοδος ⇒ ίδια bytes) και περνούν τους validators. Πύλη: tests/gen_golden.js: golden files για 10 λειτουργίες· openapi lint· MCP tools/list ταξινομημένο | L, M |
 | **F2-PLG** Plugin kinds και sandbox | F2-SET, F0-OPS | — | Kinds: κλίμακα, ανιχνευτής σήματος, πράκτορας, παραλλαγή, εξαγωγή, πάροχος; Manifest με δικαιώματα; Sandbox (Worker/iframe) για τρίτους | Plugin χωρίς δικαίωμα δεν φτάνει σε δεδομένα άλλου context. Πύλη: tests/plugin_sandbox.js | M, H |
-| **L1-ATT** Attempt v2 και ημερολόγιο σημάτων | F0-OPS, F1-EVT | — | attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή | Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά). Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte | L, M |
 | **X1-REC** Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act) | F1-EVT | — | DecisionRecord για κάθε απόφαση πράκτορα (λόγοι, εκδόσεις, είσοδοι); Εξήγηση στον μαθητή | Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει. Πύλη: tests/decision_records.js | M, M |
-| **L2-MOD** Μοντέλο μαθητή L0–L4 | L1-ATT, F2-SET | — | Στρώματα L0 γεγονότα → L1 σήματα → L2 κατάσταση → L3 ερμηνεία → L4 σχέδιο, χωρίς εξαρτήσεις προς τα πάνω; Snapshots και rebuild | Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser). Πύλη: tests/learner_layers.js + κανόνας lint no-upward-deps | L, M |
+| **L1-ATT** Attempt v2 και ημερολόγιο σημάτων | F0-OPS, F1-EVT, F2-PLG | — | attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή | Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά). Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte | L, M |
 | **X1-FILE** Τεχνικός φάκελος και DPIA ανά λειτουργία | X1-REC | — | Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73); DPIA template; Ενημέρωση σε κάθε πακέτο | Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει. Πύλη: tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα | M, L |
-| **L2-AGT** Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών | L2-MOD | — | 10 πράκτορες ως plugins με ελάχιστη δύναμη; Proposal → κυβερνήτης (κανόνες, όρια, rollout mode) → Decision → OutcomeMeasured; Σχεδιαστής συνεδρίας (session blueprint); Το LLM γράφει μόνο κείμενο | Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο. Πύλη: tests/agents_governor.js: πρόταση εκτός ορίων απορρίπτεται, observe_only δεν εφαρμόζει, override καταγράφεται | XL, H |
+| **L2-MOD** Μοντέλο μαθητή L0–L4 | L1-ATT, F2-SET | — | Στρώματα L0 γεγονότα → L1 σήματα → L2 κατάσταση → L3 ερμηνεία → L4 σχέδιο, χωρίς εξαρτήσεις προς τα πάνω; Snapshots και rebuild | Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser). Πύλη: tests/learner_layers.js + κανόνας lint no-upward-deps | L, M |
+| **L2-AGT** Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών | L2-MOD, X1-REC | — | 10 πράκτορες ως plugins με ελάχιστη δύναμη; Proposal → κυβερνήτης (κανόνες, όρια, rollout mode) → Decision → OutcomeMeasured; Σχεδιαστής συνεδρίας (session blueprint); Το LLM γράφει μόνο κείμενο | Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο. Πύλη: tests/agents_governor.js: πρόταση εκτός ορίων απορρίπτεται, observe_only δεν εφαρμόζει, override καταγράφεται | XL, H |
 | **L2-EVAL** Αξιολόγηση πρακτόρων και βρόχος αποτελέσματος | L2-AGT | — | Μετρική επιτυχίας ανά πράκτορα; Shadow σύγκριση πριν από soft_block | Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture. Πύλη: tests/agents_eval.js | M, M |
 
 ### Φάση 2: Ιδιαίτερος και μικρή τάξη
@@ -406,7 +415,7 @@ flowchart TB
 | **A1-BOARD** Πίνακας εκκρεμοτήτων | A1-ASG | Ε7 | PendingWorkBoard ανά ρόλο | Ο πίνακας ενημερώνεται σε <5 s από την υποβολή. Πύλη: tests/pending_board.js | S, L |
 | **G1-BOOK** Βαθμολόγιο, κλίμακες, πρόοδος στόχων | A1-ASG | Ζ1, Ζ2, Ζ3 | Κατηγορίες, βάρη, GradeEntry; Κλίμακες ως plugins (20βαθμη, 10βαθμη, A–F, ECTS); OutcomeProgress | Ο τελικός βαθμός ξαναϋπολογίζεται ίδιος από τα entries. Πύλη: tests/gradebook_calc.js | L, M |
 | **G1-DASH** Πίνακες ελέγχου ανά ρόλο | G1-BOOK, A1-BOARD | Ζ4 | Μαθητής, καθηγητής, γονέας, διεύθυνση | Κάθε αριθμός έχει «από πού βγαίνει». Πύλη: tests/dashboards.js | M, L |
-| **UI-2** Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο) | T1-TUT, A1-BOARD, G1-DASH, TH1-NOT, E1-SHARE, I1-CONS, M2-RET | Μ4 | Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA | Κάθε οθόνη περνά axe και τον έλεγχο 320px. Πύλη: tests/a11y.js + tests/i18n.js + e2e φάσης 2 | XL, M |
+| **UI-2** Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο) | T1-TUT, A1-BOARD, G1-DASH, TH1-NOT, E1-SHARE, X1-GATE | Μ4 | Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA | Κάθε οθόνη περνά axe και τον έλεγχο 320px. Πύλη: tests/a11y.js + tests/i18n.js + e2e φάσης 2 | XL, M |
 
 ### Φάση 3: Επιμόρφωση, βάση
 
@@ -461,7 +470,8 @@ flowchart TB
 
 | Εργασία | Προαπαιτεί | Κωδικοί | Παραδοτέα | Αποδοχή και πύλη | Μέγεθος, κίνδυνος |
 | --- | --- | --- | --- | --- | --- |
-| **X1-CONF** ★ Αξιολόγηση συμμόρφωσης και παρακολούθηση μετά τη διάθεση | X1-FILE, UI-5, UI-6 | — | Πλήρης τεχνικός φάκελος; Σχέδιο παρακολούθησης (άρθρα 72–73); Αναφορά σοβαρών περιστατικών | Ο φάκελος καλύπτει κάθε λειτουργία υψηλού κινδύνου πριν τις 2/12/2027. Πύλη: tests/compliance_file.py | M, M |
+| **X1-GATE** Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα | X1-FILE, X1-AUD, I1-CONS, M2-RET, E1-SHARE | — | Χαρτογράφηση κινδύνου των λειτουργιών της φάσης 2; DPIA, DPA, αρχείο δραστηριοτήτων, οδηγίες χρήσης; Ανθρώπινη εποπτεία και καταγραφή ενεργές | Κανένα ίδρυμα δεν ενεργοποιείται πριν κλείσει η πύλη· οι επόμενες φάσεις ενημερώνουν τον φάκελο για ό,τι προσθέτουν. Πύλη: tests/compliance_file.py: κάθε λειτουργία της φάσης 2 έχει ενότητα και DPIA | M, H |
+| **X1-CONF** ★ Αξιολόγηση συμμόρφωσης και παρακολούθηση μετά τη διάθεση | X1-GATE, UI-5, UI-6 | — | Πλήρης τεχνικός φάκελος; Σχέδιο παρακολούθησης (άρθρα 72–73); Αναφορά σοβαρών περιστατικών | Ο φάκελος καλύπτει κάθε λειτουργία υψηλού κινδύνου πριν τις 2/12/2027. Πύλη: tests/compliance_file.py | M, M |
 
 ## Λεπτομέρειες εργασιών
 
@@ -554,20 +564,6 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
-### L1-ATT Attempt v2 και ημερολόγιο σημάτων
-
-- Φάση 1, πακέτο L1, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
-- Προαπαιτεί: `F0-OPS`, `F1-EVT`.
-- Contexts: C13, C14. ADR: 019. Μοτίβα: Event sourcing, Strategy (ανιχνευτές).
-- Αρχεία: `src/features/study`, `src/contracts/schemas`, `src/engines/signals`.
-- Λειτουργίες (4): `learn.get_signals`, `learn.record_attempt`, `learn.record_mood`, `learn.record_session`.
-- Γεγονότα (3): `AttemptRecorded`, `MoodRecorded`, `SessionEnded`.
-- Παραδοτέα: attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή.
-- Αποδοχή: Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά).
-- Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte
-- Μετάβαση: Ο reader v1 μένει· τα παλιά attempts μετατρέπονται στο διάβασμα (upcaster).
-- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
-
 ### X1-REC Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act)
 
 - Φάση 1, πακέτο X1, ροή εργασίας `compliance`, μέγεθος M, κίνδυνος M.
@@ -578,6 +574,32 @@ flowchart TB
 - Παραδοτέα: DecisionRecord για κάθε απόφαση πράκτορα (λόγοι, εκδόσεις, είσοδοι); Εξήγηση στον μαθητή.
 - Αποδοχή: Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει.
 - Πύλη: tests/decision_records.js
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### L1-ATT Attempt v2 και ημερολόγιο σημάτων
+
+- Φάση 1, πακέτο L1, ροή εργασίας `learner`, μέγεθος L, κίνδυνος M.
+- Προαπαιτεί: `F0-OPS`, `F1-EVT`, `F2-PLG`.
+- Contexts: C13, C14. ADR: 019. Μοτίβα: Event sourcing, Strategy (ανιχνευτές).
+- Αρχεία: `src/features/study`, `src/contracts/schemas`, `src/engines/signals`.
+- Λειτουργίες (4): `learn.get_signals`, `learn.record_attempt`, `learn.record_mood`, `learn.record_session`.
+- Γεγονότα (3): `AttemptRecorded`, `MoodRecorded`, `SessionEnded`.
+- Παραδοτέα: attempt.recorded v2 (χρόνοι, πορεία απάντησης, βοήθεια, σιγουριά); Ανιχνευτές σημάτων ως plugins (διατήρηση, χρόνος, είδος λάθους, κενά, μεταγνώση, κόπωση, βαρεμάρα); Σήματα ως εκδοσιμένα παράγωγα αρχεία· τα γεγονότα μένουν η πηγή.
+- Αποδοχή: Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά).
+- Πύλη: tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte
+- Μετάβαση: Ο reader v1 μένει· τα παλιά attempts μετατρέπονται στο διάβασμα (upcaster).
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
+### X1-FILE Τεχνικός φάκελος και DPIA ανά λειτουργία
+
+- Φάση 1, πακέτο X1, ροή εργασίας `compliance`, μέγεθος M, κίνδυνος L.
+- Προαπαιτεί: `X1-REC`.
+- Contexts: C21. ADR: 024. Μοτίβα: Living documentation.
+- Αρχεία: `docs/compliance`.
+- Παραδοτέα: Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73); DPIA template; Ενημέρωση σε κάθε πακέτο.
+- Αποδοχή: Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει.
+- Πύλη: tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -595,22 +617,10 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
-### X1-FILE Τεχνικός φάκελος και DPIA ανά λειτουργία
-
-- Φάση 1, πακέτο X1, ροή εργασίας `compliance`, μέγεθος M, κίνδυνος L.
-- Προαπαιτεί: `X1-REC`.
-- Contexts: C21. ADR: 024. Μοτίβα: Living documentation.
-- Αρχεία: `docs/compliance`.
-- Παραδοτέα: Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73); DPIA template; Ενημέρωση σε κάθε πακέτο.
-- Αποδοχή: Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει.
-- Πύλη: tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα
-- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
-- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
-
 ### L2-AGT Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών
 
 - Φάση 1, πακέτο L2, ροή εργασίας `agents`, μέγεθος XL, κίνδυνος H.
-- Προαπαιτεί: `L2-MOD`.
+- Προαπαιτεί: `L2-MOD`, `X1-REC`.
 - Contexts: C16. ADR: 019, 024. Μοτίβα: Blackboard, Policy, Proposal/Decision, Circuit breaker.
 - Αρχεία: `src/features/agents`, `src/engines/agents`.
 - Λειτουργίες (7): `agents.decide_proposal`, `agents.get_blackboard`, `agents.get_session_blueprint`, `agents.list_proposals`, `agents.override`, `agents.plan_session`, `agents.set_rollout_mode`.
@@ -918,7 +928,7 @@ flowchart TB
 ### UI-2 Οθόνες φάσης 2 (ιδιαίτερος, τάξη, εργασίες, βαθμολόγιο)
 
 - Φάση 2, πακέτο UI, ροή εργασίας `ui`, μέγεθος XL, κίνδυνος M.
-- Προαπαιτεί: `T1-TUT`, `A1-BOARD`, `G1-DASH`, `TH1-NOT`, `E1-SHARE`, `I1-CONS`, `M2-RET`.
+- Προαπαιτεί: `T1-TUT`, `A1-BOARD`, `G1-DASH`, `TH1-NOT`, `E1-SHARE`, `X1-GATE`.
 - Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `src/features/*/ui`, `i18n`.
 - Παραδοτέα: Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA.
@@ -1325,10 +1335,22 @@ flowchart TB
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
+### X1-GATE Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα
+
+- Φάση 7, πακέτο X1, ροή εργασίας `compliance`, μέγεθος M, κίνδυνος H.
+- Προαπαιτεί: `X1-FILE`, `X1-AUD`, `I1-CONS`, `M2-RET`, `E1-SHARE`.
+- Contexts: C21. ADR: 023, 024. Μοτίβα: Release gate.
+- Αρχεία: `docs/compliance`.
+- Παραδοτέα: Χαρτογράφηση κινδύνου των λειτουργιών της φάσης 2; DPIA, DPA, αρχείο δραστηριοτήτων, οδηγίες χρήσης; Ανθρώπινη εποπτεία και καταγραφή ενεργές.
+- Αποδοχή: Κανένα ίδρυμα δεν ενεργοποιείται πριν κλείσει η πύλη· οι επόμενες φάσεις ενημερώνουν τον φάκελο για ό,τι προσθέτουν.
+- Πύλη: tests/compliance_file.py: κάθε λειτουργία της φάσης 2 έχει ενότητα και DPIA
+- Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
+- Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
+
 ### X1-CONF Αξιολόγηση συμμόρφωσης και παρακολούθηση μετά τη διάθεση
 
 - Φάση 7, πακέτο X1, ροή εργασίας `compliance`, μέγεθος M, κίνδυνος M.
-- Προαπαιτεί: `X1-FILE`, `UI-5`, `UI-6`.
+- Προαπαιτεί: `X1-GATE`, `UI-5`, `UI-6`.
 - Contexts: C21. ADR: 024. Μοτίβα: Post-market monitoring.
 - Αρχεία: `docs/compliance`, `src/features/compliance`.
 - Παραδοτέα: Πλήρης τεχνικός φάκελος; Σχέδιο παρακολούθησης (άρθρα 72–73); Αναφορά σοβαρών περιστατικών.
@@ -1437,9 +1459,9 @@ flowchart TB
 
 ## Ανοιχτές αποφάσεις
 
-| # | Ερώτηση | Πρόταση | Μπλοκάρει |
-| --- | --- | --- | --- |
-| Α1 | Πού τρέχει το API | noema-api στο cluster της Hetzner, Netlify για στατικά και edge | P0-API, P0-DEP |
-| Α2 | Ουρά μηνυμάτων | pgmq μέσα στο Postgres | F1-DSP |
-| Α3 | Μηχανή εξουσιοδότησης | Δική μας authorize() με παραγόμενη RLS· OpenFGA ή Cedar ως adapter αργότερα | I1-AUTHZ |
-| Α4 | SDK για τρίτους | TypeScript πρώτα, Python αργότερα από το ίδιο OpenAPI | F0-GEN |
+| # | Ερώτηση | Πρόταση | Μπλοκάρει | Κατάσταση |
+| --- | --- | --- | --- | --- |
+| Α1 | Πού τρέχει το API | noema-api στο cluster της Hetzner, Netlify για στατικά και edge | P0-API, P0-DEP | open |
+| Α2 | Ουρά μηνυμάτων | pgmq μέσα στο Postgres | F1-DSP | open |
+| Α3 | Μηχανή εξουσιοδότησης | Δική μας authorize() με παραγόμενη RLS· OpenFGA ή Cedar ως adapter αργότερα | I1-AUTHZ | open |
+| Α4 | SDK για τρίτους | TypeScript πρώτα, Python αργότερα από το ίδιο OpenAPI | F0-GEN | open |

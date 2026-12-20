@@ -48,11 +48,11 @@
   {
    "n": 7,
    "title": "Συμμόρφωση",
-   "note": "Παράλληλα από τη φάση 1· κλείνει πριν το πρώτο ίδρυμα και πριν τις 2/12/2027."
+   "note": "Παράλληλα από τη φάση 1· η πύλη X1-GATE κλείνει πριν το πρώτο ίδρυμα (UI-2 την προαπαιτεί), ο πλήρης φάκελος πριν τις 2/12/2027."
   }
  ],
  "rules": {
-  "ready": "Μια εργασία είναι έτοιμη όταν status == planned και κάθε depends_on έχει status done.",
+  "ready": "Μια εργασία είναι έτοιμη όταν status == planned, κάθε depends_on έχει status done και κάθε απόφαση του open_decisions που τη μπλοκάρει έχει status decided.",
   "done": "Περνά το gate_fixture, τα acceptance, npm run typecheck && npm run lint && npm run test:unit && npm run build, και ό,τι αλλάζει σε οθόνη περνά tests/a11y.js, τον έλεγχο 320px και έχει κείμενα σε en, el, ru, de, fr.",
   "contracts": "Κάθε λειτουργία μπαίνει πρώτα στο μητρώο λειτουργιών· κάθε command εκπέμπει ≥1 γεγονός· νέα port μέθοδος υλοποιείται σε κάθε adapter και περνά τα contract tests.",
   "adr": "Κάθε απόφαση γράφεται ως ADR στο ίδιο PR· όταν αλλάζει, αλλάζει και το ADR.",
@@ -80,7 +80,8 @@
    "blocks": [
     "P0-API",
     "P0-DEP"
-   ]
+   ],
+   "status": "open"
   },
   {
    "id": "Α2",
@@ -88,7 +89,8 @@
    "proposal": "pgmq μέσα στο Postgres",
    "blocks": [
     "F1-DSP"
-   ]
+   ],
+   "status": "open"
   },
   {
    "id": "Α3",
@@ -96,7 +98,8 @@
    "proposal": "Δική μας authorize() με παραγόμενη RLS· OpenFGA ή Cedar ως adapter αργότερα",
    "blocks": [
     "I1-AUTHZ"
-   ]
+   ],
+   "status": "open"
   },
   {
    "id": "Α4",
@@ -104,7 +107,8 @@
    "proposal": "TypeScript πρώτα, Python αργότερα από το ίδιο OpenAPI",
    "blocks": [
     "F0-GEN"
-   ]
+   ],
+   "status": "open"
   }
  ],
  "features": [
@@ -230,13 +234,6 @@
    ]
   },
   {
-   "id": "L1",
-   "title": "Attempt v2 και σήματα",
-   "tasks": [
-    "L1-ATT"
-   ]
-  },
-  {
    "id": "X1",
    "title": "Συμμόρφωση",
    "tasks": [
@@ -244,7 +241,15 @@
     "X1-FILE",
     "X1-AUD",
     "M2-RET",
+    "X1-GATE",
     "X1-CONF"
+   ]
+  },
+  {
+   "id": "L1",
+   "title": "Attempt v2 και σήματα",
+   "tasks": [
+    "L1-ATT"
    ]
   },
   {
@@ -735,6 +740,47 @@
    "status": "planned"
   },
   {
+   "id": "X1-REC",
+   "title": "Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act)",
+   "phase": 1,
+   "package": "X1",
+   "workstream": "compliance",
+   "depends_on": [
+    "F1-EVT"
+   ],
+   "codes": [],
+   "contexts": [
+    "C21"
+   ],
+   "adrs": [
+    "023",
+    "024"
+   ],
+   "patterns": [
+    "Hash chain",
+    "Audit log"
+   ],
+   "complexity": "M",
+   "risk": "M",
+   "allowed_paths": [
+    "src/features/compliance",
+    "cloud/sql/institutions"
+   ],
+   "deliverables": [
+    "DecisionRecord για κάθε απόφαση πράκτορα (λόγοι, εκδόσεις, είσοδοι)",
+    "Εξήγηση στον μαθητή"
+   ],
+   "operations": [
+    "agents.get_decision_record"
+   ],
+   "events": [],
+   "acceptance": "Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει.",
+   "gate_fixture": "tests/decision_records.js",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "L1-ATT",
    "title": "Attempt v2 και ημερολόγιο σημάτων",
    "phase": 1,
@@ -742,7 +788,8 @@
    "workstream": "learner",
    "depends_on": [
     "F0-OPS",
-    "F1-EVT"
+    "F1-EVT",
+    "F2-PLG"
    ],
    "codes": [],
    "contexts": [
@@ -786,42 +833,38 @@
    "status": "planned"
   },
   {
-   "id": "X1-REC",
-   "title": "Εγγραφές αποφάσεων πρακτόρων στη συσκευή (AI Act)",
+   "id": "X1-FILE",
+   "title": "Τεχνικός φάκελος και DPIA ανά λειτουργία",
    "phase": 1,
    "package": "X1",
    "workstream": "compliance",
    "depends_on": [
-    "F1-EVT"
+    "X1-REC"
    ],
    "codes": [],
    "contexts": [
     "C21"
    ],
    "adrs": [
-    "023",
     "024"
    ],
    "patterns": [
-    "Hash chain",
-    "Audit log"
+    "Living documentation"
    ],
    "complexity": "M",
-   "risk": "M",
+   "risk": "L",
    "allowed_paths": [
-    "src/features/compliance",
-    "cloud/sql/institutions"
+    "docs/compliance"
    ],
    "deliverables": [
-    "DecisionRecord για κάθε απόφαση πράκτορα (λόγοι, εκδόσεις, είσοδοι)",
-    "Εξήγηση στον μαθητή"
+    "Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73)",
+    "DPIA template",
+    "Ενημέρωση σε κάθε πακέτο"
    ],
-   "operations": [
-    "agents.get_decision_record"
-   ],
+   "operations": [],
    "events": [],
-   "acceptance": "Κάθε απόφαση πράκτορα έχει εγγραφή που την εξηγεί και την αναπαράγει.",
-   "gate_fixture": "tests/decision_records.js",
+   "acceptance": "Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει.",
+   "gate_fixture": "tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "planned"
@@ -873,50 +916,14 @@
    "status": "planned"
   },
   {
-   "id": "X1-FILE",
-   "title": "Τεχνικός φάκελος και DPIA ανά λειτουργία",
-   "phase": 1,
-   "package": "X1",
-   "workstream": "compliance",
-   "depends_on": [
-    "X1-REC"
-   ],
-   "codes": [],
-   "contexts": [
-    "C21"
-   ],
-   "adrs": [
-    "024"
-   ],
-   "patterns": [
-    "Living documentation"
-   ],
-   "complexity": "M",
-   "risk": "L",
-   "allowed_paths": [
-    "docs/compliance"
-   ],
-   "deliverables": [
-    "Πρότυπο φακέλου (άρθρα 9–17, 27, 72–73)",
-    "DPIA template",
-    "Ενημέρωση σε κάθε πακέτο"
-   ],
-   "operations": [],
-   "events": [],
-   "acceptance": "Κάθε πακέτο με λειτουργία υψηλού κινδύνου έχει ενότητα στον φάκελο πριν κλείσει.",
-   "gate_fixture": "tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα",
-   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
-   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
-  },
-  {
    "id": "L2-AGT",
    "title": "Πράκτορες μαθητή: blackboard, κυβερνήτης, κατάλογος ενεργειών",
    "phase": 1,
    "package": "L2",
    "workstream": "agents",
    "depends_on": [
-    "L2-MOD"
+    "L2-MOD",
+    "X1-REC"
    ],
    "codes": [],
    "contexts": [
@@ -2045,8 +2052,7 @@
     "G1-DASH",
     "TH1-NOT",
     "E1-SHARE",
-    "I1-CONS",
-    "M2-RET"
+    "X1-GATE"
    ],
    "codes": [
     "Μ4"
@@ -3707,13 +3713,55 @@
    "status": "planned"
   },
   {
+   "id": "X1-GATE",
+   "title": "Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα",
+   "phase": 7,
+   "package": "X1",
+   "workstream": "compliance",
+   "depends_on": [
+    "X1-FILE",
+    "X1-AUD",
+    "I1-CONS",
+    "M2-RET",
+    "E1-SHARE"
+   ],
+   "codes": [],
+   "contexts": [
+    "C21"
+   ],
+   "adrs": [
+    "023",
+    "024"
+   ],
+   "patterns": [
+    "Release gate"
+   ],
+   "complexity": "M",
+   "risk": "H",
+   "allowed_paths": [
+    "docs/compliance"
+   ],
+   "deliverables": [
+    "Χαρτογράφηση κινδύνου των λειτουργιών της φάσης 2",
+    "DPIA, DPA, αρχείο δραστηριοτήτων, οδηγίες χρήσης",
+    "Ανθρώπινη εποπτεία και καταγραφή ενεργές"
+   ],
+   "operations": [],
+   "events": [],
+   "acceptance": "Κανένα ίδρυμα δεν ενεργοποιείται πριν κλείσει η πύλη· οι επόμενες φάσεις ενημερώνουν τον φάκελο για ό,τι προσθέτουν.",
+   "gate_fixture": "tests/compliance_file.py: κάθε λειτουργία της φάσης 2 έχει ενότητα και DPIA",
+   "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
+   "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
+   "status": "planned"
+  },
+  {
    "id": "X1-CONF",
    "title": "Αξιολόγηση συμμόρφωσης και παρακολούθηση μετά τη διάθεση",
    "phase": 7,
    "package": "X1",
    "workstream": "compliance",
    "depends_on": [
-    "X1-FILE",
+    "X1-GATE",
     "UI-5",
     "UI-6"
    ],

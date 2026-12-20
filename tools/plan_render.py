@@ -177,10 +177,10 @@ def render(plan):
     w('')
     w('## Ανοιχτές αποφάσεις')
     w('')
-    w('| # | Ερώτηση | Πρόταση | Μπλοκάρει |')
-    w('| --- | --- | --- | --- |')
+    w('| # | Ερώτηση | Πρόταση | Μπλοκάρει | Κατάσταση |')
+    w('| --- | --- | --- | --- | --- |')
     for d in plan['open_decisions']:
-        w(f"| {d['id']} | {d['question']} | {d['proposal']} | {', '.join(d['blocks'])} |")
+        w(f"| {d['id']} | {d['question']} | {d['proposal']} | {', '.join(d['blocks'])} | {d.get('status', 'open')} |")
     w('')
     return '\n'.join(o)
 

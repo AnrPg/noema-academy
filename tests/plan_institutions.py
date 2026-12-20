@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks docs/plan/institutions.plan.json: required fields, unique ids, known dependencies, no cycles, no task before a
-task it depends on (phase order; phase 7, compliance, runs alongside), every feature code covered, every operation introduced by
+task it depends on (phase order; a phase-7 compliance prerequisite may gate an earlier phase), no task started while a
+decision that blocks it is open, every feature code covered, every operation introduced by
 one task, open decisions block real tasks, and docs/plan/INSTITUTIONS_PLAN.md generated from it."""
 import json, pathlib, subprocess, sys, collections
 
@@ -33,7 +34,7 @@ for t in tasks.values():
     for d in t['depends_on']:
         if d not in tasks:
             errors.append(f"{t['id']}: unknown dependency {d}")
-        elif tasks[d]['phase'] > t['phase'] and t['phase'] != 7:
+        elif tasks[d]['phase'] > t['phase'] and tasks[d]['phase'] != 7:
             errors.append(f"{t['id']} (phase {t['phase']}) depends on {d} (phase {tasks[d]['phase']})")
     if t['status'] == 'done' and any(tasks[d]['status'] != 'done' for d in t['depends_on'] if d in tasks):
         errors.append(f"{t['id']}: done before its dependencies")
@@ -69,9 +70,13 @@ for op, ts in owner.items():
     if len(ts) > 1:
         errors.append(f'operation {op} in several tasks: {ts}')
 for d in plan['open_decisions']:
+    if d.get('status') not in ('open', 'decided'):
+        errors.append(f"decision {d['id']}: status must be open or decided")
     for b in d['blocks']:
         if b not in tasks:
             errors.append(f"decision {d['id']} blocks unknown task {b}")
+        elif d.get('status') != 'decided' and tasks[b]['status'] in ('in_progress', 'done'):
+            errors.append(f"{b} is {tasks[b]['status']} while decision {d['id']} is still open")
 pk = {t for p in plan['packages'] for t in p['tasks']}
 if pk != set(tasks):
     errors.append('packages do not list exactly the tasks')
