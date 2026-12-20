@@ -12017,5 +12017,13 @@
   "engine.onto.fam.property": "Properties and roles",
   "@engine.onto.fam.property": {"description": "A family of relations of the ontology (a filter)."},
   "engine.onto.fam.comparison": "Comparisons",
-  "@engine.onto.fam.comparison": {"description": "A family of relations of the ontology (a filter)."}
+  "@engine.onto.fam.comparison": {"description": "A family of relations of the ontology (a filter)."},
+  "engine.run.prevEx": "Previous exercise",
+  "@engine.run.prevEx": {"description": "Tooltip of the ‹ button in a practice round: look again at the exercise before, view only (it cannot be changed)."},
+  "engine.run.nextEx": "Next exercise",
+  "@engine.run.nextEx": {"description": "Tooltip of the › button in a practice round while looking back at an earlier exercise: the one after it."},
+  "engine.run.viewOnly": "View only",
+  "@engine.run.viewOnly": {"description": "Small tag in a practice round on an earlier exercise shown again: it can be looked at, not answered or changed. Short."},
+  "engine.run.backToCurrent": "Back to exercise {num}",
+  "@engine.run.backToCurrent": {"description": "Button under an earlier exercise shown again in a practice round: return to the exercise in play, number num.", "placeholders": {"num": {"type": "String", "example": "4"}}}
 }

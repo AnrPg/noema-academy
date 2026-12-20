@@ -110,7 +110,9 @@ function wireKeys(app: StudyApp): void {
       return;
     }
     const main = app.host.frame.main();
-    const card = [...main.querySelectorAll('.ex')].find((c): c is CardElement => c instanceof ExerciseCard && !c._locked());
+    const card = [...main.querySelectorAll('.ex')].find(
+      (c): c is CardElement => c instanceof ExerciseCard && !c._locked() && !c.closest('[hidden]'),
+    );
     if (!card) {
       if (e.key !== 'Enter') return;
       const next = main.querySelector<HTMLButtonElement>('.btn.primary[data-next]');

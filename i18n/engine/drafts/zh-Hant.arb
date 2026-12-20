@@ -1796,5 +1796,9 @@
   "engine.space.notKeptLine": "裝置空間不足時，瀏覽器可能會清除應用程式的資料。請讓它保留你的資料，或將應用程式加入主畫面。",
   "engine.space.keep": "在本裝置上保留我的資料",
   "engine.space.refused": "瀏覽器拒絕了。將應用程式加入主畫面通常會有幫助。",
-  "engine.space.info": "你的科目、路線圖和學習進度保存在本裝置瀏覽器自己的資料庫中，空間隨裝置可用空間增長。登入後，雲端也會保留一份副本。"
+  "engine.space.info": "你的科目、路線圖和學習進度保存在本裝置瀏覽器自己的資料庫中，空間隨裝置可用空間增長。登入後，雲端也會保留一份副本。",
+  "engine.run.prevEx": "上一題",
+  "engine.run.nextEx": "下一題",
+  "engine.run.viewOnly": "僅供檢視",
+  "engine.run.backToCurrent": "返回第 {num} 題"
 }

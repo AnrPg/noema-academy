@@ -1822,5 +1822,9 @@
   "engine.space.notKeptLine": "Wenn der Speicher des Geräts knapp wird, kann der Browser die Daten der App löschen. Bitte ihn, deine Daten zu behalten, oder füge die App zum Home-Bildschirm hinzu.",
   "engine.space.keep": "Meine Daten auf diesem Gerät behalten",
   "engine.space.refused": "Der Browser hat abgelehnt. Meist hilft es, die App zum Home-Bildschirm hinzuzufügen.",
-  "engine.space.info": "Deine Fächer, Lernpfade und dein Fortschritt liegen in der Datenbank des Browsers auf diesem Gerät, die mit dem freien Speicher wächst. Wenn du angemeldet bist, hat auch die Cloud eine Kopie."
+  "engine.space.info": "Deine Fächer, Lernpfade und dein Fortschritt liegen in der Datenbank des Browsers auf diesem Gerät, die mit dem freien Speicher wächst. Wenn du angemeldet bist, hat auch die Cloud eine Kopie.",
+  "engine.run.prevEx": "Vorherige Übung",
+  "engine.run.nextEx": "Nächste Übung",
+  "engine.run.viewOnly": "Nur ansehen",
+  "engine.run.backToCurrent": "Zurück zu Übung {num}"
 }
