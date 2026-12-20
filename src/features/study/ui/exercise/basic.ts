@@ -16,14 +16,20 @@ const whyOf = (ex: Exercise, i: number): string | undefined => {
   const w = ex.why;
   return Array.isArray(w) ? (w as readonly string[])[i] : (w as Readonly<Record<string, string>> | undefined)?.[String(i)];
 };
-/** Does a text read like code? Markers of code (a call, a brace, an assignment, a statement's ";" at a line's end, a
-    comment) and not mostly words: "(π.χ. …)" or a ";" in a sentence are prose, shown as text without a copy button. */
+/** Does a text read like code? A whole SQL statement is; otherwise markers of code (a call, a brace, an assignment, a
+    statement's ";" at a line's end, a comment) and not mostly words, leaving out `inline examples` in a sentence: "(π.χ. …)"
+    or a ";" in a sentence are prose, shown as text without a copy button. */
 export function looksLikeCode(text: string): boolean {
-  if (!/\w\(|[{}]|[\w\])]\s*:?=\s*\S|==|=>|;\s*$|^\s*(#|\/\/|--)\s*\S/m.test(text)) return false;
-  const words = text.match(/\p{L}{2,}/gu) ?? [];
-  const symbols = text.match(/[{}()[\];=<>.:_'"`|&+*/-]/g) ?? [];
+  if (SQL_STATEMENT.test(text)) return true;
+  const bare = text.replace(/`[^`\n]*`/g, ' ');
+  if (!/\w\(|[{}]|[\w\])]\s*:?=\s*\S|==|=>|;\s*$|^\s*(#|\/\/|--)\s*\S/m.test(bare)) return false;
+  const words = bare.match(/\p{L}{2,}/gu) ?? [];
+  const symbols = bare.match(/[{}()[\];=<>.:_'"`|&+*/-]/g) ?? [];
   return symbols.length * 3 >= words.length;
 }
+/** a text that is one SQL statement or more: it starts with a statement's keyword and has the clause that keyword needs */
+const SQL_STATEMENT =
+  /^\s*(?:(?:select|with)\b[\s\S]*\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|merge\s+into\b|(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:table|view|schema|catalog|database|function|index)\b)/i;
 /** a fix (the corrected version of what was wrong) as code when it reads like code, else as text; its own field for 🔖 */
 export const fixT = (app: StudyApp, fix: string, lang: string | undefined): TemplateResult =>
   looksLikeCode(fix)

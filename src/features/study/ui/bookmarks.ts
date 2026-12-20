@@ -26,6 +26,7 @@ import {
 import type { Chapter, Exercise, Section } from '../domain/pack.ts';
 import type { StudyApp } from './app.ts';
 import type { ExplainWhat } from './parts.ts';
+import { mathRanges } from './text.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { html, nothing, render, StudyElement, tag, type TemplateResult } from './lit/base.ts';
 
@@ -406,6 +407,10 @@ interface TextPlace {
   bidOf(unit: HTMLElement): string;
   /** this place's text bookmarks */
   kept(): Bookmark[];
+  /** a bookmark whose own unit lost it may be drawn in another unit (theory: a block's id comes from its content, so an
+      edited block has a new one). An exercise's fields keep their names: its bookmark waits for its own field (the
+      explanation only shows once answered) */
+  readonly fallback: boolean;
   /** what a selection kept here is: its key, address and path */
   target(bid: string, at: number): { key: string; h: string; title?: string; path: string[]; sec?: string };
   /** the 💡 of a selection here */
@@ -431,12 +436,16 @@ function drawPlace(app: StudyApp, P: TextPlace): void {
     const ownHit = own ? locateScored(textOf(own), b.quote ?? '', b.pre, b.post) : null;
     if (ownHit) hit = { el: own as HTMLElement, r: ownHit.at, score: ownHit.score };
     // only when its own unit lost it: the place whose saved context matches best, across the page
-    else
+    else if (P.fallback)
       for (const el of units) {
         const x = locateScored(textOf(el), b.quote ?? '', b.pre, b.post);
         if (x && (!hit || x.score > hit.score)) hit = { el, r: x.at, score: x.score };
       }
     if (!hit) continue;
+    // a formula not typeset yet ($…$ still as written): a mark inside it would split it, so it waits (drawn again once the
+    // formula is typeset: watchExerciseText's observer)
+    const [a0, b0] = hit.r;
+    if (mathRanges(textOf(hit.el)).some(([ma, mb]) => a0 < mb && b0 > ma)) continue;
     wrap(hit.el, hit.r[0], hit.r[1], () => {
       const m = document.createElement('mark');
       m.className = `bm-hl bm-${b.color ?? 'yellow'}`;
@@ -457,6 +466,7 @@ function sectionPlace(app: StudyApp, body: HTMLElement, s: Section, c: Chapter |
       return blk && body.contains(blk) ? blk : null;
     },
     bidOf: u => u.dataset['bid'] ?? '',
+    fallback: true,
     kept: () => keeper(app).texts(s.id),
     target: (bid, at) => ({
       key: `text:${s.id}/${bid}/${String(at)}`,
@@ -488,6 +498,7 @@ function exercisePlace(app: StudyApp, card: HTMLElement, ex: Exercise): TextPlac
       return u && card.contains(u) && own(u) ? u : null;
     },
     bidOf: u => pre + (u.dataset['nf'] ?? ''),
+    fallback: false,
     kept: () => keeper(app).textsWhere(b => !b.sec && (b.bid ?? '').startsWith(pre)),
     target: (bid, at) => {
       const ch = app.course.chapterOf(ex);

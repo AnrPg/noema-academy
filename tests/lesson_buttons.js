@@ -59,6 +59,9 @@ const opacity = (p, sel) => p.$eval(sel, b => +getComputedStyle(b).opacity);
     await p.evaluate(() => { location.hash = '#/subject'; }); await wait(400);
     await p.evaluate(id => { location.hash = '#/ex/' + id; }, exId); await wait(1000);
     ok(!!(await p.$(`${card} .q mark.bm-hl`)), 'and drawn again when the exercise is opened again');
+    await p.evaluate(id => { const k = Noema.kv.accountKey('bookmarks'), all = JSON.parse(Noema.kv.get(k)); const b = Object.values(all).find(x => x.kind === 'text' && !x.del); all.x2 = { ...b, id: 'x2', key: b.key + '-explain', bid: `ex:${id}/explain` }; Noema.kv.set(k, JSON.stringify(all)); location.hash = '#/subject'; }, exId); await wait(400);
+    await p.evaluate(id => { location.hash = '#/ex/' + id; }, exId); await wait(1000);
+    { const n = await p.$$eval(`${card} mark.bm-hl`, l => l.map(m => m.dataset.bm + ':' + (m.closest('[data-nf]') || {dataset:{}}).dataset.nf)); ok(new Set(n).size === 1 && !n.some(x => x.startsWith('x2')), 'a text kept in the explanation is not drawn in the question before the exercise is answered ' + JSON.stringify(n)); }
     await p.screenshot({ path: SHOTS + '/lb_ex_text.png' });
     ok(!E.length, 'no errors: ' + E.slice(0, 3).join(' | '));
     await ctx.close();
