@@ -273,7 +273,7 @@ def local_check(kind, d, run):
         for cid, f in chs.items():
             r = subprocess.run([sys.executable, find("validate.py"), f], capture_output=True, text=True)
             errs = [l for l in r.stdout.splitlines() if l.startswith("ERROR")]
-            ok = ok and not errs; L += [f"{cid}: {e}" for e in errs[:20]] or [f"{cid}: {r.stdout.splitlines()[0] if r.stdout else 'ok'}"]
+            ok = ok and not errs; L += [f"{cid}: {e}" for e in errs] or [f"{cid}: {r.stdout.splitlines()[0] if r.stdout else 'ok'}"]
         return ok, L
     if kind in ("blind", "review"):
         chs = chapters_of(d, "chapters"); ok = bool(chs)
@@ -327,7 +327,7 @@ def local_check(kind, d, run):
         keep = ("[glossary.present]", "[glossary.coverage]", "[glossary.merge]", "[glossary.notword]", "[glossary.acronyms]", "[ontology.")
         # an acronym part's "what" is a text of the card (next step); its ref or stands is the decision made here
         msgs = [x for x in noema_core.call("glossary.check", pack) if x.startswith(keep) and "say what it is (what, a sentence)" not in x]
-        L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])
+        L += msgs   # every one: a step is fixed from the whole list
         ok = not msgs and not probs
         if not ok and not rule_on("glossary"):
             ok = not [x for x in probs if x.startswith("ERROR")]
@@ -345,7 +345,7 @@ def local_check(kind, d, run):
         L += [x for x in probs if x.startswith("ERROR")]
         pack = {"subject": meta, "chapters": chs, **({"glossary": g} if g else {}), **({"ontology": o} if o else {})}
         msgs = noema_core.call("glossary.check", pack)
-        L += msgs[:40] + ([f"… +{len(msgs) - 40} more"] if len(msgs) > 40 else [])
+        L += msgs   # every one: a step is fixed from the whole list
         ok = not msgs and not probs
         if not ok and not rule_on("glossary"):   # paused: listed, never failing (problems reading the files still fail)
             ok = not [x for x in probs if x.startswith("ERROR")]

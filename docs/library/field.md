@@ -112,6 +112,18 @@ mean crossing distance in 1-D, the spectral peak in 2-D), `turing`, `turingK`, `
 `density`, `cell` (a CA cell's state), `avalancheMean`, `avalancheTau` (the discrete power-law MLE, Clauset, Shalizi & Newman
 2009), `flag` (1 if `code` occurred), `ok` (0 if a fatal code occurred).
 
+`exact` (scalar) is the **analytic model** at a point: `expr`, the exact solution over x, y, t (and the vars), at `x` (`y` in 2-D)
+and at `t` (default the end of the run). It uses no grid, so it holds on a sparse or unstable run too.
+
+**Value windows are decided with the analytic model.** A window — the band a level of a game or a check of a sim exercise accepts
+(`lo <= value <= hi`, `abs(value - target) < tol`) — is set and graded on the analytic value: an `exact` output, or for stability
+`r`, `cfl`, `dtMax`, `gain` (von Neumann, computed before the run). A value measured on the grid (`at`, `final`, `probe`,
+`eventTime`, `frontSpeed`, `wavelength`…) carries the grid's error: on a sparse grid (a game keeps nx small to stay fast) it moves
+the window's bounds, so a right answer fails or a wrong one passes. Compare the grid value with `exact` only when the task is the
+grid itself (`abs(mid - midExact) < 0.01`: refine until it agrees). The pack check refuses a sim exercise whose check puts a window on
+a grid value of field@1 and uses no analytic output (`[field.window]`); a game (html-app@1) that calls `noema.engine('field@1', …)`
+asks for the `exact` output and judges its levels on it.
+
 Scenes: `heatmap` (2-D: the field in five role classes, `levels`, plus up to 8 `contours`; at a time `t`), `spacetime` (1-D: the
 recorded frames, time upwards). Roles only; ≤ 2000 items.
 

@@ -89,6 +89,7 @@
   "GLOSSARY:4f3c9262": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
   "GLOSSARY:44ffba4a": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
   "INTERACTIVE_AUTHORING:5d2d13b8": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
-  "INTERACTIVE_AUTHORING:9d8100b2": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again"
+  "INTERACTIVE_AUTHORING:9d8100b2": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
+  "tools/check_pack:5214277d": "noema_check_pack's limit: the owner asked on 2026-12-21 that the connector show every warning and error (an agent told to fix all must see all), so the default is now every issue, the same issue on many exercises folded into one line"
  }
 }

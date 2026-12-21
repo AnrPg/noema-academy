@@ -62,6 +62,8 @@ jobs:
           left="$(git ls-files -ci --exclude-standard)"; [ -z "$left" ] || { echo "::error::generated files are in git (git rm --cached them): $left"; exit 1; }
       - name: validator & licence tests
         run: python tests/validate_visual.py
+      - name: blind views of the blind solve (no key, an answer shape for every type, the check)
+        run: python tests/blind_view.py
       - name: skill round trip (unpack the Databricks pack → rebuild → same version)
         shell: python
         # the library's Databricks pack predates the answer-leak rules (docs/TECH_DEBT.md TD-11): this step checks the round trip,

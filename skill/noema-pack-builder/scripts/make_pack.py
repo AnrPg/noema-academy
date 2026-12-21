@@ -132,8 +132,7 @@ allerr = [f'ERROR: {m}' for m in final[0]['errors']] + [f'translations/{loc}: ER
 ferrs = [m for m in allerr if '[leak.' in m]   # answer leaks and the bots: mandatory here (the glossary, Q11, and the other pack rules: listed below, refused by the upload)
 later = [m for m in allerr if m not in ferrs]   # the upload's other pack-level rules: shown, so the package is fixed before it is sent
 leakw = [m for r in final for m in r['warnings'] if '[leak.' in m]
-for m in leakw[:30]: print(f'WARN: {m}')
-if len(leakw) > 30: print(f'WARN: … +{len(leakw) - 30} more answer-leak warnings (scripts/audit.py lists them with the bots)')
+for m in leakw: print(f'WARN: {m}')
 # the rules a switch may pause (src/features/content/domain/switches.ts RULE_SWITCHES: pack.glossary, pack.games, pack.engines): their
 # issues come back as "[paused]" warnings — listed, so the author still sees them, refused by nothing
 pausew = [f'WARN: {m}' for m in final[0]['warnings'] if m.startswith('[paused] ')] + [f'translations/{loc}: WARN: {m}' for loc, r in zip(trfiles, final[1:]) for m in r['warnings'] if m.startswith('[paused] ')]

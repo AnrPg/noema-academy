@@ -7,6 +7,7 @@ import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { countOps, opsFor, prepareProposal, type Proposal } from '../../features/lesson-updates/domain/index.ts';
 import { MAX_INLINE, message, sha256Hex } from '../util.ts';
+import { bulletList } from '../services/issues.ts';
 
 export const tool: Tool = {
   after:
@@ -47,7 +48,7 @@ export const tool: Tool = {
     const r = prepareProposal(gateChecks(ctx), lb.base, u);
     if (!r.proposal)
       return fail(
-        `The update has ${String(r.problems.length)} problem(s) — fix ALL of them and send the whole update again:\n- ${r.problems.slice(0, 40).join('\n- ')}` +
+        `The update has ${String(r.problems.length)} problem(s) — fix ALL of them and send the whole update again:${bulletList(r.problems)}` +
           (r.fixed.length ? `\n(Already fixed by the checks, nothing to do: ${r.fixed.join('; ')}.)` : ''),
       );
     const update: Proposal = r.proposal;

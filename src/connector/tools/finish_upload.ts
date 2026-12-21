@@ -30,7 +30,7 @@ async function checkedPack(ctx: ToolContext, sid: string, p: Pack, raw: string):
   if (kept?.sha === sha && kept.rules === tag && Date.now() - (kept.at ?? 0) < KEEP_MS && kept.res && Array.isArray(kept.res.errors))
     return kept.res;
   const res = C.checkPack(p, sid, { requireQuality: true });
-  const keep: PackCheckResult = { errors: res.errors.slice(0, 2000), warnings: res.warnings.slice(0, 300), counts: res.counts };
+  const keep: PackCheckResult = { errors: res.errors, warnings: res.warnings, counts: res.counts };
   await ctx.storage
     .writeJson(file, JSON.stringify({ sha, rules: tag, at: Date.now(), res: keep }), { noCache: true })
     .catch(() => undefined);

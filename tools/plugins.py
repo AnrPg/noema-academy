@@ -95,7 +95,8 @@ def agent_files(root):
             body += ("\nYou solve each exercise WITHOUT its answer: read only the questions and options the orchestrator gives you "
                      "(never the answers, the explanations or chapters/ with keys), answer each, then compare and record every "
                      "mismatch in review/chNN.json. Picture exercises: solve each from its PNG of scripts/visual_render.js (the masks on, no key) "
-                     "and record review/chNN.json visual (Q5d).\n")
+                     "and record review/chNN.json visual (Q5d). Solve from build/blind/chNN.json of scripts/blind_view.py (no key in it; "
+                     "fill each exercise's \"answer\" shape there), then run `python3 scripts/blind_view.py check <dir> chNN`.\n")
         out.append((f'agents/{role}.md', body))
     return out
 

@@ -34,11 +34,12 @@ import { contributePack } from './glossaryshare.ts';
 import { ragGate } from './raggate.ts';
 import { sagaKey } from './sagas.ts';
 import { nameOf } from './supabase.ts';
+import { warningReport, bulletList } from './issues.ts';
 
 export const summary = (p: Pack, r: PackCheckResult): string =>
   `✅ “${p.subject.title}” (${p.subject.id}) is in the noema-lite account: ${r.counts.chapters ?? 0} chapters, ${r.counts.sections ?? 0} sections, ${r.counts.exercises ?? 0} exercises (${r.counts.visual ?? 0} visual), ${r.counts.media ?? 0} pictures.` +
   `\nThe learner's app gets it the next time it opens (or after tapping ☁️ → Sync now).` +
-  (r.warnings.length ? `\n⚠️ Warnings:\n- ${r.warnings.slice(0, 20).join('\n- ')}` : '');
+  warningReport(r.warnings);
 
 export const packmetaKey = (sid: string): string => 'a:packmeta:' + sid;
 
@@ -128,7 +129,7 @@ export async function completePack(
   const as = await activityFileStatus(ctx, sid, p); // h5p@1: the activities' .h5p files beside the pack
   if (as.errors.length)
     return fail(
-      `The pack is valid, but ${as.errors.length} problem(s) were found in its H5P activities' files — fix them (python3 scripts/activity_lint.py work/${sid}), rebuild with make_pack.py and upload them again:\n- ${as.errors.slice(0, 20).join('\n- ')}`,
+      `The pack is valid, but ${as.errors.length} problem(s) were found in its H5P activities' files — fix them (python3 scripts/activity_lint.py work/${sid}), rebuild with make_pack.py and upload them again:${bulletList(as.errors)}`,
     );
   if (as.missing.length)
     return fail(

@@ -46,7 +46,7 @@ import {
   WASM,
   WASM_ENGINE,
 } from './rules.ts';
-import { createSimSpec, ownSpec, SHOWS_NOTHING, showsNothing, specOf, unknownKeys } from './simspec.ts';
+import { createSimSpec, ownSpec, resolveParts, SHOWS_NOTHING, showsNothing, specOf, unknownKeys } from './simspec.ts';
 
 /** the engines of the library an html-app@1 item lists (its "engines"; only known ids) */
 const appEngines = (a: unknown): string[] =>
@@ -412,6 +412,50 @@ function checkH5PItem(a: Obj, aid: string, locs: readonly string[], own: unknown
       E.push(`h5pByLocale.${loc} is missing: the item's words in ${loc} (activities/${aid}/content.${loc}.json)`);
   return E;
 }
+/* field@1 outputs: the analytic ones (no grid: the exact solution at a point, the stability numbers) and the ones measured on
+   the grid, which a sparse grid moves (docs/library/field.md §5) */
+const FIELD_ANALYTIC = new Set(['exact', 'r', 'cfl', 'dtMax', 'dt', 'gain', 'turing', 'turingK', 'turingWavelength']);
+const FIELD_GRID = new Set(['at', 'final', 'probe', 'eventTime', 'eventCount', 'frontSpeed', 'drift', 'wavelength', 'steps']);
+/**
+ * The value windows of a sim exercise on field@1 are decided with the analytic model (rule field.window): a check that
+ * compares an output measured on the grid with numbers, and uses no analytic output, grades the sparse grid's error (the
+ * window's bounds move with nx, dt and the scheme) → the check's index and the grid outputs it uses.
+ */
+export function fieldWindows(spec: Obj | null, checks: unknown, partLib?: unknown): Array<[number, string[]]> {
+  if (!spec) return [];
+  // the parts as they run: a part that `use`s activities/_parts gets its engine (and model, outputs) from there
+  const parts = Array.isArray(spec.parts) ? (resolveParts(spec, partLib, []) ?? []).map(r => r.p) : [];
+  const outs = [
+    ...(spec.engine === 'field@1' ? objs(spec.outputs) : []),
+    ...parts.flatMap(p => (p.engine === 'field@1' ? objs(p.outputs) : [])),
+  ];
+  if (!outs.length) return [];
+  const grid = new Set(outs.filter(o => FIELD_GRID.has(s(o.of))).map(o => s(o.id))),
+    analytic = new Set(outs.filter(o => FIELD_ANALYTIC.has(s(o.of))).map(o => s(o.id)));
+  const NAME = /[A-Za-z_]\w*/g;
+  // a derived value stands for the names its expression uses, followed down to the outputs
+  const derived = new Map(objs(spec.derived).map(d => [s(d.id), typeof d.expr === 'string' ? (d.expr.match(NAME) ?? []) : []]));
+  const reach = (names: readonly string[]): Set<string> => {
+    const seen = new Set<string>(),
+      todo = [...names];
+    for (let n = todo.pop(); n !== undefined; n = todo.pop()) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      todo.push(...(derived.get(n) ?? []));
+    }
+    return seen;
+  };
+  const out: Array<[number, string[]]> = [];
+  list(checks).forEach((c, i) => {
+    const ex = isObj(c) && typeof c.expr === 'string' ? c.expr : '';
+    if (!/[<>]|==|!=|\babs\s*\(/.test(ex)) return;
+    const names = reach(ex.match(NAME) ?? []);
+    const used = [...names].filter(n => grid.has(n));
+    if (used.length && ![...names].some(n => analytic.has(n))) out.push([i, used]);
+  });
+  return out;
+}
+
 const missingIn = (tables: Obj, k: string): string[] =>
   Object.keys(tables)
     .filter(l => {
@@ -424,7 +468,7 @@ const missingIn = (tables: Obj, k: string): string[] =>
 export function createActivityChecks(env: CheckEnv) {
   const sim = createSimSpec(env);
 
-  function checkSim(e: Obj, items: Obj): string[] {
+  function checkSim(e: Obj, items: Obj, partLib?: unknown): string[] {
     const E: string[] = [];
     const hv = typeof e.activity === 'string' && has(items, e.activity);
     if (!hv) E.push(`activity ${qv(e.activity)} is not in pack.activities`);
@@ -452,6 +496,10 @@ export function createActivityChecks(env: CheckEnv) {
             `grade.mode "checks" needs an activity whose values the app can see (sim-spec@1, py-module@1, wasm-module@1); ${s(rt)} reports its own result: use "reported"`,
           );
         const cs = g.checks;
+        for (const [i, used] of fieldWindows(spec, cs, partLib))
+          E.push(
+            `[field.window] grade.checks[${i}] decides a window on ${used.join(', ')}, measured on field@1's grid: a sparse grid moves the window's bounds. Decide it with the analytic model: an output {"of": "exact", "expr": <the exact solution over x, y, t>, "x": …} (or r, cfl, dtMax, gain for stability) in the check, e.g. "abs(peakExact - target) < 0.02" or "abs(peak - peakExact) < 0.01" (docs/library/field.md §5)`,
+          );
         if (!(Array.isArray(cs) && cs.length >= 1 && cs.length <= SPEC_LIM.checks))
           E.push(`grade.checks must be a list of 1–${SPEC_LIM.checks} checks {expr, label?, weight?}`);
         else {
@@ -688,7 +736,7 @@ export function createActivityChecks(env: CheckEnv) {
       for (const e of objs(c.exercises)) {
         if (e.type !== 'sim') continue;
         used.add(e.activity);
-        E.push(...checkSim(e, items).map(m => `${s(e.id)}: ${m}`));
+        E.push(...checkSim(e, items, partLib).map(m => `${s(e.id)}: ${m}`));
       }
     }
     for (const a of Object.values(items)) {

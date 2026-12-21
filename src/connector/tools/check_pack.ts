@@ -17,7 +17,10 @@ export const tool: Tool = {
         subject_id: { type: 'string', description: "the pack uploaded with noema_start_upload's curl (not yet saved, or saved)" },
         pack_json: { type: 'string', description: 'or: the whole noema-pack JSON document as a string' },
         warnings: { type: 'boolean', description: 'also list the warnings (default false: errors only)' },
-        limit: { type: 'number', description: 'at most this many issues (default 40; the rest are counted by rule)' },
+        limit: {
+          type: 'number',
+          description: 'optional: at most this many issues (default: every issue; the same issue on many exercises is one line)',
+        },
       },
     },
   },
@@ -33,12 +36,12 @@ export const tool: Tool = {
       return fail(`Could not read the pack (${message(e).slice(0, 160)}).`);
     }
     const res = ctx.engine.content.checkPack(p, sid || undefined, { requireQuality: true });
-    const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : 40;
+    const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.floor(args.limit) : undefined;
     const head = res.errors.length
       ? `✗ ${res.errors.length} error(s), ${res.warnings.length} warning(s): the upload would refuse this pack.`
       : `✓ No errors (${res.warnings.length} warning(s)): the upload would accept it.`;
     const shown = res.errors.length + (args.warnings === true ? res.warnings.length : 0);
-    const counts = shown > limit ? ruleCounts(args.warnings === true ? [...res.errors, ...res.warnings] : res.errors) : '';
+    const counts = shown > 40 ? ruleCounts(args.warnings === true ? [...res.errors, ...res.warnings] : res.errors) : '';
     return {
       content: [{ type: 'text', text: head + counts + issueReport(res.errors, res.warnings, { warnings: args.warnings === true, limit }) }],
     };

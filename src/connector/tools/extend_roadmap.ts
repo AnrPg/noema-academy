@@ -7,6 +7,7 @@ import { sagaKey } from '../services/sagas.ts';
 import { sha256Hex, str } from '../util.ts';
 import { LEVELS_DOC } from './create_roadmap.ts';
 import { ladderLine } from '../../features/roadmaps/domain/index.ts';
+import { bulletList } from '../services/issues.ts';
 
 export const tool: Tool = {
   after:
@@ -71,7 +72,7 @@ export const tool: Tool = {
     const r = E.sourcePlan.extendFromClaude(c, d, { independent, prepare });
     if (r.errors)
       return fail(
-        `Your new part has ${r.errors.length} problem(s) — fix ALL of them and call noema_extend_roadmap again with the complete corrected object (noema_roadmap_map lists the steps on the map and their ids):\n- ${r.errors.slice(0, 40).join('\n- ')}`,
+        `Your new part has ${r.errors.length} problem(s) — fix ALL of them and call noema_extend_roadmap again with the complete corrected object (noema_roadmap_map lists the steps on the map and their ids):${bulletList(r.errors)}`,
       );
     const seq = Date.now().toString(36).padStart(9, '0') + '-' + key.slice(-8);
     const out = await ctx.sagas.run<string>('extend', key, async s => {
