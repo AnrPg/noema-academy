@@ -48,7 +48,7 @@ Follow the repo's conventions: one module per tool in `src/connector/tools/`, li
 
 **B. Pipeline flow** in `noema_pipeline` (`steps.json`, `docs/PIPELINES.md`): `inventory` → `survey` (parallel, one worker per source group) → `synthesize` → `dag` → `coverage` → `fix` (loop, at most 3 rounds, stop when no gaps) → `report`, with the model per step (Opus for synthesis, dag, audit; Sonnet for survey digests) and a handoff stop between model segments. The human approval of the map before any step is prepared stays (`prepare:false`).
 
-**C. Skill** `skill/noema-corpus-roadmap/` (general: no topic, no source names), built into the website zip like the others. Keep `SKILL.md` a router of about 4,000 characters; steps point to sections, not whole files (token audit finding 5 and 6). It must tell the agent to list tools and docs by index first and open only the section the step needs. A first draft of the workflow was saved by the owner as a user skill named `corpus-to-roadmap`; fold it in.
+**C. Skill** `skill/noema-corpus-roadmap/` (general: no topic, no source names), built into the website zip like the others. Keep `SKILL.md` a router of about 4,000 characters; steps point to sections, not whole files (token audit finding 5 and 6). It must tell the agent to list tools and docs by index first and open only the section the step needs. The workflow it must teach is the prompt in Appendix A (a draft; tighten it to the rules in section 5, keep every phase and check).
 
 **D. Docs and checks:** a short `docs/CORPUS_ROADMAP.md`; update `docs/CLAUDE_CONNECTOR.md`, `docs/RAG.md`, `docs/PIPELINES.md`, `docs/CURRICULUM.md`. No sentence of an existing agent doc is lost (`python3 tools/doc_directives.py --check`, then refresh the register). Run `npm run check`, the connector tests, and `python3 tools/build.py`.
 
@@ -66,3 +66,27 @@ Index three small unrelated documents. Run the flow end to end: outline, digests
 ## 7. Delivery
 
 One pull request from your branch into `main`. Say in it what the owner must do to get the new tools (deployment of the connector, rebuilding the plugin zip and the skill zip), because the owner asked whether they can use them now or must wait.
+
+## Appendix A. The prompt a learner pastes into a new thread (a draft: it exists only here)
+
+The owner has not saved it anywhere else. It is the user-facing prompt for the flow of section 4B. Once the tools and the skill exist it should
+shrink to a few lines (name the skill, name the sources); keep this full text as the skill's workflow and as the acceptance reference. It
+is deliberately general: no subject, no book, no exclusions.
+
+Text of the draft prompt (the files it saves under `/mnt/project-files/` should move to server storage, section 4A, once that exists):
+
+Goal: ONE noema-lite Roadmap whose steps together teach everything in the sources below, with coverage proven page by page.
+
+Sources: every indexed source of this account that I name here or that is attached to this thread (resolve ids with noema_sources_indexed, mine=true). Anything in the index that is not part of this topic stays out. Sources marked "background" only fill prerequisite gaps; they do not drive steps. Sources that are not yet indexed: tell me, do not skip them silently.
+
+Learner and language: take them from my profile and this project; ask me once if unclear.
+
+Do it in five phases and save each result to a file under /mnt/project-files/<topic>-dag/, because no context will hold the whole corpus:
+1. Survey (parallel, one worker per source group): per source, a digest of outline with pages and chunk ranges, concepts, assumed prerequisites, level, kind, overlaps, caveats (OCR pages, tables). Summaries only, small budget per 100 pages. Front matter, indexes and reference lists are out of scope, with a reason.
+2. Synthesis: one deduplicated concept inventory, a topic × source × pages matrix, and 8–14 domains.
+3. Draft DAG: noema_create_roadmap with prepare:false, so I review the map before any step is built. Every step has acyclic prerequisites, a level, and exact page ranges from one to three sources.
+4. Coverage audit, up to 3 rounds: pages assigned versus total per source with every unassigned range classified (out of scope with a reason, or a gap); every inventory concept maps to a step; random chunks and concept searches land in a step that cites those pages; the connector's own audit tasks; a fresh-context reviewer for prerequisite order. Fix with the extend and link tools, never by recreating the Roadmap.
+5. Report: levels, step count, per-source coverage table, changes per round, risks, and what I must approve. Prepare no step before I approve.
+
+Use the noema-lite connector's own tools and skills for each phase (start with noema_pipeline detect). Do not invent content beyond the sources, and cite pages from chunk metadata.
+
