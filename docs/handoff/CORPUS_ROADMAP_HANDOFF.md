@@ -1,0 +1,68 @@
+# Handoff: from a large corpus to one Roadmap with proven coverage (`noema_corpus_*`, flow, skill)
+
+Written on 2026-12-21 for the agent who owns noema-lite. Nothing described under "To build" exists yet. Read `README.md`, `CLAUDE.md`,
+`docs/CONNECTOR_RULES.md`, `docs/CLAUDE_CONNECTOR.md` (the sections on tool answers and the router), `docs/RAG.md`,
+`docs/CURRICULUM.md` §1, §2b and §11, and `docs/audits/token-usage-2026-12.md` first. Language-course rules do not apply.
+
+## 1. What the owner asked for
+
+A learner indexed about 3,000 pages (31 sources, about 7,000 chunks, several books of 350 to 775 pages plus papers and notes, all on one
+subject) and asked another thread for "a curriculum DAG that teaches all of it". The owner's questions, in their words:
+
+- How will an agent read 3,000 pages efficiently to make a plan?
+- Design a multi-step process: first become familiar with the material, then create the plan or DAG, then check coverage against the sources and iterate.
+- Add best-practice improvements. Implement the tool and pipeline in the backend and make them available in the connector's tools and skills.
+- The skill and tools must be general (no topic examples), keep output tokens low, and expose lists to explore the tools so an agent sees only the subset it needs.
+
+## 2. What exists today (verified in the code and docs)
+
+- Index: `noema_sources_indexed`, `noema_source_index`, `noema_source_read` (chunks in order, at most 15 per call, about 27,000 characters), `noema_source_search`, `noema_source_job` (`whole`, `range`, `enrich`), `noema_source_ledger` (docs/RAG.md). Ledger targets of `covered` entries must be ids of a pack, checked by the 20-page gate in `noema_finish_upload` (`src/features/rag/domain/gate.ts`).
+- Roadmap: `noema_create_roadmap` (steps with prerequisites, optional levels, `files` with pages), `noema_extend_roadmap`, `noema_link_roadmap_steps`, `noema_add_roadmap_chapters`, `noema_restructure_levels`, `noema_roadmap_map`, `noema_curriculum_task` and `noema_curriculum_submit` (agent tasks `dag`, `audit`, `expand`, `plan`, then steps to prepare). The plan is checked like the app's own proposal: every listed file is used, pages are inside their file, refs are unique, prerequisites are known, no cycle (docs/FROM_SOURCES.md).
+- Pinned plugin agents: `curriculum-architect` (dag, audit, expand, plan), `reviewer`, others. `noema_pipeline` (`detect`, `handoff`, `resume`) gives the flow and model per step.
+
+## 3. Limitations to fix (what made the owner's request hard)
+
+Verify each against the code before changing it; I read the docs and tool texts, not every line.
+
+1. **No cheap structural survey.** The only way to know what a 775-page book contains is to read its chunks (475 calls of 27,000 characters across the corpus, about 13 million characters). A server-side outline from chunk headings and pages would show the structure for a few thousand characters per book.
+2. **No place for the survey result.** Nothing stores a per-source digest (outline, concepts, assumed prerequisites, level, kind, overlaps, caveats). Agents write files in a sandbox that a later chat or subagent cannot see.
+3. **Reading jobs are built for packs, not maps.** A `whole` job can only be closed with `covered` targets that are pack ids (`gate.ts`), so a survey job cannot be closed, and its chunks stay open. Check whether `range` or `enrich` jobs can serve, or whether a new job mode `survey` (no targets, closes with a digest) is needed.
+4. **Plan `files` assume the learner's chat files.** `noema_create_roadmap` matches `files` by path to files the learner gave Claude, and step tasks name them as "the Claude chat files". An indexed source has no chat file. A step must be able to cite an indexed source by id and page range, and its chapter plan and pack must then be built from `noema_source_read` and `noema_source_search`, not from files in a chat. Confirm what happens today.
+5. **No coverage measure for a Roadmap.** Nothing reports, per source, which pages are assigned to steps, which are not, and why (out of scope with a reason, or a gap). The 40 % out-of-scope flag exists only in a job report.
+6. **No concept check.** Nothing takes a list of concepts or random chunks and says which step cites the pages where they occur. Today an agent calls search and compares by eye.
+7. **No iteration loop in the pipeline.** `noema_pipeline` has no flow of survey, synthesis, DAG, audit, fix, re-audit with a stop rule.
+8. **Token cost of exploring.** Search returns whole chunks; there is no compact mode. Tool descriptions already cost about 21,500 tokens every turn (token audit), so new tools must not add much.
+
+## 4. To build
+
+Follow the repo's conventions: one module per tool in `src/connector/tools/`, listed in `tools/index.ts`, schema regenerated (`docs/handoff/regen_mcp_schema.ts`), domain logic pure in `src/features/...`, tests next to it (`rag.test.ts`, `tools.test.ts` style).
+
+**A. Tools** (prefer one tool with an `action` over many; names are suggestions):
+
+- `noema_source_outline` (or `noema_corpus` action `outline`): per source, its headings with page range and chunk range, built from stored chunks, no model. Default answer is compact (counts, top two levels, a cursor); a `depth` and a `source` argument show more.
+- `noema_corpus` action `digest_save` and `digest_get`: store and read one digest per source and per learner (size-capped, schema-checked: outline refs, concepts, prerequisites, level, kind, overlaps, caveats). Reading with no source returns an index (sources, sizes, saved or missing).
+- `noema_corpus` action `coverage`: for a Roadmap id, per source: pages total, pages assigned to steps, unassigned ranges, declared out-of-scope ranges with reasons. Answer is a table plus the first N gaps; a flag when more than 40 % of a source is out of scope.
+- `noema_corpus` action `probe`: takes concepts (or a number of random chunks per source) and returns only the misses: hits whose pages no step cites, with the nearest step.
+- Make step `files` accept an indexed source (id plus page range) next to chat files (limitation 4), and have step tasks say how to read it.
+- Add a `survey` job mode or equivalent (limitation 3), so the 20-page gate is not confused.
+
+**B. Pipeline flow** in `noema_pipeline` (`steps.json`, `docs/PIPELINES.md`): `inventory` → `survey` (parallel, one worker per source group) → `synthesize` → `dag` → `coverage` → `fix` (loop, at most 3 rounds, stop when no gaps) → `report`, with the model per step (Opus for synthesis, dag, audit; Sonnet for survey digests) and a handoff stop between model segments. The human approval of the map before any step is prepared stays (`prepare:false`).
+
+**C. Skill** `skill/noema-corpus-roadmap/` (general: no topic, no source names), built into the website zip like the others. Keep `SKILL.md` a router of about 4,000 characters; steps point to sections, not whole files (token audit finding 5 and 6). It must tell the agent to list tools and docs by index first and open only the section the step needs. A first draft of the workflow was saved by the owner as a user skill named `corpus-to-roadmap`; fold it in.
+
+**D. Docs and checks:** a short `docs/CORPUS_ROADMAP.md`; update `docs/CLAUDE_CONNECTOR.md`, `docs/RAG.md`, `docs/PIPELINES.md`, `docs/CURRICULUM.md`. No sentence of an existing agent doc is lost (`python3 tools/doc_directives.py --check`, then refresh the register). Run `npm run check`, the connector tests, and `python3 tools/build.py`.
+
+## 5. Rules for every new tool answer
+
+- Default answers are small: counts and the first 20 items, then "… N more" and a cursor. Full bodies only on request.
+- A tool's description says how to call it in one or two sentences; what to do next goes in its `after`.
+- Index first, then one section (as `noema_authoring_guide` does). No answer may push more than about 30,000 characters.
+- Nothing in tool texts or the skill names a subject, a book or a learner.
+
+## 6. Acceptance test (use a throwaway account, never a real learner's)
+
+Index three small unrelated documents. Run the flow end to end: outline, digests, `noema_create_roadmap` with `prepare:false` citing the indexed sources, `coverage` (must show an unassigned range), fix with `noema_extend_roadmap`, `coverage` again with no gaps, `probe` returning no misses. Measure the characters the agent reads in total and report them next to the 13-million-character full read.
+
+## 7. Delivery
+
+One pull request from your branch into `main`. Say in it what the owner must do to get the new tools (deployment of the connector, rebuilding the plugin zip and the skill zip), because the owner asked whether they can use them now or must wait.
