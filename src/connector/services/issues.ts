@@ -89,7 +89,10 @@ export function refusal(errors: readonly string[]): string {
 }
 
 /** a list for a reply, every item shown (folded as issueReport does): "\n- a\n- b" */
-export const bulletList = (items: readonly string[]): string => foldIssues(items).map(x => `\n- ${x}`).join('');
+export const bulletList = (items: readonly string[]): string =>
+  foldIssues(items)
+    .map(x => `\n- ${x}`)
+    .join('');
 
 /** a saved pack's warnings for the reply: all of them, by chapter (nothing hidden: they are what the agent improves next) */
 export const warningReport = (warnings: readonly string[]): string =>

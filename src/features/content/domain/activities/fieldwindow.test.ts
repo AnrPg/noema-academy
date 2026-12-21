@@ -31,6 +31,8 @@ test('field.window: a window on a grid value is refused; one decided with the an
 
 test('field.window: only field@1 outputs, in a spec or in its parts', () => {
   assert.deepEqual(fieldWindows({ engine: 'ode@1', outputs: [{ id: 'mid', of: 'at' }] }, [{ expr: 'mid > 1' }]), []);
-  assert.deepEqual(fieldWindows({ parts: [{ id: 'f', engine: 'field@1', outputs: [{ id: 'mid', of: 'at' }] }] }, [{ expr: 'mid > 1' }]), [[0, ['mid']]]);
+  assert.deepEqual(fieldWindows({ parts: [{ id: 'f', engine: 'field@1', outputs: [{ id: 'mid', of: 'at' }] }] }, [{ expr: 'mid > 1' }]), [
+    [0, ['mid']],
+  ]);
   assert.deepEqual(fieldWindows(null, [{ expr: 'mid > 1' }]), []);
 });

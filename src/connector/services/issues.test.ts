@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { bulletList, foldIssues, issueReport, refusal, warningReport } from './issues.ts';
 
 test('every issue is listed: no cap, however many', () => {
-  const ws = Array.from({ length: 250 }, (_, i) => `ch${String(1 + (i % 5)).padStart(2, '0')}: [rule.${String(i)}] distinct warning ${String(i)}`);
+  const ws = Array.from(
+    { length: 250 },
+    (_, i) => `ch${String(1 + (i % 5)).padStart(2, '0')}: [rule.${String(i)}] distinct warning ${String(i)}`,
+  );
   const r = warningReport(ws);
   for (const w of ws) assert.ok(r.includes(w.slice(6)), w);
   assert.ok(r.startsWith('\n⚠️ 250 warning(s):'));

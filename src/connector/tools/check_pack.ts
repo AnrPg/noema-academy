@@ -17,7 +17,10 @@ export const tool: Tool = {
         subject_id: { type: 'string', description: "the pack uploaded with noema_start_upload's curl (not yet saved, or saved)" },
         pack_json: { type: 'string', description: 'or: the whole noema-pack JSON document as a string' },
         warnings: { type: 'boolean', description: 'also list the warnings (default false: errors only)' },
-        limit: { type: 'number', description: 'optional: at most this many issues (default: every issue; the same issue on many exercises is one line)' },
+        limit: {
+          type: 'number',
+          description: 'optional: at most this many issues (default: every issue; the same issue on many exercises is one line)',
+        },
       },
     },
   },

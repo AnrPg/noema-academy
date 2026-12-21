@@ -2650,8 +2650,7 @@ function buildOutputs(
         env.x = val(o.xc, env);
         env.y = o.yc ? val(o.yc, env) : 0;
         v = o.ec ? o.ec.f(env) : NaN;
-      }
-      else if (of === 'turing') v = tur ? (tur.cond ? 1 : 0) : NaN;
+      } else if (of === 'turing') v = tur ? (tur.cond ? 1 : 0) : NaN;
       else if (of === 'turingK') v = tur ? tur.k : NaN;
       else if (of === 'turingWavelength') v = tur ? tur.wavelength : NaN;
       else if (of === 'iterations') v = res ? res.iterations : NaN;
