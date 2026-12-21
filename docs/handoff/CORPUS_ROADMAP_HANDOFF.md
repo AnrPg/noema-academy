@@ -52,6 +52,16 @@ Follow the repo's conventions: one module per tool in `src/connector/tools/`, li
 
 **D. Docs and checks:** a short `docs/CORPUS_ROADMAP.md`; update `docs/CLAUDE_CONNECTOR.md`, `docs/RAG.md`, `docs/PIPELINES.md`, `docs/CURRICULUM.md`. No sentence of an existing agent doc is lost (`python3 tools/doc_directives.py --check`, then refresh the register). Run `npm run check`, the connector tests, and `python3 tools/build.py`.
 
+**E. Forced steps (the owner's rule: reading and covering everything must not depend on the agent's discipline).** Model it on the 20-page gate (`src/features/rag/domain/gate.ts`, `raggate.ts`): the server refuses, with a message that names what is missing, and the pipeline's per-step `check` (as `pipeline.py` does) must pass before the next step is handed out.
+
+1. **Corpus record.** A corpus is a named set of indexed sources of one learner, with a state per source (`outlined`, `read`, `digested`) and per Roadmap (`drafted`, `audited`, `approved`). The set is fixed when the corpus is created; adding a source later reopens the gates.
+2. **Read gate.** A source counts as `read` only when a `survey` (or `whole`) job over it has received every chunk through `noema_source_read` (the server already logs chunks received per job) AND every chunk has a ledger disposition. A digest cannot be saved for a source that is not `read`; `digest_save` also checks that its outline refs cover the source's whole chunk range, so front matter, index and references must be listed as out of scope with a reason (the 40 % flag applies).
+3. **Draft gate.** `noema_create_roadmap` for a corpus is refused until every source of the corpus is `digested`, and until the plan's `files` list every source of the corpus (the existing "every file used by a step" check then forces each source into at least one step).
+4. **Coverage gate.** `noema_corpus` `coverage` is computed by the server from the stored map, never typed by the agent. The Roadmap becomes `audited` only when, for every source, each page is assigned to a step or inside a declared out-of-scope range with a reason, and the last `probe` run returned no misses. Otherwise the answer lists the gaps (compact) and the round counter goes up; after 3 rounds the gate asks for the owner's explicit waiver, which is stored with the gaps it waived.
+5. **Prepare gate.** `noema_curriculum_task` hands out chapter plans and steps to prepare only for an `approved` Roadmap (the learner's approval is the existing review of the map in the app), and each step's plan must cite page ranges inside its step's `files` (the existing plan check, extended to indexed sources).
+6. **No skipping.** `noema_pipeline` refuses `next` for a later step while an earlier step's check fails, and says which. The skill states the gates in one line each and does not repeat the rules.
+7. **Tests.** Each gate gets a test that tries to skip it (a chunk left unread, a source left out of the plan, a page left unassigned, a prepare before approval) and expects a refusal that names what is missing.
+
 ## 5. Rules for every new tool answer
 
 - Default answers are small: counts and the first 20 items, then "… N more" and a cursor. Full bodies only on request.
