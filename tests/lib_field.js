@@ -58,6 +58,12 @@ const KERN = 'sqrt(0.0025/(0.0025+2*0.1*t))*exp(-x^2/(2*(0.0025+2*0.1*t)))';
   const spU = run({ equation: 'heat', method: 'ftcs', grid: { nx: 6 }, D: 1, init: 'sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, dt: 0.05 },
     [S('ex', 'exact', { x: 0.5, expr: 'exp(-pi^2*t)*sin(pi*x)' }), S('ok', 'ok')]);
   ok(near(spU.out.ex, truth, 1e-12) && spU.out.ok === 0, 'exact holds on an unstable run too (the grid is not used)');
+  const spV = run({ equation: 'heat', grid: { nx: 21 }, D: 1, vars: { A: 2 }, init: 'A*sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, method: 'cn', dt: 0.005 },
+    [S('ex', 'exact', { x: 0.5, expr: 'A*exp(-pi^2*t)*sin(pi*x)' })]);
+  ok(near(spV.out.ex, 2 * truth, 1e-12), 'exact may use the model\'s vars (A = 2)');
+  { const sx = spec({ equation: 'heat', grid: { nx: 21 }, D: 1, init: 'sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, method: 'cn', dt: 0.005 }, [S('ex', 'exact', { x: 0.5, expr: 'exp(-pi^2*t)*sin(pi*x)' })]);
+    const r1 = F.stepper.step(F.stepper.init(sx, {}, { seed: 1 }), {}, 0, 0.01, {});
+    ok(near(r1.out.ex, Math.exp(-Math.PI * Math.PI * 0.01), 1e-9), `exact follows the time the grid has reached: after a 0.01 step of the stepper ${r1.out.ex.toFixed(5)}, not the end value`); }
   ok(F.checkSpec(spec({ equation: 'heat', grid: { nx: 11 }, D: 1, init: '0', tEnd: 0.1 }, [S('ex', 'exact', { expr: 'x' })])).some(p => p.level === 'error' && /x/.test(p.path || '')), 'exact needs x (the point)');
   const un = run({ equation: 'heat', grid: { nx: 51 }, D: 1, init: '0', bc: { left: { type: 'dirichlet', value: 1 }, right: { type: 'dirichlet', value: 0 } }, tEnd: 0.01, dt: 0.0005 }, [S('g', 'gain'), S('ok', 'ok'), S('f', 'final', { stat: 'max' })]);
   ok(near(un.out.g, Math.abs(1 - 4 * 0.0005 * 2500), 1e-9) && un.out.ok === 0 && Number.isNaN(un.out.f) && codes(un).includes('unstable'), `FTCS at r = 1.25: von Neumann gain |1 − 4r| = ${un.out.g} > 1 → code unstable, NaN outputs (not a wrong answer)`);

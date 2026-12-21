@@ -36,3 +36,21 @@ test('field.window: only field@1 outputs, in a spec or in its parts', () => {
   ]);
   assert.deepEqual(fieldWindows(null, [{ expr: 'mid > 1' }]), []);
 });
+
+test('field.window: derived values are followed to the outputs they stand for', () => {
+  const sp = {
+    ...spec,
+    derived: [
+      { id: 'truth', expr: 'midExact' },
+      { id: 'measured', expr: 'mid * 1' },
+    ],
+  };
+  assert.deepEqual(fieldWindows(sp, [{ expr: 'abs(mid - truth) < 0.01' }, { expr: 'measured > 0.4' }]), [[1, ['mid']]]);
+});
+
+test('field.window: a part from activities/_parts gets its engine there', () => {
+  const lib = { rod: { engine: 'field@1', model: {}, outputs: [{ id: 'other', of: 'at' }] } };
+  const sp = { parts: [{ id: 'p', use: 'rod', outputs: [{ id: 'mid', kind: 'scalar', of: 'at', x: 0.5 }] }] };
+  assert.deepEqual(fieldWindows(sp, [{ expr: 'mid > 0.4' }], lib), [[0, ['mid']]]);
+  assert.deepEqual(fieldWindows(sp, [{ expr: 'mid > 0.4' }]), []);
+});

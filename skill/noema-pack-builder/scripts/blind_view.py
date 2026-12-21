@@ -153,6 +153,9 @@ def view(e, media):
             v['options'] = {str(k + 1): (r['options'] if isinstance(r.get('options'), list) else shared) for k, r in enumerate(tg)}
         v['answer'] = {'slots': {str(k + 1): None for k in range(len(tg))}}   # the label of each numbered place
         key = {'slots': {str(k + 1): r.get('label') for k, r in enumerate(tg)}}
+        if t == 'img_label':   # typed: the region's other accepted names, and small typos (fuzzy, on by default), as the app grades it
+            key['accept'] = {str(k + 1): r['accept'] for k, r in enumerate(tg) if isinstance(r.get('accept'), list)}
+            key['fuzzy'] = e.get('fuzzy') is not False
     elif t == 'img_reveal':
         v['picture'] = f'build/visual/{eid}.png'; v['options'] = e.get('options') or []
         if e.get('multi'): v['multi'] = True
@@ -170,6 +173,23 @@ def view(e, media):
 def norm(x): return re.sub(r'\s+', ' ', str(x)).strip().lower()
 
 
+def lev(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1): cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def label_ok(label, accept, given, fuzzy):
+    """the app's labelMatch (src/features/study/domain/grading/text.ts): the label or an accepted name, small typos when fuzzy"""
+    v = norm(given or '')
+    if not v: return False
+    alts = [norm(x) for x in [label or '', *accept]]
+    return v in alts or (fuzzy and any(len(x) >= 4 and lev(x, v) <= max(1, len(x) // 7) for x in alts))
+
+
 def num(x):
     try: return float(str(x).replace(',', '.').split()[0])
     except (ValueError, IndexError): return None
@@ -181,7 +201,9 @@ def grade(t, a, k):
         return 'empty'
     if 'judge' in k and t != 'write': return 'judge'
     if t == 'case':
-        gs = [grade(p.get('type'), pa, pk) for p, pa, pk in zip(k.get('_parts', []), a.get('parts') or [], k['parts'])]
+        pas = list(a.get('parts') or []); pas += [None] * (len(k['parts']) - len(pas))   # a part left out is a part not answered
+        gs = [grade(p.get('type'), pa, pk) for p, pa, pk in zip(k.get('_parts', []), pas, k['parts'])]
+        if 'empty' in gs and any(g != 'empty' for g in gs): return 'mismatch'
         return 'mismatch' if 'mismatch' in gs else 'judge' if 'judge' in gs else 'ok' if gs and all(g == 'ok' for g in gs) else 'empty'
     if 'tolerance' in k and 'value' in k and isinstance(k['value'], (int, float)):
         y = num(a.get('value')); return 'ok' if y is not None and abs(y - k['value']) <= (k['tolerance'] or 0) + 1e-12 else 'mismatch'
@@ -192,15 +214,20 @@ def grade(t, a, k):
         if len(got) != len(want): return 'mismatch'
         free = {i for g in k['anyOrder'] for i in g}
         if any(i not in free and got[i] not in want[i] for i in range(len(want))): return 'mismatch'
-        for g in k['anyOrder']:
-            pool = [want[i] for i in g]
-            for i in g:
-                hit = next((p for p in pool if got[i] in p), None)
-                if hit is None: return 'mismatch'
-                pool.remove(hit)
+        for g in k['anyOrder']:   # as the app grades it: one answer per blank (a matching), a repeated answer counts once
+            if len({got[i] for i in g}) < len(g): return 'mismatch'
+            owner = {}
+            def place(gi, seen):
+                for b in g:
+                    if b in seen or got[gi] not in want[b]: continue
+                    seen.add(b)
+                    if b not in owner or place(owner[b], seen): owner[b] = gi; return True
+                return False
+            if not all(place(gi, set()) for gi in g): return 'mismatch'
         return 'ok'
     if t in ('img_drag', 'img_select', 'img_label', 'img_occlusion'):
-        s = a.get('slots') or {}; return 'ok' if all(norm(s.get(n) or '') == norm(lab or '') for n, lab in k['slots'].items()) else 'mismatch'
+        s = a.get('slots') or {}
+        return 'ok' if all(label_ok(lab, k.get('accept', {}).get(n) or [], s.get(n), k.get('fuzzy', False)) for n, lab in k['slots'].items()) else 'mismatch'
     for f, want in k.items():
         got = a.get(f)
         if f in ('picked', 'lines') and isinstance(want, list): got = sorted(got if isinstance(got, list) else [got])
@@ -208,16 +235,25 @@ def grade(t, a, k):
     return 'ok'
 
 
-def chapter_files(d, only):
-    cd = os.path.join(d, 'chapters')
-    fs = sorted(f for f in os.listdir(cd) if re.fullmatch(r'ch\d+\.json', f))
-    return [(f[:-5], os.path.join(cd, f)) for f in fs if not only or f[:-5] in only]
+def chapters(d, only):
+    """[(chNN, chapter)] as make_pack.py packs them: the chapters with their patches (patches/*.json) applied"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (here, os.path.join(here, '..', '..', '..', 'tools')):   # the skill's scripts/, or the repository's tools/
+        if os.path.exists(os.path.join(p, 'noema_lib.py')) and p not in sys.path: sys.path.insert(0, p)
+    if os.path.exists(os.path.join(d, 'subject.json')):
+        from noema_lib import load_subject
+        _meta, _src, chs, rep = load_subject(d)
+        for x in rep:
+            if x.startswith('ERROR'): print(x)
+    else:
+        cd = os.path.join(d, 'chapters')
+        chs = [rj(os.path.join(cd, f)) for f in sorted(os.listdir(cd)) if re.fullmatch(r'ch\d+\.json', f)]
+    return [(c['id'], c) for c in chs if isinstance(c, dict) and (not only or c.get('id') in only)]
 
 
 def make(d, only):
     media = media_of(d); out = os.path.join(d, 'build', 'blind'); os.makedirs(out, exist_ok=True)
-    for cid, p in chapter_files(d, only):
-        ch = rj(p)
+    for cid, ch in chapters(d, only):
         exs = [view(e, media)[0] for e in ch.get('exercises') or [] if isinstance(e, dict)]
         doc = {'chapter': cid, 'how': 'Answer every exercise from this file only: fill its "answer" (indices count from 0; '
                'picture places are the numbers of build/visual/<id>.png). Then: python3 scripts/blind_view.py check <dir> ' + cid,
@@ -229,12 +265,12 @@ def make(d, only):
 
 def check(d, only):
     media = media_of(d); bad = 0
-    for cid, p in chapter_files(d, only):
+    for cid, ch in chapters(d, only):
         bp = os.path.join(d, 'build', 'blind', cid + '.json')
         if not os.path.exists(bp): print(f'✗ {cid}: no build/blind/{cid}.json (run blind_view.py {d} {cid} first)'); bad += 1; continue
         mine = {x.get('id'): x.get('answer') for x in rj(bp).get('exercises') or []}
         res = {'ok': [], 'mismatch': [], 'judge': [], 'empty': []}
-        for e in rj(p).get('exercises') or []:
+        for e in ch.get('exercises') or []:
             if not isinstance(e, dict): continue
             _, k = view(e, media)
             if e.get('type') == 'case': k['_parts'] = e.get('parts') or []

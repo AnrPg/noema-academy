@@ -756,7 +756,8 @@ function exprs(spec: unknown) {
   list((spec as Rec).outputs).forEach((o, i) => {
     if (!isObj(o)) return;
     for (const k of ['t', 'x', 'y']) add(o[k], `outputs[${i}].${k}`, []);
-    if (o.of === 'error' || o.of === 'exact') add(o.expr, `outputs[${i}].expr`, xy.concat(['t']));
+    if (o.of === 'error') add(o.expr, `outputs[${i}].expr`, xy.concat(['t']));
+    if (o.of === 'exact') add(o.expr, `outputs[${i}].expr`, field); // the model's vars too: the exact solution may use them
   });
   return out;
 }
@@ -2646,7 +2647,8 @@ function buildOutputs(
       else if (of === 'dt') v = res ? res.dt : NaN;
       else if (of === 'exact') {
         // the exact solution at (x, y) at t (default the end of the run): no grid, so it holds on an unstable or sparse run too
-        env.t = o.tc ? val(o.tc, env) : res && res.tEnd != null ? res.tEnd : res && res.tStop != null ? res.tStop : 0;
+        // the time the grid has reached (a step of the stepper, an early stop); a run that cannot advance (unstable): its end
+        env.t = o.tc ? val(o.tc, env) : usable && res && res.tStop != null ? res.tStop : res && res.tEnd != null ? res.tEnd : 0;
         env.x = val(o.xc, env);
         env.y = o.yc ? val(o.yc, env) : 0;
         v = o.ec ? o.ec.f(env) : NaN;
