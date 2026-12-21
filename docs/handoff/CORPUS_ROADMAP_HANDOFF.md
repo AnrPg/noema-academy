@@ -1,13 +1,13 @@
 # Handoff: from a large corpus to one Roadmap with proven coverage (`noema_corpus_*`, flow, skill)
 
-Written on 2026-12-21 for the agent who owns noema-lite. Nothing described under "To build" exists yet. Read `README.md`, `CLAUDE.md`,
+Written on 2026-12-21 for the agent who maintains noema-lite. It is self-contained: every file, tool and doc it names is in this repository (`AnrPg/noema-lite`, this branch), except the owner's own account data, which you cannot reach and do not need (section 6 says how to test without it). "The owner" is the person who owns the repository and the account that asked for this; "the learner" is whoever uses a Roadmap. Nothing described under "To build" exists yet. Read `README.md`, `CLAUDE.md`,
 `docs/CONNECTOR_RULES.md`, `docs/CLAUDE_CONNECTOR.md` (the sections on tool answers and the router), `docs/RAG.md`,
 `docs/CURRICULUM.md` §1, §2b and §11, and `docs/audits/token-usage-2026-12.md` first. Language-course rules do not apply.
 
 ## 1. What the owner asked for
 
-A learner indexed about 3,000 pages (31 sources, about 7,000 chunks, several books of 350 to 775 pages plus papers and notes, all on one
-subject) and asked another thread for "a curriculum DAG that teaches all of it". The owner's questions, in their words:
+One learner (the owner's own account) indexed about 3,000 pages (31 sources, about 7,000 chunks, several books of 350 to 775 pages plus papers and notes, all on one
+subject) and asked an agent in a chat for "a curriculum DAG that teaches all of it". The owner then asked, in their own words (a chat you cannot see):
 
 - How will an agent read 3,000 pages efficiently to make a plan?
 - Design a multi-step process: first become familiar with the material, then create the plan or DAG, then check coverage against the sources and iterate.
@@ -18,11 +18,11 @@ subject) and asked another thread for "a curriculum DAG that teaches all of it".
 
 - Index: `noema_sources_indexed`, `noema_source_index`, `noema_source_read` (chunks in order, at most 15 per call, about 27,000 characters), `noema_source_search`, `noema_source_job` (`whole`, `range`, `enrich`), `noema_source_ledger` (docs/RAG.md). Ledger targets of `covered` entries must be ids of a pack, checked by the 20-page gate in `noema_finish_upload` (`src/features/rag/domain/gate.ts`).
 - Roadmap: `noema_create_roadmap` (steps with prerequisites, optional levels, `files` with pages), `noema_extend_roadmap`, `noema_link_roadmap_steps`, `noema_add_roadmap_chapters`, `noema_restructure_levels`, `noema_roadmap_map`, `noema_curriculum_task` and `noema_curriculum_submit` (agent tasks `dag`, `audit`, `expand`, `plan`, then steps to prepare). The plan is checked like the app's own proposal: every listed file is used, pages are inside their file, refs are unique, prerequisites are known, no cycle (docs/FROM_SOURCES.md).
-- Pinned plugin agents: `curriculum-architect` (dag, audit, expand, plan), `reviewer`, others. `noema_pipeline` (`detect`, `handoff`, `resume`) gives the flow and model per step.
+- Pinned plugin agents: the roles in `tools/pipelines/steps.json` (`curriculum-architect` for dag, audit, expand and plan; `reviewer`; others), built into the plugin by `tools/plugins.py`; flows are the files in `tools/pipelines/`. `noema_pipeline` (`detect`, `handoff`, `resume`) gives the flow and model per step.
 
 ## 3. Limitations to fix (what made the owner's request hard)
 
-Verify each against the code before changing it; I read the docs and tool texts, not every line.
+Verify each against the code before changing it; The author of this note read the docs and tool texts, not every line of code.
 
 1. **No cheap structural survey.** The only way to know what a 775-page book contains is to read its chunks (475 calls of 27,000 characters across the corpus, about 13 million characters). A server-side outline from chunk headings and pages would show the structure for a few thousand characters per book.
 2. **No place for the survey result.** Nothing stores a per-source digest (outline, concepts, assumed prerequisites, level, kind, overlaps, caveats). Agents write files in a sandbox that a later chat or subagent cannot see.
@@ -67,7 +67,7 @@ Follow the repo's conventions: one module per tool in `src/connector/tools/`, li
 - **Check MCP elicitation first.** The MCP spec lets a server ask the user a question through the client (`elicitation/create`), which the agent cannot answer. Find out, with a real test against the clients the owner uses (the Claude app on the web and on Mac, Claude Code), whether the connector's transport and those clients support it. Where they do, ask the scope question that way (two options plus a free-text field for the "relevant" description) and store the user's answer as the scope, with no quote needed. Where they do not, fall back to the refusal and the quoted `learner_reply` above. Record the result in `docs/CLAUDE_CONNECTOR.md`. Do not rely on it where it has not been shown to work.
 - A test per entry point: with `scope` unset it returns only the question; with a missing `learner_reply` it refuses to store.
 
-Forced means: in `everything` mode the server refuses to move on (the owner's rule: the agent's discipline is not enough). In `relevant` mode the same gates run over the declared scope only. Model them on the 20-page gate (`src/features/rag/domain/gate.ts`, `raggate.ts`): the server refuses, with a message that names what is missing, and the pipeline's per-step `check` (as `pipeline.py` does) must pass before the next step is handed out. No tool or flow may start (`survey`, `dag`, anything) while `scope` is unset.
+Forced means: in `everything` mode the server refuses to move on (the owner's rule: an agent's discipline is not enough). In `relevant` mode the same gates run over the declared scope only. Model them on the 20-page gate (`src/features/rag/domain/gate.ts`, `raggate.ts`): the server refuses, with a message that names what is missing, and the pipeline's per-step `check` (as `pipeline.py` does) must pass before the next step is handed out. No tool or flow may start (`survey`, `dag`, anything) while `scope` is unset.
 
 1. **Corpus record.** A corpus is a named set of indexed sources of one learner, with a state per source (`outlined`, `read`, `digested`) and per Roadmap (`drafted`, `audited`, `approved`). The set and the scope are fixed when the corpus is created; adding a source or changing the scope later reopens the gates.
 2. **Read gate.** A source counts as `read` only when a `survey` (or `whole`) job over it has received every chunk through `noema_source_read` (the server already logs chunks received per job) AND every chunk has a ledger disposition. A digest cannot be saved for a source that is not `read`; `digest_save` also checks that its outline refs cover the source's whole chunk range, so front matter, index and references must be listed as out of scope with a reason (the 40 % flag applies).
@@ -86,19 +86,19 @@ Forced means: in `everything` mode the server refuses to move on (the owner's ru
 
 ## 6. Acceptance test (use a throwaway account, never a real learner's)
 
-Index three small unrelated documents. Run the flow end to end: outline, digests, `noema_create_roadmap` with `prepare:false` citing the indexed sources, `coverage` (must show an unassigned range), fix with `noema_extend_roadmap`, `coverage` again with no gaps, `probe` returning no misses. Measure the characters the agent reads in total and report them next to the 13-million-character full read.
+You have no access to the owner's account or sources. Make your own test account (the app's local setup is in `README.md` and `cloud/README.md`; the cloud parts need `cloud/supabase.sql` §20 and a Gemini key for embeddings, so use a development project of your own), and index three small synthetic documents you write yourself, plus a fourth that is deliberately left out of the plan to prove the gates refuse. Nothing here needs real learner data. Run the flow end to end: outline, digests, `noema_create_roadmap` with `prepare:false` citing the indexed sources, `coverage` (must show an unassigned range), fix with `noema_extend_roadmap`, `coverage` again with no gaps, `probe` returning no misses. Measure the characters the agent reads in total and report them next to the 13-million-character full read.
 
 ## 7. Delivery
 
 One pull request from your branch into `main`. Say in it what the owner must do to get the new tools (deployment of the connector, rebuilding the plugin zip and the skill zip), because the owner asked whether they can use them now or must wait.
 
-## Appendix A. The prompt a learner pastes into a new thread (a draft: it exists only here)
+## Appendix A. The prompt a learner pastes into a new chat (a draft: this appendix is its only copy)
 
-The owner has not saved it anywhere else. It is the user-facing prompt for the flow of section 4B. Once the tools and the skill exist it should
+It is the user-facing prompt for the flow of section 4B. Once the tools and the skill exist it should
 shrink to a few lines (name the skill, name the sources); keep this full text as the skill's workflow and as the acceptance reference. It
 is deliberately general: no subject, no book, no exclusions.
 
-Text of the draft prompt (the files it saves under `/mnt/project-files/` should move to server storage, section 4A, once that exists):
+Text of the draft prompt (it saves its checkpoints as files in a shared working folder of the chat; once section 4A exists they should live in server storage):
 
 Goal: ONE noema-lite Roadmap whose steps together teach everything in the sources below, with coverage proven page by page.
 
@@ -108,7 +108,7 @@ Learner and language: take them from my profile and this project; ask me once if
 
 Before anything else, ask me once: should everything in the sources be covered, or will I describe what is relevant? Store the answer and do not start before I give it. If I describe what is relevant, restate it as a scope statement and wait for my yes; everything outside it is recorded as out of scope with that reason.
 
-Do it in five phases and save each result to a file under /mnt/project-files/<topic>-dag/, because no context will hold the whole corpus:
+Do it in five phases and save each result as a file in the working folder of this chat (a folder named after the topic), because no context will hold the whole corpus:
 1. Survey (parallel, one worker per source group): per source, a digest of outline with pages and chunk ranges, concepts, assumed prerequisites, level, kind, overlaps, caveats (OCR pages, tables). Summaries only, small budget per 100 pages. Front matter, indexes and reference lists are out of scope, with a reason.
 2. Synthesis: one deduplicated concept inventory, a topic × source × pages matrix, and 8–14 domains.
 3. Draft DAG: noema_create_roadmap with prepare:false, so I review the map before any step is built. Every step has acyclic prerequisites, a level, and exact page ranges from one to three sources.
