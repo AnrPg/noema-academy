@@ -3,6 +3,13 @@
 ## 4b. Solve blind, then review (mandatory — `review/chNN.json`)
 1. Answer every exercise of the chapter **without looking at its key**; list each disagreement in `blind.mismatches`
    and fix the key or rewrite the exercise until it is unambiguous (`fixed: true`).
+   **Solve from the blind view**: `python3 scripts/blind_view.py work/<id> chNN` writes `build/blind/chNN.json`, every
+   exercise rebuilt from what the learner sees (no answer, explanation, why, fb, ok, to, scores, best, reason, outcome,
+   model, rubric, keywords, solution or fix; the lists whose order is the key shuffled) with an `"answer"` shape to fill for
+   every type (debate: the strongest objection of each side; tree: the option you take at each node; img_drag / img_select:
+   the label of each numbered place). Fill the answers there without opening `chapters/`, then
+   `python3 scripts/blind_view.py check work/<id> chNN` lists the mismatches, the answers to judge yourself and the
+   `blind` record for `review/chNN.json`. A sub-agent that solves blind gets `build/blind/` and `build/visual/` only.
    **Picture exercises are solved from the picture as the learner sees it** (Q5d, `visual.blind`):
    `node scripts/visual_render.js work/<id> build/visual chNN` draws each one (its question, the masks numbered, the
    label chips) with nothing of the key. Look at every PNG and answer each numbered place **from what is visible only**,

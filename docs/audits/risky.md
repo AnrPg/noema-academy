@@ -22,11 +22,11 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 16 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,314 | — | The upload is never a prerequisite: if the network blocks it, go … |
 | 17 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
 | 18 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
-| 19 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
-| 20 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
-| 21 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 22 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:13` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 23 | `ARCHITECTURE:c286593a` | `docs/ARCHITECTURE.md:200` | 2,216 | — | The log only grows: an undo is itself an event (`log.restored` for … |
+| 19 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
+| 20 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
+| 21 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
+| 22 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
+| 23 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:14` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
 | 24 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 25 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 5,057 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
 | 26 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |

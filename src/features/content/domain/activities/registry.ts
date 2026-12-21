@@ -412,6 +412,35 @@ function checkH5PItem(a: Obj, aid: string, locs: readonly string[], own: unknown
       E.push(`h5pByLocale.${loc} is missing: the item's words in ${loc} (activities/${aid}/content.${loc}.json)`);
   return E;
 }
+/* field@1 outputs: the analytic ones (no grid: the exact solution at a point, the stability numbers) and the ones measured on
+   the grid, which a sparse grid moves (docs/library/field.md §5) */
+const FIELD_ANALYTIC = new Set(['exact', 'r', 'cfl', 'dtMax', 'dt', 'gain', 'turing', 'turingK', 'turingWavelength']);
+const FIELD_GRID = new Set(['at', 'final', 'probe', 'eventTime', 'eventCount', 'frontSpeed', 'drift', 'wavelength', 'steps']);
+/**
+ * The value windows of a sim exercise on field@1 are decided with the analytic model (rule field.window): a check that
+ * compares an output measured on the grid with numbers, and uses no analytic output, grades the sparse grid's error (the
+ * window's bounds move with nx, dt and the scheme) → the check's index and the grid outputs it uses.
+ */
+export function fieldWindows(spec: Obj | null, checks: unknown): Array<[number, string[]]> {
+  if (!spec) return [];
+  const outs = [
+    ...(spec.engine === 'field@1' ? objs(spec.outputs) : []),
+    ...objs(spec.parts).flatMap(p => (p.engine === 'field@1' ? objs(p.outputs) : [])),
+  ];
+  if (!outs.length) return [];
+  const grid = new Set(outs.filter(o => FIELD_GRID.has(s(o.of))).map(o => s(o.id))),
+    analytic = new Set(outs.filter(o => FIELD_ANALYTIC.has(s(o.of))).map(o => s(o.id)));
+  const out: Array<[number, string[]]> = [];
+  list(checks).forEach((c, i) => {
+    const ex = isObj(c) && typeof c.expr === 'string' ? c.expr : '';
+    if (!/[<>]|==|!=|\babs\s*\(/.test(ex)) return;
+    const names = new Set(ex.match(/[A-Za-z_]\w*/g) ?? []);
+    const used = [...names].filter(n => grid.has(n));
+    if (used.length && ![...names].some(n => analytic.has(n))) out.push([i, used]);
+  });
+  return out;
+}
+
 const missingIn = (tables: Obj, k: string): string[] =>
   Object.keys(tables)
     .filter(l => {
@@ -452,6 +481,10 @@ export function createActivityChecks(env: CheckEnv) {
             `grade.mode "checks" needs an activity whose values the app can see (sim-spec@1, py-module@1, wasm-module@1); ${s(rt)} reports its own result: use "reported"`,
           );
         const cs = g.checks;
+        for (const [i, used] of fieldWindows(spec, cs))
+          E.push(
+            `[field.window] grade.checks[${i}] decides a window on ${used.join(', ')}, measured on field@1's grid: a sparse grid moves the window's bounds. Decide it with the analytic model: an output {"of": "exact", "expr": <the exact solution over x, y, t>, "x": …} (or r, cfl, dtMax, gain for stability) in the check, e.g. "abs(peakExact - target) < 0.02" or "abs(peak - peakExact) < 0.01" (docs/library/field.md §5)`,
+          );
         if (!(Array.isArray(cs) && cs.length >= 1 && cs.length <= SPEC_LIM.checks))
           E.push(`grade.checks must be a list of 1–${SPEC_LIM.checks} checks {expr, label?, weight?}`);
         else {

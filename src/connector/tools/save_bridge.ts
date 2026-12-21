@@ -8,6 +8,7 @@ import type { BridgeSummary } from '../services/rows.ts';
 import { sagaKey } from '../services/sagas.ts';
 import type { ToolContext } from '../tool.ts';
 import { hash36, ID_RE, lang0, MAX_INLINE, message, sha256Hex, str } from '../util.ts';
+import { warningReport, bulletList } from '../services/issues.ts';
 
 /** = summary() of src/features/bridges/domain/help.ts: what the app's index keeps of a bridge. */
 const bridgeSummary = (b: Bridge): BridgeSummary => ({
@@ -103,12 +104,12 @@ export const tool: Tool = {
       );
     const PC = ctx.engine.content;
     const first = PC.checkBridge(b);
-    if (first.errors.length) return fail(`${first.errors.length} error(s):\n- ${first.errors.slice(0, 40).join('\n- ')}`);
+    if (first.errors.length) return fail(`${first.errors.length} error(s):${bulletList(first.errors)}`);
     if (!ID_RE.test(b.pack)) return fail('pack: not a subject id');
     const pack = await packFor(ctx, b.pack);
     if (!pack) return fail(`No pack "${b.pack}" in this account or the library (noema_list_subjects).`);
     const res = PC.checkBridge(b, pack);
-    if (res.errors.length) return fail(`${res.errors.length} error(s):\n- ${res.errors.slice(0, 40).join('\n- ')}`);
+    if (res.errors.length) return fail(`${res.errors.length} error(s):${bulletList(res.errors)}`);
     const nat = lang0(b.native),
       own = pack.subject.language || 'en',
       pair = brKey(b.source, nat, own),
@@ -150,7 +151,7 @@ export const tool: Tool = {
                 ? `the everyday words ${Math.round(b.everyday * 100)}% < ${Math.round(mins.everyday * 100)}%`
                 : '',
             ].filter(Boolean);
-          return `✅ Saved: 文A ${b.pack} ${lang0(b.source || own)} → ${nat} (${String(b.status)}) — ${(b.entries ?? []).length} words${typeof b.coverage === 'number' ? `, ${Math.round(b.coverage * 100)}% of the content words` : ''}${typeof b.everyday === 'number' ? `, ${Math.round(b.everyday * 100)}% of the everyday ones` : ''}${low.length ? ` ⚠️ below the minimum for a new pack (${low.join('; ')}): add the words bridge.py todo lists, build and save again` : ''}${c.anchors ? `, ${c.anchors} anchors` : ''}.${res.warnings.length ? `\n${res.warnings.length} warning(s):\n- ${res.warnings.slice(0, 20).join('\n- ')}` : ''}\nThe learner sees it on the pack's sections after the next sync (reload the app).`;
+          return `✅ Saved: 文A ${b.pack} ${lang0(b.source || own)} → ${nat} (${String(b.status)}) — ${(b.entries ?? []).length} words${typeof b.coverage === 'number' ? `, ${Math.round(b.coverage * 100)}% of the content words` : ''}${typeof b.everyday === 'number' ? `, ${Math.round(b.everyday * 100)}% of the everyday ones` : ''}${low.length ? ` ⚠️ below the minimum for a new pack (${low.join('; ')}): add the words bridge.py todo lists, build and save again` : ''}${c.anchors ? `, ${c.anchors} anchors` : ''}.${warningReport(res.warnings)}\nThe learner sees it on the pack's sections after the next sync (reload the app).`;
         },
         { stillDone: async () => !!(await ctx.bridges.all(b.pack))[b.pack]?.[pair] },
       );

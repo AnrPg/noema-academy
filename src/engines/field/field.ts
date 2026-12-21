@@ -77,7 +77,7 @@ const MAX_WORK = 1e8,
 const SERIES = ['x', 'y', 't', 'profile', 'probe', 'stat', 'front', 'residual', 'population', 'avalanche', 'eventTime'];
 // prettier-ignore
 const SCALARS = ['final', 'at', 'probe', 'eventTime', 'eventCount', 'frontSpeed', 'drift', 'cfl', 'r', 'dtMax', 'dt', 'gain', 'iterations', 'residual', 'error',
-  'wavelength', 'turing', 'turingK', 'turingWavelength', 'steps', 'population', 'density', 'cell', 'avalancheMean', 'avalancheTau', 'flag', 'ok'];
+  'exact', 'wavelength', 'turing', 'turingK', 'turingWavelength', 'steps', 'population', 'density', 'cell', 'avalancheMean', 'avalancheTau', 'flag', 'ok'];
 const SCENES = ['heatmap', 'spacetime'];
 
 /* ---------- types ---------- */
@@ -676,8 +676,13 @@ function checkSpec(spec: Spec | null): Problem[] {
       if (of === 'avalanche' || of === 'avalancheMean' || of === 'avalancheTau')
         need(isCA && isObj(m.ca) && m.ca.rule === 'sandpile', at, 'of', 'the sandpile only');
       if (of === 'turing' || of === 'turingK' || of === 'turingWavelength') need(two, at, 'of', 'two-field reaction–diffusion only');
-      if (of === 'error')
+      if (of === 'error' || of === 'exact')
         need(typeof o.expr === 'string' && o.expr.trim() !== '', at, 'expr', 'needs the exact solution (an expression over x, y, t)');
+      if (of === 'exact') {
+        // the analytic model at a point: what a value window is decided on (a sparse grid moves the window's bounds)
+        need(o.x != null, at, 'x', 'needs x');
+        if (dim === 2) need(o.y != null, at, 'y', 'needs y on a 2-D grid');
+      }
       if (of === 'cfl') need(['advection', 'advdiff', 'wave'].includes(eq!), at, 'of', 'advection, advdiff or wave only');
       if (of === 'r') need(['heat', 'advdiff', 'rd'].includes(eq!), at, 'of', 'heat, advdiff or rd only');
       if (of === 'gain' || of === 'dtMax' || of === 'dt') need(!isP && !isCA, at, 'of', 'an equation in time only');
@@ -751,7 +756,7 @@ function exprs(spec: unknown) {
   list((spec as Rec).outputs).forEach((o, i) => {
     if (!isObj(o)) return;
     for (const k of ['t', 'x', 'y']) add(o[k], `outputs[${i}].${k}`, []);
-    if (o.of === 'error') add(o.expr, `outputs[${i}].expr`, xy.concat(['t']));
+    if (o.of === 'error' || o.of === 'exact') add(o.expr, `outputs[${i}].expr`, xy.concat(['t']));
   });
   return out;
 }
@@ -879,7 +884,7 @@ function prepare(spec: Spec | null): Model | null {
       ? Object.assign({}, m.ca, { p: c(m.ca.p), f: c(m.ca.f), density: c(m.ca.density != null ? m.ca.density : 0.5) })
       : null;
     M.outs = objs(spec!.outputs).map(o =>
-      Object.assign({}, o, { tc: c(o.t), xc: c(o.x), yc: c(o.y), ec: o.of === 'error' ? c(o.expr) : null }),
+      Object.assign({}, o, { tc: c(o.t), xc: c(o.x), yc: c(o.y), ec: o.of === 'error' || o.of === 'exact' ? c(o.expr) : null }),
     );
     return M;
   } catch {
@@ -2639,6 +2644,13 @@ function buildOutputs(
       else if (of === 'gain') v = res ? res.stab.gain : NaN;
       else if (of === 'dtMax') v = res ? res.stab.dtMax : NaN;
       else if (of === 'dt') v = res ? res.dt : NaN;
+      else if (of === 'exact') {
+        // the exact solution at (x, y) at t (default the end of the run): no grid, so it holds on an unstable or sparse run too
+        env.t = o.tc ? val(o.tc, env) : res && res.tEnd != null ? res.tEnd : res && res.tStop != null ? res.tStop : 0;
+        env.x = val(o.xc, env);
+        env.y = o.yc ? val(o.yc, env) : 0;
+        v = o.ec ? o.ec.f(env) : NaN;
+      }
       else if (of === 'turing') v = tur ? (tur.cond ? 1 : 0) : NaN;
       else if (of === 'turingK') v = tur ? tur.k : NaN;
       else if (of === 'turingWavelength') v = tur ? tur.wavelength : NaN;

@@ -8,6 +8,7 @@ import { BUSY, packmetaKey, REPLAYED } from '../services/packsave.ts';
 import { roadmapTodoText, scopeOfPack } from '../services/roadmap.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { ID_RE, jitter, LOCALE_RE, message, sha256Hex, str, type Json } from '../util.ts';
+import { warningReport, bulletList } from '../services/issues.ts';
 
 /** translation_json inline: a whole pack's translation is written once, in the sandbox, and goes through the upload URL —
     pasting it into the call writes it a second time as output (docs/audits/token-usage-2026-12.md, finding 3) */
@@ -110,7 +111,7 @@ export const tool: Tool = {
     const r = ctx.engine.content.checkTranslation(tr, p, { fresh: true });
     if (r.errors.length)
       return fail(
-        `${r.errors.length} error(s):\n- ${r.errors.slice(0, 40).join('\n- ')}` +
+        `${r.errors.length} error(s):${bulletList(r.errors)}` +
           // the file in the account (not one passed inline) may be an older one, left from before the pack was updated: a fresh link
           (!str(args.translation_json)
             ? `\n\nIf the file in the account is an older one (made before the pack was updated): ${await reupload(ctx, sid, loc)}`
@@ -208,7 +209,7 @@ export const tool: Tool = {
             cs = st ? await curState(ctx, st.c, uid) : null,
             rm = st && cs ? roadmapTodoText(ctx.engine, cs, { only: st.nid }) : ''; // 🌐 its step on the Roadmap is translated with it
           return (
-            `✅ Saved: “${p.subject.title}” in ${loc} — ${tr.chapters.length} of ${(p.chapters ?? []).length} chapters.${r.warnings.length ? `\n${r.warnings.length} warning(s):\n- ${r.warnings.slice(0, 20).join('\n- ')}` : ''}\nThe learner sees the subject in this language when their app is in it.` +
+            `✅ Saved: “${p.subject.title}” in ${loc} — ${tr.chapters.length} of ${(p.chapters ?? []).length} chapters.${warningReport(r.warnings)}\nThe learner sees the subject in this language when their app is in it.` +
             (await languagesTodo(ctx, q, await scopeOfPack(ctx, q, cs)).catch(() => '')) +
             // 📇 the new locale's words join the app's glossary entries of the pack's cards
             (await contributePack(ctx, sid, q)) +

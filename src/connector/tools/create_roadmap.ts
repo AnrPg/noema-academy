@@ -7,6 +7,7 @@ import type { Curriculum } from '../engine/api.ts';
 import { sha256Hex, str, type Json } from '../util.ts';
 import { ladderLine, queueAll } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
+import { bulletList } from '../services/issues.ts';
 
 /** 🪜 What plan_json says about levels (docs/CURRICULUM.md §11) — shared with noema_extend_roadmap. */
 export const LEVELS_DOC =
@@ -64,7 +65,7 @@ export const tool: Tool = {
     const r = E.sourcePlan.fromClaude(d, { lang });
     if (r.errors)
       return fail(
-        `Your Roadmap has ${r.errors.length} problem(s) — fix ALL of them and call noema_create_roadmap again with the complete corrected object:\n- ${r.errors.slice(0, 40).join('\n- ')}`,
+        `Your Roadmap has ${r.errors.length} problem(s) — fix ALL of them and call noema_create_roadmap again with the complete corrected object:${bulletList(r.errors)}`,
       );
     const prepare = !argOff(args, 'prepare'),
       learner = argStr(args, 'learner').slice(0, 400),

@@ -48,6 +48,17 @@ const KERN = 'sqrt(0.0025/(0.0025+2*0.1*t))*exp(-x^2/(2*(0.0025+2*0.1*t)))';
   const mode = nx => run({ equation: 'heat', grid: { nx }, D: 1, init: 'sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, method: 'cn', dt: 0.1 / (nx - 1) }, [S('e', 'error', { expr: 'exp(-pi^2*t)*sin(pi*x)', norm: 'max' })]).out.e;
   const e1 = mode(21), e2 = mode(41);
   ok(near(Math.log2(e1 / e2), 2, 0.2), `the decaying sine mode e^(−π²Dt) sin πx: Crank–Nicolson converges at order ${Math.log2(e1 / e2).toFixed(2)} (2) with Δt ∝ h`);
+  // a value window is decided on the analytic model: `exact` is the exact solution at a point, whatever the grid; on a sparse
+  // grid (6 nodes, FTCS at r = 0.4) the midpoint value lands outside a window of ±1 % around the truth, `exact` inside it
+  const truth = Math.exp(-Math.PI * Math.PI * 0.1);
+  const sp = run({ equation: 'heat', method: 'ftcs', grid: { nx: 6 }, D: 1, init: 'sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, dt: 0.016 },
+    [S('mid', 'at', { x: 0.5 }), S('ex', 'exact', { x: 0.5, expr: 'exp(-pi^2*t)*sin(pi*x)' }), S('ex0', 'exact', { x: 0.5, t: 0, expr: 'exp(-pi^2*t)*sin(pi*x)' })]);
+  const inWin = v => v >= truth * 0.99 && v <= truth * 1.01;
+  ok(near(sp.out.ex, truth, 1e-12) && sp.out.ex0 === 1 && inWin(sp.out.ex) && !inWin(sp.out.mid), `exact: the analytic value at a point (${sp.out.ex.toFixed(4)}; at t = 0: ${sp.out.ex0}) — the 6-node grid gives ${sp.out.mid.toFixed(4)}, outside a ±1 % window that the analytic model meets`);
+  const spU = run({ equation: 'heat', method: 'ftcs', grid: { nx: 6 }, D: 1, init: 'sin(pi*x)', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.1, dt: 0.05 },
+    [S('ex', 'exact', { x: 0.5, expr: 'exp(-pi^2*t)*sin(pi*x)' }), S('ok', 'ok')]);
+  ok(near(spU.out.ex, truth, 1e-12) && spU.out.ok === 0, 'exact holds on an unstable run too (the grid is not used)');
+  ok(F.checkSpec(spec({ equation: 'heat', grid: { nx: 11 }, D: 1, init: '0', tEnd: 0.1 }, [S('ex', 'exact', { expr: 'x' })])).some(p => p.level === 'error' && /x/.test(p.path || '')), 'exact needs x (the point)');
   const un = run({ equation: 'heat', grid: { nx: 51 }, D: 1, init: '0', bc: { left: { type: 'dirichlet', value: 1 }, right: { type: 'dirichlet', value: 0 } }, tEnd: 0.01, dt: 0.0005 }, [S('g', 'gain'), S('ok', 'ok'), S('f', 'final', { stat: 'max' })]);
   ok(near(un.out.g, Math.abs(1 - 4 * 0.0005 * 2500), 1e-9) && un.out.ok === 0 && Number.isNaN(un.out.f) && codes(un).includes('unstable'), `FTCS at r = 1.25: von Neumann gain |1 − 4r| = ${un.out.g} > 1 → code unstable, NaN outputs (not a wrong answer)`);
   const un2 = run({ equation: 'heat', grid: { nx: 51 }, D: 1, init: 'x<0.5?1:0', bc: { all: { type: 'dirichlet', value: 0 } }, tEnd: 0.01, dt: 0.0005, allowUnstable: true }, [S('f', 'final', { stat: 'max' })]);

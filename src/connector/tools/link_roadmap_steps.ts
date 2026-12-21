@@ -4,6 +4,7 @@ import { curState, pickCurriculum } from '../services/curricula.ts';
 import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { sagaKey } from '../services/sagas.ts';
 import { sha256Hex, str } from '../util.ts';
+import { bulletList } from '../services/issues.ts';
 
 export const tool: Tool = {
   after: "The learner's app applies it the next time it is open or syncs; noema_roadmap_map shows it at once.",
@@ -52,7 +53,7 @@ export const tool: Tool = {
     const r = E.sourcePlan.linkFromClaude(c, d);
     if (r.errors)
       return fail(
-        `Your links have ${r.errors.length} problem(s) — fix ALL of them and call noema_link_roadmap_steps again with the complete corrected object (noema_roadmap_map lists the steps and their ids):\n- ${r.errors.slice(0, 40).join('\n- ')}`,
+        `Your links have ${r.errors.length} problem(s) — fix ALL of them and call noema_link_roadmap_steps again with the complete corrected object (noema_roadmap_map lists the steps and their ids):${bulletList(r.errors)}`,
       );
     const T = (id: string): string => `@${id} (“${c.nodes[id]?.title || id}”)`,
       L = (xs: { from: string; to: string }[]): string => xs.map(x => `${T(x.from)} → ${T(x.to)}`).join('; ');

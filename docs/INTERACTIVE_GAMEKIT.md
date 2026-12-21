@@ -90,3 +90,6 @@ W.model('heart', { at: [0, 0.2, 0] }).then(M => { M.play('beat', { speed: rate /
 
 The animation clips run on the game's loop, and the game drives them: the clip speed follows the model the learner changes,
 and a clip may play once on an event. Embedded textures load as `blob:` images, which the frame allows; nothing is fetched.
+
+**A game on field@1 judges its value windows on the analytic model** (docs/library/field.md §5): the level's band is set and checked
+on an `exact` output (or `r`, `cfl`, `dtMax`, `gain` for stability), never on a value measured on the sparse grid the game runs for speed.

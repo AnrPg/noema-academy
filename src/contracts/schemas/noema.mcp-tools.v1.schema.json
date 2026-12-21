@@ -345,7 +345,7 @@
         },
         "limit": {
           "type": "number",
-          "description": "at most this many issues (default 40; the rest are counted by rule)"
+          "description": "optional: at most this many issues (default: every issue; the same issue on many exercises is one line)"
         }
       }
     },

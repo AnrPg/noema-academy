@@ -54,6 +54,7 @@
     "iterations",
     "residual",
     "error",
+    "exact",
     "wavelength",
     "turing",
     "turingK",

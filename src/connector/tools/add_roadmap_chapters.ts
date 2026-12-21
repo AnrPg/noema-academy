@@ -8,6 +8,7 @@ import { sagaKey } from '../services/sagas.ts';
 import { checkAddChapters, findStep, type UploadChapter } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { sha256Hex, str } from '../util.ts';
+import { bulletList } from '../services/issues.ts';
 
 export const tool: Tool = {
   after:
@@ -86,7 +87,7 @@ export const tool: Tool = {
     const r = checkAddChapters(c as unknown as Roadmap, nid, body.chapters);
     if (r.errors.length)
       return fail(
-        `${r.errors.length} problem(s) — nothing was added. Fix them and call noema_add_roadmap_chapters again with the complete corrected object:\n- ${r.errors.slice(0, 40).join('\n- ')}\nThe step's chapters now:\n${chapterList(c, nid) || '(none planned yet)'}`,
+        `${r.errors.length} problem(s) — nothing was added. Fix them and call noema_add_roadmap_chapters again with the complete corrected object:${bulletList(r.errors)}\nThe step's chapters now:\n${chapterList(c, nid) || '(none planned yet)'}`,
       );
     const had = r.already.length ? `\nAlready there (unchanged): ${r.already.join(', ')}.` : '';
     if (!r.fresh.length)
