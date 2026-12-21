@@ -59,9 +59,9 @@ d = tempfile.mkdtemp()
 try:
     os.makedirs(os.path.join(d, 'chapters'))
     shutil.copytree(os.path.join(ROOT, 'tests', 'fixtures', 'visual_q5d', 'media'), os.path.join(d, 'media'))
-    json.dump({'id': 'ch01', 'exercises': EX}, open(os.path.join(d, 'chapters', 'ch01.json'), 'w'))
+    json.dump({'id': 'ch01', 'exercises': EX}, open(os.path.join(d, 'chapters', 'ch01.json'), 'w', encoding='utf-8'))
     subprocess.run([sys.executable, SCRIPT, d], check=True)
-    V = json.load(open(os.path.join(d, 'build', 'blind', 'ch01.json')))
+    V = json.load(open(os.path.join(d, 'build', 'blind', 'ch01.json'), encoding='utf-8'))
     raw = json.dumps(V)
     assert SECRET not in raw, 'a key text reached the blind view'
     leaked = set(keys_of(V['exercises'])) & set(FB)
@@ -77,19 +77,19 @@ try:
     assert by['ch01-e004']['items'] != ['first', 'second', 'third', 'fourth'], 'an order exercise is shuffled'
     assert '[[1]]' in by['ch01-e007']['text'] and 'ex' not in by['ch01-e007']['text']
     # nothing answered → every exercise "not answered", exit 1
-    assert subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True).returncode == 1
+    assert subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True, encoding='utf-8').returncode == 1
     # the key as the answers → all right (the judged ones listed), exit 0
     for e in EX:
         _, k = B.view(e, B.media_of(d)); by[e['id']]['answer'] = fill(e['type'], k)
-    json.dump(V, open(os.path.join(d, 'build', 'blind', 'ch01.json'), 'w'))
-    r = subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True)
+    json.dump(V, open(os.path.join(d, 'build', 'blind', 'ch01.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    r = subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True, encoding='utf-8')
     assert r.returncode == 0 and '0 mismatch(es)' in r.stdout and '2 to judge' in r.stdout, r.stdout
     # wrong answers → mismatches named
     by['ch01-e017']['answer'] = {'strongest': [0, 0]}; by['ch01-e015']['answer'] = {'picks': {'a': 1, 'b': 1}}
     by['ch01-e019']['answer'] = {'slots': {'1': 'decoy', '2': by['ch01-e019']['answer']['slots']['2']}}
     by['ch01-e012']['answer'] = {'lines': [1], 'choice': 0}
-    json.dump(V, open(os.path.join(d, 'build', 'blind', 'ch01.json'), 'w'))
-    r = subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True)
+    json.dump(V, open(os.path.join(d, 'build', 'blind', 'ch01.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    r = subprocess.run([sys.executable, SCRIPT, 'check', d], capture_output=True, text=True, encoding='utf-8')
     assert r.returncode == 1 and '4 mismatch(es)' in r.stdout, r.stdout
     for i in ('ch01-e017', 'ch01-e015', 'ch01-e019', 'ch01-e012'): assert f'✗ {i}' in r.stdout, i
     assert '"mismatches": [{"id": "ch01-e012"' in r.stdout

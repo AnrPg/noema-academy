@@ -14,6 +14,9 @@ file, without opening chapters/. Then `check` grades every filled answer against
 to judge yourself (free text, a place on a picture) and those left empty, and prints the review/chNN.json "blind" record.
 Hand the blind-solver only build/blind/ (and build/visual/): never chapters/, map/ or review/."""
 import json, os, random, re, sys
+for _s in (sys.stdout, sys.stderr):   # ✓ ✗ on a Windows console (cp1252)
+    try: _s.reconfigure(encoding='utf-8', errors='replace')
+    except (AttributeError, ValueError): pass
 
 TEXT = ('q', 'code', 'lang', 'asCode', 'unit', 'attach')   # what every exercise shows, when it has it
 
