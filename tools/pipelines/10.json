@@ -1,0 +1,16 @@
+{
+ "format": "noema.pipeline/v1",
+ "id": "10",
+ "title": "A corpus of indexed sources → one Roadmap with proven coverage",
+ "when": "The learner asks for ONE Roadmap that teaches a large corpus of indexed sources (several books, papers, notes), with its coverage proven page by page.",
+ "steps": [
+  "classify",
+  "corpus_inventory",
+  "corpus_scope",
+  "survey",
+  "synthesize",
+  "corpus_dag",
+  "coverage",
+  "corpus_report"
+ ]
+}

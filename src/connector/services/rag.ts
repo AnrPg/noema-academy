@@ -109,6 +109,8 @@ export interface RagStore {
   countEmbedded(sourceId: string): Promise<number>;
   /** chunks [from, from + count) */
   read(sourceId: string, from: number, count: number): Promise<RagChunk[]>;
+  /** every chunk of a source without its text (ord, pages, heading), in order: its outline and page arithmetic */
+  headings(sourceId: string): Promise<Omit<RagChunk, 'content' | 'tokens'>[]>;
   /** the first chunk that reaches a page */
   ordAtPage(sourceId: string, page: number): Promise<number | null>;
   search(o: {
@@ -258,6 +260,10 @@ export function supabaseRag(sb: Supabase, uid: string): RagStore {
     read: (id, from, count) =>
       rows<RagChunk>(
         `/rest/v1/noema_rag_chunks?select=${CHUNK_COLS}&source_id=eq.${enc(id)}&ord=gte.${String(from)}&order=ord&limit=${String(count)}`,
+      ),
+    headings: id =>
+      all<Omit<RagChunk, 'content' | 'tokens'>>(
+        `/rest/v1/noema_rag_chunks?select=source_id,ord,page_from,page_to,heading&source_id=eq.${enc(id)}&order=ord`,
       ),
     async ordAtPage(id, page) {
       const r = await rows<{ ord: number }>(

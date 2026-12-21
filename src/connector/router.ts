@@ -34,6 +34,9 @@ export interface Router {
   dispatch(m: unknown, ctx: () => ToolContext): Promise<RpcReply | null>;
 }
 
+/** how the scope question of a corpus starts (features/corpus/domain/corpus.ts scopeQuestion) */
+export const SCOPE_MARK = '❓ SCOPE NEEDED';
+
 /** Run a tool: its arguments checked against its schema first. */
 export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Promise<ToolResult> {
   const c = checkArgs(tool.definition.inputSchema, args ?? {});
@@ -47,6 +50,8 @@ export function withAfter(tool: Tool, r: ToolResult, args: Args = {}): ToolResul
   const first = r.content[0];
   // a JSON answer stays JSON: a client or a script may parse it
   if (!tool.after || first?.type !== 'text' || /^\s*[[{]/.test(first.text)) return r;
+  // the scope question of a corpus is the ONLY answer while the learner has not answered it (docs/CORPUS_ROADMAP.md §1)
+  if (first.text.startsWith(SCOPE_MARK)) return r;
   if (tool.afterIf && !tool.afterIf(args, first.text)) return r;
   return { ...r, content: [{ ...first, text: `${first.text}\n\n(${tool.definition.name}) ${tool.after}` }, ...r.content.slice(1)] };
 }

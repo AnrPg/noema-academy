@@ -8,6 +8,7 @@ import { sha256Hex, str } from '../util.ts';
 import { LEVELS_DOC } from './create_roadmap.ts';
 import { ladderLine } from '../../features/roadmaps/domain/index.ts';
 import { bulletList } from '../services/issues.ts';
+import { corpusGate, corpusOfRoadmap, indexedPlanFiles, listCorpora } from '../services/corpus.ts';
 
 export const tool: Tool = {
   after:
@@ -49,7 +50,13 @@ export const tool: Tool = {
     const E = ctx.engine,
       CJ = E.curJobs,
       rawPlan = str(args.plan_json);
-    const prepare = !argOff(args, 'prepare'),
+    const corpus = await corpusOfRoadmap(ctx, pk.c.id);
+    if (corpus) {
+      const g = await corpusGate(ctx, corpus, 'extend');
+      if (g) return text(g.text);
+    }
+    // a Roadmap of a corpus is audited and approved again after every change of its map: nothing is queued by a new part
+    const prepare = !corpus && !argOff(args, 'prepare'),
       independent = argFlag(args, 'independent');
     const key = sagaKey('extend', pk.c.id, (await sha256Hex([rawPlan, prepare, independent].join('\n'))).slice(0, 40));
     const before = await ctx.sagas.finished<string>(key);
@@ -68,6 +75,21 @@ export const tool: Tool = {
       d = E.llm.parseJSON(rawPlan);
     } catch {
       return fail('plan_json is not valid JSON — send ONE JSON object (no prose around it).');
+    }
+    const ix = await indexedPlanFiles(ctx, d);
+    if (ix.problems.length) return fail(`plan_json cites indexed sources that are not ready:${bulletList(ix.problems)}`);
+    const stray = corpus ? ix.sources.filter(id => !corpus.sources.some(x => x.id === id)) : [];
+    if (corpus && stray.length)
+      return fail(
+        `This Roadmap is drafted from corpus ${corpus.id}: its new part may cite only the corpus's sources (not: ${stray.join(', ')}). A new source joins the corpus with noema_corpus action add_sources (the learner is asked the scope again).`,
+      );
+    if (!corpus && ix.sources.length) {
+      // a corpus's sources go through its gates: not by a part added to a Roadmap outside the corpus
+      const of = (await listCorpora(ctx)).find(k => k.sources.some(x => ix.sources.includes(x.id)));
+      if (of)
+        return fail(
+          `These indexed sources belong to corpus ${of.id} “${of.title}”: they go into its own Roadmap, through its gates (noema_corpus action status shows where it stands).`,
+        );
     }
     const r = E.sourcePlan.extendFromClaude(c, d, { independent, prepare });
     if (r.errors)

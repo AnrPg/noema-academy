@@ -76,7 +76,8 @@ export function guideSection(parts: Record<string, string>, id: string): GuideSe
 
 /** The content rules of every pack (docs/CONNECTOR_RULES.md), handed over with detect and resume: they left the server instructions, which every turn carries. The language-course flows (L…) follow docs/LANGUAGE_RULES.md instead. */
 export function rulesPart(rules: string | undefined, flow: string): string {
-  return rules && !flow.startsWith('L')
+  // the language flows have rules of their own; flow 10 (a corpus → a map) builds no pack: its steps hand out the rules later
+  return rules && !flow.startsWith('L') && flow !== '10'
     ? `\n\n---\n\nThe content rules of this flow — read them all before the first step:\n\n${rules}`
     : '';
 }

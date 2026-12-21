@@ -145,6 +145,16 @@ export function fakeRag(): FakeRag {
             .slice(0, count)
             .map(plain),
         ),
+      headings: sid =>
+        Promise.resolve(
+          (chunks.get(sid) ?? []).map(c => ({
+            source_id: c.source_id,
+            ord: c.ord,
+            page_from: c.page_from,
+            page_to: c.page_to,
+            heading: c.heading,
+          })),
+        ),
       ordAtPage: (sid, page) => Promise.resolve((chunks.get(sid) ?? []).find(c => c.page_to >= page)?.ord ?? null),
       search(o) {
         const pool = o.sources.flatMap(sid => {

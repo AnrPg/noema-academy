@@ -626,6 +626,102 @@
    "doc": "references/steps/languages.md, references/LANGUAGE_RULES.md A. Process",
    "gate": "review",
    "tier": "none"
+  },
+  "corpus_inventory": {
+   "title": "Inventory of the corpus",
+   "what": "noema_sources_indexed (mine: true) to resolve every source the learner names (any not indexed yet: tell the learner, never skip it silently), then noema_corpus action create with the title, the sources and the background ones. Its only answer is the scope question.",
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §2",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
+  },
+  "corpus_scope": {
+   "title": "The learner's scope",
+   "what": "Put the scope question to the learner word for word and stop. Store their reply verbatim (noema_corpus action scope); for \"relevant\", restate it as a scope statement with what each source keeps, show it, and store their yes (confirm). Never answer it yourself.",
+   "needs": [
+    "corpus_inventory"
+   ],
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §1",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
+  },
+  "survey": {
+   "title": "Survey: read every source, write its digest",
+   "what": "Per source (one worker per group of sources, in parallel): noema_corpus action outline with source, a reading job (noema_source_job with corpus_id, mode whole, or range for a scope's pages), every chunk read with noema_source_read and decided in noema_source_ledger (covered: the digest part it goes into; out_of_scope: front matter, index, references, with a reason), the job closed, then noema_corpus action digest_save. Summaries only: a small budget per 100 pages.",
+   "needs": [
+    "corpus_scope"
+   ],
+   "per": "source",
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §3",
+   "gate": "strict",
+   "tier": "sonnet",
+   "role": "corpus-surveyor"
+  },
+  "synthesize": {
+   "title": "Synthesis",
+   "what": "From the digests only (noema_corpus action digest_get, one source at a time): one deduplicated concept inventory, a topic × source × pages matrix, and 8–14 domains (fewer for a small corpus); noema_corpus action synthesis_save.",
+   "needs": [
+    "survey"
+   ],
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §4",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
+  },
+  "corpus_dag": {
+   "title": "The draft map",
+   "what": "noema_create_roadmap with corpus_id and prepare: false: every step with acyclic prerequisites, a level, and exact page ranges (\"rag:<source id> pp. a–b\") from one to three sources; files lists every source in scope as { \"source\": \"<id>\" }.",
+   "needs": [
+    "synthesize"
+   ],
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §5",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
+  },
+  "coverage": {
+   "title": "Coverage audit and fixes",
+   "what": "noema_corpus action coverage, then probe; fix every gap and miss with noema_extend_roadmap and noema_link_roadmap_steps (never by recreating the Roadmap), or set a range aside with its reason; again until no gap and no miss (at most 3 rounds, then only the learner can waive what is left). A fresh-context reviewer checks the prerequisite order.",
+   "needs": [
+    "corpus_dag"
+   ],
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §6",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "curriculum-architect"
+  },
+  "corpus_report": {
+   "title": "Report and the learner's approval",
+   "what": "noema_corpus action report, shown to the learner as it is: levels, steps, coverage per source, changes per round, risks, what to approve. Prepare no step before the learner approves the map: in the app, or in the chat in their own words (noema_corpus action approve).",
+   "needs": [
+    "coverage"
+   ],
+   "check": {
+    "mcp": "noema_pipeline next"
+   },
+   "doc": "references/CORPUS_ROADMAP.md §7",
+   "gate": "strict",
+   "tier": "opus",
+   "role": "orchestrator"
   }
  },
  "roles": {
@@ -680,6 +776,10 @@
   "lang-writer": {
    "tier": "sonnet",
    "what": "A language's words, grammar pages, notes, sentences, exercises and facades, batch by batch, until the language checks pass."
+  },
+  "corpus-surveyor": {
+   "tier": "sonnet",
+   "what": "Reads one group of a corpus's sources whole through reading jobs of the index and writes each source's digest (noema_corpus digest_save)."
   }
  }
 }

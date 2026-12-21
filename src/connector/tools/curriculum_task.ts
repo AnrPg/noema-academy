@@ -5,6 +5,7 @@ import type { Task } from '../engine/api.ts';
 import { findLevel, ladderLine } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { rulesPart } from '../services/guide.ts';
+import { corpusGate, corpusOfRoadmap } from '../services/corpus.ts';
 
 export const tool: Tool = {
   afterIf: args => !argFlag(args, 'peek'), // a peek claims nothing and prepares nothing
@@ -52,10 +53,15 @@ export const tool: Tool = {
     if (pk.error !== undefined) return pk.error.startsWith('Which') ? text(pk.error) : fail(pk.error);
     const CJ = ctx.engine.curJobs,
       CS = ctx.engine.curShare;
+    // a Roadmap of a corpus: the scope first; no chapter plan or step before the map is audited and approved (its prepare gate)
+    const corpus = await corpusOfRoadmap(ctx, pk.c.id);
+    const gate = corpus ? await corpusGate(ctx, corpus, 'prepare', [], pk.c.id) : null;
+    if (gate?.question) return text(gate.text);
+    if (gate && (['plan', 'step'].includes(argStr(args, 'want')) || argStr(args, 'step'))) return fail(gate.text);
     const c = await curState(ctx, pk.c, ctx.uid),
       force = argFlag(args, 'force'),
       peek = argFlag(args, 'peek'),
-      want = argStr(args, 'want'),
+      want = gate ? 'map' : argStr(args, 'want'),
       stepArg = argStr(args, 'step'),
       levelArg = argStr(args, 'level');
     let level = '';
@@ -96,6 +102,7 @@ export const tool: Tool = {
       t = null;
     }
     if (t?.error) return fail(t.error);
+    if (!t && gate) return fail(gate.text);
     if (!t) {
       const busy = CJ.work(c, { level }).claimed;
       return text(

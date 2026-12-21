@@ -132,6 +132,21 @@ embeddings) → `noema_source_job` (whole · range · enrich) → `noema_source_
 (close → the report). `noema_finish_upload` / `noema_save_pack` refuse a pack whose new sources pass 20 pages without a closed
 job (ADR 008). The connector's one secret is the Gemini key, `NOEMA_GEMINI_API_KEY` (Netlify environment variable).
 
+### A corpus → one Roadmap (docs/CORPUS_ROADMAP.md)
+For one Roadmap over many indexed sources, `noema_corpus` keeps a corpus record: the learner's scope (asked first, stored only
+from their verbatim reply), an outline per source from the stored chunks, a digest per source, the synthesis, and per
+Roadmap its coverage rounds, probe, waiver and report. `noema_source_job`, `noema_create_roadmap`, `noema_extend_roadmap`,
+`noema_curriculum_task` and `noema_pipeline` (flow 10, action `next`) take a `corpus_id` and refuse each step until the one
+before it passes. Step `files` may name an indexed source as `"rag:<source id> pp. a–b"`. While the scope is unset, every
+entry point answers with the scope question alone, and the router leaves out its `after`.
+
+### Asking the user through the client (MCP elicitation)
+Tested on 2026-12-21 against Claude Code 2.1.353: the client declares `capabilities.elicitation` (form and url) in
+`initialize`, but this connector answers each call with plain JSON over stateless HTTP (no session, no SSE stream), so it has
+no channel to send `elicitation/create` while a call runs. The Claude app on the web and on Mac could not be tested from the
+build machine. Elicitation is therefore not used: questions that only the learner may answer (the corpus scope, a waiver) are
+asked in the chat and stored with the learner's verbatim `learner_reply`. Revisit if the transport gains a session stream.
+
 ## C. Curricula with the Claude plan (connector)
 
 The same connector lets the learner's Claude do a **curriculum's** work — the four agents, the chapter plans and the

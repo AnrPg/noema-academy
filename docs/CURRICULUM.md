@@ -253,6 +253,13 @@ usage limits may spread a big one over days).
 * **Set up:** ❓ Help → Set up Claude → **C** (also ✨ Create with Claude → C): the connector steps of way B, then “choose
   💬 Claude app → paste the message → come back”, with a comparison of the ways.
 
+**Indexed sources in a step's files.** A step may name an indexed source instead of a chat file:
+`"rag:<source id> pp. a–b"` (a unique prefix of the id is accepted and stored whole; `{ "source": "<id>" }` in the plan's
+`files` stands for the whole source). The step's tasks then list it under "Indexed sources": the agent reads those pages with
+`noema_source_read` / `noema_source_search` (a reading job and its ledger), never from chat files, and cites them in the
+material. The chapter plan's check counts these pages like a chat file's: every page of the step is in a chapter. Roadmaps
+drafted from a corpus (docs/CORPUS_ROADMAP.md) are prepared only after their coverage audit and the learner's approval.
+
 ## 8. 👥 Shared curricula — together, each with their own progress (`engine/curshare.js`)
 
 The owner shares a curriculum (🧭 Curricula → **👥** on its card, or 👥 in the map's top bar; needs a ☁️ cloud account):

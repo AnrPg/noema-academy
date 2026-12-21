@@ -14,6 +14,7 @@ import { tool as sourceJob } from './source_job.ts';
 import { tool as sourceSearch } from './source_search.ts';
 import { tool as sourceRead } from './source_read.ts';
 import { tool as sourceLedger } from './source_ledger.ts';
+import { tool as corpus } from './corpus.ts';
 import { tool as savePack } from './save_pack.ts';
 import { tool as checkPack } from './check_pack.ts';
 import { tool as qualityAudit } from './quality_audit.ts';
@@ -72,6 +73,7 @@ export const TOOLS: readonly Tool[] = [
   sourceSearch,
   sourceRead,
   sourceLedger,
+  corpus,
   savePack,
   checkPack,
   qualityAudit,

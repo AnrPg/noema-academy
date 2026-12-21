@@ -10,25 +10,25 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 4 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 4,314 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
 | 5 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:113` | 2,896 | — | Never rename a correct term to get past the checker. … |
 | 6 | `briefs/core:ffcfd6fa` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | Never edit core/, tools/, engine/, tests/, _typology/ or another language's files. … |
-| 7 | `protocol:5729d1f4` | `src/connector/protocol.ts:9` | 5,057 | Q5d | A picture exercise exists only if its picture decides the answer: each … |
-| 8 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 5,057 | — | For any content work call noema_pipeline first (action detect): it names the … |
+| 7 | `protocol:5729d1f4` | `src/connector/protocol.ts:9` | 5,228 | Q5d | A picture exercise exists only if its picture decides the answer: each … |
+| 8 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 5,228 | — | For any content work call noema_pipeline first (action detect): it names the … |
 | 9 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
 | 10 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 4,314 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
 | 11 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:678` | 1,400 | — | Other languages only when the user asks. … |
 | 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:102` | 1,328 | — | Never invent levels the material lacks. … |
-| 13 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
-| 14 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
-| 15 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:354` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
-| 16 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,314 | — | The upload is never a prerequisite: if the network blocks it, go … |
-| 17 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
-| 18 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
-| 19 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
-| 20 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
-| 21 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
-| 22 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 23 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:14` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 24 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
-| 25 | `protocol:3b927c4a` | `src/connector/protocol.ts:9` | 5,057 | D19 | Language courses: noema_lang_courses → noema_lang_task → noema_lang_submit (check every answer with the … |
+| 13 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,228 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
+| 14 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
+| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
+| 16 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:354` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
+| 17 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,314 | — | The upload is never a prerequisite: if the network blocks it, go … |
+| 18 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
+| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:234` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
+| 20 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
+| 21 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
+| 22 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
+| 23 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
+| 24 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:16` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:824` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
 | 26 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
 | 27 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
 | 28 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |

@@ -81,6 +81,8 @@ export interface RunRecord {
   readonly run: string;
   readonly flow: string;
   readonly subject: string;
+  /** flow 10: the corpus of noema_corpus whose scope the run carries */
+  readonly corpus?: string;
   readonly mode: HandoffMode;
   readonly segments: readonly Segment[];
   /** the segment to run next */

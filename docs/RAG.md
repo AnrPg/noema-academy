@@ -68,6 +68,9 @@ source (`extraction`), so the app's page shows it too.
 | `noema_source_read` | chunks in order (≤ 15), by `from` or `page`; with `job_id` logged as read |
 | `noema_source_search` | hybrid search (≤ 20 hits, whole chunks, pages, which list ranked them); with `job_id` logged, and candidates in `enrich` |
 | `noema_source_ledger` | dispositions with targets / reasons (only for chunks received); what is open; `close: true` → the report |
+| `noema_corpus` | a corpus of indexed sources → one Roadmap with proven coverage (docs/CORPUS_ROADMAP.md): `create`, `scope`, `outline` (headings with page and chunk ranges, from the stored chunks), `digest_save` / `digest_get`, `synthesis_save`, `coverage`, `probe`, `waive`, `report`, `approve`, `add_sources`, `status` |
+
+**Survey jobs (a corpus).** `noema_source_job` with `corpus_id` (no `subject_id`, mode `whole` or `range`) is the reading job of the survey: its ledger's `covered` targets are the digest's outline parts, not pack ids, and it belongs to no subject, so the 20-page gate of uploads never counts it. The corpus's read gate counts a source as read only when such a job, at the corpus's current revision, received every chunk and every chunk has a disposition. The scope question comes first: while the corpus has none, the job is refused with the question.
 
 ## 5. The gate (20 pages)
 

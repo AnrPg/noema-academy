@@ -32,7 +32,8 @@ export interface PipelineStep {
   title?: string;
   what?: string;
   gate?: string;
-  per?: boolean;
+  /** done once per chapter (true, "chapter") or per source ("source") */
+  per?: boolean | string;
   deferrable?: boolean;
   doc?: string;
   check?: { local?: unknown; run?: unknown; mcp?: string; manual?: string };
