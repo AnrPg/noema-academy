@@ -4,10 +4,10 @@
 name: agent docs
 on:
   pull_request:
-    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'tests/plan_*.py', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
   push:
     branches: [main]
-    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'skill/**', 'tools/**', 'src/connector/**', 'src/features/**', 'tests/plan_*.py', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs.yml']
   workflow_dispatch: {}
 permissions: { contents: read }
 concurrency:
@@ -29,3 +29,5 @@ jobs:
         run: python tools/build.py skill
       - name: no sentence lost, every step's doc in the skill
         run: python tools/doc_directives.py --check
+      - name: implementation plans (graph, coverage, generated Markdown)
+        run: python tests/plan_institutions.py
