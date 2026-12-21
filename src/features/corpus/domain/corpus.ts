@@ -80,6 +80,8 @@ export interface RoadmapEntry {
   readonly waiver: { readonly at: string; readonly mapHash: string; readonly quote: string; readonly gaps: string } | null;
   /** the report was given for this map */
   readonly reported: { readonly at: string; readonly mapHash: string } | null;
+  /** the learner approved this map in the chat, in their own words (or in the app: a step reviewed or queued) */
+  readonly approved?: { readonly at: string; readonly mapHash: string; readonly quote: string } | null;
 }
 
 export interface Corpus {
@@ -129,7 +131,7 @@ const META =
   /\b(the|a|my|our)\s+(learner|user|student|owner|human|person)\b|\b(learner|user|student|owner)\s+(said|says|wants|asked|agreed|chose|confirmed|replied|prefers)\b|\bas (requested|instructed|agreed|discussed)\b|\b(assume|assumed|assuming|by default|default scope|presumably)\b|\bjust do it\b|\bno (answer|reply|response)\b|\b(not|never) (asked|answered)\b/i;
 const BARE_YES =
   /^\s*(y|yes|yeah|yep|ok|okay|k|sure|fine|go|go ahead|proceed|do it|continue|ναι|εντάξει|οκ|да|ок|oui|ja|sí|si)\s*[.!]*\s*$/i;
-const NO_FIRST = /^\s*(no|nope|not|don'?t|όχι|οχι|нет|non|nein)\b/i;
+const NO_FIRST = /^\s*(no|nope|not|don'?t|όχι|οχι|нет|non|nein)(?![\p{L}\p{N}])/iu; // \b knows only Latin letters
 
 /** Why a learner_reply cannot be stored (null: it may). kind: what it answers. */
 export function replyProblem(quote: string, kind: 'answer' | 'description' | 'confirm' | 'waiver', question = ''): string | null {

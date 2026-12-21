@@ -6,6 +6,7 @@ import type { Step } from '../../features/roadmaps/domain/model.ts';
 import { curState, pickCurriculum } from '../services/curricula.ts';
 import { BUSY, REPLAYED } from '../services/packsave.ts';
 import { sagaKey } from '../services/sagas.ts';
+import { corpusGate, corpusOfRoadmap } from '../services/corpus.ts';
 import { sha256Hex, str } from '../util.ts';
 
 interface Outcome {
@@ -128,6 +129,11 @@ export const tool: Tool = {
     const pk = await pickCurriculum(ctx, argStr(args, 'curriculum_id'));
     if (pk.error !== undefined) return fail(pk.error);
     const many = str(args.answers_json).trim();
+    // a Roadmap of a corpus: its gates hold here too (a plan task handed out before a scope change or a new map)
+    const corpus = await corpusOfRoadmap(ctx, pk.c.id);
+    const gate = corpus ? await corpusGate(ctx, corpus, 'prepare', [], pk.c.id) : null;
+    if (gate?.question) return text(gate.text);
+    if (gate && (many ? /"plan:/.test(many) : argStr(args, 'task_id').startsWith('plan'))) return fail(gate.text);
     if (!many) {
       const tid = argStr(args, 'task_id'),
         raw = str(args.result_json);

@@ -8,7 +8,7 @@ import { sha256Hex, str } from '../util.ts';
 import { LEVELS_DOC } from './create_roadmap.ts';
 import { ladderLine } from '../../features/roadmaps/domain/index.ts';
 import { bulletList } from '../services/issues.ts';
-import { corpusGate, corpusOfRoadmap, indexedPlanFiles } from '../services/corpus.ts';
+import { corpusGate, corpusOfRoadmap, indexedPlanFiles, listCorpora } from '../services/corpus.ts';
 
 export const tool: Tool = {
   after:
@@ -83,6 +83,14 @@ export const tool: Tool = {
       return fail(
         `This Roadmap is drafted from corpus ${corpus.id}: its new part may cite only the corpus's sources (not: ${stray.join(', ')}). A new source joins the corpus with noema_corpus action add_sources (the learner is asked the scope again).`,
       );
+    if (!corpus && ix.sources.length) {
+      // a corpus's sources go through its gates: not by a part added to a Roadmap outside the corpus
+      const of = (await listCorpora(ctx)).find(k => k.sources.some(x => ix.sources.includes(x.id)));
+      if (of)
+        return fail(
+          `These indexed sources belong to corpus ${of.id} “${of.title}”: they go into its own Roadmap, through its gates (noema_corpus action status shows where it stands).`,
+        );
+    }
     const r = E.sourcePlan.extendFromClaude(c, d, { independent, prepare });
     if (r.errors)
       return fail(

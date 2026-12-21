@@ -21,17 +21,15 @@ says what comes next; `noema_corpus` action `status` shows where the corpus stan
 
 ## The steps (flow 10)
 
-| #   | Step                 | Model                                                | Do                                                                                                                                                                                                                            | Doc |
-| --- | -------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
-| 1   | Inventory            | Opus                                                 | `noema_sources_indexed` (mine: true); say which sources are not indexed yet; `noema_corpus` `create` (title, sources, background ones)                                                                                        | §2  |
-| 2   | Scope                | Opus                                                 | ask the question; `scope` with `mode` and `learner_reply`; for relevant: a scope statement and `include` per source, shown, then their yes with `confirm`                                                                     | §1  |
-| 3   | Survey               | Sonnet, one worker per group of sources, in parallel | `outline` → `noema_source_job` (corpus_id) → `noema_source_read` every chunk → `noema_source_ledger` (covered / out_of_scope with reason), closed → `digest_save`                                                             | §3  |
-| 4   | Synthesis            | Opus                                                 | from `digest_get` only: concept inventory, topic × source × pages, 8–14 domains → `synthesis_save`                                                                                                                            | §4  |
-| 5   | Draft map            | Opus                                                 | `noema_create_roadmap` with `corpus_id`, `prepare: false`; steps with acyclic prerequisites, a level, pages from 1–3 sources                                                                                                  | §5  |
-| 6   | Coverage, ≤ 3 rounds | Opus                                                 | `coverage` (+ ranges set aside with reasons), `probe`; fix with `noema_extend_roadmap` / `noema_link_roadmap_steps`, never by recreating; a fresh-context reviewer for the prerequisite order (`noema_curriculum_task` audit) | §6  |
-| 7   | Report               | Opus                                                 | `report`, shown as it is; the learner approves the map in the app; prepare nothing before                                                                                                                                     | §7  |
+1. **Inventory** (Opus, §2): `noema_sources_indexed` (mine: true); say which sources are not indexed yet; `noema_corpus` `create` (title, sources, background ones)
+2. **Scope** (Opus, §1): ask the question; `scope` with `mode` and `learner_reply`; for relevant: a scope statement and `include` per source, shown, then their yes with `confirm`
+3. **Survey** (Sonnet, one worker per group of sources, in parallel, §3): `outline` → `noema_source_job` (corpus_id) → `noema_source_read` every chunk → `noema_source_ledger` (covered / out_of_scope with reason), closed → `digest_save`
+4. **Synthesis** (Opus, §4): from `digest_get` only: concept inventory, topic × source × pages, 8–14 domains → `synthesis_save`
+5. **Draft map** (Opus, §5): `noema_create_roadmap` with `corpus_id`, `prepare: false`; steps with acyclic prerequisites, a level, pages from 1–3 sources
+6. **Coverage, ≤ 3 rounds** (Opus, §6): `coverage` (+ ranges set aside with reasons), `probe`; fix with `noema_extend_roadmap` / `noema_link_roadmap_steps`, never by recreating; a fresh-context reviewer for the prerequisite order (`noema_curriculum_task` audit)
+7. **Report** (Opus, §7): `report`, shown as it is; the learner approves the map in the app, or in the chat (`approve` with their words); prepare nothing before
 
-In Claude Desktop or claude.ai, stop at each change of model (`noema_pipeline` action `handoff`; the learner opens a new chat
+In Claude Desktop or claude.ai, stop at each change of model (`noema_pipeline` action `handoff` with `corpus_id`; the learner opens a new chat
 and you call `resume` there). In Claude Code, give each survey worker to the pinned subagent `corpus-surveyor`.
 
 ## The gates (the server refuses; fix what it names)

@@ -711,7 +711,7 @@
   },
   "corpus_report": {
    "title": "Report and the learner's approval",
-   "what": "noema_corpus action report, shown to the learner as it is: levels, steps, coverage per source, changes per round, risks, what to approve. Prepare no step before the learner approves the map in the app.",
+   "what": "noema_corpus action report, shown to the learner as it is: levels, steps, coverage per source, changes per round, risks, what to approve. Prepare no step before the learner approves the map: in the app, or in the chat in their own words (noema_corpus action approve).",
    "needs": [
     "coverage"
    ],

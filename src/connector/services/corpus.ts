@@ -130,19 +130,33 @@ export async function readState(ctx: ToolContext, c: Corpus, sid: string): Promi
   };
 }
 
+/** the chunks a digest must account for, as a key: a scope that keeps other pages makes the digest stale */
+const needKey = async (ctx: ToolContext, c: Corpus, sid: string): Promise<string> =>
+  hash36([...(await chunksNeeded(ctx, c, sid))].sort((a, b) => a - b).join(','));
+type Kept<T> = T & { need?: string };
 export async function getDigest(ctx: ToolContext, c: Corpus, sid: string): Promise<StoredDigest | null> {
-  const d = await ctx.storage.json<StoredDigest>(digestPath(ctx.uid, c.id, sid));
+  const d = await ctx.storage.json<Kept<StoredDigest>>(digestPath(ctx.uid, c.id, sid));
   const s = c.sources.find(x => x.id === sid);
-  return d && s && d.revision === s.revision ? d : null;
+  return d && s && d.revision === s.revision && d.need === (await needKey(ctx, c, sid)) ? d : null;
 }
 export async function putDigest(ctx: ToolContext, c: Corpus, d: StoredDigest): Promise<void> {
-  await ctx.storage.writeJson(digestPath(ctx.uid, c.id, d.source), JSON.stringify(d), { noCache: true });
+  const kept: Kept<StoredDigest> = { ...d, need: await needKey(ctx, c, d.source) };
+  await ctx.storage.writeJson(digestPath(ctx.uid, c.id, d.source), JSON.stringify(kept), { noCache: true });
+}
+/** what a synthesis was made from: the scope, the sources and their digests — any change asks for a new synthesis */
+async function synthBasis(ctx: ToolContext, c: Corpus): Promise<string> {
+  const parts = await Promise.all(
+    c.sources.map(async s => `${s.id}:${excluded(c.scope, s.id) ? 'x' : ((await getDigest(ctx, c, s.id))?.saved ?? '-')}`),
+  );
+  return hash36(`${String(c.scope?.version ?? 0)}|${parts.sort().join('|')}`);
 }
 export async function getSynthesis(ctx: ToolContext, c: Corpus): Promise<(Synthesis & { saved: string }) | null> {
-  return ctx.storage.json<Synthesis & { saved: string }>(synthPath(ctx.uid, c.id));
+  const s = await ctx.storage.json<Kept<Synthesis & { saved: string }>>(synthPath(ctx.uid, c.id));
+  return s && s.need === (await synthBasis(ctx, c)) ? s : null;
 }
 export async function putSynthesis(ctx: ToolContext, c: Corpus, s: Synthesis): Promise<void> {
-  await ctx.storage.writeJson(synthPath(ctx.uid, c.id), JSON.stringify({ ...s, saved: new Date().toISOString() }), { noCache: true });
+  const kept = { ...s, saved: new Date().toISOString(), need: await synthBasis(ctx, c) };
+  await ctx.storage.writeJson(synthPath(ctx.uid, c.id), JSON.stringify(kept), { noCache: true });
 }
 
 export async function sourceStates(ctx: ToolContext, c: Corpus): Promise<SourceState[]> {
@@ -181,8 +195,14 @@ export async function mapNow(ctx: ToolContext, c: Corpus, curriculumId: string):
   const cur = await curState(ctx, raw, ctx.uid);
   const pages = new Map(c.sources.map(s => [s.id, s.pages]));
   const refs = stepRefs(cur.nodes, id => pages.get(id) ?? 0);
-  // the audit is of one map under one scope: a new scope (asked again) reopens it
-  return { cur, refs, mapHash: hash36(`${mapKey(refs)}#s${String(c.scope?.version ?? 0)}`) };
+  // the audit is of one map under one scope: a new scope (asked again), a new step, link or level reopens it
+  const shape = [
+    ...Object.keys(cur.nodes)
+      .sort()
+      .map(id => `${id}@${JSON.stringify((cur.nodes[id] as { level?: unknown } | undefined)?.level ?? '')}`),
+    ...cur.edges.map(e => `${e.from}>${e.to}`).sort(),
+  ].join(',');
+  return { cur, refs, mapHash: hash36(`${mapKey(refs)}#s${String(c.scope?.version ?? 0)}#m${shape}`) };
 }
 /** the latest Roadmap drafted from the corpus (or the one named) */
 export function roadmapId(c: Corpus, given = ''): string | null {
@@ -235,10 +255,12 @@ async function roadmapState(ctx: ToolContext, c: Corpus, cid: string): Promise<R
   const cited = new Set(m.refs.map(r => r.source));
   const sourcesMissing = c.sources.filter(s => s.role === 'main' && !excluded(c.scope, s.id) && !cited.has(s.id)).map(s => s.id);
   const after = entry.audited?.at ?? '9';
-  const approved = Object.values(m.cur.nodes).some(n => {
-    const q = (n.pack as { queuedAt?: unknown } | null | undefined)?.queuedAt;
-    return (typeof n.reviewed === 'string' && n.reviewed > after) || (typeof q === 'string' && q > after);
-  });
+  const approved =
+    entry.approved?.mapHash === m.mapHash ||
+    Object.values(m.cur.nodes).some(n => {
+      const q = (n.pack as { queuedAt?: unknown } | null | undefined)?.queuedAt;
+      return (typeof n.reviewed === 'string' && n.reviewed > after) || (typeof q === 'string' && q > after);
+    });
   return { id: cid, entry, mapHash: m.mapHash, sourcesMissing, approved, reported: entry.reported?.mapHash === m.mapHash };
 }
 
@@ -275,7 +297,8 @@ export async function indexedPlanFiles(ctx: ToolContext, d: unknown): Promise<{ 
     pagesOf.set(s.id, s.pages ?? 0);
     return s.id;
   };
-  const pagesOf = new Map<string, number>();
+  const pagesOf = new Map<string, number>(),
+    listed = new Set<string>();
   if (Array.isArray(plan.files))
     for (const [i, f] of (plan.files as unknown[]).entries()) {
       const o = f && typeof f === 'object' ? (f as Record<string, unknown>) : null;
@@ -288,6 +311,7 @@ export async function indexedPlanFiles(ctx: ToolContext, d: unknown): Promise<{ 
         problems.push(`files[${String(i)}]: no indexed, ready source "${ref}" (noema_sources_indexed)`);
         continue;
       }
+      listed.add(id);
       delete o['source'];
       o['path'] = `rag:${id}`;
       o['pages'] = pagesOf.get(id) ?? 0;
@@ -305,6 +329,9 @@ export async function indexedPlanFiles(ctx: ToolContext, d: unknown): Promise<{ 
         }
         const id = await resolve(m[1] ?? '');
         if (!id) problems.push(`step ${String(s.ref)}: no indexed, ready source "${m[1] ?? ''}"`);
+        // the inventory bounds the pages: a source cited by a step and not listed in "files" would go unchecked
+        else if (!listed.has(id))
+          problems.push(`step ${String(s.ref)} cites "${id}": list it in the plan's "files" as { "source": "${id}" }`);
         // a whole source is cited with its pages, so a plan check can see them
         const rest = (m[2] ?? '').trim() || (id && pagesOf.get(id) ? `pp. 1–${String(pagesOf.get(id))}` : '');
         out.push(`rag:${id ?? m[1] ?? ''}${rest ? ' ' + rest : ''}`);
@@ -348,7 +375,7 @@ export async function corpusGate(
   return open
     ? {
         question: false,
-        text: `Roadmap of corpus ${c.id}: no chapter plan or step is prepared before the map is audited, reported and approved by the learner in the app — step “${open.step}” is not done: ${open.detail}.`,
+        text: `Roadmap of corpus ${c.id}: no chapter plan or step is prepared before the map is audited, reported and approved by the learner — step “${open.step}” is not done: ${open.detail}.`,
       }
     : null;
 }

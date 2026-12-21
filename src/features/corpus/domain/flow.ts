@@ -117,8 +117,8 @@ export function checks(st: FlowState): StepCheck[] {
     step: 'approve',
     ok: !!r && r.approved && aud,
     detail: r?.approved
-      ? 'the learner approved the map in the app'
-      : 'the learner reviews the map in the app and queues the steps to prepare',
+      ? 'the learner approved the map'
+      : 'the learner reviews the map in the app, then approves it: in the chat in their own words (noema_corpus action approve with learner_reply) or in the app by reviewing or queuing a step',
   });
   return out;
 }

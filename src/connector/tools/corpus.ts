@@ -71,6 +71,7 @@ const ACTIONS = [
   'probe',
   'waive',
   'report',
+  'approve',
   'add_sources',
 ] as const;
 const LIST_MAX = 20;
@@ -106,7 +107,7 @@ export const tool: Tool = {
         sources: { type: 'array', items: { type: 'string' }, description: 'create / add_sources: indexed source ids or sha256' },
         background: { type: 'array', items: { type: 'string' }, description: 'create: those of sources that only fill prerequisites' },
         mode: { type: 'string', enum: ['everything', 'relevant'], description: 'scope' },
-        learner_reply: { type: 'string', description: "scope / waive: the learner's message, verbatim" },
+        learner_reply: { type: 'string', description: "scope / waive / approve: the learner's message, verbatim" },
         statement: { type: 'string', description: 'scope relevant: the scope statement to show back' },
         include: { type: 'object', description: 'scope relevant: source id → "all" | "none" | ["12-30", …]' },
         confirm: { type: 'boolean', description: 'scope relevant: the learner said yes to the statement' },
@@ -118,7 +119,7 @@ export const tool: Tool = {
         synthesis_json: { type: 'string', description: 'synthesis_save: { domains: [{ name, sources, concepts }], inventory, notes }' },
         curriculum_id: {
           type: 'string',
-          description: 'coverage / probe / waive / report: the Roadmap (default: the latest of the corpus)',
+          description: 'coverage / probe / waive / report / approve: the Roadmap (default: the latest of the corpus)',
         },
         out_of_scope: {
           type: 'array',
@@ -177,6 +178,8 @@ export const tool: Tool = {
           return await waive(args, ctx, c);
         case 'report':
           return await report(args, ctx, c);
+        case 'approve':
+          return await approve(args, ctx, c);
         default:
           return fail(`action: ${ACTIONS.join(' | ')}`);
       }
@@ -502,6 +505,8 @@ async function settle(
   const waived = e.waiver?.mapHash === m.mapHash;
   const audited = (!gaps && probed && !misses) || waived;
   if (audited && ne.audited?.mapHash !== m.mapHash) ne = { ...ne, audited: { at: now(), mapHash: m.mapHash, waived } };
+  // a check of this map that fails now takes back its audit, its report and its approval
+  if (!audited && ne.audited?.mapHash === m.mapHash) ne = { ...ne, audited: null, reported: null, approved: null };
   const nc = await saveCorpus(ctx, { ...c, roadmaps: { ...c.roadmaps, [e.id]: ne } });
   return { c: nc, e: ne, audited };
 }
@@ -567,7 +572,7 @@ async function probe(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResul
     const inv: string[] = [];
     for (const r of req) {
       const d = await getDigest(ctx, c, r.id);
-      if (d) for (const k of conceptPages(d, await headsOf(ctx, r.id)).keys()) if (!inv.includes(k)) inv.push(k);
+      if (d) for (const k of [...d.digest.concepts, ...conceptPages(d, await headsOf(ctx, r.id)).keys()]) if (!inv.includes(k)) inv.push(k);
     }
     concepts = pick(inv, 10, t.m.mapHash);
   }
@@ -641,6 +646,25 @@ async function waive(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResul
   );
 }
 
+/** The learner approves the audited, reported map in the chat, in their own words (the prepare gate opens). */
+async function approve(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResult> {
+  const t = await theMap(args, ctx, c);
+  if ('error' in t) return fail(t.error);
+  const cs = await flowChecks(ctx, c, t.e.id);
+  const open = cs.find(x => x.step !== 'approve' && !x.ok);
+  if (open) return fail(`The map cannot be approved yet — ${open.step}: ${open.detail}`);
+  const reply = argStr(args, 'learner_reply');
+  const p = replyProblem(reply, 'confirm');
+  if (p) return fail(p);
+  await saveCorpus(ctx, {
+    ...c,
+    roadmaps: { ...c.roadmaps, [t.e.id]: { ...t.e, approved: { at: now(), mapHash: t.m.mapHash, quote: reply.slice(0, 4000) } } },
+  });
+  return text(
+    `✅ Map approved with the learner’s words “${reply.slice(0, 200)}”. noema_curriculum_task now hands out chapter plans and steps to prepare. A later change to the map asks for a new audit and approval.`,
+  );
+}
+
 async function report(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResult> {
   const t = await theMap(args, ctx, c);
   if ('error' in t) return fail(t.error);
@@ -668,7 +692,7 @@ async function report(args: Args, ctx: ToolContext, c: Corpus): Promise<ToolResu
           .join(', ')}.`
       : '') +
     `\nState: ${cov?.ok ? 'audited' : `NOT audited — ${cov?.detail ?? ''}`}.\n` +
-    `What the learner must do: review the map in noema-lite (Roadmaps › “${cur.title ?? cur.id}”) and queue the steps to prepare; no step is prepared before that.`;
+    `What the learner must do: review the map in noema-lite (Roadmaps › “${cur.title ?? cur.id}”), then approve it — in this chat in their own words (noema_corpus action approve with learner_reply), or in the app by reviewing or queuing a step; no step is prepared before that.`;
   if (cov?.ok)
     await saveCorpus(ctx, { ...c, roadmaps: { ...c.roadmaps, [t.e.id]: { ...t.e, reported: { at: now(), mapHash: t.m.mapHash } } } });
   return text(cap(text0));

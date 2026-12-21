@@ -59,14 +59,14 @@ more than 40 % left out is flagged in the answer).
 From the digests only (`digest_get` with no source: the index; with `source`: one digest): one deduplicated concept
 inventory, a topic × source × pages matrix, and 8–14 domains (fewer for a small corpus). Save it with `synthesis_save`
 (`synthesis_json`: `{ domains: [{ name, sources, concepts }], inventory, notes }`). Refused until every source in scope is
-digested; every main source must appear in a domain.
+digested; every main source must appear in a domain. A new digest, source or scope asks for a new synthesis.
 
 ## 5. The draft map
 
 `noema_create_roadmap` with `corpus_id` and `prepare: false`, so the learner reviews the map before any step is built. Every
 step has acyclic prerequisites, a level, and exact page ranges from one to three sources in its `files`:
 `"rag:<source id> pp. a–b"` (a unique prefix of the id is enough). The plan's top-level `files` lists every source in scope
-as `{ "source": "<id>" }`.
+as `{ "source": "<id>" }`; a source a step cites must be listed there, so its pages are checked against its length.
 
 **Draft gate:** refused until the synthesis is saved, and until the plan's files name every source in scope (the existing
 "every file is used by a step" check then puts each one in a step). A Roadmap made for these sources without `corpus_id` is
@@ -91,7 +91,8 @@ probe found no miss. Each coverage call with gaps is a round; after 3 rounds onl
 
 `noema_corpus` action `report`: levels, steps, coverage per source, changes per round, the scope and the learner's words,
 risks, and what to approve. Show it as it is. The learner approves the map in the app (the review of the map,
-docs/CURRICULUM.md §2b).
+docs/CURRICULUM.md §2b: a step reviewed or queued), or in the chat: action `approve` with their verbatim `learner_reply`. A
+later change of the map (a step, a link, a level) asks for a new audit and a new approval.
 
 **Prepare gate:** `noema_curriculum_task` hands out chapter plans and steps to prepare only for an audited and approved
 Roadmap. A step's plan must cite pages inside its step's indexed sources, and its pack is built from `noema_source_read` /

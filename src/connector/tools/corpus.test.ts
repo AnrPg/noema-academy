@@ -368,6 +368,17 @@ test('corpus → Roadmap: the scope first, every gate refuses what is missing, c
   assert.ok(leftOut.error && /missing: “Garden diary”/.test(leftOut.text), leftOut.text);
   const bypass = await call(w, 'noema_create_roadmap', { plan_json: plan(true), language: 'en', prepare: false });
   assert.ok(bypass.error && /belong to corpus/.test(bypass.text), bypass.text);
+  // a step's source missing from "files" would escape the page-bound check (pages 1–999 of a 6-page source)
+  const noFiles = JSON.parse(plan(true)) as { files: unknown[]; steps: { files: string[] }[] };
+  noFiles.files = noFiles.files.slice(1);
+  if (noFiles.steps[0]) noFiles.steps[0].files = [`rag:${A} pp. 1–999`];
+  const unbounded = await call(w, 'noema_create_roadmap', {
+    plan_json: JSON.stringify(noFiles),
+    corpus_id: cid,
+    language: 'en',
+    prepare: false,
+  });
+  assert.ok(unbounded.error && /list it in the plan's "files"/.test(unbounded.text), unbounded.text);
   assert.ok(P(0) === 6);
   const draft = ok(
     await call(w, 'noema_create_roadmap', { plan_json: plan(true), corpus_id: cid, language: 'en', prepare: false }),
@@ -423,6 +434,14 @@ test('corpus → Roadmap: the scope first, every gate refuses what is missing, c
 
   // approval is the learner's, in the app: until then nothing is prepared
   assert.match((await call(w, 'noema_curriculum_task', { curriculum_id: rid })).text, /step “approve” is not done/);
+  // …or in the chat, in the learner's own words (a refusal in any script is not a yes)
+  assert.ok((await call(w, 'noema_corpus', { action: 'approve', corpus_id: cid, learner_reply: 'Нет' })).error, 'Нет is no approval');
+  assert.ok((await call(w, 'noema_corpus', { action: 'approve', corpus_id: cid, learner_reply: 'Όχι ακόμα' })).error, 'Όχι is no approval');
+  assert.match(
+    ok(await call(w, 'noema_corpus', { action: 'approve', corpus_id: cid, learner_reply: 'The map looks right, approved.' }), 'approve'),
+    /Map approved/,
+  );
+  assert.match(ok(await call(w, 'noema_pipeline', { action: 'next', corpus_id: cid }), 'next'), /every step passes/);
   const recNow = JSON.parse(String(w.db.kv.get(`a:curriculum:${rid}`)?.value)) as { nodes: Record<string, { reviewed?: string }> };
   const first = Object.values(recNow.nodes)[0];
   if (first) first.reviewed = new Date(Date.now() + 1000).toISOString();

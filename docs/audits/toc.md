@@ -5,7 +5,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | File | Chars | ≈ Tokens | Loaded | Units | Directives | Steps that name it |
 |---|---:|---:|---|---:|---:|---|
 | `src/connector/protocol.ts` | 5,228 | 1,307 | always (every turn of a connector session) | 16 | 13 |  |
-| `src/connector/tools/pipeline.ts` | 2,768 | 692 | always (every turn of a connector session) | 28 | 12 |  |
+| `src/connector/tools/pipeline.ts` | 2,775 | 693 | always (every turn of a connector session) | 28 | 12 |  |
 | `src/connector/tools/create_roadmap.ts` | 2,728 | 682 | always (every turn of a connector session) | 14 | 14 |  |
 | `src/connector/tools/extend_roadmap.ts` | 2,616 | 654 | always (every turn of a connector session) | 15 | 9 |  |
 | `src/connector/tools/tutor_turn.ts` | 2,529 | 632 | always (every turn of a connector session) | 27 | 9 |  |
@@ -22,7 +22,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/save_roadmap_translation.ts` | 1,256 | 314 | always (every turn of a connector session) | 5 | 3 |  |
 | `src/connector/tools/lang_task.ts` | 1,225 | 306 | always (every turn of a connector session) | 7 | 5 |  |
 | `src/connector/tools/curriculum_task.ts` | 1,180 | 295 | always (every turn of a connector session) | 8 | 6 |  |
-| `src/connector/tools/corpus.ts` | 1,117 | 279 | always (every turn of a connector session) | 20 | 4 |  |
+| `src/connector/tools/corpus.ts` | 1,137 | 284 | always (every turn of a connector session) | 20 | 4 |  |
 | `src/connector/tools/finish_upload.ts` | 1,109 | 277 | always (every turn of a connector session) | 6 | 4 |  |
 | `src/connector/tools/quality_audit.ts` | 1,052 | 263 | always (every turn of a connector session) | 6 | 2 |  |
 | `src/connector/tools/roadmap_map.ts` | 1,005 | 251 | always (every turn of a connector session) | 5 | 4 |  |
@@ -67,8 +67,8 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `skill/noema-language-builder/SKILL.md` | 16,151 | 4,037 | once, when the skill triggers | 86 | 56 |  |
 | `skill/noema-media-scout/SKILL.md` | 7,385 | 1,846 | once, when the skill triggers | 68 | 33 | media |
 | `skill/noema-sources/SKILL.md` | 5,697 | 1,424 | once, when the skill triggers | 49 | 28 |  |
-| `skill/noema-corpus-roadmap/SKILL.md` | 5,589 | 1,397 | once, when the skill triggers | 35 | 27 |  |
-| `tools/pipelines/steps.json` | 19,480 | 4,870 | per pipeline step | 128 | 91 |  |
+| `skill/noema-corpus-roadmap/SKILL.md` | 4,046 | 1,011 | once, when the skill triggers | 34 | 27 |  |
+| `tools/pipelines/steps.json` | 19,546 | 4,886 | per pipeline step | 128 | 91 |  |
 | `skill/noema-pack-builder/references/steps/activities.md` | 9,636 | 2,409 | per pipeline step (the step names it) | 41 | 27 | activities |
 | `skill/noema-pack-builder/references/steps/glossary.md` | 9,498 | 2,374 | per pipeline step (the step names it) | 37 | 34 | ontology, glossary |
 | `skill/noema-pack-builder/references/steps/write.md` | 8,402 | 2,100 | per pipeline step (the step names it) | 49 | 44 | write |
@@ -143,7 +143,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/FROM_SOURCES.md` | 10,596 | 2,649 | when the agent reads it (skill references/, connector guide) | 61 | 29 | read_map (§6), grow (§6) |
 | `docs/MULTIMEDIA.md` | 10,482 | 2,620 | when the agent reads it (skill references/, connector guide) | 86 | 41 | media |
 | `tools/lang_sources/briefs/core.txt` | 10,261 | 2,565 | when the agent reads it (skill references/, connector guide) | 38 | 31 |  |
-| `docs/CORPUS_ROADMAP.md` | 9,297 | 2,324 | when the agent reads it (skill references/, connector guide) | 77 | 49 | corpus_inventory (§2), corpus_scope (§1), survey (§3), synthesize (§4), corpus_dag (§5), coverage (§6), corpus_report (§7) |
+| `docs/CORPUS_ROADMAP.md` | 9,632 | 2,408 | when the agent reads it (skill references/, connector guide) | 79 | 49 | corpus_inventory (§2), corpus_scope (§1), survey (§3), synthesize (§4), corpus_dag (§5), coverage (§6), corpus_report (§7) |
 | `skill/noema-pack-builder/LANGUAGES.md` | 9,218 | 2,304 | when the agent reads it (skill references/, connector guide) | 52 | 38 |  |
 | `docs/INTERACTIVE_XAPI.md` | 8,687 | 2,171 | when the agent reads it (skill references/, connector guide) | 67 | 30 |  |
 | `docs/library/space.md` | 8,457 | 2,114 | when the agent reads it (skill references/, connector guide) | 73 | 18 |  |
@@ -162,7 +162,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/TECH_DEBT.md` | 14,541 | 3,635 | not shipped to agents (repository docs) | 109 | 63 |  |
 | `docs/SEARCH.md` | 12,506 | 3,126 | not shipped to agents (repository docs) | 90 | 37 |  |
 | `docs/CONNECTOR_RULES.md` | 11,917 | 2,979 | not shipped to agents (repository docs) | 27 | 17 |  |
-| `docs/RAG.md` | 11,301 | 2,825 | not shipped to agents (repository docs) | 91 | 28 |  |
+| `docs/RAG.md` | 11,312 | 2,828 | not shipped to agents (repository docs) | 91 | 28 |  |
 | `docs/LESSON_UPDATES.md` | 10,077 | 2,519 | not shipped to agents (repository docs) | 76 | 37 |  |
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
 | `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |

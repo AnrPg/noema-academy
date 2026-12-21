@@ -330,6 +330,7 @@
             "probe",
             "waive",
             "report",
+            "approve",
             "add_sources"
           ]
         },
@@ -361,7 +362,7 @@
         },
         "learner_reply": {
           "type": "string",
-          "description": "scope / waive: the learner's message, verbatim"
+          "description": "scope / waive / approve: the learner's message, verbatim"
         },
         "statement": {
           "type": "string",
@@ -401,7 +402,7 @@
         },
         "curriculum_id": {
           "type": "string",
-          "description": "coverage / probe / waive / report: the Roadmap (default: the latest of the corpus)"
+          "description": "coverage / probe / waive / report / approve: the Roadmap (default: the latest of the corpus)"
         },
         "out_of_scope": {
           "type": "array",
@@ -558,7 +559,7 @@
         },
         "corpus_id": {
           "type": "string",
-          "description": "flow 10 (a corpus → one Roadmap): with next (and detect), the corpus of noema_corpus"
+          "description": "flow 10 (a corpus → one Roadmap): with next, detect and handoff, the corpus of noema_corpus"
         },
         "step": {
           "type": "string",

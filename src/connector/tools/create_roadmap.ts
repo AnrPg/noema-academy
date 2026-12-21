@@ -99,7 +99,10 @@ export const tool: Tool = {
       learner = argStr(args, 'learner').slice(0, 400),
       levelTest = args.level_test === true && r.levels.length > 0;
     // the same plan sent again (a retry) is the same Roadmap: never a second one
-    const key = sagaKey('roadmap', (await sha256Hex([rawPlan, lang, learner, prepare, levelTest].join('\n'))).slice(0, 40));
+    const key = sagaKey(
+      'roadmap',
+      (await sha256Hex([rawPlan, lang, learner, prepare, levelTest, corpus?.id ?? ''].join('\n'))).slice(0, 40),
+    );
     const out = await ctx.sagas.run<string>('roadmap', key, async s => {
       // the record is made and written in one step (its id is new each time it is made): a resumed run reuses the one written
       const c = (await s.step('record', async () => {

@@ -31,6 +31,7 @@ test('a learner_reply must be the learner’s own words and answer the question'
   assert.match(replyProblem('', 'answer') ?? '', /empty/);
   assert.match(replyProblem('The user wants everything', 'answer') ?? '', /own words/);
   assert.match(replyProblem('learner said ok', 'answer') ?? '', /own words/);
+  for (const no of ['Όχι', 'όχι ακόμα', 'Нет', 'no']) assert.ok(replyProblem(no, 'confirm'), `${no} is a refusal`);
   assert.match(replyProblem('yes', 'answer') ?? '', /does not choose/);
   assert.equal(replyProblem('Everything please', 'answer'), null);
   assert.equal(replyProblem('Όλα, ευχαριστώ', 'answer'), null);

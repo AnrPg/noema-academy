@@ -107,7 +107,7 @@ export const tool: Tool = {
         },
         corpus_id: {
           type: 'string',
-          description: 'flow 10 (a corpus → one Roadmap): with next (and detect), the corpus of noema_corpus',
+          description: 'flow 10 (a corpus → one Roadmap): with next, detect and handoff, the corpus of noema_corpus',
         },
         step: {
           type: 'string',
@@ -371,12 +371,21 @@ async function handoff(args: Args, ctx: ToolContext): Promise<ToolResult> {
       return fail('subject_id: the subject or course the run builds (lowercase letters, digits, hyphens)');
     const mode = (argStr(args, 'mode') || 'stops') as HandoffMode;
     if (!MODES.includes(mode)) return fail(`mode: ${MODES.join(', ')}`);
+    // flow 10 carries its corpus: the new chat must find it, and its scope, by id
+    const kid = argStr(args, 'corpus_id');
+    if (f.id === '10') {
+      const k = kid ? await loadCorpus(ctx, kid) : null;
+      if (!k) return fail('flow 10: corpus_id — the corpus of noema_corpus this run works on (noema_corpus action status lists them)');
+      const q = scopeBlock(k);
+      if (q) return text(q);
+    }
     const t = now();
     r = {
       format: 'noema.handoff/v1',
       run: newRunId(),
       flow: f.id,
       subject: sid,
+      ...(f.id === '10' ? { corpus: kid } : {}),
       mode,
       segments: segmentsOf(f, S),
       next: 1,
@@ -454,7 +463,11 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
   if (!r) return fail(`no run ${id} in this account (a run is kept 30 days after its last stop) — action "runs" lists them`);
   if (r.finished) return fail(`run ${id} is finished (its upload is done): nothing to resume`);
   // flow 10 carries the corpus's scope: a corpus whose scope the learner has not given is asked first, in this chat too
-  const corpus = r.flow === '10' ? await loadCorpus(ctx, r.subject) : null;
+  const corpus = r.flow === '10' ? await loadCorpus(ctx, r.corpus ?? '') : null;
+  if (r.flow === '10' && !corpus)
+    return fail(
+      `run ${id} names no corpus of this account (${r.corpus ?? 'none'}): scope needed — start again with noema_corpus action status and noema_pipeline action next with corpus_id`,
+    );
   if (corpus) {
     const q = scopeBlock(corpus);
     if (q) return text(q);
