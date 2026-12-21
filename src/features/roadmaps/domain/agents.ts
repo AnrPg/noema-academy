@@ -871,10 +871,24 @@ export function validatePlans(d: PlanAnswer, ids: readonly string[], c: Pick<Roa
   return e;
 }
 
+/** A step's indexed sources (noema_create_roadmap with "rag:<id> pp. a–b" files, docs/CORPUS_ROADMAP.md §6) as material
+    files: its chapter plan must cite their pages like those of any file ("material": "rag:<id> pp. 12–30"). */
+export function indexedFiles(n: Step): MaterialFile[] {
+  const out: MaterialFile[] = [];
+  for (const f of Array.isArray(n.chatFiles) ? n.chatFiles : []) {
+    const m = /^rag:([0-9a-f-]{36})(?:\s*pp?\.?\s*(\d{1,5})(?:\s*[-–—]\s*(\d{1,5}))?)?\s*$/i.exec(f.trim());
+    if (!m) continue;
+    const a = m[2] ? Number(m[2]) : null,
+      b = m[3] ? Number(m[3]) : a;
+    out.push({ name: `rag:${(m[1] ?? '').toLowerCase()}`, srcId: f, range: a && b ? [a, b] : null });
+  }
+  return out;
+}
+
 /** A step with the learner's files: every page of them must be taught by some chapter ("material" = file + pages), every
     file cited. From 20 pages on, up to 5 % (at most 3) may stay uncited — title, blank or reference pages. → [errors] */
 export function materialCoverage(n: Step, plan: { readonly chapters: readonly { readonly material?: string }[] }): string[] {
-  const fs = files(n);
+  const fs = [...files(n), ...indexedFiles(n)];
   if (!fs.length) return [];
   const low = (t: string): string => t.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
   const key = (f: MaterialFile): string => f.srcId ?? f.name;

@@ -211,6 +211,10 @@
         "subject_id": {
           "type": "string",
           "description": "the subject (pack id) this job is for — required for the 20-page gate of noema_finish_upload"
+        },
+        "corpus_id": {
+          "type": "string",
+          "description": "a survey job of a corpus (noema_corpus): mode whole or range, no subject_id; its ledger targets name the digest parts"
         }
       },
       "required": ["mode", "sources"]
@@ -308,6 +312,133 @@
       },
       "required": ["job_id"]
     },
+    "noema_corpus": {
+      "description": "A corpus of indexed sources → ONE Roadmap with coverage proven page by page (docs/CORPUS_ROADMAP.md). Pick an action; answers are compact (counts, the first 20, a cursor). status with no corpus_id lists the corpora.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "status",
+            "scope",
+            "outline",
+            "digest_save",
+            "digest_get",
+            "synthesis_save",
+            "coverage",
+            "probe",
+            "waive",
+            "report",
+            "add_sources"
+          ]
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "description": "create: the corpus name"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "create / add_sources: indexed source ids or sha256"
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "create: those of sources that only fill prerequisites"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["everything", "relevant"],
+          "description": "scope"
+        },
+        "learner_reply": {
+          "type": "string",
+          "description": "scope / waive: the learner's message, verbatim"
+        },
+        "statement": {
+          "type": "string",
+          "description": "scope relevant: the scope statement to show back"
+        },
+        "include": {
+          "type": "object",
+          "description": "scope relevant: source id → \"all\" | \"none\" | [\"12-30\", …]"
+        },
+        "confirm": {
+          "type": "boolean",
+          "description": "scope relevant: the learner said yes to the statement"
+        },
+        "change": {
+          "type": "boolean",
+          "description": "scope: replace a stored scope (asked again)"
+        },
+        "source": {
+          "type": "string",
+          "description": "outline / digest_save / digest_get: one source (\"synthesis\" for digest_get)"
+        },
+        "depth": {
+          "type": "integer",
+          "description": "outline: heading levels (default 2)"
+        },
+        "from": {
+          "type": "integer",
+          "description": "cursor of a long list"
+        },
+        "digest_json": {
+          "type": "string",
+          "description": "digest_save: { outline, concepts, prerequisites, level, kind, overlaps, caveats }"
+        },
+        "synthesis_json": {
+          "type": "string",
+          "description": "synthesis_save: { domains: [{ name, sources, concepts }], inventory, notes }"
+        },
+        "curriculum_id": {
+          "type": "string",
+          "description": "coverage / probe / waive / report: the Roadmap (default: the latest of the corpus)"
+        },
+        "out_of_scope": {
+          "type": "array",
+          "description": "coverage: ranges set aside, each with its reason",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "from_page": {
+                "type": "integer"
+              },
+              "to_page": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["source", "from_page", "to_page", "reason"]
+          }
+        },
+        "concepts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "probe: concepts to look for (≤ 15; default 10 from the digests)"
+        },
+        "random": {
+          "type": "integer",
+          "description": "probe: random chunks per source (default 3)"
+        }
+      },
+      "required": ["action"]
+    },
     "noema_save_pack": {
       "description": "Save a SMALL pack (≤ 1.5 MB of JSON) passed inline as text. For bigger packs (pictures!) use noema_start_upload + noema_finish_upload.",
       "type": "object",
@@ -374,7 +505,7 @@
       "properties": {
         "action": {
           "type": "string",
-          "enum": ["detect", "steps", "flows", "handoff", "resume", "finish", "runs"]
+          "enum": ["detect", "steps", "flows", "handoff", "resume", "finish", "runs", "next"]
         },
         "run_id": {
           "type": "string",
@@ -425,6 +556,14 @@
           "type": "string",
           "description": "with level: the Roadmap (may be omitted when there is only one)"
         },
+        "corpus_id": {
+          "type": "string",
+          "description": "flow 10 (a corpus → one Roadmap): with next (and detect), the corpus of noema_corpus"
+        },
+        "step": {
+          "type": "string",
+          "description": "with next: the step you want to start (refused, naming what is missing, while an earlier step fails)"
+        },
         "facts": {
           "type": "object",
           "description": "with detect: what the learner gave and asked",
@@ -463,6 +602,10 @@
             },
             "import": {
               "type": "boolean"
+            },
+            "corpus": {
+              "type": "boolean",
+              "description": "ONE Roadmap over a corpus of indexed sources with its coverage proven page by page (flow 10)"
             },
             "lang_task": {
               "type": "boolean"
@@ -1041,7 +1184,7 @@
       "properties": {
         "plan_json": {
           "type": "string",
-          "description": "ONE JSON object: { \"title\": \"…\", \"summary\": \"…\", \"levels\": \"semester:2\", \"steps\": [{ \"ref\": \"s1\", \"title\": \"…\", \"summary\": \"what it covers\", \"role\": \"foundation|intro|aspect|subtopic|related|synthesis|application\", \"prerequisites\": [\"refs of earlier steps\"], \"level\": \"s1\", \"files\": [\"path/of/file.pdf pp. 12–40\", …] }], \"files\": [{ \"path\": \"path/of/file.pdf\", \"pages\": 120 }] } — \"files\" lists EVERY file the learner gave you (pages for PDFs); every file must be used by a step, and pages must exist. Levels (optional; propose them when the material has them — school grades, semesters, years of study, or a difficulty ladder): \"levels\" is a preset — \"grade:5-9\", \"semester:6\", \"year:4\", \"difficulty\" (introductory · intermediate · advanced) — or a list [{ \"id\": \"s1\", \"names\": { \"<lang>\": \"…\" } }, …] lowest first (kind \"custom\" unless named); each step may then carry \"level\": \"<level id>\" or { \"from\": \"<id>\", \"to\": \"<id>\" } (a step spanning levels). A prerequisite never sits at a higher level than the step that builds on it. The learner moves up a level by itself once every step up to it is mastered (with an optional level test)."
+          "description": "ONE JSON object: { \"title\": \"…\", \"summary\": \"…\", \"levels\": \"semester:2\", \"steps\": [{ \"ref\": \"s1\", \"title\": \"…\", \"summary\": \"what it covers\", \"role\": \"foundation|intro|aspect|subtopic|related|synthesis|application\", \"prerequisites\": [\"refs of earlier steps\"], \"level\": \"s1\", \"files\": [\"path/of/file.pdf pp. 12–40\", …] }], \"files\": [{ \"path\": \"path/of/file.pdf\", \"pages\": 120 }] } — \"files\" lists EVERY file the learner gave you (pages for PDFs); every file must be used by a step, and pages must exist. An INDEXED source (noema_sources_indexed) is a file too: list it as { \"source\": \"<id>\" } in \"files\" and cite it in a step as \"rag:<id> pp. a–b\" — its step is then built from the index (noema_source_read / noema_source_search), not from a chat file. Levels (optional; propose them when the material has them — school grades, semesters, years of study, or a difficulty ladder): \"levels\" is a preset — \"grade:5-9\", \"semester:6\", \"year:4\", \"difficulty\" (introductory · intermediate · advanced) — or a list [{ \"id\": \"s1\", \"names\": { \"<lang>\": \"…\" } }, …] lowest first (kind \"custom\" unless named); each step may then carry \"level\": \"<level id>\" or { \"from\": \"<id>\", \"to\": \"<id>\" } (a step spanning levels). A prerequisite never sits at a higher level than the step that builds on it. The learner moves up a level by itself once every step up to it is mastered (with an optional level test)."
         },
         "language": {
           "type": "string",
@@ -1054,6 +1197,10 @@
         "level_test": {
           "type": "boolean",
           "description": "optional, with levels: true asks the learner for a short level test (80 % to pass) before moving up a level; default false — moving up is automatic once every step of the level is mastered."
+        },
+        "corpus_id": {
+          "type": "string",
+          "description": "a Roadmap of a corpus (noema_corpus): its gates apply — scope, every source digested, every source in the plan, prepare false"
         },
         "prepare": {
           "type": "boolean",

@@ -110,6 +110,7 @@ whether it was called or not. It lists the first 40 issues by default and counts
 | 7 | Translate a pack | a pack into another language | classify → translate → bridges → checks → upload |
 | 9 | Grow a Roadmap: a new part | new material for a Roadmap that exists (`--grow`; the app's ⋮ → *Add a part with Claude*) | classify → read_map → grow → plan → start_subject → map → pictures → activities → write → media → blind_solve → review → glossary → translate → bridges → checks → upload → next |
 | 8 | Import a map or a subject | a Roadmap file or a pack the learner made | classify → import |
+| 10 | A corpus → one Roadmap with proven coverage | many indexed sources, one Roadmap that teaches them (`--corpus`; `noema_corpus`, docs/CORPUS_ROADMAP.md) | classify → corpus_inventory → corpus_scope → survey → synthesize → corpus_dag → coverage → corpus_report |
 | L1 | Γ1 · A task of a language course | `noema_lang_task` | classify → L.brief → L.task → L.order → L.words → L.grammar → L.notes → L.sentences → L.exercises → L.green |
 | L2 | Γ2 · A new language in a course | "add Persian to my course" | classify → L.brief → L.phenomena → L.params → L.order → L.words → L.grounding → L.grammar → L.notes → L.sentences → L.exercises → L.package → L.facades → L.green |
 
@@ -127,6 +128,11 @@ learner approves it in the app.
 <subject> --chapter chNN --src <source id>` turns their questions into the pack's own exercise types; what it writes counts as
 exercises of the sources (`sourceQuestions`, Q3) and passes every check of §4 like the rest (`docs/INTERACTIVE_AUTHORING.md`
 "Importing H5P quizzes").
+
+**Flow 10 (a corpus of indexed sources → one Roadmap).** Its checks are the server's: `noema_pipeline` action `next` with
+`corpus_id` names the first step whose check fails and refuses a later one. The learner's scope comes first, from their own
+words; the survey runs one Sonnet worker per group of sources (role `corpus-surveyor`), the rest is Opus; the coverage step
+loops at most 3 rounds; the map is never prepared before the learner approves it (docs/CORPUS_ROADMAP.md).
 
 ## 3. Steps and their checks
 

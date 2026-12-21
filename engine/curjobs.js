@@ -174,10 +174,14 @@
   }
   /** Steps made by the learner's Claude from files in its own chat (noema_create_roadmap): those files, per step. */
   function chatText(c, ids) {
-    const rows = ids.map(id => c.nodes[id]).filter(n => n?.chatFiles?.length);
+    const RAG = /^rag:[0-9a-f-]{36}/i, isRag = f => RAG.test(String(f).trim());
+    // 📚 steps cited from the index of sources (docs/CORPUS_ROADMAP.md §6): read from the index, never asked of the learner
+    const idx = ids.map(id => c.nodes[id]).filter(n => (n?.chatFiles || []).some(isRag));
+    const ragPart = idx.length ? `\n\n## Indexed sources — THE sources of these steps (read them from the index of sources)\nThese steps cite sources of the learner's index of sources ("rag:<source id> pp. a–b"); nobody attaches them. Read their pages with noema_source_read (source, page) inside a reading job — noema_source_job mode range with those pages, and subject_id the step's subject id when you build its pack — record every chunk in noema_source_ledger and close it; search them with noema_source_search. In a chapter plan, each chapter's "material" cites them the same way ("rag:<source id> pp. 12–30"): together the chapters cover every page the step cites.\n${idx.map(n => `- “${n.title}”: ${n.chatFiles.filter(isRag).join('; ')}`).join('\n')}` : '';
+    const rows = ids.map(id => c.nodes[id]).filter(n => n?.chatFiles?.some(f => !isRag(f))).map(n => ({ ...n, chatFiles: n.chatFiles.filter(f => !isRag(f)) }));
     const where = n => { const p = n.addedIn && (c.parts || []).find(x => x.id === n.addedIn); return p ? `the Claude chat where the part “${p.title}” was added` : 'the Claude chat where this Roadmap was made'; };
     const chats = [...new Set(rows.map(where))];
-    return rows.length ? `\n\n## The learner's files — in ${chats.length === 1 ? chats[0] : 'the Claude chats named below'}\nThe learner gave these files to Claude when ${chats.length === 1 && !/part/.test(chats[0]) ? 'the Roadmap was made from them' : 'these steps were made from them'}; they are THE sources of these steps: read every page that belongs to a step and anchor its chapters to them. If this chat does not have them, ask the learner to attach them.\n${rows.map(n => `- “${n.title}”${chats.length > 1 ? ` (${where(n).replace(/^the Claude chat /, 'in the chat ')})` : ''}: ${n.chatFiles.join('; ')}`).join('\n')}` : '';
+    return rows.length ? `\n\n## The learner's files — in ${chats.length === 1 ? chats[0] : 'the Claude chats named below'}\nThe learner gave these files to Claude when ${chats.length === 1 && !/part/.test(chats[0]) ? 'the Roadmap was made from them' : 'these steps were made from them'}; they are THE sources of these steps: read every page that belongs to a step and anchor its chapters to them. If this chat does not have them, ask the learner to attach them.\n${rows.map(n => `- “${n.title}”${chats.length > 1 ? ` (${where(n).replace(/^the Claude chat /, 'in the chat ')})` : ''}: ${n.chatFiles.join('; ')}`).join('\n')}${ragPart}` : ragPart;
   }
   /** A step to prepare as text. fileLines: how to get each file into the sandbox (signed links, or “attached to this chat”). */
   /** 🌐 The languages of a Roadmap's packs (docs/CURRICULUM.md §10b): set on the Roadmap (c.languages), else the pack rules' default. */

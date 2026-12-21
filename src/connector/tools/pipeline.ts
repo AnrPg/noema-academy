@@ -7,6 +7,8 @@ import { rulesPart } from '../services/guide.ts';
 import { pickCurriculum } from '../services/curricula.ts';
 import { findLevel, ladderLine, levelBrief } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
+import { FLOW_STEPS, firstOpen, refuseLater, type FlowStep } from '../../features/corpus/domain/index.ts';
+import { flowChecks, loadCorpus, scopeBlock } from '../services/corpus.ts';
 import {
   MODEL_NAME,
   MODES,
@@ -50,7 +52,7 @@ export const tool: Tool = {
       properties: {
         action: {
           type: 'string',
-          enum: ['detect', 'steps', 'flows', 'handoff', 'resume', 'finish', 'runs'],
+          enum: ['detect', 'steps', 'flows', 'handoff', 'resume', 'finish', 'runs', 'next'],
         },
         run_id: {
           type: 'string',
@@ -103,6 +105,14 @@ export const tool: Tool = {
           type: 'string',
           description: 'with level: the Roadmap (may be omitted when there is only one)',
         },
+        corpus_id: {
+          type: 'string',
+          description: 'flow 10 (a corpus → one Roadmap): with next (and detect), the corpus of noema_corpus',
+        },
+        step: {
+          type: 'string',
+          description: 'with next: the step you want to start (refused, naming what is missing, while an earlier step fails)',
+        },
         facts: {
           type: 'object',
           description: 'with detect: what the learner gave and asked',
@@ -142,6 +152,10 @@ export const tool: Tool = {
             import: {
               type: 'boolean',
             },
+            corpus: {
+              type: 'boolean',
+              description: 'ONE Roadmap over a corpus of indexed sources with its coverage proven page by page (flow 10)',
+            },
             lang_task: {
               type: 'boolean',
             },
@@ -160,6 +174,15 @@ export const tool: Tool = {
     if (act === 'resume') return resume(args, ctx);
     if (act === 'finish') return finish(args, ctx);
     if (act === 'runs') return runs(ctx);
+    if (act === 'next') return corpusNext(args, ctx);
+    // flow 10: while the learner has not answered the scope question, it is the only answer
+    const cid = argStr(args, 'corpus_id');
+    if (cid && act === 'detect') {
+      const k = await loadCorpus(ctx, cid);
+      if (!k) return fail(`no corpus "${cid}" in this account (noema_corpus action status lists them)`);
+      const q = scopeBlock(k);
+      if (q) return text(q);
+    }
     const base = await flowOf(args, ctx),
       q = argStr(args, 'level');
     if (base.isError || !q || argStr(args, 'action') === 'flows') return base;
@@ -186,7 +209,7 @@ function flowOf(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolRe
         .map((id, i) => {
           const x = S[id] ?? {},
             c = x.check ?? {};
-          return `${i + 1}. ${id} — ${x.title}${x.tier === 'opus' || x.tier === 'sonnet' ? ` [${x.tier === 'opus' ? 'Opus' : 'Sonnet'}${x.role ? ` · ${x.role}` : ''}]` : ''}${x.gate === 'planned' ? ' (planned, not enforced yet)' : x.gate === 'review' ? ' (recorded)' : ''}${x.per ? ' · per chapter' : ''}\n   ${x.what}\n   check: ${c.local || c.run ? `python3 scripts/pipeline.py check work/<id> ${id}` : c.mcp ? `call ${c.mcp}, then pipeline.py done work/<id> ${id} --note "…"${x.deferrable ? ` (the network blocks it? pipeline.py defer work/<id> ${id} --note "why", go on, retry at the end: pipeline.py pending work)` : ''}` : `${c.manual} → pipeline.py done work/<id> ${id} --note "…"`}${x.doc ? `\n   doc: ${x.doc}` : ''}`;
+          return `${i + 1}. ${id} — ${x.title}${x.tier === 'opus' || x.tier === 'sonnet' ? ` [${x.tier === 'opus' ? 'Opus' : 'Sonnet'}${x.role ? ` · ${x.role}` : ''}]` : ''}${x.gate === 'planned' ? ' (planned, not enforced yet)' : x.gate === 'review' ? ' (recorded)' : ''}${x.per ? ` · per ${typeof x.per === 'string' ? x.per : 'chapter'}` : ''}\n   ${x.what}\n   check: ${c.local || c.run ? `python3 scripts/pipeline.py check work/<id> ${id}` : c.mcp ? `call ${c.mcp}, then pipeline.py done work/<id> ${id} --note "…"${x.deferrable ? ` (the network blocks it? pipeline.py defer work/<id> ${id} --note "why", go on, retry at the end: pipeline.py pending work)` : ''}` : `${c.manual} → pipeline.py done work/<id> ${id} --note "…"`}${x.doc ? `\n   doc: ${x.doc}` : ''}`;
         })
         .join('\n');
     if (act === 'flows')
@@ -208,30 +231,32 @@ function flowOf(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolRe
             ? 'L1'
             : x.import
               ? '8'
-              : x.bridge
-                ? '6'
-                : x.translate
-                  ? '7'
-                  : x.grow
-                    ? '9'
-                    : x.extend
-                      ? '5'
-                      : x.step
-                        ? '2'
-                        : x.queue
-                          ? '3'
-                          : x.goal && !x.sources
-                            ? '1b'
-                            : (Number(x.topics) || 0) > 1
-                              ? '1'
-                              : x.sources || x.goal
-                                ? '4'
-                                : null;
+              : x.corpus
+                ? '10'
+                : x.bridge
+                  ? '6'
+                  : x.translate
+                    ? '7'
+                    : x.grow
+                      ? '9'
+                      : x.extend
+                        ? '5'
+                        : x.step
+                          ? '2'
+                          : x.queue
+                            ? '3'
+                            : x.goal && !x.sources
+                              ? '1b'
+                              : (Number(x.topics) || 0) > 1
+                                ? '1'
+                                : x.sources || x.goal
+                                  ? '4'
+                                  : null;
       const f = id ? F[id] : undefined;
       return f
         ? text(show(f) + rulesPart(ctx.env.docs.rules, f.id))
         : fail(
-            'Say what the learner gave: facts.sources, facts.topics, goal, step, queue, grow, extend, bridge, translate, import, lang_task, new_language.',
+            'Say what the learner gave: facts.sources, facts.topics, goal, step, queue, grow, extend, bridge, translate, import, corpus, lang_task, new_language.',
           );
     }
     return fail('action: detect, steps or flows');
@@ -239,6 +264,50 @@ function flowOf(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolRe
 }
 
 const now = (): string => new Date().toISOString();
+
+/** flow 10 → the pipeline's step ids (tools/pipelines/10.json) of the server's checks */
+const STEP_OF: Record<FlowStep, string> = {
+  inventory: 'corpus_inventory',
+  scope: 'corpus_scope',
+  survey: 'survey',
+  synthesize: 'synthesize',
+  dag: 'corpus_dag',
+  coverage: 'coverage',
+  report: 'corpus_report',
+  approve: 'corpus_report',
+};
+
+/** action next (flow 10): the server's own checks of a corpus run, in order — the next step, or a refusal naming the step
+    that fails before the one asked for. Nothing here is taken from the agent: every check reads what is stored. */
+async function corpusNext(args: Args, ctx: ToolContext): Promise<ToolResult> {
+  const cid = argStr(args, 'corpus_id');
+  if (!cid) return fail('next: corpus_id (flow 10, noema_corpus)');
+  const c = await loadCorpus(ctx, cid);
+  if (!c) return fail(`no corpus "${cid}" in this account (noema_corpus action status lists them; action create makes one)`);
+  const q = scopeBlock(c);
+  if (q) return text(q);
+  const cs = await flowChecks(ctx, c, argStr(args, 'curriculum_id'));
+  const want = argStr(args, 'step');
+  if (want) {
+    const w = (Object.entries(STEP_OF).find(([k, v]) => v === want || k === want)?.[0] ?? '') as FlowStep;
+    if (!FLOW_STEPS.includes(w)) return fail(`step: one of ${[...new Set(Object.values(STEP_OF))].join(', ')}`);
+    const no = refuseLater(cs, w);
+    if (no) return fail(no);
+  }
+  const open = firstOpen(cs);
+  const S = ctx.env.docs.pipelineSteps ?? {};
+  const lines = cs
+    .map(x => `${x.ok ? '✓' : '○'} ${STEP_OF[x.step]}${x.step === 'approve' ? ' (the learner)' : ''}: ${x.detail}`)
+    .join('\n');
+  if (!open)
+    return text(
+      `Corpus ${c.id}: every step passes.\n${lines}\nThe learner approved the map: prepare its steps with noema_curriculum_task (flow 2 for each).`,
+    );
+  const st = S[STEP_OF[open.step]];
+  return text(
+    `Corpus ${c.id} “${c.title}” — next: ${STEP_OF[open.step]}${st?.tier === 'opus' || st?.tier === 'sonnet' ? ` [${st.tier === 'opus' ? 'Opus' : 'Sonnet'}${st.role ? ` · ${st.role}` : ''}]` : ''}${open.step === 'approve' ? ' — waits for the learner' : ''}\n${st?.what ?? ''}\nMissing: ${open.detail}\n\n${lines}`,
+  );
+}
 
 /** the learner's run records, dropping the stale ones (a finished run after 14 days, any run untouched for 30) */
 async function runRecords(ctx: ToolContext): Promise<RunRecord[]> {
@@ -384,6 +453,12 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
   const r = await ctx.storage.json<RunRecord>(runPaths(ctx.uid, id).record);
   if (!r) return fail(`no run ${id} in this account (a run is kept 30 days after its last stop) — action "runs" lists them`);
   if (r.finished) return fail(`run ${id} is finished (its upload is done): nothing to resume`);
+  // flow 10 carries the corpus's scope: a corpus whose scope the learner has not given is asked first, in this chat too
+  const corpus = r.flow === '10' ? await loadCorpus(ctx, r.subject) : null;
+  if (corpus) {
+    const q = scopeBlock(corpus);
+    if (q) return text(q);
+  }
   const seg = r.segments[r.next - 1];
   if (!seg) return fail(`run ${id} has no segment ${String(r.next)}`);
   const said = tierOfModel(model),
@@ -436,7 +511,9 @@ async function resume(args: Args, ctx: ToolContext): Promise<ToolResult> {
       (match
         ? ''
         : `\n\n(Recorded: this chat says it is ${model}; the segment is meant for ${MODEL_NAME[seg.tier]}. Handoff mode ${r.mode}: no stop is enforced.)`) +
-      rulesPart(ctx.env.docs.rules, r.flow),
+      (corpus
+        ? `\n\nCorpus ${corpus.id}: scope ${corpus.scope?.mode ?? ''}${corpus.scope?.mode === 'relevant' ? ` — “${corpus.scope.statement}”` : ''} (stored from the learner’s words; never decide it again). noema_pipeline action next with corpus_id "${corpus.id}" names the next step.`
+        : rulesPart(ctx.env.docs.rules, r.flow)),
   );
 }
 

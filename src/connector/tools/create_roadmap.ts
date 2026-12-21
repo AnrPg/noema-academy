@@ -8,6 +8,8 @@ import { sha256Hex, str, type Json } from '../util.ts';
 import { ladderLine, queueAll } from '../../features/roadmaps/domain/index.ts';
 import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { bulletList } from '../services/issues.ts';
+import { corpusGate, indexedPlanFiles, listCorpora, loadCorpus, saveCorpus } from '../services/corpus.ts';
+import { newRoadmapEntry, type Corpus } from '../../features/corpus/domain/index.ts';
 
 /** 🪜 What plan_json says about levels (docs/CURRICULUM.md §11) — shared with noema_extend_roadmap. */
 export const LEVELS_DOC =
@@ -26,7 +28,7 @@ export const tool: Tool = {
         plan_json: {
           type: 'string',
           description:
-            'ONE JSON object: { "title": "…", "summary": "…", "levels": "semester:2", "steps": [{ "ref": "s1", "title": "…", "summary": "what it covers", "role": "foundation|intro|aspect|subtopic|related|synthesis|application", "prerequisites": ["refs of earlier steps"], "level": "s1", "files": ["path/of/file.pdf pp. 12–40", …] }], "files": [{ "path": "path/of/file.pdf", "pages": 120 }] } — "files" lists EVERY file the learner gave you (pages for PDFs); every file must be used by a step, and pages must exist.' +
+            'ONE JSON object: { "title": "…", "summary": "…", "levels": "semester:2", "steps": [{ "ref": "s1", "title": "…", "summary": "what it covers", "role": "foundation|intro|aspect|subtopic|related|synthesis|application", "prerequisites": ["refs of earlier steps"], "level": "s1", "files": ["path/of/file.pdf pp. 12–40", …] }], "files": [{ "path": "path/of/file.pdf", "pages": 120 }] } — "files" lists EVERY file the learner gave you (pages for PDFs); every file must be used by a step, and pages must exist. An INDEXED source (noema_sources_indexed) is a file too: list it as { "source": "<id>" } in "files" and cite it in a step as "rag:<id> pp. a–b" — its step is then built from the index (noema_source_read / noema_source_search), not from a chat file.' +
             LEVELS_DOC,
         },
         language: {
@@ -41,6 +43,11 @@ export const tool: Tool = {
           type: 'boolean',
           description:
             'optional, with levels: true asks the learner for a short level test (80 % to pass) before moving up a level; default false — moving up is automatic once every step of the level is mastered.',
+        },
+        corpus_id: {
+          type: 'string',
+          description:
+            'a Roadmap of a corpus (noema_corpus): its gates apply — scope, every source digested, every source in the plan, prepare false',
         },
         prepare: {
           type: 'boolean',
@@ -59,6 +66,27 @@ export const tool: Tool = {
       d = E.llm.parseJSON(rawPlan) as typeof d;
     } catch {
       return fail('plan_json is not valid JSON — send ONE JSON object (no prose around it).');
+    }
+    const ix = await indexedPlanFiles(ctx, d);
+    if (ix.problems.length) return fail(`plan_json cites indexed sources that are not ready:${bulletList(ix.problems)}`);
+    let corpus: Corpus | null = null;
+    const cid = argStr(args, 'corpus_id');
+    if (cid) {
+      corpus = await loadCorpus(ctx, cid);
+      if (!corpus) return fail(`no corpus "${cid}" in this account (noema_corpus action status lists them)`);
+      const g = await corpusGate(ctx, corpus, 'dag', ix.sources);
+      if (g) return g.question ? text(g.text) : fail(g.text);
+      if (!argOff(args, 'prepare'))
+        return fail(
+          'A Roadmap of a corpus is drafted with prepare: false — the learner reviews the map in the app before any step is prepared.',
+        );
+    } else if (ix.sources.length) {
+      // a corpus's sources go through its gates: no way around them by leaving corpus_id out
+      const of = (await listCorpora(ctx)).find(k => k.sources.some(x => ix.sources.includes(x.id)));
+      if (of)
+        return fail(
+          `These indexed sources belong to corpus ${of.id} “${of.title}”: draft its Roadmap with corpus_id "${of.id}" (its gates apply), or use noema_corpus action status to see where it stands.`,
+        );
     }
     const lang = (argStr(args, 'language') || 'en').toLowerCase();
     if (!CUR.LANG[lang]) return fail(`Unknown language "${lang}". Use one of: ${Object.keys(CUR.LANG).join(', ')}`);
@@ -90,10 +118,27 @@ export const tool: Tool = {
         await ctx.kv.put('a:curriculum:' + c.id, c);
         return c as unknown as Json;
       })) as unknown as Curriculum;
+      if (corpus) {
+        const k = corpus;
+        await s.step('corpus', async () => {
+          const fresh = (await loadCorpus(ctx, k.id)) ?? k;
+          await saveCorpus(ctx, {
+            ...fresh,
+            roadmaps: {
+              ...fresh.roadmaps,
+              [c.id]: fresh.roadmaps[c.id] ?? newRoadmapEntry(c.id, fresh.scope?.version ?? 1, new Date().toISOString()),
+            },
+          });
+          return c.id;
+        });
+      }
       const n = Object.keys(c.nodes).length,
         lv = c.levels?.length ? `\nLevels: ${ladderLine(c)}${c.levelTest ? ' (a level test before moving up)' : ''}.` : '';
       return (
-        `✅ The Roadmap “${c.title}” (${c.id}) is in the learner's noema-lite account: ${n} steps, ${c.edges.length} ${c.edges.length === 1 ? 'link' : 'links'}. It appears under Roadmaps the next time the app syncs.${lv}\nNext: call noema_curriculum_task with curriculum_id "${c.id}" — first the chapter plans of its steps, then ${prepare ? 'every step in study order (all are queued for you)' : 'the steps the learner queues in the app'}, one subject each, from the files of this chat.` +
+        `✅ The Roadmap “${c.title}” (${c.id}) is in the learner's noema-lite account: ${n} steps, ${c.edges.length} ${c.edges.length === 1 ? 'link' : 'links'}. It appears under Roadmaps the next time the app syncs.${lv}\n` +
+        (corpus
+          ? `It is the DRAFT of corpus ${corpus.id}: next, noema_corpus action coverage (then probe), fix with noema_extend_roadmap, report — nothing is prepared before the learner approves the map.`
+          : `Next: call noema_curriculum_task with curriculum_id "${c.id}" — first the chapter plans of its steps, then ${prepare ? 'every step in study order (all are queued for you)' : 'the steps the learner queues in the app'}, one subject each, from the files of this chat.`) +
         roadmapTodoText(E, c)
       );
     });
