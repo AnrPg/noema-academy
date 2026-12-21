@@ -52,15 +52,21 @@ Follow the repo's conventions: one module per tool in `src/connector/tools/`, li
 
 **D. Docs and checks:** a short `docs/CORPUS_ROADMAP.md`; update `docs/CLAUDE_CONNECTOR.md`, `docs/RAG.md`, `docs/PIPELINES.md`, `docs/CURRICULUM.md`. No sentence of an existing agent doc is lost (`python3 tools/doc_directives.py --check`, then refresh the register). Run `npm run check`, the connector tests, and `python3 tools/build.py`.
 
-**E. Forced steps (the owner's rule: reading and covering everything must not depend on the agent's discipline).** Model it on the 20-page gate (`src/features/rag/domain/gate.ts`, `raggate.ts`): the server refuses, with a message that names what is missing, and the pipeline's per-step `check` (as `pipeline.py` does) must pass before the next step is handed out.
+**E. Scope first, then forced steps.** Before anything else the agent asks the learner ONE question, in one message, and the answer is stored on the corpus record (`scope`) and cannot be skipped or assumed:
 
-1. **Corpus record.** A corpus is a named set of indexed sources of one learner, with a state per source (`outlined`, `read`, `digested`) and per Roadmap (`drafted`, `audited`, `approved`). The set is fixed when the corpus is created; adding a source later reopens the gates.
+- `everything` — teach everything the sources contain. The gates below are forced.
+- `relevant` — the learner describes what is relevant (topics, chapters, levels, goals, exclusions, in their own words). The agent turns it into a scope statement, shows it back, and gets a yes. Only the sources and topics inside that statement are read, covered and gated; everything outside it is recorded as out of scope with the learner's statement as the reason. The agent may suggest what looks relevant but never decides it.
+- Changing the scope later is a new question, and reopens the gates it affects. A source the learner leaves out entirely is recorded as excluded, not silently skipped.
+
+Forced means: in `everything` mode the server refuses to move on (the owner's rule: the agent's discipline is not enough). In `relevant` mode the same gates run over the declared scope only. Model them on the 20-page gate (`src/features/rag/domain/gate.ts`, `raggate.ts`): the server refuses, with a message that names what is missing, and the pipeline's per-step `check` (as `pipeline.py` does) must pass before the next step is handed out. No tool or flow may start (`survey`, `dag`, anything) while `scope` is unset.
+
+1. **Corpus record.** A corpus is a named set of indexed sources of one learner, with a state per source (`outlined`, `read`, `digested`) and per Roadmap (`drafted`, `audited`, `approved`). The set and the scope are fixed when the corpus is created; adding a source or changing the scope later reopens the gates.
 2. **Read gate.** A source counts as `read` only when a `survey` (or `whole`) job over it has received every chunk through `noema_source_read` (the server already logs chunks received per job) AND every chunk has a ledger disposition. A digest cannot be saved for a source that is not `read`; `digest_save` also checks that its outline refs cover the source's whole chunk range, so front matter, index and references must be listed as out of scope with a reason (the 40 % flag applies).
 3. **Draft gate.** `noema_create_roadmap` for a corpus is refused until every source of the corpus is `digested`, and until the plan's `files` list every source of the corpus (the existing "every file used by a step" check then forces each source into at least one step).
 4. **Coverage gate.** `noema_corpus` `coverage` is computed by the server from the stored map, never typed by the agent. The Roadmap becomes `audited` only when, for every source, each page is assigned to a step or inside a declared out-of-scope range with a reason, and the last `probe` run returned no misses. Otherwise the answer lists the gaps (compact) and the round counter goes up; after 3 rounds the gate asks for the owner's explicit waiver, which is stored with the gaps it waived.
 5. **Prepare gate.** `noema_curriculum_task` hands out chapter plans and steps to prepare only for an `approved` Roadmap (the learner's approval is the existing review of the map in the app), and each step's plan must cite page ranges inside its step's `files` (the existing plan check, extended to indexed sources).
 6. **No skipping.** `noema_pipeline` refuses `next` for a later step while an earlier step's check fails, and says which. The skill states the gates in one line each and does not repeat the rules.
-7. **Tests.** Each gate gets a test that tries to skip it (a chunk left unread, a source left out of the plan, a page left unassigned, a prepare before approval) and expects a refusal that names what is missing.
+7. **Tests.** The scope question cannot be skipped (any tool refuses while `scope` is unset); in `relevant` mode a source outside the scope is not required by any gate; each gate gets a test that tries to skip it (a chunk left unread, a source left out of the plan, a page left unassigned, a prepare before approval) and expects a refusal that names what is missing.
 
 ## 5. Rules for every new tool answer
 
@@ -90,6 +96,8 @@ Goal: ONE noema-lite Roadmap whose steps together teach everything in the source
 Sources: every indexed source of this account that I name here or that is attached to this thread (resolve ids with noema_sources_indexed, mine=true). Anything in the index that is not part of this topic stays out. Sources marked "background" only fill prerequisite gaps; they do not drive steps. Sources that are not yet indexed: tell me, do not skip them silently.
 
 Learner and language: take them from my profile and this project; ask me once if unclear.
+
+Before anything else, ask me once: should everything in the sources be covered, or will I describe what is relevant? Store the answer and do not start before I give it. If I describe what is relevant, restate it as a scope statement and wait for my yes; everything outside it is recorded as out of scope with that reason.
 
 Do it in five phases and save each result to a file under /mnt/project-files/<topic>-dag/, because no context will hold the whole corpus:
 1. Survey (parallel, one worker per source group): per source, a digest of outline with pages and chunk ranges, concepts, assumed prerequisites, level, kind, overlaps, caveats (OCR pages, tables). Summaries only, small budget per 100 pages. Front matter, indexes and reference lists are out of scope, with a reason.
