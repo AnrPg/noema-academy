@@ -5,6 +5,7 @@
  * memory adapter keeps the same rules in code. Contract: src/ports/contract/tenancy.contract.ts.
  */
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
+import type { AccessStore } from './access.ts';
 import type { ServerOutbox } from './dispatch.ts';
 
 export interface TenancyStore {
@@ -19,6 +20,8 @@ export interface TenancyStore {
    * read the tenant (an active membership); an invited, suspended or ended one comes without them.
    */
   myMemberships(): Promise<readonly (Membership & { readonly tenantName?: string; readonly tenantKind?: Tenant['kind'] })[]>;
+  /** Add someone to a tenant (a manager of it; refused otherwise). Invitations build on it (E1-INV). */
+  addMembership(m: Membership): Promise<void>;
   /** One membership of the person in a tenant (null: none). */
   myMembership(tenantId: string): Promise<Membership | null>;
   /** How many memberships a tenant holds (any status but ended) — only for a tenant the person manages. */
@@ -31,6 +34,8 @@ export interface TenancyStore {
 
 export interface TenancyTx {
   readonly tenancy: TenancyStore;
+  /** relations, service principals and grants (I1-AUTHZ), in the same transaction */
+  readonly access: AccessStore;
   readonly outbox: ServerOutbox;
 }
 

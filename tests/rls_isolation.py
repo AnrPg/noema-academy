@@ -34,11 +34,14 @@ try:
     platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', platform)
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
-    tenancy = open(os.path.join(ROOT, 'cloud/sql/institutions/002_tenancy.sql'), encoding='utf-8').read()
-    psql(tenancy); psql(tenancy)
-    ok(True, '002_tenancy.sql runs, and runs again (idempotent)')
+    sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
+    for _ in range(2):
+        for f in ('002_tenancy.sql', '003_authz.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql, 003_authz.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['memberships', 'person_state', 'tenants'], 'row-level security on every tenancy table: ' + ', '.join(tables))
+    ok(tables == ['grants', 'memberships', 'person_state', 'relations', 'service_principals', 'tenants'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
+    ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
     ok(owners == ['postgres'], 'the API role owns no table (so the policies always apply to it)')
     ok(psql("select count(*) from inst.tenants", '') == ['0'], 'with no person named, nothing is visible')
@@ -85,12 +88,46 @@ try:
     ok(psql("insert into inst.person_state (person_id, active_tenant) values ('t', 'tn_a') on conflict (person_id) do update set active_tenant = excluded.active_tenant", 't', expect_error=True), "nor switches to another tenant")
     ok(psql("select count(*) from inst.person_state", 'b') == ['0'], "nobody sees another person's active tenant")
 
+    # relations (ReBAC): t teaches l, c co-teaches with t, g is l's guardian
+    for subj, rel, obj in (('t', 'teacher_of', 'l'), ('c', 'co_teacher', 't'), ('g', 'guardian_of', 'l')):
+        if subj == 'c': psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'c', '{teacher}')", 'b')
+        psql(f"insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', '{subj}', '{rel}', '{obj}', 'b')", 'b')
+    ok(True, "B's owner records who teaches whom, who co-teaches, and who is guardian of whom")
+    ok(psql("insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', 't', 'teacher_of', 's', 't')", 't', expect_error=True), 'a teacher cannot add relations (only managers)')
+    ok(psql("insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', 'a', 'teacher_of', 'l', 'a')", 'a', expect_error=True), 'nobody adds relations in a foreign tenant')
+    ok(psql("select subject_id || ':' || relation || ':' || object_id from inst.relations order by 1", 't') == ['c:co_teacher:t', 't:teacher_of:l'], 'a teacher sees the relations they are part of')
+    ok(psql("select subject_id || ':' || relation || ':' || object_id from inst.relations order by 1", 'c') == ['c:co_teacher:t', 't:teacher_of:l'], "a co-teacher also sees the relations of the teacher they work with")
+    ok(psql("select subject_id || ':' || relation || ':' || object_id from inst.relations order by 1", 'l') == ['g:guardian_of:l', 't:teacher_of:l'], 'a learner sees who teaches them and who is their guardian')
+    ok(psql("select count(*) from inst.relations", 's') == ['0'], 'staff see no relations they are not part of')
+    ok(psql("select count(*) from inst.relations", 'a') == ['0'], "a foreign tenant's owner sees none")
+    ok(psql("select inst.person_related('tn_b', 'teacher_of', 'l')", 't') == ['t'] and psql("select inst.person_related('tn_b', 'teacher_of', 'l')", 'c') == ['f'], 'person_related answers for the person asking only')
+    ok(psql("delete from inst.relations where subject_id = 't' returning 1", 't') == [], 'a teacher cannot remove their relation')
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'e', '{learner}')", 'b')
+    psql("insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', 't', 'teacher_of', 'e', 'b')", 'b')
+    ok(psql("select count(*) from inst.relations where object_id = 'e'", 'e') == ['1'], 'a learner sees who teaches them')
+    psql("update inst.memberships set status = 'ended' where tenant_id = 'tn_b' and person_id = 'e'", 'b')
+    ok(psql("select count(*) from inst.relations", 'e') == ['0'], 'once their membership ended, they no longer see it')
+    ok(psql("delete from inst.relations where subject_id = 'g' returning 1", 'b') == ['1'], 'a manager removes one')
+
+    # service principals and grants: managers only, sponsored and issued in their own name
+    psql("insert into inst.service_principals (id, tenant_id, name, sponsor_id) values ('sp_report01', 'tn_b', 'Report', 'b')", 'b')
+    psql("insert into inst.grants (id, tenant_id, principal_id, actions, issued_by) values ('gr_report01', 'tn_b', 'sp_report01', '{tenant.read}', 'b')", 'b')
+    ok(psql("select id from inst.service_principals", 'b') == ['sp_report01'] and psql("select id from inst.grants", 'b') == ['gr_report01'], "B's owner creates a service principal and grants it")
+    for who in ('t', 'l', 's', 'a'):
+        ok(psql("select count(*) from inst.service_principals", who) == ['0'] and psql("select count(*) from inst.grants", who) == ['0'], f'person {who} sees no service principal nor grant')
+    ok(psql("insert into inst.service_principals (id, tenant_id, name, sponsor_id) values ('sp_report02', 'tn_b', 'R', 'x')", 'b', expect_error=True), 'a sponsor is the manager who asks, not someone else')
+    ok(psql("insert into inst.grants (id, tenant_id, principal_id, actions, issued_by) values ('gr_report02', 'tn_b', 'sp_report01', '{grant.issue}', 't')", 't', expect_error=True), 'a teacher cannot grant')
+    psql("insert into inst.service_principals (id, tenant_id, name, sponsor_id) values ('sp_alpha001', 'tn_a', 'A', 'a')", 'a')
+    ok(psql("insert into inst.grants (id, tenant_id, principal_id, actions, issued_by) values ('gr_cross01', 'tn_b', 'sp_alpha001', '{tenant.read}', 'b')", 'b', expect_error=True), "a grant cannot name another tenant's principal")
+    ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'a') == [], "a foreign owner cannot disable B's principal")
+    ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'b') == ['1'], "B's owner disables it")
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 6 and failed and failed.group(1) == '0',
-       f'the TenancyStore contract passes on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 9 and failed and failed.group(1) == '0',
+       f'the TenancyStore and AccessStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

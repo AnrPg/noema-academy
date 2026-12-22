@@ -1,0 +1,223 @@
+/**
+ * The policy decision point (plan I1-AUTHZ, docs/adr/015, decision Α3): ONE function decides every action on an
+ * institution's data, from three kinds of rule —
+ *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES; custom roles per unit come in O1-ORG);
+ *   · ReBAC: relations between people (teacher_of, guardian_of, co_teacher) for actions on a person;
+ *   · ABAC: the tenant's state (suspended: read only; switched off: managers only), the purpose of a look at a learner,
+ *     the clock (a service principal and its grants expire).
+ * The answer carries its reasons, so `explainAccess` can say why someone may or may not do something. A foreign tenant is
+ * always "no". Pure: the caller loads the facts (memberships, relations, grants) through the stores, under row-level
+ * security that is generated from the same rules (src/contracts/authz.ts).
+ */
+import { ACTIONS, type Action, type Relation } from '../../../contracts/authz.ts';
+import type { Membership, Role, Tenant } from '../../../contracts/tenancy.ts';
+
+export { ACTIONS, RELATIONS } from '../../../contracts/authz.ts';
+export type { Action, Relation } from '../../../contracts/authz.ts';
+
+/** Actions that change nothing (still allowed in a suspended tenant). */
+const READS: ReadonlySet<Action> = new Set(['tenant.read', 'member.list', 'role.list', 'learner.view']);
+/** Actions about one person of the tenant: they need a purpose (why look), and allow the person themselves to read. */
+const ABOUT_A_PERSON: ReadonlySet<Action> = new Set(['learner.view', 'learner.assess']);
+export const PURPOSES = ['teaching', 'assessment', 'care', 'support', 'self'] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
+/** A permission a role holds: everywhere in the tenant, or only towards people it stands in one of these relations to. */
+export interface Permission {
+  readonly action: Action;
+  readonly via?: readonly Relation[];
+}
+export interface RoleDefinition {
+  readonly role: Role;
+  /** one line, English (connector and API texts, docs/i18n.md §3) */
+  readonly summary: string;
+  readonly permissions: readonly Permission[];
+}
+
+const all = (as: readonly Action[]): Permission[] => as.map(action => ({ action }));
+export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
+  { role: 'owner', summary: 'Answers for the tenant: everything an admin does.', permissions: all(ACTIONS) },
+  { role: 'admin', summary: 'Runs the tenant: its settings, people, relations, service principals and grants.', permissions: all(ACTIONS) },
+  {
+    role: 'teacher',
+    summary: 'Teaches: sees and assesses the learners they teach, and those of a teacher they co-teach with.',
+    permissions: [
+      ...all(['tenant.read', 'role.list']),
+      { action: 'learner.view', via: ['teacher_of', 'co_teacher'] },
+      { action: 'learner.assess', via: ['teacher_of', 'co_teacher'] },
+    ],
+  },
+  {
+    role: 'staff',
+    summary: 'Office work: sees the tenant and who belongs to it.',
+    permissions: all(['tenant.read', 'role.list', 'member.list']),
+  },
+  { role: 'learner', summary: 'Learns: sees the tenant and their own data.', permissions: all(['tenant.read', 'role.list']) },
+  {
+    role: 'guardian',
+    summary: 'Cares for a learner: sees the learners they are guardian of.',
+    permissions: [...all(['tenant.read', 'role.list']), { action: 'learner.view', via: ['guardian_of'] }],
+  },
+]);
+
+export interface RelationFact {
+  readonly subjectId: string;
+  readonly relation: Relation;
+  readonly objectId: string;
+}
+export interface ServicePrincipalFact {
+  readonly id: string;
+  readonly status: 'active' | 'disabled';
+  readonly expiresAt: number | null;
+  /** whether the sponsor still manages the tenant */
+  readonly sponsorActive: boolean;
+}
+export interface GrantFact {
+  readonly actions: readonly string[];
+  readonly expiresAt: number | null;
+  readonly revokedAt: number | null;
+}
+
+export interface AccessFacts {
+  /** the tenant, as the asker may read it (null: not found for them) */
+  readonly tenant: Pick<Tenant, 'id' | 'status' | 'enabled'> | null;
+  /** the asker's membership in it (people) */
+  readonly membership: Membership | null;
+  /** the tenant's relations the asker may see */
+  readonly relations: readonly RelationFact[];
+  /** for a service principal: itself and its grants */
+  readonly servicePrincipal?: ServicePrincipalFact | null;
+  readonly grants?: readonly GrantFact[];
+}
+
+export interface Asker {
+  readonly id: string;
+  readonly kind: 'person' | 'service';
+}
+export interface Resource {
+  readonly tenantId: string;
+  /** the person the action is about (learner.view, learner.assess) */
+  readonly personId?: string;
+}
+export interface AccessContext {
+  readonly now: number;
+  readonly purpose?: Purpose;
+}
+
+export type ReasonCode =
+  | 'not_member'
+  | 'tenant_suspended'
+  | 'tenant_disabled'
+  | 'role'
+  | 'relation'
+  | 'self'
+  | 'no_permission'
+  | 'no_relation'
+  | 'purpose_missing'
+  | 'grant'
+  | 'no_grant'
+  | 'principal_disabled'
+  | 'principal_expired'
+  | 'sponsor_gone';
+export interface AccessReason {
+  readonly code: ReasonCode;
+  readonly role?: Role;
+  /** the relations that link the asker to the person (e.g. ["co_teacher", "teacher_of"]) */
+  readonly path?: readonly Relation[];
+}
+export interface Decision {
+  readonly allow: boolean;
+  readonly action: Action;
+  readonly reasons: readonly AccessReason[];
+}
+
+const no = (action: Action, ...reasons: AccessReason[]): Decision => ({ allow: false, action, reasons });
+
+/** The chain of relations from the asker to `object` through one of `via` (co_teacher goes through another teacher). */
+function relationPath(asker: string, object: string, via: readonly Relation[], rels: readonly RelationFact[]): Relation[] | null {
+  const has = (s: string, r: Relation, o: string): boolean => rels.some(x => x.subjectId === s && x.relation === r && x.objectId === o);
+  for (const r of via) {
+    if (r === 'co_teacher') {
+      for (const c of rels)
+        if (c.subjectId === asker && c.relation === 'co_teacher' && has(c.objectId, 'teacher_of', object))
+          return ['co_teacher', 'teacher_of'];
+    } else if (has(asker, r, object)) return [r];
+  }
+  return null;
+}
+
+/** May `asker` do `action` on `resource`? With the reasons, whichever the answer. */
+export function authorize(asker: Asker, action: Action, resource: Resource, facts: AccessFacts, ctx: AccessContext): Decision {
+  const t = facts.tenant;
+  if (!t || t.id !== resource.tenantId) return no(action, { code: 'not_member' });
+  const about = ABOUT_A_PERSON.has(action);
+  if (about && !ctx.purpose) return no(action, { code: 'purpose_missing' });
+  if (t.status === 'suspended' && !READS.has(action)) return no(action, { code: 'tenant_suspended' });
+
+  if (asker.kind === 'service') {
+    const sp = facts.servicePrincipal;
+    if (!sp) return no(action, { code: 'not_member' });
+    if (sp.status !== 'active') return no(action, { code: 'principal_disabled' });
+    if (sp.expiresAt !== null && sp.expiresAt <= ctx.now) return no(action, { code: 'principal_expired' });
+    if (!sp.sponsorActive) return no(action, { code: 'sponsor_gone' });
+    if (!t.enabled) return no(action, { code: 'tenant_disabled' });
+    const live = (facts.grants ?? []).some(
+      g => g.actions.includes(action) && g.revokedAt === null && (g.expiresAt === null || g.expiresAt > ctx.now),
+    );
+    return live ? { allow: true, action, reasons: [{ code: 'grant' }] } : no(action, { code: 'no_grant' });
+  }
+
+  const m = facts.membership;
+  if (!m || m.status !== 'active' || m.personId !== asker.id) return no(action, { code: 'not_member' });
+  const managing = m.roles.includes('owner') || m.roles.includes('admin');
+  if (!t.enabled && !managing) return no(action, { code: 'tenant_disabled' });
+  if (about && resource.personId === asker.id && READS.has(action)) return { allow: true, action, reasons: [{ code: 'self' }] };
+
+  const missing: AccessReason[] = [];
+  for (const role of m.roles) {
+    const def = BUILTIN_ROLES.find(d => d.role === role);
+    for (const p of def?.permissions ?? []) {
+      if (p.action !== action) continue;
+      if (!p.via) return { allow: true, action, reasons: [{ code: 'role', role }] };
+      const path = resource.personId ? relationPath(asker.id, resource.personId, p.via, facts.relations) : null;
+      if (path) return { allow: true, action, reasons: [{ code: 'relation', role, path }] };
+      missing.push({ code: 'no_relation', role });
+    }
+  }
+  return no(action, ...(missing.length ? missing : [{ code: 'no_permission' as const }]));
+}
+
+/** iam.explain_access: the decision and what it rests on (the asker's roles, and the relations they hold in the tenant). */
+export function explainAccess(
+  asker: Asker,
+  action: Action,
+  resource: Resource,
+  facts: AccessFacts,
+  ctx: AccessContext,
+): Decision & { readonly roles: readonly Role[]; readonly relations: readonly RelationFact[] } {
+  const d = authorize(asker, action, resource, facts, ctx);
+  return {
+    ...d,
+    roles: facts.membership?.status === 'active' ? facts.membership.roles : [],
+    relations: facts.relations.filter(r => r.subjectId === asker.id),
+  };
+}
+
+/**
+ * Which action each tenant-scoped operation needs (the gate tests/authz_matrix.js checks that every org.* and iam.*
+ * operation is listed here or in SELF_OPERATIONS).
+ */
+export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Object.freeze({
+  'org.get_tenant': 'tenant.read',
+  'org.update_tenant': 'tenant.update',
+  'iam.create_service_principal': 'service_principal.manage',
+  'iam.disable_service_principal': 'service_principal.manage',
+  'iam.issue_grant': 'grant.issue',
+});
+/** Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the role list). */
+export const SELF_OPERATIONS: readonly string[] = Object.freeze([
+  'org.create_tenant',
+  'iam.list_my_memberships',
+  'iam.switch_membership',
+  'iam.list_roles',
+]);

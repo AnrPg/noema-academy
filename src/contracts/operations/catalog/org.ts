@@ -84,7 +84,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.update_tenant',
     context: 'C2',
     summary:
-      'Change a tenant’s name, country, status or switch (enabled: false hides its institution features; the data stays). Only its owner or an admin; refused when the revision moved on.',
+      'Change a tenant’s name, country or switch (enabled: false hides its institution features; the data stays). Only its owner or an admin; its status is the platform’s. Refused when the revision moved on.',
     audiences: ['teacher', 'admin', 'service'],
     input: obj(
       {
@@ -93,7 +93,6 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
         name: NAME,
         country: COUNTRY,
         enabled: bool(),
-        status: oneOf(['active', 'suspended']),
       },
       ['id', 'revision'],
     ),

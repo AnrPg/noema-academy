@@ -4,9 +4,10 @@
 import { defaultRegistry, envelope, httpPath, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
 import { failureOf } from '../../src/kernel/failure.ts';
 import { EVENT_CATALOG } from '../../src/contracts/events/index.ts';
+import { renderRls } from '../../src/contracts/authz.ts';
 
 export const registry = () => defaultRegistry();
-const AREA_TITLE = { ops: 'Operation registry', jobs: 'Jobs', platform: 'Platform', agents: 'Agents', learn: 'Learning', library: 'Content library' };
+const AREA_TITLE = { ops: 'Operation registry', jobs: 'Jobs', platform: 'Platform', agents: 'Agents', learn: 'Learning', library: 'Content library', org: 'Organisations', iam: 'Identity and access' };
 // one source with the servers (src/contracts/operations/transport.ts), so the published contract and the running API agree
 export { envelope, httpPath, mcpName };
 const json = x => JSON.stringify(x, null, 2) + '\n';
@@ -235,5 +236,7 @@ export function all() {
   const reg = registry();
   const out = { 'dist/openapi.json': json(openapi(reg)), 'dist/mcp-tools.json': json(mcpTools(reg)), 'dist/sdk/noema-ops.ts': sdkTs(reg), 'dist/asyncapi.json': json(asyncapi()) };
   for (const [f, t] of Object.entries(docs(reg))) out['docs/api/' + f] = t;
+  // the row-level security of the institutions' tables, from the same rules as authorize() (docs/adr/015)
+  out['cloud/sql/institutions/090_policies.sql'] = renderRls();
   return out;
 }

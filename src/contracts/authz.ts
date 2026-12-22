@@ -1,0 +1,214 @@
+/**
+ * Authorisation rules as data (plan I1-AUTHZ, docs/adr/015): who may read and write each row of the institutions' tables.
+ * The same rules serve three places, so the database agrees with the application:
+ *   · `ruleSql` / `renderRls` turn them into PostgreSQL row-level security (cloud/sql/institutions/003_authz.sql is
+ *     generated from them: `npm run gen`; a test fails when the file is stale);
+ *   · `rowAllowed` evaluates them in memory (the memory adapters keep the same rules in code);
+ *   · authorize() (src/features/identity/authz) decides whole operations with roles, relations and attributes.
+ * A rule names columns of the row and asks about the person who is asking: are they the person in a column, do they hold a
+ * role in the row's tenant, do they stand in a relation to someone in it.
+ */
+import type { Role } from './tenancy.ts';
+
+/** What authorize() decides about (src/features/identity/domain/authorize.ts); grants name them too. */
+export const ACTIONS = [
+  'tenant.read',
+  'tenant.update',
+  'member.list',
+  'member.manage',
+  'relation.manage',
+  'role.list',
+  'service_principal.manage',
+  'grant.issue',
+  'learner.view',
+  'learner.assess',
+] as const;
+export type Action = (typeof ACTIONS)[number];
+
+/** Relations between people inside a tenant (ReBAC): subject —relation→ object. */
+export const RELATIONS = ['teacher_of', 'guardian_of', 'co_teacher'] as const;
+export type Relation = (typeof RELATIONS)[number];
+
+export type RowRule =
+  /** the column holds the person who asks */
+  | { readonly self: string }
+  /** the person holds an active membership in the tenant named by the column (with one of these roles, when given) */
+  | { readonly member: { readonly tenant: string; readonly roles?: readonly Role[] } }
+  /** the person created the tenant named by the column, and it has no membership yet (its first, the owner's) */
+  | { readonly founder: string }
+  /** the person (with an active membership) stands in `relation` to the person in column `object`, in that tenant */
+  | { readonly related: { readonly tenant: string; readonly relation: Relation; readonly object: string } }
+  /** the text[] column contains the value */
+  | { readonly contains: { readonly column: string; readonly value: string } }
+  /** the column is null */
+  | { readonly isNull: string }
+  | { readonly any: readonly RowRule[] }
+  | { readonly all: readonly RowRule[] };
+
+export interface TablePolicy {
+  /** the table in schema inst */
+  readonly table: string;
+  readonly select: RowRule;
+  readonly insert: RowRule;
+  /** rows that may be changed (absent: no updates) */
+  readonly update?: RowRule;
+  /** what the changed row must pass (absent: `update` again) */
+  readonly updateCheck?: RowRule;
+  /** rows that may be deleted (absent: no deletes — retention removes data, M2-RET) */
+  readonly delete?: RowRule;
+}
+
+const MANAGE: readonly Role[] = ['owner', 'admin'];
+const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
+
+/** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
+export const TABLE_POLICIES: readonly TablePolicy[] = [
+  {
+    table: 'tenants',
+    select: { any: [{ member: { tenant: 'id' } }, { all: [{ self: 'created_by' }, { founder: 'id' }] }] },
+    insert: { self: 'created_by' },
+    update: manager('id'),
+  },
+  {
+    table: 'memberships',
+    select: { any: [{ self: 'person_id' }, manager('tenant_id')] },
+    insert: {
+      any: [
+        { all: [{ self: 'person_id' }, { contains: { column: 'roles', value: 'owner' } }, { founder: 'tenant_id' }] },
+        manager('tenant_id'),
+      ],
+    },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'person_state',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'person_id' }, { any: [{ isNull: 'active_tenant' }, { member: { tenant: 'active_tenant' } }] }] },
+    // the old active tenant may be one the person left: only the new one must be theirs
+    update: { self: 'person_id' },
+    updateCheck: { all: [{ self: 'person_id' }, { any: [{ isNull: 'active_tenant' }, { member: { tenant: 'active_tenant' } }] }] },
+  },
+  {
+    // a person sees the relations they are part of; a manager sees and keeps all of the tenant's
+    table: 'relations',
+    // (a co-teacher also sees the relations of the teacher they work with: co_teacher(A, B) and teacher_of(B, L) let A see L)
+    select: {
+      any: [
+        // only while the person is still an active member: a suspended or ended one no longer sees the tenant's relations
+        { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'subject_id' }, { self: 'object_id' }] }] },
+        { related: { tenant: 'tenant_id', relation: 'co_teacher', object: 'subject_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }] },
+    delete: manager('tenant_id'),
+  },
+  {
+    // service principals and their grants: only the tenant's managers, and a sponsor or issuer is the person who asks
+    table: 'service_principals',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'sponsor_id' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    table: 'grants',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'issued_by' }] },
+    update: manager('tenant_id'),
+  },
+];
+
+const ident = (c: string): string => {
+  if (!/^[a-z_][a-z0-9_]*$/.test(c)) throw new Error(`not a column name: ${c}`);
+  return c;
+};
+const literal = (s: string): string => {
+  if (!/^[a-z_]+$/.test(s)) throw new Error(`not a plain value: ${s}`);
+  return `'${s}'`;
+};
+
+/** A rule as a PostgreSQL boolean expression over the row's columns (`top`: no parentheses around the whole). */
+export function ruleSql(r: RowRule, top = false): string {
+  if ('self' in r) return `${ident(r.self)} = inst.current_person()`;
+  if ('member' in r)
+    return r.member.roles
+      ? `inst.person_holds(${ident(r.member.tenant)}, array[${r.member.roles.map(literal).join(', ')}])`
+      : `inst.person_holds(${ident(r.member.tenant)})`;
+  if ('founder' in r) return `inst.person_founds(${ident(r.founder)})`;
+  if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
+  if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
+  if ('isNull' in r) return `${ident(r.isNull)} is null`;
+  const parts = 'any' in r ? r.any : r.all;
+  if (!parts.length) return 'any' in r ? 'false' : 'true';
+  if (parts.length === 1 && parts[0]) return ruleSql(parts[0], top);
+  const joined = parts.map(x => ruleSql(x)).join('any' in r ? ' or ' : ' and ');
+  return top ? joined : `(${joined})`;
+}
+
+/** The row-level security of every table (dropped and created again: safe to run more than once). */
+export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
+  const out: string[] = [
+    '-- GENERATED from src/contracts/authz.ts (TABLE_POLICIES) by `npm run gen`: do not edit; change the rules there.',
+    '-- The row-level security of every institutions table (docs/adr/014, 015). Run after the files that create the tables;',
+    '-- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.',
+    '',
+  ];
+  for (const p of policies) {
+    const t = `inst.${ident(p.table)}`;
+    out.push(`-- ${p.table}`, `alter table ${t} enable row level security;`);
+    const names = ['read', 'create', 'change', 'remove', 'own'];
+    out.push(...names.map(n => `drop policy if exists ${p.table}_${n} on ${t};`));
+    out.push(`create policy ${p.table}_read on ${t} for select using (${ruleSql(p.select, true)});`);
+    out.push(`create policy ${p.table}_create on ${t} for insert with check (${ruleSql(p.insert, true)});`);
+    if (p.update)
+      out.push(
+        `create policy ${p.table}_change on ${t} for update using (${ruleSql(p.update, true)}) with check (${ruleSql(p.updateCheck ?? p.update, true)});`,
+      );
+    if (p.delete) out.push(`create policy ${p.table}_remove on ${t} for delete using (${ruleSql(p.delete, true)});`);
+    out.push('');
+  }
+  return out.join('\n');
+}
+
+/** What a rule asks about the person, answered by whoever evaluates it (a memory adapter, a test). */
+export interface RowFacts {
+  readonly person: string | null;
+  holds(tenant: string, roles?: readonly Role[]): boolean;
+  founds(tenant: string): boolean;
+  related(tenant: string, relation: Relation, object: string): boolean;
+}
+
+/** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
+export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown }, f: RowFacts): boolean {
+  const text = (c: string): string | null => {
+    const v = row[c];
+    return typeof v === 'string' ? v : null;
+  };
+  if ('self' in r) return f.person !== null && text(r.self) === f.person;
+  if ('member' in r) {
+    const t = text(r.member.tenant);
+    return t !== null && f.holds(t, r.member.roles);
+  }
+  if ('founder' in r) {
+    const t = text(r.founder);
+    return t !== null && f.founds(t);
+  }
+  if ('related' in r) {
+    const t = text(r.related.tenant);
+    const o = text(r.related.object);
+    return t !== null && o !== null && f.related(t, r.related.relation, o);
+  }
+  if ('contains' in r) {
+    const v = row[r.contains.column];
+    return Array.isArray(v) && v.includes(r.contains.value);
+  }
+  if ('isNull' in r) return row[r.isNull] === null || row[r.isNull] === undefined;
+  return 'any' in r ? r.any.some(x => rowAllowed(x, row, f)) : r.all.every(x => rowAllowed(x, row, f));
+}
+
+/** The policy of a table (throws for a table without one: every institutions table has rules). */
+export function policyOf(table: string): TablePolicy {
+  const p = TABLE_POLICIES.find(x => x.table === table);
+  if (!p) throw new Error(`no row rules for inst.${table}`);
+  return p;
+}

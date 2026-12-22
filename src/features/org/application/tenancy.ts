@@ -6,7 +6,8 @@
  *  · A person may create a tutor's practice (self-serve, Δ11); a centre, a school or a university is created by the
  *    platform's service. The creator becomes owner and admin.
  *  · A tenant the caller does not belong to answers as not found — never "forbidden", which would tell it exists.
- *  · Only an owner or admin changes a tenant; a stale revision is refused (state.stale_revision).
+ *  · Reading and changing a tenant go through authorize() (docs/adr/015): only an owner or admin changes it, never its
+ *    status (the platform's); a stale revision is refused (state.stale_revision).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
@@ -15,8 +16,6 @@ import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import {
   applyPatch,
   createTenant,
-  holds,
-  MANAGERS,
   TENANT_DEFAULTS,
   type Membership,
   type Tenant,
@@ -24,6 +23,7 @@ import {
   type TenantPatch,
 } from '../domain/tenant.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import { check } from '../../identity/application/access.ts';
 
 export interface TenancyDeps {
   readonly transact: TenancyUnitOfWork;
@@ -80,17 +80,22 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
     return ok({ data: view(tenant), events: [e.id] });
   });
 
-  bus.handle('org.get_tenant', async (input: { id: string }, ctx) => {
-    const t = await d.transact(ctx.principal.id, tx => tx.tenancy.getTenant(input.id));
-    return t ? ok({ data: view(t) }) : err(notFound(input.id));
-  });
+  bus.handle('org.get_tenant', async (input: { id: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const allowed = await check(tx, ctx.principal.id, 'tenant.read', { tenantId: input.id }, { now: d.now() });
+      if (!allowed.ok) return err(allowed.error.code === 'state.not_found' ? notFound(input.id) : allowed.error);
+      const t = allowed.value.tenant;
+      return t ? ok({ data: view(t as Tenant) }) : err(notFound(input.id));
+    }),
+  );
 
   bus.handle('org.update_tenant', async (input: { id: string; revision: number } & TenantPatch, ctx) => {
     const person = ctx.principal.id;
     const r = await d.transact(person, async tx => {
-      const [t, m] = await Promise.all([tx.tenancy.getTenant(input.id), tx.tenancy.myMembership(input.id)]);
+      const allowed = await check(tx, person, 'tenant.update', { tenantId: input.id }, { now: d.now() });
+      if (!allowed.ok) return err(allowed.error.code === 'state.not_found' ? notFound(input.id) : allowed.error);
+      const t = await tx.tenancy.getTenant(input.id);
       if (!t) return err(notFound(input.id));
-      if (!holds(m, MANAGERS)) return err(new NoemaError('auth.forbidden', `only an owner or admin changes tenant ${input.id}`));
       if (t.revision !== input.revision)
         return err(
           new NoemaError('state.stale_revision', `tenant ${input.id} is at revision ${String(t.revision)}`, {
@@ -101,7 +106,6 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.country !== undefined ? { country: input.country } : {}),
         ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
       };
       const next = applyPatch(t, patch, d.now());
       if (!(await tx.tenancy.saveTenant(next, t.revision)))

@@ -310,7 +310,11 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
   assert.deepEqual(
     (list['tools'] as Json[]).map(t => t['name']),
     [
+      'noema_iam_create_service_principal',
+      'noema_iam_disable_service_principal',
+      'noema_iam_issue_grant',
       'noema_iam_list_my_memberships',
+      'noema_iam_list_roles',
       'noema_iam_switch_membership',
       'noema_ops_describe',
       'noema_ops_search',
