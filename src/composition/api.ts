@@ -1,0 +1,155 @@
+/**
+ * The composition root of noema-api (docs/adr/029): the registry, the operation bus with the operations the server runs,
+ * sign-in (Supabase Auth: JWKS, or the project's HS256 secret), rate limits and OpenTelemetry, behind one
+ * fetch(Request) → Response that routes POST /mcp to the MCP endpoint and everything else to the HTTP API.
+ * Node runs it with src/composition/api-node.ts; the operations of later phases are wired here as they land.
+ */
+import { defaultRegistry } from '../contracts/operations/index.ts';
+import type { OperationRegistry } from '../contracts/operations/registry.ts';
+import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
+import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
+import { jwtVerifier } from '../adapters/jwt/verifier.ts';
+import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
+import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
+import { otlpSink } from '../adapters/otel/otlp.ts';
+import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
+import type { RateLimiter } from '../ports/rate-limit.ts';
+import type { Tracer } from '../ports/telemetry.ts';
+import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
+import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
+import type { ServerDeps } from '../interfaces/invoke.ts';
+
+/** The server's settings, from the environment (docs/API_SERVER.md). */
+export interface ApiEnv {
+  readonly NOEMA_API_VERSION?: string;
+  readonly NOEMA_ENVIRONMENT?: string;
+  /** comma-separated origins allowed from a browser */
+  readonly NOEMA_API_ORIGINS?: string;
+  /** https://<supabase>/auth/v1/.well-known/jwks.json */
+  readonly SUPABASE_JWKS_URL?: string;
+  /** the legacy HS256 secret of a self-hosted Supabase (JWT_SECRET) */
+  readonly SUPABASE_JWT_SECRET?: string;
+  readonly SUPABASE_JWT_ISSUER?: string;
+  readonly SUPABASE_JWT_AUDIENCE?: string;
+  /** the OTLP/HTTP endpoint (Grafana Cloud's gateway) — none: telemetry is filtered and discarded */
+  readonly OTEL_EXPORTER_OTLP_ENDPOINT?: string;
+  /** "Authorization=Basic <base64 instance:token>" (Grafana Cloud's OTLP gateway), comma-separated key=value pairs */
+  readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
+  /** calls per minute per principal (default 600) */
+  readonly NOEMA_RATE_LIMIT?: string;
+}
+
+/** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
+export const PERSON_SCOPES: readonly string[] = Object.freeze([
+  'ops:read',
+  'jobs:read',
+  'platform:read',
+  'platform:write',
+  'learn:*',
+  'agents:*',
+]);
+/** a service_role token: everything */
+export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
+
+/** The OpenTelemetry headers setting ("k=v,k2=v2", values URL-encoded as the OTel spec allows). */
+export function otlpHeaders(setting: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pair of (setting ?? '').split(',')) {
+    const i = pair.indexOf('=');
+    if (i <= 0) continue;
+    const key = pair.slice(0, i).trim();
+    const raw = pair.slice(i + 1).trim();
+    // a value that is not valid URL encoding is taken as written
+    const value = /%(?![0-9A-Fa-f]{2})/.test(raw) ? raw : decodeURIComponent(raw);
+    if (key) out[key] = value;
+  }
+  return out;
+}
+
+const randomFill = (buf: Uint8Array): Uint8Array => {
+  crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
+  return buf;
+};
+
+export const defaultScopes = (t: VerifiedToken): readonly string[] => (t.role === 'service_role' ? SERVICE_SCOPES : PERSON_SCOPES);
+
+export interface ApiParts {
+  readonly registry?: OperationRegistry;
+  readonly bus?: OperationBus;
+  readonly verifier?: TokenVerifier | null;
+  readonly tracer?: Tracer;
+  readonly limiter?: RateLimiter;
+  readonly now?: () => number;
+  readonly newId?: () => string;
+  readonly ready?: () => Promise<boolean>;
+}
+
+export interface Api {
+  fetch(req: Request): Promise<Response>;
+  readonly http: HttpApi;
+  readonly mcp: McpServer;
+  readonly tracer: Tracer;
+}
+
+const INSTRUCTIONS =
+  'noema-api: every tool is an operation of the noema-lite registry. Call noema_ops_search to find one and noema_ops_describe ' +
+  'for its schemas; each answer carries data, reasons, nextActions and a receipt.';
+
+/** The server from its environment; `parts` replaces a piece (tests wire their own bus, clock and tracer). */
+export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
+  const now = parts.now ?? Date.now;
+  const newId = parts.newId ?? ((): string => crypto.randomUUID());
+  const registry = parts.registry ?? defaultRegistry();
+  const version = env.NOEMA_API_VERSION ?? '0.0.0';
+  let bus = parts.bus;
+  if (!bus) {
+    bus = createOperationBus({ registry, clock: { now }, newId });
+    // the registry is served for every operation the server answers, never for the device's own
+    const own = bus;
+    handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
+  }
+  const verifier =
+    parts.verifier !== undefined
+      ? parts.verifier
+      : env.SUPABASE_JWKS_URL || env.SUPABASE_JWT_SECRET
+        ? jwtVerifier({
+            ...(env.SUPABASE_JWKS_URL ? { jwksUrl: env.SUPABASE_JWKS_URL } : {}),
+            ...(env.SUPABASE_JWT_SECRET ? { hsSecret: env.SUPABASE_JWT_SECRET } : {}),
+            ...(env.SUPABASE_JWT_ISSUER ? { issuer: env.SUPABASE_JWT_ISSUER } : {}),
+            ...(env.SUPABASE_JWT_AUDIENCE ? { audience: env.SUPABASE_JWT_AUDIENCE } : {}),
+            fetch: (input, init) => fetch(input, init),
+            now,
+            subtle: crypto.subtle,
+          })
+        : null;
+  const tracer =
+    parts.tracer ??
+    (env.OTEL_EXPORTER_OTLP_ENDPOINT
+      ? createTracer({
+          sink: otlpSink({
+            endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
+            resource: { service: 'noema-api', version, environment: env.NOEMA_ENVIRONMENT ?? 'development' },
+            fetch: (input, init) => fetch(input, init),
+            headers: otlpHeaders(env.OTEL_EXPORTER_OTLP_HEADERS),
+          }),
+          now,
+          random: randomFill,
+        })
+      : discardTracer(now, randomFill));
+  const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
+  const limiter =
+    parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);
+  const deps: ServerDeps = { registry, bus, verifier, tracer, limiter, now, newId, defaultScopes, version };
+  const allowedOrigins = (env.NOEMA_API_ORIGINS ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const http = createHttpApi(deps, { allowedOrigins, ...(parts.ready ? { ready: parts.ready } : {}) });
+  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS });
+  return {
+    http,
+    mcp,
+    tracer,
+    fetch: req => (new URL(req.url).pathname.replace(/\/+$/, '') === '/mcp' ? mcp.handle(req) : http.handle(req)),
+  };
+}

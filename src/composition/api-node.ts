@@ -1,0 +1,86 @@
+/**
+ * noema-api on Node (docs/adr/029, docs/API_SERVER.md): `npm run api` (PORT, default 8787). A node:http server that hands
+ * each request to createApi's fetch as a web Request, streams the Response back, and on SIGTERM stops taking requests,
+ * lets those under way finish and flushes the telemetry (the Kubernetes rolling update gives it 30 s).
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createApi, type ApiEnv } from './api.ts';
+
+const MAX_BODY = 1 << 20;
+
+/** The web Request of a Node request, or null when its body passes MAX_BODY (answered 413, never dispatched). */
+async function toRequest(req: IncomingMessage, origin: string): Promise<Request | null> {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  const method = req.method ?? 'GET';
+  let body: Uint8Array<ArrayBuffer> | null = null;
+  if (method !== 'GET' && method !== 'HEAD') {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      const b = chunk as Buffer;
+      size += b.length;
+      // a body too large (chunked, or lying about its length) is refused whole: no prefix of it reaches a handler. The
+      // rest is read and thrown away rather than the stream destroyed, which would close the socket before the 413 is
+      // written (the ingress caps how much a client can send)
+      if (size <= MAX_BODY) chunks.push(b);
+    }
+    if (size > MAX_BODY) return null;
+    body = new Uint8Array(Buffer.concat(chunks));
+  }
+  return new Request(new URL(req.url ?? '/', origin), { method, headers, ...(body ? { body } : {}) });
+}
+
+const tooLarge = (): Response =>
+  new Response(
+    JSON.stringify({ type: 'about:blank', title: 'input.invalid', status: 413, code: 'input.invalid', detail: 'body too large' }),
+    { status: 413, headers: { 'content-type': 'application/problem+json', connection: 'close' } },
+  );
+
+async function send(res: ServerResponse, r: Response): Promise<void> {
+  res.statusCode = r.status;
+  r.headers.forEach((v, k) => {
+    res.setHeader(k, v);
+  });
+  res.end(r.body ? Buffer.from(await r.arrayBuffer()) : undefined);
+}
+
+export function startApi(env: ApiEnv & { readonly PORT?: string }): { close(): Promise<void> } {
+  const api = createApi(env);
+  const port = Number(env.PORT ?? '8787');
+  const origin = `http://localhost:${String(port)}`;
+  const server = createServer((req, res) => {
+    toRequest(req, origin)
+      .then(r => (r ? api.fetch(r) : tooLarge()))
+      .then(r => send(res, r))
+      .catch((e: unknown) => {
+        api.tracer.log('error', 'noema.api.unhandled', { 'error.type': e instanceof Error ? e.name : 'unknown' });
+        if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/problem+json' });
+        res.end(JSON.stringify({ type: 'about:blank', title: 'Internal error', status: 500, code: 'internal.unexpected' }));
+      });
+  });
+  server.keepAliveTimeout = 65_000;
+  // telemetry leaves at least every 10 s, however little traffic there is
+  const ticker = setInterval(() => void api.tracer.flush(), 10_000);
+  ticker.unref();
+  server.listen(port);
+  const close = (): Promise<void> =>
+    new Promise(done => {
+      clearInterval(ticker);
+      server.close(() => {
+        void api.tracer.flush().finally(done);
+      });
+      server.closeIdleConnections();
+    });
+  return { close };
+}
+
+// `node --experimental-strip-types src/composition/api-node.ts` starts it
+if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
+  const running = startApi(process.env);
+  const stop = (): void => {
+    void running.close().then(() => process.exit(0));
+  };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+}

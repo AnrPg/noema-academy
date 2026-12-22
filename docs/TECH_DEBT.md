@@ -14,6 +14,8 @@ what to think about first, and status. Newest at the top.
 | TD-7 | Curricula: run once with real Claude / Gemini keys; preparation only while a tab is open | 📋 known gap | 2026-10-07 |
 | TD-8 | Viewer: exact layout for old binary DOC/PPT, Pages/Keynote; PDF text search | 💭 idea | 2026-10-07 |
 | TD-9 | UI translations for ar-EG, de, tr, zh-Hans, zh-Hant (and hi, ja, it, es-ES, sq, pt-PT) | ⏸ postponed by the owner | 2026-10-11 |
+| TD-14 | Point-in-time recovery for the database (backups, restore drill) | ⏸ postponed by the owner | 2026-12-22 |
+| TD-15 | Online payment vendors (adapters) behind the payments port | ⏸ waits for a vendor subscription | 2026-12-22 |
 
 ---
 
@@ -167,3 +169,23 @@ the engine's modals):
   `NoemaCore.mt` / `NoemaShell.mt`; the three old files are deleted.
 Each keeps its features and the CSS classes the suites read; the old code is deleted. Postponed to save the owner's
 weekly usage; start only when the owner says so (suggested split: three helpers along the three items).
+
+### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
+Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:
+WAL archiving plus a nightly base backup, 14 days of point-in-time recovery to object storage, a restore drill per
+quarter, and an alert when archiving stops). Before institutions store pupils' work on the server, a bad migration or a
+deleted table must be recoverable to the minute, and the compliance file needs a written restore procedure. What to
+check first: whether the cluster's Supabase already takes backups (then only verify them and write the restore steps),
+the Postgres image's version, and where the bucket lives. Postponed by the owner on 2026-12-22 ("not now"): phase 2's
+PR 3 ships without it; start only when the owner says so, at the latest before institutions go live.
+
+### TD-15 · Online payment vendors behind the payments port — ⏸ the vendors wait for the owner's subscription (2026-12-22)
+The owner's rule (2026-12-22): the app is built **as if online payments already exist**. A `PaymentProvider` port with
+adapters, chosen per account by a setting, so that a vendor is plug-and-play the day the owner subscribes to it (more
+than one at a time, e.g. a card processor and a local bank one). It serves both sides: the platform charging its B2B
+clients (schools, tutors) and those clients charging their own learners (tutoring sessions, packages, fees) through
+their own vendor account. Phase 2 builds the port, the payment records, webhooks in, refunds and the "manual / record
+only" adapter that is used until a vendor exists; tutoring (PR 15) charges through it. What stays here: the real vendor
+adapters (Stripe, Viva Wallet, PayPal or others), their account onboarding for B2B clients (connected accounts), tax
+invoices (myDATA in Greece), and the vendor's PCI and SCA duties. Start an adapter only when the owner subscribes to its
+vendor.

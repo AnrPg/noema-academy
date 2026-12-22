@@ -1741,9 +1741,10 @@
    "complexity": "M",
    "risk": "L",
    "allowed_paths": [
-    "src/ports/telemetry",
+    "deploy/observability",
     "src/adapters/otel",
-    "deploy/observability"
+    "src/kernel/trace",
+    "src/ports/telemetry"
    ],
    "deliverables": [
     "Traces/metrics/logs με traceparent σε HTTP και _meta σε MCP",
@@ -1753,10 +1754,10 @@
    "operations": [],
    "events": [],
    "acceptance": "Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace.",
-   "gate_fixture": "tests/telemetry_pii.js: απαγορευμένα πεδία δεν φτάνουν στον exporter",
+   "gate_fixture": "src/composition/api.test.ts (telemetry_pii): απαγορευμένα πεδία δεν φτάνουν στον exporter· src/adapters/otel/otel.test.ts",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "F1-DSP",
@@ -1816,7 +1817,8 @@
     "C22"
    ],
    "adrs": [
-    "017"
+    "017",
+    "029"
    ],
    "patterns": [
     "Composition root",
@@ -1825,9 +1827,14 @@
    "complexity": "L",
    "risk": "H",
    "allowed_paths": [
+    "src/adapters/jwt",
+    "src/adapters/memory/rate-limiter",
     "src/composition/api",
+    "src/contracts/operations/transport",
+    "src/interfaces",
     "src/interfaces/http",
-    "src/interfaces/mcp"
+    "src/interfaces/mcp",
+    "src/ports/rate-limit"
    ],
    "deliverables": [
     "HTTP router από το μητρώο (ETag/If-Match, Idempotency-Key, 202 jobs, cursor, RateLimit, Deprecation/Sunset)",
@@ -1837,10 +1844,10 @@
    "operations": [],
    "events": [],
    "acceptance": "Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP.",
-   "gate_fixture": "tests/api_parity.js: 10 λειτουργίες, HTTP ≡ MCP",
+   "gate_fixture": "src/composition/api.test.ts (api_parity): ≥ 10 λειτουργίες, HTTP ≡ MCP",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "I1-TEN",
@@ -4724,7 +4731,7 @@
   {
    "id": "X1-GATE",
    "title": "Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα",
-   "phase": 7,
+   "phase": 2,
    "package": "X1",
    "workstream": "compliance",
    "depends_on": [

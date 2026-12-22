@@ -26,7 +26,8 @@ export interface OperationRegistry {
   describe(name: string): Result<OperationDescriptor>;
   has(name: string): boolean;
   list(): readonly OperationDescriptor[];
-  search(query: SearchQuery): { readonly operations: readonly SearchHit[]; readonly total: number };
+  /** `only` keeps the operations a server serves (noema-api answers only for what it handles) */
+  search(query: SearchQuery, only?: (name: string) => boolean): { readonly operations: readonly SearchHit[]; readonly total: number };
 }
 
 const words = (s: string): string[] =>
@@ -65,10 +66,11 @@ export function createOperationRegistry(options: { readonly events?: ReadonlySet
     },
     has: name => ops.has(name),
     list: sorted,
-    search(query) {
+    search(query, only) {
       const want = words(query.q ?? '');
       const hits: Array<[number, OperationDescriptor]> = [];
       for (const d of sorted()) {
+        if (only && !only(d.name)) continue;
         if (query.context && d.context !== query.context) continue;
         if (query.kind && d.kind !== query.kind) continue;
         if (query.audience && !d.audiences.includes(query.audience as Audience)) continue;

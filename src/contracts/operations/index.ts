@@ -6,6 +6,7 @@ import { createOperationRegistry, type OperationRegistry } from './registry.ts';
 export * from './descriptor.ts';
 export * from './registry.ts';
 export * from './schema-check.ts';
+export * from './transport.ts';
 export { OPERATIONS } from './catalog/index.ts';
 
 /** A registry holding every declared operation (each checked against the event catalogue). Throws on a bad descriptor:
