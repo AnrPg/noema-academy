@@ -1,10 +1,13 @@
 /**
- * TenancyStore in memory (tests, and noema-api without a database). The row-level rules of
- * cloud/sql/institutions/002_tenancy.sql are kept in code: a person sees only the tenants they belong to and their own
- * memberships. A unit of work that throws leaves nothing behind (its changes and its events are dropped).
+ * TenancyStore and AccessStore in memory (tests, and noema-api without a database). The row-level rules are kept in
+ * code: the tenancy tables by hand, as in cloud/sql/institutions/002_tenancy.sql; relations, service principals and grants
+ * through the same rules the database's policies are generated from (src/contracts/authz.ts, rowAllowed). A person sees
+ * only the tenants they belong to and their own memberships. A unit of work that throws leaves nothing behind (its changes and its events are dropped).
  */
-import { holds, MANAGERS, type Membership, type Tenant } from '../../contracts/tenancy.ts';
+import { holds, MANAGERS, type Membership, type Role, type Tenant } from '../../contracts/tenancy.ts';
+import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contracts/authz.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
+import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -13,10 +16,110 @@ interface Tables {
   /** key: tenant|person */
   members: Map<string, Membership>;
   active: Map<string, string>;
+  relations: RelationTuple[];
+  principals: Map<string, ServicePrincipal>;
+  grants: Grant[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
-const copy = (t: Tables): Tables => ({ tenants: new Map(t.tenants), members: new Map(t.members), active: new Map(t.active) });
+const copy = (t: Tables): Tables => ({
+  tenants: new Map(t.tenants),
+  members: new Map(t.members),
+  active: new Map(t.active),
+  relations: [...t.relations],
+  principals: new Map(t.principals),
+  grants: [...t.grants],
+});
+
+/** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
+function factsFor(db: { t: Tables }, person: string): RowFacts {
+  const active = (tenant: string): Membership | null => {
+    const m = db.t.members.get(key(tenant, person));
+    return m && m.status === 'active' ? m : null;
+  };
+  return {
+    person,
+    holds: (tenant: string, roles?: readonly Role[]) => {
+      const m = active(tenant);
+      return !!m && (!roles || m.roles.some(r => roles.includes(r)));
+    },
+    founds: (tenant: string) =>
+      db.t.tenants.get(tenant)?.createdBy === person && ![...db.t.members.values()].some(m => m.tenantId === tenant),
+    related: (tenant: string, relation: Relation, object: string) =>
+      !!active(tenant) &&
+      db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object),
+  };
+}
+
+const relationRow = (r: RelationTuple) => ({
+  tenant_id: r.tenantId,
+  subject_id: r.subjectId,
+  object_id: r.objectId,
+  created_by: r.createdBy,
+});
+const principalRow = (p: ServicePrincipal) => ({ tenant_id: p.tenantId, sponsor_id: p.sponsorId });
+const grantRow = (g: Grant) => ({ tenant_id: g.tenantId, issued_by: g.issuedBy });
+const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+
+function accessFor(db: { t: Tables }, person: string): AccessStore {
+  const f = factsFor(db, person);
+  const rel = policyOf('relations');
+  const sp = policyOf('service_principals');
+  const gr = policyOf('grants');
+  const canSeeSp = (p: ServicePrincipal): boolean => rowAllowed(sp.select, principalRow(p), f);
+  return {
+    relations(tenantId) {
+      return Promise.resolve(db.t.relations.filter(r => r.tenantId === tenantId && rowAllowed(rel.select, relationRow(r), f)));
+    },
+    addRelation(r) {
+      if (!rowAllowed(rel.insert, relationRow(r), f)) return refused('this relation');
+      if (r.subjectId === r.objectId) return Promise.reject(new Error('a relation links two people'));
+      const same = (x: RelationTuple): boolean =>
+        x.tenantId === r.tenantId && x.subjectId === r.subjectId && x.relation === r.relation && x.objectId === r.objectId;
+      if (db.t.relations.some(same)) return Promise.reject(new Error('the relation exists'));
+      db.t.relations.push(r);
+      return Promise.resolve();
+    },
+    removeRelation(tenantId, subjectId, relation, objectId) {
+      const i = db.t.relations.findIndex(
+        x => x.tenantId === tenantId && x.subjectId === subjectId && x.relation === relation && x.objectId === objectId,
+      );
+      const r = db.t.relations[i];
+      if (!r || !rel.delete || !rowAllowed(rel.delete, relationRow(r), f) || !rowAllowed(rel.select, relationRow(r), f))
+        return Promise.resolve(false);
+      db.t.relations.splice(i, 1);
+      return Promise.resolve(true);
+    },
+    createServicePrincipal(p) {
+      if (db.t.principals.has(p.id)) return Promise.reject(new Error(`service principal ${p.id} exists`));
+      if (!rowAllowed(sp.insert, principalRow(p), f)) return refused('this service principal');
+      db.t.principals.set(p.id, p);
+      return Promise.resolve();
+    },
+    getServicePrincipal(id) {
+      const p = db.t.principals.get(id);
+      return Promise.resolve(p && canSeeSp(p) ? p : null);
+    },
+    saveServicePrincipal(p, expected) {
+      const now = db.t.principals.get(p.id);
+      if (!now || now.revision !== expected || !sp.update || !rowAllowed(sp.update, principalRow(now), f)) return Promise.resolve(false);
+      if (!rowAllowed(sp.updateCheck ?? sp.update, principalRow(p), f)) return Promise.resolve(false);
+      db.t.principals.set(p.id, p);
+      return Promise.resolve(true);
+    },
+    issueGrant(g) {
+      if (!rowAllowed(gr.insert, grantRow(g), f)) return refused('this grant');
+      const p = db.t.principals.get(g.principalId);
+      if (!p || p.tenantId !== g.tenantId) return Promise.reject(new Error(`no service principal ${g.principalId} in ${g.tenantId}`));
+      if (db.t.grants.some(x => x.id === g.id)) return Promise.reject(new Error(`grant ${g.id} exists`));
+      db.t.grants.push(g);
+      return Promise.resolve();
+    },
+    grantsOf(principalId) {
+      return Promise.resolve(db.t.grants.filter(g => g.principalId === principalId && rowAllowed(gr.select, grantRow(g), f)));
+    },
+  };
+}
 
 function storeFor(db: { t: Tables }, person: string): TenancyStore {
   const mine = (tenant: string): Membership | null => {
@@ -51,6 +154,12 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
         });
       return Promise.resolve(list);
     },
+    addMembership(m) {
+      if (!holds(mine(m.tenantId), MANAGERS)) return Promise.reject(new Error('row-level security refuses this membership'));
+      if (db.t.members.has(key(m.tenantId, m.personId))) return Promise.reject(new Error('the membership exists'));
+      db.t.members.set(key(m.tenantId, m.personId), m);
+      return Promise.resolve();
+    },
     myMembership(tenantId) {
       return Promise.resolve(db.t.members.get(key(tenantId, person)) ?? null);
     },
@@ -76,7 +185,7 @@ export interface MemoryTenancy {
 }
 
 export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
-  const empty: Tables = { tenants: new Map(), members: new Map(), active: new Map() };
+  const empty: Tables = { tenants: new Map(), members: new Map(), active: new Map(), relations: [], principals: new Map(), grants: [] };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
   return {
@@ -95,7 +204,7 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
           },
         };
         try {
-          const out = await work({ tenancy: storeFor(db, person), outbox: buffered });
+          const out = await work({ tenancy: storeFor(db, person), access: accessFor(db, person), outbox: buffered });
           if (pending.length) await outbox.append(pending);
           return out;
         } catch (e) {

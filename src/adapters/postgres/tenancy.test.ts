@@ -8,18 +8,23 @@ import { after, test } from 'node:test';
 import { pgClient } from './client.ts';
 import { pgTenancyTx } from './tenancy.ts';
 import { tenancyContract } from '../../ports/contract/tenancy.contract.ts';
+import { accessContract } from '../../ports/contract/access.contract.ts';
 
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
-  test('TenancyStore contract: postgres (skipped: no NOEMA_TEST_DATABASE_URL)', { skip: true }, () => undefined);
+  test('TenancyStore and AccessStore contracts: postgres (skipped: no NOEMA_TEST_DATABASE_URL)', { skip: true }, () => undefined);
 } else {
   const db = pgClient(url, { application: 'noema-test' });
   after(() => db.end());
   // each test starts from empty tables (emptied by the database's owner: the API's role may not)
-  tenancyContract('postgres', async () => {
+  const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
-    await admin.query('truncate inst.person_state, inst.memberships, inst.tenants, inst.outbox');
+    await admin.query(
+      'truncate inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+    );
     await admin.end();
     return pgTenancyTx(db);
-  });
+  };
+  tenancyContract('postgres', fresh);
+  accessContract('postgres', fresh);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The generators of the operation registry (tools/gen, docs/adr/011): deterministic (two runs, the same bytes), the golden
-   files of tests/fixtures/gen/ (OpenAPI and the MCP tool list) and docs/api/ unchanged, OpenAPI well formed (3.2.0, unique
+   files of tests/fixtures/gen/ (OpenAPI and the MCP tool list) and docs/api/ (and the generated policies in cloud/sql/) unchanged, OpenAPI well formed (3.2.0, unique
    operationIds, a GET per query and a POST per command or job, every $ref resolves, a problem response per error code),
    the MCP list sorted with valid names and annotations, and the SDK type-checks.
    Run: node --experimental-strip-types --no-warnings tests/gen_golden.mjs [--update]  (npm run test:gen) */
@@ -29,7 +29,7 @@ if (process.argv.includes('--update')) {
   console.log('golden files written');
 }
 for (const [f, t] of Object.entries(golden)) ok(fs.existsSync(path.join(GOLD, f)) && fs.readFileSync(path.join(GOLD, f), 'utf8') === t, `golden ${f} unchanged (after a deliberate change: --update)`);
-for (const [f, t] of Object.entries(a)) if (f.startsWith('docs/api/')) ok(fs.readFileSync(path.join(ROOT, f), 'utf8') === t, `${f} in step (npm run gen)`);
+for (const [f, t] of Object.entries(a)) if (f.startsWith('docs/api/') || f.startsWith('cloud/sql/')) ok(fs.readFileSync(path.join(ROOT, f), 'utf8') === t, `${f} in step (npm run gen)`);
 
 const aa = asyncapi();
 ok(aa.asyncapi === '3.0.0' && Object.keys(aa.channels).length > 0, 'AsyncAPI 3.0.0 with a channel per event');

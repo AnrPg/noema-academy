@@ -1,4 +1,4 @@
-# org
+# Organisations
 
 Generated from the operation registry. Do not edit.
 
@@ -252,7 +252,7 @@ Example (teacher): Read my practice
 
 ## `org.update_tenant`
 
-Change a tenant’s name, country, status or switch (enabled: false hides its institution features; the data stays). Only its owner or an admin; refused when the revision moved on.
+Change a tenant’s name, country or switch (enabled: false hides its institution features; the data stays). Only its owner or an admin; its status is the platform’s. Refused when the revision moved on.
 
 | | |
 |---|---|
@@ -292,12 +292,6 @@ Input:
     },
     "enabled": {
       "type": "boolean"
-    },
-    "status": {
-      "enum": [
-        "active",
-        "suspended"
-      ]
     }
   },
   "required": [

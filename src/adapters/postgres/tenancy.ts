@@ -6,6 +6,7 @@
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
+import { pgAccessStore } from './access.ts';
 import { pgOutbox } from './dispatch.ts';
 
 const ms = (t: unknown): number => (t instanceof Date ? t.getTime() : typeof t === 'string' ? Date.parse(t) : Number(t));
@@ -105,6 +106,12 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
         ...(r.tenant_kind !== null ? { tenantKind: r.tenant_kind } : {}),
       }));
     },
+    async addMembership(m) {
+      await tx.query(
+        'insert into inst.memberships (tenant_id, person_id, roles, status, created_at, updated_at) values ($1, $2, $3, $4, $5, $6)',
+        [m.tenantId, m.personId, [...m.roles], m.status, iso(m.createdAt), iso(m.updatedAt)],
+      );
+    },
     async myMembership(tenantId) {
       const rows = await tx.query<MemberRow>(
         'select tenant_id, person_id, roles, status, created_at, updated_at from inst.memberships where tenant_id = $1 and person_id = inst.current_person()',
@@ -143,5 +150,5 @@ export const pgTenancyTx =
   (person, work) =>
     sql.transaction(async tx => {
       await tx.query("select set_config('noema.person', $1, true)", [person]);
-      return work({ tenancy: pgTenancyStore(tx), outbox: pgOutbox(tx) });
+      return work({ tenancy: pgTenancyStore(tx), access: pgAccessStore(tx), outbox: pgOutbox(tx) });
     });

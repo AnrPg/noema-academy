@@ -10,6 +10,7 @@ import { createOperationBus, type OperationBus } from '../features/platform/appl
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
+import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import type { TenancyUnitOfWork } from '../ports/tenancy.ts';
@@ -142,6 +143,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy = parts.tenancy ?? (!parts.outbox && db ? pgTenancyTx(db) : memoryTenancy(outbox).transact);
     handleTenancyOperations(own, { transact: tenancy, now, newId });
+    // roles, service principals and grants (I1-AUTHZ), in the same units of work
+    handleAccessOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

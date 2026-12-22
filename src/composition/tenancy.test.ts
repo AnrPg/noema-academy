@@ -6,6 +6,7 @@ import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { createOperationBus, type Principal } from '../features/platform/application/operation-bus.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
+import { handleAccessOperations } from '../features/identity/application/access.ts';
 
 const T0 = Date.UTC(2026, 11, 22, 12);
 const SCOPES = ['org:read', 'org:write', 'iam:read', 'iam:write'];
@@ -15,12 +16,11 @@ function setup() {
   let n = 0;
   const outbox = memoryOutbox(() => T0);
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `op${String(++n)}` });
-  handleTenancyOperations(bus, {
-    transact: memoryTenancy(outbox).transact,
-    now: () => T0,
-    newId: () => `id${String(++n).padStart(6, '0')}`,
-  });
-  return { bus, outbox };
+  const store = memoryTenancy(outbox);
+  const deps = { transact: store.transact, now: () => T0, newId: () => `id${String(++n).padStart(6, '0')}` };
+  handleTenancyOperations(bus, deps);
+  handleAccessOperations(bus, deps);
+  return { bus, outbox, store };
 }
 const value = (r: { ok: boolean; value?: unknown; error?: unknown }): Out => {
   if (!r.ok) throw new Error(`expected ok, got ${JSON.stringify(r.error)}`);
@@ -104,4 +104,77 @@ test('without the scopes, nothing runs', async () => {
 test('a name of white space only is refused as invalid input', async () => {
   const { bus } = setup();
   assert.equal(code(await bus.call('org.create_tenant', { kind: 'tutor', name: '   ', country: 'GR' }, who('a'))), 'input.invalid');
+});
+
+const later = new Date(T0 + 86_400_000).toISOString();
+async function practiceWithTeacher() {
+  const s = setup();
+  const id = value(await s.bus.call('org.create_tenant', { kind: 'tutor', name: 'A', country: 'GR' }, who('o'))).data['id'] as string;
+  await s.store.transact('o', tx =>
+    tx.tenancy.addMembership({ tenantId: id, personId: 't', roles: ['teacher'], status: 'active', createdAt: T0, updatedAt: T0 }),
+  );
+  return { ...s, id };
+}
+
+test('iam.list_roles: the six built-in roles, with the relations a teacher and a guardian act through', async () => {
+  const { bus } = setup();
+  const roles = value(await bus.call('iam.list_roles', {}, who('anyone'))).data['roles'] as {
+    role: string;
+    permissions: { action: string; via?: string[] }[];
+  }[];
+  assert.deepEqual(
+    roles.map(r => r.role),
+    ['owner', 'admin', 'teacher', 'staff', 'learner', 'guardian'],
+  );
+  const guardian = roles.find(r => r.role === 'guardian');
+  assert.deepEqual(guardian?.permissions.find(p => p.action === 'learner.view')?.via, ['guardian_of']);
+});
+
+test('a service principal: created by the owner (its sponsor), granted, disabled; each with its event', async () => {
+  const { bus, outbox, id } = await practiceWithTeacher();
+  const sp = value(await bus.call('iam.create_service_principal', { tenantId: id, name: 'Nightly report', expiresAt: later }, who('o')));
+  const spId = sp.data['id'] as string;
+  assert.match(spId, /^sp_/);
+  assert.equal(sp.data['sponsorId'], 'o');
+  assert.equal(sp.data['expiresAt'], later);
+  const g = value(await bus.call('iam.issue_grant', { servicePrincipalId: spId, actions: ['tenant.read', 'tenant.read'] }, who('o')));
+  assert.deepEqual(g.data['actions'], ['tenant.read']);
+  const off = value(await bus.call('iam.disable_service_principal', { servicePrincipalId: spId, revision: 1 }, who('o')));
+  assert.equal(off.data['status'], 'disabled');
+  assert.equal(code(await bus.call('iam.issue_grant', { servicePrincipalId: spId, actions: ['tenant.read'] }, who('o'))), 'input.invalid');
+  assert.deepEqual(
+    outbox
+      .rows()
+      .map(r => r.event.type)
+      .filter(t => t.startsWith('noema.iam.')),
+    ['noema.iam.ServicePrincipalCreated.v1', 'noema.iam.GrantIssued.v1', 'noema.iam.ServicePrincipalDisabled.v1'],
+  );
+  const created = outbox.rows().find(r => r.event.type === 'noema.iam.ServicePrincipalCreated.v1');
+  assert.ok(!JSON.stringify(created?.event.data).includes('Nightly'), 'events carry ids, never names');
+});
+
+test('a teacher may not create service principals, and a stranger learns nothing', async () => {
+  const { bus, id } = await practiceWithTeacher();
+  assert.equal(code(await bus.call('iam.create_service_principal', { tenantId: id, name: 'X' }, who('t'))), 'auth.forbidden');
+  assert.equal(code(await bus.call('iam.create_service_principal', { tenantId: id, name: 'X' }, who('stranger'))), 'state.not_found');
+  const spId = value(await bus.call('iam.create_service_principal', { tenantId: id, name: 'X' }, who('o'))).data['id'];
+  assert.equal(
+    code(await bus.call('iam.issue_grant', { servicePrincipalId: spId, actions: ['tenant.read'] }, who('t'))),
+    'state.not_found',
+  );
+  assert.equal(
+    code(await bus.call('iam.disable_service_principal', { servicePrincipalId: spId, revision: 1 }, who('stranger'))),
+    'state.not_found',
+  );
+});
+
+test('a time in the past is refused; a teacher cannot change the tenant', async () => {
+  const { bus, id } = await practiceWithTeacher();
+  const past = new Date(T0 - 1000).toISOString();
+  assert.equal(
+    code(await bus.call('iam.create_service_principal', { tenantId: id, name: 'X', expiresAt: past }, who('o'))),
+    'input.invalid',
+  );
+  assert.equal(code(await bus.call('org.update_tenant', { id, revision: 1, name: 'T' }, who('t'))), 'auth.forbidden');
+  assert.equal(value(await bus.call('org.get_tenant', { id }, who('t'))).data['name'], 'A');
 });

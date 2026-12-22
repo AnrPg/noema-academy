@@ -4,6 +4,8 @@
 -- and as a role that does not own these tables (noema_app), so the policies always apply. A person sees the tenants they
 -- belong to, their own memberships, and — when they manage a tenant — that tenant's memberships. Nothing here is reachable
 -- through PostgREST. Idempotent: safe to run again. Needs schema inst (001_platform.sql, or created here).
+-- Since I1-AUTHZ the policies are generated from src/contracts/authz.ts into 090_policies.sql, which replaces the ones
+-- written here (same names, same rules): apply 003_authz.sql and 090_policies.sql after this file.
 
 create schema if not exists inst;
 revoke all on schema inst from public;
