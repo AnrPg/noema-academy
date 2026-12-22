@@ -97,4 +97,4 @@ source,target,developer_comments
 "Claude app","application Claude","The learner’s own Claude app (claude.ai) connected to Noema Academy, which prepares subjects and Roadmaps with their Claude plan. (catalog: sh.claudeApp)"
 "API key","clé API","A pay-per-use developer key (Claude or Gemini) entered in the app. (catalog: sh.claudeKey)"
 "Gemini","Gemini","Google’s AI used by the tutor with the learner’s key. A product name: never translated. (catalog: home.tutorSub)"
-"Noema Academy","Noema Academy","The product name (also “Noema”). Never translated; keep the lower case and the hyphen. (catalog: sh.joinNeedsCloud)"
+"Noema Academy","Noema Academy","The product name (also “Noema”). Never translated; keep it in Latin letters, with both capitals and the space. (catalog: sh.joinNeedsCloud)"
