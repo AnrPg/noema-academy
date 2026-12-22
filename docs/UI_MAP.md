@@ -103,7 +103,7 @@ else); the tap weighs on the diagnosis, never decides it. The Mistakes gym adds 
 patterns the diagnosis sees (not learnt yet, a mistaken idea, mixed up, a missing basis, slips), the strongest first,
 each a round of its own mistakes (src/features/study/ui/exercise/helps.ts, screens/mistakes.ts; NoemaCore.learner.study).
 Today's next step may be a short lesson on learning how to learn (twelve, from "Confidence is not knowledge" to
-"Reflect to improve"): its button opens that lesson, a chapter of the library subject "Learning how to learn" (en, el,
+"Reflect to improve"): its button opens that lesson, a chapter of the library subject "How learning works" (en, el,
 ru, de, fr), and one tap below it ("Read it? How useful was it?") marks it done (src/composition/shell/learner-ui.ts,
 src/ui/screens/shell/learning.ts; library/subjects/learn-how-to-learn).
 

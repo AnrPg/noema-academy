@@ -1,7 +1,7 @@
 {
  "id": "learn-how-to-learn",
- "title": "Learning how to learn",
- "appTitle": "Learning how to learn",
+ "title": "How learning works",
+ "appTitle": "How learning works",
  "emoji": "🧠",
  "group": "other",
  "description": "Twelve short lessons on how memory and learning work, and how to study with that in mind.",
@@ -29,8 +29,8 @@
  },
  "i18n": {
   "el": {
-   "title": "Μαθαίνω πώς να μαθαίνω",
-   "appTitle": "Μαθαίνω πώς να μαθαίνω",
+   "title": "Πώς δουλεύει η μάθηση",
+   "appTitle": "Πώς δουλεύει η μάθηση",
    "description": "Δώδεκα σύντομα μαθήματα για το πώς δουλεύουν η μνήμη και η μάθηση, και πώς να μελετάς με αυτό κατά νου.",
    "searchExamples": "βαθμονόμηση, κατανεμημένη εξάσκηση, ανάκληση",
    "hero": {
@@ -42,8 +42,8 @@
    }
   },
   "ru": {
-   "title": "Учимся учиться",
-   "appTitle": "Учимся учиться",
+   "title": "Как устроена учёба",
+   "appTitle": "Как устроена учёба",
    "description": "Двенадцать коротких уроков о том, как работают память и учёба и как учиться с учётом этого.",
    "searchExamples": "калибровка, распределённая практика, припоминание",
    "hero": {
@@ -55,8 +55,8 @@
    }
   },
   "de": {
-   "title": "Lernen lernen",
-   "appTitle": "Lernen lernen",
+   "title": "Wie Lernen funktioniert",
+   "appTitle": "Wie Lernen funktioniert",
    "description": "Zwölf kurze Lektionen darüber, wie Gedächtnis und Lernen funktionieren und wie du damit im Kopf lernst.",
    "searchExamples": "Kalibrierung, verteiltes Üben, Abrufen",
    "hero": {
@@ -68,8 +68,8 @@
    }
   },
   "fr": {
-   "title": "Apprendre à apprendre",
-   "appTitle": "Apprendre à apprendre",
+   "title": "Comment on apprend",
+   "appTitle": "Comment on apprend",
    "description": "Douze courtes leçons sur le fonctionnement de la mémoire et de l’apprentissage, et sur la façon d’étudier en en tenant compte.",
    "searchExamples": "calibration, espacement, rappel",
    "hero": {
