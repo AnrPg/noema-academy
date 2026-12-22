@@ -84,30 +84,6 @@ class SettingsBase extends ShellElement {
       ${body}
     </details>`;
   }
-  /** a set of choices, one on */
-  protected seg<K extends string>(name: string, cur: K, opts: readonly (readonly [K, string])[], pick: (k: K) => void): TemplateResult {
-    return html`<div class="ns-seg" role="radiogroup" aria-label=${name}>
-      ${opts.map(
-        ([k, l]) =>
-          html`<button
-            class=${cur === k ? 'on' : ''}
-            role="radio"
-            aria-checked=${String(cur === k)}
-            data-v=${k}
-            @click=${(e: Event) => {
-              const b = e.currentTarget as HTMLElement;
-              for (const x of b.parentElement?.children ?? []) {
-                x.classList.toggle('on', x === b);
-                x.setAttribute('aria-checked', String(x === b));
-              }
-              pick(k);
-            }}
-          >
-            ${l}
-          </button>`,
-      )}
-    </div>`;
-  }
 }
 
 /** #/me: the account's settings */

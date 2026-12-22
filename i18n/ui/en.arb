@@ -1046,5 +1046,417 @@
   "ui.why.another_angle": "The same idea from another angle.",
   "@ui.why.another_angle": {
     "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative: the same topic presented differently."
+  },
+  "ui.step.placement": "A few questions first",
+  "@ui.step.placement": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. A short placement before a new subject."
+  },
+  "ui.step.return_check": "A quick check after a break",
+  "@ui.step.return_check": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. After two weeks or more away."
+  },
+  "ui.step.goal": "Today’s goal",
+  "@ui.step.goal": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. The learner sets a small goal for the session."
+  },
+  "ui.step.prediction": "Your prediction",
+  "@ui.step.prediction": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. The learner predicts how they will do."
+  },
+  "ui.step.ask_prediction": "Your prediction",
+  "@ui.step.ask_prediction": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Same as ui.step.prediction."
+  },
+  "ui.step.due_cards": "Review due cards",
+  "@ui.step.due_cards": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Spaced review of flashcards that are due."
+  },
+  "ui.step.recheck": "A quick recheck",
+  "@ui.step.recheck": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Checking again something that was fixed earlier."
+  },
+  "ui.step.review_item": "Review one item",
+  "@ui.step.review_item": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.retention_overview": "What you still remember",
+  "@ui.step.retention_overview": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.remediate": "Fix a mistake",
+  "@ui.step.remediate": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Practice aimed at a mistake that keeps coming back."
+  },
+  "ui.step.reteach": "Learn it again",
+  "@ui.step.reteach": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.hyper_correct": "A confident mistake, set right",
+  "@ui.step.hyper_correct": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. The learner was sure but wrong."
+  },
+  "ui.step.change_representation": "The same idea, shown another way",
+  "@ui.step.change_representation": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.prereq_detour": "A step back to the basics",
+  "@ui.step.prereq_detour": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. A missing prerequisite first."
+  },
+  "ui.step.easier_success": "Something a little easier",
+  "@ui.step.easier_success": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.harder_item": "Something a little harder",
+  "@ui.step.harder_item": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.segment": "In smaller steps",
+  "@ui.step.segment": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. The same task split into parts."
+  },
+  "ui.step.probe": "One question to find the cause",
+  "@ui.step.probe": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. A diagnostic question."
+  },
+  "ui.step.independent_followup": "Try it on your own",
+  "@ui.step.independent_followup": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Without hints, after being helped."
+  },
+  "ui.step.self_explain": "Explain it in your own words",
+  "@ui.step.self_explain": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.micro_lesson": "Learning how to learn",
+  "@ui.step.micro_lesson": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. A short lesson about study skills (metacognition)."
+  },
+  "ui.step.calibration_mirror": "How sure were you?",
+  "@ui.step.calibration_mirror": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Comparing confidence with results."
+  },
+  "ui.step.suggest_break": "Time for a break",
+  "@ui.step.suggest_break": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.streak_freeze_offer": "Keep your streak",
+  "@ui.step.streak_freeze_offer": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Using a streak freeze for a missed day."
+  },
+  "ui.step.next_chapter": "Continue where you left off",
+  "@ui.step.next_chapter": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.mistakes_gym": "Mistakes gym",
+  "@ui.step.mistakes_gym": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. The app's mode for practising past mistakes; use the same name as the menu's Mistakes gym."
+  },
+  "ui.step.reflection": "Look back on today",
+  "@ui.step.reflection": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.what_do_you_keep": "What do you keep from today?",
+  "@ui.step.what_do_you_keep": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.end_session": "Done for today",
+  "@ui.step.end_session": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop."
+  },
+  "ui.step.study": "Study",
+  "@ui.step.study": {
+    "description": "The name of a step of today's study session (Today › Next step), short like a title, sentence case, no full stop. Any other step."
+  },
+  "ui.learn.next": "Next step",
+  "@ui.learn.next": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Label above the step."
+  },
+  "ui.learn.doneOf": "{done} of {total} steps done today",
+  "@ui.learn.doneOf": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Tooltip of the counter.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.whyThis": "Why this?",
+  "@ui.learn.whyThis": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Link that shows why the app suggests this step."
+  },
+  "ui.learn.or": "Or:",
+  "@ui.learn.or": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Before the alternative steps the learner may take instead."
+  },
+  "ui.learn.start": "Start",
+  "@ui.learn.start": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Button."
+  },
+  "ui.learn.predictAsk": "How much of today’s work do you think you’ll get right?",
+  "@ui.learn.predictAsk": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Followed by percentages to tap."
+  },
+  "ui.learn.reflectAsk": "How did today go?",
+  "@ui.learn.reflectAsk": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Followed by three choices."
+  },
+  "ui.learn.reflect.hard": "Hard",
+  "@ui.learn.reflect.hard": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Answer to “How did today go?”."
+  },
+  "ui.learn.reflect.mixed": "So-so",
+  "@ui.learn.reflect.mixed": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Answer to “How did today go?”."
+  },
+  "ui.learn.reflect.good": "Well",
+  "@ui.learn.reflect.good": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Answer to “How did today go?”."
+  },
+  "ui.learn.helpers": "Learning helpers",
+  "@ui.learn.helpers": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Folded section about the app's learning helpers (automatic assistants)."
+  },
+  "ui.learn.quiet": "Quiet mode",
+  "@ui.learn.quiet": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.quietTip": "The helpers keep noticing but suggest nothing until you turn it off.",
+  "@ui.learn.quietTip": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.on": "On",
+  "@ui.learn.on": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Switch state."
+  },
+  "ui.learn.off": "Off",
+  "@ui.learn.off": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Switch state."
+  },
+  "ui.learn.noticed": "What they noticed",
+  "@ui.learn.noticed": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Heading of the helpers' observations."
+  },
+  "ui.learn.noticedNone": "Nothing to point out right now.",
+  "@ui.learn.noticedNone": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.progressTabs": "Your learning",
+  "@ui.learn.progressTabs": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Accessible name of the tabs on Progress."
+  },
+  "ui.learn.tab.skills": "Skills",
+  "@ui.learn.tab.skills": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Tab."
+  },
+  "ui.learn.tab.mistakes": "Mistakes",
+  "@ui.learn.tab.mistakes": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Tab."
+  },
+  "ui.learn.tab.how": "How I learn",
+  "@ui.learn.tab.how": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Tab about metacognition."
+  },
+  "ui.learn.levelTest": "Everything here is mastered: a level test is the next step.",
+  "@ui.learn.levelTest": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.skill.mastered": "mastered: {n}",
+  "@ui.learn.skill.mastered": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Count of skills in a subject.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.skill.learning": "learning: {n}",
+  "@ui.learn.skill.learning": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Count of skills in a subject.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.skill.needs_check": "need a check: {n}",
+  "@ui.learn.skill.needs_check": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Count of skills not practised for long.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.skill.not_started": "not started: {n}",
+  "@ui.learn.skill.not_started": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Count of skills in a subject.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.skillsNone": "Your skills appear here as you answer.",
+  "@ui.learn.skillsNone": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.retention": "Still remembered: {held} of {learnt}",
+  "@ui.learn.retention": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Things learnt that memory still holds.",
+    "placeholders": {
+      "held": {
+        "type": "int"
+      },
+      "learnt": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.weekThis": "This week · answers: {answers} · right: {right} · study days: {days}",
+  "@ui.learn.weekThis": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally.",
+    "placeholders": {
+      "answers": {
+        "type": "int"
+      },
+      "right": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.weekLast": "Last week · answers: {answers} · right: {right} · study days: {days}",
+  "@ui.learn.weekLast": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally.",
+    "placeholders": {
+      "answers": {
+        "type": "int"
+      },
+      "right": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.gap": "Not learnt yet: {n}",
+  "@ui.learn.mistake.gap": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake: something not taught or not learnt.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.misconception": "A mistaken idea: {n}",
+  "@ui.learn.mistake.misconception": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.interference": "Two things mixed up: {n}",
+  "@ui.learn.mistake.interference": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.prerequisite": "A missing basic: {n}",
+  "@ui.learn.mistake.prerequisite": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.slip": "Slips: {n}",
+  "@ui.learn.mistake.slip": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistake.other": "Other: {n}",
+  "@ui.learn.mistake.other": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Kind of open mistake.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.learn.mistakesNone": "No open mistakes right now.",
+  "@ui.learn.mistakesNone": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageIntro": "How much the app asks you to plan, predict and look back:",
+  "@ui.learn.stageIntro": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Before the 6 stages."
+  },
+  "ui.learn.stage.0": "Off",
+  "@ui.learn.stage.0": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Metacognition stage 0, one word."
+  },
+  "ui.learn.stage.1": "Goals",
+  "@ui.learn.stage.1": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Stage 1, one word."
+  },
+  "ui.learn.stage.2": "Predict",
+  "@ui.learn.stage.2": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Stage 2, one word."
+  },
+  "ui.learn.stage.3": "Methods",
+  "@ui.learn.stage.3": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Stage 3, one word."
+  },
+  "ui.learn.stage.4": "Plan",
+  "@ui.learn.stage.4": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Stage 4, one word."
+  },
+  "ui.learn.stage.5": "Lead",
+  "@ui.learn.stage.5": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Stage 5, one word: the learner leads their own learning."
+  },
+  "ui.learn.stageTip.0": "The app asks nothing extra: you study and answer.",
+  "@ui.learn.stageTip.0": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageTip.1": "Each session starts with a small goal, and you see how sure you were next to how you did.",
+  "@ui.learn.stageTip.1": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageTip.2": "You also predict how you will do and compare it afterwards.",
+  "@ui.learn.stageTip.2": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageTip.3": "You also choose how to study and say what you keep from each session.",
+  "@ui.learn.stageTip.3": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageTip.4": "You plan more of your sessions yourself, and the app’s prompts start to fade.",
+  "@ui.learn.stageTip.4": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageTip.5": "You lead your own learning; the app only steps in when something drifts.",
+  "@ui.learn.stageTip.5": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
+  },
+  "ui.learn.stageMinimum": "A minimum stage was set for you: you can go higher, not lower.",
+  "@ui.learn.stageMinimum": {
+    "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally."
   }
 }

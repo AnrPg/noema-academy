@@ -5,6 +5,7 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { ShellElement } from './base.ts';
+import type { NextStepData } from './learning.ts';
 
 export interface TodayContinue {
   /** what × hides for today */
@@ -54,6 +55,8 @@ export interface TodayData {
   newRoadmap(): void;
   /** a quiet explanation (the frame's tip) */
   tip(text: string): void;
+  /** the session's next step and its reason, the alternatives, the learning helpers (absent: the part is not drawn) */
+  readonly next?: NextStepData;
 }
 
 export class NoemaToday extends ShellElement {
@@ -153,6 +156,7 @@ export class NoemaToday extends ShellElement {
         <div class="ns-langlead" style="display:contents"></div>
         ${c ? nothing : html`<div class="ns-first" style="display:contents">${this.#first(m, d)}</div>`}
         <div class="ns-langafter" style="display:contents"></div>
+        ${d.next ? html`<noema-next-step .ctx=${this.ctx} .data=${d.next}></noema-next-step>` : nothing}
         ${
           m.elsewhere.length
             ? html`<div>

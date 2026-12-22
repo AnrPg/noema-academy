@@ -5,6 +5,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { ShellElement, tone } from './base.ts';
+import type { LearningProgressData } from './learning.ts';
 
 /** a treasure of the page: found or not, how far along, its colour family */
 export interface Medal {
@@ -31,6 +32,8 @@ export interface ProgressModel {
 }
 export interface ProgressData {
   model(): Promise<ProgressModel>;
+  /** the skills, mistakes, memory, the week and how the learner learns (absent: the part is not drawn) */
+  readonly learning?: LearningProgressData;
 }
 
 const STONES: readonly (readonly [number, number])[] = [
@@ -111,6 +114,7 @@ export class NoemaProgressPage extends ShellElement {
           <p class="ns-muted">${this.L('xpTotal', { xp: m.xp })}</p>
         </div>
       </section>
+      ${this.data?.learning ? html`<noema-learning-progress .ctx=${this.ctx} .data=${this.data.learning}></noema-learning-progress>` : nothing}
       <section class="ns-panel center">
         <h2>${m.streak ? this.L('streakDays', { n: m.streak }) : this.L('streakStart')}</h2>
         <p class="ns-muted">${m.streak ? this.L('streakKeep') : this.L('streakStartSub')}</p>

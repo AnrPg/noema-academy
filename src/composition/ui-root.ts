@@ -34,6 +34,7 @@ import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
 import { P, jsonOf, putJson, type Account } from './shell/kv.ts';
 import { phase2, settingsCopy } from './shell/learning.ts';
+import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
 import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
@@ -120,6 +121,23 @@ export function createApp(win: Window = window): App {
   /** the learner's state in a subject: the learning log's fold (read only) */
   const stateOf = (sid: string) => core.learning.progressOf(acc() ?? '', sid);
   const S = core.study;
+  /* ---------------- the learning loop (NoemaCore.learner): Today's next step, Progress's skills and how one learns ---------------- */
+  // the helpers read a subject's pack: the open one or a library pack already on the page, else the copy this device keeps
+  core.learner.content(subject => {
+    const lib = (W() as { NOEMA_PACKS?: Record<string, { chapters?: unknown }> }).NOEMA_PACKS?.[subject];
+    const open = N.subject?.id === subject ? (N.pack as { chapters?: unknown } | null) : null;
+    return Promise.resolve(lib ?? open ?? null);
+  });
+  let continueNow: (() => void) | null = null;
+  const learnerUi = (review: (kind: 'review' | 'gym') => void): LearnerUiDeps => ({
+    core,
+    titles: async () => new Map((await subjects()).map(s => [s.id, s.title ?? s.id] as const)),
+    review,
+    continueOpen: () => continueNow,
+    openSubject: (id, place) => {
+      shell.open(id, place === 'gym' ? '#/mistakes' : '#/subject');
+    },
+  });
 
   /* ---------------- 🔔 the bell: what the notifier moved off the screen waits here, with shares and updates ---------------- */
   core.notify.onOverflow(items => {
@@ -365,6 +383,19 @@ export function createApp(win: Window = window): App {
       );
     });
   }
+  /** what is due and what was wrong in each subject that has any: the study domain's (NoemaCore.study) */
+  const dueBySubject = (subs: readonly SubjectMeta[]): { s: SubjectMeta; fc: number; pb: number; wr: number }[] => {
+    const out: { s: SubjectMeta; fc: number; pb: number; wr: number }[] = [];
+    for (const s of subs) {
+      if (!fits(s)) continue;
+      const st = stateOf(s.id);
+      if (!st) continue;
+      const d = { fc: S.cards.countDue(st.fc), pb: S.cards.countDue(st.pb) },
+        wr = S.practice.countMistakes(st.res);
+      if (d.fc + d.pb + wr) out.push({ s, ...d, wr });
+    }
+    return out;
+  };
   const todayData = (): TodayData => {
     let per: { s: SubjectMeta; fc: number; pb: number; wr: number }[] = [];
     const world = shell.WORLDS['lang'];
@@ -436,22 +467,25 @@ export function createApp(win: Window = window): App {
             },
           };
         });
-        per = [];
+        per = dueBySubject(subs);
         let dfc = 0,
           dpb = 0,
           wrong = 0;
-        for (const s of subs) {
-          if (!fits(s)) continue;
-          const st = stateOf(s.id);
-          if (!st) continue;
-          // what is due and what was wrong: the study domain's (NoemaCore.study)
-          const d = { fc: S.cards.countDue(st.fc), pb: S.cards.countDue(st.pb) },
-            wr = S.practice.countMistakes(st.res);
-          if (d.fc + d.pb + wr) per.push({ s, ...d, wr });
-          dfc += d.fc;
-          dpb += d.pb;
-          wrong += wr;
+        for (const x of per) {
+          dfc += x.fc;
+          dpb += x.pb;
+          wrong += x.wr;
         }
+        // what Today's "continue" opens is also where the next step "next chapter" leads
+        continueNow = cont
+          ? () => {
+              cont.open();
+            }
+          : firstMap
+            ? () => {
+                firstMap.open();
+              }
+            : null;
         return {
           name: N.account?.name ?? '',
           date: fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }),
@@ -486,6 +520,11 @@ export function createApp(win: Window = window): App {
       tip: t => {
         shell.tip(t);
       },
+      next: nextStepData(
+        learnerUi(kind => {
+          reviewGo(kind, per);
+        }),
+      ),
     };
   };
   shell.registerPage('', () => {
@@ -563,7 +602,16 @@ export function createApp(win: Window = window): App {
   shell.registerPage('progress', () => {
     const el = document.createElement('noema-progress-page');
     el.ctx = shell.ctx();
-    el.data = { model: progressModel };
+    el.data = {
+      model: progressModel,
+      learning: learningProgressData(
+        learnerUi(kind => {
+          void subjects().then(subs => {
+            reviewGo(kind, dueBySubject(subs));
+          });
+        }),
+      ),
+    };
     shell.screen({ tab: 'progress', crumbs: [[L('progress')]], corner: true }, el);
   });
 

@@ -165,6 +165,10 @@ NoemaCore.learning.settings(subject?) · settingsWritten(value) · setSubjectSet
 NoemaCore.learning.events() · eventsOf(account) · exportLog() · xapi(subject) · archive() · append(events) · restore(events, o)
 NoemaCore.learning.cardRating(grade) · playbookRating(grade, ticked) · idFor(prefix, parts) · backupStamp · flush · pending · migrate
                                         · compact() · clear(account) · account()
+NoemaCore.learner.call(op, input) → Promise<data>   the learning loop and the learning helpers (learn.*, agents.*) over the
+                                        log, the decision records and the packs (src/composition/learner-door.ts; the lazy piece
+                                        build/learner.js) · planToday(): today's session planned once a day on this
+                                        device · content(fn): the reader of a subject's pack
 NoemaCore.study                         the study domain (src/features/study, the source of truth is the header of
                                         src/composition/study.ts): grade(ex, answer, { regions }) → { ok: true|false|null, score,
                                         items, typos, missing, parts } · targets · hits · fsrs.{review, memory, isDue, dueDay,
@@ -276,6 +280,7 @@ screens: about 240 KB). Pieces of kind `lazy` stay out of it:
 | `build/runtimes.js` | `src/composition/runtimes.ts` | the code of every typed activity runtime (§6.4) | the first time an activity needs one (`ACT.runtime(id)`) |
 | `build/contracts.js` | `src/composition/contracts.ts` | the compiled data contracts (`src/contracts`, about 1.4 MB) and the content checks built on them (`src/features/content`, about 120 KB) | before the shell opens a subject or a language course (`ui-root.ts` awaits `NoemaCore.contracts.ready()`, which brings both), after the first screen on Today, and before the Roadmaps start their jobs; a check before that is a bug and throws (`src/contracts/lazy.ts`, `src/features/content/application/lazy.ts`) |
 | `build/author.js` | `src/composition/author.ts` | the activity author (`src/features/author`, `src/ui/screens/author`: `noema-schema-form`, `noema-author`; about 115 KB) | the first time `#/author` opens (`src/composition/shell/author-page.ts`, after the engines, the schema kernel and the content checks) |
+| `build/learner.js` | `src/composition/learner-piece.ts` | the learning loop and the learning helpers' operations (`src/composition/learner-loop.ts`: `learn.*`, `agents.*` over the log, the decision records and the packs; about 205 KB) | the first time Today or Progress asks (`NoemaCore.learner.call`, `src/composition/learner-door.ts`) |
 | `build/viewer.js` | `src/composition/viewer.ts` | 👁 the file viewer (`src/features/viewer`: the readers, the vendor libraries' loader `src/adapters/browser/viewer-libs.ts`, the screen) on `build/ui.js`'s Lit (about 38 KB) | the first time a file is opened or read (`NoemaCore.viewer.open` / `extract`) |
 
 The learning log checks every event it reads or makes, and it opens before the first screen: its contract

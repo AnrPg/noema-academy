@@ -26,3 +26,12 @@ ui.agent.name.*
 # and the explanation of a hypothesis (src/features/study/application/learner-loop-operations.ts explainHypothesis)
 ui.why.*
 ui.hypothesis.*
+# the learning loop on Today and Progress (src/ui/screens/shell/learning.ts): a step's name by its kind, the reflection's
+# answers, the Progress tabs, the counts of skills by state and of open mistakes by kind, the metacognition stages
+ui.step.*
+ui.learn.reflect.*
+ui.learn.tab.*
+ui.learn.skill.*
+ui.learn.mistake.*
+ui.learn.stage.*
+ui.learn.stageTip.*
