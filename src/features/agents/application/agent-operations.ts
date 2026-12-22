@@ -307,7 +307,8 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
   ): AsyncResult<{ records: readonly DecisionRecord[]; value: (r: DecisionRecord) => number | null }> => {
     const bb = await board(account);
     if (!bb.ok) return bb;
-    const r = await d.records.list(account, undefined, 500);
+    // every record: an outcome may come due long after newer records were written
+    const r = await d.records.list(account);
     if (!r.ok) return r;
     const cache = new Map<string, number | null>();
     const value = (x: DecisionRecord): number | null => {
