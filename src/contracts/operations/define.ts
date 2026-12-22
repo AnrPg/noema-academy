@@ -1,0 +1,107 @@
+/** `query`, `command` and `job`: a descriptor with the defaults of its kind (CQS: ADR 011), so each catalogue entry states
+    only what is its own. */
+import type { Audience, ContextId, OperationDescriptor, OperationExample } from './descriptor.ts';
+import type { ErrorCode } from '../../kernel/errors.ts';
+import type { JsonSchema } from './descriptor.ts';
+
+interface Common {
+  readonly name: string;
+  readonly context: ContextId;
+  readonly summary: string;
+  readonly description?: string;
+  readonly version?: string;
+  readonly audiences?: readonly Audience[];
+  readonly scope?: string;
+  readonly relation?: string;
+  readonly purpose?: string;
+  readonly input: JsonSchema;
+  readonly output: JsonSchema;
+  readonly errors?: readonly ErrorCode[];
+  readonly examples: readonly OperationExample[];
+  readonly nextActions?: readonly string[];
+  readonly timeoutMs?: number;
+  readonly costClass?: 'low' | 'medium' | 'high';
+  readonly risk?: OperationDescriptor['risk'];
+  readonly runs?: OperationDescriptor['runs'];
+  readonly mcp?: boolean;
+  readonly pagination?: 'cursor';
+}
+interface Change extends Common {
+  readonly emits: readonly string[];
+  readonly idempotent?: boolean;
+  readonly expectedRevision?: boolean;
+}
+
+const area = (name: string): string => name.split('.')[0] ?? name;
+
+function base(c: Common, kind: OperationDescriptor['kind'], read: boolean): Omit<OperationDescriptor, 'emits' | 'capabilities'> {
+  return {
+    name: c.name,
+    version: c.version ?? '1.0.0',
+    context: c.context,
+    kind,
+    summary: c.summary,
+    ...(c.description ? { description: c.description } : {}),
+    audiences: c.audiences ?? ['learner', 'agent'],
+    authorization: {
+      scopes: { match: 'all', required: [c.scope ?? `${area(c.name)}:${read ? 'read' : 'write'}`] },
+      ...(c.relation ? { relation: c.relation } : { relation: 'self' }),
+      ...(c.purpose ? { purpose: c.purpose } : {}),
+    },
+    input: c.input,
+    output: c.output,
+    errors: ['input.invalid', 'auth.forbidden', ...(c.errors ?? [])],
+    ...(c.pagination ? { pagination: c.pagination } : {}),
+    ...(c.risk ? { risk: c.risk } : {}),
+    ...(c.nextActions ? { nextActions: c.nextActions } : {}),
+    examples: c.examples,
+    transports: { http: true, mcp: c.mcp ?? false, cli: true },
+    runs: c.runs ?? 'device',
+  };
+}
+
+export const query = (c: Common): OperationDescriptor =>
+  Object.freeze({
+    ...base(c, 'query', true),
+    emits: [],
+    capabilities: {
+      idempotent: true,
+      sideEffects: false,
+      dryRun: false,
+      async: false,
+      timeoutMs: c.timeoutMs ?? 5000,
+      costClass: c.costClass ?? 'low',
+      consistency: 'strong' as const,
+    },
+  });
+
+export const command = (c: Change): OperationDescriptor =>
+  Object.freeze({
+    ...base(c, 'command', false),
+    emits: c.emits,
+    capabilities: {
+      idempotent: c.idempotent ?? true,
+      sideEffects: true,
+      dryRun: false,
+      async: false,
+      timeoutMs: c.timeoutMs ?? 5000,
+      costClass: c.costClass ?? 'low',
+      consistency: 'strong' as const,
+    },
+    ...(c.expectedRevision ? { concurrency: { expectedRevision: true } } : {}),
+  });
+
+export const job = (c: Change): OperationDescriptor =>
+  Object.freeze({
+    ...base(c, 'job', false),
+    emits: c.emits,
+    capabilities: {
+      idempotent: c.idempotent ?? true,
+      sideEffects: true,
+      dryRun: false,
+      async: true,
+      timeoutMs: c.timeoutMs ?? 120_000,
+      costClass: c.costClass ?? 'medium',
+      consistency: 'eventual' as const,
+    },
+  });

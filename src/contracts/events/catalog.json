@@ -1,0 +1,2957 @@
+{
+  "$comment": "The catalogue of the events of the institutions architecture (contracts catalogue §2, 245 events): name, CloudEvents type, producing context, the operations that emit it (or process: a saga, a scheduler or an agent), feature codes, privacy class and the JSON Schema of its data. An event not built yet has a stub schema (an open object) until its task gives it one (docs/adr/013). Checked by src/contracts/events/events.test.ts.",
+  "version": 1,
+  "events": [
+    {
+      "name": "AbsenceExcused",
+      "type": "noema.class.AbsenceExcused.v1",
+      "context": "C4",
+      "from": ["class.excuse_absence"],
+      "process": false,
+      "codes": ["Γ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AccommodationApplied",
+      "type": "noema.enrol.AccommodationApplied.v1",
+      "context": "C3",
+      "consumers": ["C8"],
+      "from": [],
+      "process": true,
+      "codes": ["ΣΤ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AccommodationChanged",
+      "type": "noema.enrol.AccommodationChanged.v1",
+      "context": "C3",
+      "from": ["enrol.set_accommodation"],
+      "process": false,
+      "codes": ["Β9"],
+      "privacy": "sensitive_encrypted",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ActionApplied",
+      "type": "noema.agents.ActionApplied.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Κυβερνήτης"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AgentDecisionOverridden",
+      "type": "noema.agents.AgentDecisionOverridden.v1",
+      "context": "C16",
+      "from": ["agents.override"],
+      "process": false,
+      "codes": ["Σχεδιαστής"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AlternativeChosen",
+      "type": "noema.agents.AlternativeChosen.v1",
+      "context": "C16",
+      "from": ["agents.choose_alternative"],
+      "process": false,
+      "codes": ["Ξ11"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AnnouncementPublished",
+      "type": "noema.comm.AnnouncementPublished.v1",
+      "context": "C11",
+      "from": ["comm.announce"],
+      "process": false,
+      "codes": ["Θ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AnnouncementScheduled",
+      "type": "noema.comm.AnnouncementScheduled.v1",
+      "context": "C11",
+      "from": ["comm.schedule_announcement"],
+      "process": false,
+      "codes": ["Θ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AppealFiled",
+      "type": "noema.assess.AppealFiled.v1",
+      "context": "C8",
+      "from": ["assess.file_appeal"],
+      "process": false,
+      "codes": ["ΣΤ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AppealResolved",
+      "type": "noema.assess.AppealResolved.v1",
+      "context": "C8",
+      "from": ["assess.decide_appeal"],
+      "process": false,
+      "codes": ["ΣΤ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ApplicationDecided",
+      "type": "noema.enrol.ApplicationDecided.v1",
+      "context": "C3",
+      "from": ["enrol.decide_application"],
+      "process": false,
+      "codes": ["Β6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ApplicationSubmitted",
+      "type": "noema.enrol.ApplicationSubmitted.v1",
+      "context": "C3",
+      "from": ["enrol.submit_application"],
+      "process": false,
+      "codes": ["Β6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssessmentCreated",
+      "type": "noema.assess.AssessmentCreated.v1",
+      "context": "C8",
+      "from": ["assess.create"],
+      "process": false,
+      "codes": ["ΣΤ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssessmentScheduled",
+      "type": "noema.assess.AssessmentScheduled.v1",
+      "context": "C8",
+      "from": ["assess.schedule"],
+      "process": false,
+      "codes": ["ΣΤ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentCreated",
+      "type": "noema.assign.AssignmentCreated.v1",
+      "context": "C7",
+      "from": ["assign.create_from_pack", "assign.create_from_bank"],
+      "process": false,
+      "codes": ["Ε1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentDrafted",
+      "type": "noema.assign.AssignmentDrafted.v1",
+      "context": "C7",
+      "from": ["assign.draft_from_lesson"],
+      "process": false,
+      "codes": ["Ε1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentPublished",
+      "type": "noema.assign.AssignmentPublished.v1",
+      "context": "C7",
+      "from": ["assign.publish"],
+      "process": false,
+      "codes": ["Ε2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssignmentVariantSet",
+      "type": "noema.assign.AssignmentVariantSet.v1",
+      "context": "C7",
+      "from": ["assign.set_variant_for"],
+      "process": false,
+      "codes": ["Ε2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AssistantAdded",
+      "type": "noema.class.AssistantAdded.v1",
+      "context": "C4",
+      "from": ["class.add_assistant"],
+      "process": false,
+      "codes": ["Γ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AttemptRecorded",
+      "type": "noema.learn.AttemptRecorded.v1",
+      "context": "C13",
+      "from": ["learn.record_attempt"],
+      "process": false,
+      "codes": ["Σήματα"],
+      "privacy": "device_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AttendanceRecorded",
+      "type": "noema.class.AttendanceRecorded.v1",
+      "context": "C4",
+      "from": ["class.record_attendance", "class.check_in_qr"],
+      "process": false,
+      "codes": ["Γ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "AutoGradeProduced",
+      "type": "noema.assess.AutoGradeProduced.v1",
+      "context": "C8",
+      "from": ["assess.auto_grade"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "BlueprintDefined",
+      "type": "noema.assess.BlueprintDefined.v1",
+      "context": "C8",
+      "from": ["assess.define_blueprint"],
+      "process": false,
+      "codes": ["ΣΤ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "BlueprintValidated",
+      "type": "noema.assess.BlueprintValidated.v1",
+      "context": "C8",
+      "from": [],
+      "process": true,
+      "codes": ["ΣΤ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "BookingCancelled",
+      "type": "noema.tutor.BookingCancelled.v1",
+      "context": "C12",
+      "from": ["tutor.cancel"],
+      "process": false,
+      "codes": ["Ι2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "BookingConfirmed",
+      "type": "noema.tutor.BookingConfirmed.v1",
+      "context": "C12",
+      "from": ["tutor.book"],
+      "process": false,
+      "codes": ["Ι2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "BrandingChanged",
+      "type": "noema.platform.BrandingChanged.v1",
+      "context": "C22",
+      "from": ["platform.set_branding"],
+      "process": false,
+      "codes": ["Α7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CalendarConnected",
+      "type": "noema.integ.CalendarConnected.v1",
+      "context": "C20",
+      "from": ["integ.connect_calendar"],
+      "process": false,
+      "codes": ["Λ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CalendarDefined",
+      "type": "noema.org.CalendarDefined.v1",
+      "context": "C2",
+      "from": ["org.define_calendar"],
+      "process": false,
+      "codes": ["Α6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ChargeRecorded",
+      "type": "noema.tutor.ChargeRecorded.v1",
+      "context": "C12",
+      "from": ["tutor.record_charge"],
+      "process": false,
+      "codes": ["Ι3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ChildCredentialReset",
+      "type": "noema.iam.ChildCredentialReset.v1",
+      "context": "C1",
+      "from": ["iam.reset_child_credential"],
+      "process": false,
+      "codes": ["Β4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ChildCredentialsIssued",
+      "type": "noema.iam.ChildCredentialsIssued.v1",
+      "context": "C1",
+      "from": ["iam.issue_child_credentials"],
+      "process": false,
+      "codes": ["Β4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClassPostCreated",
+      "type": "noema.class.ClassPostCreated.v1",
+      "context": "C4",
+      "from": ["class.post"],
+      "process": false,
+      "codes": ["Γ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClassPredictionRecorded",
+      "type": "noema.plan.ClassPredictionRecorded.v1",
+      "context": "C5",
+      "from": ["plan.record_class_prediction"],
+      "process": false,
+      "codes": ["Ξ24"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClassRoadmapAttached",
+      "type": "noema.class.ClassRoadmapAttached.v1",
+      "context": "C4",
+      "from": ["class.attach_roadmap"],
+      "process": false,
+      "codes": ["Γ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClassSpaceCreated",
+      "type": "noema.class.ClassSpaceCreated.v1",
+      "context": "C4",
+      "from": ["class.create_space"],
+      "process": false,
+      "codes": ["Γ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClientAdded",
+      "type": "noema.tutor.ClientAdded.v1",
+      "context": "C12",
+      "from": ["tutor.add_client"],
+      "process": false,
+      "codes": ["Ι1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ClientNoteAdded",
+      "type": "noema.tutor.ClientNoteAdded.v1",
+      "context": "C12",
+      "from": ["tutor.note"],
+      "process": false,
+      "codes": ["Ι1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ConsentRecorded",
+      "type": "noema.iam.ConsentRecorded.v1",
+      "context": "C1",
+      "from": ["iam.record_consent"],
+      "process": false,
+      "codes": ["Β5"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ConsentWithdrawn",
+      "type": "noema.iam.ConsentWithdrawn.v1",
+      "context": "C1",
+      "from": ["iam.withdraw_consent"],
+      "process": false,
+      "codes": ["Β5"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ContentReleaseScheduled",
+      "type": "noema.plan.ContentReleaseScheduled.v1",
+      "context": "C5",
+      "from": ["plan.schedule_release"],
+      "process": false,
+      "codes": ["Δ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ContentReleased",
+      "type": "noema.library.ContentReleased.v1",
+      "context": "C6",
+      "from": [],
+      "process": true,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ContentVisibleToStudents",
+      "type": "noema.plan.ContentVisibleToStudents.v1",
+      "context": "C5",
+      "from": [],
+      "process": true,
+      "codes": ["Δ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CorrectionProposed",
+      "type": "noema.pedagogy.CorrectionProposed.v1",
+      "context": "C17",
+      "from": ["pedagogy.propose_correction"],
+      "process": false,
+      "codes": ["Τ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CoteacherAdded",
+      "type": "noema.class.CoteacherAdded.v1",
+      "context": "C4",
+      "from": ["class.add_coteacher"],
+      "process": false,
+      "codes": ["Γ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CounterEvidenceAdded",
+      "type": "noema.learn.CounterEvidenceAdded.v1",
+      "context": "C15",
+      "from": ["learn.add_counter_evidence"],
+      "process": false,
+      "codes": ["Ξ23"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CourseCopied",
+      "type": "noema.plan.CourseCopied.v1",
+      "context": "C5",
+      "from": ["plan.copy_course_to_term"],
+      "process": false,
+      "codes": ["Δ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CredentialIssued",
+      "type": "noema.cred.CredentialIssued.v1",
+      "context": "C10",
+      "from": ["cred.issue_certificate", "cred.issue_vc", "cred.award_micro"],
+      "process": false,
+      "codes": ["Η4", "Η5", "Η6", "Τ5"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CredentialOfferedToWallet",
+      "type": "noema.cred.CredentialOfferedToWallet.v1",
+      "context": "C10",
+      "from": ["cred.offer_to_wallet"],
+      "process": false,
+      "codes": ["Η5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CredentialRevoked",
+      "type": "noema.cred.CredentialRevoked.v1",
+      "context": "C10",
+      "from": ["cred.revoke"],
+      "process": false,
+      "codes": ["Η7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CredentialRuleDefined",
+      "type": "noema.cred.CredentialRuleDefined.v1",
+      "context": "C10",
+      "from": ["cred.define_rule"],
+      "process": false,
+      "codes": ["Η1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CriterionMarked",
+      "type": "noema.assess.CriterionMarked.v1",
+      "context": "C8",
+      "from": ["assess.mark_criterion"],
+      "process": false,
+      "codes": ["ΣΤ8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "CsvExportRequested",
+      "type": "noema.integ.CsvExportRequested.v1",
+      "context": "C20",
+      "from": ["integ.export_csv"],
+      "process": false,
+      "codes": ["Κ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DataExportRequested",
+      "type": "noema.audit.DataExportRequested.v1",
+      "context": "C21",
+      "from": ["audit.request_export"],
+      "process": false,
+      "codes": ["Μ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DeliveryConfigured",
+      "type": "noema.assess.DeliveryConfigured.v1",
+      "context": "C8",
+      "from": ["assess.configure_delivery"],
+      "process": false,
+      "codes": ["ΣΤ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DiagnosisSubmitted",
+      "type": "noema.tdev.DiagnosisSubmitted.v1",
+      "context": "C18",
+      "from": ["tdev.submit_diagnosis"],
+      "process": false,
+      "codes": ["Ξ26"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DisagreementRecorded",
+      "type": "noema.learn.DisagreementRecorded.v1",
+      "context": "C15",
+      "from": ["learn.disagree"],
+      "process": false,
+      "codes": ["Ξ23"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DistractorFlagged",
+      "type": "noema.library.DistractorFlagged.v1",
+      "context": "C6",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ27"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DistractorTagged",
+      "type": "noema.library.DistractorTagged.v1",
+      "context": "C6",
+      "from": ["library.tag_distractor"],
+      "process": false,
+      "codes": ["Ξ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DomainVerified",
+      "type": "noema.platform.DomainVerified.v1",
+      "context": "C22",
+      "from": ["platform.verify_domain"],
+      "process": false,
+      "codes": ["Α7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DpaSigned",
+      "type": "noema.audit.DpaSigned.v1",
+      "context": "C21",
+      "from": ["audit.sign_dpa"],
+      "process": false,
+      "codes": ["Μ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "DraftProduced",
+      "type": "noema.plan.DraftProduced.v1",
+      "context": "C5",
+      "consumers": ["C16"],
+      "from": ["plan.draft_with_ai"],
+      "process": false,
+      "codes": ["Δ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentActivated",
+      "type": "noema.enrol.EnrolmentActivated.v1",
+      "context": "C3",
+      "from": ["enrol.enrol_in_section"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentArchived",
+      "type": "noema.enrol.EnrolmentArchived.v1",
+      "context": "C3",
+      "from": ["enrol.archive"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentChanged",
+      "type": "noema.enrol.EnrolmentChanged.v1",
+      "context": "C3",
+      "from": ["enrol.change_section"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentDropped",
+      "type": "noema.enrol.EnrolmentDropped.v1",
+      "context": "C3",
+      "from": ["enrol.drop_section"],
+      "process": false,
+      "codes": ["Β7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentEnded",
+      "type": "noema.enrol.EnrolmentEnded.v1",
+      "context": "C3",
+      "from": [],
+      "process": true,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentSuspended",
+      "type": "noema.enrol.EnrolmentSuspended.v1",
+      "context": "C3",
+      "from": ["enrol.suspend"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentTransferred",
+      "type": "noema.enrol.EnrolmentTransferred.v1",
+      "context": "C3",
+      "from": ["enrol.transfer"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EnrolmentWithdrawn",
+      "type": "noema.enrol.EnrolmentWithdrawn.v1",
+      "context": "C3",
+      "from": ["enrol.withdraw"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ErasureCompleted",
+      "type": "noema.audit.ErasureCompleted.v1",
+      "context": "C21",
+      "from": [],
+      "process": true,
+      "codes": ["Μ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ErasureRequested",
+      "type": "noema.audit.ErasureRequested.v1",
+      "context": "C21",
+      "from": ["audit.request_erasure"],
+      "process": false,
+      "codes": ["Μ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ErrorCauseReported",
+      "type": "noema.learn.ErrorCauseReported.v1",
+      "context": "C15",
+      "from": ["learn.answer_what_happened"],
+      "process": false,
+      "codes": ["Ξ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ErrorObserved",
+      "type": "noema.learn.ErrorObserved.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationClosed",
+      "type": "noema.report.EvaluationClosed.v1",
+      "context": "C19",
+      "from": [],
+      "process": true,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationOpened",
+      "type": "noema.report.EvaluationOpened.v1",
+      "context": "C19",
+      "from": ["report.open_evaluation"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvaluationSubmitted",
+      "type": "noema.report.EvaluationSubmitted.v1",
+      "context": "C19",
+      "from": ["report.submit_evaluation"],
+      "process": false,
+      "codes": ["Κ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "EvidenceRecorded",
+      "type": "noema.learn.EvidenceRecorded.v1",
+      "context": "C14",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ExportReady",
+      "type": "noema.integ.ExportReady.v1",
+      "context": "C20",
+      "from": [],
+      "process": true,
+      "codes": ["Κ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ExtensionGranted",
+      "type": "noema.assign.ExtensionGranted.v1",
+      "context": "C7",
+      "from": ["assign.grant_extension"],
+      "process": false,
+      "codes": ["Ε3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "FeedbackReleased",
+      "type": "noema.assign.FeedbackReleased.v1",
+      "context": "C7",
+      "from": [],
+      "process": true,
+      "codes": ["Ε6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "FeedbackShown",
+      "type": "noema.agents.FeedbackShown.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ12"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "FlagChanged",
+      "type": "noema.platform.FlagChanged.v1",
+      "context": "C22",
+      "from": ["platform.set_flag"],
+      "process": false,
+      "codes": ["Flags"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "FrameworkImported",
+      "type": "noema.plan.FrameworkImported.v1",
+      "context": "C5",
+      "from": ["plan.import_framework"],
+      "process": false,
+      "codes": ["Δ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GradeCategoriesDefined",
+      "type": "noema.grade.GradeCategoriesDefined.v1",
+      "context": "C9",
+      "from": ["grade.define_categories"],
+      "process": false,
+      "codes": ["Ζ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GradeRecorded",
+      "type": "noema.grade.GradeRecorded.v1",
+      "context": "C9",
+      "from": ["grade.record"],
+      "process": false,
+      "codes": ["Ζ1"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GradeScaleDefined",
+      "type": "noema.grade.GradeScaleDefined.v1",
+      "context": "C9",
+      "from": ["grade.define_scale"],
+      "process": false,
+      "codes": ["Ζ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GradesLocked",
+      "type": "noema.grade.GradesLocked.v1",
+      "context": "C9",
+      "from": ["grade.lock_period"],
+      "process": false,
+      "codes": ["Ζ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GrantIssued",
+      "type": "noema.iam.GrantIssued.v1",
+      "context": "C1",
+      "from": ["iam.issue_grant"],
+      "process": false,
+      "codes": ["Πράκτορες υπηρεσίας"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GroupFormed",
+      "type": "noema.class.GroupFormed.v1",
+      "context": "C4",
+      "from": ["class.create_group", "class.auto_group"],
+      "process": false,
+      "codes": ["Γ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GroupsFormed",
+      "type": "noema.assign.GroupsFormed.v1",
+      "context": "C7",
+      "from": ["assign.form_groups"],
+      "process": false,
+      "codes": ["Ε5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GuardianConsentRequested",
+      "type": "noema.iam.GuardianConsentRequested.v1",
+      "context": "C1",
+      "from": ["iam.request_guardian_consent"],
+      "process": false,
+      "codes": ["Β5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "GuardianLinked",
+      "type": "noema.enrol.GuardianLinked.v1",
+      "context": "C3",
+      "from": ["enrol.link_guardian"],
+      "process": false,
+      "codes": ["Β9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "HintUsed",
+      "type": "noema.learn.HintUsed.v1",
+      "context": "C15",
+      "from": ["learn.request_hint"],
+      "process": false,
+      "codes": ["Ξ12"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "HypothesisClosed",
+      "type": "noema.learn.HypothesisClosed.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ5", "Ξ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "HypothesisOpened",
+      "type": "noema.learn.HypothesisOpened.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ5", "Ξ4", "Ξ7", "Ξ30"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "HypothesisUpdated",
+      "type": "noema.learn.HypothesisUpdated.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "IdentitiesRevealed",
+      "type": "noema.assess.IdentitiesRevealed.v1",
+      "context": "C8",
+      "from": ["assess.reveal_identities"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "InlineCommentAdded",
+      "type": "noema.assign.InlineCommentAdded.v1",
+      "context": "C7",
+      "from": ["assign.comment_inline"],
+      "process": false,
+      "codes": ["Ε6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "InterventionOutcomeMeasured",
+      "type": "noema.agents.InterventionOutcomeMeasured.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ28"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "InvitationAccepted",
+      "type": "noema.enrol.InvitationAccepted.v1",
+      "context": "C3",
+      "from": ["enrol.accept_invitation"],
+      "process": false,
+      "codes": ["Β1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "InvitationCreated",
+      "type": "noema.enrol.InvitationCreated.v1",
+      "context": "C3",
+      "from": ["enrol.create_invitation"],
+      "process": false,
+      "codes": ["Β1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "InvitationRevoked",
+      "type": "noema.enrol.InvitationRevoked.v1",
+      "context": "C3",
+      "from": ["enrol.revoke_invitation"],
+      "process": false,
+      "codes": ["Β1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ItemAnalysisComputed",
+      "type": "noema.assess.ItemAnalysisComputed.v1",
+      "context": "C8",
+      "from": ["assess.compute_item_analysis"],
+      "process": false,
+      "codes": ["ΣΤ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ItemFlagged",
+      "type": "noema.report.ItemFlagged.v1",
+      "context": "C19",
+      "from": [],
+      "process": true,
+      "codes": ["ΣΤ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ItemsAdded",
+      "type": "noema.assess.ItemsAdded.v1",
+      "context": "C8",
+      "from": ["assess.add_items"],
+      "process": false,
+      "codes": ["ΣΤ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "JobCancelled",
+      "type": "noema.platform.JobCancelled.v1",
+      "context": "C22",
+      "from": ["jobs.cancel"],
+      "process": false,
+      "codes": ["Εργασίες"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "JobCheckpointed",
+      "type": "noema.platform.JobCheckpointed.v1",
+      "context": "C22",
+      "from": [],
+      "process": true,
+      "codes": ["Εργασίες"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "JobFinished",
+      "type": "noema.platform.JobFinished.v1",
+      "context": "C22",
+      "from": [],
+      "process": true,
+      "codes": ["Εργασίες"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LatePolicySet",
+      "type": "noema.assign.LatePolicySet.v1",
+      "context": "C7",
+      "from": ["assign.set_late_policy"],
+      "process": false,
+      "codes": ["Ε3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LearnerReflectionRecorded",
+      "type": "noema.learn.LearnerReflectionRecorded.v1",
+      "context": "C15",
+      "from": ["learn.record_reflection"],
+      "process": false,
+      "codes": ["Ξ17"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LearnerStateAdvanced",
+      "type": "noema.learn.LearnerStateAdvanced.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Μοντέλο"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LearningExportRequested",
+      "type": "noema.enrol.LearningExportRequested.v1",
+      "context": "C3",
+      "from": ["enrol.export_my_learning"],
+      "process": false,
+      "codes": ["Β10"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LessonPlanCreated",
+      "type": "noema.plan.LessonPlanCreated.v1",
+      "context": "C5",
+      "from": ["plan.create_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LessonPlanPublished",
+      "type": "noema.plan.LessonPlanPublished.v1",
+      "context": "C5",
+      "from": ["plan.publish_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3", "Τ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemApproved",
+      "type": "noema.library.LibraryItemApproved.v1",
+      "context": "C6",
+      "from": ["library.approve"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemPublished",
+      "type": "noema.library.LibraryItemPublished.v1",
+      "context": "C6",
+      "from": ["library.publish"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemRejected",
+      "type": "noema.library.LibraryItemRejected.v1",
+      "context": "C6",
+      "from": ["library.reject"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LibraryItemSubmitted",
+      "type": "noema.library.LibraryItemSubmitted.v1",
+      "context": "C6",
+      "from": ["library.submit_for_approval"],
+      "process": false,
+      "codes": ["Δ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveAnswerSubmitted",
+      "type": "noema.class.LiveAnswerSubmitted.v1",
+      "context": "C4",
+      "from": ["class.submit_live_answer"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveQuestionPushed",
+      "type": "noema.class.LiveQuestionPushed.v1",
+      "context": "C4",
+      "from": ["class.push_question"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveSessionEnded",
+      "type": "noema.class.LiveSessionEnded.v1",
+      "context": "C4",
+      "from": ["class.end_live"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LiveSessionStarted",
+      "type": "noema.class.LiveSessionStarted.v1",
+      "context": "C4",
+      "from": ["class.start_live"],
+      "process": false,
+      "codes": ["Γ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LrsConfigured",
+      "type": "noema.integ.LrsConfigured.v1",
+      "context": "C20",
+      "from": ["integ.configure_lrs"],
+      "process": false,
+      "codes": ["Λ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LtiDeepLinkCreated",
+      "type": "noema.integ.LtiDeepLinkCreated.v1",
+      "context": "C20",
+      "from": ["integ.lti_deep_link"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LtiLaunched",
+      "type": "noema.integ.LtiLaunched.v1",
+      "context": "C20",
+      "from": ["integ.lti_launch"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LtiPlatformRegistered",
+      "type": "noema.integ.LtiPlatformRegistered.v1",
+      "context": "C20",
+      "from": ["integ.register_lti_platform"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MarkersAssigned",
+      "type": "noema.assess.MarkersAssigned.v1",
+      "context": "C8",
+      "from": ["assess.assign_markers"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MarksReconciled",
+      "type": "noema.assess.MarksReconciled.v1",
+      "context": "C8",
+      "from": ["assess.reconcile_marks"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MasteryChanged",
+      "type": "noema.learn.MasteryChanged.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ15", "Ξ19", "Ξ20"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MembershipChanged",
+      "type": "noema.iam.MembershipChanged.v1",
+      "context": "C1",
+      "from": ["iam.switch_membership"],
+      "process": false,
+      "codes": ["Α5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MessageSent",
+      "type": "noema.comm.MessageSent.v1",
+      "context": "C11",
+      "from": ["comm.send_message"],
+      "process": false,
+      "codes": ["Θ2"],
+      "privacy": "personal_ids",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MetacogStageChanged",
+      "type": "noema.learn.MetacogStageChanged.v1",
+      "context": "C15",
+      "from": ["learn.set_metacog_stage"],
+      "process": false,
+      "codes": ["Ξ14"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MicroCredentialDefined",
+      "type": "noema.cred.MicroCredentialDefined.v1",
+      "context": "C10",
+      "from": ["cred.define_micro"],
+      "process": false,
+      "codes": ["Η6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "MoodRecorded",
+      "type": "noema.learn.MoodRecorded.v1",
+      "context": "C13",
+      "consumers": ["C14", "C15"],
+      "from": ["learn.record_mood"],
+      "process": false,
+      "codes": ["Σήματα"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "NormalisationApplied",
+      "type": "noema.grade.NormalisationApplied.v1",
+      "context": "C9",
+      "from": ["grade.apply_normalisation"],
+      "process": false,
+      "codes": ["Ζ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "NormalisationReverted",
+      "type": "noema.grade.NormalisationReverted.v1",
+      "context": "C9",
+      "from": ["grade.revert_normalisation"],
+      "process": false,
+      "codes": ["Ζ7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "NotificationDispatched",
+      "type": "noema.comm.NotificationDispatched.v1",
+      "context": "C11",
+      "from": [],
+      "process": true,
+      "codes": ["Θ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "NotificationPreferencesSet",
+      "type": "noema.comm.NotificationPreferencesSet.v1",
+      "context": "C11",
+      "from": ["comm.set_preferences"],
+      "process": false,
+      "codes": ["Θ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ObservationRequested",
+      "type": "noema.tdev.ObservationRequested.v1",
+      "context": "C18",
+      "from": ["tdev.request_observation"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ObservationSubmitted",
+      "type": "noema.tdev.ObservationSubmitted.v1",
+      "context": "C18",
+      "consumers": ["C10"],
+      "from": ["tdev.submit_observation"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OfficeHoursPublished",
+      "type": "noema.comm.OfficeHoursPublished.v1",
+      "context": "C11",
+      "from": ["comm.publish_office_hours"],
+      "process": false,
+      "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OneRosterSynced",
+      "type": "noema.integ.OneRosterSynced.v1",
+      "context": "C20",
+      "from": ["integ.sync_oneroster"],
+      "process": false,
+      "codes": ["Β2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralCheckRequested",
+      "type": "noema.assign.OralCheckRequested.v1",
+      "context": "C7",
+      "consumers": ["C8"],
+      "from": ["assign.request_oral_check"],
+      "process": false,
+      "codes": ["Ε9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OralStarted",
+      "type": "noema.assess.OralStarted.v1",
+      "context": "C8",
+      "from": ["assess.start_oral"],
+      "process": false,
+      "codes": ["ΣΤ8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OrgUnitArchived",
+      "type": "noema.org.OrgUnitArchived.v1",
+      "context": "C2",
+      "from": ["org.archive_unit"],
+      "process": false,
+      "codes": ["Α2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OrgUnitCreated",
+      "type": "noema.org.OrgUnitCreated.v1",
+      "context": "C2",
+      "from": ["org.create_unit"],
+      "process": false,
+      "codes": ["Α2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OrgUnitMoved",
+      "type": "noema.org.OrgUnitMoved.v1",
+      "context": "C2",
+      "from": ["org.move_unit"],
+      "process": false,
+      "codes": ["Α2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OutcomeDefined",
+      "type": "noema.plan.OutcomeDefined.v1",
+      "context": "C5",
+      "from": ["plan.define_outcome"],
+      "process": false,
+      "codes": ["Δ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OutcomeMapped",
+      "type": "noema.plan.OutcomeMapped.v1",
+      "context": "C5",
+      "from": ["plan.map_outcome"],
+      "process": false,
+      "codes": ["Δ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OutcomeMastered",
+      "type": "noema.learn.OutcomeMastered.v1",
+      "context": "C15",
+      "consumers": ["C19"],
+      "from": [],
+      "process": true,
+      "codes": ["Ζ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "OutcomeMeasured",
+      "type": "noema.agents.OutcomeMeasured.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Βρόχος αποτελέσματος"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PartUploaded",
+      "type": "noema.assign.PartUploaded.v1",
+      "context": "C7",
+      "from": ["assign.upload_part"],
+      "process": false,
+      "codes": ["Ε4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogyBindingSaved",
+      "type": "noema.pedagogy.PedagogyBindingSaved.v1",
+      "context": "C17",
+      "from": ["pedagogy.save_binding"],
+      "process": false,
+      "codes": ["Ξ21"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogyCatalogReleased",
+      "type": "noema.pedagogy.PedagogyCatalogReleased.v1",
+      "context": "C17",
+      "from": ["pedagogy.import_release"],
+      "process": false,
+      "codes": ["Τ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogyPolicyPublished",
+      "type": "noema.pedagogy.PedagogyPolicyPublished.v1",
+      "context": "C17",
+      "from": ["pedagogy.publish_policy"],
+      "process": false,
+      "codes": ["Ξ21"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogySet",
+      "type": "noema.plan.PedagogySet.v1",
+      "context": "C5",
+      "from": ["plan.set_pedagogy"],
+      "process": false,
+      "codes": ["Δ3", "Τ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogyTemplateApplied",
+      "type": "noema.plan.PedagogyTemplateApplied.v1",
+      "context": "C5",
+      "from": ["plan.apply_template"],
+      "process": false,
+      "codes": ["Τ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PedagogyVariantDeclared",
+      "type": "noema.plan.PedagogyVariantDeclared.v1",
+      "context": "C5",
+      "from": ["plan.declare_variant"],
+      "process": false,
+      "codes": ["Τ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PeerReviewSubmitted",
+      "type": "noema.assign.PeerReviewSubmitted.v1",
+      "context": "C7",
+      "from": ["assign.submit_peer_review"],
+      "process": false,
+      "codes": ["Ε5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PeerReviewsAssigned",
+      "type": "noema.assign.PeerReviewsAssigned.v1",
+      "context": "C7",
+      "from": ["assign.assign_peer_reviews"],
+      "process": false,
+      "codes": ["Ε5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PlanRoadmapAttached",
+      "type": "noema.plan.PlanRoadmapAttached.v1",
+      "context": "C5",
+      "from": ["plan.attach_roadmap"],
+      "process": false,
+      "codes": ["Δ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PluginEnabled",
+      "type": "noema.platform.PluginEnabled.v1",
+      "context": "C22",
+      "from": ["platform.enable_plugin"],
+      "process": false,
+      "codes": ["Plugins"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PortfolioExportRequested",
+      "type": "noema.report.PortfolioExportRequested.v1",
+      "context": "C19",
+      "from": ["report.export_portfolio"],
+      "process": false,
+      "codes": ["ΣΤ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PracticeGroupJoined",
+      "type": "noema.tdev.PracticeGroupJoined.v1",
+      "context": "C18",
+      "from": ["tdev.join_practice_group"],
+      "process": false,
+      "codes": ["Τ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PredictionRecorded",
+      "type": "noema.learn.PredictionRecorded.v1",
+      "context": "C15",
+      "from": ["learn.record_prediction"],
+      "process": false,
+      "codes": ["Ξ17"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProbeAnswered",
+      "type": "noema.learn.ProbeAnswered.v1",
+      "context": "C15",
+      "from": ["learn.answer_probe"],
+      "process": false,
+      "codes": ["Ξ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProbeOffered",
+      "type": "noema.agents.ProbeOffered.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProfilePublished",
+      "type": "noema.tutor.ProfilePublished.v1",
+      "context": "C12",
+      "from": ["tutor.publish_profile"],
+      "process": false,
+      "codes": ["Ι5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgressReportCreated",
+      "type": "noema.grade.ProgressReportCreated.v1",
+      "context": "C9",
+      "from": ["grade.create_progress_report"],
+      "process": false,
+      "codes": ["Ζ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProgressReportPublished",
+      "type": "noema.grade.ProgressReportPublished.v1",
+      "context": "C9",
+      "from": ["grade.publish_report"],
+      "process": false,
+      "codes": ["Ζ6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProjectionRebuilt",
+      "type": "noema.learn.ProjectionRebuilt.v1",
+      "context": "C13",
+      "consumers": ["C14", "C15"],
+      "from": ["learn.rebuild_projection"],
+      "process": false,
+      "codes": ["Μοντέλο"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProposalDecided",
+      "type": "noema.agents.ProposalDecided.v1",
+      "context": "C16",
+      "from": ["agents.decide_proposal"],
+      "process": false,
+      "codes": ["Κυβερνήτης"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ProposalRaised",
+      "type": "noema.agents.ProposalRaised.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ζ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "QaPackExportRequested",
+      "type": "noema.report.QaPackExportRequested.v1",
+      "context": "C19",
+      "from": ["report.export_qa_pack"],
+      "process": false,
+      "codes": ["Κ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "QuietModeSet",
+      "type": "noema.learn.QuietModeSet.v1",
+      "context": "C15",
+      "from": ["learn.set_quiet_mode"],
+      "process": false,
+      "codes": ["Ξ18"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RecheckDue",
+      "type": "noema.learn.RecheckDue.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RecheckPassed",
+      "type": "noema.learn.RecheckPassed.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReestimateRequested",
+      "type": "noema.learn.ReestimateRequested.v1",
+      "context": "C15",
+      "from": ["learn.request_reestimate"],
+      "process": false,
+      "codes": ["Ξ23"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReflectionRecorded",
+      "type": "noema.tdev.ReflectionRecorded.v1",
+      "context": "C18",
+      "from": ["tdev.record_reflection"],
+      "process": false,
+      "codes": ["Τ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RehearsalCompleted",
+      "type": "noema.tdev.RehearsalCompleted.v1",
+      "context": "C18",
+      "from": [],
+      "process": true,
+      "codes": ["Δ8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RehearsalStarted",
+      "type": "noema.tdev.RehearsalStarted.v1",
+      "context": "C18",
+      "from": ["tdev.start_rehearsal"],
+      "process": false,
+      "codes": ["Δ8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RelapseDetected",
+      "type": "noema.learn.RelapseDetected.v1",
+      "context": "C15",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RemediationStarted",
+      "type": "noema.agents.RemediationStarted.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReportRefreshed",
+      "type": "noema.report.ReportRefreshed.v1",
+      "context": "C19",
+      "from": ["report.refresh"],
+      "process": false,
+      "codes": ["Κ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReportSent",
+      "type": "noema.report.ReportSent.v1",
+      "context": "C19",
+      "from": ["tutor.send_progress_report"],
+      "process": false,
+      "codes": ["Ι4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResourceAdded",
+      "type": "noema.org.ResourceAdded.v1",
+      "context": "C2",
+      "from": ["org.add_resource"],
+      "process": false,
+      "codes": ["Α8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResourceReserved",
+      "type": "noema.org.ResourceReserved.v1",
+      "context": "C2",
+      "from": ["org.reserve_resource"],
+      "process": false,
+      "codes": ["Α8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResponseMarked",
+      "type": "noema.assess.ResponseMarked.v1",
+      "context": "C8",
+      "from": ["assess.mark"],
+      "process": false,
+      "codes": ["ΣΤ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ResubmissionRequested",
+      "type": "noema.assign.ResubmissionRequested.v1",
+      "context": "C7",
+      "from": ["assign.request_resubmission"],
+      "process": false,
+      "codes": ["Ε6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ReteachAdded",
+      "type": "noema.plan.ReteachAdded.v1",
+      "context": "C5",
+      "from": ["plan.add_reteach"],
+      "process": false,
+      "codes": ["Ξ22"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RoleAssigned",
+      "type": "noema.iam.RoleAssigned.v1",
+      "context": "C1",
+      "from": ["iam.assign_role"],
+      "process": false,
+      "codes": ["Α4", "Γ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RoleDefined",
+      "type": "noema.iam.RoleDefined.v1",
+      "context": "C1",
+      "from": ["iam.define_role"],
+      "process": false,
+      "codes": ["Α4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RoleRevoked",
+      "type": "noema.iam.RoleRevoked.v1",
+      "context": "C1",
+      "from": ["iam.revoke_role"],
+      "process": false,
+      "codes": ["Α4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RolloutModeSet",
+      "type": "noema.agents.RolloutModeSet.v1",
+      "context": "C16",
+      "from": ["agents.set_rollout_mode"],
+      "process": false,
+      "codes": ["Πράκτορες"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RosterImported",
+      "type": "noema.integ.RosterImported.v1",
+      "context": "C20",
+      "consumers": ["C3"],
+      "from": ["integ.apply_roster_import"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RosterSynced",
+      "type": "noema.integ.RosterSynced.v1",
+      "context": "C20",
+      "from": ["integ.sync_roster"],
+      "process": false,
+      "codes": ["Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RuleVersionPublished",
+      "type": "noema.cred.RuleVersionPublished.v1",
+      "context": "C10",
+      "from": ["cred.publish_rule_version"],
+      "process": false,
+      "codes": ["Η1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ScoreFinalised",
+      "type": "noema.assess.ScoreFinalised.v1",
+      "context": "C8",
+      "from": [],
+      "process": true,
+      "codes": ["ΣΤ5", "ΣΤ8"],
+      "privacy": "personal",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ScorePosted",
+      "type": "noema.integ.ScorePosted.v1",
+      "context": "C20",
+      "from": ["integ.lti_post_score"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SelfExplanationGiven",
+      "type": "noema.learn.SelfExplanationGiven.v1",
+      "context": "C15",
+      "from": ["learn.submit_self_explanation"],
+      "process": false,
+      "codes": ["Ξ13"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ServicePrincipalCreated",
+      "type": "noema.iam.ServicePrincipalCreated.v1",
+      "context": "C1",
+      "from": ["iam.create_service_principal"],
+      "process": false,
+      "codes": ["Πράκτορες υπηρεσίας"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ServicePrincipalDisabled",
+      "type": "noema.iam.ServicePrincipalDisabled.v1",
+      "context": "C1",
+      "from": ["iam.disable_service_principal"],
+      "process": false,
+      "codes": ["Πράκτορες υπηρεσίας"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SessionEnded",
+      "type": "noema.learn.SessionEnded.v1",
+      "context": "C13",
+      "from": ["learn.record_session"],
+      "process": false,
+      "codes": ["Σήματα"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SessionPlanned",
+      "type": "noema.agents.SessionPlanned.v1",
+      "context": "C16",
+      "from": ["agents.plan_session"],
+      "process": false,
+      "codes": ["Σχεδιαστής"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SettingChanged",
+      "type": "noema.platform.SettingChanged.v1",
+      "context": "C22",
+      "from": ["platform.set_setting"],
+      "process": false,
+      "codes": ["Ρυθμίσεις"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "ShareContractChanged",
+      "type": "noema.learn.ShareContractChanged.v1",
+      "context": "C13",
+      "from": ["learn.set_share_contract"],
+      "process": false,
+      "codes": ["Κοινή προβολή"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SignalDerived",
+      "type": "noema.learn.SignalDerived.v1",
+      "context": "C14",
+      "from": [],
+      "process": true,
+      "codes": ["Σήματα"],
+      "privacy": "aggregate_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SimulationActionTaken",
+      "type": "noema.tdev.SimulationActionTaken.v1",
+      "context": "C18",
+      "from": ["tdev.act"],
+      "process": false,
+      "codes": ["Τ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SimulationCompleted",
+      "type": "noema.tdev.SimulationCompleted.v1",
+      "context": "C18",
+      "from": ["tdev.complete_episode"],
+      "process": false,
+      "codes": ["Τ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SimulationReplayed",
+      "type": "noema.tdev.SimulationReplayed.v1",
+      "context": "C18",
+      "from": ["tdev.replay"],
+      "process": false,
+      "codes": ["Τ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SimulationStarted",
+      "type": "noema.tdev.SimulationStarted.v1",
+      "context": "C18",
+      "from": ["tdev.start_simulation"],
+      "process": false,
+      "codes": ["Τ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SlotBooked",
+      "type": "noema.comm.SlotBooked.v1",
+      "context": "C11",
+      "from": ["comm.book_slot"],
+      "process": false,
+      "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SlotCancelled",
+      "type": "noema.comm.SlotCancelled.v1",
+      "context": "C11",
+      "from": ["comm.cancel_slot"],
+      "process": false,
+      "codes": ["Θ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SsoConfigured",
+      "type": "noema.iam.SsoConfigured.v1",
+      "context": "C1",
+      "from": ["iam.configure_sso"],
+      "process": false,
+      "codes": ["Β3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SsoTested",
+      "type": "noema.iam.SsoTested.v1",
+      "context": "C1",
+      "from": ["iam.test_sso"],
+      "process": false,
+      "codes": ["Β3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StatementsDelivered",
+      "type": "noema.integ.StatementsDelivered.v1",
+      "context": "C20",
+      "from": [],
+      "process": true,
+      "codes": ["Λ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StepsScheduled",
+      "type": "noema.plan.StepsScheduled.v1",
+      "context": "C5",
+      "from": ["plan.schedule_steps"],
+      "process": false,
+      "codes": ["Δ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StreakFrozen",
+      "type": "noema.learn.StreakFrozen.v1",
+      "context": "C15",
+      "from": ["learn.use_streak_freeze"],
+      "process": false,
+      "codes": ["Ξ19"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StudentGraduated",
+      "type": "noema.enrol.StudentGraduated.v1",
+      "context": "C3",
+      "from": ["enrol.graduate"],
+      "process": false,
+      "codes": ["Β8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StudentRecordUpdated",
+      "type": "noema.enrol.StudentRecordUpdated.v1",
+      "context": "C3",
+      "from": ["enrol.update_record"],
+      "process": false,
+      "codes": ["Β9"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "StudyMethodChosen",
+      "type": "noema.learn.StudyMethodChosen.v1",
+      "context": "C15",
+      "from": ["learn.choose_study_method"],
+      "process": false,
+      "codes": ["Ξ16"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SubmissionGraded",
+      "type": "noema.assign.SubmissionGraded.v1",
+      "context": "C7",
+      "from": ["assign.grade_with_rubric"],
+      "process": false,
+      "codes": ["Ε6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SubmissionReceived",
+      "type": "noema.assign.SubmissionReceived.v1",
+      "context": "C7",
+      "from": ["assign.submit"],
+      "process": false,
+      "codes": ["Ε4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SubmissionStarted",
+      "type": "noema.assign.SubmissionStarted.v1",
+      "context": "C7",
+      "from": ["assign.start_submission"],
+      "process": false,
+      "codes": ["Ε4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "SyllabusPublished",
+      "type": "noema.plan.SyllabusPublished.v1",
+      "context": "C5",
+      "consumers": ["C6"],
+      "from": [],
+      "process": true,
+      "codes": ["Δ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TeacherObservationRecorded",
+      "type": "noema.learn.TeacherObservationRecorded.v1",
+      "context": "C15",
+      "from": ["learn.record_teacher_observation"],
+      "process": false,
+      "codes": ["Ξ23"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TenantCreated",
+      "type": "noema.org.TenantCreated.v1",
+      "context": "C2",
+      "from": ["org.create_tenant"],
+      "process": false,
+      "codes": ["Α1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TenantUpdated",
+      "type": "noema.org.TenantUpdated.v1",
+      "context": "C2",
+      "from": ["org.update_tenant"],
+      "process": false,
+      "codes": ["Α1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TermClosed",
+      "type": "noema.org.TermClosed.v1",
+      "context": "C2",
+      "from": ["org.close_term"],
+      "process": false,
+      "codes": ["Α6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TermOpened",
+      "type": "noema.org.TermOpened.v1",
+      "context": "C2",
+      "from": ["org.open_term"],
+      "process": false,
+      "codes": ["Α6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TimetableChanged",
+      "type": "noema.class.TimetableChanged.v1",
+      "context": "C4",
+      "from": ["class.set_timetable"],
+      "process": false,
+      "codes": ["Γ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TranscriptIssued",
+      "type": "noema.grade.TranscriptIssued.v1",
+      "context": "C9",
+      "consumers": ["C10"],
+      "from": ["cred.issue_transcript"],
+      "process": false,
+      "codes": ["Η3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TutorAvailabilitySet",
+      "type": "noema.tutor.TutorAvailabilitySet.v1",
+      "context": "C12",
+      "from": ["tutor.set_availability"],
+      "process": false,
+      "codes": ["Ι2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "VariantsGenerated",
+      "type": "noema.assess.VariantsGenerated.v1",
+      "context": "C8",
+      "from": ["assess.generate_variants"],
+      "process": false,
+      "codes": ["ΣΤ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "VideoLinkAttached",
+      "type": "noema.class.VideoLinkAttached.v1",
+      "context": "C4",
+      "from": ["class.attach_video_link"],
+      "process": false,
+      "codes": ["Γ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WaitlistPromoted",
+      "type": "noema.enrol.WaitlistPromoted.v1",
+      "context": "C3",
+      "from": ["enrol.promote_from_waitlist"],
+      "process": false,
+      "codes": ["Β6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WebhookReplayed",
+      "type": "noema.integ.WebhookReplayed.v1",
+      "context": "C20",
+      "from": ["hooks.replay"],
+      "process": false,
+      "codes": ["Webhooks"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WebhookSubscribed",
+      "type": "noema.integ.WebhookSubscribed.v1",
+      "context": "C20",
+      "from": ["hooks.subscribe"],
+      "process": false,
+      "codes": ["Webhooks"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WebhookUnsubscribed",
+      "type": "noema.integ.WebhookUnsubscribed.v1",
+      "context": "C20",
+      "from": ["hooks.unsubscribe"],
+      "process": false,
+      "codes": ["Webhooks"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WellbeingAlertRouted",
+      "type": "noema.agents.WellbeingAlertRouted.v1",
+      "context": "C16",
+      "consumers": ["C11"],
+      "from": ["agents.route_wellbeing_alert"],
+      "process": false,
+      "codes": ["Μ5"],
+      "privacy": "sensitive",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WellbeingSuggested",
+      "type": "noema.agents.WellbeingSuggested.v1",
+      "context": "C16",
+      "from": [],
+      "process": true,
+      "codes": ["Ξ18"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WorkloadWarningAcknowledged",
+      "type": "noema.agents.WorkloadWarningAcknowledged.v1",
+      "context": "C16",
+      "from": ["agents.acknowledge_warning"],
+      "process": false,
+      "codes": ["Ζ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "WorkloadWarningRaised",
+      "type": "noema.assign.WorkloadWarningRaised.v1",
+      "context": "C7",
+      "from": [],
+      "process": true,
+      "codes": ["Ε8"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "XapiExportRequested",
+      "type": "noema.integ.XapiExportRequested.v1",
+      "context": "C20",
+      "from": ["integ.export_xapi"],
+      "process": false,
+      "codes": ["Κ5"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    }
+  ]
+}

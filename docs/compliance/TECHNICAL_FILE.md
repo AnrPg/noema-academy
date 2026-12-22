@@ -1,0 +1,108 @@
+# AI Act technical file: the learning agents of noema-lite
+
+Status: **living document** (docs/adr/024). It follows Annex IV of the AI Act for the functions listed in
+[high_risk.json](high_risk.json): high-risk under Annex III point 3 (education) once institutions use them; the obligations
+apply from 2 December 2027. Every task of docs/plan/INSTITUTIONS_PLAN.md that builds one of them updates its section here
+before it closes; `tests/compliance_file.py` checks it.
+
+## 1. General description (Annex IV §1)
+
+- **Provider:** the owner of noema-lite. **Intended purpose:** help a learner study (self-study, phase 1) and, from phase 2,
+  help teachers and institutions see learning and steer practice. The system proposes; a person decides what matters
+  (ADR 019, principle 13 of the architecture).
+- **Where it runs:** phase 1 entirely on the learner's device; decisions are deterministic engines; a language model only
+  writes text about reasons it is given (ADR 019).
+- **What it never does:** no emotion inference from biometric data (art. 5(1)(f)): no camera or microphone affect
+  detection; wellbeing comes only from behaviour. No proctoring or monitoring of behaviour during tests. No ranking of
+  learners by default, never of teachers.
+
+## 2. Risk management system (art. 9)
+
+| Risk | Measure | Where |
+|---|---|---|
+| A wrong diagnosis labels a learner | Hypotheses carry support levels, not certainties; "needs a check" when evidence is thin; the learner sees and can disagree | ADR 026, learning experience §3, §5 |
+| Help counted as mastery | Evidence keeps its condition; mastery only from independent evidence | ADR 025 |
+| Over-intervention, fatigue | Intervention budget per session, quiet mode, quiet hours | ADR 028, settings `wellbeing.*` |
+| A new agent misbehaves | Rollout modes: observe_only, then soft_block, then hard_block, with measurement at each step | ADR 016, ADR 019 |
+| A defective exercise blames the learner | ⚑ invalidates its evidence (`item_defect`), everything resting on it is recomputed | ADR 025, 026 |
+| Pseudo-science ("learning styles") | The governor refuses proposals that rely on it | ADR 019 |
+
+## 3. Data and data governance (art. 10)
+
+- Input data: the learner's own learning log (noema.events/v1) and the content of their packs. No training of models on
+  learner data. Detectors and models are versioned; their versions are in every decision record.
+- Bias checks (art. 15): agent evaluation suites per language, age group and device (phase 1: synthetic learners).
+
+## 4. Technical documentation and record-keeping (art. 11, 12)
+
+- Every agent decision writes a **DecisionRecord** (src/features/compliance/domain/decision-record.ts): agent and version,
+  policy version, rollout, power, inputs (event ids, component versions), seed, candidates with score terms, the choice, the
+  governor's checks, status, reasons, outcome measure, overrides. Stored on the device (IndexedDB `records`), read with
+  `agents.get_decision_record`. The same inputs and seed replay the same choice.
+
+## 5. Transparency (art. 13) and human oversight (art. 14)
+
+- Every proposal shows "why this" and "something else" (2–3 alternatives); the learner may refuse without penalty.
+- The learner sees first: the observation and the next step, the evidence and support one tap away (decision Σ-Β).
+- Operations carry `risk.humanOversight`; `review` and `approve` wait for a human. Any decision can be overridden; the
+  override is recorded.
+
+## 6. Accuracy, robustness, cybersecurity (art. 15)
+
+- Determinism tests (same events, same policy version → same decisions byte for byte); agent evaluation with synthetic
+  learners of known truth; the LLM's output is schema-checked and a template replaces it on failure.
+
+## 7. Quality management (art. 17), fundamental-rights impact (art. 27)
+
+- Changes go through pull requests with the tests of each gate (docs/plan). Deployers (institutions) receive this file and
+  a fundamental-rights impact assessment template ([DPIA.md](DPIA.md) §5) before they turn on a high-risk function.
+
+## 8. Post-market monitoring (art. 72) and serious incidents (art. 73)
+
+- Outcome loop per agent (L2-EVAL, LX-OUT): measured effect and guard measures (drop-out, time, ⚑ reports). A serious
+  incident is reported to the authority within the art. 73 deadlines; the owner keeps an incident log (phase 2:
+  `IncidentRecorded`).
+
+## 9. Functions (one section per high-risk code)
+
+Each section: **Status** (planned · built · in service), the task, the decision it takes, its inputs, the human oversight,
+the measures, the tests.
+
+### Ξ1
+
+- **Status:** planned (LX-EVD). Evidence with its observation condition; mastery only from independent evidence.
+- **Oversight:** the learner sees the evidence behind each state; a teacher may set the threshold 0.75–0.95 (Σ-Δ).
+
+### Ξ5
+
+- **Status:** planned (LX-DIAG). Hypothesis tracker with states and support levels.
+- **Oversight:** "what happened?" and disagreement by the learner; no hypothesis leaves the device without a share contract.
+
+### Ξ6
+
+- **Status:** planned (LX-DIAG). Discriminating probes only when the answer changes the teaching; at most one a day.
+
+### Ξ7
+
+- **Status:** planned (LX-DIAG). Gap search in the concepts' `needs` and the Roadmap's links (no knowledge graph).
+
+### Ξ9
+
+- **Status:** planned (LX-DIAG). Rechecks after 1, 7, 21, 35 days; relapse detection.
+
+### Ξ10
+
+- **Status:** planned (LX-SESS). Session composer over the existing rounds, two lanes, opened from Today's Continue.
+
+### Ξ11
+
+- **Status:** planned (LX-SESS). "Why this" and 2–3 alternatives; the learner's choice is recorded apart from the proposal.
+
+### Ξ20
+
+- **Status:** planned (LX-PROG). Progress views and mastery criteria; a level test is proposed, never imposed.
+
+### Ξ28
+
+- **Status:** planned (LX-OUT). Pre-declared outcome measures and guard measures; no experiments between policies in
+  institutions without approval (Σ-Γ).

@@ -1,0 +1,115 @@
+/**
+ * The operation bus (docs/adr/011, 012): how the app, the connector and (phase 2) the HTTP API call an operation.
+ *
+ *   call(name, input, ctx) → OperationResult
+ *     1. the operation exists (ops.unknown);
+ *     2. the principal holds its scopes (auth.missing_scope) — "area:*" holds every scope of the area;
+ *     3. the input matches its schema (input.invalid, params.path);
+ *     4. a repeated idempotency key with the same input answers the first receipt (replayed); with another input,
+ *        idempotency.key_conflict;
+ *     5. the handler runs; a command or a job that emitted no event is a bug (invariant.failed);
+ *     6. the answer is wrapped: data, receipt (operation, version, key, correlation id, time, events), reasons, next actions,
+ *        warnings, provenance.
+ * Handlers are registered per operation name by the features (settings, plugins, decision records …).
+ */
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
+import type { OperationRegistry } from '../../../contracts/operations/registry.ts';
+import { checkValue } from '../../../contracts/operations/schema-check.ts';
+import type { OperationResult, Reason, Warning } from '../../../contracts/result/operation-result.ts';
+import type { Clock } from '../../../ports/clock.ts';
+
+export interface Principal {
+  readonly id: string;
+  readonly kind: 'learner' | 'teacher' | 'admin' | 'agent' | 'service' | 'guardian';
+  readonly scopes: readonly string[];
+}
+export interface CallContext {
+  readonly principal: Principal;
+  readonly correlationId?: string;
+  readonly idempotencyKey?: string;
+}
+export interface HandlerOutput<T = unknown> {
+  readonly data: T;
+  /** the ids of the events it emitted */
+  readonly events?: readonly string[];
+  readonly reasons?: readonly Reason[];
+  readonly warnings?: readonly Warning[];
+  readonly provenance?: { readonly [component: string]: string };
+}
+export type OperationHandler = (input: never, ctx: CallContext) => AsyncResult<HandlerOutput>;
+
+export interface OperationBus {
+  handle(name: string, handler: OperationHandler): void;
+  call<T = unknown>(name: string, input: unknown, ctx: CallContext): AsyncResult<OperationResult<T>>;
+  /** the operations that have a handler on this bus */
+  handled(): readonly string[];
+}
+
+const holds = (scopes: readonly string[], need: string): boolean =>
+  scopes.includes(need) || scopes.includes(`${need.split(':')[0] ?? ''}:*`) || scopes.includes('*');
+
+export function createOperationBus(deps: {
+  readonly registry: OperationRegistry;
+  readonly clock: Pick<Clock, 'now'>;
+  readonly newId: () => string;
+}): OperationBus {
+  const handlers = new Map<string, OperationHandler>();
+  const receipts = new Map<string, { readonly input: string; readonly result: OperationResult }>();
+  return {
+    handle(name, handler) {
+      handlers.set(name, handler);
+    },
+    handled: () => [...handlers.keys()].sort(),
+    async call<T>(name: string, input: unknown, ctx: CallContext): AsyncResult<OperationResult<T>> {
+      const found = deps.registry.describe(name);
+      if (!found.ok) return found;
+      const d = found.value;
+      const need = d.authorization.scopes;
+      const missing = need.required.filter(s => !holds(ctx.principal.scopes, s));
+      if (need.match === 'all' ? missing.length > 0 : missing.length === need.required.length)
+        return err(new NoemaError('auth.missing_scope', `${name} needs ${missing.join(', ')}`, { params: { scope: missing[0] ?? '' } }));
+      const issues = checkValue(d.input, input);
+      if (issues.length)
+        return err(
+          new NoemaError('input.invalid', `${name}: ${issues[0]?.rule ?? ''} at ${issues[0]?.path ?? ''}`, {
+            params: { path: issues[0]?.path ?? '/', rule: issues[0]?.rule ?? '' },
+          }),
+        );
+      const key = ctx.idempotencyKey && d.kind !== 'query' ? `${ctx.principal.id}|${name}|${ctx.idempotencyKey}` : null;
+      const body = JSON.stringify(input);
+      if (key) {
+        const seen = receipts.get(key);
+        if (seen) {
+          if (seen.input !== body) return err(new NoemaError('idempotency.key_conflict', `${name}: the key was used with another input`));
+          return ok({ ...seen.result, receipt: { ...seen.result.receipt, replayed: true } } as OperationResult<T>);
+        }
+      }
+      const handler = handlers.get(name);
+      if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
+      const out: Result<HandlerOutput> = await handler(input as never, ctx);
+      if (!out.ok) return out;
+      const events = out.value.events ?? [];
+      if (d.kind !== 'query' && events.length === 0)
+        return err(new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`));
+      const result: OperationResult<T> = Object.freeze({
+        data: out.value.data as T,
+        receipt: Object.freeze({
+          operation: d.name,
+          version: d.version,
+          ...(ctx.idempotencyKey ? { idempotencyKey: ctx.idempotencyKey } : {}),
+          correlationId: ctx.correlationId ?? deps.newId(),
+          at: new Date(deps.clock.now()).toISOString(),
+          events: Object.freeze([...events]),
+          replayed: false,
+        }),
+        reasons: out.value.reasons ?? [],
+        nextActions: d.nextActions ?? [],
+        warnings: out.value.warnings ?? [],
+        provenance: out.value.provenance ?? {},
+      });
+      if (key) receipts.set(key, { input: body, result });
+      return ok(result);
+    },
+  };
+}

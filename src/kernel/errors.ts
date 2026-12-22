@@ -144,6 +144,31 @@ export const INTERNAL_ERROR_CODES = [
   'container.frozen', // a registration after the container was frozen
   'invariant.failed', // a broken invariant: a bug
   'internal.unexpected', // something was thrown that is not a NoemaError (wrapped by NoemaError.from)
+  // the operation registry and the platform (docs/adr/011, 012, 016, 020; the failure classes: src/kernel/failure.ts)
+  'input.invalid', // an operation's input does not match its JSON Schema (params.path names the field)
+  'input.constraint', // a valid input that breaks a rule of the domain (params.rule)
+  'auth.forbidden', // the principal may not do this; it does not learn whether the resource exists
+  'auth.missing_scope', // the token lacks a scope the operation needs (params.scope)
+  'state.not_found', // the resource does not exist (or is not visible to the principal)
+  'state.stale_revision', // If-Match / expectedRevision differs from the current revision
+  'idempotency.key_conflict', // the same Idempotency-Key with another body
+  'rate.limited', // too many calls; params.retryAfterMs
+  'quota.exceeded', // a usage quota of the tenant is spent
+  'dependency.unavailable', // a provider or service the operation needs is down
+  'dependency.timeout', // a provider or service did not answer in time
+  'version.unsupported', // the client asks for a contract version this server does not serve
+  'human.approval_required', // the operation waits for a human (oversight `approve`); MCP: input_required
+  'ops.unknown', // no operation of that name in the registry
+  'ops.invalid_descriptor', // an operation descriptor that breaks the registry's rules (params.problem)
+  'settings.unknown', // no setting of that key in the registry
+  'settings.level', // the setting may not be set at that level
+  'settings.locked', // a higher level locked the setting
+  'settings.out_of_range', // the value is outside the range or the list a higher level allows
+  'settings.invalid', // the value does not match the setting's schema
+  'plugin.permission', // a plugin reached for data its manifest was not granted
+  'plugin.sandbox', // third-party code without a sandbox, or a sandbox the host cannot give
+  'plugin.unknown', // no plugin of that id
+  'records.not_found', // no decision record of that id on this device
 ] as const;
 
 export type UserErrorCode = (typeof USER_ERROR_CODES)[number];

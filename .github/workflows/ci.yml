@@ -34,6 +34,8 @@ jobs:
         run: npm run format:check
       - name: unit tests (node --test, src/**/*.test.ts)
         run: npm run test:unit
+      - name: generators of the operation registry (OpenAPI, MCP, SDK, docs/api; golden files)
+        run: npm run test:gen
       - name: bundles (esbuild) within their size budgets
         run: npm run build
   tools:

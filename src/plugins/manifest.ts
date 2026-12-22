@@ -1,9 +1,31 @@
 /* The plugin manifest of the microkernel (docs/ARCHITECTURE.md "Microkernel"): what a plugin is, before any of its code is loaded.
    A manifest is data: the app reads every manifest at start (cheap), and loads a plugin's code only when something needs it. */
 
-/** what a plugin adds to the app */
-export type PluginKind = 'engine' | 'runtime' | 'exercise-type' | 'theme' | 'mascot';
-export const PLUGIN_KINDS: readonly PluginKind[] = ['engine', 'runtime', 'exercise-type', 'theme', 'mascot'];
+/** what a plugin adds to the app (the last six: docs/adr/020, the contracts catalogue §4) */
+export type PluginKind =
+  'engine' | 'runtime' | 'exercise-type' | 'theme' | 'mascot' | 'scale' | 'signal-detector' | 'agent' | 'variant' | 'export' | 'provider';
+export const PLUGIN_KINDS: readonly PluginKind[] = [
+  'engine',
+  'runtime',
+  'exercise-type',
+  'theme',
+  'mascot',
+  'scale',
+  'signal-detector',
+  'agent',
+  'variant',
+  'export',
+  'provider',
+];
+
+/** who wrote it: first-party code ships with the app; third-party code must run in a sandbox (ADR 020) */
+export type PluginOrigin = 'first-party' | 'third-party';
+/** where third-party code runs: a Worker or a sandboxed iframe, with no network (like the html-app and py-module runtimes) */
+export type PluginSandbox = 'none' | 'worker' | 'iframe';
+/** a permission: read a context's data ("read:learn"), propose to a context ("propose:agents") */
+export const PERMISSION_RE = /^(read|propose):[a-z]+$/;
+/** the contexts a plugin may be granted (the areas of the operation names) */
+export const PLUGIN_CONTEXTS: readonly string[] = ['learn', 'agents', 'library', 'platform', 'pedagogy', 'report'];
 
 /** "name@N": a lower-case name and the major version of the contract it implements (sim-spec@1 engines: "prob@1") */
 export type PluginId = `${string}@${number}`;
@@ -27,6 +49,12 @@ export interface PluginManifest {
   readonly provides: readonly string[];
   /** the UI locales its own strings come in; [] = it shows no text of its own (an engine: codes and numbers only) */
   readonly locales: readonly string[];
+  /** what data it may reach, through the plugin context only ("read:learn", "propose:agents"); default none */
+  readonly permissions?: readonly string[];
+  /** default first-party */
+  readonly origin?: PluginOrigin;
+  /** default none; third-party code needs worker or iframe */
+  readonly sandbox?: PluginSandbox;
 }
 
 /** a plugin: its manifest and its lazy entry (an import() of its code), called at most once by the registry */
@@ -35,7 +63,10 @@ export interface Plugin<T> {
   readonly entry: () => Promise<T>;
 }
 
-export type ManifestProblem = { readonly path: string; readonly code: 'id' | 'kind' | 'version' | 'capability' | 'locale' | 'duplicate' };
+export type ManifestProblem = {
+  readonly path: string;
+  readonly code: 'id' | 'kind' | 'version' | 'capability' | 'locale' | 'duplicate' | 'permission' | 'sandbox';
+};
 
 const SEMVER_RE = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
@@ -60,6 +91,11 @@ export function checkManifest(m: PluginManifest): ManifestProblem[] {
   m.locales.forEach((l, i) => {
     if (!LOCALE_RE.test(l)) out.push({ path: `locales[${i}]`, code: 'locale' });
   });
+  (m.permissions ?? []).forEach((p, i) => {
+    if (!PERMISSION_RE.test(p) || !PLUGIN_CONTEXTS.includes(p.split(':')[1] ?? ''))
+      out.push({ path: `permissions[${i}]`, code: 'permission' });
+  });
+  if (m.origin === 'third-party' && (m.sandbox ?? 'none') === 'none') out.push({ path: 'sandbox', code: 'sandbox' });
   return out;
 }
 
@@ -70,5 +106,6 @@ export function freezeManifest(m: PluginManifest): PluginManifest {
     needs: Object.freeze([...m.needs]),
     provides: Object.freeze([...m.provides]),
     locales: Object.freeze([...m.locales]),
+    ...(m.permissions ? { permissions: Object.freeze([...m.permissions]) } : {}),
   });
 }
