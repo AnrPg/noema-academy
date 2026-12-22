@@ -54,3 +54,12 @@ test('each step leads where it can be done; the end and a pause open nothing', a
   await n.choose(undefined, { kind: 'suggest_break' });
   assert.deepEqual(went, ['subject:phys', 'subject:phys:gym', 'review:gym', 'review:review', 'continue']);
 });
+
+test('a micro-lesson opens its chapter of the library subject "learning how to learn"', () => {
+  const { d, went } = deps();
+  const n = nextStepData(d);
+  n.open({ kind: 'micro_lesson', target: 'm1_confidence_is_not_knowledge' });
+  n.open({ kind: 'micro_lesson', target: 'm12_reflect' });
+  n.open({ kind: 'micro_lesson', target: 'no_such_lesson' });
+  assert.deepEqual(went, ['subject:learn-how-to-learn:#/s/ch01-s01', 'subject:learn-how-to-learn:#/s/ch12-s01', 'continue']);
+});

@@ -1,0 +1,211 @@
+{
+ "id": "ch03",
+ "num": 3,
+ "title": "Recall beats recognition",
+ "subtitle": "Spotting the right answer in a list is much easier than bringing it up yourself, and only the second one builds strong memory.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔦",
+ "mantra": "Pulling an answer out of memory is what makes it stay.",
+ "objectives": [
+  "Recall, producing an answer from memory, strengthens learning far more than recognition, picking it out when you see it."
+ ],
+ "lesson": "m3_recall_vs_recognition",
+ "sections": [
+  {
+   "id": "ch03-s01",
+   "title": "Recall beats recognition",
+   "hook": "Spotting the right answer in a list is much easier than bringing it up yourself, and only the second one builds strong memory.",
+   "focus": "Recall, producing an answer from memory, strengthens learning far more than recognition, picking it out when you see it.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "You now know the illusion of knowing: material feels known because it is familiar. This lesson explains the two ways of meeting what you know, and why one of them is much better for learning."
+    },
+    {
+     "t": "p",
+     "text": "**Recognition** is knowing something when you see it. A multiple-choice question asks for recognition: the right answer is in front of you, and you only need to pick it out. Seeing a face in a crowd and thinking \"I know her\" is recognition too."
+    },
+    {
+     "t": "p",
+     "text": "**Recall** is producing something from memory with nothing to pick from. \"What is her name?\" asks for recall. So does writing a definition on a blank page, or explaining a step without looking at your notes."
+    },
+    {
+     "t": "p",
+     "text": "Recognition is easier than recall. You can recognise many things you could never recall: think of all the words you understand when you read in a foreign language but cannot find when you speak it. That gap is why recognising an answer can give you a false sense of mastery."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Retrieval practice",
+     "text": "**Retrieval practice** means practising by recalling: answering, explaining or writing from memory. Each successful act of recall makes the memory easier to reach next time. Research calls this the testing effect: testing yourself is not only a measurement, it is one of the strongest ways to learn."
+    },
+    {
+     "t": "p",
+     "text": "Why does recall help so much? Because memory is not a shelf where things wait to be read. Every time you pull something out of it, you strengthen the path to it. Rereading leaves that path untouched; recalling uses it and makes it wider."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: which builds more memory, reading a flashcard's answer five times, or trying to say it before you turn the card three times?",
+     "text": "Trying to say it first. Three attempts at recall, even with a few mistakes, build more lasting memory than five readings, because each attempt uses the path to the answer."
+    },
+    {
+     "t": "p",
+     "text": "Recall feels harder, and that is part of why it works. The effort of searching is the training. If a question feels a little difficult, that is often a sign that you are learning, not that something is wrong."
+    },
+    {
+     "t": "p",
+     "text": "How to use this in the app: when you meet a flashcard, say the answer to yourself before you turn it. In exercises, try to answer in your head before you look at the options. When you finish a section, close it and write down its main idea from memory."
+    },
+    {
+     "t": "p",
+     "text": "A concrete picture helps. Imagine your memory of a fact as a path through a field. Recognition is walking along the path when someone has already marked it with flags: easy, and you learn little about the way. Recall is finding the path with no flags at all. Each time you do, the path is trodden a little more, and the next walk is easier."
+    },
+    {
+     "t": "p",
+     "text": "This is also why the order of what you do matters. If you look at the answer first and then try to remember it, you are back to recognition. Try first, even if you are not sure, and only then check. A wrong attempt followed by the right answer still teaches more than reading the right answer alone."
+    },
+    {
+     "t": "p",
+     "text": "Recall does not need special tools. A blank sheet, a friend who asks you questions, or the flashcards in the app are all enough. What matters is that, for a moment, the answer has to come from you."
+    },
+    {
+     "t": "p",
+     "text": "Recall also gives you more honest feedback than recognition. When you try to produce an answer and nothing comes, you know immediately that this part is not learned yet. A multiple-choice question can hide that gap, because elimination and familiarity help you pick the right option without really knowing it. Every failed recall therefore tells you something precise about where to study next."
+    },
+    {
+     "t": "p",
+     "text": "A last point: recall works best when it is a little hard but possible. If a question is far beyond what you know, there is nothing to pull out yet; learn first, then recall. If it is trivially easy, the effort is too small to strengthen much. Aim for the zone where you have to think before the answer comes."
+    },
+    {
+     "t": "p",
+     "text": "Recognition still has a place: it is a quick check. But if you want something to stay, give your memory the work of bringing it up on its own."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch03-f001",
+   "q": "Recall vs recognition",
+   "a": "Recall: producing an answer from memory. Recognition: picking it out when you see it.",
+   "section": "ch03-s01"
+  },
+  {
+   "id": "ch03-f002",
+   "q": "What is retrieval practice?",
+   "a": "Practising by recalling from memory; each successful recall strengthens the memory.",
+   "section": "ch03-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch03-e001",
+   "type": "tf",
+   "section": "ch03-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Recognising the right answer in a list shows that you can also recall it on your own.",
+   "answer": false,
+   "explain": "Recognition is easier than recall. Many things can be recognised but not produced, so a correct pick does not prove recall.",
+   "quick": true
+  },
+  {
+   "id": "ch03-e002",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Which of these is retrieval practice?",
+   "options": [
+    "Rereading your notes",
+    "Watching the lesson video again",
+    "Writing the steps of a method on a blank page",
+    "Highlighting the definition"
+   ],
+   "answer": 2,
+   "explain": "Writing from memory is recall. The other options show you the material again, which is recognition at best."
+  },
+  {
+   "id": "ch03-e003",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Why can a recall question that feels difficult still be good for you?",
+   "options": [
+    "Difficult questions are always worth more points",
+    "The effort of searching memory strengthens the path to the answer",
+    "It shows the question is badly written",
+    "It means you should stop and reread"
+   ],
+   "answer": 1,
+   "explain": "The search itself is the training. Some difficulty during recall is a sign of learning, not of failure."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "recognition",
+    "terms": [
+     "recognition",
+     "recognise",
+     "recognising"
+    ],
+    "in": "ch03-s01",
+    "def": "Knowing something when you see it among options.",
+    "needs": []
+   },
+   {
+    "id": "recall",
+    "terms": [
+     "recall",
+     "recalling"
+    ],
+    "in": "ch03-s01",
+    "def": "Producing something from memory with nothing to pick from.",
+    "needs": []
+   },
+   {
+    "id": "retrieval_practice",
+    "terms": [
+     "retrieval practice",
+     "testing effect"
+    ],
+    "in": "ch03-s01",
+    "def": "Practising by recalling from memory; each recall strengthens the memory.",
+    "needs": [
+     "recall"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch03-p01",
+    "text": "Recall, producing an answer from memory, strengthens learning far more than recognition, picking it out when you see it.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch03-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch03-l01",
+    "kp": [
+     "ch03-p01"
+    ],
+    "goal": "Recall beats recognition"
+   }
+  ]
+ }
+}

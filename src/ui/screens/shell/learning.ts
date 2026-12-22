@@ -222,7 +222,7 @@ export class NoemaNextStep extends ShellElement {
           k => void this.#run(() => d.reflect(k === 'good' ? 4 : k === 'mixed' ? 3 : 2, ['went_' + k])),
         )}
       </div>`;
-    return html`<div class="row">
+    const start = html`<div class="row">
       <button
         class="btn primary"
         @click=${() => {
@@ -232,6 +232,25 @@ export class NoemaNextStep extends ShellElement {
         ${this.t('ui.learn.start')}
       </button>
     </div>`;
+    // a micro-lesson is done when its reflection carries its id: one tap after reading says how useful it was
+    if (s.kind === 'micro_lesson' && s.target) {
+      const lesson = s.target;
+      return html`${start}
+        <div>
+          <p>${this.t('ui.learn.lessonAsk')}</p>
+          ${this.seg<string>(
+            this.t('ui.learn.lessonAsk'),
+            '',
+            [
+              ['not', this.t('ui.learn.lesson.not')],
+              ['some', this.t('ui.learn.lesson.some')],
+              ['very', this.t('ui.learn.lesson.very')],
+            ],
+            k => void this.#run(() => d.reflect(k === 'very' ? 4 : k === 'some' ? 3 : 2, [lesson, 'useful_' + k])),
+          )}
+        </div>`;
+    }
+    return start;
   }
   /** the learning helpers, quiet: quiet mode and what they noticed, folded away */
   #helpers(d: NextStepData): TemplateResult {

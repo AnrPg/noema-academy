@@ -1,0 +1,168 @@
+{
+ "id": "ch12",
+ "num": 12,
+ "title": "Reflect to improve",
+ "subtitle": "A minute of looking back at the end of a session turns experience into better study habits.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪴",
+ "mantra": "Look back briefly, then change one thing.",
+ "objectives": [
+  "Reflection, a short look back at what worked and what did not, followed by one change, is how all the other study skills improve."
+ ],
+ "lesson": "m12_reflect",
+ "sections": [
+  {
+   "id": "ch12-s01",
+   "title": "Reflect to improve",
+   "hook": "A minute of looking back at the end of a session turns experience into better study habits.",
+   "focus": "Reflection, a short look back at what worked and what did not, followed by one change, is how all the other study skills improve.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "This is the last micro-lesson. It ties the others together with one habit: looking back."
+    },
+    {
+     "t": "p",
+     "text": "**Reflection** is a short review of your own learning after a session: what went well, what was hard, and what you will do differently. It is not a long diary. One minute and three short answers are enough."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Three questions",
+     "text": "**1.** What did I learn or get better at? **2.** What was harder than expected, and why? **3.** What one thing will I change next time?"
+    },
+    {
+     "t": "p",
+     "text": "Why does such a small habit matter? Because every skill in these lessons improves through comparing what you expected with what happened: your confidence with your results, your plan with your session, your time estimate with the clock. Reflection is the moment where that comparison happens on purpose."
+    },
+    {
+     "t": "p",
+     "text": "The third question is the most important one. Reflection that ends in \"it was hard\" changes nothing. Reflection that ends in one concrete change, \"next time I'll do the due reviews first\" or \"I'll mix the two topics I keep confusing\", turns experience into a better plan."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: your session felt messy and you did not reach your goal. Write the three answers.",
+     "text": "For example: 1. I can now name the parts of the cell. 2. The functions were harder because I kept rereading instead of recalling. 3. Next time I'll close the page after each part and say its function from memory."
+    },
+    {
+     "t": "p",
+     "text": "Keep the change small and testable. Big resolutions such as \"I'll study every day for two hours\" rarely last. Small ones such as \"I'll start with five minutes of review\" are easy to try and easy to check at the next reflection."
+    },
+    {
+     "t": "p",
+     "text": "The app supports this in a few taps. At the end of a session it may ask how it went; your answer, with a tag such as \"went well\" or \"was hard\", is kept in your learning history. Over weeks, the Progress page shows how you learn: your calibration, your study methods and the stage you have reached in learning how to learn."
+    },
+    {
+     "t": "p",
+     "text": "As you reflect more, the app gives you more control and fewer prompts: you start planning, choosing and checking on your own. That is the goal of all twelve lessons, to make you a learner who can steer your own learning."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to reflect only after bad sessions. Good sessions hold information too: what made this one work? If you can name it, you can repeat it on purpose. Reflect briefly after every session, good or bad, and let the next plan grow from what you noticed."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch12-f001",
+   "q": "What is reflection in learning?",
+   "a": "A short look back after a session: what worked, what was hard, and one thing to change.",
+   "section": "ch12-s01"
+  },
+  {
+   "id": "ch12-f002",
+   "q": "The most important reflection question",
+   "a": "What one thing will I change next time? It turns experience into a better plan.",
+   "section": "ch12-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch12-e001",
+   "type": "tf",
+   "section": "ch12-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "A useful reflection should end with one concrete change for next time.",
+   "answer": true,
+   "explain": "Reflection that names a small, testable change is what turns experience into better habits.",
+   "quick": true
+  },
+  {
+   "id": "ch12-e002",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Which reflection is most useful?",
+   "options": [
+    "It was hard.",
+    "I'm tired.",
+    "I kept rereading; next time I'll recall each part from memory before moving on.",
+    "I'll study every day for three hours from now on."
+   ],
+   "answer": 2,
+   "explain": "It names the cause and one small, testable change. The last one is a big resolution that rarely lasts."
+  },
+  {
+   "id": "ch12-e003",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "What do the earlier skills (confidence, planning, time estimates) have in common with reflection?",
+   "options": [
+    "They all need a teacher",
+    "They all improve by comparing what you expected with what happened",
+    "They are only for exams",
+    "They replace practice"
+   ],
+   "answer": 1,
+   "explain": "Each is a prediction checked against reality; reflection is where that check happens on purpose."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "reflection",
+    "terms": [
+     "reflection",
+     "reflect"
+    ],
+    "in": "ch12-s01",
+    "def": "A short look back after a session: what worked, what was hard, one change.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch12-p01",
+    "text": "Reflection, a short look back at what worked and what did not, followed by one change, is how all the other study skills improve.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch12-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch12-l01",
+    "kp": [
+     "ch12-p01"
+    ],
+    "goal": "Reflect to improve"
+   }
+  ]
+ }
+}

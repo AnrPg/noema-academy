@@ -1,0 +1,172 @@
+{
+ "id": "ch07",
+ "num": 7,
+ "title": "Vérifie avant d’envoyer",
+ "subtitle": "Beaucoup d’erreurs n’ont rien à voir avec le savoir : elles viennent d’une question lue trop vite ou d’une réponse qu’on n’a pas relue.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🔍",
+ "mantra": "Relis la question avant d’y répondre.",
+ "objectives": [
+  "Une courte vérification avant d’envoyer, relire la question et la réponse, attrape les étourderies qui n’ont rien à voir avec ce que tu sais."
+ ],
+ "lesson": "m7_check_before_submit",
+ "sections": [
+  {
+   "id": "ch07-s01",
+   "title": "Vérifie avant d’envoyer",
+   "hook": "Beaucoup d’erreurs n’ont rien à voir avec le savoir : elles viennent d’une question lue trop vite ou d’une réponse qu’on n’a pas relue.",
+   "focus": "Une courte vérification avant d’envoyer, relire la question et la réponse, attrape les étourderies qui n’ont rien à voir avec ce que tu sais.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Certaines mauvaises réponses signifient que tu ne savais pas quelque chose. D’autres arrivent alors même que tu le savais. Cette leçon porte sur le second type, et sur une habitude peu coûteuse qui en évite beaucoup."
+    },
+    {
+     "t": "p",
+     "text": "Une **étourderie**, c’est une erreur commise alors qu’on connaît la réponse : tu lis mal le « pas » de la question, tu touches l’option voisine de celle que tu visais, tu recopies mal un nombre, ou tu réponds à une autre question que celle posée. Les étourderies sont fréquentes avec la vitesse, la fatigue ou la distraction."
+    },
+    {
+     "t": "p",
+     "text": "Les étourderies méritent d’être prises au sérieux, car dans tes résultats elles ressemblent exactement à des lacunes. Si tu ne les remarques pas, tu risques de passer du temps à étudier ce que tu sais déjà, tandis que le vrai problème, la précipitation, demeure."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "La vérification en deux temps",
+     "text": "Avant d’envoyer : **1.** relis la question en faisant attention aux petits mots comme pas, tous, seulement, toujours, sauf ; **2.** regarde ta réponse et demande-toi si elle répond exactement à cette question."
+    },
+    {
+     "t": "p",
+     "text": "La vérification prend environ cinq secondes. Elle n’a pas besoin d’être parfaite. Son but est d’attraper les étourderies les plus courantes : le « pas » oublié, la mauvaise unité, l’option une ligne trop haut."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : une question demande « Lequel de ces animaux n’est pas un mammifère ? » et tu choisis vite « baleine ». Qu’est-ce qui a cloché, et qu’est-ce qui l’aurait évité ?",
+     "text": "Tu as répondu à « lequel est un mammifère ». Relire la question et remarquer le mot « pas » l’aurait évité."
+    },
+    {
+     "t": "p",
+     "text": "Vérifier compte surtout quand la certitude est là. Dans la première leçon, tu as appris que l’assurance est un sentiment rapide. Sentiments rapides et lecture rapide vont souvent ensemble, donc c’est justement sur une réponse « sûre » qu’une vérification de cinq secondes rapporte."
+    },
+    {
+     "t": "p",
+     "text": "Il faut trouver un équilibre. Vérifier longuement chaque réponse rend la pratique lente et fatigante. Garde la vérification courte et identique à chaque fois, pour qu’elle devienne automatique, comme regarder des deux côtés avant de traverser la rue."
+    },
+    {
+     "t": "p",
+     "text": "Quand tu te trompes, l’appli peut demander « Que s’est-il passé ? ». Si tu touches « J’ai raté un détail » ou « J’ai touché la mauvaise réponse », tu signales une étourderie. Cela aide l’appli à distinguer les étourderies des vraies lacunes, pour ne pas te renvoyer vers une matière que tu sais déjà."
+    },
+    {
+     "t": "p",
+     "text": "Avec le temps, repère tes propres schémas d’étourderie. Certaines personnes ratent souvent les négations, d’autres confondent les unités. Connaître ton schéma te dit exactement quoi regarder pendant tes cinq secondes."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à vérifier en relisant seulement ta réponse. Tes yeux voient alors ce que tu voulais dire, pas ce qui est écrit. Reviens toujours d’abord à la question : la vérification porte sur l’accord entre ta réponse et la question, et c’est dans la question que commencent la plupart des étourderies."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch07-f001",
+   "q": "Qu’est-ce qu’une étourderie ?",
+   "a": "Une erreur commise alors qu’on connaît la réponse, par exemple une question mal lue ou la mauvaise option touchée.",
+   "section": "ch07-s01"
+  },
+  {
+   "id": "ch07-f002",
+   "q": "La vérification en deux temps",
+   "a": "Relis la question (attention à pas, seulement, sauf) ; puis vérifie que ta réponse répond exactement à celle-ci.",
+   "section": "ch07-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch07-e001",
+   "type": "tf",
+   "section": "ch07-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Une étourderie et une lacune se ressemblent dans tes résultats, il est donc utile de les distinguer.",
+   "answer": true,
+   "explain": "Les deux apparaissent comme de mauvaises réponses. Les distinguer évite d’étudier ce que tu sais déjà pendant que le vrai problème, la précipitation, demeure.",
+   "quick": true
+  },
+  {
+   "id": "ch07-e002",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Quels petits mots méritent une attention particulière quand tu relis une question ?",
+   "options": [
+    "le, la, les",
+    "pas, seulement, sauf, toujours",
+    "et, ou",
+    "est, sont"
+   ],
+   "answer": 1,
+   "explain": "Des mots comme pas, seulement, sauf et toujours inversent ou restreignent la question, et ce sont eux qu’on rate le plus souvent."
+  },
+  {
+   "id": "ch07-e003",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Quand une vérification rapide rapporte-t-elle le plus ?",
+   "options": [
+    "Quand le doute est très fort",
+    "Quand la certitude est là et que la réponse est venue vite",
+    "Seulement à la dernière question",
+    "Seulement sur les longues questions"
+   ],
+   "answer": 1,
+   "explain": "C’est dans les réponses rapides et sûres que se cachent les erreurs de lecture. Une vérification de cinq secondes y coûte le moins."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "slip",
+    "terms": [
+     "étourderie",
+     "étourderies"
+    ],
+    "in": "ch07-s01",
+    "def": "Une erreur commise alors qu’on connaît la réponse.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch07-p01",
+    "text": "Une courte vérification avant d’envoyer, relire la question et la réponse, attrape les étourderies qui n’ont rien à voir avec ce que tu sais.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch07-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch07-l01",
+    "kp": [
+     "ch07-p01"
+    ],
+    "goal": "Vérifie avant d’envoyer"
+   }
+  ]
+ }
+}

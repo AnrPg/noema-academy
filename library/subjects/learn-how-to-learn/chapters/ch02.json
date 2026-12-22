@@ -1,0 +1,187 @@
+{
+ "id": "ch02",
+ "num": 2,
+ "title": "The illusion of knowing",
+ "subtitle": "Rereading feels like learning because the text gets easier, but easy is not the same as known.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪞",
+ "mantra": "Easy to read is not the same as able to use.",
+ "objectives": [
+  "Fluency, the ease of reading something again, creates a feeling of knowing that does not prove you can use it."
+ ],
+ "lesson": "m2_illusion_of_knowing",
+ "sections": [
+  {
+   "id": "ch02-s01",
+   "title": "The illusion of knowing",
+   "hook": "Rereading feels like learning because the text gets easier, but easy is not the same as known.",
+   "focus": "Fluency, the ease of reading something again, creates a feeling of knowing that does not prove you can use it.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "In the last lesson you met **confidence**: the feeling of how likely you are to be right. Now we look at one of the main sources of that feeling, and why it can mislead you."
+    },
+    {
+     "t": "p",
+     "text": "When you read a page for the second or third time, it feels smooth. The words are familiar, the sentences flow, nothing surprises you. Psychologists call this ease **fluency**. Fluency is real and pleasant, but it tells you about the page, not about your memory."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "The illusion of knowing",
+     "text": "The **illusion of knowing** is the feeling that you understand or remember something because it is fluent when you see it, even though you could not produce it or use it on your own."
+    },
+    {
+     "t": "p",
+     "text": "Here is a familiar example. You read an explanation of how a vaccine trains the immune system. It makes perfect sense. An hour later, a friend asks you to explain it, and you get stuck after the first sentence. The understanding was in the text you were looking at, and only partly in you."
+    },
+    {
+     "t": "p",
+     "text": "Why is the illusion so strong? Because the cues your mind uses for confidence include familiarity. A text you have seen before is familiar, so it feels known. The more you reread, the stronger this feeling becomes, even when your ability to use the material has stopped growing."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you have read the same chapter three times and it now feels easy. Name one quick way to find out whether you really know it.",
+     "text": "Close the page and try to say or write its three main points, or answer one exercise without looking. If you can, you know it. If you cannot, the ease was fluency."
+    },
+    {
+     "t": "p",
+     "text": "This is why the app counts what you **do**, not only what you read. Reading a section is a good start. But a feeling of \"I've got it\" after reading is only a feeling. The test is whether you can answer a question, explain the idea or apply it to a new case."
+    },
+    {
+     "t": "p",
+     "text": "There is a simple rule you can use. After reading, look away and ask yourself to produce something: the main idea in one sentence, an example, or the answer to one exercise. If it comes easily, great. If it does not, you have just found the part to study, which is worth far more than a fourth rereading."
+    },
+    {
+     "t": "p",
+     "text": "The illusion is not a personal weakness. Everyone has it, including experts. The difference is that skilled learners know it exists, so they do not trust the smooth feeling of rereading. They check themselves instead."
+    },
+    {
+     "t": "p",
+     "text": "Fluency has other sources too. A clear font, a familiar example or a teacher who explains smoothly can all make material feel easier to know than it is. None of these is bad; they just mean that the comfortable feeling after a good explanation is not yet evidence that you could explain it yourself."
+    },
+    {
+     "t": "p",
+     "text": "A useful way to put it: fluency is a property of the moment, knowing is a property of you. The only way to tell them apart is to take the page away and see what is left."
+    },
+    {
+     "t": "p",
+     "text": "When the app notices that you read a lot but answer little, it may suggest this lesson or a few exercises. That is not a judgement; it is a nudge to turn a feeling of knowing into evidence."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch02-f001",
+   "q": "What is fluency in learning?",
+   "a": "The ease of reading or seeing something again; it makes material feel known.",
+   "section": "ch02-s01"
+  },
+  {
+   "id": "ch02-f002",
+   "q": "How do you test for the illusion of knowing?",
+   "a": "Look away and try to produce the idea: a summary, an example or an answer.",
+   "section": "ch02-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch02-e001",
+   "type": "tf",
+   "section": "ch02-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "If a chapter feels easy to read the third time, you have probably learned it well.",
+   "answer": false,
+   "explain": "Ease of rereading is fluency. It shows the text is familiar, not that you can produce or use it on your own.",
+   "quick": true
+  },
+  {
+   "id": "ch02-e002",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Which check best reveals the illusion of knowing?",
+   "options": [
+    "Reading the chapter one more time",
+    "Highlighting the key sentences",
+    "Closing the page and explaining the main idea aloud",
+    "Counting how many pages you read today"
+   ],
+   "answer": 2,
+   "explain": "Producing the idea without the page is the real test. The other options all keep the text in front of you, so they feed fluency."
+  },
+  {
+   "id": "ch02-e003",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Maria understood an explanation perfectly while reading, but could not explain it an hour later. What happened?",
+   "options": [
+    "She has a poor memory",
+    "The explanation was wrong",
+    "The understanding was partly in the text she was reading",
+    "She read too slowly"
+   ],
+   "answer": 2,
+   "explain": "While reading, the text carried part of the understanding. That is the illusion of knowing, and it happens to everyone."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "fluency",
+    "terms": [
+     "fluency",
+     "fluent"
+    ],
+    "in": "ch02-s01",
+    "def": "The ease of reading or seeing something again.",
+    "needs": []
+   },
+   {
+    "id": "illusion_of_knowing",
+    "terms": [
+     "illusion of knowing"
+    ],
+    "in": "ch02-s01",
+    "def": "Feeling that you know something because it is fluent, though you could not produce or use it.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch02-p01",
+    "text": "Fluency, the ease of reading something again, creates a feeling of knowing that does not prove you can use it.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch02-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch02-l01",
+    "kp": [
+     "ch02-p01"
+    ],
+    "goal": "The illusion of knowing"
+   }
+  ]
+ }
+}

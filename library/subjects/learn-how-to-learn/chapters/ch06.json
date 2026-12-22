@@ -1,0 +1,167 @@
+{
+ "id": "ch06",
+ "num": 6,
+ "title": "Explain it to yourself",
+ "subtitle": "Saying why a step works, in your own words, turns an answer you happened to get into understanding you can reuse.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "💬",
+ "mantra": "Ask \"why?\" and answer it in your own words.",
+ "objectives": [
+  "Self-explanation, explaining to yourself why an answer or step is right, connects new ideas to what you know and makes them usable."
+ ],
+ "lesson": "m6_self_explanation",
+ "sections": [
+  {
+   "id": "ch06-s01",
+   "title": "Explain it to yourself",
+   "hook": "Saying why a step works, in your own words, turns an answer you happened to get into understanding you can reuse.",
+   "focus": "Self-explanation, explaining to yourself why an answer or step is right, connects new ideas to what you know and makes them usable.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "So far you have practised recalling, spacing and mixing. This lesson adds a habit that works on top of all of them: explaining."
+    },
+    {
+     "t": "p",
+     "text": "**Self-explanation** means telling yourself why something is true or why a step works, in your own words. It is not repeating the textbook sentence. It is answering questions like \"Why does this follow?\", \"How does this connect to what I already know?\" and \"What would change if this were different?\""
+    },
+    {
+     "t": "p",
+     "text": "Why does it help? When you explain, you link the new idea to ideas you already have. Those links give your memory more ways in, and they show you how to use the idea in a new situation. An answer without an explanation is a single fact; an answer with one is part of a network."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Right but unsure",
+     "text": "Self-explanation is most valuable when you answered correctly but were unsure, or when you guessed. A lucky right answer teaches you nothing unless you work out why it was right."
+    },
+    {
+     "t": "p",
+     "text": "Self-explanation also reveals gaps. If you try to explain a step and cannot, you have found the exact point where your understanding stops. That is useful information, much more precise than \"I don't get this chapter\"."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you solved an exercise correctly but tapped \"Guessing\". What should you do before moving on?",
+     "text": "Explain to yourself why the right answer is right, and why one of the wrong options is wrong. If you cannot, read the explanation and then try again in your own words."
+    },
+    {
+     "t": "p",
+     "text": "You do not need to write long texts. Short sentences work: \"This is true because…\", \"This step is allowed because…\", \"The difference between these two is…\". Saying them aloud or in your head is enough."
+    },
+    {
+     "t": "p",
+     "text": "In the app, some exercises ask you to pick a reason, order the steps of an argument, or choose which explanation is weak. Those are self-explanation without typing. When you get an answer right but were unsure, the app may offer one of them as a second step."
+    },
+    {
+     "t": "p",
+     "text": "A good self-explanation has three parts: the claim (what is true), the reason (why) and the link (what it connects to). With practice it takes only seconds, and it turns isolated answers into understanding you can use again."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to explain only the right answer. Try also to say why one wrong option is wrong: \"this one would be true if…, but here…\". Explaining the difference between a right and a wrong answer often teaches more than explaining the right one alone, because it marks the exact border of the idea."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch06-f001",
+   "q": "What is self-explanation?",
+   "a": "Telling yourself, in your own words, why an answer or step is right.",
+   "section": "ch06-s01"
+  },
+  {
+   "id": "ch06-f002",
+   "q": "When is self-explanation most valuable?",
+   "a": "When you were right but unsure, or guessed: work out why it was right.",
+   "section": "ch06-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch06-e001",
+   "type": "tf",
+   "section": "ch06-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Repeating the textbook's sentence word for word is a good self-explanation.",
+   "answer": false,
+   "explain": "Self-explanation uses your own words and gives the reason and the link to what you know. Repeating a sentence is recall of wording, not explanation.",
+   "quick": true
+  },
+  {
+   "id": "ch06-e002",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Which is the best self-explanation of why ice floats on water?",
+   "options": [
+    "Ice floats on water.",
+    "My book says that ice floats.",
+    "Ice is less dense than liquid water, because freezing spreads the molecules into a more open pattern, so the water underneath pushes it up.",
+    "Ice is cold."
+   ],
+   "answer": 2,
+   "explain": "It gives the claim, the reason and a link to a known idea (density). The others only restate or give unrelated facts."
+  },
+  {
+   "id": "ch06-e003",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "You try to explain a step and get stuck. What does that tell you?",
+   "options": [
+    "Self-explanation does not work for you",
+    "You have found the exact point where your understanding stops",
+    "You should skip the step",
+    "The step is wrong"
+   ],
+   "answer": 1,
+   "explain": "Getting stuck is useful: it pinpoints the gap to study."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "self_explanation",
+    "terms": [
+     "self-explanation"
+    ],
+    "in": "ch06-s01",
+    "def": "Telling yourself, in your own words, why an answer or step is right.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch06-p01",
+    "text": "Self-explanation, explaining to yourself why an answer or step is right, connects new ideas to what you know and makes them usable.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch06-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch06-l01",
+    "kp": [
+     "ch06-p01"
+    ],
+    "goal": "Explain it to yourself"
+   }
+  ]
+ }
+}

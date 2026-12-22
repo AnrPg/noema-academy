@@ -1,0 +1,170 @@
+{
+ "id": "ch11",
+ "num": 11,
+ "title": "Schätz deine Zeit",
+ "subtitle": "Fast alle unterschätzen, wie lange Aufgaben dauern, und wer das weiß, kann Einheiten planen, die sich wirklich schaffen lassen.",
+ "sourcePages": "pp. 366–381",
+ "emoji": "⏱️",
+ "mantra": "Pläne dauern länger: messen, dann anpassen.",
+ "objectives": [
+  "Der Planungsfehlschluss lässt uns erwarten, dass Aufgaben weniger Zeit brauchen, als sie tatsächlich brauchen; deine eigenen Zeiten zu messen korrigiert ihn."
+ ],
+ "lesson": "m11_estimate_time",
+ "sections": [
+  {
+   "id": "ch11-s01",
+   "title": "Schätz deine Zeit",
+   "hook": "Fast alle unterschätzen, wie lange Aufgaben dauern, und wer das weiß, kann Einheiten planen, die sich wirklich schaffen lassen.",
+   "focus": "Der Planungsfehlschluss lässt uns erwarten, dass Aufgaben weniger Zeit brauchen, als sie tatsächlich brauchen; deine eigenen Zeiten zu messen korrigiert ihn.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "In der letzten Lektion hast du gelernt, eine Einheit mit Ziel, Tätigkeiten und Check zu planen. Zu Plänen gehört Zeit, und genau dort gehen sie am häufigsten schief."
+    },
+    {
+     "t": "p",
+     "text": "Menschen unterschätzen verlässlich, wie lange ihre eigenen Aufgaben dauern, selbst wenn sie wissen, dass ähnliche Aufgaben früher länger gedauert haben. Das nennt man den **Planungsfehlschluss**. Er betrifft Studierende, Ingenieurteams und Bauleute gleichermaßen."
+    },
+    {
+     "t": "p",
+     "text": "Warum passiert das? Wenn wir uns eine Aufgabe vorstellen, sehen wir die Hauptschritte glatt ablaufen. Wir lassen die Unterbrechungen weg, den Teil, den wir nicht verstanden haben, die Suche nach einer Notiz, die Pause, die wir brauchen werden. Unsere Schätzung beschreibt den besten Fall, nicht den üblichen."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Deine eigenen Daten",
+     "text": "Das beste Mittel ist **Messen**. Schreib vor einer Aufgabe deine Schätzung auf. Notiere danach die tatsächliche Zeit. Nach ein paar Einheiten siehst du deinen persönlichen Faktor, zum Beispiel „meine Aufgaben dauern etwa 1,5-mal so lang wie erwartet“, und kannst ihn nutzen."
+    },
+    {
+     "t": "p",
+     "text": "Es gibt einen zweiten Trick: Denk an eine ähnliche Aufgabe, die du früher gemacht hast, und wie lange sie wirklich gedauert hat, statt dir diese vorzustellen. Dieser Blick von außen ist meist genauer, als sich die Schritte vorzustellen."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast 20 Minuten für eine Reihe Übungen geschätzt, und es hat 32 gedauert. Die letzten beiden Male waren es 25 statt 15 und 40 statt 30. Was ist beim nächsten Mal eine bessere Schätzung?",
+     "text": "Deine Aufgaben dauern etwa das 1,3- bis 1,6-Fache deiner Schätzung. Für eine Reihe, die du auf 20 Minuten schätzen würdest, plane etwa 30 ein, und plane, was du weglässt, wenn es länger dauert."
+    },
+    {
+     "t": "p",
+     "text": "Zeit zu schätzen ist auch eine Kalibrierungsfähigkeit, genau wie die Sicherheit in der ersten Lektion. Du machst eine Vorhersage, vergleichst sie mit dem, was passiert, und passt an. Je öfter du vergleichst, desto besser werden die Vorhersagen."
+    },
+    {
+     "t": "p",
+     "text": "Gute Schätzungen machen das Lernen angenehmer. Eine Einheit, die pünktlich mit erreichtem Ziel endet, fühlt sich wie Fortschritt an; eine Einheit, die ständig überzieht, lässt dich hinterherhinken, selbst wenn du viel gelernt hast."
+    },
+    {
+     "t": "p",
+     "text": "Eine einfache Gewohnheit für die App: Wenn du eine Einheit planst, leg fest, wie viele Minuten du hast, und wähle das Ziel so, dass es mit etwas Spielraum hineinpasst. Bist du früher fertig, häng eine kurze gemischte Runde an. Überziehst du, notiere es und plane beim nächsten Mal etwas weniger."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, einen verspäteten Plan zu retten, indem du immer länger arbeitest, sodass sich Einheiten bis spät in den Abend ziehen und der nächste Tag leidet. Meist ist es besser, pünktlich aufzuhören, zu notieren, was übrig ist, und den nächsten Plan etwas kleiner zu machen. Pünktlich aufzuhören macht es auch leichter, morgen wiederzukommen, und genau das braucht verteiltes Üben."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch11-f001",
+   "q": "Was ist der Planungsfehlschluss?",
+   "a": "Die Neigung zu unterschätzen, wie lange die eigenen Aufgaben dauern.",
+   "section": "ch11-s01"
+  },
+  {
+   "id": "ch11-f002",
+   "q": "Zwei Wege, Zeit besser zu schätzen",
+   "a": "Miss deine echten Zeiten und nutze deinen Faktor; vergleiche mit einer ähnlichen früheren Aufgabe, statt dir die Schritte vorzustellen.",
+   "section": "ch11-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch11-e001",
+   "type": "tf",
+   "section": "ch11-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Zu wissen, dass frühere Aufgaben länger als geplant gedauert haben, reicht meist, damit man die nächste nicht unterschätzt.",
+   "answer": false,
+   "explain": "Der Planungsfehlschluss bleibt bestehen, selbst wenn Menschen von früheren Überschreitungen wissen; Messen und der eigene Faktor helfen mehr.",
+   "quick": true
+  },
+  {
+   "id": "ch11-e002",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Deine letzten drei Einheiten haben 1,5-mal so lange gedauert wie geplant. Du erwartest, dass die nächste 40 Minuten dauert. Was solltest du einplanen?",
+   "options": [
+    "40 Minuten",
+    "30 Minuten",
+    "Etwa 60 Minuten oder ein kleineres Ziel für 40",
+    "So lange, wie es dauert"
+   ],
+   "answer": 2,
+   "explain": "Nutze deinen eigenen Faktor: 40 × 1,5 = 60. Oder behalte 40 Minuten und verkleinere das Ziel."
+  },
+  {
+   "id": "ch11-e003",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Warum ist der Blick auf eine ähnliche frühere Aufgabe oft genauer, als sich die Schritte vorzustellen?",
+   "options": [
+    "Frühere Aufgaben waren leichter",
+    "Wer sich die Schritte vorstellt, lässt Unterbrechungen und Schwierigkeiten weg, die echte Aufgaben enthalten",
+    "Die Erinnerung an die Vergangenheit ist immer genau",
+    "Es geht schneller"
+   ],
+   "answer": 1,
+   "explain": "Sich die Schritte vorzustellen beschreibt den besten Fall. Eine echte frühere Aufgabe enthält die üblichen Verzögerungen schon."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "planning_fallacy",
+    "terms": [
+     "Planungsfehlschluss",
+     "Planungsfehlschlusses"
+    ],
+    "in": "ch11-s01",
+    "def": "Die Neigung zu unterschätzen, wie lange die eigenen Aufgaben dauern.",
+    "needs": [
+     "session_plan"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch11-p01",
+    "text": "Der Planungsfehlschluss lässt uns erwarten, dass Aufgaben weniger Zeit brauchen, als sie tatsächlich brauchen; deine eigenen Zeiten zu messen korrigiert ihn.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch11-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch11-l01",
+    "kp": [
+     "ch11-p01"
+    ],
+    "goal": "Schätz deine Zeit"
+   }
+  ]
+ }
+}

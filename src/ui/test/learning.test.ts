@@ -28,8 +28,8 @@ function nextData(model: NextStepModel) {
       calls.push('predict:' + String(p));
       return Promise.resolve();
     },
-    reflect: m => {
-      calls.push('reflect:' + String(m));
+    reflect: (m, tags) => {
+      calls.push('reflect:' + String(m) + (tags.length ? ':' + tags.join(',') : ''));
       return Promise.resolve();
     },
     quiet: () => Promise.resolve(false),
@@ -91,6 +91,26 @@ test('a prediction is given in taps on the card; an unknown kind is "Study"', as
   assert.deepEqual(calls, ['predict:70']);
   assert.equal(el.querySelector('.ns-alts button')?.textContent.trim(), 'Study');
   assert.ok(el.querySelector('details.ns-helpers'), 'the helpers are folded away');
+});
+
+test('a micro-lesson: Start opens it, one tap says how useful it was and carries the lesson', async () => {
+  const { data, calls } = nextData({
+    step: { kind: 'micro_lesson', target: 'm4_spacing' },
+    why: { key: 'ui.why.stage_gate' },
+    done: 0,
+    total: 2,
+    alternatives: [],
+  });
+  const el = await draw(data);
+  (el.querySelector('.btn.primary') as HTMLButtonElement).click();
+  const opts = [...el.querySelectorAll('.ns-seg button')] as HTMLButtonElement[];
+  assert.deepEqual(
+    opts.map(b => b.textContent.trim()),
+    ['Not much', 'A little', 'A lot'],
+  );
+  opts[2]?.click();
+  await settle(el);
+  assert.deepEqual(calls, ['open:micro_lesson', 'reflect:4:m4_spacing,useful_very']);
 });
 
 test('Progress: skills by subject, mistakes by kind, how I learn with its six stages', async () => {

@@ -1,0 +1,170 @@
+{
+ "id": "ch09",
+ "num": 9,
+ "title": "Les erreurs sont des informations",
+ "subtitle": "Une mauvaise réponse est le retour le plus précis que tu puisses obtenir : elle montre exactement quelle idée demande du travail.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🧩",
+ "mantra": "Une erreur te dit où regarder, pas qui tu es.",
+ "objectives": [
+  "Voir une erreur comme une information sur une idée, et non comme un jugement sur toi, en fait le moment le plus utile de la pratique."
+ ],
+ "lesson": "m9_errors_are_information",
+ "sections": [
+  {
+   "id": "ch09-s01",
+   "title": "Les erreurs sont des informations",
+   "hook": "Une mauvaise réponse est le retour le plus précis que tu puisses obtenir : elle montre exactement quelle idée demande du travail.",
+   "focus": "Voir une erreur comme une information sur une idée, et non comme un jugement sur toi, en fait le moment le plus utile de la pratique.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Tu as appris à distinguer les **étourderies** des vraies lacunes. Cette leçon porte sur la façon de lire chaque erreur, et sur pourquoi cette lecture change ce que tu en apprends."
+    },
+    {
+     "t": "p",
+     "text": "Après une mauvaise réponse, deux types de pensées sont fréquents. Les unes portent sur toi : « Ce n’est pas pour moi », « Je n’y arriverai jamais ». Les autres portent sur le problème : « J’ai confondu ces deux termes », « Je ne connaissais pas cette étape ». Les premières semblent naturelles, mais elles ne te donnent rien sur quoi agir. Les secondes te disent exactement quoi faire ensuite."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "L’erreur comme information",
+     "text": "Voir **l’erreur comme information**, c’est lire une erreur comme un indicateur qui pointe vers une idée, une étape ou une habitude pas encore en place : une carte de l’endroit où regarder, pas un verdict sur tes capacités."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi est-ce important, au-delà du fait de se sentir mieux ? Parce que les pensées sur soi poussent à éviter la matière, alors que les pensées sur le problème poussent à y travailler. C’est en évitant les parties difficiles que les petites lacunes deviennent grandes."
+    },
+    {
+     "t": "p",
+     "text": "Il existe aussi un effet de mémoire. Quand tu fais une erreur puis vois et comprends la correction, la bonne réponse est souvent mieux retenue que si tu l’avais trouvée du premier coup sans effort. C’est particulièrement vrai pour les erreurs commises avec certitude : la surprise fait tenir la correction."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu as raté trois questions d’affilée dans le même chapitre. Transforme la pensée « ce n’est pas pour moi » en information.",
+     "text": "Par exemple : « Les trois portaient sur la même idée, c’est donc elle la lacune », ou « Deux étaient des étourderies dues à une lecture trop rapide ». Puis choisis une action : revoir cette section, ou ralentir sur les questions suivantes."
+    },
+    {
+     "t": "p",
+     "text": "Une routine pratique après chaque erreur : nomme son type (je ne savais pas, j’ai confondu, j’ai raté un détail, j’ai compris autrement), lis l’explication et dis la bonne réponse avec tes propres mots. La question « Que s’est-il passé ? » que pose l’appli après une mauvaise réponse est faite pour la première étape ; ta réponse l’aide à choisir la suite pour toi."
+    },
+    {
+     "t": "p",
+     "text": "Les erreurs ont aussi leur place dans l’appli : la **Salle des erreurs** garde chaque exercice raté jusqu’à ce que tu le réussisses une fois. Y passer régulièrement est l’une des façons les plus efficaces d’étudier, car elle est entièrement faite d’informations sur toi."
+    },
+    {
+     "t": "p",
+     "text": "Faire des erreurs pendant la pratique n’est pas le signe que la pratique échoue. Avec l’entrelacement et le rappel, plus d’erreurs pendant la pratique mènent souvent à moins d’erreurs plus tard. Ce qui compte, c’est ce que tu fais de chacune."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à regarder la bonne réponse, se dire « évidemment », et passer à la suite. Ce sentiment, c’est encore l’illusion de savoir. Ferme plutôt l’explication et dis de mémoire la bonne réponse et sa raison ; puis reviens au même exercice lors d’une séance ultérieure."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch09-f001",
+   "q": "Comment lire une erreur ?",
+   "a": "Comme une information sur une idée ou une étape à travailler, pas comme un verdict sur toi.",
+   "section": "ch09-s01"
+  },
+  {
+   "id": "ch09-f002",
+   "q": "Une routine après une erreur",
+   "a": "Nomme son type, lis l’explication, dis la bonne réponse avec tes propres mots.",
+   "section": "ch09-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch09-e001",
+   "type": "tf",
+   "section": "ch09-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Une mauvaise réponse donnée avec certitude est souvent bien retenue une fois la correction comprise.",
+   "answer": true,
+   "explain": "La surprise d’une erreur commise avec certitude fait ressortir la correction, qui est donc souvent bien retenue.",
+   "quick": true
+  },
+  {
+   "id": "ch09-e002",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Quelle pensée après une erreur te donne quelque chose sur quoi agir ?",
+   "options": [
+    "Je ne suis simplement pas fait·e pour ça",
+    "Je rate toujours tout",
+    "J’ai confondu ces deux termes",
+    "Cette matière n’est pas pour moi"
+   ],
+   "answer": 2,
+   "explain": "Elle nomme une idée précise à travailler. Les autres portent sur toi, pas sur le problème, et ne suggèrent aucune étape suivante."
+  },
+  {
+   "id": "ch09-e003",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Pourquoi la Salle des erreurs est-elle un endroit efficace pour étudier ?",
+   "options": [
+    "Ses questions sont plus faciles",
+    "Elle n’est faite que d’exercices ratés, donc elle cible tes lacunes",
+    "Elle rapporte plus de points",
+    "Elle saute les explications"
+   ],
+   "answer": 1,
+   "explain": "Chaque élément y est une information sur quelque chose que tu ne maîtrises pas encore."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "error_information",
+    "terms": [
+     "l’erreur comme information",
+     "erreur comme information"
+    ],
+    "in": "ch09-s01",
+    "def": "Lire une erreur comme une information sur une idée ou une étape, pas comme un verdict sur toi.",
+    "needs": [
+     "slip"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch09-p01",
+    "text": "Voir une erreur comme une information sur une idée, et non comme un jugement sur toi, en fait le moment le plus utile de la pratique.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch09-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch09-l01",
+    "kp": [
+     "ch09-p01"
+    ],
+    "goal": "Les erreurs sont des informations"
+   }
+  ]
+ }
+}

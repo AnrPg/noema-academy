@@ -1,0 +1,169 @@
+{
+ "id": "ch09",
+ "num": 9,
+ "title": "Fehler sind Information",
+ "subtitle": "Eine falsche Antwort ist die genaueste Rückmeldung, die du bekommen kannst: Sie zeigt genau, welche Idee Arbeit braucht.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🧩",
+ "mantra": "Ein Fehler sagt dir, wo du hinschauen sollst, nicht, wer du bist.",
+ "objectives": [
+  "Einen Fehler als Information über eine Idee zu behandeln, nicht als Urteil über dich, macht ihn zum nützlichsten Moment des Übens."
+ ],
+ "lesson": "m9_errors_are_information",
+ "sections": [
+  {
+   "id": "ch09-s01",
+   "title": "Fehler sind Information",
+   "hook": "Eine falsche Antwort ist die genaueste Rückmeldung, die du bekommen kannst: Sie zeigt genau, welche Idee Arbeit braucht.",
+   "focus": "Einen Fehler als Information über eine Idee zu behandeln, nicht als Urteil über dich, macht ihn zum nützlichsten Moment des Übens.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Du hast gelernt, **Flüchtigkeitsfehler** von echten Lücken zu unterscheiden. In dieser Lektion geht es darum, wie du jeden Fehler liest und warum die Art, wie du ihn liest, verändert, was du daraus lernst."
+    },
+    {
+     "t": "p",
+     "text": "Nach einer falschen Antwort sind zwei Arten von Gedanken häufig. Die eine handelt von dir: „Ich kann das nicht“, „Das kapiere ich nie“. Die andere handelt von der Aufgabe: „Ich habe diese zwei Begriffe verwechselt“, „Diesen Schritt kannte ich nicht“. Die erste Art fühlt sich natürlich an, gibt dir aber nichts, womit du arbeiten kannst. Die zweite sagt dir genau, was als Nächstes zu tun ist."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Fehler als Information",
+     "text": "**Fehler als Information** zu sehen heißt, einen Fehler als Hinweis auf eine Idee, einen Schritt oder eine Gewohnheit zu lesen, die noch nicht sitzt: eine Karte, wo du hinschauen sollst, kein Urteil über deine Fähigkeiten."
+    },
+    {
+     "t": "p",
+     "text": "Warum ist das wichtig, über ein besseres Gefühl hinaus? Weil Gedanken über dich selbst meist dazu führen, dass du das Fach meidest, während Gedanken über die Aufgabe dich daran arbeiten lassen. Das Meiden der schweren Stellen ist der Weg, auf dem kleine Lücken groß werden."
+    },
+    {
+     "t": "p",
+     "text": "Es gibt auch einen Gedächtniseffekt. Wenn du einen Fehler machst und dann die Korrektur siehst und verstehst, behältst du die richtige Antwort oft besser, als wenn du sie gleich beim ersten Mal mühelos richtig gehabt hättest. Das gilt besonders für Fehler, bei denen du dir sicher warst: Die Überraschung lässt die Korrektur haften."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast drei Fragen hintereinander im selben Kapitel falsch beantwortet. Mach aus dem Gedanken „Ich kann das nicht“ eine Information.",
+     "text": "Zum Beispiel: „Alle drei betrafen dieselbe Idee, also ist diese Idee die Lücke“ oder „Zwei waren Flüchtigkeitsfehler durch zu schnelles Lesen“. Wähl dann eine Handlung: diesen Abschnitt wiederholen oder bei den nächsten Fragen langsamer machen."
+    },
+    {
+     "t": "p",
+     "text": "Eine praktische Routine nach jedem Fehler: Benenne, welche Art es war (wusste es nicht, verwechselt, Detail entgangen, anders verstanden), lies die Erklärung und sag die richtige Antwort mit eigenen Worten. Die Frage „Was ist passiert?“ der App nach einer falschen Antwort ist für den ersten Schritt gemacht; deine Antwort hilft ihr zu wählen, was als Nächstes für dich kommt."
+    },
+    {
+     "t": "p",
+     "text": "Fehler haben in der App auch ein Zuhause: Das **Fehlertraining** behält jede Übung, die du falsch beantwortet hast, bis du sie einmal richtig hast. Es regelmäßig zu besuchen ist eine der effizientesten Arten zu lernen, weil es ganz aus Information über dich besteht."
+    },
+    {
+     "t": "p",
+     "text": "Fehler beim Üben sind kein Zeichen, dass das Üben scheitert. Mit verschachteltem Üben und Abrufen führen mehr Fehler beim Üben oft zu weniger Fehlern später. Entscheidend ist, was du mit jedem einzelnen machst."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, die richtige Antwort anzuschauen, „na klar“ zu denken und weiterzumachen. Dieses Gefühl ist wieder die Illusion des Wissens. Schließ stattdessen die Erklärung und sag die richtige Antwort und ihren Grund aus dem Gedächtnis; komm dann in einer späteren Einheit zur selben Übung zurück."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch09-f001",
+   "q": "Wie solltest du einen Fehler lesen?",
+   "a": "Als Information über eine Idee oder einen Schritt, an dem du arbeiten kannst, nicht als Urteil über dich.",
+   "section": "ch09-s01"
+  },
+  {
+   "id": "ch09-f002",
+   "q": "Eine Routine nach einem Fehler",
+   "a": "Benenne die Art, lies die Erklärung, sag die richtige Antwort mit eigenen Worten.",
+   "section": "ch09-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch09-e001",
+   "type": "tf",
+   "section": "ch09-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Eine falsche Antwort, bei der du dir sicher warst, bleibt oft gut im Gedächtnis, sobald du die Korrektur verstehst.",
+   "answer": true,
+   "explain": "Die Überraschung eines sicheren Fehlers hebt die Korrektur hervor, deshalb bleibt sie oft gut haften.",
+   "quick": true
+  },
+  {
+   "id": "ch09-e002",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Welcher Gedanke nach einem Fehler gibt dir etwas, womit du arbeiten kannst?",
+   "options": [
+    "Ich kann das einfach nicht",
+    "Ich vermassle es immer",
+    "Ich habe diese zwei Begriffe verwechselt",
+    "Dieses Fach ist nichts für mich"
+   ],
+   "answer": 2,
+   "explain": "Er benennt eine bestimmte Idee, an der du arbeiten kannst. Die anderen handeln von dir, nicht von der Aufgabe, und schlagen keinen nächsten Schritt vor."
+  },
+  {
+   "id": "ch09-e003",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Warum ist das Fehlertraining ein effizienter Ort zum Lernen?",
+   "options": [
+    "Seine Fragen sind leichter",
+    "Es besteht nur aus Übungen, die du falsch hattest, und zielt damit auf deine Lücken",
+    "Es gibt mehr Punkte",
+    "Es lässt die Erklärungen weg"
+   ],
+   "answer": 1,
+   "explain": "Jeder Eintrag darin ist eine Information über etwas, das du noch nicht beherrschst."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "error_information",
+    "terms": [
+     "Fehler als Information"
+    ],
+    "in": "ch09-s01",
+    "def": "Einen Fehler als Information über eine Idee oder einen Schritt lesen, nicht als Urteil über dich.",
+    "needs": [
+     "slip"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch09-p01",
+    "text": "Einen Fehler als Information über eine Idee zu behandeln, nicht als Urteil über dich, macht ihn zum nützlichsten Moment des Übens.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch09-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch09-l01",
+    "kp": [
+     "ch09-p01"
+    ],
+    "goal": "Fehler sind Information"
+   }
+  ]
+ }
+}

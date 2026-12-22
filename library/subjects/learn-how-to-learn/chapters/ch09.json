@@ -1,0 +1,169 @@
+{
+ "id": "ch09",
+ "num": 9,
+ "title": "Mistakes are information",
+ "subtitle": "A wrong answer is the most precise feedback you can get: it shows exactly which idea needs work.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🧩",
+ "mantra": "A mistake tells you where to look, not who you are.",
+ "objectives": [
+  "Treating a mistake as information about one idea, not as a judgement about yourself, makes it the most useful moment of practice."
+ ],
+ "lesson": "m9_errors_are_information",
+ "sections": [
+  {
+   "id": "ch09-s01",
+   "title": "Mistakes are information",
+   "hook": "A wrong answer is the most precise feedback you can get: it shows exactly which idea needs work.",
+   "focus": "Treating a mistake as information about one idea, not as a judgement about yourself, makes it the most useful moment of practice.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "You have learned to tell **slips** from real gaps. This lesson is about how you read every mistake, and why the way you read it changes what you learn from it."
+    },
+    {
+     "t": "p",
+     "text": "After a wrong answer, two kinds of thought are common. One is about yourself: \"I'm bad at this\", \"I'll never get it\". The other is about the problem: \"I mixed up these two terms\", \"I didn't know this step\". The first kind feels natural, but it gives you nothing to act on. The second kind tells you exactly what to do next."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Error as information",
+     "text": "Treating **error as information** means reading a mistake as a pointer to one idea, one step or one habit that is not yet in place: a map of where to look, not a verdict on your ability."
+    },
+    {
+     "t": "p",
+     "text": "Why does this matter beyond feeling better? Because thoughts about yourself tend to make you avoid the subject, while thoughts about the problem make you work on it. Avoiding the hard parts is how small gaps become big ones."
+    },
+    {
+     "t": "p",
+     "text": "There is also a memory effect. When you make a mistake and then see and understand the correction, the right answer is often remembered better than if you had got it right first time without effort. This is especially true for mistakes you were sure about: the surprise makes the correction stick."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you got three questions wrong in a row on the same chapter. Turn the thought \"I'm bad at this\" into information.",
+     "text": "For example: \"All three were about the same idea, so that idea is the gap\", or \"Two were slips from reading too fast\". Then choose one action: review that section, or slow down on the next questions."
+    },
+    {
+     "t": "p",
+     "text": "A practical routine after each mistake: name what kind it was (did not know, mixed up, missed a detail, read it differently), read the explanation, and say the right answer in your own words. The app's \"What happened?\" question after a wrong answer is built for the first step; your answer helps it choose what comes next for you."
+    },
+    {
+     "t": "p",
+     "text": "Mistakes also have a home in the app: the **Mistakes gym** keeps every exercise you got wrong until you get it right once. Visiting it regularly is one of the most efficient ways to study, because it is made entirely of information about you."
+    },
+    {
+     "t": "p",
+     "text": "Making mistakes during practice is not a sign that practice is failing. With interleaving and recall, more mistakes during practice often lead to fewer mistakes later. What counts is what you do with each one."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to look at the right answer, think \"of course\", and move on. That feeling is the illusion of knowing again. Instead, close the explanation and say the right answer and its reason from memory; then come back to the same exercise in a later session."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch09-f001",
+   "q": "How should you read a mistake?",
+   "a": "As information about one idea or step to work on, not as a verdict about yourself.",
+   "section": "ch09-s01"
+  },
+  {
+   "id": "ch09-f002",
+   "q": "A routine after a mistake",
+   "a": "Name its kind, read the explanation, say the right answer in your own words.",
+   "section": "ch09-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch09-e001",
+   "type": "tf",
+   "section": "ch09-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "A wrong answer you were sure about is often remembered well once you understand the correction.",
+   "answer": true,
+   "explain": "The surprise of a confident error makes the correction stand out, so it is often remembered well.",
+   "quick": true
+  },
+  {
+   "id": "ch09-e002",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Which thought after a mistake gives you something to act on?",
+   "options": [
+    "I'm just not good at this",
+    "I always mess up",
+    "I mixed up these two terms",
+    "This subject isn't for me"
+   ],
+   "answer": 2,
+   "explain": "It names a specific idea to work on. The others are about you, not the problem, and suggest no next step."
+  },
+  {
+   "id": "ch09-e003",
+   "type": "mcq",
+   "section": "ch09-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch09-l01",
+   "q": "Why is the Mistakes gym an efficient place to study?",
+   "options": [
+    "Its questions are easier",
+    "It is made only of exercises you got wrong, so it targets your gaps",
+    "It gives more points",
+    "It skips the explanations"
+   ],
+   "answer": 1,
+   "explain": "Every item in it is information about something you have not yet mastered."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "error_information",
+    "terms": [
+     "error as information"
+    ],
+    "in": "ch09-s01",
+    "def": "Reading a mistake as information about one idea or step, not as a verdict about yourself.",
+    "needs": [
+     "slip"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch09-p01",
+    "text": "Treating a mistake as information about one idea, not as a judgement about yourself, makes it the most useful moment of practice.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch09-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch09-l01",
+    "kp": [
+     "ch09-p01"
+    ],
+    "goal": "Mistakes are information"
+   }
+  ]
+ }
+}

@@ -1,0 +1,188 @@
+{
+ "id": "ch08",
+ "num": 8,
+ "title": "Wann du um Hilfe bittest",
+ "subtitle": "Zu früh um einen Tipp zu bitten überspringt das Nachdenken, das Lernen haften lässt, aber nie zu fragen verschwendet Zeit, wenn du wirklich festhängst.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🙋",
+ "mantra": "Erst ein wenig ringen; dann um die kleinste Hilfe bitten, die dich weiterbringt.",
+ "objectives": [
+  "Gutes Hilfesuchen heißt, es erst selbst zu versuchen, dann um den kleinsten nützlichen Tipp zu bitten und Hilfe nicht zu nutzen, um dem Nachdenken auszuweichen."
+ ],
+ "lesson": "m8_when_to_ask_for_help",
+ "sections": [
+  {
+   "id": "ch08-s01",
+   "title": "Wann du um Hilfe bittest",
+   "hook": "Zu früh um einen Tipp zu bitten überspringt das Nachdenken, das Lernen haften lässt, aber nie zu fragen verschwendet Zeit, wenn du wirklich festhängst.",
+   "focus": "Gutes Hilfesuchen heißt, es erst selbst zu versuchen, dann um den kleinsten nützlichen Tipp zu bitten und Hilfe nicht zu nutzen, um dem Nachdenken auszuweichen.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Alle Lernenden bleiben mal hängen. Entscheidend ist, was du dann tust. In dieser Lektion geht es ums **Hilfesuchen**: wann du um Hilfe bittest und um welche Art von Hilfe."
+    },
+    {
+     "t": "p",
+     "text": "Es gibt zwei Arten, es falsch zu machen. Die erste ist, zu früh zu fragen: Du siehst eine Frage, spürst einen Moment Schwierigkeit und bittest sofort um die Antwort. Die zweite ist, nie zu fragen: Du hängst lange fest, wirst frustriert und gibst auf."
+    },
+    {
+     "t": "p",
+     "text": "In Apps ist das erste Problem das häufigere. Wenn Hilfe nur einen Tipp entfernt ist, ist es verlockend, sie zu nutzen, um der Schwierigkeit zu entkommen, statt sie durchzuarbeiten. Aber gerade diese Schwierigkeit ist oft der nützliche Teil. Du hast schon gelernt, dass die Mühe des Abrufens das Gedächtnis stärkt; ein zu früher Tipp nimmt diese Mühe weg."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Produktives Ringen",
+     "text": "**Produktives Ringen** ist die Phase, in der du angestrengt nachdenkst und vorankommst, wenn auch langsam. Hier passiert ein großer Teil des Lernens. Hilfe nutzt du am besten, wenn das Ringen nicht mehr produktiv ist: wenn du überhaupt keinen nächsten Schritt mehr hast."
+    },
+    {
+     "t": "p",
+     "text": "Wenn du fragst, bitte um die **kleinste** Hilfe, die dich weiterbringt. In einer Übungsrunde kommen die Tipps der App in Stufen: zuerst „schau noch einmal hin“, dann, worauf es ankommt, dann die Idee dahinter, dann ein Lösungsbeispiel und bei manchen Fragearten ganz am Ende die Lösung. Nimm eine Stufe, versuch es erneut und nimm die nächste nur, wenn du immer noch keinen nächsten Schritt hast."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du schaust seit fünf Sekunden auf eine Frage und bist unsicher. Ist das ein guter Moment für einen Tipp?",
+     "text": "Meist noch nicht. Lies die Frage noch einmal und probier zuerst eine Idee aus. Wenn du nach einem echten Versuch überhaupt keinen nächsten Schritt hast, nimm die erste Tippstufe, nicht die Lösung."
+    },
+    {
+     "t": "p",
+     "text": "Warum Stufen? Weil ein kleiner Tipp dir den Großteil des Nachdenkens lässt, sodass du trotzdem lernst. Eine vollständige Lösung lässt nichts zu tun übrig; ganz am Ende kann sie nützlich sein, aber dann zählt die Übung als noch nicht gekonnt, und eine ähnliche sollte ohne Hilfe folgen."
+    },
+    {
+     "t": "p",
+     "text": "Gutes Hilfesuchen heißt auch, die richtige Quelle zu fragen. Für eine vergessene Definition reicht die Lektionsseite. Für ein Missverständnis, das du nicht greifen kannst, ist es oft besser, den Tutor, eine Lehrkraft oder jemanden aus deinem Kurs zu bitten, dir Fragen zu stellen, als eine Antwort zu bekommen."
+    },
+    {
+     "t": "p",
+     "text": "Wie lange solltest du ringen, bevor du fragst? Es gibt keine feste Minutenzahl. Ein gutes Zeichen, dass das Ringen noch produktiv ist: Du kannst deinen nächsten Schritt benennen, auch einen kleinen, etwa eine Zeile noch einmal lesen, ein Beispiel ausprobieren, eine Definition nachsehen. Wenn du keinen nächsten Schritt benennen kannst, ist es Zeit für den kleinsten Tipp."
+    },
+    {
+     "t": "p",
+     "text": "Um Hilfe zu bitten ist eine Fähigkeit, keine Schwäche. Starke Lernende fragen oft, aber sie fragen gut: nach einem echten Versuch, nach einer bestimmten Art von Hilfe, und danach denken sie wieder selbst weiter."
+    },
+    {
+     "t": "p",
+     "text": "Eine einfache Regel: versuchen, dann Tipp, dann wieder versuchen. Merkst du, dass du schon nach Sekunden zu Tipps greifst, mach langsamer; merkst du, dass du viele Minuten festhängst, frag früher."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, jeden Tipp als Schritt zur Antwort zu sehen statt als Anstoß zum Denken. Halte nach jedem Tipp inne und versuch es erneut, bevor du um mehr bittest. Oft reicht die erste oder zweite Stufe, und die Antwort, die du dann selbst findest, ist die, die du behältst."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch08-f001",
+   "q": "Was ist produktives Ringen?",
+   "a": "Angestrengt nachdenken und vorankommen, wenn auch langsam; hier passiert ein großer Teil des Lernens.",
+   "section": "ch08-s01"
+  },
+  {
+   "id": "ch08-f002",
+   "q": "Wie du Tipps gut nutzt",
+   "a": "Erst versuchen; dann die kleinste Tippstufe nehmen; erneut versuchen, bevor du die nächste nimmst.",
+   "section": "ch08-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch08-e001",
+   "type": "tf",
+   "section": "ch08-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Die vollständige Lösung zu nehmen, sobald sich eine Frage schwer anfühlt, ist eine effiziente Art zu lernen.",
+   "answer": false,
+   "explain": "Es nimmt die Mühe weg, die Gedächtnis und Verständnis aufbaut. Erst versuchen, dann den kleinsten nützlichen Tipp nehmen.",
+   "quick": true
+  },
+  {
+   "id": "ch08-e002",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Nach einem echten Versuch hast du überhaupt keinen nächsten Schritt. Was ist der beste Zug?",
+   "options": [
+    "Die vollständige Lösung anzeigen",
+    "Die Frage überspringen",
+    "Die erste Tippstufe nehmen und es erneut versuchen",
+    "Schnell raten und weitermachen"
+   ],
+   "answer": 2,
+   "explain": "Die kleinste Hilfe, die dich weiterbringt, lässt den Großteil des Nachdenkens bei dir."
+  },
+  {
+   "id": "ch08-e003",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Warum zählt eine mit der vollständigen Lösung gelöste Übung als noch nicht gekonnt?",
+   "options": [
+    "Um das Nutzen von Hilfe zu bestrafen",
+    "Weil die Lösung das Denken übernommen hat, also sollte eine ähnliche Übung ohne Hilfe folgen",
+    "Weil Lösungen oft falsch sind",
+    "Weil die App sie nicht speichern kann"
+   ],
+   "answer": 1,
+   "explain": "Die Lösung hat die Arbeit gemacht. Können entsteht, wenn du danach eine ähnliche selbst löst."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "help_seeking",
+    "terms": [
+     "Hilfesuchen",
+     "um Hilfe bitten"
+    ],
+    "in": "ch08-s01",
+    "def": "Entscheiden, wann du um Hilfe bittest und um welche Art von Hilfe.",
+    "needs": []
+   },
+   {
+    "id": "productive_struggle",
+    "terms": [
+     "produktives Ringen",
+     "produktiven Ringen"
+    ],
+    "in": "ch08-s01",
+    "def": "Angestrengt nachdenken und vorankommen, wenn auch langsam.",
+    "needs": [
+     "help_seeking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch08-p01",
+    "text": "Gutes Hilfesuchen heißt, es erst selbst zu versuchen, dann um den kleinsten nützlichen Tipp zu bitten und Hilfe nicht zu nutzen, um dem Nachdenken auszuweichen.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch08-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch08-l01",
+    "kp": [
+     "ch08-p01"
+    ],
+    "goal": "Wann du um Hilfe bittest"
+   }
+  ]
+ }
+}

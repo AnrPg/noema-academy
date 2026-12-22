@@ -1,0 +1,169 @@
+{
+ "id": "ch10",
+ "num": 10,
+ "title": "Planifie une séance d’étude",
+ "subtitle": "Une séance avec un petit objectif clair et une vérification prévue à la fin vaut mieux qu’une heure d’« étude » sans contours.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🗺️",
+ "mantra": "Décide à quoi ressemble « terminé » avant de commencer.",
+ "objectives": [
+  "Planifier une séance, un objectif concret, les activités qui le servent et une vérification à la fin, transforme le temps d’étude en progrès visible."
+ ],
+ "lesson": "m10_plan_a_session",
+ "sections": [
+  {
+   "id": "ch10-s01",
+   "title": "Planifie une séance d’étude",
+   "hook": "Une séance avec un petit objectif clair et une vérification prévue à la fin vaut mieux qu’une heure d’« étude » sans contours.",
+   "focus": "Planifier une séance, un objectif concret, les activités qui le servent et une vérification à la fin, transforme le temps d’étude en progrès visible.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Tu as maintenant plusieurs outils : le rappel, l’espacement, le mélange, l’explication, la vérification et la lecture de tes erreurs. Cette leçon porte sur la façon de les réunir dans une séance."
+    },
+    {
+     "t": "p",
+     "text": "Beaucoup de séances commencent par une intention vague : « Je vais faire de la chimie. » Une heure plus tard, difficile de dire ce qui a changé. Un **plan de séance** règle cela. Il a trois parties : un objectif, les activités qui le servent et une vérification à la fin."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Un bon objectif de séance",
+     "text": "Un bon objectif est **concret et vérifiable** : « Je sais expliquer les trois types de liaison chimique et donner un exemple de chacun » plutôt que « Je vais lire sur les liaisons ». À la fin, tu sais si tu l’as atteint."
+    },
+    {
+     "t": "p",
+     "text": "Ensuite, choisis des activités qui servent l’objectif, en t’appuyant sur ce que tu as appris. Commence par les révisions prévues, car elles sont courtes et protègent ce que tu sais déjà. Puis apprends quelque chose de nouveau, et termine par du rappel : quelques exercices ou une courte explication de mémoire."
+    },
+    {
+     "t": "p",
+     "text": "Enfin, prévois la vérification. Décide dès maintenant comment tu sauras que l’objectif est atteint : deux exercices sans indice, ou expliquer l’idée à voix haute en une minute. La vérification transforme la fin d’une séance, de « je crois que ça s’est bien passé » en preuve, et c’est un endroit naturel pour les boutons d’assurance vus dans la première leçon."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : transforme « Ce soir, je travaille les verbes français » en plan de séance avec un objectif, des activités et une vérification.",
+     "text": "Par exemple : objectif, je sais conjuguer cinq verbes courants au passé composé ; activités, 5 minutes de révisions prévues, 15 minutes sur les nouvelles formes, 10 minutes d’exercices mélangés ; vérification, écrire les cinq verbes de mémoire et comparer."
+    },
+    {
+     "t": "p",
+     "text": "Garde des plans modestes. Une séance de 20 à 40 minutes avec un objectif clair vaut souvent mieux qu’une séance de deux heures avec beaucoup d’objectifs. Si tu termines plus tôt, tu peux ajouter un deuxième petit objectif."
+    },
+    {
+     "t": "p",
+     "text": "L’appli planifie une séance pour toi chaque jour et affiche la prochaine étape dans Aujourd’hui, avec sa raison et quelques alternatives. À mesure que tu prends l’habitude de planifier, tu peux comparer ton propre plan à celui de l’appli, choisir une alternative ou fixer ton propre objectif du jour."
+    },
+    {
+     "t": "p",
+     "text": "À la fin, prends un instant pour regarder en arrière : as-tu atteint l’objectif ? Sinon, était-il trop grand, ou autre chose a-t-il pris le temps ? C’est de ce court regard que naissent de meilleurs plans."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à ne planifier que la nouvelle matière et à oublier la vérification. Sans vérification, la séance se termine sur une impression, et les leçons précédentes ont montré combien les impressions trompent souvent. Même une vérification de deux minutes, comme un exercice de mémoire, rend honnête la fin d’une séance."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch10-f001",
+   "q": "Les trois parties d’un plan de séance",
+   "a": "Un objectif concret, les activités qui le servent et une vérification à la fin.",
+   "section": "ch10-s01"
+  },
+  {
+   "id": "ch10-f002",
+   "q": "Qu’est-ce qui fait un bon objectif de séance ?",
+   "a": "Il est concret et vérifiable : à la fin, tu peux dire si tu l’as atteint.",
+   "section": "ch10-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch10-e001",
+   "type": "tf",
+   "section": "ch10-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "« Je vais étudier la biologie pendant deux heures » est un objectif de séance concret et vérifiable.",
+   "answer": false,
+   "explain": "Il dit combien de temps, pas ce que tu sauras faire. Un objectif vérifiable nomme ce que tu sais faire à la fin.",
+   "quick": true
+  },
+  {
+   "id": "ch10-e002",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Quel objectif de séance est le plus vérifiable ?",
+   "options": [
+    "Lire le chapitre 4",
+    "Progresser en statistiques",
+    "Expliquer la différence entre moyenne et médiane et calculer les deux sur un petit jeu de données",
+    "Étudier 45 minutes"
+   ],
+   "answer": 2,
+   "explain": "Il nomme exactement ce que tu sauras faire, donc tu peux le tester à la fin."
+  },
+  {
+   "id": "ch10-e003",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Pourquoi commencer une séance par les révisions prévues ?",
+   "options": [
+    "Elles rapportent le plus de points",
+    "Elles sont courtes et protègent ce que tu sais déjà avant d’ajouter de la nouvelle matière",
+    "La nouvelle matière est toujours plus difficile",
+    "Les révisions ne peuvent pas se faire plus tard"
+   ],
+   "answer": 1,
+   "explain": "Les révisions prévues sont rapides et empêchent les acquis de s’effacer ; ensuite, tu peux ajouter du nouveau."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "session_plan",
+    "terms": [
+     "plan de séance",
+     "objectif vérifiable",
+     "vérifiable"
+    ],
+    "in": "ch10-s01",
+    "def": "Un objectif concret, les activités qui le servent et une vérification à la fin.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch10-p01",
+    "text": "Planifier une séance, un objectif concret, les activités qui le servent et une vérification à la fin, transforme le temps d’étude en progrès visible.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch10-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch10-l01",
+    "kp": [
+     "ch10-p01"
+    ],
+    "goal": "Planifie une séance d’étude"
+   }
+  ]
+ }
+}

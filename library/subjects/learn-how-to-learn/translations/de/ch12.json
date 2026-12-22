@@ -1,0 +1,170 @@
+{
+ "id": "ch12",
+ "num": 12,
+ "title": "Reflektieren, um besser zu werden",
+ "subtitle": "Eine Minute Rückblick am Ende einer Einheit macht aus Erfahrung bessere Lerngewohnheiten.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪴",
+ "mantra": "Kurz zurückschauen, dann eine Sache ändern.",
+ "objectives": [
+  "Reflexion, ein kurzer Blick zurück auf das, was funktioniert hat und was nicht, gefolgt von einer Änderung, ist der Weg, auf dem alle anderen Lernfähigkeiten besser werden."
+ ],
+ "lesson": "m12_reflect",
+ "sections": [
+  {
+   "id": "ch12-s01",
+   "title": "Reflektieren, um besser zu werden",
+   "hook": "Eine Minute Rückblick am Ende einer Einheit macht aus Erfahrung bessere Lerngewohnheiten.",
+   "focus": "Reflexion, ein kurzer Blick zurück auf das, was funktioniert hat und was nicht, gefolgt von einer Änderung, ist der Weg, auf dem alle anderen Lernfähigkeiten besser werden.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Das ist die letzte Mini-Lektion. Sie verbindet die anderen mit einer Gewohnheit: dem Zurückschauen."
+    },
+    {
+     "t": "p",
+     "text": "**Reflexion** ist ein kurzer Rückblick auf dein eigenes Lernen nach einer Einheit: was gut lief, was schwer war und was du anders machen wirst. Sie ist kein langes Tagebuch. Eine Minute und drei kurze Antworten reichen."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Drei Fragen",
+     "text": "**1.** Was habe ich gelernt oder worin bin ich besser geworden? **2.** Was war schwerer als erwartet, und warum? **3.** Welche eine Sache ändere ich beim nächsten Mal?"
+    },
+    {
+     "t": "p",
+     "text": "Warum ist eine so kleine Gewohnheit wichtig? Weil jede Fähigkeit aus diesen Lektionen besser wird, indem du vergleichst, was du erwartet hast, mit dem, was passiert ist: deine Sicherheit mit deinen Ergebnissen, deinen Plan mit deiner Einheit, deine Zeitschätzung mit der Uhr. Reflexion ist der Moment, in dem dieser Vergleich bewusst stattfindet."
+    },
+    {
+     "t": "p",
+     "text": "Die dritte Frage ist die wichtigste. Eine Reflexion, die mit „es war schwer“ endet, ändert nichts. Eine Reflexion, die mit einer konkreten Änderung endet, „nächstes Mal mache ich zuerst die fälligen Wiederholungen“ oder „ich mische die zwei Themen, die ich ständig verwechsle“, macht aus Erfahrung einen besseren Plan."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Deine Einheit war chaotisch, und du hast dein Ziel nicht erreicht. Schreib die drei Antworten auf.",
+     "text": "Zum Beispiel: 1. Ich kann jetzt die Teile der Zelle benennen. 2. Die Funktionen waren schwerer, weil ich immer wieder gelesen habe, statt abzurufen. 3. Nächstes Mal schließe ich nach jedem Teil die Seite und sage seine Funktion aus dem Gedächtnis."
+    },
+    {
+     "t": "p",
+     "text": "Halte die Änderung klein und überprüfbar. Große Vorsätze wie „ich lerne jeden Tag zwei Stunden“ halten selten. Kleine wie „ich fange mit fünf Minuten Wiederholung an“ sind leicht auszuprobieren und bei der nächsten Reflexion leicht zu prüfen."
+    },
+    {
+     "t": "p",
+     "text": "Die App unterstützt das mit ein paar Tipps. Am Ende einer Einheit fragt sie dich vielleicht, wie es lief; deine Antwort wird mit einem Etikett wie „lief gut“ oder „war schwer“ in deinem Lernverlauf gespeichert. Über Wochen zeigt die Seite Fortschritt, wie du lernst: deine Kalibrierung, deine Lernmethoden und die Stufe, die du beim Lernen des Lernens erreicht hast."
+    },
+    {
+     "t": "p",
+     "text": "Je mehr du reflektierst, desto mehr Kontrolle gibt dir die App und desto weniger Hinweise: Du fängst an, selbst zu planen, zu wählen und zu prüfen. Das ist das Ziel aller zwölf Lektionen: dass du dein eigenes Lernen steuern kannst."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, nur nach schlechten Einheiten zu reflektieren. Auch gute Einheiten enthalten Information: Was hat diese gelingen lassen? Wenn du es benennen kannst, kannst du es gezielt wiederholen. Reflektiere kurz nach jeder Einheit, ob gut oder schlecht, und lass den nächsten Plan aus dem wachsen, was dir aufgefallen ist."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch12-f001",
+   "q": "Was ist Reflexion beim Lernen?",
+   "a": "Ein kurzer Blick zurück nach einer Einheit: was funktioniert hat, was schwer war und eine Sache, die du änderst.",
+   "section": "ch12-s01"
+  },
+  {
+   "id": "ch12-f002",
+   "q": "Die wichtigste Frage der Reflexion",
+   "a": "Welche eine Sache ändere ich beim nächsten Mal? Sie macht aus Erfahrung einen besseren Plan.",
+   "section": "ch12-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch12-e001",
+   "type": "tf",
+   "section": "ch12-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Eine nützliche Reflexion sollte mit einer konkreten Änderung für das nächste Mal enden.",
+   "answer": true,
+   "explain": "Eine Reflexion, die eine kleine, überprüfbare Änderung nennt, macht aus Erfahrung bessere Gewohnheiten.",
+   "quick": true
+  },
+  {
+   "id": "ch12-e002",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Welche Reflexion ist am nützlichsten?",
+   "options": [
+    "Es war schwer.",
+    "Ich bin müde.",
+    "Ich habe immer wieder gelesen; nächstes Mal rufe ich jeden Teil aus dem Gedächtnis ab, bevor ich weitermache.",
+    "Ab jetzt lerne ich jeden Tag drei Stunden."
+   ],
+   "answer": 2,
+   "explain": "Sie nennt die Ursache und eine kleine, überprüfbare Änderung. Die letzte ist ein großer Vorsatz, der selten hält."
+  },
+  {
+   "id": "ch12-e003",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Was haben die früheren Fähigkeiten (Sicherheit, Planen, Zeitschätzung) mit Reflexion gemeinsam?",
+   "options": [
+    "Sie alle brauchen eine Lehrkraft",
+    "Sie alle werden besser, indem man Erwartetes mit Geschehenem vergleicht",
+    "Sie sind nur für Prüfungen",
+    "Sie ersetzen das Üben"
+   ],
+   "answer": 1,
+   "explain": "Jede ist eine Vorhersage, die an der Wirklichkeit geprüft wird; Reflexion ist der Ort, an dem diese Prüfung bewusst geschieht."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "reflection",
+    "terms": [
+     "Reflexion",
+     "reflektieren",
+     "reflektiere",
+     "reflektierst"
+    ],
+    "in": "ch12-s01",
+    "def": "Ein kurzer Blick zurück nach einer Einheit: was funktioniert hat, was schwer war, eine Änderung.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch12-p01",
+    "text": "Reflexion, ein kurzer Blick zurück auf das, was funktioniert hat und was nicht, gefolgt von einer Änderung, ist der Weg, auf dem alle anderen Lernfähigkeiten besser werden.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch12-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch12-l01",
+    "kp": [
+     "ch12-p01"
+    ],
+    "goal": "Reflektieren, um besser zu werden"
+   }
+  ]
+ }
+}

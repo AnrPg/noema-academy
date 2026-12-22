@@ -1,0 +1,45 @@
+{
+ "sources": [
+  {
+   "id": "dunlosky2013",
+   "title": "Improving Students' Learning With Effective Learning Techniques",
+   "short": "Dunlosky et al. 2013",
+   "subtitle": "Dunlosky, Rawson, Marsh, Nathan, Willingham. Psychological Science in the Public Interest 14(1), 4–58",
+   "url": "https://doi.org/10.1177/1529100612453266",
+   "added": "2026-12-22",
+   "emoji": "📄"
+  },
+  {
+   "id": "bjork2013",
+   "title": "Self-Regulated Learning: Beliefs, Techniques, and Illusions",
+   "short": "Bjork et al. 2013",
+   "subtitle": "Bjork, Dunlosky, Kornell. Annual Review of Psychology 64, 417–444",
+   "url": "https://doi.org/10.1146/annurev-psych-113011-143823",
+   "added": "2026-12-22",
+   "emoji": "📄"
+  },
+  {
+   "id": "buehler1994",
+   "title": "Exploring the \"Planning Fallacy\": Why People Underestimate Their Task Completion Times",
+   "short": "Buehler et al. 1994",
+   "subtitle": "Buehler, Griffin, Ross. Journal of Personality and Social Psychology 67(3), 366–381",
+   "url": "https://doi.org/10.1037/0022-3514.67.3.366",
+   "added": "2026-12-22",
+   "emoji": "📄"
+  }
+ ],
+ "chapters": {
+  "ch01": "bjork2013",
+  "ch02": "bjork2013",
+  "ch03": "dunlosky2013",
+  "ch04": "dunlosky2013",
+  "ch05": "dunlosky2013",
+  "ch06": "dunlosky2013",
+  "ch07": "bjork2013",
+  "ch08": "bjork2013",
+  "ch09": "bjork2013",
+  "ch10": "bjork2013",
+  "ch11": "buehler1994",
+  "ch12": "bjork2013"
+ }
+}

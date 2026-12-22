@@ -1,0 +1,211 @@
+{
+ "id": "ch03",
+ "num": 3,
+ "title": "Se rappeler vaut mieux que reconnaître",
+ "subtitle": "Repérer la bonne réponse dans une liste est bien plus facile que de la faire venir soi-même, et seule la seconde construit une mémoire solide.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔦",
+ "mantra": "Tirer une réponse de sa mémoire, c’est ce qui la fait tenir.",
+ "objectives": [
+  "Le rappel, produire une réponse de mémoire, renforce l’apprentissage bien plus que la reconnaissance, la choisir quand on la voit."
+ ],
+ "lesson": "m3_recall_vs_recognition",
+ "sections": [
+  {
+   "id": "ch03-s01",
+   "title": "Se rappeler vaut mieux que reconnaître",
+   "hook": "Repérer la bonne réponse dans une liste est bien plus facile que de la faire venir soi-même, et seule la seconde construit une mémoire solide.",
+   "focus": "Le rappel, produire une réponse de mémoire, renforce l’apprentissage bien plus que la reconnaissance, la choisir quand on la voit.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Tu connais maintenant l’illusion de savoir : une matière semble sue parce qu’elle est familière. Cette leçon explique les deux façons de rencontrer ce que tu sais, et pourquoi l’une d’elles est bien meilleure pour apprendre."
+    },
+    {
+     "t": "p",
+     "text": "La **reconnaissance**, c’est savoir quelque chose quand on le voit. Une question à choix multiple demande de la reconnaissance : la bonne réponse est devant toi, il suffit de la choisir. Voir un visage dans la foule et penser « je la connais », c’est aussi de la reconnaissance."
+    },
+    {
+     "t": "p",
+     "text": "Le **rappel**, c’est produire quelque chose de mémoire, sans rien parmi quoi choisir. « Comment s’appelle-t-elle ? » demande un rappel. De même qu’écrire une définition sur une page blanche ou expliquer une étape sans regarder ses notes."
+    },
+    {
+     "t": "p",
+     "text": "Reconnaître est plus facile que se rappeler. Tu peux reconnaître beaucoup de choses que tu ne pourrais jamais te rappeler : pense à tous les mots que tu comprends en lisant une langue étrangère mais que tu ne trouves pas en la parlant. Cet écart explique pourquoi reconnaître une réponse peut donner une fausse impression de maîtrise."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Pratique de récupération",
+     "text": "La **pratique de récupération**, c’est s’entraîner en se rappelant : répondre, expliquer ou écrire de mémoire. Chaque rappel réussi rend le souvenir plus facile à atteindre la fois suivante. La recherche appelle cela l’effet de test : se tester n’est pas seulement une mesure, c’est l’une des façons les plus puissantes d’apprendre."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi le rappel aide-t-il autant ? Parce que la mémoire n’est pas une étagère où les choses attendent d’être lues. Chaque fois que tu en tires quelque chose, tu renforces le chemin qui y mène. Relire laisse ce chemin intact ; se rappeler l’emprunte et l’élargit."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : qu’est-ce qui construit le plus de mémoire, lire cinq fois la réponse d’une carte, ou essayer trois fois de la dire avant de retourner la carte ?",
+     "text": "Essayer de la dire d’abord. Trois tentatives de rappel, même avec quelques erreurs, construisent une mémoire plus durable que cinq lectures, car chaque tentative emprunte le chemin vers la réponse."
+    },
+    {
+     "t": "p",
+     "text": "Le rappel semble plus difficile, et c’est en partie pour cela qu’il fonctionne. L’effort de recherche, c’est l’entraînement. Si une question semble un peu difficile, c’est souvent le signe que tu apprends, pas que quelque chose ne va pas."
+    },
+    {
+     "t": "p",
+     "text": "Comment l’utiliser dans l’appli : face à une carte, dis-toi la réponse avant de la retourner. Dans les exercices, essaie de répondre dans ta tête avant de regarder les options. À la fin d’une section, ferme-la et écris son idée principale de mémoire."
+    },
+    {
+     "t": "p",
+     "text": "Une image concrète aide. Imagine ton souvenir d’un fait comme un sentier à travers un champ. Reconnaître, c’est suivre un sentier que quelqu’un a déjà balisé avec des fanions : facile, et tu apprends peu sur le chemin. Se rappeler, c’est retrouver le sentier sans aucun fanion. Chaque fois que tu y arrives, le sentier se marque un peu plus, et la promenade suivante est plus facile."
+    },
+    {
+     "t": "p",
+     "text": "C’est aussi pour cela que l’ordre compte. Si tu regardes d’abord la réponse puis essaies de t’en souvenir, tu reviens à la reconnaissance. Essaie d’abord, même sans certitude, et vérifie seulement ensuite. Une tentative ratée suivie de la bonne réponse apprend quand même plus que la simple lecture de la bonne réponse."
+    },
+    {
+     "t": "p",
+     "text": "Le rappel ne demande pas d’outils spéciaux. Une feuille blanche, quelqu’un qui te pose des questions ou les cartes de l’appli suffisent. Ce qui compte, c’est que, pendant un instant, la réponse doive venir de toi."
+    },
+    {
+     "t": "p",
+     "text": "Le rappel te donne aussi un retour plus honnête que la reconnaissance. Quand tu essaies de produire une réponse et que rien ne vient, tu sais aussitôt que cette partie n’est pas encore apprise. Une question à choix multiple peut cacher ce trou, parce que l’élimination et la familiarité t’aident à choisir la bonne option sans vraiment la savoir. Chaque rappel raté te dit donc précisément où étudier ensuite."
+    },
+    {
+     "t": "p",
+     "text": "Un dernier point : le rappel marche le mieux quand il est un peu difficile mais possible. Si une question dépasse de loin ce que tu sais, il n’y a encore rien à tirer de ta mémoire ; apprends d’abord, rappelle-toi ensuite. Si elle est d’une facilité triviale, l’effort est trop faible pour renforcer grand-chose. Vise la zone où il faut réfléchir avant que la réponse vienne."
+    },
+    {
+     "t": "p",
+     "text": "La reconnaissance garde sa place : c’est une vérification rapide. Mais si tu veux que quelque chose reste, donne à ta mémoire le travail de le faire venir par elle-même."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch03-f001",
+   "q": "Rappel ou reconnaissance",
+   "a": "Rappel : produire une réponse de mémoire. Reconnaissance : la choisir quand on la voit.",
+   "section": "ch03-s01"
+  },
+  {
+   "id": "ch03-f002",
+   "q": "Qu’est-ce que la pratique de récupération ?",
+   "a": "S’entraîner en se rappelant de mémoire ; chaque rappel réussi renforce le souvenir.",
+   "section": "ch03-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch03-e001",
+   "type": "tf",
+   "section": "ch03-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Reconnaître la bonne réponse dans une liste montre que tu peux aussi te la rappeler sans aide.",
+   "answer": false,
+   "explain": "Reconnaître est plus facile que se rappeler. Beaucoup de choses se reconnaissent sans pouvoir être produites, donc un bon choix ne prouve pas le rappel.",
+   "quick": true
+  },
+  {
+   "id": "ch03-e002",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Lequel de ces exemples est une pratique de récupération ?",
+   "options": [
+    "Relire tes notes",
+    "Revoir la vidéo de la leçon",
+    "Écrire les étapes d’une méthode sur une page blanche",
+    "Surligner la définition"
+   ],
+   "answer": 2,
+   "explain": "Écrire de mémoire, c’est du rappel. Les autres options te remontrent la matière, ce qui est au mieux de la reconnaissance."
+  },
+  {
+   "id": "ch03-e003",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Pourquoi une question de rappel qui semble difficile peut-elle quand même t’être utile ?",
+   "options": [
+    "Les questions difficiles rapportent toujours plus de points",
+    "L’effort de chercher dans ta mémoire renforce le chemin vers la réponse",
+    "Cela montre que la question est mal écrite",
+    "Cela veut dire qu’il faut t’arrêter et relire"
+   ],
+   "answer": 1,
+   "explain": "La recherche elle-même est l’entraînement. Un peu de difficulté pendant le rappel est un signe d’apprentissage, pas d’échec."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "recognition",
+    "terms": [
+     "reconnaissance",
+     "reconnaître"
+    ],
+    "in": "ch03-s01",
+    "def": "Savoir quelque chose quand on le voit parmi des options.",
+    "needs": []
+   },
+   {
+    "id": "recall",
+    "terms": [
+     "rappel",
+     "se rappeler",
+     "te rappeler"
+    ],
+    "in": "ch03-s01",
+    "def": "Produire quelque chose de mémoire, sans rien parmi quoi choisir.",
+    "needs": []
+   },
+   {
+    "id": "retrieval_practice",
+    "terms": [
+     "pratique de récupération",
+     "effet de test"
+    ],
+    "in": "ch03-s01",
+    "def": "S’entraîner en se rappelant de mémoire ; chaque rappel renforce le souvenir.",
+    "needs": [
+     "recall"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch03-p01",
+    "text": "Le rappel, produire une réponse de mémoire, renforce l’apprentissage bien plus que la reconnaissance, la choisir quand on la voit.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch03-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch03-l01",
+    "kp": [
+     "ch03-p01"
+    ],
+    "goal": "Se rappeler vaut mieux que reconnaître"
+   }
+  ]
+ }
+}

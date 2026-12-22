@@ -1,0 +1,186 @@
+{
+ "id": "ch02",
+ "num": 2,
+ "title": "L’illusion de savoir",
+ "subtitle": "Relire donne l’impression d’apprendre parce que le texte devient plus facile, mais facile n’est pas la même chose que su.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪞",
+ "mantra": "Facile à lire ne veut pas dire capable de s’en servir.",
+ "objectives": [
+  "La fluidité, la facilité à relire quelque chose, crée un sentiment de savoir qui ne prouve pas que tu sais t’en servir."
+ ],
+ "lesson": "m2_illusion_of_knowing",
+ "sections": [
+  {
+   "id": "ch02-s01",
+   "title": "L’illusion de savoir",
+   "hook": "Relire donne l’impression d’apprendre parce que le texte devient plus facile, mais facile n’est pas la même chose que su.",
+   "focus": "La fluidité, la facilité à relire quelque chose, crée un sentiment de savoir qui ne prouve pas que tu sais t’en servir.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Dans la leçon précédente, tu as découvert l’**assurance** : le sentiment de la probabilité d’avoir raison. Voyons maintenant l’une des principales sources de ce sentiment, et pourquoi elle peut t’induire en erreur."
+    },
+    {
+     "t": "p",
+     "text": "Quand tu lis une page pour la deuxième ou la troisième fois, elle glisse toute seule. Les mots sont familiers, les phrases coulent, rien ne te surprend. Les psychologues appellent cette facilité la **fluidité**. La fluidité est réelle et agréable, mais elle parle de la page, pas de ta mémoire."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "L’illusion de savoir",
+     "text": "L’**illusion de savoir**, c’est le sentiment de comprendre ou de se souvenir de quelque chose parce que cela se lit avec fluidité sous tes yeux, alors que tu ne pourrais pas le reproduire ni t’en servir seul ou seule."
+    },
+    {
+     "t": "p",
+     "text": "Un exemple familier. Tu lis une explication de la façon dont un vaccin entraîne le système immunitaire. Tout est parfaitement clair. Une heure plus tard, quelqu’un te demande de l’expliquer, et tu bloques après la première phrase. La compréhension était dans le texte que tu regardais, et seulement en partie en toi."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi l’illusion est-elle si forte ? Parce que parmi les indices que ton esprit utilise pour l’assurance, il y a la familiarité. Un texte déjà vu est familier, donc il semble su. Plus tu relis, plus ce sentiment grandit, même quand ta capacité à utiliser la matière a cessé de progresser."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu as lu le même chapitre trois fois et il te semble maintenant facile. Cite un moyen rapide de savoir si tu le connais vraiment.",
+     "text": "Ferme la page et essaie de dire ou d’écrire ses trois idées principales, ou réponds à un exercice sans regarder. Si tu y arrives, tu le sais. Sinon, la facilité était de la fluidité."
+    },
+    {
+     "t": "p",
+     "text": "C’est pourquoi l’appli compte ce que tu **fais**, pas seulement ce que tu lis. Lire une section est un bon début. Mais un sentiment de « j’ai compris » après la lecture n’est qu’un sentiment. Le test, c’est de pouvoir répondre à une question, expliquer l’idée ou l’appliquer à un nouveau cas."
+    },
+    {
+     "t": "p",
+     "text": "Voici une règle simple. Après avoir lu, détourne les yeux et demande-toi de produire quelque chose : l’idée principale en une phrase, un exemple ou la réponse à un exercice. Si cela vient facilement, parfait. Sinon, tu viens de trouver la partie à étudier, ce qui vaut bien plus qu’une quatrième relecture."
+    },
+    {
+     "t": "p",
+     "text": "Cette illusion n’est pas une faiblesse personnelle. Tout le monde l’a, les spécialistes aussi. La différence, c’est que les personnes qui apprennent bien savent qu’elle existe, alors elles ne se fient pas à la sensation agréable de la relecture. Elles se testent plutôt."
+    },
+    {
+     "t": "p",
+     "text": "La fluidité a aussi d’autres sources. Une police claire, un exemple familier ou une personne qui explique avec aisance peuvent rendre une matière plus facile à connaître qu’elle ne l’est. Rien de tout cela n’est mauvais ; cela veut seulement dire que le confort ressenti après une bonne explication ne prouve pas encore que tu pourrais l’expliquer toi-même."
+    },
+    {
+     "t": "p",
+     "text": "On peut le dire ainsi : la fluidité est une propriété du moment, le savoir est une propriété de toi. Le seul moyen de les distinguer, c’est d’enlever la page et de voir ce qui reste."
+    },
+    {
+     "t": "p",
+     "text": "Quand l’appli remarque que tu lis beaucoup mais réponds peu, elle peut te proposer cette leçon ou quelques exercices. Ce n’est pas un jugement, c’est un coup de pouce pour transformer un sentiment de savoir en preuve."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch02-f001",
+   "q": "Qu’est-ce que la fluidité dans l’apprentissage ?",
+   "a": "La facilité à relire ou revoir quelque chose ; elle donne l’impression que la matière est sue.",
+   "section": "ch02-s01"
+  },
+  {
+   "id": "ch02-f002",
+   "q": "Comment détecter l’illusion de savoir ?",
+   "a": "Détourne les yeux et essaie de produire l’idée : un résumé, un exemple ou une réponse.",
+   "section": "ch02-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch02-e001",
+   "type": "tf",
+   "section": "ch02-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Si un chapitre semble facile à la troisième lecture, tu l’as probablement bien appris.",
+   "answer": false,
+   "explain": "La facilité de relecture, c’est la fluidité. Elle montre que le texte est familier, pas que tu peux le reproduire ou t’en servir seul ou seule.",
+   "quick": true
+  },
+  {
+   "id": "ch02-e002",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Quelle vérification révèle le mieux l’illusion de savoir ?",
+   "options": [
+    "Relire le chapitre une fois de plus",
+    "Surligner les phrases clés",
+    "Fermer la page et expliquer l’idée principale à voix haute",
+    "Compter combien de pages tu as lues aujourd’hui"
+   ],
+   "answer": 2,
+   "explain": "Produire l’idée sans la page, voilà le vrai test. Les autres options gardent toutes le texte sous tes yeux, donc elles nourrissent la fluidité."
+  },
+  {
+   "id": "ch02-e003",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Maria a parfaitement compris une explication en la lisant, mais n’a pas pu l’expliquer une heure plus tard. Que s’est-il passé ?",
+   "options": [
+    "Elle a mauvaise mémoire",
+    "L’explication était fausse",
+    "La compréhension était en partie dans le texte qu’elle lisait",
+    "Elle a lu trop lentement"
+   ],
+   "answer": 2,
+   "explain": "Pendant la lecture, le texte portait une partie de la compréhension. C’est l’illusion de savoir, et elle arrive à tout le monde."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "fluency",
+    "terms": [
+     "fluidité"
+    ],
+    "in": "ch02-s01",
+    "def": "La facilité à relire ou revoir quelque chose.",
+    "needs": []
+   },
+   {
+    "id": "illusion_of_knowing",
+    "terms": [
+     "illusion de savoir"
+    ],
+    "in": "ch02-s01",
+    "def": "Le sentiment de savoir quelque chose parce que cela se lit avec fluidité, alors qu’on ne pourrait pas le reproduire ni s’en servir.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch02-p01",
+    "text": "La fluidité, la facilité à relire quelque chose, crée un sentiment de savoir qui ne prouve pas que tu sais t’en servir.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch02-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch02-l01",
+    "kp": [
+     "ch02-p01"
+    ],
+    "goal": "L’illusion de savoir"
+   }
+  ]
+ }
+}

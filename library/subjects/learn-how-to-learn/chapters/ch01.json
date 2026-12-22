@@ -1,0 +1,187 @@
+{
+ "id": "ch01",
+ "num": 1,
+ "title": "Confidence is not knowledge",
+ "subtitle": "Feeling sure and being right are two different things, and they part ways more often than you think.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🎯",
+ "mantra": "How sure you feel is a guess about what you know, not proof of it.",
+ "objectives": [
+  "The feeling of being sure is a separate signal from actually knowing, and you can learn to read it better."
+ ],
+ "lesson": "m1_confidence_is_not_knowledge",
+ "sections": [
+  {
+   "id": "ch01-s01",
+   "title": "Confidence is not knowledge",
+   "hook": "Feeling sure and being right are two different things, and they part ways more often than you think.",
+   "focus": "The feeling of being sure is a separate signal from actually knowing, and you can learn to read it better.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Before you answer a question in this app, you can tap how sure you are: **Sure**, **Think so** or **Guessing**. Those three taps measure something you rarely look at directly: your **confidence**, the feeling of how likely you are to be right."
+    },
+    {
+     "t": "p",
+     "text": "Confidence is a feeling, and like every feeling it can be wrong. It is produced quickly, before you have checked anything. Your mind looks for cues such as \"this looks familiar\" or \"the answer came to me fast\", and turns them into a sense of certainty. Those cues are often useful, but they are not the same thing as the knowledge itself."
+    },
+    {
+     "t": "p",
+     "text": "Here is the key idea of this lesson. Your confidence is a **prediction** about your answer. Like any prediction, it can be checked against what actually happens. If you say \"Sure\" ten times and you are right ten times, your prediction was good. If you say \"Sure\" ten times and you are right only six times, your feeling ran ahead of your knowledge."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Calibration",
+     "text": "**Calibration** is how well your confidence matches your results. A well-calibrated learner is right about 9 times out of 10 when they feel 90% sure, and about half the time when they feel 50% sure."
+    },
+    {
+     "t": "p",
+     "text": "Why does this matter for learning? Because you decide what to study next using that feeling. If you feel sure about a topic, you skip it. If the feeling is too high, you skip exactly the things you do not know yet, and you only find out in the exam or at work."
+    },
+    {
+     "t": "p",
+     "text": "The opposite also happens. Some people feel unsure even when they are almost always right. They spend hours on material they already master, and they feel more anxious than they need to. Low confidence that does not match good results is just as much a calibration problem as high confidence that does not match poor results."
+    },
+    {
+     "t": "p",
+     "text": "The good news: calibration improves with practice and feedback. Each time you tap a confidence level and then see whether you were right, you get a small lesson about your own feeling. Over a few weeks, the app can show you a mirror: how often you were right when you said \"Sure\", \"Think so\" and \"Guessing\"."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you tapped \"Sure\" on 20 answers and got 14 right. What does that tell you?",
+     "text": "Your \"Sure\" is right 70% of the time, so it is about 30 points too high. The fix is not to feel less: it is to treat \"Sure\" as a reason to check once more, and to review the 6 that surprised you."
+    },
+    {
+     "t": "p",
+     "text": "A practical habit: when you feel sure, ask yourself one quick question, \"What would make this wrong?\" If you can find an answer, slow down. If you cannot, go ahead. This takes three seconds, and it turns a feeling into a small check."
+    },
+    {
+     "t": "p",
+     "text": "Calibration is not about being confident or modest in general. A learner can be well calibrated in one subject and badly calibrated in another, so it is worth watching it subject by subject, the way the app's mirror does."
+    },
+    {
+     "t": "p",
+     "text": "Notice also that the three taps are optional and private. Nobody grades your confidence; it is a tool for you. Tapping honestly, including \"Guessing\" when you guess, is what makes the mirror useful later."
+    },
+    {
+     "t": "p",
+     "text": "Remember: your confidence is valuable information. It is simply a guess about your knowledge, and the way to make it better is to keep comparing it with the truth."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch01-f001",
+   "q": "What does calibration measure?",
+   "a": "How well your confidence matches how often you are actually right.",
+   "section": "ch01-s01"
+  },
+  {
+   "id": "ch01-f002",
+   "q": "A quick check to use when you feel sure",
+   "a": "Ask: \"What would make this wrong?\" If you find something, slow down and check.",
+   "section": "ch01-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch01-e001",
+   "type": "tf",
+   "section": "ch01-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "If you feel very sure about an answer, it is almost certainly right.",
+   "answer": false,
+   "explain": "Confidence is a fast prediction made from cues like familiarity. It can be wrong, which is exactly what calibration measures.",
+   "quick": true
+  },
+  {
+   "id": "ch01-e002",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Alex tapped \"Sure\" 10 times and was right 10 times, and tapped \"Guessing\" 10 times and was right 9 times. What describes Alex best?",
+   "options": [
+    "Well calibrated in both cases",
+    "Over-confident when guessing",
+    "Under-confident when guessing",
+    "Over-confident when sure"
+   ],
+   "answer": 2,
+   "explain": "When guessing, Alex was right 9 times out of 10: the results were far better than the feeling. That is under-confidence. The \"Sure\" answers were well calibrated."
+  },
+  {
+   "id": "ch01-e003",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Which habit helps most when you feel sure but might be wrong?",
+   "options": [
+    "Answer faster so the feeling does not fade",
+    "Ask yourself what would make the answer wrong",
+    "Stop using the confidence buttons",
+    "Only study topics you feel unsure about"
+   ],
+   "answer": 1,
+   "explain": "A three-second check turns the feeling into a test. Skipping topics you feel sure about is exactly the risk this lesson warns about."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "confidence",
+    "terms": [
+     "confidence"
+    ],
+    "in": "ch01-s01",
+    "def": "The feeling of how likely you are to be right, produced before any check.",
+    "needs": []
+   },
+   {
+    "id": "calibration",
+    "terms": [
+     "calibration",
+     "calibrated"
+    ],
+    "in": "ch01-s01",
+    "def": "How well your confidence matches how often you are actually right.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch01-p01",
+    "text": "The feeling of being sure is a separate signal from actually knowing, and you can learn to read it better.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch01-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch01-l01",
+    "kp": [
+     "ch01-p01"
+    ],
+    "goal": "Confidence is not knowledge"
+   }
+  ]
+ }
+}

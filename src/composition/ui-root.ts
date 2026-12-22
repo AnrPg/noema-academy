@@ -135,7 +135,7 @@ export function createApp(win: Window = window): App {
     review,
     continueOpen: () => continueNow,
     openSubject: (id, place) => {
-      shell.open(id, place === 'gym' ? '#/mistakes' : '#/subject');
+      shell.open(id, place === 'gym' ? '#/mistakes' : (place ?? '#/subject'));
     },
   });
 

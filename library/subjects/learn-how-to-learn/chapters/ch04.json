@@ -1,0 +1,201 @@
+{
+ "id": "ch04",
+ "num": 4,
+ "title": "Space it out",
+ "subtitle": "Studying something in several short sessions spread over days beats one long session, even when the total time is the same.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "📅",
+ "mantra": "A little, again and again, beats a lot at once.",
+ "objectives": [
+  "Spacing, spreading practice of the same material over time, makes memories last far longer than cramming."
+ ],
+ "lesson": "m4_spacing",
+ "sections": [
+  {
+   "id": "ch04-s01",
+   "title": "Space it out",
+   "hook": "Studying something in several short sessions spread over days beats one long session, even when the total time is the same.",
+   "focus": "Spacing, spreading practice of the same material over time, makes memories last far longer than cramming.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "You have seen that **retrieval practice**, recalling from memory, strengthens what you know. This lesson is about **when** to do it."
+    },
+    {
+     "t": "p",
+     "text": "Memory fades over time. Soon after you learn something, you lose part of it quickly; then the loss slows down. This pattern is called the **forgetting curve**. Without practice, most of a new lesson can be hard to recall within a few days."
+    },
+    {
+     "t": "p",
+     "text": "Each time you successfully recall something, the forgetting slows down. After a recall, the memory lasts longer than before, so the next practice can wait longer. That is the idea behind **spacing**."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Spacing",
+     "text": "**Spacing** means spreading practice of the same material over several sessions, with gaps between them, instead of doing it all at once. The gaps can grow: a day, then a few days, then a week or more."
+    },
+    {
+     "t": "p",
+     "text": "The opposite of spacing is **cramming**: studying the same thing many times in one sitting, usually just before a test. Cramming can get you through tomorrow's exam, but most of it is gone a week later. With spacing, the same total time gives you memories that last for months."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you have 60 minutes to learn 20 new terms for a course that lasts all term. What is a better plan than one 60-minute session?",
+     "text": "For example, 20 minutes today, 15 minutes in two days, 15 minutes after a week and 10 minutes after two weeks. Each session starts with recall: try to remember before you look."
+    },
+    {
+     "t": "p",
+     "text": "Why do the gaps help? Because recall after a gap is harder, and you have already seen that some difficulty while recalling is what strengthens memory. If you practise again five minutes later, the answer is still fresh, so the recall is easy and does little."
+    },
+    {
+     "t": "p",
+     "text": "Spacing can feel worse while you do it. Cramming feels productive, because everything is fresh and answers come quickly. Spaced practice often feels slow and effortful. That feeling is misleading in the same way that the illusion of knowing is: fast and easy is not the same as lasting."
+    },
+    {
+     "t": "p",
+     "text": "The app does the hard part for you. Its review uses a scheduling model that predicts when each card is about to be forgotten, and shows it to you just before that point. That is why some cards come back after a day and others after a month."
+    },
+    {
+     "t": "p",
+     "text": "The forgetting curve is not a sign of a poor memory. It is how memory works for everyone: the brain keeps what turns out to be needed again and lets the rest fade. Spacing is simply a way of showing your memory, again and again, that this material is needed."
+    },
+    {
+     "t": "p",
+     "text": "How long should the gaps be? There is no single perfect number. A good rule is that a gap is about right when recalling is possible but takes a little effort. If the answer comes instantly, the gap could have been longer; if you have forgotten it completely, the gap was too long, and the next one should be shorter."
+    },
+    {
+     "t": "p",
+     "text": "Spacing combines with recall. A spaced session that only rereads helps a little; a spaced session that starts with recall helps a lot. The two habits together are among the most reliable findings about learning."
+    },
+    {
+     "t": "p",
+     "text": "Your part is simple: come back for short sessions, do the reviews that are due, and try to recall before you check. A few minutes on most days beats a long session once a week. If you miss a few days, do not try to catch up in one marathon: just continue, and the schedule adjusts to you."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch04-f001",
+   "q": "What is the forgetting curve?",
+   "a": "Memory fades quickly at first after learning, then more slowly; recall slows the fading.",
+   "section": "ch04-s01"
+  },
+  {
+   "id": "ch04-f002",
+   "q": "Spacing vs cramming",
+   "a": "Spacing spreads practice over days with growing gaps; cramming does it all at once and fades fast.",
+   "section": "ch04-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch04-e001",
+   "type": "tf",
+   "section": "ch04-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "If two learners spend the same total time, the one who studies in one long session will usually remember more a month later.",
+   "answer": false,
+   "explain": "With the same total time, spaced sessions give much longer-lasting memory than one long session.",
+   "quick": true
+  },
+  {
+   "id": "ch04-e002",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Why do gaps between practice sessions help memory?",
+   "options": [
+    "They give you time to forget the material completely",
+    "Recall after a gap takes more effort, and that effort strengthens the memory",
+    "They reduce the total time you study",
+    "They make the material more fluent"
+   ],
+   "answer": 1,
+   "explain": "A small amount of forgetting makes the next recall effortful, and that effortful recall is what slows the forgetting curve."
+  },
+  {
+   "id": "ch04-e003",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Spaced practice felt slow and hard to Lena, while cramming felt productive. What should she conclude?",
+   "options": [
+    "Cramming works better for her",
+    "The feeling of ease is a poor guide to what lasts",
+    "She should space practice only for easy topics",
+    "She should stop using reviews"
+   ],
+   "answer": 1,
+   "explain": "Like fluency, the ease of cramming is misleading. What feels effortful now is often what lasts."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "forgetting_curve",
+    "terms": [
+     "forgetting curve"
+    ],
+    "in": "ch04-s01",
+    "def": "Memory fades quickly at first after learning, then more slowly.",
+    "needs": []
+   },
+   {
+    "id": "spacing",
+    "terms": [
+     "spacing",
+     "spaced"
+    ],
+    "in": "ch04-s01",
+    "def": "Spreading practice of the same material over sessions with growing gaps.",
+    "needs": [
+     "retrieval_practice",
+     "forgetting_curve"
+    ]
+   }
+  ],
+  "known": [
+   {
+    "id": "cramming",
+    "terms": [
+     "cramming"
+    ],
+    "from": "everyday"
+   }
+  ],
+  "points": [
+   {
+    "id": "ch04-p01",
+    "text": "Spacing, spreading practice of the same material over time, makes memories last far longer than cramming.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch04-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch04-l01",
+    "kp": [
+     "ch04-p01"
+    ],
+    "goal": "Space it out"
+   }
+  ]
+ }
+}

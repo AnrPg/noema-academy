@@ -1,0 +1,172 @@
+{
+ "id": "ch07",
+ "num": 7,
+ "title": "Check before you submit",
+ "subtitle": "Many mistakes are not about knowledge at all: they come from reading the question too fast or not looking back at the answer.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🔍",
+ "mantra": "Read the question again before you answer it.",
+ "objectives": [
+  "A short check before submitting, rereading the question and the answer, catches slips that have nothing to do with what you know."
+ ],
+ "lesson": "m7_check_before_submit",
+ "sections": [
+  {
+   "id": "ch07-s01",
+   "title": "Check before you submit",
+   "hook": "Many mistakes are not about knowledge at all: they come from reading the question too fast or not looking back at the answer.",
+   "focus": "A short check before submitting, rereading the question and the answer, catches slips that have nothing to do with what you know.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Some wrong answers mean you did not know something. Others happen even though you did know it. This lesson is about the second kind, and about a cheap habit that prevents many of them."
+    },
+    {
+     "t": "p",
+     "text": "A **slip** is a mistake made despite knowing the answer: you misread \"not\" in the question, you tapped the option next to the one you meant, you copied a number wrongly, or you answered a different question from the one asked. Slips are common when you are fast, tired or distracted."
+    },
+    {
+     "t": "p",
+     "text": "Slips are worth taking seriously because they look exactly like knowledge gaps in your results. If you do not notice them, you may spend time studying something you already know, while the real problem, rushing, stays."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "The two-step check",
+     "text": "Before you submit: **1.** reread the question, paying attention to small words such as not, all, only, always, except; **2.** look at your answer and ask whether it answers that exact question."
+    },
+    {
+     "t": "p",
+     "text": "The check takes about five seconds. It does not need to be perfect. Its purpose is to catch the most common slips: the missed \"not\", the wrong unit, the option one line too high."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: a question asks \"Which of these is NOT a mammal?\" and you quickly pick \"whale\". What went wrong, and what would have caught it?",
+     "text": "You answered \"which is a mammal\". Rereading the question and noticing the word NOT would have caught it."
+    },
+    {
+     "t": "p",
+     "text": "Checking matters most when you feel sure. In the first lesson you learned that confidence is a fast feeling. Fast feelings and fast reading often go together, so a sure answer is exactly where a five-second check pays off."
+    },
+    {
+     "t": "p",
+     "text": "There is a balance. Checking every answer for a long time makes practice slow and tiring. Keep the check short and the same each time, so it becomes automatic, like looking both ways before crossing a street."
+    },
+    {
+     "t": "p",
+     "text": "When you get an answer wrong, the app may ask \"What happened?\". If you tap \"I missed a detail\" or \"I tapped the wrong thing\", you are reporting a slip. That helps the app tell slips from real gaps, so it does not send you back to material you already know."
+    },
+    {
+     "t": "p",
+     "text": "Over time, notice your own slip patterns. Some people often miss negations, others mix up units. Knowing your pattern tells you exactly what to look for in your five seconds."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to check by rereading your answer only. Your eyes then see what you meant, not what is there. Always go back to the question first: the check is about whether your answer fits the question, and the question is where most slips start."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch07-f001",
+   "q": "What is a slip?",
+   "a": "A mistake made despite knowing the answer, e.g. misreading the question or tapping the wrong option.",
+   "section": "ch07-s01"
+  },
+  {
+   "id": "ch07-f002",
+   "q": "The two-step check",
+   "a": "Reread the question (watch not, only, except); then check that your answer answers exactly that.",
+   "section": "ch07-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch07-e001",
+   "type": "tf",
+   "section": "ch07-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "A slip and a knowledge gap look the same in your results, so it is useful to tell them apart.",
+   "answer": true,
+   "explain": "Both show up as wrong answers. Telling them apart avoids studying what you already know while the real issue, rushing, remains.",
+   "quick": true
+  },
+  {
+   "id": "ch07-e002",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Which small words deserve extra attention when you reread a question?",
+   "options": [
+    "the, a, an",
+    "not, only, except, always",
+    "and, or",
+    "is, are"
+   ],
+   "answer": 1,
+   "explain": "Words like not, only, except and always flip or narrow the question, and they are the ones most often missed."
+  },
+  {
+   "id": "ch07-e003",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "When does a quick check pay off most?",
+   "options": [
+    "When you feel very unsure",
+    "When you feel sure and answered fast",
+    "Only on the last question",
+    "Only on long questions"
+   ],
+   "answer": 1,
+   "explain": "Fast, sure answers are where reading slips hide. A five-second check is cheapest there."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "slip",
+    "terms": [
+     "slip",
+     "slips"
+    ],
+    "in": "ch07-s01",
+    "def": "A mistake made despite knowing the answer.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch07-p01",
+    "text": "A short check before submitting, rereading the question and the answer, catches slips that have nothing to do with what you know.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch07-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch07-l01",
+    "kp": [
+     "ch07-p01"
+    ],
+    "goal": "Check before you submit"
+   }
+  ]
+ }
+}

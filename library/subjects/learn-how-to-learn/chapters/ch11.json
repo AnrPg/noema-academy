@@ -1,0 +1,169 @@
+{
+ "id": "ch11",
+ "num": 11,
+ "title": "Estimate your time",
+ "subtitle": "Almost everyone underestimates how long tasks will take, and knowing this lets you plan sessions you can actually finish.",
+ "sourcePages": "pp. 366–381",
+ "emoji": "⏱️",
+ "mantra": "Plans run long: measure, then adjust.",
+ "objectives": [
+  "The planning fallacy makes us expect tasks to take less time than they do; measuring your own times corrects it."
+ ],
+ "lesson": "m11_estimate_time",
+ "sections": [
+  {
+   "id": "ch11-s01",
+   "title": "Estimate your time",
+   "hook": "Almost everyone underestimates how long tasks will take, and knowing this lets you plan sessions you can actually finish.",
+   "focus": "The planning fallacy makes us expect tasks to take less time than they do; measuring your own times corrects it.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "In the last lesson you learned to plan a session with a goal, activities and a check. Plans include time, and this is where they most often go wrong."
+    },
+    {
+     "t": "p",
+     "text": "People reliably underestimate how long their own tasks will take, even when they know that similar tasks took longer before. This is called the **planning fallacy**. It affects students, engineers and builders alike."
+    },
+    {
+     "t": "p",
+     "text": "Why does it happen? When we imagine a task, we picture the main steps going smoothly. We leave out the interruptions, the part we did not understand, the search for a note, the break we will need. Our estimate describes the best case, not the usual case."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Your own data",
+     "text": "The best cure is **measurement**. Before a task, write down your estimate. Afterwards, note the real time. After a few sessions, you will see your personal ratio, for example \"my tasks take about 1.5 times what I expect\", and you can use it."
+    },
+    {
+     "t": "p",
+     "text": "There is a second trick: think about a similar task you did before and how long it really took, instead of imagining this one. This outside view is usually more accurate than picturing the steps."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you estimated 20 minutes for a set of exercises and it took 32. The last two times it was 25 for 15 and 40 for 30. What is a better estimate next time?",
+     "text": "Your tasks take about 1.3 to 1.6 times your estimate. For a set you would guess at 20 minutes, plan about 30, and plan what to drop if it runs long."
+    },
+    {
+     "t": "p",
+     "text": "Estimating time is also a calibration skill, just like confidence in the first lesson. You make a prediction, you compare it with what happens, and you adjust. The more often you compare, the better the predictions become."
+    },
+    {
+     "t": "p",
+     "text": "Good estimates make study feel better. A session that ends on time with its goal reached feels like progress; a session that keeps running over makes you feel behind even when you learned a lot."
+    },
+    {
+     "t": "p",
+     "text": "A simple habit for the app: when you plan a session, decide how many minutes you have, and choose the goal to fit it with some room left. If you finish early, add a short mixed round. If you run over, note it, and plan a little less next time."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to fix a late plan by working longer and longer, so that sessions stretch late into the evening and the next day suffers. It is usually better to stop on time, note what is left and make the next plan a little smaller. Ending on time also makes it easier to come back tomorrow, which is what spacing needs."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch11-f001",
+   "q": "What is the planning fallacy?",
+   "a": "The tendency to underestimate how long your own tasks will take.",
+   "section": "ch11-s01"
+  },
+  {
+   "id": "ch11-f002",
+   "q": "Two ways to estimate time better",
+   "a": "Measure your real times and use your ratio; compare with a similar past task instead of imagining the steps.",
+   "section": "ch11-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch11-e001",
+   "type": "tf",
+   "section": "ch11-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Knowing that past tasks took longer than planned is usually enough to stop people underestimating the next one.",
+   "answer": false,
+   "explain": "The planning fallacy persists even when people know about past overruns; measuring and using your own ratio helps more.",
+   "quick": true
+  },
+  {
+   "id": "ch11-e002",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Your last three sessions took 1.5 times what you planned. You expect the next one to take 40 minutes. What should you plan?",
+   "options": [
+    "40 minutes",
+    "30 minutes",
+    "About 60 minutes, or a smaller goal for 40",
+    "As long as it takes"
+   ],
+   "answer": 2,
+   "explain": "Use your own ratio: 40 × 1.5 = 60. Or keep 40 minutes and shrink the goal."
+  },
+  {
+   "id": "ch11-e003",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Why is looking at a similar past task often more accurate than imagining the steps?",
+   "options": [
+    "Past tasks were easier",
+    "Imagining the steps leaves out interruptions and difficulties that real tasks include",
+    "Memory of the past is always exact",
+    "It is faster"
+   ],
+   "answer": 1,
+   "explain": "Picturing the steps describes the best case. A real past task already includes the usual delays."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "planning_fallacy",
+    "terms": [
+     "planning fallacy"
+    ],
+    "in": "ch11-s01",
+    "def": "The tendency to underestimate how long your own tasks will take.",
+    "needs": [
+     "session_plan"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch11-p01",
+    "text": "The planning fallacy makes us expect tasks to take less time than they do; measuring your own times corrects it.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch11-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch11-l01",
+    "kp": [
+     "ch11-p01"
+    ],
+    "goal": "Estimate your time"
+   }
+  ]
+ }
+}

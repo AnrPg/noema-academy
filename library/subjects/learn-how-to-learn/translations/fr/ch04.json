@@ -1,0 +1,203 @@
+{
+ "id": "ch04",
+ "num": 4,
+ "title": "Espace tes révisions",
+ "subtitle": "Étudier quelque chose en plusieurs courtes séances réparties sur des jours vaut mieux qu’une longue séance, même à temps total égal.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "📅",
+ "mantra": "Un peu, encore et encore, vaut mieux que beaucoup d’un coup.",
+ "objectives": [
+  "L’espacement, répartir dans le temps la pratique d’une même matière, fait durer les souvenirs bien plus longtemps que le bachotage."
+ ],
+ "lesson": "m4_spacing",
+ "sections": [
+  {
+   "id": "ch04-s01",
+   "title": "Espace tes révisions",
+   "hook": "Étudier quelque chose en plusieurs courtes séances réparties sur des jours vaut mieux qu’une longue séance, même à temps total égal.",
+   "focus": "L’espacement, répartir dans le temps la pratique d’une même matière, fait durer les souvenirs bien plus longtemps que le bachotage.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Tu as vu que la **pratique de récupération**, se rappeler de mémoire, renforce ce que tu sais. Cette leçon porte sur **quand** la faire."
+    },
+    {
+     "t": "p",
+     "text": "La mémoire s’efface avec le temps. Peu après avoir appris quelque chose, on en perd vite une partie ; ensuite la perte ralentit. Ce schéma s’appelle la **courbe de l’oubli**. Sans pratique, l’essentiel d’une nouvelle leçon peut devenir difficile à se rappeler en quelques jours."
+    },
+    {
+     "t": "p",
+     "text": "Chaque rappel réussi ralentit l’oubli. Après un rappel, le souvenir dure plus longtemps qu’avant, donc la pratique suivante peut attendre plus longtemps. C’est l’idée de l’**espacement**."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Espacement",
+     "text": "L’**espacement**, c’est répartir la pratique d’une même matière sur plusieurs séances, avec des intervalles entre elles, au lieu de tout faire d’un coup. Les intervalles peuvent grandir : un jour, puis quelques jours, puis une semaine ou plus."
+    },
+    {
+     "t": "p",
+     "text": "Le contraire de l’espacement, c’est le **bachotage** : étudier la même chose de nombreuses fois en une seule séance, en général juste avant un contrôle. Le bachotage peut te faire passer l’examen de demain, mais une semaine plus tard, presque tout a disparu. Avec l’espacement, le même temps total donne des souvenirs qui durent des mois."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu as 60 minutes pour apprendre 20 nouveaux termes pour un cours qui dure tout le semestre. Quel plan vaut mieux qu’une séance unique de 60 minutes ?",
+     "text": "Par exemple 20 minutes aujourd’hui, 15 minutes dans deux jours, 15 minutes au bout d’une semaine et 10 minutes au bout de deux semaines. Chaque séance commence par du rappel : essaie de te souvenir avant de regarder."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi les intervalles aident-ils ? Parce que se rappeler après un intervalle est plus difficile, et tu as déjà vu qu’un peu de difficulté pendant le rappel, c’est justement ce qui renforce la mémoire. Si tu t’entraînes de nouveau cinq minutes plus tard, la réponse est encore fraîche, donc le rappel est facile et apporte peu."
+    },
+    {
+     "t": "p",
+     "text": "L’espacement peut sembler moins efficace sur le moment. Le bachotage paraît productif, parce que tout est frais et que les réponses viennent vite. La pratique espacée semble souvent lente et laborieuse. Cette impression trompe de la même manière que l’illusion de savoir : rapide et facile n’est pas la même chose que durable."
+    },
+    {
+     "t": "p",
+     "text": "L’appli fait la partie difficile pour toi. Ses révisions utilisent un modèle de planification qui prédit quand chaque carte est sur le point d’être oubliée et te la montre juste avant. C’est pour cela que certaines cartes reviennent au bout d’un jour et d’autres au bout d’un mois."
+    },
+    {
+     "t": "p",
+     "text": "La courbe de l’oubli n’est pas le signe d’une mauvaise mémoire. C’est ainsi que la mémoire fonctionne chez tout le monde : le cerveau garde ce qui s’avère utile de nouveau et laisse le reste s’effacer. L’espacement est simplement une façon de montrer encore et encore à ta mémoire que cette matière sert."
+    },
+    {
+     "t": "p",
+     "text": "Quelle longueur pour les intervalles ? Il n’existe pas de nombre parfait. Une bonne règle : un intervalle convient quand le rappel est possible mais demande un petit effort. Si la réponse vient instantanément, l’intervalle aurait pu être plus long ; si tout est oublié, il était trop long, et le suivant devrait être plus court."
+    },
+    {
+     "t": "p",
+     "text": "L’espacement se combine avec le rappel. Une séance espacée où l’on se contente de relire aide un peu ; une séance espacée qui commence par du rappel aide beaucoup. Ces deux habitudes ensemble font partie des résultats les plus solides sur l’apprentissage."
+    },
+    {
+     "t": "p",
+     "text": "Ta part est simple : reviens pour de courtes séances, fais les révisions prévues et essaie de te rappeler avant de vérifier. Quelques minutes presque tous les jours valent mieux qu’une longue séance une fois par semaine. Si tu manques quelques jours, n’essaie pas de tout rattraper en un marathon : continue simplement, et le planning s’adapte à toi."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch04-f001",
+   "q": "Qu’est-ce que la courbe de l’oubli ?",
+   "a": "Après l’apprentissage, la mémoire s’efface vite au début, puis plus lentement ; le rappel ralentit l’effacement.",
+   "section": "ch04-s01"
+  },
+  {
+   "id": "ch04-f002",
+   "q": "Espacement ou bachotage",
+   "a": "L’espacement répartit la pratique sur des jours avec des intervalles croissants ; le bachotage fait tout d’un coup et s’efface vite.",
+   "section": "ch04-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch04-e001",
+   "type": "tf",
+   "section": "ch04-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "À temps total égal, la personne qui étudie en une seule longue séance retiendra généralement plus un mois plus tard.",
+   "answer": false,
+   "explain": "À temps total égal, des séances espacées donnent une mémoire bien plus durable qu’une longue séance.",
+   "quick": true
+  },
+  {
+   "id": "ch04-e002",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Pourquoi les intervalles entre les séances aident-ils la mémoire ?",
+   "options": [
+    "Ils te laissent le temps d’oublier complètement la matière",
+    "Le rappel après un intervalle demande plus d’effort, et cet effort renforce le souvenir",
+    "Ils réduisent ton temps d’étude total",
+    "Ils rendent la matière plus fluide"
+   ],
+   "answer": 1,
+   "explain": "Un petit oubli rend le rappel suivant exigeant, et c’est ce rappel exigeant qui ralentit la courbe de l’oubli."
+  },
+  {
+   "id": "ch04-e003",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Lena trouvait la pratique espacée lente et difficile, et le bachotage productif. Que devrait-elle en conclure ?",
+   "options": [
+    "Le bachotage lui réussit mieux",
+    "L’impression de facilité est un mauvais guide pour savoir ce qui dure",
+    "Elle ne devrait espacer que les sujets faciles",
+    "Elle devrait arrêter les révisions"
+   ],
+   "answer": 1,
+   "explain": "Comme la fluidité, la facilité du bachotage est trompeuse. Ce qui demande un effort maintenant est souvent ce qui dure."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "forgetting_curve",
+    "terms": [
+     "courbe de l’oubli"
+    ],
+    "in": "ch04-s01",
+    "def": "Après l’apprentissage, la mémoire s’efface vite au début, puis plus lentement.",
+    "needs": []
+   },
+   {
+    "id": "spacing",
+    "terms": [
+     "espacement",
+     "espacée",
+     "espacées",
+     "espacer"
+    ],
+    "in": "ch04-s01",
+    "def": "Répartir la pratique d’une même matière sur des séances avec des intervalles croissants.",
+    "needs": [
+     "retrieval_practice",
+     "forgetting_curve"
+    ]
+   }
+  ],
+  "known": [
+   {
+    "id": "cramming",
+    "terms": [
+     "bachotage"
+    ],
+    "from": "everyday"
+   }
+  ],
+  "points": [
+   {
+    "id": "ch04-p01",
+    "text": "L’espacement, répartir dans le temps la pratique d’une même matière, fait durer les souvenirs bien plus longtemps que le bachotage.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch04-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch04-l01",
+    "kp": [
+     "ch04-p01"
+    ],
+    "goal": "Espace tes révisions"
+   }
+  ]
+ }
+}

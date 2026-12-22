@@ -1,0 +1,169 @@
+{
+ "id": "ch11",
+ "num": 11,
+ "title": "Estime ton temps",
+ "subtitle": "Presque tout le monde sous-estime le temps que prendront les tâches, et le savoir permet de planifier des séances qu’on termine vraiment.",
+ "sourcePages": "pp. 366–381",
+ "emoji": "⏱️",
+ "mantra": "Les plans débordent : mesure, puis ajuste.",
+ "objectives": [
+  "L’erreur de planification nous fait croire que les tâches prendront moins de temps qu’en réalité ; mesurer tes propres temps la corrige."
+ ],
+ "lesson": "m11_estimate_time",
+ "sections": [
+  {
+   "id": "ch11-s01",
+   "title": "Estime ton temps",
+   "hook": "Presque tout le monde sous-estime le temps que prendront les tâches, et le savoir permet de planifier des séances qu’on termine vraiment.",
+   "focus": "L’erreur de planification nous fait croire que les tâches prendront moins de temps qu’en réalité ; mesurer tes propres temps la corrige.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Dans la leçon précédente, tu as appris à planifier une séance avec un objectif, des activités et une vérification. Les plans incluent du temps, et c’est là qu’ils déraillent le plus souvent."
+    },
+    {
+     "t": "p",
+     "text": "Les gens sous-estiment systématiquement le temps que prendront leurs propres tâches, même quand ils savent que des tâches semblables ont pris plus longtemps auparavant. C’est ce qu’on appelle l’**erreur de planification**. Elle touche le monde étudiant comme les équipes d’ingénierie ou du bâtiment."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi ? Quand on imagine une tâche, on se représente les étapes principales qui se déroulent sans accroc. On oublie les interruptions, le passage qu’on ne comprendra pas, la recherche d’une note, la pause dont on aura besoin. Notre estimation décrit le meilleur cas, pas le cas habituel."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Tes propres données",
+     "text": "Le meilleur remède, c’est la **mesure**. Avant une tâche, note ton estimation. Après, note le temps réel. Au bout de quelques séances, tu verras ton coefficient personnel, par exemple « mes tâches prennent environ 1,5 fois ce que je prévois », et tu pourras t’en servir."
+    },
+    {
+     "t": "p",
+     "text": "Il y a une deuxième astuce : pense à une tâche semblable faite auparavant et au temps qu’elle a vraiment pris, au lieu d’imaginer celle-ci. Ce regard extérieur est généralement plus juste que d’imaginer les étapes."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu avais estimé 20 minutes pour une série d’exercices et cela en a pris 32. Les deux fois précédentes, c’était 25 au lieu de 15 et 40 au lieu de 30. Quelle meilleure estimation pour la prochaine fois ?",
+     "text": "Tes tâches prennent environ 1,3 à 1,6 fois ton estimation. Pour une série que tu estimerais à 20 minutes, prévois environ 30, et prévois ce que tu laisseras tomber si cela déborde."
+    },
+    {
+     "t": "p",
+     "text": "Estimer le temps est aussi une compétence de calibration, tout comme l’assurance dans la première leçon. Tu fais une prédiction, tu la compares à ce qui se passe, et tu ajustes. Plus tu compares souvent, meilleures deviennent les prédictions."
+    },
+    {
+     "t": "p",
+     "text": "De bonnes estimations rendent l’étude plus agréable. Une séance qui se termine à l’heure avec son objectif atteint donne une impression de progrès ; une séance qui déborde sans cesse donne l’impression d’être en retard, même quand on a beaucoup appris."
+    },
+    {
+     "t": "p",
+     "text": "Une habitude simple pour l’appli : quand tu planifies une séance, décide de combien de minutes tu disposes, et choisis un objectif qui y tient avec un peu de marge. Si tu finis plus tôt, ajoute une courte manche mélangée. Si tu dépasses, note-le, et prévois un peu moins la prochaine fois."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à rattraper un plan en retard en travaillant de plus en plus longtemps, si bien que les séances s’étirent tard le soir et que le lendemain en pâtit. Il vaut généralement mieux s’arrêter à l’heure, noter ce qui reste et faire le plan suivant un peu plus petit. Finir à l’heure rend aussi le retour du lendemain plus facile, et c’est ce dont l’espacement a besoin."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch11-f001",
+   "q": "Qu’est-ce que l’erreur de planification ?",
+   "a": "La tendance à sous-estimer le temps que prendront ses propres tâches.",
+   "section": "ch11-s01"
+  },
+  {
+   "id": "ch11-f002",
+   "q": "Deux façons de mieux estimer le temps",
+   "a": "Mesure tes temps réels et utilise ton coefficient ; compare avec une tâche passée semblable au lieu d’imaginer les étapes.",
+   "section": "ch11-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch11-e001",
+   "type": "tf",
+   "section": "ch11-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Savoir que des tâches passées ont pris plus de temps que prévu suffit généralement à ne pas sous-estimer la suivante.",
+   "answer": false,
+   "explain": "L’erreur de planification persiste même quand on connaît ses dépassements passés ; mesurer et utiliser son propre coefficient aide davantage.",
+   "quick": true
+  },
+  {
+   "id": "ch11-e002",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Tes trois dernières séances ont pris 1,5 fois le temps prévu. Tu t’attends à ce que la prochaine prenne 40 minutes. Que prévoir ?",
+   "options": [
+    "40 minutes",
+    "30 minutes",
+    "Environ 60 minutes, ou un objectif plus petit pour 40",
+    "Le temps qu’il faudra"
+   ],
+   "answer": 2,
+   "explain": "Utilise ton propre coefficient : 40 × 1,5 = 60. Ou garde 40 minutes et réduis l’objectif."
+  },
+  {
+   "id": "ch11-e003",
+   "type": "mcq",
+   "section": "ch11-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch11-l01",
+   "q": "Pourquoi regarder une tâche passée semblable est-il souvent plus juste que d’imaginer les étapes ?",
+   "options": [
+    "Les tâches passées étaient plus faciles",
+    "Imaginer les étapes laisse de côté les interruptions et les difficultés que comportent les vraies tâches",
+    "Le souvenir du passé est toujours exact",
+    "C’est plus rapide"
+   ],
+   "answer": 1,
+   "explain": "Imaginer les étapes décrit le meilleur cas. Une vraie tâche passée inclut déjà les retards habituels."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "planning_fallacy",
+    "terms": [
+     "erreur de planification"
+    ],
+    "in": "ch11-s01",
+    "def": "La tendance à sous-estimer le temps que prendront ses propres tâches.",
+    "needs": [
+     "session_plan"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch11-p01",
+    "text": "L’erreur de planification nous fait croire que les tâches prendront moins de temps qu’en réalité ; mesurer tes propres temps la corrige.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch11-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch11-l01",
+    "kp": [
+     "ch11-p01"
+    ],
+    "goal": "Estime ton temps"
+   }
+  ]
+ }
+}
