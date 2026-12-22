@@ -21,6 +21,7 @@ import {
   mergeContent,
   nextHint,
   observe,
+  progressOf,
   remediationFor,
   withAccountStage,
   type ContentIndex,
@@ -191,6 +192,24 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
     const done = new Set(L.observations.filter(o => o.kind === 'reflection').flatMap(o => o.tags ?? []));
     const lessons = microLessonsFor(profile, L.observations, hs, families).filter(l => !done.has(l.lesson));
     return ok({ data: { profile, lessons, timeline: metacogTimeline(L.observations, L.evidence, hs) } });
+  });
+
+  bus.handle('learn.get_progress', async (input: { subject?: string }) => {
+    const r = await hypotheses(input.subject);
+    if (!r.ok) return r;
+    const threshold = await setting('learning.mastery.autonomous_threshold', 0.85);
+    const { L, hs, c } = r.value;
+    const p = progressOf(
+      {
+        evidence: L.evidence,
+        learnables: L.learnables,
+        hypotheses: hs,
+        content: c,
+        ...(input.subject !== undefined ? { subject: input.subject } : {}),
+      },
+      { threshold, now: d.clock.now() },
+    );
+    return ok({ data: { skills: p.skills, mistakes: p.mistakes, retention: p.retention, week: p.week, mastery: p.mastery } });
   });
 
   bus.handle('learn.record_prediction', (input: { kind: 'score' | 'sure' | 'time'; value: number; of?: string; subject?: string }) => {

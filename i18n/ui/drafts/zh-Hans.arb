@@ -242,5 +242,13 @@
   "ui.why.look_again": "看起来是一时疏忽：通常再看一眼就够了。",
   "ui.why.socratic_choice": "你选择了用提问来引导你，而不是直接告诉你答案。",
   "ui.why.gap_teach": "这部分还没掌握，所以用一个解题示例一步步展示。",
-  "ui.decision.check.session": "今天的学习已经没有空间安排这个了。"
+  "ui.decision.check.session": "今天的学习已经没有空间安排这个了。",
+  "ui.why.placement_first": "先回答几个问题，让计划从你已经掌握的内容开始。",
+  "ui.why.welcome_back": "欢迎回来！先简单复习一下你学过的内容。",
+  "ui.why.mistakes_waiting": "之前的一些错题正在“错题训练营”等你。",
+  "ui.why.step_back": "退一步，换个稍微简单一点的。",
+  "ui.why.explain_in_own_words": "用自己的话说出来，更容易记住。",
+  "ui.why.enough_for_today": "可以在这里停下：今天已经够了。",
+  "ui.why.session_done": "今天的学习已完成。",
+  "ui.why.another_angle": "换个角度看同一个概念。"
 }

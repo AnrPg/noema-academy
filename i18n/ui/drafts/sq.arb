@@ -242,5 +242,13 @@
   "ui.why.look_again": "Duket si pakujdesi: zakonisht mjafton një shikim tjetër.",
   "ui.why.socratic_choice": "Zgjodhe të udhëhiqesh me pyetje në vend që të të thuhet përgjigjja.",
   "ui.why.gap_teach": "Kjo nuk është mësuar ende, ndaj një shembull i zgjidhur e tregon hap pas hapi.",
-  "ui.decision.check.session": "Seanca e sotme nuk kishte më vend për këtë."
+  "ui.decision.check.session": "Seanca e sotme nuk kishte më vend për këtë.",
+  "ui.why.placement_first": "Fillimisht disa pyetje, që plani të nisë nga ajo që di tashmë.",
+  "ui.why.welcome_back": "Mirë se u ktheve! Fillimisht një kontroll i shkurtër i asaj që mësove.",
+  "ui.why.mistakes_waiting": "Disa gabime të mëparshme të presin te Palestra e gabimeve.",
+  "ui.why.step_back": "Një hap prapa, te diçka pak më e lehtë.",
+  "ui.why.explain_in_own_words": "Ta thuash me fjalët e tua ndihmon që të mbetet.",
+  "ui.why.enough_for_today": "Mund të ndalesh këtu: mjafton për sot.",
+  "ui.why.session_done": "Seanca e sotme përfundoi.",
+  "ui.why.another_angle": "E njëjta ide nga një kënd tjetër."
 }

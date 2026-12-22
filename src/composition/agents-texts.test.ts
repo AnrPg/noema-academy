@@ -28,6 +28,10 @@ function codes(): string[] {
   }
   for (const m of src('features/agents/domain/session.ts').matchAll(/why: '([a-z_]+)'/g)) out.add(m[1] ?? '');
   for (const m of src('features/study/domain/learner/l4/feedback.ts').matchAll(/why: '([a-z_]+)'/g)) out.add(m[1] ?? '');
+  for (const m of src('features/agents/domain/next.ts').matchAll(
+    /why: '([a-z_]+)'|'(session_done|placement_first|welcome_back|another_angle)'/g,
+  ))
+    out.add(m[1] ?? m[2] ?? '');
   for (const m of src('features/agents/domain/outcomes.ts').matchAll(/reasons\.push\('([a-z_]+)'\)/g)) out.add(m[1] ?? '');
   for (const g of ['dropout', 'frustration', 'overconfidence', 'overtime']) out.add('guard_' + g);
   out.add('helps_without_harm');

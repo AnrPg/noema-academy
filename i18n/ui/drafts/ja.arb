@@ -242,5 +242,13 @@
   "ui.why.look_again": "うっかりミスのようです：たいていはもう一度見れば大丈夫です。",
   "ui.why.socratic_choice": "答えを教えてもらうより、質問で導かれる方法を選びました。",
   "ui.why.gap_teach": "まだ身についていないので、解き方の例で一歩ずつ確認します。",
-  "ui.decision.check.session": "今日の学習にはもうこれを入れる余裕がありませんでした。"
+  "ui.decision.check.session": "今日の学習にはもうこれを入れる余裕がありませんでした。",
+  "ui.why.placement_first": "まずいくつか質問します。すでに知っていることから計画を始めるためです。",
+  "ui.why.welcome_back": "おかえりなさい。まず、学んだことを短く確認しましょう。",
+  "ui.why.mistakes_waiting": "以前のまちがいが「まちがいジム」で待っています。",
+  "ui.why.step_back": "一歩戻って、少しやさしい問題へ。",
+  "ui.why.explain_in_own_words": "自分の言葉で説明すると記憶に残りやすくなります。",
+  "ui.why.enough_for_today": "ここで終わりにしても大丈夫。今日はこれで十分です。",
+  "ui.why.session_done": "今日の学習は完了しました。",
+  "ui.why.another_angle": "同じ考え方を別の角度から。"
 }

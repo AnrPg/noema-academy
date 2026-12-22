@@ -1014,5 +1014,37 @@
   "ui.decision.check.session": "Today’s session had no room left for it.",
   "@ui.decision.check.session": {
     "description": "Why a helper held back: the session’s time (its lanes, the day’s questions that check a doubt) was already full. One short sentence."
+  },
+  "ui.why.placement_first": "A few questions first, so the plan starts from what you already know.",
+  "@ui.why.placement_first": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A new subject: a short placement comes before the plan."
+  },
+  "ui.why.welcome_back": "Welcome back. A short check of what you learnt comes first.",
+  "@ui.why.welcome_back": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner returns after two weeks or more: a short recheck first. Warm, never reproachful."
+  },
+  "ui.why.mistakes_waiting": "Some earlier mistakes are waiting in the Mistakes gym.",
+  "@ui.why.mistakes_waiting": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative: practise in the Mistakes gym (keep that mode's name as the app translates it)."
+  },
+  "ui.why.step_back": "A step back to something a little easier.",
+  "@ui.why.step_back": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative: an easier exercise on the same topic."
+  },
+  "ui.why.explain_in_own_words": "Putting it into your own words helps it stay.",
+  "@ui.why.explain_in_own_words": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative: a short self-explanation."
+  },
+  "ui.why.enough_for_today": "You can stop here: this is enough for today.",
+  "@ui.why.enough_for_today": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative at the end of a session: end it now."
+  },
+  "ui.why.session_done": "Today’s session is done.",
+  "@ui.why.session_done": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Every step of today's session is done."
+  },
+  "ui.why.another_angle": "The same idea from another angle.",
+  "@ui.why.another_angle": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Alternative: the same topic presented differently."
   }
 }

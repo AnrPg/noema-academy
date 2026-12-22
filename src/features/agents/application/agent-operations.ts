@@ -5,11 +5,12 @@
  * observed or put off, or override any decision; the record keeps both. The outcomes are read later from the log.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
-import { err, ok, type AsyncResult } from '../../../kernel/result.ts';
+import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import { AGENT_IDS } from '../../../contracts/settings/index.ts';
-import type { DecisionRecord } from '../../compliance/domain/decision-record.ts';
+import { explain, type DecisionRecord } from '../../compliance/domain/decision-record.ts';
 import type { DecisionRecords } from '../../compliance/application/decision-records.ts';
-import type { LearningEvent } from '../../study/domain/events/types.ts';
+import type { EventDataMap, LearningEvent } from '../../study/domain/events/types.ts';
+import type { EventDraft } from '../../study/domain/events/event.ts';
 import { EMPTY_CONTENT, mergeContent, type ContentIndex } from '../../study/domain/learner/l0/content.ts';
 import {
   agentOutcomes,
@@ -21,6 +22,7 @@ import {
   effectiveOf,
   govern,
   measureOf,
+  nextActivity,
   proposalsOf,
   sessionStep,
   type AgentSettings,
@@ -31,7 +33,11 @@ import {
 } from '../domain/index.ts';
 
 export interface AgentOperationsDeps {
-  readonly log: { events(): AsyncResult<LearningEvent[]> };
+  /** the learning log; `record` keeps what the learner chose (alternative.chosen) */
+  readonly log: {
+    events(): AsyncResult<LearningEvent[]>;
+    record?<T extends keyof EventDataMap>(draft: EventDraft<T>): Result<LearningEvent<T>>;
+  };
   readonly content?: (subject: string) => AsyncResult<ContentIndex>;
   /** the learner's effective settings, and their own level to set (the settings service) */
   readonly settings?: {
@@ -274,15 +280,17 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     });
   });
 
-  bus.handle('agents.get_session_blueprint', async (input: { subject?: string; minutes?: number }, ctx) => {
-    const account = accountOf(ctx.principal.id);
-    const bb = await board(account, input.subject, input.minutes);
+  // today's blueprint from the decisions already recorded (what ends as applied, a person's word included)
+  const todays = async (
+    account: string,
+    subject?: string,
+    minutes?: number,
+  ): AsyncResult<{ bb: Blackboard; blueprint: ReturnType<typeof blueprint>; planned: string }> => {
+    const bb = await board(account, subject, minutes);
     if (!bb.ok) return bb;
     const recs = await today(account, bb.value.day);
     if (!recs.ok) return recs;
-    const mine = recs.value.filter(
-      r => input.subject === undefined || r.inputs.subject === undefined || r.inputs.subject === input.subject,
-    );
+    const mine = recs.value.filter(r => subject === undefined || r.inputs.subject === undefined || r.inputs.subject === subject);
     const chosen: Chosen[] = [];
     for (const r of [...mine].reverse()) {
       const e = effectiveOf(r);
@@ -292,7 +300,71 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
       if (p) chosen.push({ proposal: { ...p, action: e.action }, record: r.id });
     }
     const planned = mine.reduce((m, r) => (r.at > m ? r.at : m), '');
-    return ok({ data: { blueprint: blueprint(bb.value, chosen), planned } });
+    return ok({ bb: bb.value, blueprint: blueprint(bb.value, chosen), planned });
+  };
+
+  bus.handle('agents.get_session_blueprint', async (input: { subject?: string; minutes?: number }, ctx) => {
+    const t = await todays(accountOf(ctx.principal.id), input.subject, input.minutes);
+    return t.ok ? ok({ data: { blueprint: t.value.blueprint, planned: t.value.planned } }) : t;
+  });
+
+  const why = (code: string) => ({ code, key: 'ui.why.' + code });
+  bus.handle('agents.get_next_activity', async (input: { subject?: string; minutes?: number }, ctx) => {
+    const t = await todays(accountOf(ctx.principal.id), input.subject, input.minutes);
+    if (!t.ok) return t;
+    const n = nextActivity(t.value.bb, t.value.blueprint, proposalsOf(t.value.bb), t.value.planned ? Date.parse(t.value.planned) : 0);
+    return ok({
+      data: {
+        step: n.step,
+        ...(n.phase !== null ? { phase: n.phase } : {}),
+        why: why(n.why),
+        alternatives: n.alternatives.map(a => ({ ...a, why: why(a.why) })),
+        done: n.done,
+        total: n.total,
+        context: {
+          stage: n.context.stage,
+          state: n.context.state,
+          placement: n.context.placement,
+          ...(n.context.absentDays !== null ? { absentDays: n.context.absentDays } : {}),
+        },
+      },
+    });
+  });
+
+  bus.handle('agents.choose_alternative', async (input: { decision: string; chose: string }, ctx) => {
+    const account = accountOf(ctx.principal.id);
+    if (!d.log.record)
+      return err(new NoemaError('dependency.unavailable', 'no learning log to write to', { params: { dependency: 'log' } }));
+    const got = await d.records.get(account, input.decision);
+    if (!got.ok) return got;
+    const from = effectiveOf(got.value).action ?? 'none';
+    const r = await d.records.override(account, input.decision, {
+      by: ctx.principal.id,
+      at: new Date(d.clock.now()).toISOString(),
+      from,
+      to: input.chose,
+      note: 'alternative',
+    });
+    if (!r.ok) return r;
+    const e = d.log.record({ type: 'alternative.chosen', data: { decision: input.decision, chose: input.chose } });
+    if (!e.ok) return e;
+    return ok({ data: { record: r.value, event: e.value.id }, events: [e.value.id] });
+  });
+
+  bus.handle('agents.explain_decision', async (input: { id: string }, ctx) => {
+    const got = await d.records.get(accountOf(ctx.principal.id), input.id);
+    if (!got.ok) return got;
+    const r = got.value;
+    const e = effectiveOf(r);
+    return ok({
+      data: {
+        agent: r.agent.id,
+        ...(e.action !== null ? { action: e.action } : {}),
+        status: e.status,
+        // the explanation reads the decision as it ends (a person's word included)
+        lines: explain({ ...r, status: e.status }),
+      },
+    });
   });
 
   bus.handle('agents.set_rollout_mode', async (input: { agent: string; mode: Rollout }) => {

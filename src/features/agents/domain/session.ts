@@ -79,6 +79,9 @@ const PHASE_OF: Readonly<Record<string, Phase>> = {
 /** Whether an action is a step of the session (it takes a place in a phase), so the session's room limits it. */
 export const sessionStep = (action: string): boolean => PHASE_OF[action] !== undefined;
 
+/** The phase of the session an action's step goes to. */
+export const phaseOfAction = (action: string): Phase | undefined => PHASE_OF[action];
+
 export interface Chosen {
   readonly proposal: Proposal;
   readonly record?: string;

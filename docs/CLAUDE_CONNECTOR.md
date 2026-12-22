@@ -212,6 +212,14 @@ varied, non-recall exercises with hidden solutions and rubrics — refused other
 Prompt `tutor` (**+ → noema-lite → Tutor me**). Rows `a:tutor:*` in `noema_kv` (remote-only). Behind the switch
 `NOEMA_TUTOR_PAYWALL` (off by default): a free trial, then a plan (docs/TUTOR_MODE.md §5).
 
+## F. Claude as a mirror — the learner's own learning model (plan task LX-MCP)
+
+`noema_learning` reads the learning log the learner's app synced (`noema_events`, owner only) and folds it with the app's
+own operations (`src/connector/services/learning.ts` → `learn.get_progress`, `learn.list_hypotheses`,
+`learn.explain_hypothesis`, `learn.get_metacog_profile`, `learn.get_failure_trace`, `learn.get_learner_model`), so Claude
+reads what the app concludes. Read-only: it writes nothing, shows no probability and no exercise solution; the agents'
+decision records stay on the device.
+
 ## The connector's code
 
 `src/connector` (TypeScript, strict), bundled with esbuild into the Netlify function `dist/functions/mcp.mjs`:

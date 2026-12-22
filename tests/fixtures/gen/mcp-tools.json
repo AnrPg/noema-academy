@@ -1,5 +1,139 @@
 [
   {
+    "name": "noema_agents_explain_decision",
+    "title": "agents.explain_decision",
+    "description": "Why a learning helper did what it did, as the learner reads it: what happened, each reason, what held it back, and how to change it (i18n keys).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "agent": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "applied",
+                "observed",
+                "deferred",
+                "rejected"
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "the line’s params"
+                  }
+                },
+                "required": [
+                  "key",
+                  "params"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "agent",
+            "status",
+            "lines"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_agents_get_blackboard",
     "title": "agents.get_blackboard",
     "description": "What the learning agents read now: the state of the last session, the metacognition stage, open hypotheses, the model’s plan, and every proposal.",
@@ -49,7 +183,7 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "description": "a Proposal: agent, action, target, score with its terms, reasons"
+                "description": "a Proposal: agent, action, target, subject, reasons, detail (no score: it carries the model’s probabilities)"
               }
             }
           },
@@ -162,6 +296,205 @@
           },
           "required": [
             "record"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_agents_get_next_activity",
+    "title": "agents.get_next_activity",
+    "description": "The next activity of today’s session (Today › Continue): the first step not done yet, why it comes now, 2–3 alternatives, and the context (placement, back after an absence, stage).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "minutes": {
+          "enum": [
+            5,
+            10,
+            15,
+            25,
+            40
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "step": {
+              "type": "object",
+              "description": "a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done"
+            },
+            "phase": {
+              "type": "string"
+            },
+            "why": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "key"
+              ],
+              "additionalProperties": false
+            },
+            "alternatives": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "key"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "why"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "done": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "absentDays": {
+                  "type": "integer"
+                },
+                "placement": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "stage",
+                "state",
+                "placement"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "why",
+            "alternatives",
+            "done",
+            "total",
+            "context"
           ],
           "additionalProperties": false
         },
@@ -924,6 +1257,246 @@
     }
   },
   {
+    "name": "noema_learn_get_failure_trace",
+    "title": "learn.get_failure_trace",
+    "description": "Why an exercise keeps going wrong: its evidence with conditions, how each wrong answer reads in the error ontology, its learnable’s state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "subject",
+        "item"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "string"
+            },
+            "item": {
+              "type": "string"
+            },
+            "learnable": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "one piece of evidence and how it reads"
+              }
+            },
+            "state": {
+              "type": "object",
+              "description": "the learnable’s mastery"
+            }
+          },
+          "required": [
+            "subject",
+            "item",
+            "learnable",
+            "steps"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_learn_get_learner_model",
+    "title": "learn.get_learner_model",
+    "description": "The learner model, layer by layer (L1 signals, L2 evidence and mastery, L3 errors and misconceptions, L4 proposals).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string"
+            },
+            "versions": {
+              "type": "object",
+              "description": "the version of each layer"
+            },
+            "through": {
+              "type": "string"
+            },
+            "layers": {
+              "type": "object",
+              "description": "L1–L4 of the learner model"
+            }
+          },
+          "required": [
+            "format",
+            "versions",
+            "through"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_learn_get_metacog_profile",
     "title": "learn.get_metacog_profile",
     "description": "The learner’s metacognition: stage and where it comes from, calibration (Brier, ECE, bias, resolution), JOL, help seeking, study methods, micro-lessons, timeline.",
@@ -987,6 +1560,206 @@
             "profile",
             "lessons",
             "timeline"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_learn_get_progress",
+    "title": "learn.get_progress",
+    "description": "The learner’s progress (Progress tabs): each learnable’s state (mastered, learning, needs a check, not started), open mistakes by kind, retention, this week against last, and whether a level test is due.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "learnable": {
+                    "type": "string"
+                  },
+                  "chapter": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "mastered",
+                      "learning",
+                      "needs_check",
+                      "not_started"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "n": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "subject",
+                  "learnable",
+                  "status",
+                  "n"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "mistakes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "open": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "open"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "retention": {
+              "type": "object",
+              "properties": {
+                "learnt": {
+                  "type": "integer"
+                },
+                "held": {
+                  "type": "integer"
+                },
+                "share": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "learnt",
+                "held"
+              ],
+              "additionalProperties": false
+            },
+            "week": {
+              "type": "object",
+              "description": "this week and last: answers, right, days with study"
+            },
+            "mastery": {
+              "type": "object",
+              "properties": {
+                "mastered": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "levelTest": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "mastered",
+                "total",
+                "levelTest"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "skills",
+            "mistakes",
+            "retention",
+            "week",
+            "mastery"
           ],
           "additionalProperties": false
         },

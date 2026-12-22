@@ -46,7 +46,9 @@ export const AGENT_OPERATIONS: readonly OperationDescriptor[] = [
         stage: int(),
         hypotheses: int(),
         plan: open('the learner model’s L4 plan: check, independent, remediate'),
-        proposals: arr(open('a Proposal: agent, action, target, score with its terms, reasons')),
+        proposals: arr(
+          open('a Proposal: agent, action, target, subject, reasons, detail (no score: it carries the model’s probabilities)'),
+        ),
       },
       ['day', 'state', 'stage', 'hypotheses', 'plan', 'proposals'],
     ),
@@ -113,6 +115,69 @@ export const AGENT_OPERATIONS: readonly OperationDescriptor[] = [
     input: obj({ subject: SUBJECT, minutes: oneOf([5, 10, 15, 25, 40]) }),
     output: obj({ blueprint, planned: str({ description: 'when today’s plan was made, or empty' }) }, ['blueprint', 'planned']),
     examples: [{ title: 'What today’s session looks like', audience: 'learner', input: {} }],
+    mcp: true,
+  }),
+  query({
+    name: 'agents.get_next_activity',
+    context: 'C16',
+    summary:
+      'The next activity of today’s session (Today › Continue): the first step not done yet, why it comes now, 2–3 alternatives, and the context (placement, back after an absence, stage).',
+    input: obj({ subject: SUBJECT, minutes: oneOf([5, 10, 15, 25, 40]) }),
+    output: obj(
+      {
+        step: open('a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done'),
+        phase: str(),
+        why: obj({ code: str(), key: str() }, ['code', 'key']),
+        alternatives: arr(
+          obj({ kind: str(), target: str(), subject: str(), why: obj({ code: str(), key: str() }, ['code', 'key']) }, ['kind', 'why']),
+        ),
+        done: int(),
+        total: int(),
+        context: obj({ stage: int(), state: str(), absentDays: int(), placement: { type: 'boolean' } }, ['stage', 'state', 'placement']),
+      },
+      ['why', 'alternatives', 'done', 'total', 'context'],
+    ),
+    examples: [{ title: 'What next', audience: 'learner', input: {} }],
+    mcp: true,
+  }),
+  command({
+    name: 'agents.choose_alternative',
+    context: 'C16',
+    summary:
+      'The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log.',
+    input: obj({ decision: str({ pattern: '^dr_[0-9]{17}_[0-9a-f]{12}$' }), chose: str({ pattern: '^[a-z][a-z0-9_.-]{0,60}$' }) }, [
+      'decision',
+      'chose',
+    ]),
+    output: obj({ record: open('the DecisionRecord with the override'), event: str() }, ['record', 'event']),
+    errors: ['records.not_found', 'dependency.unavailable'],
+    emits: ['AlternativeChosen'],
+    examples: [
+      {
+        title: 'Another angle instead',
+        audience: 'learner',
+        input: { decision: 'dr_20261222080000000_0a1b2c3d4e5f', chose: 'change_representation' },
+      },
+    ],
+  }),
+  query({
+    name: 'agents.explain_decision',
+    context: 'C16',
+    summary:
+      'Why a learning helper did what it did, as the learner reads it: what happened, each reason, what held it back, and how to change it (i18n keys).',
+    audiences: ['learner', 'teacher', 'agent'],
+    input: obj({ id: str({ minLength: 1 }) }, ['id']),
+    output: obj(
+      {
+        agent: str(),
+        action: str(),
+        status: STATUS,
+        lines: arr(obj({ key: str(), params: open('the line’s params') }, ['key', 'params'])),
+      },
+      ['agent', 'status', 'lines'],
+    ),
+    errors: ['records.not_found'],
+    examples: [{ title: 'Why this exercise', audience: 'learner', input: { id: 'dr_20261222080000000_0a1b2c3d4e5f' } }],
     mcp: true,
   }),
   command({

@@ -2,6 +2,73 @@
 
 Generated from the operation registry. Do not edit.
 
+## `agents.choose_alternative`
+
+The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/agents/choose-alternative` |
+| MCP | — |
+| Scopes | `agents:write` |
+| Emits | `AlternativeChosen` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.invalid`, `records.not_found` |
+| Runs | device |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "decision": {
+      "type": "string",
+      "pattern": "^dr_[0-9]{17}_[0-9a-f]{12}$"
+    },
+    "chose": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+    }
+  },
+  "required": [
+    "decision",
+    "chose"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "record": {
+      "type": "object",
+      "description": "the DecisionRecord with the override"
+    },
+    "event": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "record",
+    "event"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Another angle instead
+
+```json
+{"decision":"dr_20261222080000000_0a1b2c3d4e5f","chose":"change_representation"}
+```
+
 ## `agents.compare_interventions`
 
 The interventions compared on their declared measure (applied ones only), by action and card, with a 95 % interval.
@@ -154,6 +221,96 @@ Example (learner): Yes, show me that recheck
 {"id":"dr_20261222080000000_0a1b2c3d4e5f","decision":"apply"}
 ```
 
+## `agents.explain_decision`
+
+Why a learning helper did what it did, as the learner reads it: what happened, each reason, what held it back, and how to change it (i18n keys).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/explain-decision` |
+| MCP | `noema_agents_explain_decision` |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `records.not_found` |
+| Runs | device |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "agent": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "observed",
+        "deferred",
+        "rejected"
+      ]
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "description": "the line’s params"
+          }
+        },
+        "required": [
+          "key",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "agent",
+    "status",
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Why this exercise
+
+```json
+{"id":"dr_20261222080000000_0a1b2c3d4e5f"}
+```
+
 ## `agents.get_blackboard`
 
 What the learning agents read now: the state of the last session, the metacognition stage, open hypotheses, the model’s plan, and every proposal.
@@ -213,7 +370,7 @@ Output:
       "type": "array",
       "items": {
         "type": "object",
-        "description": "a Proposal: agent, action, target, score with its terms, reasons"
+        "description": "a Proposal: agent, action, target, subject, reasons, detail (no score: it carries the model’s probabilities)"
       }
     }
   },
@@ -291,6 +448,161 @@ Example (learner): Why was this exercise chosen
 
 ```json
 {"id":"dr_0001"}
+```
+
+## `agents.get_next_activity`
+
+The next activity of today’s session (Today › Continue): the first step not done yet, why it comes now, 2–3 alternatives, and the context (placement, back after an absence, stage).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C16 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/agents/get-next-activity` |
+| MCP | `noema_agents_get_next_activity` |
+| Scopes | `agents:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | device |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "minutes": {
+      "enum": [
+        5,
+        10,
+        15,
+        25,
+        40
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "step": {
+      "type": "object",
+      "description": "a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "why": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "why": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "key"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "kind",
+          "why"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "done": {
+      "type": "integer"
+    },
+    "total": {
+      "type": "integer"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "absentDays": {
+          "type": "integer"
+        },
+        "placement": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "state",
+        "placement"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "why",
+    "alternatives",
+    "done",
+    "total",
+    "context"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What next
+
+```json
+{}
 ```
 
 ## `agents.get_outcomes`
