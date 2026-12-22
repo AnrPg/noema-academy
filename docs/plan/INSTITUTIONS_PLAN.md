@@ -488,11 +488,11 @@ flowchart TB
 | Εργασία | Προαπαιτεί | Κωδικοί | Παραδοτέα | Αποδοχή και πύλη | Μέγεθος, κίνδυνος |
 | --- | --- | --- | --- | --- | --- |
 | **F3-OBS** Παρατηρησιμότητα: OpenTelemetry και SLO | F0-OPS | — | Traces/metrics/logs με traceparent σε HTTP και _meta σε MCP; Πίνακες Grafana, SLO ανά λειτουργία; Καμία προσωπική πληροφορία σε attributes | Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace. Πύλη: src/composition/api.test.ts (telemetry_pii): απαγορευμένα πεδία δεν φτάνουν στον exporter· src/adapters/otel/otel.test.ts | M, L |
-| **F1-DSP** Server outbox, inbox, dispatcher με pgmq | F1-EVT | — | Πίνακες outbox/inbox ανά context στον server; Μητρώο συνδρομητών (context, projection, webhook); Ουρά μόνο με συνδρομητή, αλλιώς μένει στο outbox; Καθαρισμός outbox με τη διατήρηση; AsyncAPI 3.0 από τα schemas | Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά. Πύλη: tests/dispatch.js: 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter | M, M |
+| **F1-DSP** Server outbox, inbox, dispatcher με pgmq | F1-EVT | — | Πίνακες outbox/inbox ανά context στον server; Μητρώο συνδρομητών (context, projection, webhook); Ουρά μόνο με συνδρομητή, αλλιώς μένει στο outbox; Καθαρισμός outbox με τη διατήρηση; AsyncAPI 3.0 από τα schemas | Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά. Πύλη: src/composition/noema-worker.test.ts (dispatch): 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter | M, M |
 | **P0-API** ★ noema-api: composition root HTTP + MCP | F0-GEN, F1-DSP, F3-OBS | — | HTTP router από το μητρώο (ETag/If-Match, Idempotency-Key, 202 jobs, cursor, RateLimit, Deprecation/Sunset); MCP 2026-07-28 stateless με structuredContent; Health/readiness | Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP. Πύλη: src/composition/api.test.ts (api_parity): ≥ 10 λειτουργίες, HTTP ≡ MCP | L, H |
 | **I1-TEN** ★ Tenants, memberships και RLS | P0-API | Α1, Α5 | Tenant με προεπιλογές ανά τύπο (Abstract Factory); Person, Membership, εναλλαγή; tenant_id + RLS σε κάθε πίνακα | Κανένα query δεν βλέπει γραμμή άλλου tenant. Πύλη: tests/rls_isolation.py: κάθε πίνακας, κάθε ρόλος, διασταυρωμένα tenants | L, H |
 | **P0-HOOK** Webhooks (Standard Webhooks) | F1-DSP, P0-API | — | Συνδρομή, υπογραφή, retry, replay | Υπογραφή επαληθεύεται· replay ξαναστέλνει ίδιο id. Πύλη: tests/webhooks.js | M, M |
-| **P0-WRK** noema-worker: jobs, dispatcher, πράκτορες ιδρύματος | P0-API | — | Εκτέλεση jobs με checkpoints και ακύρωση; pg_cron για προγραμματισμένα; Graceful shutdown | Job που κόβεται στη μέση συνεχίζει από το checkpoint. Πύλη: tests/jobs_resume.js | M, M |
+| **P0-WRK** noema-worker: jobs, dispatcher, πράκτορες ιδρύματος | P0-API | — | Εκτέλεση jobs με checkpoints και ακύρωση; pg_cron για προγραμματισμένα; Graceful shutdown | Job που κόβεται στη μέση συνεχίζει από το checkpoint. Πύλη: src/composition/noema-worker.test.ts (jobs_resume) | M, M |
 | **I1-AUTHZ** ★ authorize(): RBAC + ReBAC + ABAC και παραγόμενη RLS | I1-TEN | Α3 | Ενσωματωμένοι ρόλοι; Σχέσεις (teacher_of, guardian_of, co_teacher); explain_access | Κάθε λειτουργία ελέγχεται από authorize() και η RLS παράγεται από τους ίδιους κανόνες. Πύλη: tests/authz_matrix.js: ρόλος × λειτουργία × σχέση | L, H |
 | **O1-ORG** Οργάνωση ενός επιπέδου | I1-TEN | — | Μονάδα ενός επιπέδου για ιδιαίτερο/φροντιστήριο | Ιδιαίτερος με 5 μαθητές στήνεται σε <5 λεπτά. Πύλη: tests/org_small.js | S, L |
 | **P0-DEP** Helm charts και CI deploy στο cluster | P0-API, P0-WRK | — | Charts noema-api/noema-worker; Secrets, HPA, PDB, NetworkPolicy; Backups WAL-G/pgBackRest + PITR | Deploy σε staging namespace και rollback με ένα βήμα. Πύλη: Staging smoke test στο CI | M, M |
@@ -931,11 +931,11 @@ flowchart TB
 
 - Φάση 2, πακέτο F1, ροή εργασίας `events`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `F1-EVT`.
-- Contexts: C22, C20. ADR: 013. Μοτίβα: Publish–subscribe, Queue-based load leveling.
-- Αρχεία: `src/features/platform/dispatch`, `cloud/sql/institutions`.
+- Contexts: C22, C20. ADR: 013, 030. Μοτίβα: Publish–subscribe, Queue-based load leveling.
+- Αρχεία: `cloud/sql/institutions`, `src/adapters/memory/dispatch`, `src/adapters/postgres`, `src/features/platform/application/dispatch`, `src/features/platform/dispatch`, `src/ports/dispatch`, `tools/gen`.
 - Παραδοτέα: Πίνακες outbox/inbox ανά context στον server; Μητρώο συνδρομητών (context, projection, webhook); Ουρά μόνο με συνδρομητή, αλλιώς μένει στο outbox; Καθαρισμός outbox με τη διατήρηση; AsyncAPI 3.0 από τα schemas.
 - Αποδοχή: Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά.
-- Πύλη: tests/dispatch.js: 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter
+- Πύλη: src/composition/noema-worker.test.ts (dispatch): 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -983,13 +983,13 @@ flowchart TB
 
 - Φάση 2, πακέτο P0, ροή εργασίας `platform`, μέγεθος M, κίνδυνος M.
 - Προαπαιτεί: `P0-API`.
-- Contexts: C22. ADR: 017. Μοτίβα: Worker, Saga, Checkpoint.
-- Αρχεία: `src/composition/worker`, `src/features/platform/jobs`.
+- Contexts: C22. ADR: 017, 030. Μοτίβα: Worker, Saga, Checkpoint.
+- Αρχεία: `src/composition/noema-worker`, `src/composition/worker`, `src/features/platform/application/jobs`, `src/features/platform/jobs`, `src/ports/jobs`, `src/ports/sql`.
 - Λειτουργίες (3): `jobs.cancel`, `jobs.get`, `jobs.list`.
 - Γεγονότα (1): `JobCancelled`.
 - Παραδοτέα: Εκτέλεση jobs με checkpoints και ακύρωση; pg_cron για προγραμματισμένα; Graceful shutdown.
 - Αποδοχή: Job που κόβεται στη μέση συνεχίζει από το checkpoint.
-- Πύλη: tests/jobs_resume.js
+- Πύλη: src/composition/noema-worker.test.ts (jobs_resume)
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

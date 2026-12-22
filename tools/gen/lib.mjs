@@ -3,6 +3,7 @@
    The registry is TypeScript, so these run with type stripping: npm run gen (node --experimental-strip-types tools/gen/all.mjs). */
 import { defaultRegistry, envelope, httpPath, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
 import { failureOf } from '../../src/kernel/failure.ts';
+import { EVENT_CATALOG } from '../../src/contracts/events/index.ts';
 
 export const registry = () => defaultRegistry();
 const AREA_TITLE = { ops: 'Operation registry', jobs: 'Jobs', platform: 'Platform', agents: 'Agents', learn: 'Learning', library: 'Content library' };
@@ -185,9 +186,54 @@ export function docs(reg = registry()) {
 }
 
 /** Every generated file: path → text. dist/ is built (never committed); docs/api/ is committed and checked. */
+/** AsyncAPI 3.0 of the server's events (docs/adr/013): one channel per event type, each message a CloudEvents 1.0
+    envelope whose `data` is the event's own schema from src/contracts/events/catalog.json. */
+export function asyncapi(events = EVENT_CATALOG) {
+  const envelope = {
+    type: 'object',
+    required: ['specversion', 'id', 'source', 'type', 'time', 'datacontenttype', 'data'],
+    properties: {
+      specversion: { const: '1.0' },
+      id: { type: 'string' },
+      source: { type: 'string' },
+      type: { type: 'string' },
+      subject: { type: 'string' },
+      time: { type: 'string', format: 'date-time' },
+      datacontenttype: { const: 'application/json' },
+      tenantid: { type: 'string' },
+      correlationid: { type: 'string' },
+      traceparent: { type: 'string' },
+    },
+  };
+  const channels = {};
+  const operations = {};
+  const messages = {};
+  for (const e of [...events].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    messages[e.name] = {
+      name: e.name,
+      title: e.name,
+      contentType: 'application/cloudevents+json',
+      'x-context': e.context,
+      'x-privacy': e.privacy,
+      'x-emitted-by': [...e.from],
+      payload: { allOf: [envelope, { type: 'object', properties: { type: { const: e.type }, data: e.schema } }] },
+    };
+    channels[e.name] = { address: e.type, messages: { [e.name]: { $ref: `#/components/messages/${e.name}` } } };
+    operations[`receive${e.name}`] = { action: 'receive', channel: { $ref: `#/channels/${e.name}` } };
+  }
+  return {
+    asyncapi: '3.0.0',
+    info: { title: 'noema-lite events', version: '1.0.0', description: 'The events of noema-api and noema-worker (docs/adr/013): CloudEvents 1.0 envelopes.' },
+    defaultContentType: 'application/cloudevents+json',
+    channels,
+    operations,
+    components: { messages },
+  };
+}
+
 export function all() {
   const reg = registry();
-  const out = { 'dist/openapi.json': json(openapi(reg)), 'dist/mcp-tools.json': json(mcpTools(reg)), 'dist/sdk/noema-ops.ts': sdkTs(reg) };
+  const out = { 'dist/openapi.json': json(openapi(reg)), 'dist/mcp-tools.json': json(mcpTools(reg)), 'dist/sdk/noema-ops.ts': sdkTs(reg), 'dist/asyncapi.json': json(asyncapi()) };
   for (const [f, t] of Object.entries(docs(reg))) out['docs/api/' + f] = t;
   return out;
 }

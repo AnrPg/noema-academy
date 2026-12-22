@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { all, openapi, mcpTools, registry } from '../tools/gen/lib.mjs';
+import { all, asyncapi, openapi, mcpTools, registry } from '../tools/gen/lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GOLD = path.join(ROOT, 'tests', 'fixtures', 'gen');
@@ -30,6 +30,11 @@ if (process.argv.includes('--update')) {
 }
 for (const [f, t] of Object.entries(golden)) ok(fs.existsSync(path.join(GOLD, f)) && fs.readFileSync(path.join(GOLD, f), 'utf8') === t, `golden ${f} unchanged (after a deliberate change: --update)`);
 for (const [f, t] of Object.entries(a)) if (f.startsWith('docs/api/')) ok(fs.readFileSync(path.join(ROOT, f), 'utf8') === t, `${f} in step (npm run gen)`);
+
+const aa = asyncapi();
+ok(aa.asyncapi === '3.0.0' && Object.keys(aa.channels).length > 0, 'AsyncAPI 3.0.0 with a channel per event');
+ok(Object.values(aa.channels).every(c => /^noema\.[a-z]+\.[A-Za-z][A-Za-z0-9_.]*\.v[1-9][0-9]*$/.test(c.address)), 'every channel address is a CloudEvents type');
+ok(Object.values(aa.operations).every(o => aa.channels[o.channel.$ref.split('/').pop()]), 'every operation names a channel');
 
 const reg = registry();
 const spec = openapi(reg);
