@@ -16,7 +16,7 @@ result envelope. The connector (src/connector) already speaks MCP with web Reque
   names and the envelope schema come from `src/contracts/operations/transport.ts`, which the generators use too, so the
   published OpenAPI and MCP documents cannot drift from the server.
 - **Our own router** (Δ1), web-standard Request → Response like the connector: no framework dependency, the same code runs
-  in Node (`src/composition/api-node.ts`) and as a Netlify function.
+  in Node (`src/composition/api-node.ts`) in the cluster (ADR 017: no dependency on Netlify).
 - **HTTP**: a query is `GET /v1/<area>/<verb>?input=<JSON>` with an ETag (If-None-Match → 304); a command is `POST` with
   `Idempotency-Key` (replay, or 409 on a different body) and `If-Match` as the expected revision; a job answers 202 with a
   Location. Every answer carries `X-Correlation-Id`, `traceparent`, `RateLimit-Policy` and `RateLimit`; a deprecated

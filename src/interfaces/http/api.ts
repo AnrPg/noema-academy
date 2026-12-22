@@ -1,7 +1,7 @@
 /**
  * The HTTP API of noema-api (docs/adr/017, 029): every operation the server handles, at the path the generated OpenAPI
- * document names (src/contracts/operations/transport.ts), with web-standard Request → Response so it runs the same in
- * Node (src/composition/api-node.ts) and as a Netlify function.
+ * document names (src/contracts/operations/transport.ts), with web-standard Request → Response, served by
+ * src/composition/api-node.ts in the cluster (docs/adr/017).
  *
  *   GET  /v1/<area>/<verb>?input=<JSON>   a query     → 200, ETag (If-None-Match → 304)
  *   POST /v1/<area>/<verb>  body = input  a command   → 200; Idempotency-Key replays the first answer; If-Match → expectedRevision
