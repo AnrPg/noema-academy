@@ -1,0 +1,168 @@
+{
+ "id": "ch10",
+ "num": 10,
+ "title": "Plan a study session",
+ "subtitle": "A session with a clear small goal and a planned check at the end beats an open-ended hour of \"studying\".",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🗺️",
+ "mantra": "Decide what done looks like before you start.",
+ "objectives": [
+  "Planning a session, a concrete goal, the activities that serve it and a check at the end, turns study time into progress you can see."
+ ],
+ "lesson": "m10_plan_a_session",
+ "sections": [
+  {
+   "id": "ch10-s01",
+   "title": "Plan a study session",
+   "hook": "A session with a clear small goal and a planned check at the end beats an open-ended hour of \"studying\".",
+   "focus": "Planning a session, a concrete goal, the activities that serve it and a check at the end, turns study time into progress you can see.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "You now have several tools: recall, spacing, mixing, explaining, checking and reading your mistakes. This lesson is about putting them together in one session."
+    },
+    {
+     "t": "p",
+     "text": "Many study sessions start with a vague intention: \"I'll study chemistry.\" An hour later it is hard to say what changed. A **session plan** fixes that. It has three parts: a goal, the activities that serve it, and a check at the end."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "A good session goal",
+     "text": "A good goal is **concrete and checkable**: \"I can explain the three types of chemical bond and give an example of each\" rather than \"I'll read about bonds\". You know at the end whether you reached it."
+    },
+    {
+     "t": "p",
+     "text": "Next, choose activities that serve the goal, using what you have learned. Start with the reviews that are due, because they are short and protect what you already know. Then learn something new, and finish with recall: a few exercises or a short explanation from memory."
+    },
+    {
+     "t": "p",
+     "text": "Finally, plan the check. Decide now how you will know you reached the goal: two exercises without hints, or explaining the idea aloud in one minute. The check turns the end of a session from \"I think it went well\" into evidence, and it is a natural place for the confidence taps you met in the first lesson."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: turn \"I'll study French verbs tonight\" into a session plan with a goal, activities and a check.",
+     "text": "For example: goal, I can conjugate five common verbs in the past tense; activities, 5 minutes of due reviews, 15 minutes on the new forms, 10 minutes of mixed exercises; check, write all five verbs from memory and compare."
+    },
+    {
+     "t": "p",
+     "text": "Keep plans small. A session of 20 to 40 minutes with one clear goal is often better than a two-hour session with many. If you finish early, you can add a second small goal."
+    },
+    {
+     "t": "p",
+     "text": "The app plans a session for you every day and shows the next step on Today, with a reason for it and a few alternatives. As you get used to planning, you can compare your own plan with the app's, choose an alternative, or set your own goal for the day."
+    },
+    {
+     "t": "p",
+     "text": "At the end, look back for a moment: did you reach the goal? If not, was the goal too big, or did something else take the time? That short look is where better plans come from."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to plan only the new material and forget the check. Without the check, the session ends in a feeling, and you met in earlier lessons how often feelings mislead. Even a two-minute check, such as one exercise from memory, makes the end of a session honest."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch10-f001",
+   "q": "The three parts of a session plan",
+   "a": "A concrete goal, the activities that serve it, and a check at the end.",
+   "section": "ch10-s01"
+  },
+  {
+   "id": "ch10-f002",
+   "q": "What makes a session goal good?",
+   "a": "It is concrete and checkable: you can tell at the end whether you reached it.",
+   "section": "ch10-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch10-e001",
+   "type": "tf",
+   "section": "ch10-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "\"I'll study biology for two hours\" is a concrete, checkable session goal.",
+   "answer": false,
+   "explain": "It says how long, not what you will be able to do. A checkable goal names what you can do at the end.",
+   "quick": true
+  },
+  {
+   "id": "ch10-e002",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Which session goal is the most checkable?",
+   "options": [
+    "Read chapter 4",
+    "Get better at statistics",
+    "Explain the difference between mean and median and compute both for a small data set",
+    "Study for 45 minutes"
+   ],
+   "answer": 2,
+   "explain": "It names exactly what you will be able to do, so you can test it at the end."
+  },
+  {
+   "id": "ch10-e003",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Why start a session with the reviews that are due?",
+   "options": [
+    "They give the most points",
+    "They are short and protect what you already know before you add new material",
+    "New material is always harder",
+    "Reviews cannot be done later"
+   ],
+   "answer": 1,
+   "explain": "Due reviews are quick and keep earlier learning from fading; then you can add new material."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "session_plan",
+    "terms": [
+     "session plan",
+     "checkable goal"
+    ],
+    "in": "ch10-s01",
+    "def": "A concrete goal, the activities that serve it and a check at the end.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch10-p01",
+    "text": "Planning a session, a concrete goal, the activities that serve it and a check at the end, turns study time into progress you can see.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch10-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch10-l01",
+    "kp": [
+     "ch10-p01"
+    ],
+    "goal": "Plan a study session"
+   }
+  ]
+ }
+}

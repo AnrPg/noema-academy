@@ -1,0 +1,187 @@
+{
+ "id": "ch08",
+ "num": 8,
+ "title": "Quand demander de l’aide",
+ "subtitle": "Demander un indice trop tôt saute le travail de pensée qui fait tenir l’apprentissage, mais ne jamais demander fait perdre du temps dans une vraie impasse.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🙋",
+ "mantra": "Cherche un peu d’abord ; puis demande la plus petite aide qui te remet en route.",
+ "objectives": [
+  "Bien demander de l’aide, c’est d’abord essayer, puis demander le plus petit indice utile, et ne pas se servir de l’aide pour éviter de réfléchir."
+ ],
+ "lesson": "m8_when_to_ask_for_help",
+ "sections": [
+  {
+   "id": "ch08-s01",
+   "title": "Quand demander de l’aide",
+   "hook": "Demander un indice trop tôt saute le travail de pensée qui fait tenir l’apprentissage, mais ne jamais demander fait perdre du temps dans une vraie impasse.",
+   "focus": "Bien demander de l’aide, c’est d’abord essayer, puis demander le plus petit indice utile, et ne pas se servir de l’aide pour éviter de réfléchir.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Tout le monde se retrouve bloqué un jour. Ce qui compte, c’est ce que tu fais ensuite. Cette leçon porte sur la **recherche d’aide** : quand demander de l’aide, et quel genre d’aide demander."
+    },
+    {
+     "t": "p",
+     "text": "Il y a deux façons de mal faire. La première, c’est demander trop tôt : tu vois une question, tu sens un instant de difficulté et tu demandes aussitôt la réponse. La seconde, c’est ne jamais demander : tu restes longtemps sans avancer, tu t’agaces et tu abandonnes."
+    },
+    {
+     "t": "p",
+     "text": "Dans les applis, le premier problème est le plus courant. Quand l’aide est à un geste, il est tentant de s’en servir pour échapper à la difficulté au lieu de la traverser. Or cette difficulté est souvent la partie utile. Tu as vu que l’effort de rappel renforce la mémoire ; un indice pris trop tôt supprime cet effort."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Effort productif",
+     "text": "L’**effort productif**, c’est la période où tu réfléchis intensément et progresses, même lentement. C’est là que se fait une grande partie de l’apprentissage. L’aide sert le mieux quand l’effort cesse d’être productif : quand tu n’as plus aucune étape suivante."
+    },
+    {
+     "t": "p",
+     "text": "Quand tu demandes, demande la **plus petite** aide qui te remet en route. Dans une manche d’entraînement, les indices de l’appli viennent par niveaux : d’abord « regarde encore », puis ce qui compte, puis l’idée sous-jacente, puis un exemple résolu, et pour certains types de questions, la solution tout à la fin. Prends un niveau, réessaie, et prends le suivant seulement si tu n’as toujours aucune étape suivante."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu regardes une question depuis cinq secondes et le doute est là. Est-ce un bon moment pour un indice ?",
+     "text": "En général, pas encore. Relis la question et essaie d’abord une idée. Si, après un vrai essai, tu n’as aucune étape suivante, prends le premier niveau d’indice, pas la solution."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi des niveaux ? Parce qu’un petit indice te laisse l’essentiel du travail de pensée, et tu apprends donc quand même. Une solution complète ne laisse rien à faire ; elle peut servir tout à la fin, mais l’exercice compte alors comme pas encore su, et un exercice semblable devrait suivre sans aide."
+    },
+    {
+     "t": "p",
+     "text": "Bien demander de l’aide, c’est aussi s’adresser à la bonne source. Pour une définition oubliée, la page de la leçon suffit. Pour un malentendu que tu n’arrives pas à cerner, demander au tuteur, à une personne qui enseigne ou à quelqu’un de ta classe de te poser des questions peut valoir mieux que recevoir une réponse."
+    },
+    {
+     "t": "p",
+     "text": "Combien de temps chercher avant de demander ? Il n’y a pas de nombre de minutes fixe. Un bon signe que l’effort est encore productif : tu peux nommer ta prochaine étape, même petite, comme relire une ligne, essayer un exemple, vérifier une définition. Quand tu ne peux nommer aucune étape suivante, il est temps de prendre le plus petit indice."
+    },
+    {
+     "t": "p",
+     "text": "Demander de l’aide est une compétence, pas une faiblesse. Les personnes qui apprennent bien demandent souvent, mais elles demandent bien : après un vrai essai, pour un type d’aide précis, puis elles se remettent à réfléchir par elles-mêmes."
+    },
+    {
+     "t": "p",
+     "text": "Une règle simple : essayer, puis indice, puis réessayer. Si tu remarques que tu attrapes les indices en quelques secondes, ralentis ; si tu restes de longues minutes dans l’impasse, demande plus tôt."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à voir chaque indice comme un pas vers la réponse plutôt que comme une invitation à réfléchir. Après chaque indice, arrête-toi et réessaie avant d’en demander plus. Souvent, le premier ou le deuxième niveau suffit, et la réponse que tu trouves alors toi-même est celle dont tu te souviendras."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch08-f001",
+   "q": "Qu’est-ce que l’effort productif ?",
+   "a": "Réfléchir intensément et progresser, même lentement ; c’est là que se fait une grande partie de l’apprentissage.",
+   "section": "ch08-s01"
+  },
+  {
+   "id": "ch08-f002",
+   "q": "Bien utiliser les indices",
+   "a": "Essaie d’abord ; puis prends le plus petit niveau d’indice ; réessaie avant de prendre le suivant.",
+   "section": "ch08-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch08-e001",
+   "type": "tf",
+   "section": "ch08-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Prendre la solution complète dès qu’une question semble difficile est une façon efficace d’apprendre.",
+   "answer": false,
+   "explain": "Cela supprime l’effort qui construit la mémoire et la compréhension. Essaie d’abord, puis prends le plus petit indice utile.",
+   "quick": true
+  },
+  {
+   "id": "ch08-e002",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Après un vrai essai, tu n’as plus aucune étape suivante. Quel est le meilleur choix ?",
+   "options": [
+    "Afficher la solution complète",
+    "Sauter la question",
+    "Prendre le premier niveau d’indice et réessayer",
+    "Deviner vite et passer à la suite"
+   ],
+   "answer": 2,
+   "explain": "La plus petite aide qui te remet en route te laisse l’essentiel du travail de pensée."
+  },
+  {
+   "id": "ch08-e003",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Pourquoi un exercice résolu avec la solution complète compte-t-il comme pas encore su ?",
+   "options": [
+    "Pour punir l’usage de l’aide",
+    "Parce que c’est la solution qui a réfléchi, donc un exercice semblable devrait suivre sans aide",
+    "Parce que les solutions sont souvent fausses",
+    "Parce que l’appli ne peut pas l’enregistrer"
+   ],
+   "answer": 1,
+   "explain": "La solution a fait le travail. Le savoir vient quand tu en fais ensuite un semblable par toi-même."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "help_seeking",
+    "terms": [
+     "recherche d’aide",
+     "demander de l’aide"
+    ],
+    "in": "ch08-s01",
+    "def": "Décider quand demander de l’aide et quel genre d’aide demander.",
+    "needs": []
+   },
+   {
+    "id": "productive_struggle",
+    "terms": [
+     "effort productif"
+    ],
+    "in": "ch08-s01",
+    "def": "Réfléchir intensément et progresser, même lentement.",
+    "needs": [
+     "help_seeking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch08-p01",
+    "text": "Bien demander de l’aide, c’est d’abord essayer, puis demander le plus petit indice utile, et ne pas se servir de l’aide pour éviter de réfléchir.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch08-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch08-l01",
+    "kp": [
+     "ch08-p01"
+    ],
+    "goal": "Quand demander de l’aide"
+   }
+  ]
+ }
+}

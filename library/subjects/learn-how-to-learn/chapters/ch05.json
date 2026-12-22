@@ -1,0 +1,195 @@
+{
+ "id": "ch05",
+ "num": 5,
+ "title": "Mix it up",
+ "subtitle": "Practising several kinds of problem mixed together feels harder than doing one kind at a time, and it teaches you to choose the right method.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔀",
+ "mantra": "Practise telling things apart, not only doing them one at a time.",
+ "objectives": [
+  "Interleaving, mixing different kinds of problems in one session, trains you to tell similar things apart and pick the right approach."
+ ],
+ "lesson": "m5_interleaving",
+ "sections": [
+  {
+   "id": "ch05-s01",
+   "title": "Mix it up",
+   "hook": "Practising several kinds of problem mixed together feels harder than doing one kind at a time, and it teaches you to choose the right method.",
+   "focus": "Interleaving, mixing different kinds of problems in one session, trains you to tell similar things apart and pick the right approach.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "With **spacing** you spread practice over time. This lesson is about the order of what you practise inside one session."
+    },
+    {
+     "t": "p",
+     "text": "The usual way to practise is in blocks: ten problems of type A, then ten of type B, then ten of type C. This is called **blocking**. It feels smooth, because once you have solved the first problem of a block, you know which method the next nine need."
+    },
+    {
+     "t": "p",
+     "text": "**Interleaving** means mixing the types: A, C, B, A, B, C, and so on. Now each problem starts with a question you skipped in blocking: \"What kind of problem is this, and which method fits?\""
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Why mixing works",
+     "text": "In real tests and real work, problems do not arrive labelled. The hardest step is often recognising **which** idea applies. Interleaving trains exactly that step; blocking hides it, because the block has already told you the answer."
+    },
+    {
+     "t": "p",
+     "text": "Interleaving is especially useful when two things are easy to confuse: two similar words in a language, two formulas that look alike, two diseases with overlapping symptoms. Seeing them side by side forces you to notice the difference that separates them."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you keep confusing two grammar rules that look alike. How would you set up your practice?",
+     "text": "Mix exercises on both rules in one set, in an unpredictable order. Before each answer, name which rule applies and why. That naming step is what builds the distinction."
+    },
+    {
+     "t": "p",
+     "text": "Like spacing, interleaving feels worse during practice. You make more mistakes, and you may feel you are learning less. Studies show the opposite: on later tests, people who interleaved usually do clearly better than people who blocked, even though they felt less sure while practising."
+    },
+    {
+     "t": "p",
+     "text": "A useful way to think about it: blocking trains you to carry out a method; interleaving trains you to choose one. You need both. A short block is fine when a method is brand new. Once you can do each kind on its own, switch to mixing."
+    },
+    {
+     "t": "p",
+     "text": "In the app, mixed rounds and the review across chapters already interleave for you. When the app notices that you confuse two neighbouring ideas, it may suggest a round that mixes exactly those two. The goal is not to trip you up, but to make the difference between them clear."
+    },
+    {
+     "t": "p",
+     "text": "Interleaving and spacing often come together. When you mix several topics in one session, each topic gets a natural gap between its problems. That is one reason mixed practice works so well: it trains choosing and spreads the practice at the same time."
+    },
+    {
+     "t": "p",
+     "text": "Mixing also makes practice closer to real use. In a conversation, an exam or a job, you never get a warning that the next ten situations will all need the same rule. Practising in a mixed order prepares you for that situation in a way that tidy blocks cannot."
+    },
+    {
+     "t": "p",
+     "text": "Start small: mix two kinds you already know, then add a third."
+    },
+    {
+     "t": "p",
+     "text": "When you mix, slow down at the start of each problem. Ask: \"What is this one about?\" That one question is the skill you are building."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to mix topics that have nothing in common, such as history dates and chemistry formulas. That is not wrong, but the biggest gain comes from mixing things that could be confused with each other, because telling them apart is the skill you are training."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch05-f001",
+   "q": "Blocking vs interleaving",
+   "a": "Blocking: many problems of one kind in a row. Interleaving: different kinds mixed together.",
+   "section": "ch05-s01"
+  },
+  {
+   "id": "ch05-f002",
+   "q": "What skill does interleaving train?",
+   "a": "Recognising which idea or method a problem needs, and telling similar things apart.",
+   "section": "ch05-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch05-e001",
+   "type": "tf",
+   "section": "ch05-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Because interleaving produces more mistakes during practice, it usually leads to worse results on later tests.",
+   "answer": false,
+   "explain": "Mistakes during interleaved practice are part of learning to choose. On later tests, interleaving usually does better than blocking.",
+   "quick": true
+  },
+  {
+   "id": "ch05-e002",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Which practice set is interleaved?",
+   "options": [
+    "10 area problems, then 10 volume problems",
+    "Area, volume, angle, volume, area, angle problems in random order",
+    "20 area problems with increasing difficulty",
+    "Area problems only, but on different days"
+   ],
+   "answer": 1,
+   "explain": "Interleaving mixes the kinds within one set. The last option is spacing, not interleaving."
+  },
+  {
+   "id": "ch05-e003",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "When is a short block of one kind of problem still a good idea?",
+   "options": [
+    "When the method is brand new to you",
+    "When you confuse two similar ideas",
+    "Right before an exam",
+    "Never: always interleave"
+   ],
+   "answer": 0,
+   "explain": "A brand-new method may first need a short block to learn its steps. Once you can do it, mixing trains choosing it."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "blocking",
+    "terms": [
+     "blocking"
+    ],
+    "in": "ch05-s01",
+    "def": "Practising many problems of one kind in a row.",
+    "needs": []
+   },
+   {
+    "id": "interleaving",
+    "terms": [
+     "interleaving",
+     "interleaved"
+    ],
+    "in": "ch05-s01",
+    "def": "Mixing different kinds of problems in one session.",
+    "needs": [
+     "blocking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch05-p01",
+    "text": "Interleaving, mixing different kinds of problems in one session, trains you to tell similar things apart and pick the right approach.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch05-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch05-l01",
+    "kp": [
+     "ch05-p01"
+    ],
+    "goal": "Mix it up"
+   }
+  ]
+ }
+}

@@ -12,6 +12,10 @@
         "id": { "$ref": "noema.common.v1.schema.json#/$defs/subjectId" },
         "title": { "$ref": "noema.common.v1.schema.json#/$defs/text" },
         "appTitle": { "type": "string" },
+        "system": {
+          "description": "A library subject the app itself opens (Today's micro-lessons: library/subjects/learn-how-to-learn): every account can open it, whatever its list of subjects, and no picker, Shelf or list of subjects shows it.",
+          "type": "boolean"
+        },
         "emoji": { "type": "string" },
         "group": { "type": "string" },
         "description": { "type": "string" },

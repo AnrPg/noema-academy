@@ -1,0 +1,204 @@
+{
+ "id": "ch04",
+ "num": 4,
+ "title": "Verteil es",
+ "subtitle": "Etwas in mehreren kurzen, über Tage verteilten Einheiten zu lernen schlägt eine lange Einheit, selbst bei gleicher Gesamtzeit.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "📅",
+ "mantra": "Ein bisschen, immer wieder, schlägt viel auf einmal.",
+ "objectives": [
+  "Verteiltes Üben, also das Üben desselben Stoffs über die Zeit zu verteilen, lässt Erinnerungen weit länger halten als Pauken."
+ ],
+ "lesson": "m4_spacing",
+ "sections": [
+  {
+   "id": "ch04-s01",
+   "title": "Verteil es",
+   "hook": "Etwas in mehreren kurzen, über Tage verteilten Einheiten zu lernen schlägt eine lange Einheit, selbst bei gleicher Gesamtzeit.",
+   "focus": "Verteiltes Üben, also das Üben desselben Stoffs über die Zeit zu verteilen, lässt Erinnerungen weit länger halten als Pauken.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Du hast gesehen, dass **Abrufübung**, also das Abrufen aus dem Gedächtnis, stärkt, was du weißt. In dieser Lektion geht es darum, **wann** du sie machst."
+    },
+    {
+     "t": "p",
+     "text": "Erinnerungen verblassen mit der Zeit. Kurz nachdem du etwas gelernt hast, verlierst du einen Teil davon schnell; danach verlangsamt sich der Verlust. Dieses Muster heißt **Vergessenskurve**. Ohne Übung kann der Großteil einer neuen Lektion schon nach wenigen Tagen schwer abrufbar sein."
+    },
+    {
+     "t": "p",
+     "text": "Jeder gelungene Abruf verlangsamt das Vergessen. Nach einem Abruf hält die Erinnerung länger als vorher, sodass die nächste Übung länger warten kann. Das ist die Idee hinter dem **verteilten Üben**."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Verteiltes Üben",
+     "text": "**Verteiltes Üben** heißt, das Üben desselben Stoffs auf mehrere Einheiten mit Pausen dazwischen zu verteilen, statt alles auf einmal zu machen. Die Pausen können wachsen: ein Tag, dann ein paar Tage, dann eine Woche oder mehr."
+    },
+    {
+     "t": "p",
+     "text": "Das Gegenteil von verteiltem Üben ist **Pauken**: dasselbe viele Male in einer Sitzung zu lernen, meist kurz vor einer Prüfung. Pauken kann dich durch die Prüfung morgen bringen, aber eine Woche später ist das meiste weg. Mit verteiltem Üben ergibt dieselbe Gesamtzeit Erinnerungen, die monatelang halten."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast 60 Minuten, um 20 neue Begriffe für einen Kurs zu lernen, der das ganze Semester dauert. Welcher Plan ist besser als eine Einheit von 60 Minuten?",
+     "text": "Zum Beispiel 20 Minuten heute, 15 Minuten in zwei Tagen, 15 Minuten nach einer Woche und 10 Minuten nach zwei Wochen. Jede Einheit beginnt mit Abrufen: Versuch dich zu erinnern, bevor du nachschaust."
+    },
+    {
+     "t": "p",
+     "text": "Warum helfen die Pausen? Weil Abrufen nach einer Pause schwerer ist, und du hast schon gesehen, dass etwas Schwierigkeit beim Abrufen genau das ist, was das Gedächtnis stärkt. Übst du fünf Minuten später erneut, ist die Antwort noch frisch, also ist der Abruf leicht und bringt wenig."
+    },
+    {
+     "t": "p",
+     "text": "Verteiltes Üben kann sich beim Üben schlechter anfühlen. Pauken fühlt sich produktiv an, weil alles frisch ist und die Antworten schnell kommen. Verteiltes Üben fühlt sich oft langsam und mühsam an. Dieses Gefühl täuscht auf dieselbe Weise wie die Illusion des Wissens: schnell und leicht ist nicht dasselbe wie dauerhaft."
+    },
+    {
+     "t": "p",
+     "text": "Den schwierigen Teil übernimmt die App für dich. Ihre Wiederholung nutzt ein Planungsmodell, das vorhersagt, wann jede Karte gleich vergessen wird, und zeigt sie dir kurz vor diesem Punkt. Deshalb kommen manche Karten nach einem Tag zurück und andere nach einem Monat."
+    },
+    {
+     "t": "p",
+     "text": "Die Vergessenskurve ist kein Zeichen für ein schlechtes Gedächtnis. So funktioniert das Gedächtnis bei allen: Das Gehirn behält, was sich als wieder gebraucht erweist, und lässt den Rest verblassen. Verteiltes Üben ist einfach eine Art, deinem Gedächtnis immer wieder zu zeigen, dass dieser Stoff gebraucht wird."
+    },
+    {
+     "t": "p",
+     "text": "Wie lang sollten die Pausen sein? Es gibt nicht die eine perfekte Zahl. Eine gute Regel: Eine Pause passt, wenn das Abrufen möglich ist, aber ein wenig Mühe kostet. Kommt die Antwort sofort, hätte die Pause länger sein können; hast du alles vergessen, war die Pause zu lang, und die nächste sollte kürzer sein."
+    },
+    {
+     "t": "p",
+     "text": "Verteiltes Üben lässt sich mit Abrufen kombinieren. Eine verteilte Einheit, in der du nur wiederliest, hilft ein wenig; eine verteilte Einheit, die mit Abrufen beginnt, hilft viel. Beide Gewohnheiten zusammen gehören zu den verlässlichsten Befunden über das Lernen."
+    },
+    {
+     "t": "p",
+     "text": "Dein Teil ist einfach: Komm für kurze Einheiten zurück, mach die fälligen Wiederholungen und versuche abzurufen, bevor du nachschaust. Ein paar Minuten an den meisten Tagen schlagen eine lange Einheit einmal pro Woche. Wenn du ein paar Tage verpasst, versuch nicht, alles in einem Marathon nachzuholen: Mach einfach weiter, und der Plan passt sich dir an."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch04-f001",
+   "q": "Was ist die Vergessenskurve?",
+   "a": "Erinnerungen verblassen nach dem Lernen erst schnell, dann langsamer; Abrufen bremst das Verblassen.",
+   "section": "ch04-s01"
+  },
+  {
+   "id": "ch04-f002",
+   "q": "Verteiltes Üben und Pauken",
+   "a": "Verteiltes Üben verteilt das Üben über Tage mit wachsenden Pausen; Pauken macht alles auf einmal und verblasst schnell.",
+   "section": "ch04-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch04-e001",
+   "type": "tf",
+   "section": "ch04-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Wenn zwei Lernende dieselbe Gesamtzeit aufwenden, behält meist die Person mehr, die in einer langen Einheit lernt, wenn man einen Monat später fragt.",
+   "answer": false,
+   "explain": "Bei gleicher Gesamtzeit ergeben verteilte Einheiten ein viel dauerhafteres Gedächtnis als eine lange Einheit.",
+   "quick": true
+  },
+  {
+   "id": "ch04-e002",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Warum helfen Pausen zwischen Übungseinheiten dem Gedächtnis?",
+   "options": [
+    "Sie geben dir Zeit, den Stoff ganz zu vergessen",
+    "Abrufen nach einer Pause kostet mehr Mühe, und diese Mühe stärkt die Erinnerung",
+    "Sie verringern deine gesamte Lernzeit",
+    "Sie machen den Stoff flüssiger"
+   ],
+   "answer": 1,
+   "explain": "Ein wenig Vergessen macht den nächsten Abruf mühsam, und genau dieser mühsame Abruf bremst die Vergessenskurve."
+  },
+  {
+   "id": "ch04-e003",
+   "type": "mcq",
+   "section": "ch04-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch04-l01",
+   "q": "Lena fand verteiltes Üben langsam und schwer, Pauken dagegen produktiv. Was sollte sie daraus schließen?",
+   "options": [
+    "Pauken wirkt bei ihr besser",
+    "Das Gefühl von Leichtigkeit ist ein schlechter Wegweiser dafür, was bleibt",
+    "Sie sollte nur bei leichten Themen verteilt üben",
+    "Sie sollte keine Wiederholungen mehr machen"
+   ],
+   "answer": 1,
+   "explain": "Wie Flüssigkeit täuscht auch die Leichtigkeit des Paukens. Was sich jetzt mühsam anfühlt, ist oft das, was bleibt."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "forgetting_curve",
+    "terms": [
+     "Vergessenskurve"
+    ],
+    "in": "ch04-s01",
+    "def": "Erinnerungen verblassen nach dem Lernen erst schnell, dann langsamer.",
+    "needs": []
+   },
+   {
+    "id": "spacing",
+    "terms": [
+     "verteiltes Üben",
+     "verteilten Üben",
+     "verteilte",
+     "verteilt"
+    ],
+    "in": "ch04-s01",
+    "def": "Das Üben desselben Stoffs auf Einheiten mit wachsenden Pausen verteilen.",
+    "needs": [
+     "retrieval_practice",
+     "forgetting_curve"
+    ]
+   }
+  ],
+  "known": [
+   {
+    "id": "cramming",
+    "terms": [
+     "Pauken",
+     "paukt"
+    ],
+    "from": "everyday"
+   }
+  ],
+  "points": [
+   {
+    "id": "ch04-p01",
+    "text": "Verteiltes Üben, also das Üben desselben Stoffs über die Zeit zu verteilen, lässt Erinnerungen weit länger halten als Pauken.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch04-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch04-l01",
+    "kp": [
+     "ch04-p01"
+    ],
+    "goal": "Verteil es"
+   }
+  ]
+ }
+}

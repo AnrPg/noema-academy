@@ -1,0 +1,199 @@
+{
+ "id": "ch05",
+ "num": 5,
+ "title": "Misch es",
+ "subtitle": "Mehrere Aufgabenarten gemischt zu üben fühlt sich schwerer an, als eine Art nach der anderen zu machen, und es lehrt dich, die richtige Methode zu wählen.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔀",
+ "mantra": "Übe, Dinge auseinanderzuhalten, nicht nur, sie einzeln zu machen.",
+ "objectives": [
+  "Verschachteltes Üben, also verschiedene Aufgabenarten in einer Einheit zu mischen, trainiert dich, Ähnliches zu unterscheiden und den passenden Ansatz zu wählen."
+ ],
+ "lesson": "m5_interleaving",
+ "sections": [
+  {
+   "id": "ch05-s01",
+   "title": "Misch es",
+   "hook": "Mehrere Aufgabenarten gemischt zu üben fühlt sich schwerer an, als eine Art nach der anderen zu machen, und es lehrt dich, die richtige Methode zu wählen.",
+   "focus": "Verschachteltes Üben, also verschiedene Aufgabenarten in einer Einheit zu mischen, trainiert dich, Ähnliches zu unterscheiden und den passenden Ansatz zu wählen.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Mit **verteiltem Üben** verteilst du das Üben über die Zeit. In dieser Lektion geht es um die Reihenfolge dessen, was du innerhalb einer Einheit übst."
+    },
+    {
+     "t": "p",
+     "text": "Üblich ist es, in Blöcken zu üben: zehn Aufgaben vom Typ A, dann zehn vom Typ B, dann zehn vom Typ C. Das heißt **geblocktes Üben**. Es fühlt sich glatt an, denn sobald du die erste Aufgabe eines Blocks gelöst hast, weißt du, welche Methode die nächsten neun brauchen."
+    },
+    {
+     "t": "p",
+     "text": "**Verschachteltes Üben** heißt, die Typen zu mischen: A, C, B, A, B, C und so weiter. Jetzt beginnt jede Aufgabe mit einer Frage, die du beim geblockten Üben übersprungen hast: „Was für eine Aufgabe ist das, und welche Methode passt?“"
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Warum Mischen wirkt",
+     "text": "In echten Prüfungen und bei echter Arbeit kommen Aufgaben nicht mit Etikett. Der schwierigste Schritt ist oft zu erkennen, **welche** Idee passt. Verschachteltes Üben trainiert genau diesen Schritt; geblocktes Üben versteckt ihn, weil der Block dir die Antwort schon verraten hat."
+    },
+    {
+     "t": "p",
+     "text": "Verschachteltes Üben ist besonders nützlich, wenn zwei Dinge leicht zu verwechseln sind: zwei ähnliche Wörter in einer Sprache, zwei Formeln, die gleich aussehen, zwei Krankheiten mit überlappenden Symptomen. Siehst du sie nebeneinander, musst du den Unterschied bemerken, der sie trennt."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du verwechselst ständig zwei Grammatikregeln, die ähnlich aussehen. Wie würdest du dein Üben aufbauen?",
+     "text": "Misch Übungen zu beiden Regeln in einem Satz, in unvorhersehbarer Reihenfolge. Nenne vor jeder Antwort, welche Regel gilt und warum. Genau dieser Schritt des Benennens baut die Unterscheidung auf."
+    },
+    {
+     "t": "p",
+     "text": "Wie verteiltes Üben fühlt sich verschachteltes Üben beim Üben schlechter an. Du machst mehr Fehler und hast vielleicht das Gefühl, weniger zu lernen. Studien zeigen das Gegenteil: Bei späteren Tests schneiden Menschen, die verschachtelt geübt haben, meist deutlich besser ab als die, die geblockt geübt haben, obwohl sie sich beim Üben weniger sicher fühlten."
+    },
+    {
+     "t": "p",
+     "text": "Man kann es sich so denken: Geblocktes Üben trainiert dich, eine Methode auszuführen; verschachteltes Üben trainiert dich, eine auszuwählen. Du brauchst beides. Ein kurzer Block ist in Ordnung, wenn eine Methode ganz neu ist. Sobald du jede Art für sich kannst, wechsle zum Mischen."
+    },
+    {
+     "t": "p",
+     "text": "In der App mischen gemischte Runden und die kapitelübergreifende Wiederholung schon für dich. Wenn die App bemerkt, dass du zwei benachbarte Ideen verwechselst, schlägt sie vielleicht eine Runde vor, die genau diese beiden mischt. Ziel ist nicht, dich hereinzulegen, sondern den Unterschied zwischen ihnen klar zu machen."
+    },
+    {
+     "t": "p",
+     "text": "Verschachteltes und verteiltes Üben kommen oft zusammen. Wenn du mehrere Themen in einer Einheit mischst, bekommt jedes Thema eine natürliche Pause zwischen seinen Aufgaben. Das ist ein Grund, warum gemischtes Üben so gut wirkt: Es trainiert das Auswählen und verteilt das Üben zugleich."
+    },
+    {
+     "t": "p",
+     "text": "Mischen bringt das Üben auch näher an die echte Anwendung. In einem Gespräch, einer Prüfung oder im Beruf warnt dich niemand vor, dass die nächsten zehn Situationen alle dieselbe Regel brauchen. In gemischter Reihenfolge zu üben bereitet dich darauf vor, wie es ordentliche Blöcke nicht können."
+    },
+    {
+     "t": "p",
+     "text": "Fang klein an: Misch zwei Arten, die du schon kannst, dann nimm eine dritte dazu."
+    },
+    {
+     "t": "p",
+     "text": "Wenn du mischst, mach am Anfang jeder Aufgabe langsamer. Frag: „Worum geht es hier?“ Diese eine Frage ist die Fähigkeit, die du aufbaust."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, Themen zu mischen, die nichts gemeinsam haben, etwa Geschichtsdaten und chemische Formeln. Das ist nicht falsch, aber der größte Gewinn kommt davon, Dinge zu mischen, die man verwechseln könnte, denn sie auseinanderzuhalten ist die Fähigkeit, die du trainierst."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch05-f001",
+   "q": "Geblocktes und verschachteltes Üben",
+   "a": "Geblockt: viele Aufgaben einer Art hintereinander. Verschachtelt: verschiedene Arten gemischt.",
+   "section": "ch05-s01"
+  },
+  {
+   "id": "ch05-f002",
+   "q": "Welche Fähigkeit trainiert verschachteltes Üben?",
+   "a": "Erkennen, welche Idee oder Methode eine Aufgabe braucht, und Ähnliches unterscheiden.",
+   "section": "ch05-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch05-e001",
+   "type": "tf",
+   "section": "ch05-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Weil verschachteltes Üben beim Üben mehr Fehler erzeugt, führt es meist zu schlechteren Ergebnissen bei späteren Tests.",
+   "answer": false,
+   "explain": "Fehler beim verschachtelten Üben gehören zum Lernen des Auswählens. Bei späteren Tests schneidet verschachteltes Üben meist besser ab als geblocktes.",
+   "quick": true
+  },
+  {
+   "id": "ch05-e002",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Welcher Übungssatz ist verschachtelt?",
+   "options": [
+    "10 Flächenaufgaben, dann 10 Volumenaufgaben",
+    "Flächen-, Volumen-, Winkel-, Volumen-, Flächen-, Winkelaufgaben in zufälliger Reihenfolge",
+    "20 Flächenaufgaben mit steigender Schwierigkeit",
+    "Nur Flächenaufgaben, aber an verschiedenen Tagen"
+   ],
+   "answer": 1,
+   "explain": "Verschachteltes Üben mischt die Arten innerhalb eines Satzes. Die letzte Option ist verteiltes Üben, nicht verschachteltes."
+  },
+  {
+   "id": "ch05-e003",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Wann ist ein kurzer Block einer Aufgabenart trotzdem eine gute Idee?",
+   "options": [
+    "Wenn die Methode für dich ganz neu ist",
+    "Wenn du zwei ähnliche Ideen verwechselst",
+    "Direkt vor einer Prüfung",
+    "Nie: immer verschachteln"
+   ],
+   "answer": 0,
+   "explain": "Eine ganz neue Methode braucht vielleicht zuerst einen kurzen Block, um ihre Schritte zu lernen. Sobald du sie kannst, trainiert Mischen, sie auszuwählen."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "blocking",
+    "terms": [
+     "geblocktes Üben",
+     "geblockte Üben",
+     "geblockt"
+    ],
+    "in": "ch05-s01",
+    "def": "Viele Aufgaben einer Art hintereinander üben.",
+    "needs": []
+   },
+   {
+    "id": "interleaving",
+    "terms": [
+     "verschachteltes Üben",
+     "verschachtelte Üben",
+     "verschachtelt",
+     "verschachteln"
+    ],
+    "in": "ch05-s01",
+    "def": "Verschiedene Aufgabenarten in einer Einheit mischen.",
+    "needs": [
+     "blocking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch05-p01",
+    "text": "Verschachteltes Üben, also verschiedene Aufgabenarten in einer Einheit zu mischen, trainiert dich, Ähnliches zu unterscheiden und den passenden Ansatz zu wählen.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch05-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch05-l01",
+    "kp": [
+     "ch05-p01"
+    ],
+    "goal": "Misch es"
+   }
+  ]
+ }
+}

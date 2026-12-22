@@ -1,0 +1,188 @@
+{
+ "id": "ch01",
+ "num": 1,
+ "title": "L’assurance n’est pas le savoir",
+ "subtitle": "Avoir l’impression d’avoir raison et avoir raison sont deux choses différentes, et elles se séparent plus souvent qu’on ne le pense.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🎯",
+ "mantra": "Ton degré de certitude est une supposition sur ce que tu sais, pas une preuve.",
+ "objectives": [
+  "Le sentiment de certitude est un signal distinct du savoir réel, et tu peux apprendre à mieux le lire."
+ ],
+ "lesson": "m1_confidence_is_not_knowledge",
+ "sections": [
+  {
+   "id": "ch01-s01",
+   "title": "L’assurance n’est pas le savoir",
+   "hook": "Avoir l’impression d’avoir raison et avoir raison sont deux choses différentes, et elles se séparent plus souvent qu’on ne le pense.",
+   "focus": "Le sentiment de certitude est un signal distinct du savoir réel, et tu peux apprendre à mieux le lire.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Avant de répondre à une question dans cette appli, tu peux indiquer ton degré de certitude : **C’est sûr**, **Je crois** ou **Au hasard**. Ces trois boutons mesurent quelque chose que tu regardes rarement en face : ton **assurance**, le sentiment de la probabilité d’avoir raison."
+    },
+    {
+     "t": "p",
+     "text": "L’assurance est un sentiment, et comme tout sentiment, elle peut se tromper. Elle naît vite, avant toute vérification. Ton esprit cherche des indices comme « ça me dit quelque chose » ou « la réponse est venue tout de suite » et les transforme en impression de certitude. Ces indices sont souvent utiles, mais ils ne sont pas le savoir lui-même."
+    },
+    {
+     "t": "p",
+     "text": "Voici l’idée clé de cette leçon. Ton assurance est une **prédiction** sur ta réponse. Comme toute prédiction, on peut la comparer à ce qui se passe vraiment. Si tu touches « C’est sûr » dix fois et que tu as raison dix fois, ta prédiction était bonne. Si tu touches « C’est sûr » dix fois et que tu n’as raison que six fois, ton sentiment a devancé ton savoir."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Calibration",
+     "text": "La **calibration**, c’est l’accord entre ton assurance et tes résultats. Avec une bonne calibration, une certitude de 90 % donne raison environ 9 fois sur 10, et une certitude de 50 % environ une fois sur deux."
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi est-ce important pour apprendre ? Parce que c’est avec ce sentiment que tu décides quoi étudier ensuite. Si un sujet te semble acquis, tu le sautes. Si ce sentiment est trop haut, tu sautes justement ce que tu ne sais pas encore, et tu ne le découvres qu’à l’examen ou au travail."
+    },
+    {
+     "t": "p",
+     "text": "L’inverse arrive aussi. Certaines personnes doutent même quand elles ont presque toujours raison. Elles passent des heures sur une matière déjà maîtrisée et s’inquiètent plus que nécessaire. Une faible assurance avec de bons résultats est un problème de calibration au même titre qu’une forte assurance avec de mauvais résultats."
+    },
+    {
+     "t": "p",
+     "text": "La bonne nouvelle : la calibration s’améliore avec la pratique et le retour. Chaque fois que tu indiques un niveau d’assurance puis vois si tu avais raison, tu reçois une petite leçon sur ton propre sentiment. Au bout de quelques semaines, l’appli peut te montrer un miroir : combien de fois tu avais raison après « C’est sûr », « Je crois » et « Au hasard »."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu as touché « C’est sûr » sur 20 réponses et en as eu 14 justes. Qu’est-ce que cela t’apprend ?",
+     "text": "Ton « C’est sûr » est juste 70 % du temps, soit environ 20 points sous les 90 % que représente un « C’est sûr ». La solution n’est pas de ressentir moins, mais de voir dans « C’est sûr » une raison de vérifier encore une fois, et de revoir les 6 réponses surprenantes."
+    },
+    {
+     "t": "p",
+     "text": "Une habitude pratique : quand la certitude est là, pose-toi une question rapide : « Qu’est-ce qui pourrait rendre ceci faux ? » Si tu trouves une réponse, ralentis. Sinon, continue. Cela prend trois secondes et transforme un sentiment en petite vérification."
+    },
+    {
+     "t": "p",
+     "text": "La calibration ne consiste pas à faire preuve d’assurance ou de modestie en général. Elle peut être bonne dans une matière et mauvaise dans une autre ; il vaut donc la peine de la suivre matière par matière, comme le fait le miroir de l’appli."
+    },
+    {
+     "t": "p",
+     "text": "Remarque aussi que les trois boutons sont facultatifs et privés. Personne ne note ton assurance ; c’est un outil pour toi. C’est en répondant honnêtement, y compris « Au hasard » quand tu devines, que le miroir devient utile plus tard."
+    },
+    {
+     "t": "p",
+     "text": "Retiens : ton assurance est une information précieuse. C’est simplement une supposition sur ton savoir, et la façon de l’améliorer est de la comparer sans cesse à la réalité."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch01-f001",
+   "q": "Que mesure la calibration ?",
+   "a": "L’accord entre ton assurance et la fréquence à laquelle tu as réellement raison.",
+   "section": "ch01-s01"
+  },
+  {
+   "id": "ch01-f002",
+   "q": "Une vérification rapide quand la certitude est là",
+   "a": "Demande-toi : « Qu’est-ce qui pourrait rendre ceci faux ? » Si tu trouves quelque chose, ralentis et vérifie.",
+   "section": "ch01-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch01-e001",
+   "type": "tf",
+   "section": "ch01-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Si une réponse te semble tout à fait certaine, elle est presque sûrement juste.",
+   "answer": false,
+   "explain": "L’assurance est une prédiction rapide faite à partir d’indices comme la familiarité. Elle peut être fausse, et c’est justement ce que mesure la calibration.",
+   "quick": true
+  },
+  {
+   "id": "ch01-e002",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Alex a touché « C’est sûr » 10 fois et a eu raison 10 fois, puis « Au hasard » 10 fois et a eu raison 9 fois. Qu’est-ce qui décrit le mieux Alex ?",
+   "options": [
+    "Bien calibré dans les deux cas",
+    "Trop sûr de lui en devinant",
+    "Pas assez sûr de lui en devinant",
+    "Trop sûr de lui avec « C’est sûr »"
+   ],
+   "answer": 2,
+   "explain": "En devinant, Alex avait raison 9 fois sur 10 : les résultats étaient bien meilleurs que le sentiment. C’est un manque d’assurance. Les réponses « C’est sûr » étaient bien calibrées."
+  },
+  {
+   "id": "ch01-e003",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Quelle habitude aide le plus quand la certitude est là mais que tu pourrais te tromper ?",
+   "options": [
+    "Répondre plus vite pour que le sentiment ne s’efface pas",
+    "Te demander ce qui pourrait rendre la réponse fausse",
+    "Ne plus utiliser les boutons d’assurance",
+    "N’étudier que les sujets sur lesquels tu doutes"
+   ],
+   "answer": 1,
+   "explain": "Une vérification de trois secondes transforme le sentiment en test. Sauter les sujets qui semblent acquis, c’est exactement le risque dont parle cette leçon."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "confidence",
+    "terms": [
+     "assurance"
+    ],
+    "in": "ch01-s01",
+    "def": "Le sentiment de la probabilité d’avoir raison, né avant toute vérification.",
+    "needs": []
+   },
+   {
+    "id": "calibration",
+    "terms": [
+     "calibration",
+     "calibré",
+     "calibrées"
+    ],
+    "in": "ch01-s01",
+    "def": "L’accord entre ton assurance et la fréquence à laquelle tu as réellement raison.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch01-p01",
+    "text": "Le sentiment de certitude est un signal distinct du savoir réel, et tu peux apprendre à mieux le lire.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch01-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch01-l01",
+    "kp": [
+     "ch01-p01"
+    ],
+    "goal": "L’assurance n’est pas le savoir"
+   }
+  ]
+ }
+}

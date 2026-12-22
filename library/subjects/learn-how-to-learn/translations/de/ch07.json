@@ -1,0 +1,171 @@
+{
+ "id": "ch07",
+ "num": 7,
+ "title": "Prüfen vor dem Absenden",
+ "subtitle": "Viele Fehler haben gar nichts mit Wissen zu tun: Sie entstehen, weil die Frage zu schnell gelesen oder die Antwort nicht noch einmal angeschaut wurde.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🔍",
+ "mantra": "Lies die Frage noch einmal, bevor du sie beantwortest.",
+ "objectives": [
+  "Ein kurzer Check vor dem Absenden, Frage und Antwort noch einmal lesen, fängt Flüchtigkeitsfehler ab, die nichts mit deinem Wissen zu tun haben."
+ ],
+ "lesson": "m7_check_before_submit",
+ "sections": [
+  {
+   "id": "ch07-s01",
+   "title": "Prüfen vor dem Absenden",
+   "hook": "Viele Fehler haben gar nichts mit Wissen zu tun: Sie entstehen, weil die Frage zu schnell gelesen oder die Antwort nicht noch einmal angeschaut wurde.",
+   "focus": "Ein kurzer Check vor dem Absenden, Frage und Antwort noch einmal lesen, fängt Flüchtigkeitsfehler ab, die nichts mit deinem Wissen zu tun haben.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Manche falschen Antworten bedeuten, dass du etwas nicht wusstest. Andere passieren, obwohl du es wusstest. In dieser Lektion geht es um die zweite Art und um eine billige Gewohnheit, die viele davon verhindert."
+    },
+    {
+     "t": "p",
+     "text": "Ein **Flüchtigkeitsfehler** ist ein Fehler, obwohl du die Antwort weißt: Du überliest das „nicht“ in der Frage, tippst die Option neben der gemeinten an, schreibst eine Zahl falsch ab oder beantwortest eine andere Frage als die gestellte. Flüchtigkeitsfehler sind häufig, wenn du schnell, müde oder abgelenkt bist."
+    },
+    {
+     "t": "p",
+     "text": "Flüchtigkeitsfehler verdienen Aufmerksamkeit, weil sie in deinen Ergebnissen genauso aussehen wie Wissenslücken. Bemerkst du sie nicht, lernst du vielleicht etwas, das du schon kannst, während das eigentliche Problem, die Eile, bleibt."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Der Zwei-Schritte-Check",
+     "text": "Vor dem Absenden: **1.** Lies die Frage noch einmal und achte auf kleine Wörter wie nicht, alle, nur, immer, außer; **2.** schau dir deine Antwort an und frag dich, ob sie genau diese Frage beantwortet."
+    },
+    {
+     "t": "p",
+     "text": "Der Check dauert etwa fünf Sekunden. Er muss nicht perfekt sein. Sein Zweck ist, die häufigsten Flüchtigkeitsfehler abzufangen: das überlesene „nicht“, die falsche Einheit, die Option eine Zeile zu hoch."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Eine Frage lautet „Welches davon ist kein Säugetier?“, und du wählst schnell „Wal“. Was ist schiefgelaufen, und was hätte es abgefangen?",
+     "text": "Du hast „welches ist ein Säugetier“ beantwortet. Die Frage noch einmal zu lesen und das Wort „kein“ zu bemerken hätte es abgefangen."
+    },
+    {
+     "t": "p",
+     "text": "Prüfen ist am wichtigsten, wenn du dich sicher fühlst. In der ersten Lektion hast du gelernt, dass Sicherheit ein schnelles Gefühl ist. Schnelle Gefühle und schnelles Lesen gehen oft zusammen, also lohnt sich ein Fünf-Sekunden-Check gerade bei einer sicheren Antwort."
+    },
+    {
+     "t": "p",
+     "text": "Es braucht ein Gleichgewicht. Jede Antwort lange zu prüfen macht das Üben langsam und ermüdend. Halte den Check kurz und jedes Mal gleich, damit er automatisch wird, wie der Blick nach links und rechts, bevor du eine Straße überquerst."
+    },
+    {
+     "t": "p",
+     "text": "Wenn du eine Antwort falsch hast, fragt die App vielleicht „Was ist passiert?“. Tippst du „Mir ist ein Detail entgangen“ oder „Ich habe mich vertippt“, meldest du einen Flüchtigkeitsfehler. Das hilft der App, Flüchtigkeitsfehler von echten Lücken zu unterscheiden, damit sie dich nicht zu Stoff zurückschickt, den du schon kannst."
+    },
+    {
+     "t": "p",
+     "text": "Achte mit der Zeit auf deine eigenen Fehlermuster. Manche überlesen oft Verneinungen, andere verwechseln Einheiten. Kennst du dein Muster, weißt du genau, worauf du in deinen fünf Sekunden achten musst."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, nur durch Wiederlesen der eigenen Antwort zu prüfen. Deine Augen sehen dann, was du gemeint hast, nicht, was dasteht. Geh immer zuerst zur Frage zurück: Beim Check geht es darum, ob deine Antwort zur Frage passt, und bei der Frage beginnen die meisten Flüchtigkeitsfehler."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch07-f001",
+   "q": "Was ist ein Flüchtigkeitsfehler?",
+   "a": "Ein Fehler, obwohl du die Antwort weißt, z. B. die Frage falsch gelesen oder die falsche Option angetippt.",
+   "section": "ch07-s01"
+  },
+  {
+   "id": "ch07-f002",
+   "q": "Der Zwei-Schritte-Check",
+   "a": "Lies die Frage noch einmal (achte auf nicht, nur, außer); prüfe dann, ob deine Antwort genau diese beantwortet.",
+   "section": "ch07-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch07-e001",
+   "type": "tf",
+   "section": "ch07-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Ein Flüchtigkeitsfehler und eine Wissenslücke sehen in deinen Ergebnissen gleich aus, deshalb lohnt es sich, sie zu unterscheiden.",
+   "answer": true,
+   "explain": "Beide erscheinen als falsche Antworten. Sie zu unterscheiden verhindert, dass du Bekanntes lernst, während das eigentliche Problem, die Eile, bleibt.",
+   "quick": true
+  },
+  {
+   "id": "ch07-e002",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Welche kleinen Wörter verdienen beim Wiederlesen einer Frage besondere Aufmerksamkeit?",
+   "options": [
+    "der, die, das",
+    "nicht, nur, außer, immer",
+    "und, oder",
+    "ist, sind"
+   ],
+   "answer": 1,
+   "explain": "Wörter wie nicht, nur, außer und immer kehren die Frage um oder schränken sie ein, und gerade sie werden am häufigsten überlesen."
+  },
+  {
+   "id": "ch07-e003",
+   "type": "mcq",
+   "section": "ch07-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch07-l01",
+   "q": "Wann lohnt sich ein schneller Check am meisten?",
+   "options": [
+    "Wenn du dich sehr unsicher fühlst",
+    "Wenn du dich sicher fühlst und schnell geantwortet hast",
+    "Nur bei der letzten Frage",
+    "Nur bei langen Fragen"
+   ],
+   "answer": 1,
+   "explain": "In schnellen, sicheren Antworten verstecken sich Lesefehler. Dort ist ein Fünf-Sekunden-Check am billigsten."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "slip",
+    "terms": [
+     "Flüchtigkeitsfehler"
+    ],
+    "in": "ch07-s01",
+    "def": "Ein Fehler, obwohl du die Antwort weißt.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch07-p01",
+    "text": "Ein kurzer Check vor dem Absenden, Frage und Antwort noch einmal lesen, fängt Flüchtigkeitsfehler ab, die nichts mit deinem Wissen zu tun haben.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch07-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch07-l01",
+    "kp": [
+     "ch07-p01"
+    ],
+    "goal": "Prüfen vor dem Absenden"
+   }
+  ]
+ }
+}

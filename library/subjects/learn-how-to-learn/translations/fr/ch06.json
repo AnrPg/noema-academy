@@ -1,0 +1,167 @@
+{
+ "id": "ch06",
+ "num": 6,
+ "title": "Explique-toi",
+ "subtitle": "Dire avec tes propres mots pourquoi une étape fonctionne transforme une réponse trouvée par chance en une compréhension réutilisable.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "💬",
+ "mantra": "Demande « pourquoi ? » et réponds avec tes propres mots.",
+ "objectives": [
+  "L’auto-explication, t’expliquer pourquoi une réponse ou une étape est juste, relie les idées nouvelles à ce que tu sais et les rend utilisables."
+ ],
+ "lesson": "m6_self_explanation",
+ "sections": [
+  {
+   "id": "ch06-s01",
+   "title": "Explique-toi",
+   "hook": "Dire avec tes propres mots pourquoi une étape fonctionne transforme une réponse trouvée par chance en une compréhension réutilisable.",
+   "focus": "L’auto-explication, t’expliquer pourquoi une réponse ou une étape est juste, relie les idées nouvelles à ce que tu sais et les rend utilisables.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Jusqu’ici, tu as pratiqué le rappel, l’espacement et le mélange. Cette leçon ajoute une habitude qui s’appuie sur toutes les autres : expliquer."
+    },
+    {
+     "t": "p",
+     "text": "L’**auto-explication**, c’est te dire, avec tes propres mots, pourquoi quelque chose est vrai ou pourquoi une étape fonctionne. Ce n’est pas répéter la phrase du manuel. C’est répondre à des questions comme « Pourquoi cela découle-t-il ? », « Quel lien avec ce que je sais déjà ? » et « Qu’est-ce qui changerait si c’était différent ? »"
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi cela aide-t-il ? Quand tu expliques, tu relies l’idée nouvelle à des idées que tu as déjà. Ces liens donnent à ta mémoire plus de portes d’entrée et te montrent comment utiliser l’idée dans une situation nouvelle. Une réponse sans explication est un fait isolé ; une réponse avec explication fait partie d’un réseau."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Juste, mais sans certitude",
+     "text": "L’auto-explication est la plus précieuse quand ta réponse était juste mais sans certitude, ou quand tu as deviné. Une bonne réponse trouvée par chance ne t’apprend rien tant que tu ne comprends pas pourquoi elle était juste."
+    },
+    {
+     "t": "p",
+     "text": "L’auto-explication révèle aussi les trous. Si tu essaies d’expliquer une étape sans y arriver, tu as trouvé le point exact où ta compréhension s’arrête. C’est une information utile, bien plus précise que « je ne comprends pas ce chapitre »."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu as résolu un exercice correctement mais touché « Au hasard ». Que faire avant de continuer ?",
+     "text": "Explique-toi pourquoi la bonne réponse est juste, et pourquoi l’une des mauvaises options est fausse. Si tu n’y arrives pas, lis l’explication puis réessaie avec tes propres mots."
+    },
+    {
+     "t": "p",
+     "text": "Pas besoin d’écrire de longs textes. De courtes phrases suffisent : « C’est vrai parce que… », « Cette étape est permise parce que… », « La différence entre les deux, c’est… ». Les dire à voix haute ou dans ta tête suffit."
+    },
+    {
+     "t": "p",
+     "text": "Dans l’appli, certains exercices te demandent de choisir une raison, de remettre dans l’ordre les étapes d’un raisonnement ou de choisir l’explication la plus faible. C’est de l’auto-explication sans rien taper. Quand ta réponse est juste mais sans certitude, l’appli peut t’en proposer un comme deuxième étape."
+    },
+    {
+     "t": "p",
+     "text": "Une bonne auto-explication a trois parties : l’affirmation (ce qui est vrai), la raison (pourquoi) et le lien (à quoi cela se rattache). Avec la pratique, cela ne prend que quelques secondes, et cela transforme des réponses isolées en compréhension réutilisable."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à n’expliquer que la bonne réponse. Essaie aussi de dire pourquoi une mauvaise option est fausse : « celle-ci serait vraie si…, mais ici… ». Expliquer la différence entre une bonne et une mauvaise réponse apprend souvent plus que d’expliquer la bonne seule, car cela marque la frontière exacte de l’idée."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch06-f001",
+   "q": "Qu’est-ce que l’auto-explication ?",
+   "a": "Te dire, avec tes propres mots, pourquoi une réponse ou une étape est juste.",
+   "section": "ch06-s01"
+  },
+  {
+   "id": "ch06-f002",
+   "q": "Quand l’auto-explication est-elle la plus précieuse ?",
+   "a": "Quand la réponse était juste mais sans certitude, ou devinée : comprends pourquoi elle était juste.",
+   "section": "ch06-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch06-e001",
+   "type": "tf",
+   "section": "ch06-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Répéter mot pour mot la phrase du manuel est une bonne auto-explication.",
+   "answer": false,
+   "explain": "L’auto-explication utilise tes propres mots et donne la raison et le lien avec ce que tu sais. Répéter une phrase, c’est se rappeler une formulation, pas expliquer.",
+   "quick": true
+  },
+  {
+   "id": "ch06-e002",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Quelle est la meilleure auto-explication de la raison pour laquelle la glace flotte sur l’eau ?",
+   "options": [
+    "La glace flotte sur l’eau.",
+    "Mon livre dit que la glace flotte.",
+    "La glace est moins dense que l’eau liquide, car en gelant, les molécules s’organisent en une structure plus ouverte ; l’eau en dessous la pousse donc vers le haut.",
+    "La glace est froide."
+   ],
+   "answer": 2,
+   "explain": "Elle donne l’affirmation, la raison et un lien avec une idée connue (la densité). Les autres ne font que répéter ou citer des faits sans rapport."
+  },
+  {
+   "id": "ch06-e003",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Tu essaies d’expliquer une étape et tu bloques. Qu’est-ce que cela t’apprend ?",
+   "options": [
+    "L’auto-explication ne marche pas pour toi",
+    "Tu as trouvé le point exact où ta compréhension s’arrête",
+    "Tu devrais sauter l’étape",
+    "L’étape est fausse"
+   ],
+   "answer": 1,
+   "explain": "Bloquer est utile : cela localise précisément le trou à étudier."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "self_explanation",
+    "terms": [
+     "auto-explication"
+    ],
+    "in": "ch06-s01",
+    "def": "Te dire, avec tes propres mots, pourquoi une réponse ou une étape est juste.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch06-p01",
+    "text": "L’auto-explication, t’expliquer pourquoi une réponse ou une étape est juste, relie les idées nouvelles à ce que tu sais et les rend utilisables.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch06-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch06-l01",
+    "kp": [
+     "ch06-p01"
+    ],
+    "goal": "Explique-toi"
+   }
+  ]
+ }
+}

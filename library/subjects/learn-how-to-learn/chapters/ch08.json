@@ -1,0 +1,186 @@
+{
+ "id": "ch08",
+ "num": 8,
+ "title": "When to ask for help",
+ "subtitle": "Asking for a hint too early skips the thinking that makes learning stick, but never asking wastes time when you are truly stuck.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🙋",
+ "mantra": "Struggle a little first; then ask for the smallest help that gets you moving.",
+ "objectives": [
+  "Good help seeking means trying first, then asking for the smallest useful hint, and not using help to avoid thinking."
+ ],
+ "lesson": "m8_when_to_ask_for_help",
+ "sections": [
+  {
+   "id": "ch08-s01",
+   "title": "When to ask for help",
+   "hook": "Asking for a hint too early skips the thinking that makes learning stick, but never asking wastes time when you are truly stuck.",
+   "focus": "Good help seeking means trying first, then asking for the smallest useful hint, and not using help to avoid thinking.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Every learner gets stuck. What matters is what you do next. This lesson is about **help seeking**: when to ask for help, and what kind of help to ask for."
+    },
+    {
+     "t": "p",
+     "text": "There are two ways to get it wrong. The first is asking too early: you see a question, feel a moment of difficulty and immediately ask for the answer. The second is never asking: you stay stuck for a long time, get frustrated and give up."
+    },
+    {
+     "t": "p",
+     "text": "The first problem is the more common one in apps. When help is one tap away, it is tempting to use it to escape the difficulty instead of working through it. But that difficulty is often the useful part. You learned earlier that the effort of recalling strengthens memory; a hint taken too soon removes that effort."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Productive struggle",
+     "text": "**Productive struggle** is the period where you are thinking hard and making some progress, even slowly. It is where much of the learning happens. Help is best used when struggle stops being productive: when you have no next step at all."
+    },
+    {
+     "t": "p",
+     "text": "When you do ask, ask for the **smallest** help that gets you moving. In a practice round, the app's hints come in levels: first \"look again\", then what matters, then the idea behind it, then a worked example, and only at the end the solution. Take one level, try again, and take the next only if you still have no next step."
+    },
+    {
+     "t": "reveal",
+     "label": "Think first: you have looked at a question for five seconds and feel unsure. Is this a good moment for a hint?",
+     "text": "Usually not yet. Reread the question and try one idea first. If after a real try you have no next step at all, take the first hint level, not the solution."
+    },
+    {
+     "t": "p",
+     "text": "Why levels? Because a small hint leaves most of the thinking to you, so you still get the learning. A full solution leaves nothing to do; it can be useful at the very end, but then the exercise counts as not yet known, and a similar one should follow without help."
+    },
+    {
+     "t": "p",
+     "text": "Good help seeking also means asking the right source. For a definition you forgot, the lesson page is enough. For a misunderstanding you cannot pin down, asking the tutor, a teacher or a classmate to question you can be better than getting an answer."
+    },
+    {
+     "t": "p",
+     "text": "How long should you struggle before asking? There is no fixed number of minutes. A good sign that struggle is still productive is that you can name your next step, even a small one: rereading a line, trying an example, checking a definition. When you cannot name any next step, it is time for the smallest hint."
+    },
+    {
+     "t": "p",
+     "text": "Asking for help is a skill, not a weakness. Strong learners ask often, but they ask well: after a real try, for a specific kind of help, and then they go back to thinking on their own."
+    },
+    {
+     "t": "p",
+     "text": "A simple rule: try, then hint, then try again. If you notice you reach for hints within seconds, slow down; if you notice you stay stuck for many minutes, ask sooner."
+    },
+    {
+     "t": "p",
+     "text": "A common trap is to treat each hint as a step towards the answer instead of a prompt to think. After every hint, stop and try again before you ask for more. Often the first or second level is enough, and the answer you then find yourself is the one you will remember."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch08-f001",
+   "q": "What is productive struggle?",
+   "a": "Thinking hard and making some progress, even slowly; much of the learning happens here.",
+   "section": "ch08-s01"
+  },
+  {
+   "id": "ch08-f002",
+   "q": "How to use hints well",
+   "a": "Try first; then take the smallest hint level; try again before taking the next.",
+   "section": "ch08-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch08-e001",
+   "type": "tf",
+   "section": "ch08-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Taking the full solution as soon as a question feels hard is an efficient way to learn.",
+   "answer": false,
+   "explain": "It removes the effort that builds memory and understanding. Try first, then take the smallest useful hint.",
+   "quick": true
+  },
+  {
+   "id": "ch08-e002",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "After a real attempt you have no next step at all. What is the best move?",
+   "options": [
+    "Show the full solution",
+    "Skip the question",
+    "Take the first hint level and try again",
+    "Guess quickly and move on"
+   ],
+   "answer": 2,
+   "explain": "The smallest help that gets you moving keeps most of the thinking with you."
+  },
+  {
+   "id": "ch08-e003",
+   "type": "mcq",
+   "section": "ch08-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch08-l01",
+   "q": "Why does an exercise solved with the full solution count as not yet known?",
+   "options": [
+    "To punish using help",
+    "Because the thinking was done by the solution, so a similar exercise should follow without help",
+    "Because solutions are often wrong",
+    "Because the app cannot record it"
+   ],
+   "answer": 1,
+   "explain": "The solution did the work. Knowing comes from doing a similar one on your own afterwards."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "help_seeking",
+    "terms": [
+     "help seeking"
+    ],
+    "in": "ch08-s01",
+    "def": "Deciding when to ask for help and what kind of help to ask for.",
+    "needs": []
+   },
+   {
+    "id": "productive_struggle",
+    "terms": [
+     "productive struggle"
+    ],
+    "in": "ch08-s01",
+    "def": "Thinking hard and making some progress, even slowly.",
+    "needs": [
+     "help_seeking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch08-p01",
+    "text": "Good help seeking means trying first, then asking for the smallest useful hint, and not using help to avoid thinking.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch08-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch08-l01",
+    "kp": [
+     "ch08-p01"
+    ],
+    "goal": "When to ask for help"
+   }
+  ]
+ }
+}

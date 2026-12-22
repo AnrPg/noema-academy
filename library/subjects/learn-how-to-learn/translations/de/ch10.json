@@ -1,0 +1,169 @@
+{
+ "id": "ch10",
+ "num": 10,
+ "title": "Plan eine Lerneinheit",
+ "subtitle": "Eine Einheit mit einem klaren kleinen Ziel und einem geplanten Check am Ende schlägt eine offene Stunde „Lernen“.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🗺️",
+ "mantra": "Leg fest, wie „fertig“ aussieht, bevor du anfängst.",
+ "objectives": [
+  "Eine Einheit zu planen, mit einem konkreten Ziel, den Tätigkeiten, die ihm dienen, und einem Check am Ende, macht aus Lernzeit sichtbaren Fortschritt."
+ ],
+ "lesson": "m10_plan_a_session",
+ "sections": [
+  {
+   "id": "ch10-s01",
+   "title": "Plan eine Lerneinheit",
+   "hook": "Eine Einheit mit einem klaren kleinen Ziel und einem geplanten Check am Ende schlägt eine offene Stunde „Lernen“.",
+   "focus": "Eine Einheit zu planen, mit einem konkreten Ziel, den Tätigkeiten, die ihm dienen, und einem Check am Ende, macht aus Lernzeit sichtbaren Fortschritt.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Du hast jetzt mehrere Werkzeuge: Abrufen, verteiltes Üben, Mischen, Erklären, Prüfen und das Lesen deiner Fehler. In dieser Lektion geht es darum, sie in einer Einheit zusammenzubringen."
+    },
+    {
+     "t": "p",
+     "text": "Viele Lerneinheiten beginnen mit einer vagen Absicht: „Ich lerne Chemie.“ Eine Stunde später ist schwer zu sagen, was sich verändert hat. Ein **Lernplan** behebt das. Er hat drei Teile: ein Ziel, die Tätigkeiten, die ihm dienen, und einen Check am Ende."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Ein gutes Ziel für die Einheit",
+     "text": "Ein gutes Ziel ist **konkret und überprüfbar**: „Ich kann die drei Arten chemischer Bindung erklären und zu jeder ein Beispiel geben“ statt „Ich lese etwas über Bindungen“. Am Ende weißt du, ob du es erreicht hast."
+    },
+    {
+     "t": "p",
+     "text": "Wähle dann Tätigkeiten, die dem Ziel dienen, mit dem, was du gelernt hast. Fang mit den fälligen Wiederholungen an, denn sie sind kurz und schützen, was du schon kannst. Lerne dann etwas Neues und schließ mit Abrufen ab: ein paar Übungen oder eine kurze Erklärung aus dem Gedächtnis."
+    },
+    {
+     "t": "p",
+     "text": "Plane schließlich den Check. Leg jetzt fest, woran du merkst, dass du das Ziel erreicht hast: zwei Übungen ohne Tipps oder die Idee in einer Minute laut erklären. Der Check macht aus dem Ende einer Einheit statt „ich glaube, es lief gut“ einen Beleg, und er ist ein natürlicher Ort für die Sicherheitstasten aus der ersten Lektion."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Mach aus „Heute Abend lerne ich französische Verben“ einen Lernplan mit Ziel, Tätigkeiten und Check.",
+     "text": "Zum Beispiel: Ziel, ich kann fünf häufige Verben in der Vergangenheit konjugieren; Tätigkeiten, 5 Minuten fällige Wiederholungen, 15 Minuten die neuen Formen, 10 Minuten gemischte Übungen; Check, alle fünf Verben aus dem Gedächtnis aufschreiben und vergleichen."
+    },
+    {
+     "t": "p",
+     "text": "Halte Pläne klein. Eine Einheit von 20 bis 40 Minuten mit einem klaren Ziel ist oft besser als zwei Stunden mit vielen. Wenn du früher fertig bist, kannst du ein zweites kleines Ziel hinzufügen."
+    },
+    {
+     "t": "p",
+     "text": "Die App plant jeden Tag eine Einheit für dich und zeigt den nächsten Schritt unter Heute, mit einem Grund dafür und ein paar Alternativen. Wenn du ans Planen gewöhnt bist, kannst du deinen eigenen Plan mit dem der App vergleichen, eine Alternative wählen oder dein eigenes Tagesziel setzen."
+    },
+    {
+     "t": "p",
+     "text": "Schau am Ende kurz zurück: Hast du das Ziel erreicht? Wenn nicht, war das Ziel zu groß, oder hat etwas anderes die Zeit gekostet? Aus diesem kurzen Blick entstehen bessere Pläne."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, nur den neuen Stoff zu planen und den Check zu vergessen. Ohne Check endet die Einheit in einem Gefühl, und du hast in früheren Lektionen gesehen, wie oft Gefühle täuschen. Schon ein Zwei-Minuten-Check, etwa eine Übung aus dem Gedächtnis, macht das Ende einer Einheit ehrlich."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch10-f001",
+   "q": "Die drei Teile eines Lernplans",
+   "a": "Ein konkretes Ziel, die Tätigkeiten, die ihm dienen, und ein Check am Ende.",
+   "section": "ch10-s01"
+  },
+  {
+   "id": "ch10-f002",
+   "q": "Was macht ein Ziel für die Einheit gut?",
+   "a": "Es ist konkret und überprüfbar: Am Ende kannst du sagen, ob du es erreicht hast.",
+   "section": "ch10-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch10-e001",
+   "type": "tf",
+   "section": "ch10-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "„Ich lerne zwei Stunden Biologie“ ist ein konkretes, überprüfbares Ziel für eine Einheit.",
+   "answer": false,
+   "explain": "Es sagt, wie lange, nicht, was du danach können wirst. Ein überprüfbares Ziel nennt, was du am Ende kannst.",
+   "quick": true
+  },
+  {
+   "id": "ch10-e002",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Welches Ziel für eine Einheit ist am besten überprüfbar?",
+   "options": [
+    "Kapitel 4 lesen",
+    "Besser in Statistik werden",
+    "Den Unterschied zwischen Mittelwert und Median erklären und beide für einen kleinen Datensatz berechnen",
+    "45 Minuten lernen"
+   ],
+   "answer": 2,
+   "explain": "Es nennt genau, was du können wirst, also kannst du es am Ende testen."
+  },
+  {
+   "id": "ch10-e003",
+   "type": "mcq",
+   "section": "ch10-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch10-l01",
+   "q": "Warum eine Einheit mit den fälligen Wiederholungen beginnen?",
+   "options": [
+    "Sie bringen die meisten Punkte",
+    "Sie sind kurz und schützen, was du schon kannst, bevor du neuen Stoff hinzufügst",
+    "Neuer Stoff ist immer schwerer",
+    "Wiederholungen kann man nicht später machen"
+   ],
+   "answer": 1,
+   "explain": "Fällige Wiederholungen gehen schnell und verhindern, dass früher Gelerntes verblasst; danach kannst du Neues hinzufügen."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "session_plan",
+    "terms": [
+     "Lernplan",
+     "überprüfbares Ziel",
+     "überprüfbar"
+    ],
+    "in": "ch10-s01",
+    "def": "Ein konkretes Ziel, die Tätigkeiten, die ihm dienen, und ein Check am Ende.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch10-p01",
+    "text": "Eine Einheit zu planen, mit einem konkreten Ziel, den Tätigkeiten, die ihm dienen, und einem Check am Ende, macht aus Lernzeit sichtbaren Fortschritt.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch10-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch10-l01",
+    "kp": [
+     "ch10-p01"
+    ],
+    "goal": "Plan eine Lerneinheit"
+   }
+  ]
+ }
+}

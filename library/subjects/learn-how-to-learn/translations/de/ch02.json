@@ -1,0 +1,187 @@
+{
+ "id": "ch02",
+ "num": 2,
+ "title": "Die Illusion des Wissens",
+ "subtitle": "Wiederlesen fühlt sich wie Lernen an, weil der Text leichter wird, aber leicht ist nicht dasselbe wie gewusst.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪞",
+ "mantra": "Leicht zu lesen heißt nicht, es anwenden zu können.",
+ "objectives": [
+  "Flüssigkeit, die Leichtigkeit beim erneuten Lesen, erzeugt ein Gefühl des Wissens, das nicht beweist, dass du es anwenden kannst."
+ ],
+ "lesson": "m2_illusion_of_knowing",
+ "sections": [
+  {
+   "id": "ch02-s01",
+   "title": "Die Illusion des Wissens",
+   "hook": "Wiederlesen fühlt sich wie Lernen an, weil der Text leichter wird, aber leicht ist nicht dasselbe wie gewusst.",
+   "focus": "Flüssigkeit, die Leichtigkeit beim erneuten Lesen, erzeugt ein Gefühl des Wissens, das nicht beweist, dass du es anwenden kannst.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "In der letzten Lektion hast du die **Sicherheit** kennengelernt: das Gefühl, wie wahrscheinlich du richtig liegst. Jetzt schauen wir uns eine der Hauptquellen dieses Gefühls an und warum sie dich in die Irre führen kann."
+    },
+    {
+     "t": "p",
+     "text": "Wenn du eine Seite zum zweiten oder dritten Mal liest, fühlt sie sich glatt an. Die Wörter sind vertraut, die Sätze fließen, nichts überrascht dich. Psychologen nennen diese Leichtigkeit **Flüssigkeit**. Flüssigkeit ist echt und angenehm, aber sie sagt etwas über die Seite, nicht über dein Gedächtnis."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Die Illusion des Wissens",
+     "text": "Die **Illusion des Wissens** ist das Gefühl, etwas zu verstehen oder zu behalten, weil es sich flüssig liest, während du es vor dir siehst, obwohl du es allein nicht wiedergeben oder anwenden könntest."
+    },
+    {
+     "t": "p",
+     "text": "Ein bekanntes Beispiel. Du liest, wie ein Impfstoff das Immunsystem trainiert. Alles ergibt vollkommen Sinn. Eine Stunde später bittet dich jemand, es zu erklären, und nach dem ersten Satz kommst du nicht weiter. Das Verständnis steckte in dem Text, den du angeschaut hast, und nur zum Teil in dir."
+    },
+    {
+     "t": "p",
+     "text": "Warum ist die Illusion so stark? Weil zu den Hinweisen, aus denen dein Kopf Sicherheit ableitet, die Vertrautheit gehört. Ein Text, den du schon gesehen hast, ist vertraut, also fühlt er sich gewusst an. Je öfter du wiederliest, desto stärker wird dieses Gefühl, selbst wenn deine Fähigkeit, den Stoff zu nutzen, längst nicht mehr wächst."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast dasselbe Kapitel dreimal gelesen, und jetzt wirkt es leicht. Nenne einen schnellen Weg herauszufinden, ob du es wirklich kannst.",
+     "text": "Schließ die Seite und versuche, ihre drei Hauptpunkte zu sagen oder aufzuschreiben, oder beantworte eine Übung, ohne hinzuschauen. Wenn das klappt, kannst du es. Wenn nicht, war die Leichtigkeit Flüssigkeit."
+    },
+    {
+     "t": "p",
+     "text": "Deshalb zählt die App, was du **tust**, nicht nur, was du liest. Einen Abschnitt zu lesen ist ein guter Anfang. Aber ein Gefühl von „hab’s verstanden“ nach dem Lesen ist nur ein Gefühl. Der Test ist, ob du eine Frage beantworten, die Idee erklären oder sie auf einen neuen Fall anwenden kannst."
+    },
+    {
+     "t": "p",
+     "text": "Es gibt eine einfache Regel. Schau nach dem Lesen weg und verlange von dir, etwas hervorzubringen: die Hauptidee in einem Satz, ein Beispiel oder die Antwort auf eine Übung. Kommt es leicht, prima. Wenn nicht, hast du gerade den Teil gefunden, den du lernen musst, und das ist viel mehr wert als ein viertes Wiederlesen."
+    },
+    {
+     "t": "p",
+     "text": "Die Illusion ist keine persönliche Schwäche. Alle haben sie, auch Fachleute. Der Unterschied ist, dass geübte Lernende von ihr wissen und dem glatten Gefühl beim Wiederlesen deshalb nicht trauen. Stattdessen prüfen sie sich selbst."
+    },
+    {
+     "t": "p",
+     "text": "Flüssigkeit hat auch andere Quellen. Eine klare Schrift, ein vertrautes Beispiel oder eine Lehrkraft, die glatt erklärt, können Stoff leichter wirken lassen, als er ist. Nichts davon ist schlecht; es bedeutet nur, dass das angenehme Gefühl nach einer guten Erklärung noch kein Beleg dafür ist, dass du sie selbst erklären könntest."
+    },
+    {
+     "t": "p",
+     "text": "Man kann es so sagen: Flüssigkeit ist eine Eigenschaft des Moments, Wissen eine Eigenschaft von dir. Unterscheiden kannst du beide nur, indem du die Seite wegnimmst und schaust, was übrig bleibt."
+    },
+    {
+     "t": "p",
+     "text": "Wenn die App bemerkt, dass du viel liest, aber wenig beantwortest, schlägt sie dir vielleicht diese Lektion oder ein paar Übungen vor. Das ist kein Urteil, sondern ein Anstoß, aus einem Gefühl des Wissens einen Beleg zu machen."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch02-f001",
+   "q": "Was ist Flüssigkeit beim Lernen?",
+   "a": "Die Leichtigkeit, etwas erneut zu lesen oder zu sehen; sie lässt Stoff gewusst wirken.",
+   "section": "ch02-s01"
+  },
+  {
+   "id": "ch02-f002",
+   "q": "Wie prüfst du auf die Illusion des Wissens?",
+   "a": "Schau weg und versuche, die Idee hervorzubringen: eine Zusammenfassung, ein Beispiel oder eine Antwort.",
+   "section": "ch02-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch02-e001",
+   "type": "tf",
+   "section": "ch02-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Wenn sich ein Kapitel beim dritten Lesen leicht anfühlt, hast du es wahrscheinlich gut gelernt.",
+   "answer": false,
+   "explain": "Leichtigkeit beim Wiederlesen ist Flüssigkeit. Sie zeigt, dass der Text vertraut ist, nicht, dass du ihn allein wiedergeben oder anwenden kannst.",
+   "quick": true
+  },
+  {
+   "id": "ch02-e002",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Welcher Check deckt die Illusion des Wissens am besten auf?",
+   "options": [
+    "Das Kapitel noch einmal lesen",
+    "Die wichtigsten Sätze markieren",
+    "Die Seite schließen und die Hauptidee laut erklären",
+    "Zählen, wie viele Seiten du heute gelesen hast"
+   ],
+   "answer": 2,
+   "explain": "Die Idee ohne die Seite hervorzubringen ist der echte Test. Bei allen anderen Optionen bleibt der Text vor dir, also nähren sie die Flüssigkeit."
+  },
+  {
+   "id": "ch02-e003",
+   "type": "mcq",
+   "section": "ch02-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch02-l01",
+   "q": "Maria hat eine Erklärung beim Lesen vollkommen verstanden, konnte sie aber eine Stunde später nicht erklären. Was ist passiert?",
+   "options": [
+    "Sie hat ein schlechtes Gedächtnis",
+    "Die Erklärung war falsch",
+    "Das Verständnis steckte zum Teil in dem Text, den sie las",
+    "Sie hat zu langsam gelesen"
+   ],
+   "answer": 2,
+   "explain": "Beim Lesen trug der Text einen Teil des Verständnisses. Das ist die Illusion des Wissens, und sie passiert allen."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "fluency",
+    "terms": [
+     "Flüssigkeit",
+     "flüssig"
+    ],
+    "in": "ch02-s01",
+    "def": "Die Leichtigkeit, etwas erneut zu lesen oder zu sehen.",
+    "needs": []
+   },
+   {
+    "id": "illusion_of_knowing",
+    "terms": [
+     "Illusion des Wissens"
+    ],
+    "in": "ch02-s01",
+    "def": "Das Gefühl, etwas zu wissen, weil es sich flüssig liest, obwohl du es nicht hervorbringen oder anwenden könntest.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch02-p01",
+    "text": "Flüssigkeit, die Leichtigkeit beim erneuten Lesen, erzeugt ein Gefühl des Wissens, das nicht beweist, dass du es anwenden kannst.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch02-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch02-l01",
+    "kp": [
+     "ch02-p01"
+    ],
+    "goal": "Die Illusion des Wissens"
+   }
+  ]
+ }
+}

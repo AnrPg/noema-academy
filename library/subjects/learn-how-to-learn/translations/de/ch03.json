@@ -1,0 +1,212 @@
+{
+ "id": "ch03",
+ "num": 3,
+ "title": "Abrufen schlägt Wiedererkennen",
+ "subtitle": "Die richtige Antwort in einer Liste zu erkennen ist viel leichter, als sie selbst hervorzuholen, und nur Letzteres baut ein starkes Gedächtnis auf.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔦",
+ "mantra": "Eine Antwort aus dem Gedächtnis zu holen, lässt sie haften.",
+ "objectives": [
+  "Abrufen, also eine Antwort aus dem Gedächtnis hervorbringen, stärkt das Lernen weit mehr als Wiedererkennen, also sie auswählen, wenn du sie siehst."
+ ],
+ "lesson": "m3_recall_vs_recognition",
+ "sections": [
+  {
+   "id": "ch03-s01",
+   "title": "Abrufen schlägt Wiedererkennen",
+   "hook": "Die richtige Antwort in einer Liste zu erkennen ist viel leichter, als sie selbst hervorzuholen, und nur Letzteres baut ein starkes Gedächtnis auf.",
+   "focus": "Abrufen, also eine Antwort aus dem Gedächtnis hervorbringen, stärkt das Lernen weit mehr als Wiedererkennen, also sie auswählen, wenn du sie siehst.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Du kennst jetzt die Illusion des Wissens: Stoff fühlt sich gewusst an, weil er vertraut ist. Diese Lektion erklärt die zwei Arten, dem zu begegnen, was du weißt, und warum eine davon fürs Lernen viel besser ist."
+    },
+    {
+     "t": "p",
+     "text": "**Wiedererkennen** heißt, etwas zu kennen, wenn du es siehst. Eine Multiple-Choice-Frage verlangt Wiedererkennen: Die richtige Antwort liegt vor dir, du musst sie nur auswählen. Ein Gesicht in der Menge zu sehen und zu denken „die kenne ich“ ist auch Wiedererkennen."
+    },
+    {
+     "t": "p",
+     "text": "**Abrufen** heißt, etwas aus dem Gedächtnis hervorzubringen, ohne etwas zur Auswahl zu haben. „Wie heißt sie?“ verlangt Abrufen. Ebenso eine Definition auf ein leeres Blatt zu schreiben oder einen Schritt zu erklären, ohne in die Notizen zu schauen."
+    },
+    {
+     "t": "p",
+     "text": "Wiedererkennen ist leichter als Abrufen. Du kannst vieles wiedererkennen, was du nie abrufen könntest: Denk an all die Wörter, die du beim Lesen in einer Fremdsprache verstehst, beim Sprechen aber nicht findest. Diese Lücke ist der Grund, warum das Wiedererkennen einer Antwort ein falsches Gefühl von Beherrschung geben kann."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Abrufübung",
+     "text": "**Abrufübung** heißt, durch Abrufen zu üben: aus dem Gedächtnis antworten, erklären oder schreiben. Jeder gelungene Abruf macht die Erinnerung beim nächsten Mal leichter erreichbar. Die Forschung nennt das den Testeffekt: Dich selbst zu testen ist nicht nur eine Messung, sondern einer der stärksten Wege zu lernen."
+    },
+    {
+     "t": "p",
+     "text": "Warum hilft Abrufen so sehr? Weil das Gedächtnis kein Regal ist, in dem Dinge darauf warten, gelesen zu werden. Jedes Mal, wenn du etwas daraus hervorholst, stärkst du den Weg dorthin. Wiederlesen lässt diesen Weg unberührt; Abrufen benutzt ihn und macht ihn breiter."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Was baut mehr Gedächtnis auf, fünfmal die Antwort einer Lernkarte zu lesen oder dreimal zu versuchen, sie zu sagen, bevor du die Karte umdrehst?",
+     "text": "Zuerst zu versuchen, sie zu sagen. Drei Abrufversuche, auch mit ein paar Fehlern, bauen ein dauerhafteres Gedächtnis auf als fünf Lesedurchgänge, weil jeder Versuch den Weg zur Antwort benutzt."
+    },
+    {
+     "t": "p",
+     "text": "Abrufen fühlt sich schwerer an, und das ist ein Teil dessen, warum es wirkt. Die Mühe des Suchens ist das Training. Wenn sich eine Frage ein wenig schwierig anfühlt, ist das oft ein Zeichen, dass du lernst, nicht, dass etwas nicht stimmt."
+    },
+    {
+     "t": "p",
+     "text": "So nutzt du das in der App: Wenn du eine Lernkarte siehst, sag dir die Antwort, bevor du sie umdrehst. Versuche bei Übungen, im Kopf zu antworten, bevor du dir die Optionen ansiehst. Wenn du einen Abschnitt beendest, schließ ihn und schreib seine Hauptidee aus dem Gedächtnis auf."
+    },
+    {
+     "t": "p",
+     "text": "Ein konkretes Bild hilft. Stell dir deine Erinnerung an eine Tatsache als Pfad durch ein Feld vor. Wiedererkennen ist, den Pfad entlangzugehen, wenn jemand ihn schon mit Fähnchen markiert hat: leicht, und über den Weg lernst du wenig. Abrufen ist, den Pfad ganz ohne Fähnchen zu finden. Jedes Mal, wenn dir das gelingt, wird der Pfad ein wenig mehr ausgetreten, und der nächste Gang fällt leichter."
+    },
+    {
+     "t": "p",
+     "text": "Deshalb ist auch die Reihenfolge wichtig. Schaust du zuerst die Antwort an und versuchst dann, sie zu erinnern, bist du wieder beim Wiedererkennen. Versuch es zuerst, auch wenn du unsicher bist, und prüfe erst dann. Ein falscher Versuch mit anschließender richtiger Antwort lehrt immer noch mehr, als nur die richtige Antwort zu lesen."
+    },
+    {
+     "t": "p",
+     "text": "Abrufen braucht keine besonderen Werkzeuge. Ein leeres Blatt, jemand, der dir Fragen stellt, oder die Lernkarten in der App reichen völlig. Wichtig ist, dass die Antwort für einen Moment von dir kommen muss."
+    },
+    {
+     "t": "p",
+     "text": "Abrufen gibt dir auch ehrlichere Rückmeldung als Wiedererkennen. Wenn du versuchst, eine Antwort hervorzubringen, und nichts kommt, weißt du sofort, dass dieser Teil noch nicht gelernt ist. Eine Multiple-Choice-Frage kann diese Lücke verbergen, weil Ausschließen und Vertrautheit dir helfen, die richtige Option zu wählen, ohne sie wirklich zu wissen. Jeder misslungene Abruf sagt dir also genau, wo du als Nächstes lernen solltest."
+    },
+    {
+     "t": "p",
+     "text": "Ein letzter Punkt: Abrufen wirkt am besten, wenn es ein wenig schwer, aber machbar ist. Liegt eine Frage weit jenseits dessen, was du weißt, gibt es noch nichts hervorzuholen; erst lernen, dann abrufen. Ist sie trivial leicht, ist die Mühe zu klein, um viel zu stärken. Ziel auf den Bereich, in dem du nachdenken musst, bevor die Antwort kommt."
+    },
+    {
+     "t": "p",
+     "text": "Wiedererkennen hat trotzdem seinen Platz: als schneller Check. Aber wenn etwas bleiben soll, gib deinem Gedächtnis die Arbeit, es selbst hervorzuholen."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch03-f001",
+   "q": "Abrufen und Wiedererkennen",
+   "a": "Abrufen: eine Antwort aus dem Gedächtnis hervorbringen. Wiedererkennen: sie auswählen, wenn du sie siehst.",
+   "section": "ch03-s01"
+  },
+  {
+   "id": "ch03-f002",
+   "q": "Was ist Abrufübung?",
+   "a": "Üben durch Abrufen aus dem Gedächtnis; jeder gelungene Abruf stärkt die Erinnerung.",
+   "section": "ch03-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch03-e001",
+   "type": "tf",
+   "section": "ch03-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Wenn du die richtige Antwort in einer Liste wiedererkennst, kannst du sie auch selbst abrufen.",
+   "answer": false,
+   "explain": "Wiedererkennen ist leichter als Abrufen. Vieles lässt sich wiedererkennen, aber nicht hervorbringen, also beweist eine richtige Auswahl kein Abrufen.",
+   "quick": true
+  },
+  {
+   "id": "ch03-e002",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Was davon ist Abrufübung?",
+   "options": [
+    "Die Notizen noch einmal lesen",
+    "Das Lektionsvideo noch einmal anschauen",
+    "Die Schritte einer Methode auf ein leeres Blatt schreiben",
+    "Die Definition markieren"
+   ],
+   "answer": 2,
+   "explain": "Aus dem Gedächtnis zu schreiben ist Abrufen. Die anderen Optionen zeigen dir den Stoff erneut, das ist bestenfalls Wiedererkennen."
+  },
+  {
+   "id": "ch03-e003",
+   "type": "mcq",
+   "section": "ch03-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch03-l01",
+   "q": "Warum kann eine Abruffrage, die sich schwierig anfühlt, trotzdem gut für dich sein?",
+   "options": [
+    "Schwierige Fragen bringen immer mehr Punkte",
+    "Die Mühe, im Gedächtnis zu suchen, stärkt den Weg zur Antwort",
+    "Sie zeigt, dass die Frage schlecht geschrieben ist",
+    "Sie bedeutet, dass du aufhören und wiederlesen solltest"
+   ],
+   "answer": 1,
+   "explain": "Das Suchen selbst ist das Training. Etwas Schwierigkeit beim Abrufen ist ein Zeichen von Lernen, nicht von Scheitern."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "recognition",
+    "terms": [
+     "Wiedererkennen",
+     "wiedererkennen",
+     "wiedererkennst"
+    ],
+    "in": "ch03-s01",
+    "def": "Etwas kennen, wenn du es unter Optionen siehst.",
+    "needs": []
+   },
+   {
+    "id": "recall",
+    "terms": [
+     "Abrufen",
+     "abrufen",
+     "Abruf"
+    ],
+    "in": "ch03-s01",
+    "def": "Etwas aus dem Gedächtnis hervorbringen, ohne etwas zur Auswahl zu haben.",
+    "needs": []
+   },
+   {
+    "id": "retrieval_practice",
+    "terms": [
+     "Abrufübung",
+     "Testeffekt"
+    ],
+    "in": "ch03-s01",
+    "def": "Üben durch Abrufen aus dem Gedächtnis; jeder Abruf stärkt die Erinnerung.",
+    "needs": [
+     "recall"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch03-p01",
+    "text": "Abrufen, also eine Antwort aus dem Gedächtnis hervorbringen, stärkt das Lernen weit mehr als Wiedererkennen, also sie auswählen, wenn du sie siehst.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch03-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch03-l01",
+    "kp": [
+     "ch03-p01"
+    ],
+    "goal": "Abrufen schlägt Wiedererkennen"
+   }
+  ]
+ }
+}

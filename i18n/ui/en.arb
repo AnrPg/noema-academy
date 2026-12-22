@@ -1215,6 +1215,22 @@
   "@ui.learn.reflect.good": {
     "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Answer to “How did today go?”."
   },
+  "ui.learn.lessonAsk": "Read it? How useful was it?",
+  "@ui.learn.lessonAsk": {
+    "description": "Today › Next step, after a short lesson on learning how to learn opens. Calm and short; addresses the learner informally. Followed by three choices; a tap marks the lesson done."
+  },
+  "ui.learn.lesson.not": "Not much",
+  "@ui.learn.lesson.not": {
+    "description": "Today › Next step, after a short lesson on learning how to learn opens. Calm and short; addresses the learner informally. Answer to “How useful was it?”."
+  },
+  "ui.learn.lesson.some": "A little",
+  "@ui.learn.lesson.some": {
+    "description": "Today › Next step, after a short lesson on learning how to learn opens. Calm and short; addresses the learner informally. Answer to “How useful was it?”."
+  },
+  "ui.learn.lesson.very": "A lot",
+  "@ui.learn.lesson.very": {
+    "description": "Today › Next step, after a short lesson on learning how to learn opens. Calm and short; addresses the learner informally. Answer to “How useful was it?”."
+  },
   "ui.learn.helpers": "Learning helpers",
   "@ui.learn.helpers": {
     "description": "Today › Next step / Progress › Your learning (the learning helpers). Calm and short; addresses the learner informally. Folded section about the app's learning helpers (automatic assistants)."

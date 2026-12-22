@@ -1,0 +1,85 @@
+{
+ "id": "learn-how-to-learn",
+ "title": "How learning works",
+ "appTitle": "How learning works",
+ "system": true,
+ "emoji": "🧠",
+ "group": "other",
+ "description": "Twelve short lessons on how memory and learning work, and how to study with that in mind.",
+ "language": "en",
+ "owner": null,
+ "features": {
+  "math": false,
+  "code": false
+ },
+ "hero": {
+  "headline": "Learn **how you learn**, one short lesson at a time.",
+  "mantra": "Feeling that you know is a guess: recall, space, mix, explain, check and look back."
+ },
+ "searchExamples": "calibration, spacing, recall",
+ "tutor": {
+  "name": "Brick",
+  "avatar": "🦉",
+  "domain": "learning how to learn (metacognition and study strategies)",
+  "prior": "Adults studying any subject in the app who want to study more effectively; no background in psychology.",
+  "examples": "Everyday study situations: rereading a chapter, cramming for a test, confusing two similar ideas.",
+  "interviewer": "a study coach checking how a learner plans and monitors their learning",
+  "simulation": "a learner who rereads instead of recalling, crams before a test, or takes hints too early",
+  "terminology": "\"calibration\", \"retrieval practice\", \"spacing\", \"interleaving\", \"self-explanation\"",
+  "examinerRole": "study coach"
+ },
+ "i18n": {
+  "el": {
+   "title": "Πώς δουλεύει η μάθηση",
+   "appTitle": "Πώς δουλεύει η μάθηση",
+   "description": "Δώδεκα σύντομα μαθήματα για το πώς δουλεύουν η μνήμη και η μάθηση, και πώς να μελετάς με αυτό κατά νου.",
+   "searchExamples": "βαθμονόμηση, κατανεμημένη εξάσκηση, ανάκληση",
+   "hero": {
+    "headline": "Μάθε **πώς μαθαίνεις**, ένα σύντομο μάθημα τη φορά.",
+    "mantra": "Η αίσθηση ότι ξέρεις είναι εικασία: ανακάλεσε, μοίρασε, ανακάτεψε, εξήγησε, έλεγξε και κοίτα πίσω."
+   },
+   "tutor": {
+    "domain": "μαθαίνω πώς να μαθαίνω (μεταγνώση και στρατηγικές μελέτης)"
+   }
+  },
+  "ru": {
+   "title": "Как устроена учёба",
+   "appTitle": "Как устроена учёба",
+   "description": "Двенадцать коротких уроков о том, как работают память и учёба и как учиться с учётом этого.",
+   "searchExamples": "калибровка, распределённая практика, припоминание",
+   "hero": {
+    "headline": "Узнай, **как ты учишься**, — по одному короткому уроку.",
+    "mantra": "Чувство, что знаешь, — это догадка: вспоминай, распределяй, перемешивай, объясняй, проверяй и оглядывайся назад."
+   },
+   "tutor": {
+    "domain": "умение учиться (метапознание и учебные стратегии)"
+   }
+  },
+  "de": {
+   "title": "Wie Lernen funktioniert",
+   "appTitle": "Wie Lernen funktioniert",
+   "description": "Zwölf kurze Lektionen darüber, wie Gedächtnis und Lernen funktionieren und wie du damit im Kopf lernst.",
+   "searchExamples": "Kalibrierung, verteiltes Üben, Abrufen",
+   "hero": {
+    "headline": "Lerne, **wie du lernst**, eine kurze Lektion nach der anderen.",
+    "mantra": "Das Gefühl, etwas zu wissen, ist eine Vermutung: abrufen, verteilen, mischen, erklären, prüfen und zurückschauen."
+   },
+   "tutor": {
+    "domain": "Lernen lernen (Metakognition und Lernstrategien)"
+   }
+  },
+  "fr": {
+   "title": "Comment on apprend",
+   "appTitle": "Comment on apprend",
+   "description": "Douze courtes leçons sur le fonctionnement de la mémoire et de l’apprentissage, et sur la façon d’étudier en en tenant compte.",
+   "searchExamples": "calibration, espacement, rappel",
+   "hero": {
+    "headline": "Découvre **comment tu apprends**, une courte leçon à la fois.",
+    "mantra": "Avoir l’impression de savoir est une supposition : rappelle-toi, espace, mélange, explique, vérifie et prends du recul."
+   },
+   "tutor": {
+    "domain": "apprendre à apprendre (métacognition et stratégies d’étude)"
+   }
+  }
+ }
+}

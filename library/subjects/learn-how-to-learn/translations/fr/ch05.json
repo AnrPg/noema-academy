@@ -1,0 +1,197 @@
+{
+ "id": "ch05",
+ "num": 5,
+ "title": "Mélange",
+ "subtitle": "S’exercer sur plusieurs types de problèmes mélangés semble plus difficile que de faire un type à la fois, et cela t’apprend à choisir la bonne méthode.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "🔀",
+ "mantra": "Entraîne-toi à distinguer, pas seulement à faire une chose à la fois.",
+ "objectives": [
+  "L’entrelacement, mélanger différents types de problèmes dans une séance, t’entraîne à distinguer des choses semblables et à choisir la bonne approche."
+ ],
+ "lesson": "m5_interleaving",
+ "sections": [
+  {
+   "id": "ch05-s01",
+   "title": "Mélange",
+   "hook": "S’exercer sur plusieurs types de problèmes mélangés semble plus difficile que de faire un type à la fois, et cela t’apprend à choisir la bonne méthode.",
+   "focus": "L’entrelacement, mélanger différents types de problèmes dans une séance, t’entraîne à distinguer des choses semblables et à choisir la bonne approche.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Avec l’**espacement**, tu répartis la pratique dans le temps. Cette leçon porte sur l’ordre de ce que tu pratiques à l’intérieur d’une séance."
+    },
+    {
+     "t": "p",
+     "text": "La façon habituelle de s’entraîner, c’est par blocs : dix problèmes de type A, puis dix de type B, puis dix de type C. C’est ce qu’on appelle la **pratique en blocs**. Elle paraît fluide, car une fois le premier problème du bloc résolu, tu sais quelle méthode demandent les neuf suivants."
+    },
+    {
+     "t": "p",
+     "text": "L’**entrelacement**, c’est mélanger les types : A, C, B, A, B, C, et ainsi de suite. Désormais, chaque problème commence par une question que la pratique en blocs te faisait sauter : « De quel genre de problème s’agit-il, et quelle méthode convient ? »"
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Pourquoi mélanger fonctionne",
+     "text": "Dans les vrais examens et le vrai travail, les problèmes n’arrivent pas étiquetés. L’étape la plus difficile est souvent de reconnaître **quelle** idée s’applique. L’entrelacement entraîne exactement cette étape ; la pratique en blocs la cache, parce que le bloc t’a déjà donné la réponse."
+    },
+    {
+     "t": "p",
+     "text": "L’entrelacement est particulièrement utile quand deux choses se confondent facilement : deux mots proches dans une langue, deux formules qui se ressemblent, deux maladies aux symptômes qui se recoupent. Les voir côte à côte t’oblige à remarquer la différence qui les sépare."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : tu confonds sans cesse deux règles de grammaire qui se ressemblent. Comment organiserais-tu ton entraînement ?",
+     "text": "Mélange des exercices sur les deux règles dans une même série, dans un ordre imprévisible. Avant chaque réponse, dis quelle règle s’applique et pourquoi. C’est cette étape de nommer qui construit la distinction."
+    },
+    {
+     "t": "p",
+     "text": "Comme l’espacement, l’entrelacement paraît moins efficace pendant la pratique. Tu fais plus d’erreurs, et tu peux avoir l’impression d’apprendre moins. Les études montrent le contraire : aux tests ultérieurs, les personnes qui ont pratiqué l’entrelacement réussissent en général nettement mieux que celles qui ont travaillé par blocs, même si leur assurance était plus faible pendant l’entraînement."
+    },
+    {
+     "t": "p",
+     "text": "Une façon utile d’y penser : la pratique en blocs t’entraîne à appliquer une méthode ; l’entrelacement t’entraîne à en choisir une. Il te faut les deux. Un court bloc convient quand une méthode est toute nouvelle. Dès que tu sais faire chaque type séparément, passe au mélange."
+    },
+    {
+     "t": "p",
+     "text": "Dans l’appli, les manches mixtes et les révisions entre chapitres pratiquent déjà l’entrelacement pour toi. Quand l’appli remarque que tu confonds deux idées voisines, elle peut te proposer une manche qui mélange précisément ces deux-là. Le but n’est pas de te piéger, mais de rendre leur différence claire."
+    },
+    {
+     "t": "p",
+     "text": "L’entrelacement et l’espacement vont souvent ensemble. Quand tu mélanges plusieurs sujets dans une séance, chaque sujet a naturellement un intervalle entre ses problèmes. C’est une des raisons pour lesquelles la pratique mélangée marche si bien : elle entraîne le choix et répartit la pratique en même temps."
+    },
+    {
+     "t": "p",
+     "text": "Mélanger rapproche aussi l’entraînement de l’usage réel. Dans une conversation, un examen ou un métier, personne ne te prévient que les dix prochaines situations demanderont toutes la même règle. S’entraîner dans un ordre mélangé te prépare à cela, ce que des blocs bien rangés ne peuvent pas faire."
+    },
+    {
+     "t": "p",
+     "text": "Commence petit : mélange deux types que tu connais déjà, puis ajoute un troisième."
+    },
+    {
+     "t": "p",
+     "text": "Quand tu mélanges, ralentis au début de chaque problème. Demande-toi : « De quoi parle celui-ci ? » Cette seule question est la compétence que tu construis."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à mélanger des sujets sans rien en commun, comme des dates d’histoire et des formules de chimie. Ce n’est pas faux, mais le plus grand gain vient de mélanger des choses qu’on pourrait confondre, car les distinguer est justement la compétence que tu entraînes."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch05-f001",
+   "q": "Pratique en blocs ou entrelacement",
+   "a": "Blocs : beaucoup de problèmes d’un même type à la suite. Entrelacement : différents types mélangés.",
+   "section": "ch05-s01"
+  },
+  {
+   "id": "ch05-f002",
+   "q": "Quelle compétence l’entrelacement entraîne-t-il ?",
+   "a": "Reconnaître quelle idée ou méthode un problème demande, et distinguer des choses semblables.",
+   "section": "ch05-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch05-e001",
+   "type": "tf",
+   "section": "ch05-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Comme l’entrelacement produit plus d’erreurs pendant la pratique, il donne généralement de moins bons résultats aux tests ultérieurs.",
+   "answer": false,
+   "explain": "Les erreurs pendant l’entrelacement font partie de l’apprentissage du choix. Aux tests ultérieurs, l’entrelacement réussit généralement mieux que les blocs.",
+   "quick": true
+  },
+  {
+   "id": "ch05-e002",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Quelle série d’exercices est entrelacée ?",
+   "options": [
+    "10 problèmes d’aire, puis 10 problèmes de volume",
+    "Des problèmes d’aire, de volume, d’angle, de volume, d’aire, d’angle dans un ordre aléatoire",
+    "20 problèmes d’aire de difficulté croissante",
+    "Uniquement des problèmes d’aire, mais à des jours différents"
+   ],
+   "answer": 1,
+   "explain": "L’entrelacement mélange les types dans une même série. La dernière option relève de l’espacement, pas de l’entrelacement."
+  },
+  {
+   "id": "ch05-e003",
+   "type": "mcq",
+   "section": "ch05-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch05-l01",
+   "q": "Quand un court bloc d’un seul type de problème reste-t-il une bonne idée ?",
+   "options": [
+    "Quand la méthode est toute nouvelle pour toi",
+    "Quand tu confonds deux idées semblables",
+    "Juste avant un examen",
+    "Jamais : toujours entrelacer"
+   ],
+   "answer": 0,
+   "explain": "Une méthode toute nouvelle peut d’abord demander un court bloc pour en apprendre les étapes. Une fois qu’elle est acquise, le mélange entraîne à la choisir."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "blocking",
+    "terms": [
+     "pratique en blocs",
+     "blocs"
+    ],
+    "in": "ch05-s01",
+    "def": "S’exercer sur beaucoup de problèmes d’un même type à la suite.",
+    "needs": []
+   },
+   {
+    "id": "interleaving",
+    "terms": [
+     "entrelacement",
+     "entrelacée",
+     "entrelacer"
+    ],
+    "in": "ch05-s01",
+    "def": "Mélanger différents types de problèmes dans une séance.",
+    "needs": [
+     "blocking"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch05-p01",
+    "text": "L’entrelacement, mélanger différents types de problèmes dans une séance, t’entraîne à distinguer des choses semblables et à choisir la bonne approche.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch05-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch05-l01",
+    "kp": [
+     "ch05-p01"
+    ],
+    "goal": "Mélange"
+   }
+  ]
+ }
+}

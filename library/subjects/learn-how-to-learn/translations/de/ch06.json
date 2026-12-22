@@ -1,0 +1,167 @@
+{
+ "id": "ch06",
+ "num": 6,
+ "title": "Erklär es dir selbst",
+ "subtitle": "Mit eigenen Worten zu sagen, warum ein Schritt funktioniert, macht aus einer zufällig richtigen Antwort ein Verständnis, das du wiederverwenden kannst.",
+ "sourcePages": "pp. 4–58",
+ "emoji": "💬",
+ "mantra": "Frag „warum?“ und beantworte es mit eigenen Worten.",
+ "objectives": [
+  "Selbsterklärung, also dir selbst zu erklären, warum eine Antwort oder ein Schritt richtig ist, verbindet neue Ideen mit dem, was du weißt, und macht sie nutzbar."
+ ],
+ "lesson": "m6_self_explanation",
+ "sections": [
+  {
+   "id": "ch06-s01",
+   "title": "Erklär es dir selbst",
+   "hook": "Mit eigenen Worten zu sagen, warum ein Schritt funktioniert, macht aus einer zufällig richtigen Antwort ein Verständnis, das du wiederverwenden kannst.",
+   "focus": "Selbsterklärung, also dir selbst zu erklären, warum eine Antwort oder ein Schritt richtig ist, verbindet neue Ideen mit dem, was du weißt, und macht sie nutzbar.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Bisher hast du Abrufen, verteiltes und gemischtes Üben geübt. Diese Lektion fügt eine Gewohnheit hinzu, die auf allen aufbaut: das Erklären."
+    },
+    {
+     "t": "p",
+     "text": "**Selbsterklärung** heißt, dir mit eigenen Worten zu sagen, warum etwas stimmt oder warum ein Schritt funktioniert. Es heißt nicht, den Satz aus dem Lehrbuch zu wiederholen. Es heißt, Fragen zu beantworten wie „Warum folgt das?“, „Wie hängt das mit dem zusammen, was ich schon weiß?“ und „Was würde sich ändern, wenn das anders wäre?“"
+    },
+    {
+     "t": "p",
+     "text": "Warum hilft das? Wenn du erklärst, verknüpfst du die neue Idee mit Ideen, die du schon hast. Diese Verknüpfungen geben deinem Gedächtnis mehr Zugänge und zeigen dir, wie du die Idee in einer neuen Situation nutzt. Eine Antwort ohne Erklärung ist eine einzelne Tatsache; eine Antwort mit Erklärung ist Teil eines Netzes."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Richtig, aber unsicher",
+     "text": "Selbsterklärung ist am wertvollsten, wenn deine Antwort richtig war, du aber unsicher warst, oder wenn du geraten hast. Eine glücklich richtige Antwort lehrt dich nichts, solange du nicht herausfindest, warum sie richtig war."
+    },
+    {
+     "t": "p",
+     "text": "Selbsterklärung deckt auch Lücken auf. Versuchst du, einen Schritt zu erklären, und schaffst es nicht, hast du genau die Stelle gefunden, an der dein Verständnis aufhört. Das ist eine nützliche Information, viel genauer als „ich verstehe dieses Kapitel nicht“."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast eine Übung richtig gelöst, aber „Geraten“ getippt. Was solltest du tun, bevor du weitermachst?",
+     "text": "Erklär dir, warum die richtige Antwort richtig ist und warum eine der falschen Optionen falsch ist. Wenn du das nicht kannst, lies die Erklärung und versuch es dann noch einmal mit eigenen Worten."
+    },
+    {
+     "t": "p",
+     "text": "Du musst keine langen Texte schreiben. Kurze Sätze reichen: „Das stimmt, weil …“, „Dieser Schritt ist erlaubt, weil …“, „Der Unterschied zwischen den beiden ist …“. Sie laut oder im Kopf zu sagen genügt."
+    },
+    {
+     "t": "p",
+     "text": "In der App bitten dich manche Übungen, einen Grund auszuwählen, die Schritte einer Argumentation zu ordnen oder zu wählen, welche Erklärung schwach ist. Das ist Selbsterklärung ohne Tippen. Wenn deine Antwort richtig war, du dir aber unsicher warst, bietet dir die App vielleicht eine davon als zweiten Schritt an."
+    },
+    {
+     "t": "p",
+     "text": "Eine gute Selbsterklärung hat drei Teile: die Aussage (was stimmt), den Grund (warum) und die Verknüpfung (womit es zusammenhängt). Mit Übung dauert sie nur Sekunden und macht aus vereinzelten Antworten ein Verständnis, das du wieder nutzen kannst."
+    },
+    {
+     "t": "p",
+     "text": "Eine häufige Falle ist, nur die richtige Antwort zu erklären. Versuch auch zu sagen, warum eine falsche Option falsch ist: „Das würde stimmen, wenn …, aber hier …“. Den Unterschied zwischen einer richtigen und einer falschen Antwort zu erklären lehrt oft mehr, als nur die richtige zu erklären, weil es die genaue Grenze der Idee markiert."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch06-f001",
+   "q": "Was ist Selbsterklärung?",
+   "a": "Dir mit eigenen Worten sagen, warum eine Antwort oder ein Schritt richtig ist.",
+   "section": "ch06-s01"
+  },
+  {
+   "id": "ch06-f002",
+   "q": "Wann ist Selbsterklärung am wertvollsten?",
+   "a": "Wenn du richtig lagst, aber unsicher warst, oder geraten hast: Finde heraus, warum es richtig war.",
+   "section": "ch06-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch06-e001",
+   "type": "tf",
+   "section": "ch06-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Den Satz aus dem Lehrbuch Wort für Wort zu wiederholen ist eine gute Selbsterklärung.",
+   "answer": false,
+   "explain": "Selbsterklärung nutzt deine eigenen Worte und nennt den Grund und die Verknüpfung zu dem, was du weißt. Einen Satz zu wiederholen ist Abrufen des Wortlauts, keine Erklärung.",
+   "quick": true
+  },
+  {
+   "id": "ch06-e002",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Welche Selbsterklärung erklärt am besten, warum Eis auf Wasser schwimmt?",
+   "options": [
+    "Eis schwimmt auf Wasser.",
+    "In meinem Buch steht, dass Eis schwimmt.",
+    "Eis hat eine geringere Dichte als flüssiges Wasser, weil sich die Moleküle beim Gefrieren zu einem offeneren Muster anordnen, also drückt das Wasser darunter es nach oben.",
+    "Eis ist kalt."
+   ],
+   "answer": 2,
+   "explain": "Sie nennt die Aussage, den Grund und eine Verknüpfung zu einer bekannten Idee (Dichte). Die anderen wiederholen nur oder nennen unzusammenhängende Tatsachen."
+  },
+  {
+   "id": "ch06-e003",
+   "type": "mcq",
+   "section": "ch06-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch06-l01",
+   "q": "Du versuchst, einen Schritt zu erklären, und bleibst hängen. Was sagt dir das?",
+   "options": [
+    "Selbsterklärung funktioniert bei dir nicht",
+    "Du hast genau die Stelle gefunden, an der dein Verständnis aufhört",
+    "Du solltest den Schritt überspringen",
+    "Der Schritt ist falsch"
+   ],
+   "answer": 1,
+   "explain": "Hängenzubleiben ist nützlich: Es zeigt genau die Lücke, die du lernen musst."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "self_explanation",
+    "terms": [
+     "Selbsterklärung"
+    ],
+    "in": "ch06-s01",
+    "def": "Dir mit eigenen Worten sagen, warum eine Antwort oder ein Schritt richtig ist.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch06-p01",
+    "text": "Selbsterklärung, also dir selbst zu erklären, warum eine Antwort oder ein Schritt richtig ist, verbindet neue Ideen mit dem, was du weißt, und macht sie nutzbar.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch06-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch06-l01",
+    "kp": [
+     "ch06-p01"
+    ],
+    "goal": "Erklär es dir selbst"
+   }
+  ]
+ }
+}

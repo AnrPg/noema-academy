@@ -39,6 +39,8 @@ export interface NextStepData {
   explain(record: string): Promise<readonly Line[]>;
   predict(percent: number): Promise<void>;
   reflect(mood: number, tags: readonly string[]): Promise<void>;
+  /** how useful a micro-lesson was: closes that lesson (not a reflection on the session, no mood) */
+  rateLesson(lesson: string, useful: 'not' | 'some' | 'very'): Promise<void>;
   quiet(): Promise<boolean>;
   setQuiet(on: boolean): Promise<void>;
   /** what the helpers noticed (the open hypotheses), each explained observation first */
@@ -222,7 +224,7 @@ export class NoemaNextStep extends ShellElement {
           k => void this.#run(() => d.reflect(k === 'good' ? 4 : k === 'mixed' ? 3 : 2, ['went_' + k])),
         )}
       </div>`;
-    return html`<div class="row">
+    const start = html`<div class="row">
       <button
         class="btn primary"
         @click=${() => {
@@ -232,6 +234,27 @@ export class NoemaNextStep extends ShellElement {
         ${this.t('ui.learn.start')}
       </button>
     </div>`;
+    // a micro-lesson is done when its reflection carries its id: one tap after reading says how useful it was
+    if (s.kind === 'micro_lesson' && s.target) {
+      const lesson = s.target;
+      return html`${start}
+        <div>
+          <p>${this.t('ui.learn.lessonAsk')}</p>
+          ${this.seg<'' | 'not' | 'some' | 'very'>(
+            this.t('ui.learn.lessonAsk'),
+            '',
+            [
+              ['not', this.t('ui.learn.lesson.not')],
+              ['some', this.t('ui.learn.lesson.some')],
+              ['very', this.t('ui.learn.lesson.very')],
+            ],
+            k => {
+              if (k) void this.#run(() => d.rateLesson(lesson, k));
+            },
+          )}
+        </div>`;
+    }
+    return start;
   }
   /** the learning helpers, quiet: quiet mode and what they noticed, folded away */
   #helpers(d: NextStepData): TemplateResult {

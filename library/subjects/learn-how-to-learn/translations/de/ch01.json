@@ -1,0 +1,187 @@
+{
+ "id": "ch01",
+ "num": 1,
+ "title": "Sicherheit ist kein Wissen",
+ "subtitle": "Sich sicher fühlen und richtig liegen sind zwei verschiedene Dinge, und sie gehen öfter auseinander, als du denkst.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🎯",
+ "mantra": "Wie sicher du dich fühlst, ist eine Vermutung über dein Wissen, kein Beweis dafür.",
+ "objectives": [
+  "Das Gefühl, sicher zu sein, ist ein eigenes Signal, getrennt vom tatsächlichen Wissen, und du kannst lernen, es besser zu lesen."
+ ],
+ "lesson": "m1_confidence_is_not_knowledge",
+ "sections": [
+  {
+   "id": "ch01-s01",
+   "title": "Sicherheit ist kein Wissen",
+   "hook": "Sich sicher fühlen und richtig liegen sind zwei verschiedene Dinge, und sie gehen öfter auseinander, als du denkst.",
+   "focus": "Das Gefühl, sicher zu sein, ist ein eigenes Signal, getrennt vom tatsächlichen Wissen, und du kannst lernen, es besser zu lesen.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "Bevor du in dieser App eine Frage beantwortest, kannst du antippen, wie sicher du bist: **Sicher**, **Ich glaube** oder **Geraten**. Diese drei Tasten messen etwas, das du selten direkt betrachtest: deine **Sicherheit**, das Gefühl, wie wahrscheinlich du richtig liegst."
+    },
+    {
+     "t": "p",
+     "text": "Sicherheit ist ein Gefühl, und wie jedes Gefühl kann sie sich irren. Sie entsteht schnell, bevor du irgendetwas geprüft hast. Dein Kopf sucht nach Hinweisen wie „das kommt mir bekannt vor“ oder „die Antwort war sofort da“ und macht daraus ein Gefühl von Gewissheit. Solche Hinweise sind oft nützlich, aber sie sind nicht dasselbe wie das Wissen selbst."
+    },
+    {
+     "t": "p",
+     "text": "Hier ist der Kerngedanke dieser Lektion. Deine Sicherheit ist eine **Vorhersage** über deine Antwort. Wie jede Vorhersage lässt sie sich mit dem vergleichen, was tatsächlich passiert. Tippst du zehnmal „Sicher“ und liegst zehnmal richtig, war deine Vorhersage gut. Tippst du zehnmal „Sicher“ und liegst nur sechsmal richtig, ist dein Gefühl deinem Wissen vorausgeeilt."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Kalibrierung",
+     "text": "**Kalibrierung** ist, wie gut deine Sicherheit zu deinen Ergebnissen passt. Wer gut kalibriert ist, liegt bei einem Gefühl von 90 % Sicherheit etwa 9 von 10 Mal richtig und bei 50 % etwa in der Hälfte der Fälle."
+    },
+    {
+     "t": "p",
+     "text": "Warum ist das fürs Lernen wichtig? Weil du anhand dieses Gefühls entscheidest, was du als Nächstes lernst. Fühlst du dich bei einem Thema sicher, überspringst du es. Ist das Gefühl zu hoch, überspringst du genau das, was du noch nicht weißt, und merkst es erst in der Prüfung oder bei der Arbeit."
+    },
+    {
+     "t": "p",
+     "text": "Auch das Gegenteil kommt vor. Manche Menschen fühlen sich unsicher, obwohl sie fast immer richtig liegen. Sie verbringen Stunden mit Stoff, den sie längst beherrschen, und sind ängstlicher als nötig. Geringe Sicherheit bei guten Ergebnissen ist genauso ein Kalibrierungsproblem wie hohe Sicherheit bei schwachen Ergebnissen."
+    },
+    {
+     "t": "p",
+     "text": "Die gute Nachricht: Kalibrierung wird mit Übung und Rückmeldung besser. Jedes Mal, wenn du eine Sicherheitsstufe antippst und dann siehst, ob du richtig lagst, bekommst du eine kleine Lektion über dein eigenes Gefühl. Nach ein paar Wochen kann dir die App einen Spiegel zeigen: wie oft du richtig lagst, wenn du „Sicher“, „Ich glaube“ und „Geraten“ getippt hast."
+    },
+    {
+     "t": "reveal",
+     "label": "Denk zuerst nach: Du hast bei 20 Antworten „Sicher“ getippt und 14 richtig. Was sagt dir das?",
+     "text": "Dein „Sicher“ stimmt in 70 % der Fälle, also etwa 20 Punkte unter den 90 %, für die ein „Sicher“ steht. Die Lösung ist nicht, weniger zu fühlen, sondern „Sicher“ als Anlass für einen zweiten Blick zu nehmen und die 6 Antworten zu wiederholen, die dich überrascht haben."
+    },
+    {
+     "t": "p",
+     "text": "Eine praktische Gewohnheit: Wenn du dich sicher fühlst, stell dir eine kurze Frage: „Was würde das falsch machen?“ Findest du eine Antwort, mach langsamer. Wenn nicht, mach weiter. Das dauert drei Sekunden und macht aus einem Gefühl eine kleine Prüfung."
+    },
+    {
+     "t": "p",
+     "text": "Bei Kalibrierung geht es nicht darum, allgemein selbstbewusst oder bescheiden zu sein. Man kann in einem Fach gut und in einem anderen schlecht kalibriert sein, deshalb lohnt es sich, sie Fach für Fach zu beobachten, so wie es der Spiegel der App tut."
+    },
+    {
+     "t": "p",
+     "text": "Beachte auch, dass die drei Tasten freiwillig und privat sind. Niemand bewertet deine Sicherheit; sie ist ein Werkzeug für dich. Ehrlich zu tippen, auch „Geraten“, wenn du rätst, macht den Spiegel später nützlich."
+    },
+    {
+     "t": "p",
+     "text": "Merke: Deine Sicherheit ist eine wertvolle Information. Sie ist nur eine Vermutung über dein Wissen, und sie wird besser, wenn du sie immer wieder mit der Wirklichkeit vergleichst."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch01-f001",
+   "q": "Was misst Kalibrierung?",
+   "a": "Wie gut deine Sicherheit dazu passt, wie oft du tatsächlich richtig liegst.",
+   "section": "ch01-s01"
+  },
+  {
+   "id": "ch01-f002",
+   "q": "Ein schneller Check, wenn du dich sicher fühlst",
+   "a": "Frag: „Was würde das falsch machen?“ Findest du etwas, mach langsamer und prüfe.",
+   "section": "ch01-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch01-e001",
+   "type": "tf",
+   "section": "ch01-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Wenn du dich bei einer Antwort sehr sicher fühlst, ist sie fast sicher richtig.",
+   "answer": false,
+   "explain": "Sicherheit ist eine schnelle Vorhersage aus Hinweisen wie Vertrautheit. Sie kann falsch sein, und genau das misst Kalibrierung.",
+   "quick": true
+  },
+  {
+   "id": "ch01-e002",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Alex hat zehnmal „Sicher“ getippt und zehnmal richtig gelegen, und zehnmal „Geraten“ getippt und neunmal richtig gelegen. Was beschreibt Alex am besten?",
+   "options": [
+    "In beiden Fällen gut kalibriert",
+    "Beim Raten zu selbstsicher",
+    "Beim Raten zu unsicher",
+    "Bei „Sicher“ zu selbstsicher"
+   ],
+   "answer": 2,
+   "explain": "Beim Raten lag Alex 9 von 10 Mal richtig: Die Ergebnisse waren viel besser als das Gefühl. Das ist Untersicherheit. Die „Sicher“-Antworten waren gut kalibriert."
+  },
+  {
+   "id": "ch01-e003",
+   "type": "mcq",
+   "section": "ch01-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch01-l01",
+   "q": "Welche Gewohnheit hilft am meisten, wenn du dich sicher fühlst, aber falschliegen könntest?",
+   "options": [
+    "Schneller antworten, damit das Gefühl nicht verfliegt",
+    "Dich fragen, was die Antwort falsch machen würde",
+    "Die Sicherheitstasten nicht mehr benutzen",
+    "Nur Themen lernen, bei denen du unsicher bist"
+   ],
+   "answer": 1,
+   "explain": "Ein Drei-Sekunden-Check macht aus dem Gefühl einen Test. Themen zu überspringen, bei denen du dich sicher fühlst, ist genau das Risiko, vor dem diese Lektion warnt."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "confidence",
+    "terms": [
+     "Sicherheit"
+    ],
+    "in": "ch01-s01",
+    "def": "Das Gefühl, wie wahrscheinlich du richtig liegst, entstanden vor jeder Prüfung.",
+    "needs": []
+   },
+   {
+    "id": "calibration",
+    "terms": [
+     "Kalibrierung",
+     "kalibriert"
+    ],
+    "in": "ch01-s01",
+    "def": "Wie gut deine Sicherheit dazu passt, wie oft du tatsächlich richtig liegst.",
+    "needs": [
+     "confidence"
+    ]
+   }
+  ],
+  "points": [
+   {
+    "id": "ch01-p01",
+    "text": "Das Gefühl, sicher zu sein, ist ein eigenes Signal, getrennt vom tatsächlichen Wissen, und du kannst lernen, es besser zu lesen.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch01-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch01-l01",
+    "kp": [
+     "ch01-p01"
+    ],
+    "goal": "Sicherheit ist kein Wissen"
+   }
+  ]
+ }
+}

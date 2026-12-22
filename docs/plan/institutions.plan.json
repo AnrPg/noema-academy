@@ -1253,10 +1253,10 @@
     "StudyMethodChosen"
    ],
    "acceptance": "Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.",
-   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: βαθμονόμηση (Brier, ECE, bias, resolution), στάδια και πύλες, τρόποι μελέτης, JOL, χρονολόγιο + src/composition/agents-ops.test.ts· το πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες) ακολουθεί στο PR 4",
+   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: βαθμονόμηση (Brier, ECE, bias, resolution), στάδια και πύλες, τρόποι μελέτης, JOL, χρονολόγιο + src/composition/agents-ops.test.ts + tests/learn_how_to_learn.js (το πακέτο «Μαθαίνω πώς μαθαίνω»: 12 μικρομαθήματα, κεφάλαιο k = μάθημα k, Q0 στα αγγλικά, μεταφράσεις el, ru, de, fr)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "LX-REM",
@@ -1437,7 +1437,7 @@
    "gate_fixture": "src/connector/tools/learning.test.ts (noema_learning: σελίδες, όψεις, χωρίς λύσεις ή πιθανότητες· βαθμοί του tutor ως tutor.exercise_graded)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "LX-PED0",
@@ -1523,7 +1523,7 @@
    "gate_fixture": "src/composition/agents-ops.test.ts (learn.get_progress) + src/composition/learner-loop.test.ts + src/ui/test/learning.test.ts (καρτέλες Προόδου)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "LX-SESS",
@@ -1578,7 +1578,7 @@
    "gate_fixture": "src/features/agents/domain/agents.test.ts (σχέδιο συνεδρίας, επιστροφή μετά από απουσία, τέλος συνεδρίας) + src/composition/agents-ops.test.ts (get_next_activity, choose_alternative, explain_decision) + src/composition/learner-loop.test.ts (στη συσκευή)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "LX-WELL",
@@ -1713,10 +1713,10 @@
    "operations": [],
    "events": [],
    "acceptance": "axe + 320px + i18n (en, el, ru, de, fr).",
-   "gate_fixture": "src/ui/test/learning.test.ts (Today: επόμενο βήμα, «γιατί αυτό», εναλλακτικές, πρόβλεψη· Πρόοδος: καρτέλες, στάδια) + src/composition/learner-loop.test.ts + src/features/study/ui/test/helps.test.ts (γύρος: νύξεις ένα επίπεδο τη φορά, «τι έγινε;»· γυμναστήριο λαθών ανά μοτίβο) + src/composition/learner-door.test.ts",
+   "gate_fixture": "src/ui/test/learning.test.ts (Today: επόμενο βήμα, «γιατί αυτό», εναλλακτικές, πρόβλεψη· Πρόοδος: καρτέλες, στάδια) + src/composition/learner-loop.test.ts + src/features/study/ui/test/helps.test.ts (γύρος: νύξεις ένα επίπεδο τη φορά, «τι έγινε;»· γυμναστήριο λαθών ανά μοτίβο) + src/composition/learner-door.test.ts + src/composition/shell/learner-ui.test.ts (το μικρομάθημα ανοίγει το κεφάλαιό του)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "F3-OBS",

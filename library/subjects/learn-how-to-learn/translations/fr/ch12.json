@@ -1,0 +1,168 @@
+{
+ "id": "ch12",
+ "num": 12,
+ "title": "Prends du recul pour progresser",
+ "subtitle": "Une minute de retour en arrière à la fin d’une séance transforme l’expérience en meilleures habitudes d’étude.",
+ "sourcePages": "pp. 417–444",
+ "emoji": "🪴",
+ "mantra": "Regarde brièvement en arrière, puis change une chose.",
+ "objectives": [
+  "La réflexion, un court regard en arrière sur ce qui a marché et ce qui n’a pas marché, suivi d’un changement, est ce qui fait progresser toutes les autres compétences d’étude."
+ ],
+ "lesson": "m12_reflect",
+ "sections": [
+  {
+   "id": "ch12-s01",
+   "title": "Prends du recul pour progresser",
+   "hook": "Une minute de retour en arrière à la fin d’une séance transforme l’expérience en meilleures habitudes d’étude.",
+   "focus": "La réflexion, un court regard en arrière sur ce qui a marché et ce qui n’a pas marché, suivi d’un changement, est ce qui fait progresser toutes les autres compétences d’étude.",
+   "blocks": [
+    {
+     "t": "p",
+     "text": "C’est la dernière micro-leçon. Elle relie les autres par une seule habitude : regarder en arrière."
+    },
+    {
+     "t": "p",
+     "text": "La **réflexion**, c’est un court bilan de ton propre apprentissage après une séance : ce qui s’est bien passé, ce qui a été difficile et ce que tu feras autrement. Ce n’est pas un long journal. Une minute et trois réponses courtes suffisent."
+    },
+    {
+     "t": "callout",
+     "kind": "key",
+     "title": "Trois questions",
+     "text": "**1.** Qu’ai-je appris, ou en quoi ai-je progressé ? **2.** Qu’est-ce qui a été plus difficile que prévu, et pourquoi ? **3.** Quelle chose vais-je changer la prochaine fois ?"
+    },
+    {
+     "t": "p",
+     "text": "Pourquoi une si petite habitude compte-t-elle ? Parce que chaque compétence de ces leçons progresse en comparant ce que tu attendais à ce qui s’est passé : ton assurance à tes résultats, ton plan à ta séance, ton estimation de temps à l’horloge. La réflexion est le moment où cette comparaison se fait volontairement."
+    },
+    {
+     "t": "p",
+     "text": "La troisième question est la plus importante. Une réflexion qui s’arrête à « c’était dur » ne change rien. Une réflexion qui aboutit à un changement concret, « la prochaine fois, je ferai d’abord les révisions prévues » ou « je mélangerai les deux sujets que je confonds sans cesse », transforme l’expérience en meilleur plan."
+    },
+    {
+     "t": "reveal",
+     "label": "Réfléchis d’abord : ta séance a été désordonnée et tu n’as pas atteint ton objectif. Écris les trois réponses.",
+     "text": "Par exemple : 1. Je sais maintenant nommer les parties de la cellule. 2. Les fonctions étaient plus difficiles parce que je relisais au lieu de me rappeler. 3. La prochaine fois, je fermerai la page après chaque partie et je dirai sa fonction de mémoire."
+    },
+    {
+     "t": "p",
+     "text": "Garde le changement petit et vérifiable. Les grandes résolutions comme « je vais étudier deux heures tous les jours » tiennent rarement. Les petites comme « je commencerai par cinq minutes de révision » sont faciles à essayer et faciles à vérifier à la réflexion suivante."
+    },
+    {
+     "t": "p",
+     "text": "L’appli t’y aide en quelques gestes. À la fin d’une séance, elle peut te demander comment ça s’est passé ; ta réponse, avec une étiquette comme « ça s’est bien passé » ou « c’était dur », est gardée dans ton historique d’apprentissage. Au fil des semaines, la page Progrès montre comment tu apprends : ta calibration, tes méthodes d’étude et le stade atteint dans l’art d’apprendre à apprendre."
+    },
+    {
+     "t": "p",
+     "text": "Plus tu prends l’habitude de réfléchir, plus l’appli te laisse la main et moins elle te sollicite : tu commences à planifier, choisir et vérifier par toi-même. C’est le but des douze leçons : que tu puisses piloter ton propre apprentissage."
+    },
+    {
+     "t": "p",
+     "text": "Un piège courant consiste à ne réfléchir qu’après les mauvaises séances. Les bonnes séances contiennent aussi des informations : qu’est-ce qui a fait marcher celle-ci ? Si tu peux le nommer, tu peux le refaire exprès. Réfléchis brièvement après chaque séance, bonne ou mauvaise, et laisse le plan suivant naître de ce que tu as remarqué."
+    }
+   ]
+  }
+ ],
+ "debug": [],
+ "pitfalls": [],
+ "flashcards": [
+  {
+   "id": "ch12-f001",
+   "q": "Qu’est-ce que la réflexion dans l’apprentissage ?",
+   "a": "Un court regard en arrière après une séance : ce qui a marché, ce qui a été difficile, et une chose à changer.",
+   "section": "ch12-s01"
+  },
+  {
+   "id": "ch12-f002",
+   "q": "La question de réflexion la plus importante",
+   "a": "Quelle chose vais-je changer la prochaine fois ? Elle transforme l’expérience en meilleur plan.",
+   "section": "ch12-s01"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "ch12-e001",
+   "type": "tf",
+   "section": "ch12-s01",
+   "difficulty": 1,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Une réflexion utile devrait se terminer par un changement concret pour la prochaine fois.",
+   "answer": true,
+   "explain": "C’est la réflexion qui nomme un petit changement vérifiable qui transforme l’expérience en meilleures habitudes.",
+   "quick": true
+  },
+  {
+   "id": "ch12-e002",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Quelle réflexion est la plus utile ?",
+   "options": [
+    "C’était dur.",
+    "Je suis fatigué·e.",
+    "Je relisais sans cesse ; la prochaine fois, je me rappellerai chaque partie de mémoire avant de continuer.",
+    "À partir de maintenant, j’étudierai trois heures tous les jours."
+   ],
+   "answer": 2,
+   "explain": "Elle nomme la cause et un petit changement vérifiable. La dernière est une grande résolution qui tient rarement."
+  },
+  {
+   "id": "ch12-e003",
+   "type": "mcq",
+   "section": "ch12-s01",
+   "difficulty": 2,
+   "tags": [
+    "concept"
+   ],
+   "lr": "ch12-l01",
+   "q": "Qu’ont en commun les compétences précédentes (assurance, planification, estimation du temps) avec la réflexion ?",
+   "options": [
+    "Elles ont toutes besoin d’un professeur",
+    "Elles progressent toutes en comparant ce qu’on attendait à ce qui s’est passé",
+    "Elles ne servent qu’aux examens",
+    "Elles remplacent la pratique"
+   ],
+   "answer": 1,
+   "explain": "Chacune est une prédiction confrontée à la réalité ; la réflexion est le moment où cette confrontation se fait volontairement."
+  }
+ ],
+ "map": {
+  "concepts": [
+   {
+    "id": "reflection",
+    "terms": [
+     "réflexion",
+     "réflexions"
+    ],
+    "in": "ch12-s01",
+    "def": "Un court regard en arrière après une séance : ce qui a marché, ce qui a été difficile, un changement.",
+    "needs": []
+   }
+  ],
+  "points": [
+   {
+    "id": "ch12-p01",
+    "text": "La réflexion, un court regard en arrière sur ce qui a marché et ce qui n’a pas marché, suivi d’un changement, est ce qui fait progresser toutes les autres compétences d’étude.",
+    "level": "foundation",
+    "cats": [],
+    "taughtIn": "ch12-s01"
+   }
+  ],
+  "learnables": [
+   {
+    "id": "ch12-l01",
+    "kp": [
+     "ch12-p01"
+    ],
+    "goal": "Prends du recul pour progresser"
+   }
+  ]
+ }
+}

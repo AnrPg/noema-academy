@@ -155,12 +155,14 @@
 
   /* ---------------- subjects visible to an account ---------------- */
   async function importedPacks(acc) { try { return (await IDB.entries('packs', acc + '|')).map(([k, v]) => v); } catch (e) { return []; } }
-  async function subjectsFor(acc) {
+  /** system: also the library's own subjects that the app opens itself (subject.json "system": Today's micro-lessons) —
+      open to every account whatever its list of subjects, listed by no picker, Shelf or list of subjects */
+  async function subjectsFor(acc, { system = false } = {}) {
     const a = getAccount(acc) || {};
     const settings = jget(KV.accountKey('settings', acc), {});
     const hidden = new Set(settings.hiddenSubjects || []);
     const allow = Array.isArray(a.subjects) ? new Set(a.subjects) : null;
-    const list = (REG.subjects || []).filter(s => (!s.owner || s.owner === acc) && (!allow || allow.has(s.id) || s.owner === acc)).map(s => ({ ...s, origin: s.owner ? 'private' : 'library' }));
+    const list = (REG.subjects || []).filter(s => s.system ? system && !s.owner : (!s.owner || s.owner === acc) && (!allow || allow.has(s.id) || s.owner === acc)).map(s => ({ ...s, origin: s.owner ? 'private' : 'library' }));
     const imported = await importedPacks(acc);
     imported.forEach(p => {
       const m = p.subject; const extra = jget(KV.accountKey('packmeta:' + m.id, acc), null) || {};
@@ -393,7 +395,7 @@
     const c = ref && CU.get(acc, ref.id); return ref && (!c || !c.nodes[ref.node]?.pack?.id) ? ref : null;
   }
   /** A subject's pack by its id (library, private or imported) — e.g. one attached to a curriculum step. */
-  async function loadSubject(acc, id) { const meta = (await subjectsFor(acc)).find(s => s.id === id); if (!meta) throw new Error(tr('loader.pack.notInLibrary')); return getPack(acc, meta); }
+  async function loadSubject(acc, id) { const meta = (await subjectsFor(acc, { system: true })).find(s => s.id === id); if (!meta) throw new Error(tr('loader.pack.notInLibrary')); return getPack(acc, meta); }
   /** A subject that just arrived (imported, from 🌍 Explore, shared with you) is on the Shelf: say how to put it on a map. */
   function landed(acc, s) {
     if (!s || !window.NoemaCurMap || !window.NoemaCurriculum || NoemaCurriculum.stepsOf(acc, s.id).length) return;
