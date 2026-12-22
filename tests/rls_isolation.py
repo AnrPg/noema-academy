@@ -102,6 +102,11 @@ try:
     ok(psql("select count(*) from inst.relations", 'a') == ['0'], "a foreign tenant's owner sees none")
     ok(psql("select inst.person_related('tn_b', 'teacher_of', 'l')", 't') == ['t'] and psql("select inst.person_related('tn_b', 'teacher_of', 'l')", 'c') == ['f'], 'person_related answers for the person asking only')
     ok(psql("delete from inst.relations where subject_id = 't' returning 1", 't') == [], 'a teacher cannot remove their relation')
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'e', '{learner}')", 'b')
+    psql("insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', 't', 'teacher_of', 'e', 'b')", 'b')
+    ok(psql("select count(*) from inst.relations where object_id = 'e'", 'e') == ['1'], 'a learner sees who teaches them')
+    psql("update inst.memberships set status = 'ended' where tenant_id = 'tn_b' and person_id = 'e'", 'b')
+    ok(psql("select count(*) from inst.relations", 'e') == ['0'], 'once their membership ended, they no longer see it')
     ok(psql("delete from inst.relations where subject_id = 'g' returning 1", 'b') == ['1'], 'a manager removes one')
 
     # service principals and grants: managers only, sponsored and issued in their own name
@@ -112,6 +117,8 @@ try:
         ok(psql("select count(*) from inst.service_principals", who) == ['0'] and psql("select count(*) from inst.grants", who) == ['0'], f'person {who} sees no service principal nor grant')
     ok(psql("insert into inst.service_principals (id, tenant_id, name, sponsor_id) values ('sp_report02', 'tn_b', 'R', 'x')", 'b', expect_error=True), 'a sponsor is the manager who asks, not someone else')
     ok(psql("insert into inst.grants (id, tenant_id, principal_id, actions, issued_by) values ('gr_report02', 'tn_b', 'sp_report01', '{grant.issue}', 't')", 't', expect_error=True), 'a teacher cannot grant')
+    psql("insert into inst.service_principals (id, tenant_id, name, sponsor_id) values ('sp_alpha001', 'tn_a', 'A', 'a')", 'a')
+    ok(psql("insert into inst.grants (id, tenant_id, principal_id, actions, issued_by) values ('gr_cross01', 'tn_b', 'sp_alpha001', '{tenant.read}', 'b')", 'b', expect_error=True), "a grant cannot name another tenant's principal")
     ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'a') == [], "a foreign owner cannot disable B's principal")
     ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'b') == ['1'], "B's owner disables it")
 

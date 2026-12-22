@@ -77,6 +77,15 @@ const grantView = (g: Grant): Record<string, unknown> => ({
 });
 const spNotFound = (id: string): NoemaError =>
   new NoemaError('state.not_found', `no service principal ${id}`, { params: { entity: 'service_principal', id } });
+/** An optional expiry: a real time that lies in the future (a time like 2027-13-01 matches the pattern but is no date). */
+const expiresAtOf = (raw: string | undefined, now: number): Result<number | null> => {
+  if (raw === undefined) return ok(null);
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t))
+    return err(new NoemaError('input.invalid', `expiresAt is not a date: ${raw}`, { params: { path: '/expiresAt' } }));
+  if (t <= now) return err(new NoemaError('input.invalid', 'expiresAt must lie in the future', { params: { path: '/expiresAt' } }));
+  return ok(t);
+};
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 
 export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
@@ -110,9 +119,9 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
   bus.handle('iam.create_service_principal', async (input: { tenantId: string; name: string; expiresAt?: string }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
-    const expiresAt = input.expiresAt === undefined ? null : Date.parse(input.expiresAt);
-    if (expiresAt !== null && expiresAt <= now)
-      return err(new NoemaError('input.invalid', 'expiresAt must lie in the future', { params: { path: '/expiresAt' } }));
+    const expiry = expiresAtOf(input.expiresAt, now);
+    if (!expiry.ok) return expiry;
+    const expiresAt = expiry.value;
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'service_principal.manage', { tenantId: input.tenantId }, { now });
       if (!allowed.ok) return allowed;
@@ -141,9 +150,9 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
   bus.handle('iam.issue_grant', async (input: { servicePrincipalId: string; actions: Action[]; expiresAt?: string }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
-    const expiresAt = input.expiresAt === undefined ? null : Date.parse(input.expiresAt);
-    if (expiresAt !== null && expiresAt <= now)
-      return err(new NoemaError('input.invalid', 'expiresAt must lie in the future', { params: { path: '/expiresAt' } }));
+    const expiry = expiresAtOf(input.expiresAt, now);
+    if (!expiry.ok) return expiry;
+    const expiresAt = expiry.value;
     const actions = [...new Set(input.actions)].sort((a, b) => ACTIONS.indexOf(a) - ACTIONS.indexOf(b));
     return d.transact(person, async tx => {
       const sp = await tx.access.getServicePrincipal(input.servicePrincipalId);

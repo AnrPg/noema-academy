@@ -26,19 +26,21 @@ create table if not exists inst.service_principals (
   created_at timestamptz not null default now(),
   expires_at timestamptz,
   updated_at timestamptz not null default now(),
-  revision   integer not null default 1
+  revision   integer not null default 1,
+  unique (tenant_id, id)
 );
-create index if not exists service_principals_tenant on inst.service_principals (tenant_id);
 
 create table if not exists inst.grants (
   id           text primary key check (id ~ '^gr_[A-Za-z0-9_-]{6,64}$'),
   tenant_id    text not null references inst.tenants (id) on delete cascade,
-  principal_id text not null references inst.service_principals (id) on delete cascade,
+  principal_id text not null,
   actions      text[] not null check (cardinality(actions) > 0),
   issued_by    text not null,
   created_at   timestamptz not null default now(),
   expires_at   timestamptz,
-  revoked_at   timestamptz
+  revoked_at   timestamptz,
+  -- a grant belongs to the tenant of its principal (never one tenant's grant for another's principal)
+  foreign key (tenant_id, principal_id) references inst.service_principals (tenant_id, id) on delete cascade
 );
 create index if not exists grants_principal on inst.grants (principal_id);
 

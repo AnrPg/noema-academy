@@ -94,8 +94,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // (a co-teacher also sees the relations of the teacher they work with: co_teacher(A, B) and teacher_of(B, L) let A see L)
     select: {
       any: [
-        { self: 'subject_id' },
-        { self: 'object_id' },
+        // only while the person is still an active member: a suspended or ended one no longer sees the tenant's relations
+        { all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'subject_id' }, { self: 'object_id' }] }] },
         { related: { tenant: 'tenant_id', relation: 'co_teacher', object: 'subject_id' } },
         manager('tenant_id'),
       ],

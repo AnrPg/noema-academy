@@ -42,7 +42,7 @@ drop policy if exists relations_create on inst.relations;
 drop policy if exists relations_change on inst.relations;
 drop policy if exists relations_remove on inst.relations;
 drop policy if exists relations_own on inst.relations;
-create policy relations_read on inst.relations for select using (subject_id = inst.current_person() or object_id = inst.current_person() or inst.person_related(tenant_id, 'co_teacher', subject_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy relations_read on inst.relations for select using ((inst.person_holds(tenant_id) and (subject_id = inst.current_person() or object_id = inst.current_person())) or inst.person_related(tenant_id, 'co_teacher', subject_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy relations_create on inst.relations for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and created_by = inst.current_person());
 create policy relations_remove on inst.relations for delete using (inst.person_holds(tenant_id, array['owner', 'admin']));
 
