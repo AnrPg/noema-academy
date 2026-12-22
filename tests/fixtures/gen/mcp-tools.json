@@ -18,16 +18,81 @@
     },
     "outputSchema": {
       "type": "object",
-      "properties": {
-        "record": {
-          "type": "object",
-          "description": "a DecisionRecord (src/features/compliance/domain/decision-record.ts)"
-        }
-      },
       "required": [
-        "record"
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
       ],
-      "additionalProperties": false
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "record": {
+              "type": "object",
+              "description": "a DecisionRecord (src/features/compliance/domain/decision-record.ts)"
+            }
+          },
+          "required": [
+            "record"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
     },
     "annotations": {
       "readOnlyHint": true,
@@ -55,16 +120,81 @@
     },
     "outputSchema": {
       "type": "object",
-      "properties": {
-        "descriptor": {
-          "type": "object",
-          "description": "an OperationDescriptor"
-        }
-      },
       "required": [
-        "descriptor"
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
       ],
-      "additionalProperties": false
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "descriptor": {
+              "type": "object",
+              "description": "an OperationDescriptor"
+            }
+          },
+          "required": [
+            "descriptor"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
     },
     "annotations": {
       "readOnlyHint": true,
@@ -108,48 +238,113 @@
     },
     "outputSchema": {
       "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
       "properties": {
-        "operations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "query",
-                  "command",
-                  "job"
-                ]
-              },
-              "context": {
-                "type": "string"
-              },
-              "summary": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "query",
+                      "command",
+                      "job"
+                    ]
+                  },
+                  "context": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "context",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "operations",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
                 "type": "string"
               }
             },
-            "required": [
-              "name",
-              "kind",
-              "context",
-              "summary"
-            ],
-            "additionalProperties": false
+            "replayed": {
+              "type": "boolean"
+            }
           }
         },
-        "total": {
-          "type": "integer",
-          "minimum": 0
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
         }
-      },
-      "required": [
-        "operations",
-        "total"
-      ],
-      "additionalProperties": false
+      }
     },
     "annotations": {
       "readOnlyHint": true,
@@ -205,75 +400,141 @@
     },
     "outputSchema": {
       "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
       "properties": {
-        "key": {
-          "type": "string"
+        "data": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "value": {
+              "description": "the effective value (its type is the setting schema)"
+            },
+            "level": {
+              "enum": [
+                "platform",
+                "tenant",
+                "unit",
+                "programme",
+                "section",
+                "group",
+                "person"
+              ]
+            },
+            "setBy": {
+              "type": "string"
+            },
+            "setAt": {
+              "type": "string"
+            },
+            "locked": {
+              "type": "boolean"
+            },
+            "ignored": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "platform",
+                      "tenant",
+                      "unit",
+                      "programme",
+                      "section",
+                      "group",
+                      "person"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "level",
+                      "locked",
+                      "out_of_range",
+                      "not_allowed",
+                      "direction",
+                      "invalid"
+                    ]
+                  }
+                },
+                "required": [
+                  "level",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "key",
+            "value",
+            "level",
+            "locked",
+            "ignored"
+          ],
+          "additionalProperties": false
         },
-        "value": {
-          "description": "the effective value (its type is the setting schema)"
-        },
-        "level": {
-          "enum": [
-            "platform",
-            "tenant",
-            "unit",
-            "programme",
-            "section",
-            "group",
-            "person"
-          ]
-        },
-        "setBy": {
-          "type": "string"
-        },
-        "setAt": {
-          "type": "string"
-        },
-        "locked": {
-          "type": "boolean"
-        },
-        "ignored": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "level": {
-                "enum": [
-                  "platform",
-                  "tenant",
-                  "unit",
-                  "programme",
-                  "section",
-                  "group",
-                  "person"
-                ]
-              },
-              "reason": {
-                "enum": [
-                  "locked",
-                  "out_of_range",
-                  "not_allowed",
-                  "direction",
-                  "invalid"
-                ]
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
               }
             },
-            "required": [
-              "level",
-              "reason"
-            ],
-            "additionalProperties": false
+            "replayed": {
+              "type": "boolean"
+            }
           }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
         }
-      },
-      "required": [
-        "key",
-        "value",
-        "level",
-        "locked",
-        "ignored"
-      ],
-      "additionalProperties": false
+      }
     },
     "annotations": {
       "readOnlyHint": true,

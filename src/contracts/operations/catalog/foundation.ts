@@ -24,7 +24,7 @@ const effective = obj(
     setAt: str(),
     locked: bool(),
     ignored: arr(
-      obj({ level: oneOf([...LEVELS]), reason: oneOf(['locked', 'out_of_range', 'not_allowed', 'direction', 'invalid']) }, [
+      obj({ level: oneOf([...LEVELS]), reason: oneOf(['level', 'locked', 'out_of_range', 'not_allowed', 'direction', 'invalid']) }, [
         'level',
         'reason',
       ]),

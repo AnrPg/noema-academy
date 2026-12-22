@@ -103,6 +103,41 @@ test('idempotency: the same key and input answer the first receipt; another inpu
   );
 });
 
+test('idempotency: overlapping calls with one key run the handler once; another input meanwhile is a conflict', async () => {
+  const { bus, store } = setup();
+  const ctx = { ...learner, idempotencyKey: 'k2' };
+  const input = { key: 'learning.session.default_minutes', level: 'person', value: 25 };
+  const [a, b, c] = await Promise.all([
+    bus.call('platform.set_setting', input, ctx),
+    bus.call('platform.set_setting', input, ctx),
+    bus.call('platform.set_setting', { ...input, value: 10 }, ctx),
+  ]);
+  assert.ok(a.ok && b.ok);
+  assert.equal(b.value.receipt.replayed, true);
+  assert.equal(code(c), 'idempotency.key_conflict');
+  assert.equal(store.events.length, 1, 'written once');
+});
+
+test('settings: a scope or a target outside the caller’s is refused; level and value are checked for any target', async () => {
+  const { bus } = setup();
+  const K = 'learning.session.default_minutes';
+  assert.equal(code(await bus.call('platform.get_effective_setting', { key: K, scope: { person: 'me' } }, learner)), 'ok');
+  assert.equal(code(await bus.call('platform.get_effective_setting', { key: K, scope: { section: 's1' } }, learner)), 'auth.forbidden');
+  assert.equal(
+    code(await bus.call('platform.set_setting', { key: K, level: 'person', target: 'other', value: 25 }, learner)),
+    'auth.forbidden',
+  );
+  assert.equal(code(await bus.call('platform.set_setting', { key: K, level: 'tenant', value: 25 }, learner)), 'input.constraint');
+  assert.equal(
+    code(await bus.call('platform.set_setting', { key: K, level: 'tenant', target: 't9', value: 20 }, learner)),
+    'settings.invalid',
+  );
+  assert.equal(
+    code(await bus.call('platform.set_setting', { key: K, level: 'section', target: 's9', value: 25 }, learner)),
+    'settings.level',
+  );
+});
+
 test('a command whose handler emits no event is refused as a bug', async () => {
   const { bus } = setup();
   bus.handle('jobs.cancel', () => Promise.resolve(ok({ data: { id: 'j', state: 'cancelled' } })));
@@ -187,6 +222,21 @@ test('decision records: a stable id, replay, explanation keys, the store, overri
   const over = await records.override('me', saved.value.id, { by: 'me', at: '2026-12-22T05:01:00Z', from: 'review', to: 'skip' });
   assert.ok(over.ok);
   assert.equal(over.value.overrides.length, 1);
+  const again = await records.record(draft);
+  assert.ok(again.ok);
+  assert.equal(again.value.overrides.length, 1, 'recording the same draft again keeps the override');
+  const [o2, o3] = await Promise.all([
+    records.override('me', saved.value.id, { by: 'me', at: '2026-12-22T05:02:00Z', from: 'skip', to: 'review' }),
+    records.override('me', saved.value.id, { by: 't1', at: '2026-12-22T05:02:01Z', from: 'review', to: 'probe' }),
+  ]);
+  assert.ok(o2.ok && o3.ok);
+  const kept = await records.get('me', saved.value.id);
+  assert.ok(kept.ok);
+  assert.equal(kept.value.overrides.length, 3, 'two overlapping overrides are both kept');
+  assert.equal(
+    code(await records.override('me', 'dr_00000000000000000_000000000000', { by: 'me', at: 'x', from: 'a', to: 'b' })),
+    'records.not_found',
+  );
   assert.deepEqual(
     explain(over.value)
       .map(l => l.key)

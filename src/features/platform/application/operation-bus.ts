@@ -5,8 +5,8 @@
  *     1. the operation exists (ops.unknown);
  *     2. the principal holds its scopes (auth.missing_scope) — "area:*" holds every scope of the area;
  *     3. the input matches its schema (input.invalid, params.path);
- *     4. a repeated idempotency key with the same input answers the first receipt (replayed); with another input,
- *        idempotency.key_conflict;
+ *     4. a repeated idempotency key with the same input answers the first receipt (replayed), also while the first call
+ *        is still running (it waits for it: the handler runs once); with another input, idempotency.key_conflict;
  *     5. the handler runs; a command or a job that emitted no event is a bug (invariant.failed);
  *     6. the answer is wrapped: data, receipt (operation, version, key, correlation id, time, events), reasons, next actions,
  *        warnings, provenance.
@@ -56,6 +56,8 @@ export function createOperationBus(deps: {
 }): OperationBus {
   const handlers = new Map<string, OperationHandler>();
   const receipts = new Map<string, { readonly input: string; readonly result: OperationResult }>();
+  const running = new Map<string, { readonly input: string; readonly done: AsyncResult<OperationResult> }>();
+  const replay = <T>(r: OperationResult): OperationResult<T> => ({ ...r, receipt: { ...r.receipt, replayed: true } }) as OperationResult<T>;
   return {
     handle(name, handler) {
       handlers.set(name, handler);
@@ -78,38 +80,50 @@ export function createOperationBus(deps: {
         );
       const key = ctx.idempotencyKey && d.kind !== 'query' ? `${ctx.principal.id}|${name}|${ctx.idempotencyKey}` : null;
       const body = JSON.stringify(input);
+      const conflict = (): Result<never> => err(new NoemaError('idempotency.key_conflict', `${name}: the key was used with another input`));
       if (key) {
         const seen = receipts.get(key);
-        if (seen) {
-          if (seen.input !== body) return err(new NoemaError('idempotency.key_conflict', `${name}: the key was used with another input`));
-          return ok({ ...seen.result, receipt: { ...seen.result.receipt, replayed: true } } as OperationResult<T>);
+        if (seen) return seen.input === body ? ok(replay<T>(seen.result)) : conflict();
+        const first = running.get(key);
+        if (first) {
+          if (first.input !== body) return conflict();
+          const r = await first.done;
+          return r.ok ? ok(replay<T>(r.value)) : r;
         }
       }
-      const handler = handlers.get(name);
-      if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
-      const out: Result<HandlerOutput> = await handler(input as never, ctx);
-      if (!out.ok) return out;
-      const events = out.value.events ?? [];
-      if (d.kind !== 'query' && events.length === 0)
-        return err(new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`));
-      const result: OperationResult<T> = Object.freeze({
-        data: out.value.data as T,
-        receipt: Object.freeze({
-          operation: d.name,
-          version: d.version,
-          ...(ctx.idempotencyKey ? { idempotencyKey: ctx.idempotencyKey } : {}),
-          correlationId: ctx.correlationId ?? deps.newId(),
-          at: new Date(deps.clock.now()).toISOString(),
-          events: Object.freeze([...events]),
-          replayed: false,
-        }),
-        reasons: out.value.reasons ?? [],
-        nextActions: d.nextActions ?? [],
-        warnings: out.value.warnings ?? [],
-        provenance: out.value.provenance ?? {},
-      });
-      if (key) receipts.set(key, { input: body, result });
-      return ok(result);
+      const run = async (): AsyncResult<OperationResult> => {
+        const handler = handlers.get(name);
+        if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
+        const out: Result<HandlerOutput> = await handler(input as never, ctx);
+        if (!out.ok) return out;
+        const events = out.value.events ?? [];
+        if (d.kind !== 'query' && events.length === 0)
+          return err(new NoemaError('invariant.failed', `invariant failed: ${name} emitted no event`));
+        const result: OperationResult = Object.freeze({
+          data: out.value.data,
+          receipt: Object.freeze({
+            operation: d.name,
+            version: d.version,
+            ...(ctx.idempotencyKey ? { idempotencyKey: ctx.idempotencyKey } : {}),
+            correlationId: ctx.correlationId ?? deps.newId(),
+            at: new Date(deps.clock.now()).toISOString(),
+            events: Object.freeze([...events]),
+            replayed: false,
+          }),
+          reasons: out.value.reasons ?? [],
+          nextActions: d.nextActions ?? [],
+          warnings: out.value.warnings ?? [],
+          provenance: out.value.provenance ?? {},
+        });
+        return ok(result);
+      };
+      if (!key) return (await run()) as Result<OperationResult<T>>;
+      const done = run();
+      running.set(key, { input: body, done });
+      const r = await done;
+      running.delete(key);
+      if (r.ok) receipts.set(key, { input: body, result: r.value });
+      return r as Result<OperationResult<T>>;
     },
   };
 }

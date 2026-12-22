@@ -28,7 +28,11 @@ test('the new plugin kinds are known; permissions and sandboxes are checked in t
     checkManifest(m({ origin: 'third-party' })).map(p => p.code),
     ['sandbox'],
   );
-  assert.deepEqual(checkManifest(m({ origin: 'third-party', sandbox: 'worker' })), []);
+  // refused until the isolated runner exists, whatever sandbox it declares (the registry would load it in the app's realm)
+  assert.deepEqual(
+    checkManifest(m({ origin: 'third-party', sandbox: 'worker' })).map(p => p.code),
+    ['sandbox'],
+  );
 });
 
 test('a plugin without a permission does not reach another context’s data', () => {

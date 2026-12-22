@@ -24,6 +24,8 @@ export interface SettingDescriptor {
   readonly direction: Direction;
   /** the widest level the direction binds (it and every narrower one); default tenant */
   readonly directionFrom?: SettingLevel;
+  /** for a value that is not a number: its values from lowest to highest, so `direction` can compare them (a power, a mode) */
+  readonly order?: readonly unknown[];
   /** the widest range a number may take (a higher level can narrow it) */
   readonly range?: { readonly min: number; readonly max: number };
   /** a flag: its value is a rollout mode */

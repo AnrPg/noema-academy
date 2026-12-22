@@ -8,6 +8,7 @@ import { err, ok, type AsyncResult } from '../../../kernel/result.ts';
 import type { Clock } from '../../../ports/clock.ts';
 import type { SettingsStore } from '../../../ports/settings.ts';
 import { SETTINGS } from '../../../contracts/settings/catalog.ts';
+import { checkValue } from '../../../contracts/operations/schema-check.ts';
 import type { SettingDescriptor, SettingLevel } from '../../../contracts/settings/descriptor.ts';
 import { refusal, resolveSetting, type EffectiveSetting, type IgnoreReason, type SettingScope } from '../domain/settings.ts';
 import type { CallContext, OperationBus } from './operation-bus.ts';
@@ -58,6 +59,33 @@ export function createSettingsService(deps: {
       if (!d) return err(unknown(input.key));
       const target =
         input.level === 'platform' ? undefined : (input.target ?? (input.level === 'unit' ? scope.unit?.at(-1) : scope[input.level]));
+      const refuse = (why: IgnoreReason): AsyncResult<never> =>
+        Promise.resolve(
+          err(
+            new NoemaError(CODE[why], `${input.key}: ${why} at ${input.level}`, {
+              params: { key: input.key, level: input.level, reason: why },
+            }),
+          ),
+        );
+      // checked whatever the target: the level, the value, the range
+      if (!d.levels.includes(input.level)) return refuse('level');
+      if (input.value !== null) {
+        if (checkValue(d.schema, input.value).length) return refuse('invalid');
+        if (typeof input.value === 'number' && d.range && (input.value < d.range.min || input.value > d.range.max))
+          return refuse('out_of_range');
+      }
+      // a target the caller's scope reaches: theirs at that level (a unit on their path)
+      if (input.level !== 'platform') {
+        if (target === undefined)
+          return err(new NoemaError('input.constraint', `${input.key}: no ${input.level} to set it for`, { params: { rule: 'target' } }));
+        const reach = input.level === 'unit' ? (scope.unit ?? []).includes(target) : scope[input.level] === target;
+        if (!reach)
+          return err(
+            new NoemaError('auth.forbidden', `${input.key}: ${input.level} ${target} is outside your scope`, {
+              params: { level: input.level },
+            }),
+          );
+      }
       const rows = await deps.store.list(input.key);
       if (!rows.ok) return rows;
       const assignment = {
@@ -70,16 +98,16 @@ export function createSettingsService(deps: {
         setAt: new Date(deps.clock.now()).toISOString(),
       };
       if (input.value !== null) {
-        const why = refusal(d, assignment, rows.value, {
-          ...scope,
-          ...(target !== undefined && input.level !== 'unit' && input.level !== 'platform' ? { [input.level]: target } : {}),
-        });
-        if (why)
-          return err(
-            new NoemaError(CODE[why], `${input.key}: ${why} at ${input.level}`, {
-              params: { key: input.key, level: input.level, reason: why },
-            }),
-          );
+        // what binds the target: the levels above it along the caller's path
+        const upTo: SettingScope =
+          input.level === 'unit' && target !== undefined
+            ? {
+                ...(scope.tenant ? { tenant: scope.tenant } : {}),
+                unit: (scope.unit ?? []).slice(0, (scope.unit ?? []).indexOf(target) + 1),
+              }
+            : scope;
+        const why = refusal(d, assignment, rows.value, upTo);
+        if (why) return refuse(why);
       }
       const wrote = await deps.store.put(assignment, d.flag ? 'FlagChanged' : 'SettingChanged');
       if (!wrote.ok) return wrote;
@@ -101,10 +129,24 @@ const view = (e: EffectiveSetting): Record<string, unknown> => ({
   ignored: e.ignored.map(i => ({ level: i.level, reason: i.reason })),
 });
 
+/** Whether a requested scope lies on the caller's own path (each level it names is theirs; its units a prefix of theirs). The
+    authorisation of wider scopes (a teacher's sections) arrives with authorize() in phase 2. */
+export function within(requested: SettingScope, own: SettingScope): boolean {
+  for (const level of ['tenant', 'programme', 'section', 'group', 'person'] as const) {
+    const v = requested[level];
+    if (v !== undefined && v !== own[level]) return false;
+  }
+  const u = requested.unit ?? [];
+  return u.every((x, i) => (own.unit ?? [])[i] === x);
+}
+
 /** The three operations of the settings registry on a bus. `scopeOf` gives the caller's scope (on the device: the person). */
 export function handleSettingsOperations(bus: OperationBus, svc: SettingsService, scopeOf: (principalId: string) => SettingScope): void {
-  bus.handle('platform.get_effective_setting', async (input: { key: string }, ctx: CallContext) => {
-    const r = await svc.effective(input.key, scopeOf(ctx.principal.id));
+  bus.handle('platform.get_effective_setting', async (input: { key: string; scope?: SettingScope }, ctx: CallContext) => {
+    const own = scopeOf(ctx.principal.id);
+    if (input.scope && !within(input.scope, own))
+      return err(new NoemaError('auth.forbidden', `${input.key}: that scope is outside yours`, { params: { level: 'scope' } }));
+    const r = await svc.effective(input.key, input.scope ?? own);
     return r.ok ? ok({ data: view(r.value) }) : r;
   });
   const setter = (flag: boolean) =>

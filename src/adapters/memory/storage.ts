@@ -80,6 +80,7 @@ export function memoryStorage(options: MemoryStorageOptions = {}): Storage & { r
     return keys.slice(0, o.limit ?? keys.length).map(k => [k, clone(m.get(k)) as T] as const);
   };
 
+  let writing: Promise<void> = Promise.resolve();
   const store: DocumentStore = {
     collections: [...docs.keys()],
     get<T>(collection: string, key: DocKey): AsyncResult<T | undefined> {
@@ -110,50 +111,69 @@ export function memoryStorage(options: MemoryStorageOptions = {}): Storage & { r
       mode: TransactionMode,
       work: (tx: DocumentTransaction) => Promise<R>,
     ): AsyncResult<R> {
-      for (const c of collections) {
-        const m = coll(c);
-        if (!m.ok) return m;
-      }
-      // writes go to a copy of each collection; the copies replace the originals only when `work` finishes
-      const staged = new Map(collections.map(c => [c, new Map(docs.get(c))] as const));
-      const inTx = (c: string): Map<DocKey, unknown> => {
-        const m = staged.get(c);
-        if (!m) throw new NoemaError('storage.failed', `collection ${c} is not part of this transaction`);
-        return m;
-      };
-      const write = (): void => {
-        if (mode !== 'readwrite') throw new NoemaError('storage.failed', 'a readonly transaction cannot write');
-      };
-      // the quota error a write raised (the work may catch it and throw something else: the quota is still the reason)
-      const failed: { quota?: NoemaError } = {};
-      const tx: DocumentTransaction = {
-        get: <T>(c: string, k: DocKey) => promised(() => clone(inTx(c).get(k)) as T | undefined),
-        put: (c, k, d) =>
-          promised(() => {
-            write();
-            const m = inTx(c);
-            if (options.docsQuota !== undefined && !m.has(k) && docCount(staged) + 1 > options.docsQuota) {
-              failed.quota = full('docs', `${c}/${k}`);
-              throw failed.quota;
-            }
-            m.set(k, clone(d));
-          }),
-        delete: (c, k) =>
-          promised(() => {
-            write();
-            inTx(c).delete(k);
-          }),
-        list: <T>(c: string, o?: DocListOptions) => promised(() => listIn<T>(inTx(c), o)),
-      };
+      if (mode !== 'readwrite') return runTransaction(collections, mode, work);
+      // like IndexedDB: read-write transactions run one after another, so a read-modify-write is never lost
+      const before = writing;
+      let release = (): void => undefined;
+      writing = new Promise<void>(r => {
+        release = r;
+      });
+      await before;
       try {
-        const out = await work(tx);
-        for (const [c, m] of staged) docs.set(c, m);
-        return ok(out);
-      } catch (e) {
-        return err(failed.quota ?? NoemaError.from(e, 'storage.failed'));
+        return await runTransaction(collections, mode, work);
+      } finally {
+        release();
       }
     },
   };
+  async function runTransaction<R>(
+    collections: readonly string[],
+    mode: TransactionMode,
+    work: (tx: DocumentTransaction) => Promise<R>,
+  ): AsyncResult<R> {
+    for (const c of collections) {
+      const m = coll(c);
+      if (!m.ok) return m;
+    }
+    // writes go to a copy of each collection; the copies replace the originals only when `work` finishes
+    const staged = new Map(collections.map(c => [c, new Map(docs.get(c))] as const));
+    const inTx = (c: string): Map<DocKey, unknown> => {
+      const m = staged.get(c);
+      if (!m) throw new NoemaError('storage.failed', `collection ${c} is not part of this transaction`);
+      return m;
+    };
+    const write = (): void => {
+      if (mode !== 'readwrite') throw new NoemaError('storage.failed', 'a readonly transaction cannot write');
+    };
+    // the quota error a write raised (the work may catch it and throw something else: the quota is still the reason)
+    const failed: { quota?: NoemaError } = {};
+    const tx: DocumentTransaction = {
+      get: <T>(c: string, k: DocKey) => promised(() => clone(inTx(c).get(k)) as T | undefined),
+      put: (c, k, d) =>
+        promised(() => {
+          write();
+          const m = inTx(c);
+          if (options.docsQuota !== undefined && !m.has(k) && docCount(staged) + 1 > options.docsQuota) {
+            failed.quota = full('docs', `${c}/${k}`);
+            throw failed.quota;
+          }
+          m.set(k, clone(d));
+        }),
+      delete: (c, k) =>
+        promised(() => {
+          write();
+          inTx(c).delete(k);
+        }),
+      list: <T>(c: string, o?: DocListOptions) => promised(() => listIn<T>(inTx(c), o)),
+    };
+    try {
+      const out = await work(tx);
+      for (const [c, m] of staged) docs.set(c, m);
+      return ok(out);
+    } catch (e) {
+      return err(failed.quota ?? NoemaError.from(e, 'storage.failed'));
+    }
+  }
 
   return {
     kvMap,

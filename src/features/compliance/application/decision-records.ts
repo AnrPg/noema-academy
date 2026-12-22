@@ -22,17 +22,14 @@ export function createDecisionRecords(store: DecisionRecordStore<DecisionRecord>
   };
   return {
     async record(draft) {
-      const r = makeRecord(draft);
-      const w = await store.put(r);
-      return w.ok ? ok(r) : w;
+      // the record's id comes from its content: recording the same draft again returns the kept record, overrides included
+      return store.insert(makeRecord(draft));
     },
     get,
     async override(account, id, o) {
-      const r = await get(account, id);
+      const r = await store.update(account, id, rec => withOverride(rec, o));
       if (!r.ok) return r;
-      const next = withOverride(r.value, o);
-      const w = await store.put(next);
-      return w.ok ? ok(next) : w;
+      return r.value ? ok(r.value) : err(new NoemaError('records.not_found', `no decision record ${id}`, { params: { id } }));
     },
     list: (account, agent, limit) => store.list(account, { ...(agent ? { agent } : {}), ...(limit ? { limit } : {}) }),
   };

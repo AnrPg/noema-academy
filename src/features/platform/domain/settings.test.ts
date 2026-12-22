@@ -75,6 +75,8 @@ const B = 'wellbeing.intervention_budget';
 const L = 'motivation.leaderboards';
 const G = 'class.min_group_size';
 const F = 'agents.wellbeing.rollout';
+const W = 'agents.planner.max_power';
+const V = 'share.wellbeing_visible_to_teacher';
 const CASES: readonly Case[] = [
   ['default only', T, [], scope, 0.85, 'platform', []],
   ['tenant sets', T, [A('tenant', 0.9)], scope, 0.9, 'tenant', []],
@@ -144,7 +146,19 @@ const CASES: readonly Case[] = [
     'person',
     [],
   ],
-  ['flag: invalid mode', F, [A('tenant', 'loud', { key: F })], scope, 'soft_block', 'platform', ['invalid']],
+  ['flag: invalid mode', F, [A('tenant', 'loud', { key: F })], scope, 'observe_only', 'platform', ['invalid']],
+  ['power: tenant lowers', W, [A('tenant', 'inform', { key: W })], scope, 'inform', 'tenant', []],
+  ['power: tenant may not raise', W, [A('tenant', 'enforce', { key: W })], scope, 'suggest', 'platform', ['direction']],
+  [
+    'power: a person may not raise a tenant limit',
+    W,
+    [A('tenant', 'inform', { key: W }), A('person', 'suggest', { key: W })],
+    scope,
+    'inform',
+    'tenant',
+    ['direction'],
+  ],
+  ['person-only setting: platform refused', V, [A('platform', true, { key: V })], scope, false, 'platform', ['level']],
   [
     'flag: tenant locks the mode',
     F,

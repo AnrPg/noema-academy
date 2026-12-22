@@ -9,7 +9,23 @@ export function documentRecordStore<
   R extends { readonly id: string; readonly at: string; readonly account: string; readonly agent?: { readonly id: string } },
 >(docs: DocumentStore): DecisionRecordStore<R> {
   return {
-    put: r => docs.put(RECORDS_COLLECTION, `${r.account}|${r.id}`, r),
+    insert: r =>
+      docs.transaction([RECORDS_COLLECTION], 'readwrite', async tx => {
+        const key = `${r.account}|${r.id}`;
+        const had = await tx.get<R>(RECORDS_COLLECTION, key);
+        if (had) return had;
+        await tx.put(RECORDS_COLLECTION, key, r);
+        return r;
+      }),
+    update: (account, id, change) =>
+      docs.transaction([RECORDS_COLLECTION], 'readwrite', async tx => {
+        const key = `${account}|${id}`;
+        const had = await tx.get<R>(RECORDS_COLLECTION, key);
+        if (!had) return undefined;
+        const next = change(had);
+        await tx.put(RECORDS_COLLECTION, key, next);
+        return next;
+      }),
     get: (account, id) => docs.get<R>(RECORDS_COLLECTION, `${account}|${id}`),
     async list(account: string, q: RecordQuery = {}): AsyncResult<readonly R[]> {
       const all = await docs.list<R>(RECORDS_COLLECTION, { prefix: `${account}|` });

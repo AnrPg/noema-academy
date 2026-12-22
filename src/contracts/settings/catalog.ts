@@ -20,6 +20,7 @@ interface Def {
   readonly direction?: Direction;
   readonly directionFrom?: SettingLevel;
   readonly range?: { readonly min: number; readonly max: number };
+  readonly order?: readonly unknown[];
   readonly lockable?: boolean;
   readonly flag?: boolean;
 }
@@ -33,6 +34,7 @@ const def = (key: string, d: Def): SettingDescriptor =>
     direction: d.direction ?? 'any',
     ...(d.directionFrom ? { directionFrom: d.directionFrom } : {}),
     ...(d.range ? { range: d.range } : {}),
+    ...(d.order ? { order: d.order } : {}),
     ...(d.flag ? { flag: true } : {}),
     labelKey: 'setting.' + key,
     added: ADDED,
@@ -53,7 +55,8 @@ const hours: JsonSchema = {
 };
 const range01: JsonSchema = { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2 };
 const rollout: JsonSchema = { enum: [...ROLLOUT_MODES] };
-const power: JsonSchema = { enum: ['inform', 'suggest', 'nudge', 'block', 'enforce'] };
+const POWER_ORDER = ['inform', 'suggest', 'nudge', 'block', 'enforce'] as const;
+const power: JsonSchema = { enum: [...POWER_ORDER] };
 
 /** The ten learning agents of the locked plan (ADR 019). */
 export const AGENT_IDS = [
@@ -182,8 +185,16 @@ export const SETTINGS: readonly SettingDescriptor[] = [
   }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
   ...AGENT_IDS.flatMap(a => [
-    def(`agents.${a}.rollout`, { schema: rollout, default: 'soft_block', levels: [P, T, I], flag: true, codes: [] }),
-    def(`agents.${a}.max_power`, { schema: power, default: AGENT_POWER[a], levels: [P, T, I], direction: 'lower', codes: [] }),
+    // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured
+    def(`agents.${a}.rollout`, { schema: rollout, default: 'observe_only', levels: [P, T, I], flag: true, codes: [] }),
+    def(`agents.${a}.max_power`, {
+      schema: power,
+      default: AGENT_POWER[a],
+      levels: [P, T, I],
+      direction: 'lower',
+      order: POWER_ORDER,
+      codes: [],
+    }),
   ]),
   ...SIGNAL_IDS.map(s => def(`signals.${s}.enabled`, { schema: bool, default: true, levels: [P, T], codes: [] })),
 ];

@@ -3,12 +3,13 @@
  *
  * Assignments are applied from the widest level to the narrowest (units in the order of the tree path). Each one is
  * IGNORED, with its reason, when:
- *   level        — the setting may not be set at that level;
+ *   level        — the setting may not be set at that level (platform included: the platform's value is the default);
  *   invalid      — the value does not match the setting's schema;
  *   locked       — a wider level locked the value;
  *   out_of_range — a number outside the range in force (the descriptor's, narrowed by wider levels);
  *   not_allowed  — not in the list a wider level allows;
- *   direction    — a lower level moved it the way the setting forbids (higher when only lower is allowed, on when only off).
+ *   direction    — a lower level moved it the way the setting forbids (higher when only lower is allowed, on when only off;
+ *                  a value that is not a number compares by its place in the descriptor's `order`, such as an agent's power).
  * Otherwise it becomes the value, and its lock, range and allowed list bind the levels below it.
  * Pure: same assignments, same answer.
  */
@@ -60,6 +61,12 @@ export interface EffectiveSetting {
 
 const rank = (l: SettingLevel): number => SETTING_LEVELS.indexOf(l);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Where a value stands for `direction`: a number itself, else its place in the descriptor's `order` (null: not comparable). */
+function orderOf(d: SettingDescriptor, v: unknown): number | null {
+  if (typeof v === 'number') return v;
+  const i = d.order ? d.order.findIndex(x => same(x, v)) : -1;
+  return i < 0 ? null : i;
+}
 
 /** Does an assignment apply to the scope, and at which position along it (for ordering units). */
 function position(a: SettingAssignment, scope: SettingScope): number | null {
@@ -96,7 +103,7 @@ export function resolveSetting(
     ignored.push({ level: a.level, ...(a.target !== undefined ? { target: a.target } : {}), reason });
   };
   for (const [, a] of applicable) {
-    if (!d.levels.includes(a.level) && a.level !== 'platform') {
+    if (!d.levels.includes(a.level)) {
       ignore(a, 'level');
       continue;
     }
@@ -117,11 +124,13 @@ export function resolveSetting(
       continue;
     }
     if (rank(a.level) >= rank(d.directionFrom ?? 'tenant')) {
-      if (d.direction === 'lower' && typeof a.value === 'number' && typeof value === 'number' && a.value > value) {
+      const next = orderOf(d, a.value),
+        now = orderOf(d, value);
+      if (d.direction === 'lower' && next !== null && now !== null && next > now) {
         ignore(a, 'direction');
         continue;
       }
-      if (d.direction === 'higher' && typeof a.value === 'number' && typeof value === 'number' && a.value < value) {
+      if (d.direction === 'higher' && next !== null && now !== null && next < now) {
         ignore(a, 'direction');
         continue;
       }

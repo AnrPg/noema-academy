@@ -190,6 +190,7 @@ Output:
           },
           "reason": {
             "enum": [
+              "level",
               "locked",
               "out_of_range",
               "not_allowed",
@@ -429,6 +430,7 @@ Output:
           },
           "reason": {
             "enum": [
+              "level",
               "locked",
               "out_of_range",
               "not_allowed",
@@ -569,6 +571,7 @@ Output:
           },
           "reason": {
             "enum": [
+              "level",
               "locked",
               "out_of_range",
               "not_allowed",

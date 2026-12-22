@@ -51,6 +51,26 @@ const tools = mcpTools(reg);
 ok(tools.map(t => t.name).join() === [...tools.map(t => t.name)].sort().join(), 'MCP tools/list sorted');
 ok(tools.every(t => /^noema_[a-z0-9_]+$/.test(t.name) && t.inputSchema.type === 'object' && t.outputSchema.type === 'object' && typeof t.annotations.readOnlyHint === 'boolean'), 'MCP names, schemas and annotations');
 
+// every MCP outputSchema and HTTP success schema is the envelope: an operation's own example, enveloped, passes it
+{
+  const { default: Ajv2020 } = await import('ajv/dist/2020.js');
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const at = '2026-12-22T00:00:00.000Z';
+  for (const t of tools) {
+    const d = reg.describe(t.title);
+    const check = ajv.compile(t.outputSchema);
+    const good = (d.ok ? d.value.examples : []).filter(x => x.output !== undefined).every(x =>
+      check({ data: x.output, receipt: { operation: t.title, version: '1.0.0', correlationId: 'c', at, events: [], replayed: false }, reasons: [], nextActions: [], warnings: [], provenance: {} }),
+    );
+    ok(good && !check(d.ok ? (d.value.examples.find(x => x.output !== undefined)?.output ?? {}) : {}), `${t.name}: outputSchema is the envelope of its data`);
+  }
+  for (const [p, item] of Object.entries(spec.paths))
+    for (const op of Object.values(item)) {
+      const s = Object.entries(op.responses).find(([c]) => c.startsWith('2'))?.[1].content['application/json'].schema;
+      ok(s && s.properties.data === reg.describe(op.operationId).value?.output, `${p}: the success response carries the operation's data schema`);
+    }
+}
+
 const tmp = fs.mkdtempSync(path.join(ROOT, 'node_modules', '.gen-'));
 fs.writeFileSync(path.join(tmp, 'sdk.ts'), a['dist/sdk/noema-ops.ts']);
 try {

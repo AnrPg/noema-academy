@@ -11,6 +11,33 @@ export const httpPath = d => `/v1/${d.name.split('.')[0]}/${kebab(d.name.split('
 export const mcpName = d => 'noema_' + d.name.replace('.', '_');
 const json = x => JSON.stringify(x, null, 2) + '\n';
 
+/** The result envelope (src/contracts/result) with an operation's own data schema in `data`: what HTTP answers and what MCP
+    returns as structuredContent. */
+export const envelope = data => ({
+  type: 'object',
+  required: ['data', 'receipt', 'reasons', 'nextActions', 'warnings', 'provenance'],
+  properties: {
+    data,
+    receipt: {
+      type: 'object',
+      required: ['operation', 'version', 'correlationId', 'at', 'events', 'replayed'],
+      properties: {
+        operation: { type: 'string' },
+        version: { type: 'string' },
+        idempotencyKey: { type: 'string' },
+        correlationId: { type: 'string' },
+        at: { type: 'string' },
+        events: { type: 'array', items: { type: 'string' } },
+        replayed: { type: 'boolean' },
+      },
+    },
+    reasons: { type: 'array' },
+    nextActions: { type: 'array', items: { type: 'string' } },
+    warnings: { type: 'array' },
+    provenance: { type: 'object' },
+  },
+});
+
 export function openapi(reg = registry()) {
   const paths = {};
   for (const d of reg.list()) {
@@ -18,7 +45,7 @@ export function openapi(reg = registry()) {
     const responses = {
       [d.kind === 'job' ? '202' : '200']: {
         description: d.kind === 'job' ? 'Accepted: a job handle (read it with jobs.get)' : 'The operation result',
-        content: { 'application/json': { schema: { $ref: '#/components/schemas/OperationResult' } } },
+        content: { 'application/json': { schema: envelope(d.output) } },
       },
     };
     for (const code of [...new Set(d.errors)].sort()) {
@@ -59,11 +86,7 @@ export function openapi(reg = registry()) {
         },
       },
       schemas: {
-        OperationResult: {
-          type: 'object',
-          required: ['data', 'receipt', 'reasons', 'nextActions', 'warnings', 'provenance'],
-          properties: { data: {}, receipt: { type: 'object' }, reasons: { type: 'array' }, nextActions: { type: 'array', items: { type: 'string' } }, warnings: { type: 'array' }, provenance: { type: 'object' } },
-        },
+        OperationResult: envelope({}),
         Problem: {
           type: 'object',
           required: ['type', 'title', 'status', 'code', 'failureClass', 'retryable'],
@@ -94,7 +117,7 @@ export function mcpTools(reg = registry()) {
       title: d.name,
       description: d.summary,
       inputSchema: d.input,
-      outputSchema: d.output,
+      outputSchema: envelope(d.output),
       annotations: { readOnlyHint: d.kind === 'query', destructiveHint: false, idempotentHint: d.capabilities.idempotent, openWorldHint: false },
     }))
     .sort((a, b) => (a.name < b.name ? -1 : 1));

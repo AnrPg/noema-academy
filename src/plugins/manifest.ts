@@ -95,7 +95,9 @@ export function checkManifest(m: PluginManifest): ManifestProblem[] {
     if (!PERMISSION_RE.test(p) || !PLUGIN_CONTEXTS.includes(p.split(':')[1] ?? ''))
       out.push({ path: `permissions[${i}]`, code: 'permission' });
   });
-  if (m.origin === 'third-party' && (m.sandbox ?? 'none') === 'none') out.push({ path: 'sandbox', code: 'sandbox' });
+  // a third-party plugin must run isolated (ADR 020); until the isolated runner exists the registry would load it in the
+  // app's own realm, so a third-party manifest is refused whatever sandbox it declares
+  if (m.origin === 'third-party') out.push({ path: 'sandbox', code: 'sandbox' });
   return out;
 }
 
