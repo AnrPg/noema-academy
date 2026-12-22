@@ -100,7 +100,7 @@ function plainRuns(s) {
 }
 // not interface text: product and service names, codes, units, file names, addresses, keys' shapes, data the test types
 const ALLOW = [
-  /^(noema(-lite)?|Claude|Gemini|Supabase|Netlify|Google|Chrome|Edge|Safari|Firefox|GitHub|Weblate|Anthropic|Bing|DuckDuckGo|Wikimedia|Wikipedia|KaTeX|PDF|JSON|ZIP|CSV|HTML|URL|API|HTTPS?|MCP|MB|KB|GB|B|ms|px)$/,
+  /^(noema(-lite)?|Noema( Academy)?|Claude|Gemini|Supabase|Netlify|Google|Chrome|Edge|Safari|Firefox|GitHub|Weblate|Anthropic|Bing|DuckDuckGo|Wikimedia|Wikipedia|KaTeX|PDF|JSON|ZIP|CSV|HTML|URL|API|HTTPS?|MCP|MB|KB|GB|B|ms|px)$/,
   /^[a-z]{2,3}-[A-Za-z]{2,4}$/,                    // locale codes: ar-EG, zh-Hant (a bare “de” only where codes are shown: below)
   /^https?:\/\/\S+$/, /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/,  // addresses
   /^[\w-]+\.(pdf|json|zip|png|jpe?g|svg|md|html|txt|js)$/i, // file names
