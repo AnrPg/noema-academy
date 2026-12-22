@@ -18,6 +18,8 @@ export interface Step {
   readonly subject?: string;
   /** the reason code (ui.why.<code>) and the pedagogy term */
   readonly why: string;
+  /** the reason's params (its text's placeholders) */
+  readonly params?: Readonly<Record<string, string | number | boolean>>;
   readonly term: string;
   /** the decision record it comes from, when one */
   readonly record?: string;
@@ -79,6 +81,9 @@ const PHASE_OF: Readonly<Record<string, Phase>> = {
 /** Whether an action is a step of the session (it takes a place in a phase), so the session's room limits it. */
 export const sessionStep = (action: string): boolean => PHASE_OF[action] !== undefined;
 
+/** The phase of the session an action's step goes to. */
+export const phaseOfAction = (action: string): Phase | undefined => PHASE_OF[action];
+
 export interface Chosen {
   readonly proposal: Proposal;
   readonly record?: string;
@@ -119,6 +124,7 @@ export function blueprint(bb: Blackboard, chosen: readonly Chosen[], minutes = b
       ...(p.target !== undefined ? { target: p.target } : {}),
       ...(p.subject !== undefined ? { subject: p.subject } : {}),
       why: p.reasons[0]?.code ?? 'daily_session',
+      ...(p.reasons[0]?.params !== undefined ? { params: p.reasons[0].params } : {}),
       term: actionInfo(p.action)?.term ?? 'retrieval',
       ...(c.record !== undefined ? { record: c.record } : {}),
     });

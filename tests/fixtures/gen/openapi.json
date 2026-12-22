@@ -11,6 +11,200 @@
     }
   ],
   "paths": {
+    "/v1/agents/choose-alternative": {
+      "post": {
+        "operationId": "agents.choose_alternative",
+        "summary": "The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log. Only a step with a record (an agent’s decision) is a decision to override: a step without one (a daily habit, a fallback) has nothing to override, and the app just opens the alternative.",
+        "tags": [
+          "agents"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C16",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "AlternativeChosen"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "agents:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^dr_[0-9]{17}_[0-9a-f]{12}$"
+                  },
+                  "chose": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "the alternative’s target, when it has one"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "chose"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "record": {
+                          "type": "object",
+                          "description": "the DecisionRecord with the override"
+                        },
+                        "event": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "record",
+                        "event"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "records.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "dependency.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/agents/compare-interventions": {
       "get": {
         "operationId": "agents.compare_interventions",
@@ -377,6 +571,199 @@
         }
       }
     },
+    "/v1/agents/explain-decision": {
+      "get": {
+        "operationId": "agents.explain_decision",
+        "summary": "Why a learning helper did what it did, as the learner reads it: what happened, each reason, what held it back, and how to change it (i18n keys).",
+        "tags": [
+          "agents"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C16",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "agents:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "agent": {
+                          "type": "string"
+                        },
+                        "action": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "applied",
+                            "observed",
+                            "deferred",
+                            "rejected"
+                          ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "params": {
+                                "type": "object",
+                                "description": "the line’s params"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "params"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "agent",
+                        "status",
+                        "lines"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "records.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/agents/get-blackboard": {
       "get": {
         "operationId": "agents.get_blackboard",
@@ -457,7 +844,7 @@
                           "type": "array",
                           "items": {
                             "type": "object",
-                            "description": "a Proposal: agent, action, target, score with its terms, reasons"
+                            "description": "a Proposal: agent, action, target, subject, reasons, detail (no score: it carries the model’s probabilities)"
                           }
                         }
                       },
@@ -701,6 +1088,265 @@
           },
           "404": {
             "description": "records.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/get-next-activity": {
+      "get": {
+        "operationId": "agents.get_next_activity",
+        "summary": "The next activity of today’s session (Today › Continue): the first step not done yet, why it comes now, 2–3 alternatives, and the context (placement, back after an absence, stage).",
+        "tags": [
+          "agents"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C16",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "agents:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minutes": {
+                      "enum": [
+                        5,
+                        10,
+                        15,
+                        25,
+                        40
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "step": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "description": "a Step of the blueprint (kind, target, subject, why, params, term, record), or null when the session is done"
+                        },
+                        "phase": {
+                          "type": "string"
+                        },
+                        "why": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string"
+                            },
+                            "params": {
+                              "type": "object",
+                              "description": "the reason’s params (its text’s placeholders)"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "key"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "alternatives": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "target": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "why": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "params": {
+                                    "type": "object",
+                                    "description": "the reason’s params (its text’s placeholders)"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "key"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "why"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "done": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "context": {
+                          "type": "object",
+                          "properties": {
+                            "stage": {
+                              "type": "integer"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "absentDays": {
+                              "type": "integer"
+                            },
+                            "placement": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "stage",
+                            "state",
+                            "placement"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "why",
+                        "alternatives",
+                        "done",
+                        "total",
+                        "context"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4197,6 +4843,255 @@
                       },
                       "required": [
                         "misconceptions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/learn/get-progress": {
+      "get": {
+        "operationId": "learn.get_progress",
+        "summary": "The learner’s progress (Progress tabs): each learnable’s state (mastered, learning, needs a check, not started), open mistakes by kind, retention, this week against last, and whether a level test is due.",
+        "tags": [
+          "learn"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C15",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "learn:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "skills": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subject": {
+                                "type": "string"
+                              },
+                              "learnable": {
+                                "type": "string"
+                              },
+                              "chapter": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "mastered",
+                                  "learning",
+                                  "needs_check",
+                                  "not_started"
+                                ]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "n": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "subject",
+                              "learnable",
+                              "status",
+                              "n"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "mistakes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "open": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "open"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "retention": {
+                          "type": "object",
+                          "properties": {
+                            "learnt": {
+                              "type": "integer"
+                            },
+                            "held": {
+                              "type": "integer"
+                            },
+                            "share": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "learnt",
+                            "held"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "week": {
+                          "type": "object",
+                          "description": "this week and last: answers, right, days with study"
+                        },
+                        "mastery": {
+                          "type": "object",
+                          "properties": {
+                            "mastered": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "levelTest": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mastered",
+                            "total",
+                            "levelTest"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "skills",
+                        "mistakes",
+                        "retention",
+                        "week",
+                        "mastery"
                       ],
                       "additionalProperties": false
                     },

@@ -602,7 +602,7 @@ Why an exercise keeps going wrong: its evidence with conditions, how each wrong 
 | Context | C15 |
 | Version | 1.0.0 |
 | HTTP | `GET /v1/learn/get-failure-trace` |
-| MCP | — |
+| MCP | `noema_learn_get_failure_trace` |
 | Scopes | `learn:read` |
 | Emits | — |
 | Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
@@ -686,7 +686,7 @@ The learner model, layer by layer (L1 signals, L2 evidence and mastery, L3 error
 | Context | C15 |
 | Version | 1.0.0 |
 | HTTP | `GET /v1/learn/get-learner-model` |
-| MCP | — |
+| MCP | `noema_learn_get_learner_model` |
 | Scopes | `learn:read` |
 | Emits | — |
 | Errors | `auth.forbidden`, `input.invalid` |
@@ -923,6 +923,162 @@ Example (learner): One misconception, seen twice
 
 ```json
 {"subject":"physics"}
+```
+
+## `learn.get_progress`
+
+The learner’s progress (Progress tabs): each learnable’s state (mastered, learning, needs a check, not started), open mistakes by kind, retention, this week against last, and whether a level test is due.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C15 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/learn/get-progress` |
+| MCP | `noema_learn_get_progress` |
+| Scopes | `learn:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | device |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "learnable": {
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "mastered",
+              "learning",
+              "needs_check",
+              "not_started"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "subject",
+          "learnable",
+          "status",
+          "n"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mistakes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "open": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "open"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "retention": {
+      "type": "object",
+      "properties": {
+        "learnt": {
+          "type": "integer"
+        },
+        "held": {
+          "type": "integer"
+        },
+        "share": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "learnt",
+        "held"
+      ],
+      "additionalProperties": false
+    },
+    "week": {
+      "type": "object",
+      "description": "this week and last: answers, right, days with study"
+    },
+    "mastery": {
+      "type": "object",
+      "properties": {
+        "mastered": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "levelTest": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mastered",
+        "total",
+        "levelTest"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "skills",
+    "mistakes",
+    "retention",
+    "week",
+    "mastery"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): How am I doing in this subject
+
+```json
+{"subject":"dna"}
 ```
 
 ## `learn.get_signals`

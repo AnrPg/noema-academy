@@ -195,6 +195,7 @@ export const LEARNER_OPERATIONS: readonly OperationDescriptor[] = [
         output: { format: 'noema.learner-model/v1', versions: { l0: 1, l1: 1, l2: 101, l3: 1, l4: 1 }, through: '' },
       },
     ],
+    mcp: true,
   }),
   query({
     name: 'learn.get_failure_trace',
@@ -221,6 +222,7 @@ export const LEARNER_OPERATIONS: readonly OperationDescriptor[] = [
         output: { subject: 'dna', item: 'ch9-q1', learnable: 'ch9-q1', steps: [] },
       },
     ],
+    mcp: true,
   }),
   query({
     name: 'learn.get_misconception_map',
@@ -435,6 +437,37 @@ export const LEARNER_LOOP_OPERATIONS: readonly OperationDescriptor[] = [
       ['profile', 'lessons', 'timeline'],
     ),
     examples: [{ title: 'How well do I know what I know', audience: 'learner', input: {} }],
+    mcp: true,
+  }),
+  query({
+    name: 'learn.get_progress',
+    context: 'C15',
+    summary:
+      'The learner’s progress (Progress tabs): each learnable’s state (mastered, learning, needs a check, not started), open mistakes by kind, retention, this week against last, and whether a level test is due.',
+    input: SUBJECT_ONLY,
+    output: obj(
+      {
+        skills: arr(
+          obj(
+            {
+              subject: str(),
+              learnable: str(),
+              chapter: str(),
+              status: oneOf(['mastered', 'learning', 'needs_check', 'not_started']),
+              label: str(),
+              n: int(),
+            },
+            ['subject', 'learnable', 'status', 'n'],
+          ),
+        ),
+        mistakes: arr(obj({ kind: str(), open: int() }, ['kind', 'open'])),
+        retention: obj({ learnt: int(), held: int(), share: num() }, ['learnt', 'held']),
+        week: open('this week and last: answers, right, days with study'),
+        mastery: obj({ mastered: int(), total: int(), levelTest: bool() }, ['mastered', 'total', 'levelTest']),
+      },
+      ['skills', 'mistakes', 'retention', 'week', 'mastery'],
+    ),
+    examples: [{ title: 'How am I doing in this subject', audience: 'learner', input: { subject: 'dna' } }],
     mcp: true,
   }),
   command({

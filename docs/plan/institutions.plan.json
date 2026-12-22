@@ -1437,7 +1437,7 @@
    "gate_fixture": "tests/mcp_learning_tools.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-PED0",
@@ -1523,7 +1523,7 @@
    "gate_fixture": "tests/progress_views.js + tests/visibility.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-SESS",
@@ -1578,7 +1578,7 @@
    "gate_fixture": "tests/session_blueprint.js + tests/why_this.js + tests/mode_aware.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-WELL",

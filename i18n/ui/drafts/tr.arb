@@ -242,5 +242,13 @@
   "ui.why.look_again": "Dikkatsizlik gibi görünüyor: genellikle bir kez daha bakmak yeter.",
   "ui.why.socratic_choice": "Cevabın söylenmesi yerine sorularla yönlendirilmeyi seçtin.",
   "ui.why.gap_teach": "Bu henüz öğrenilmedi; çözümlü bir örnek adım adım gösteriyor.",
-  "ui.decision.check.session": "Bugünkü çalışmada buna yer kalmamıştı."
+  "ui.decision.check.session": "Bugünkü çalışmada buna yer kalmamıştı.",
+  "ui.why.placement_first": "Önce birkaç soru; böylece plan zaten bildiklerinden başlar.",
+  "ui.why.welcome_back": "Tekrar hoş geldin! Önce öğrendiklerinin kısa bir kontrolü.",
+  "ui.why.mistakes_waiting": "Önceki bazı hatalar Hata Salonu’nda seni bekliyor.",
+  "ui.why.step_back": "Biraz daha kolay bir şeye bir adım geri.",
+  "ui.why.explain_in_own_words": "Kendi sözlerinle anlatmak akılda kalmasına yardım eder.",
+  "ui.why.enough_for_today": "Burada durabilirsin: bugünlük bu kadar yeter.",
+  "ui.why.session_done": "Bugünkü çalışma tamamlandı.",
+  "ui.why.another_angle": "Aynı fikir başka bir açıdan."
 }

@@ -242,5 +242,13 @@
   "ui.why.look_again": "Sieht nach einem Flüchtigkeitsfehler aus: Ein zweiter Blick reicht meist.",
   "ui.why.socratic_choice": "Du hast gewählt, mit Fragen zur Antwort geführt zu werden, statt sie gesagt zu bekommen.",
   "ui.why.gap_teach": "Das ist noch nicht gelernt, daher zeigt ein durchgerechnetes Beispiel es Schritt für Schritt.",
-  "ui.decision.check.session": "In der heutigen Lerneinheit war dafür kein Platz mehr."
+  "ui.decision.check.session": "In der heutigen Lerneinheit war dafür kein Platz mehr.",
+  "ui.why.placement_first": "Zuerst ein paar Fragen, damit der Plan bei dem ansetzt, was du schon weißt.",
+  "ui.why.welcome_back": "Willkommen zurück! Zuerst eine kurze Wiederholung dessen, was du gelernt hast.",
+  "ui.why.mistakes_waiting": "Ein paar frühere Fehler warten im Fehlertraining.",
+  "ui.why.step_back": "Ein Schritt zurück zu etwas etwas Leichterem.",
+  "ui.why.explain_in_own_words": "Wenn du es in eigenen Worten sagst, bleibt es besser hängen.",
+  "ui.why.enough_for_today": "Du kannst hier aufhören: Für heute reicht das.",
+  "ui.why.session_done": "Die heutige Lerneinheit ist geschafft.",
+  "ui.why.another_angle": "Dieselbe Idee aus einem anderen Blickwinkel."
 }

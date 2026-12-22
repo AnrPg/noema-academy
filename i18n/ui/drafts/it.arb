@@ -242,5 +242,13 @@
   "ui.why.look_again": "Sembra una svista: di solito basta un’altra occhiata.",
   "ui.why.socratic_choice": "Hai scelto una guida fatta di domande invece della risposta diretta.",
   "ui.why.gap_teach": "Questo non è ancora stato imparato, quindi un esempio svolto lo mostra passo dopo passo.",
-  "ui.decision.check.session": "La sessione di oggi non aveva più spazio per questo."
+  "ui.decision.check.session": "La sessione di oggi non aveva più spazio per questo.",
+  "ui.why.placement_first": "Prima qualche domanda, così il piano parte da ciò che già sai.",
+  "ui.why.welcome_back": "Eccoti di nuovo! Prima un breve ripasso di ciò che hai imparato.",
+  "ui.why.mistakes_waiting": "Alcuni errori passati ti aspettano nella Palestra degli errori.",
+  "ui.why.step_back": "Un passo indietro, verso qualcosa di un po’ più facile.",
+  "ui.why.explain_in_own_words": "Dirlo con parole tue aiuta a ricordarlo.",
+  "ui.why.enough_for_today": "Puoi fermarti qui: per oggi basta così.",
+  "ui.why.session_done": "La sessione di oggi è completata.",
+  "ui.why.another_angle": "La stessa idea da un’altra prospettiva."
 }

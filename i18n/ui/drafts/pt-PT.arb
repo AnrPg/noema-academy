@@ -242,5 +242,13 @@
   "ui.why.look_again": "Parece um descuido: normalmente basta olhar outra vez.",
   "ui.why.socratic_choice": "Escolheste uma orientação por perguntas em vez da resposta direta.",
   "ui.why.gap_teach": "Isto ainda não foi aprendido, por isso um exemplo resolvido mostra-o passo a passo.",
-  "ui.decision.check.session": "A sessão de hoje já não tinha espaço para isto."
+  "ui.decision.check.session": "A sessão de hoje já não tinha espaço para isto.",
+  "ui.why.placement_first": "Primeiro algumas perguntas, para que o plano parta do que já sabes.",
+  "ui.why.welcome_back": "Que bom ver-te de volta! Primeiro, uma breve revisão do que aprendeste.",
+  "ui.why.mistakes_waiting": "Alguns erros anteriores esperam por ti no Ginásio de erros.",
+  "ui.why.step_back": "Um passo atrás, para algo um pouco mais fácil.",
+  "ui.why.explain_in_own_words": "Dizê-lo por palavras tuas ajuda a fixar.",
+  "ui.why.enough_for_today": "Podes parar aqui: por hoje chega.",
+  "ui.why.session_done": "A sessão de hoje está concluída.",
+  "ui.why.another_angle": "A mesma ideia de outro ângulo."
 }

@@ -57,6 +57,7 @@ import { tool as tutorStart } from './tutor_start.ts';
 import { tool as tutorProfile } from './tutor_profile.ts';
 import { tool as tutorSession } from './tutor_session.ts';
 import { tool as tutorTurn } from './tutor_turn.ts';
+import { tool as learning } from './learning.ts';
 
 export const TOOLS: readonly Tool[] = [
   whoami,
@@ -89,6 +90,7 @@ export const TOOLS: readonly Tool[] = [
   tutorProfile,
   tutorSession,
   tutorTurn,
+  learning,
   imageSearch,
   imageFetch,
   curricula,

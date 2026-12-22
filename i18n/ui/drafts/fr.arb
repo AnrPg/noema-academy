@@ -242,5 +242,13 @@
   "ui.why.look_again": "Cela ressemble à une étourderie : un second regard suffit en général.",
   "ui.why.socratic_choice": "Tu as choisi un guidage par questions plutôt que la réponse directe.",
   "ui.why.gap_teach": "Ce point n’est pas encore acquis : un exemple résolu le montre pas à pas.",
-  "ui.decision.check.session": "La séance du jour n’avait plus de place pour cela."
+  "ui.decision.check.session": "La séance du jour n’avait plus de place pour cela.",
+  "ui.why.placement_first": "D’abord quelques questions, pour que le plan parte de ce que tu sais déjà.",
+  "ui.why.welcome_back": "Te revoilà ! D’abord une courte vérification de ce que tu as appris.",
+  "ui.why.mistakes_waiting": "Quelques erreurs passées t’attendent dans la Salle des erreurs.",
+  "ui.why.step_back": "Un pas en arrière, vers quelque chose d’un peu plus facile.",
+  "ui.why.explain_in_own_words": "Le dire avec tes propres mots aide à le retenir.",
+  "ui.why.enough_for_today": "Tu peux t’arrêter ici : c’est assez pour aujourd’hui.",
+  "ui.why.session_done": "La séance du jour est terminée.",
+  "ui.why.another_angle": "La même idée sous un autre angle."
 }

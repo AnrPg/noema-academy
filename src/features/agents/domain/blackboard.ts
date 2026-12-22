@@ -10,7 +10,7 @@ import { DIAGNOSIS_VERSION, hypothesesOf, type Hypothesis } from '../../study/do
 import { METACOG_VERSION, metacogProfile, withAccountStage, type MetacogProfile } from '../../study/domain/learner/l3/metacog.ts';
 import { cognitiveState, lastSession, WELLBEING_VERSION, type StateReading } from '../../study/domain/learner/l3/wellbeing.ts';
 import { buildLayers, MODEL_VERSIONS, type LearnerLayers } from '../../study/domain/learner/model.ts';
-import { observe } from '../../study/domain/learner/l0/observations.ts';
+import { observe, type Observation } from '../../study/domain/learner/l0/observations.ts';
 import type { LearningEvent } from '../../study/domain/events/types.ts';
 import type { RecordReason } from '../../compliance/domain/decision-record.ts';
 
@@ -67,6 +67,8 @@ export interface Blackboard {
   readonly settings: AgentSettings;
   /** probes already answered today */
   readonly probesToday: number;
+  /** the account's observations without a subject (predictions, reflections, the stage): they hold for every board */
+  readonly sessionObservations: readonly Observation[];
   /** the log ids the run read (the latest ones; a record names what it rests on) */
   readonly events: readonly string[];
   readonly versions: Readonly<Record<string, string>>;
@@ -129,6 +131,7 @@ export function buildBlackboard(i: BoardInput): Blackboard {
     ...(i.content ? { content: i.content } : {}),
     settings,
     probesToday,
+    sessionObservations: i.subject === undefined ? [] : all.filter(o => o.subject === undefined),
     events,
     versions,
   };

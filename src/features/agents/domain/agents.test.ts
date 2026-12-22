@@ -23,6 +23,7 @@ import {
   compareInterventions,
   dayOf,
   effectiveOf,
+  nextActivity,
   feedbackEffect,
   govern,
   measureOf,
@@ -374,4 +375,20 @@ test('gate: a policy that improves the outcome but raises drop-out is not promot
   assert.equal(promotion({ lift: 0.2, n: 100, guardsOld: old, guardsNew: old }).promote, true);
   assert.deepEqual(promotion({ lift: 0.2, n: 5, guardsOld: old, guardsNew: old }).reasons, ['too_few_cases']);
   assert.deepEqual(promotion({ lift: 0.01, n: 100, guardsOld: old, guardsNew: old }).reasons, ['no_clear_gain']);
+});
+
+test('the next activity: back after 14 days a short check comes first; a finished session says so', () => {
+  const log = misconceptionLog();
+  const later = new Date(T0 + 20 * DAY).toISOString();
+  const bb = board(log, {}, later);
+  const n = nextActivity(bb, blueprint(bb, []));
+  assert.equal(n.step?.kind, 'return_check');
+  assert.equal(n.why, 'welcome_back');
+  assert.ok((n.context.absentDays ?? 0) >= 14);
+  assert.ok(n.alternatives.length >= 1 && n.alternatives.length <= 3);
+  const same = board(log);
+  const plain = nextActivity(same, blueprint(same, []));
+  assert.notEqual(plain.step?.kind, 'return_check');
+  const empty = { ...blueprint(same, []), phases: [] };
+  assert.deepEqual([nextActivity(same, empty).step, nextActivity(same, empty).why], [null, 'session_done']);
 });

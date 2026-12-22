@@ -11,6 +11,8 @@ export interface Effective {
   readonly status: DecisionStatus;
   /** the action that ends up shown, or null when none */
   readonly action: string | null;
+  /** the target of the action shown: the agent's, or the one a person chose with a replacement */
+  readonly target: string | null;
   /** a person replaced the agent's action with another one */
   readonly replaced: boolean;
   /** when the effective status was set (the record's time, or the override's) */
@@ -20,6 +22,7 @@ export interface Effective {
 export function effectiveOf(r: Pick<DecisionRecord, 'status' | 'chosen' | 'overrides' | 'at'>): Effective {
   let status: DecisionStatus = r.status;
   let action: string | null = r.chosen?.action ?? null;
+  let target: string | null = r.chosen?.target ?? null;
   let replaced = false;
   let at = r.at;
   for (const o of r.overrides) {
@@ -28,11 +31,13 @@ export function effectiveOf(r: Pick<DecisionRecord, 'status' | 'chosen' | 'overr
     else if (o.to === 'none') {
       status = 'rejected';
       action = null;
+      target = null;
     } else {
       status = 'applied';
-      replaced = replaced || o.to !== r.chosen?.action;
+      replaced = replaced || o.to !== r.chosen?.action || (o.target !== undefined && o.target !== r.chosen.target);
       action = o.to;
+      if (o.target !== undefined) target = o.target;
     }
   }
-  return { status, action, replaced, at };
+  return { status, action, target, replaced, at };
 }

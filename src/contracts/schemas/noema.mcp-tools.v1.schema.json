@@ -1132,6 +1132,29 @@
       },
       "required": ["exercises"]
     },
+    "noema_learning": {
+      "description": "The learner’s own learning model, from the log their noema-lite app synced: what the app observed and concluded, read-only. view: progress (each learnable’s state, open mistakes by kind, retention, this week against last), hypotheses (why errors happen: the open ones), hypothesis (one explained, observation and next step first; id), metacog (calibration, stage, study methods, timeline), trace (one exercise’s evidence; subject + item), model (every layer). Use it as a mirror: talk the learner through it, never grade from it or give exercise solutions.",
+      "type": "object",
+      "properties": {
+        "view": {
+          "type": "string",
+          "enum": ["progress", "hypotheses", "hypothesis", "metacog", "trace", "model"]
+        },
+        "subject": {
+          "type": "string",
+          "description": "a subject id (noema_list_subjects); none: every subject"
+        },
+        "item": {
+          "type": "string",
+          "description": "an exercise id (view trace)"
+        },
+        "id": {
+          "type": "string",
+          "description": "a hypothesis id (view hypothesis), as view hypotheses lists it"
+        }
+      },
+      "required": ["view"]
+    },
     "noema_image_search": {
       "description": "Search pictures for a pack on the whole web and in open collections at once: Bing Images and DuckDuckGo Images (any site — what a Google image search shows too), Wikimedia Commons, Openverse, NASA, iNaturalist, Wellcome Collection, Art Institute of Chicago. Returns candidates (image url, page, size, licence, credit). The packs are for the learner's personal study: any licence is fine, the source is recorded. Look at the best ones with noema_image_fetch.",
       "type": "object",

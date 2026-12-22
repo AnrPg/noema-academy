@@ -285,3 +285,99 @@ test('agents: the rollout mode lets an agent suggest; the budget holds; the outc
   assert.ok(cmp.ok);
   assert.equal(code(await bus.call('agents.set_rollout_mode', { agent: 'nobody', mode: 'soft_block' }, me)), 'input.invalid:enum');
 });
+
+test('the session: placement first, then the next step with its reason and alternatives; an alternative taken; why a decision', async () => {
+  const { bus, events, wrong } = setup();
+  type Next = {
+    step: { kind: string; record?: string } | null;
+    why: { code: string; key: string };
+    alternatives: { kind: string; why: { key: string } }[];
+    context: { placement: boolean; absentDays?: number };
+  };
+  const first = await bus.call<Next>('agents.get_next_activity', { subject: 'phys' }, me);
+  assert.ok(first.ok);
+  assert.equal(first.value.data.step?.kind, 'placement');
+  assert.equal(first.value.data.why.key, 'ui.why.placement_first');
+  assert.ok(first.value.data.alternatives.length >= 1 && first.value.data.alternatives.length <= 3);
+  wrong('q1', 1);
+  wrong('q2', 0);
+  wrong('q3', 1);
+  for (const agent of ['diagnosis', 'errors', 'planner'])
+    assert.ok((await bus.call('agents.set_rollout_mode', { agent, mode: 'soft_block' }, me)).ok);
+  assert.ok((await bus.call('agents.plan_session', { subject: 'phys' }, me)).ok);
+  const next = await bus.call<Next>('agents.get_next_activity', { subject: 'phys' }, me);
+  assert.ok(next.ok);
+  const n = next.value.data;
+  assert.ok(n.step, JSON.stringify(n));
+  assert.ok(n.why.key.startsWith('ui.why.'));
+  assert.ok(n.alternatives.every(a => a.kind !== n.step?.kind && a.why.key.startsWith('ui.why.')));
+  assert.equal(n.context.placement, false);
+  // the same log gives the same next activity
+  const again = await bus.call<Next>('agents.get_next_activity', { subject: 'phys' }, me);
+  assert.ok(again.ok);
+  assert.deepEqual(again.value.data, n);
+  // nothing done since the plan: the first step is next (the answers before the plan do not count)
+  assert.equal(n.step.kind, 'due_cards');
+  const bp = await bus.call<{ blueprint: { phases: { steps: { kind: string; record?: string }[] }[] } }>(
+    'agents.get_session_blueprint',
+    { subject: 'phys' },
+    me,
+  );
+  assert.ok(bp.ok);
+  const rec = bp.value.data.blueprint.phases.flatMap(p => p.steps).find(x => x.record !== undefined)?.record;
+  assert.ok(rec, 'a step from a decision carries its record');
+  const alt = { kind: 'change_representation' };
+  const took = await bus.call<{ record: DecisionRecord; event: string }>(
+    'agents.choose_alternative',
+    { decision: rec, chose: alt.kind, target: 'q2' },
+    me,
+  );
+  assert.ok(took.ok);
+  assert.equal(took.value.data.record.overrides.at(-1)?.to, alt.kind);
+  assert.equal(took.value.data.record.overrides.at(-1)?.target, 'q2', 'the alternative keeps its own target');
+  const shown = await bus.call<{ blueprint: { phases: { steps: { kind: string; target?: string; record?: string }[] }[] } }>(
+    'agents.get_session_blueprint',
+    { subject: 'phys' },
+    me,
+  );
+  assert.ok(shown.ok);
+  const replaced = shown.value.data.blueprint.phases.flatMap(p => p.steps).find(x => x.record === rec);
+  assert.equal(replaced?.kind, alt.kind);
+  assert.equal(replaced.target, 'q2');
+  assert.equal(events.at(-1)?.type, 'alternative.chosen');
+  const why = await bus.call<{ agent: string; action: string; status: string; lines: { key: string }[] }>(
+    'agents.explain_decision',
+    { id: rec },
+    me,
+  );
+  assert.ok(why.ok);
+  assert.equal(why.value.data.action, alt.kind);
+  assert.equal(why.value.data.lines[0]?.key, 'ui.decision.headline.applied');
+  assert.ok(why.value.data.lines.some(l => l.key === 'ui.decision.overridden'));
+  assert.equal(code(await bus.call('agents.explain_decision', { id: 'dr_none' }, me)), 'records.not_found');
+});
+
+test('progress: every learnable in a plain state, mistakes by kind, the week, a level test only when all is mastered', async () => {
+  const { bus, wrong } = setup();
+  type P = {
+    skills: { learnable: string; status: string; n: number }[];
+    mistakes: { kind: string; open: number }[];
+    week: { this: { answers: number } };
+    mastery: { mastered: number; total: number; levelTest: boolean };
+  };
+  const empty = await bus.call<P>('learn.get_progress', { subject: 'phys' }, me);
+  assert.ok(empty.ok);
+  assert.deepEqual(
+    empty.value.data.skills.map(s => [s.learnable, s.status]),
+    [['L-force', 'not_started']],
+  );
+  assert.equal(empty.value.data.mastery.levelTest, false);
+  wrong('q1', 1);
+  wrong('q2', 0);
+  const p = await bus.call<P>('learn.get_progress', { subject: 'phys' }, me);
+  assert.ok(p.ok);
+  assert.equal(p.value.data.skills[0]?.status, 'learning');
+  assert.ok(p.value.data.mistakes.some(m => m.kind === 'misconception' && m.open === 1));
+  assert.equal(p.value.data.week.this.answers, 2);
+  assert.ok(!JSON.stringify(p.value.data).includes('posterior'), 'no probability leaves the model');
+});
