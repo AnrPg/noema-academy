@@ -42,22 +42,36 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     worker: env['HOSTNAME'] ?? `worker-${String(process.pid)}`,
   });
   // the subscribers and job handlers of later PRs are added here
-  let stopping = false;
-  let running: Promise<unknown> = Promise.resolve();
-  const loop = setInterval(() => {
-    if (stopping) return;
-    running = running
-      .then(() => worker.tick())
-      .catch((e: unknown) => {
-        tracer.log('error', 'noema.worker.tick', { 'error.type': e instanceof Error ? e.name : 'unknown' });
+  // set by the signal handler, read by the loops
+  const run = { stopping: false };
+  const stopped = (): boolean => run.stopping;
+  const failed = (where: string) => (e: unknown) => {
+    tracer.log('error', where, { 'error.type': e instanceof Error ? e.name : 'unknown' });
+  };
+  const sleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
+  // the event loop: one pass at a time, a second apart
+  const events = (async () => {
+    while (!stopped()) {
+      await worker.tick().catch(failed('noema.worker.tick'));
+      if (!stopped()) await sleep(1000);
+    }
+  })();
+  // job lanes (NOEMA_WORKER_JOBS, default 2): each runs one job at a time, apart from the events
+  const lanes = Array.from({ length: Math.max(1, Number(env['NOEMA_WORKER_JOBS'] ?? '2')) }, async () => {
+    while (!stopped()) {
+      const ran = await worker.runJob().catch((e: unknown) => {
+        failed('noema.worker.job')(e);
+        return false;
       });
-  }, 1000);
+      if (!ran && !stopped()) await sleep(1000);
+    }
+  });
   const purge = setInterval(() => void worker.purge().catch(() => 0), 3_600_000);
   const flush = setInterval(() => void tracer.flush(), 10_000);
   const stop = async (): Promise<void> => {
-    stopping = true;
-    for (const t of [loop, purge, flush]) clearInterval(t);
-    await running;
+    run.stopping = true;
+    for (const t of [purge, flush]) clearInterval(t);
+    await Promise.all([events, ...lanes]);
     await tracer.flush();
     await sql.end();
     process.exit(0);

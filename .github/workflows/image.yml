@@ -1,0 +1,53 @@
+# Container image for noema-api and noema-worker (docs/API_SERVER.md). A push to main publishes main-<UTC timestamp>
+# (Flux puts it on staging); a v* tag publishes release-<UTC timestamp> (Flux puts it in production).
+name: image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag
+        id: tag
+        run: |
+          ts=$(date -u +%Y%m%d%H%M%S)
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "tag=release-${ts}" >> "$GITHUB_OUTPUT"; else echo "tag=main-${ts}" >> "$GITHUB_OUTPUT"; fi
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/noema-api" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 8787:8787 "${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}"
+          for i in $(seq 1 20); do curl -fsS localhost:8787/healthz && exit 0; sleep 1; done
+          docker logs api; exit 1
+      - name: Push
+        run: docker push "${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}"

@@ -3,9 +3,9 @@
    jobs_resume (P0-WRK): a job cut off half way resumes from its checkpoint; cancel; jobs.* through the bus. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CloudEvent } from '../contracts/events/cloudevents.ts';
+import { checkEnvelope, type CloudEvent } from '../contracts/events/cloudevents.ts';
 import { defaultRegistry } from '../contracts/operations/index.ts';
-import { memoryInbox, memoryJobStore, memoryOutbox, memoryQueue } from '../adapters/memory/dispatch.ts';
+import { memoryInbox, memoryJobStore, memoryOutbox, memoryPlatformTx, memoryQueue } from '../adapters/memory/dispatch.ts';
 import { memoryTracer } from '../adapters/otel/tracer.ts';
 import { backoffSec, consume, createSubscriptions, dispatch, eventName } from '../features/platform/application/dispatch.ts';
 import { createJobRunner, handleJobOperations, type JobContext } from '../features/platform/application/jobs.ts';
@@ -14,11 +14,11 @@ import { createWorker } from './noema-worker.ts';
 
 const T0 = Date.UTC(2026, 11, 22, 12);
 let n = 0;
-const ev = (name: string, source = 'platform'): CloudEvent => ({
+const ev = (name: string, context = 'platform'): CloudEvent => ({
   specversion: '1.0',
   id: `e${String(++n)}`,
-  source,
-  type: `noema.${source}.${name}.v1`,
+  source: `/noema/${context}`,
+  type: `noema.${context}.${name}.v1`,
   time: new Date(T0).toISOString(),
   datacontenttype: 'application/json',
   data: {},
@@ -29,6 +29,7 @@ function plumbing() {
   const clock = { now: () => now, advance: (ms: number) => (now += ms) };
   return {
     clock,
+    now: clock.now,
     outbox: memoryOutbox(clock.now),
     queue: memoryQueue(clock.now),
     inbox: memoryInbox(),
@@ -77,7 +78,7 @@ test('consume: once in effect, retry with backoff, dead letter after maxAttempts
     seen.push(x.id);
     return Promise.resolve();
   });
-  assert.deepEqual(r, { handled: 1, duplicates: 1, retried: 0, buried: 0 });
+  assert.deepEqual(r, { handled: 1, duplicates: 1, retried: 0, buried: 0, busy: 0 });
   assert.deepEqual(seen, [e.id]);
 
   // a handler that keeps failing: shown again after 2, 4, 8 … s, then buried
@@ -101,6 +102,39 @@ test('consume: once in effect, retry with backoff, dead letter after maxAttempts
   await p.queue.send('audit', f);
   assert.equal((await consume(p, 'audit', () => Promise.resolve())).handled, 1);
   assert.deepEqual([backoffSec(1), backoffSec(3), backoffSec(20)], [2, 8, 900]);
+});
+
+test('consume: a worker that died after claiming loses no event; a failed delete keeps the event done', async () => {
+  const p = plumbing();
+  const e = ev('JobCancelled');
+  // a claim whose worker died: busy while its lease runs, taken over after
+  await p.inbox.claim('audit', e.id, p.clock.now(), p.clock.now() + 60_000);
+  await p.queue.send('audit', e);
+  const seen: string[] = [];
+  const handler = (x: CloudEvent): Promise<void> => {
+    seen.push(x.id);
+    return Promise.resolve();
+  };
+  assert.equal((await consume(p, 'audit', handler)).busy, 1);
+  assert.deepEqual(seen, []);
+  p.clock.advance(61_000);
+  assert.equal((await consume(p, 'audit', handler)).handled, 1);
+  assert.deepEqual(seen, [e.id]);
+  // the handler succeeded but the delete failed: the redelivery is a duplicate, the side effect does not repeat
+  const f = ev('JobCancelled');
+  await p.queue.send('audit', f);
+  const queue = { ...p.queue, remove: () => Promise.reject(new Error('lost connection')) };
+  assert.equal((await consume({ ...p, queue }, 'audit', handler)).handled, 1);
+  p.clock.advance(61_000);
+  assert.equal((await consume(p, 'audit', handler)).duplicates, 1);
+  assert.deepEqual(seen, [e.id, f.id]);
+});
+
+test('subscriptions: "<context>.*" matches the CloudEvents source /noema/<context>', () => {
+  const s = createSubscriptions();
+  s.add({ id: 'learn_all', kind: 'projection', events: ['learn.*'] });
+  assert.equal(s.of(ev('AnswerRecorded', 'learn')).length, 1);
+  assert.equal(s.of(ev('JobCancelled')).length, 0);
 });
 
 test('jobs_resume: a job cut off half way is claimed again after its lease and resumes from its checkpoint', async () => {
@@ -164,7 +198,7 @@ test('jobs.get, jobs.list and jobs.cancel through the bus: only the caller’s o
   const outbox = memoryOutbox(() => T0);
   let id = 0;
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => T0 }, newId: () => `id${String(++id)}` });
-  handleJobOperations(bus, { store, outbox, now: () => T0, newId: () => `ev${String(++id)}` });
+  handleJobOperations(bus, { store, transact: memoryPlatformTx(store, outbox), now: () => T0, newId: () => `ev${String(++id)}` });
   const me = { principal: { id: 'me', kind: 'learner' as const, scopes: ['jobs:*'] } };
   for (let i = 0; i < 3; i++) await store.create({ id: `j${String(i)}`, operation: 'x.y', owner: 'me', input: null }, T0 + i);
   await store.create({ id: 'theirs', operation: 'x.y', owner: 'them', input: null }, T0);
@@ -191,9 +225,23 @@ test('jobs.get, jobs.list and jobs.cancel through the bus: only the caller’s o
   assert.equal(c.value.data.state, 'cancelled');
   assert.equal(c.value.receipt.events.length, 1);
   assert.equal(outbox.rows()[0]?.event.type, 'noema.platform.JobCancelled.v1');
+  const cancelled = outbox.rows()[0]?.event;
+  assert.ok(cancelled);
+  assert.deepEqual(checkEnvelope(cancelled), [], 'a valid CloudEvents envelope');
+  // a job that changes state between pages does not restart a state-filtered listing
+  const queued = await bus.call<{ jobs: { id: string }[]; next?: string }>('jobs.list', { state: 'queued', limit: 1 }, me);
+  assert.ok(queued.ok);
+  assert.equal(queued.value.data.next, 'j2');
+  await store.requestCancel('j2', T0);
+  const after = await bus.call<{ jobs: { id: string }[] }>('jobs.list', { state: 'queued', limit: 5, cursor: 'j2' }, me);
+  assert.ok(after.ok);
+  assert.deepEqual(
+    after.value.data.jobs.map(j => j.id),
+    ['j1'],
+  );
 });
 
-test('the worker: one tick dispatches, consumes and runs jobs, with a consumer span per event', async () => {
+test('the worker: a tick dispatches and consumes (jobs run apart), with a consumer span per event', async () => {
   const p = plumbing();
   const tracer = memoryTracer(p.clock.now);
   const jobs = memoryJobStore();
@@ -204,7 +252,9 @@ test('the worker: one tick dispatches, consumes and runs jobs, with a consumer s
   await jobs.create({ id: 'j', operation: 'x.y', owner: 'me', input: null }, p.clock.now());
   const e = ev('JobCancelled');
   await p.outbox.append([e]);
-  assert.deepEqual(await w.tick(), { dispatched: 1, consumed: 1, jobs: 1 });
+  assert.deepEqual(await w.tick(), { dispatched: 1, consumed: 1 });
+  assert.equal(await w.runJob(), true);
+  assert.equal(await w.runJob(), false);
   assert.deepEqual(got, [e.id]);
   await tracer.flush();
   assert.ok(tracer.batches.flatMap(b => b.spans).some(s => s.name === 'consume audit' && s.kind === 'consumer'));

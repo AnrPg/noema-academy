@@ -14,17 +14,27 @@ rebuilds, exports) must survive a pod that is moved or killed half way.
   and sends each event to the pgmq queue of every subscriber; an event with no subscriber is only marked dispatched and
   stays until retention (30 days by default) purges it. A **subscription registry** names each subscriber (its queue),
   its kind (context, projection, webhook) and the events it takes (by name, or `<context>.*`).
-- **Consumers** read their queue with a visibility timeout and record each event id in `inst.inbox` before handling it,
-  so a second delivery is removed without running. A failing handler releases its claim; the message shows again after
+- **Consumers** read their queue with a visibility timeout and claim each event id in `inst.inbox` with a lease (the
+  visibility timeout) before handling it; the claim is marked handled only after the handler succeeded, and only a
+  handled event is a duplicate, so a second delivery is removed without running and the claim of a worker that died is
+  taken over once its lease ends (no event is lost). Acknowledging (handled, then the queue delete) sits outside the
+  handler's error path: a failed delete only means one more delivery, dropped as a duplicate. A failing handler releases its claim; the message shows again after
   2^reads seconds (at most 15 minutes); after 8 reads it is **archived** (pgmq's archive is the dead-letter list).
 - **Jobs** `inst.jobs`: an operation of kind job creates a row and answers 202. A worker **claims** the oldest runnable
   job with a lease (`for update skip locked`); the handler saves **checkpoints** (progress and the state to resume from),
   each renewing the lease. A job whose lease expires is claimed again and **resumes from its checkpoint**. A cancel takes
-  a queued job at once and a running one at its next checkpoint, and writes `JobCancelled` to the outbox. A retryable
+  a queued job at once and a running one at its next checkpoint, and writes `JobCancelled` to the outbox in the same
+  transaction (the `PlatformUnitOfWork` port, one Postgres transaction). A retryable
   failure is run again up to 3 times; any other failure ends the job.
-- **noema-worker** runs these loops every second over Postgres (`NOEMA_DATABASE_URL`, the `postgres` driver behind the
+- **noema-worker** runs the event loop (dispatcher, then each consumer, one pass a second) and a few **job lanes**
+  (`NOEMA_WORKER_JOBS`, default 2) side by side, so a long job never holds up events; it runs these loops over Postgres (`NOEMA_DATABASE_URL`, the `postgres` driver behind the
   `SqlClient` port), traces each consumed event as a consumer span continuing the event's `traceparent`, and stops
-  cleanly on SIGTERM (no new pass, the current one finishes, telemetry is flushed, the connection closes). pg_cron
+  cleanly on SIGTERM (no new pass and no new job, the ones under way finish, telemetry is flushed, the connection
+  closes; a job cut off by the pod's grace period resumes elsewhere from its checkpoint).
+- **One image** for both (Dockerfile, `noema api` by default, `noema worker`), built by GitHub Actions
+  (`.github/workflows/image.yml`) into `ghcr.io/anrpg/noema-api`: `main-<UTC timestamp>` on every push to main (Flux
+  deploys it to staging), `release-<UTC timestamp>` on a `v*` tag (production). The cluster pulls it with a read-only
+  token kept SOPS-encrypted in the gitops repo (proj-palee/gitops, `noema-lite/`). pg_cron
   purges the inbox after 30 days.
 - **AsyncAPI 3.0** of the events is generated from the catalogue (`npm run gen` → dist/asyncapi.json).
 

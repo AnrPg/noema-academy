@@ -22,11 +22,14 @@ create table if not exists inst.outbox (
 create index if not exists outbox_pending on inst.outbox (seq) where dispatched_at is null;
 create index if not exists outbox_retention on inst.outbox (created_at) where dispatched_at is not null;
 
--- each consumer's inbox: the event ids it has handled
+-- each consumer's inbox: the event ids it is handling (claimed_until, a lease: a dead worker's claim is taken over
+-- once it runs out) or has handled (handled_at, set only after the handler succeeded; only those are duplicates)
 create table if not exists inst.inbox (
-  consumer   text not null,
-  event_id   text not null,
-  handled_at timestamptz not null default now(),
+  consumer      text not null,
+  event_id      text not null,
+  claimed_until timestamptz,
+  handled_at    timestamptz,
+  created_at    timestamptz not null default now(),
   primary key (consumer, event_id)
 );
 
@@ -57,6 +60,6 @@ create index if not exists jobs_owner on inst.jobs (owner, created_at desc);
 do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('noema-inbox-retention', '17 3 * * *', $c$delete from inst.inbox where handled_at < now() - interval '30 days'$c$);
+    perform cron.schedule('noema-inbox-retention', '17 3 * * *', $c$delete from inst.inbox where created_at < now() - interval '30 days'$c$);
   end if;
 end $$;

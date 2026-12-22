@@ -9,9 +9,9 @@ import type { OperationRegistry } from '../contracts/operations/registry.ts';
 import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
-import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
+import { memoryJobStore, memoryOutbox, memoryPlatformTx } from '../adapters/memory/dispatch.ts';
 import { pgClient } from '../adapters/postgres/client.ts';
-import { pgJobStore, pgOutbox } from '../adapters/postgres/dispatch.ts';
+import { pgJobStore, pgOutbox, pgPlatformTx } from '../adapters/postgres/dispatch.ts';
 import type { ServerOutbox } from '../ports/dispatch.ts';
 import type { JobStore } from '../ports/jobs.ts';
 import { jwtVerifier } from '../adapters/jwt/verifier.ts';
@@ -128,7 +128,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     bus = createOperationBus({ registry, clock: { now }, newId });
     // the registry is served for every operation the server answers, never for the device's own
     const own = bus;
-    handleJobOperations(own, { store: jobs, outbox, now, newId });
+    const transact = !parts.jobs && !parts.outbox && db ? pgPlatformTx(db) : memoryPlatformTx(jobs, outbox);
+    handleJobOperations(own, { store: jobs, transact, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

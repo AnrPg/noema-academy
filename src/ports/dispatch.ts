@@ -49,9 +49,15 @@ export interface MessageQueue {
   buried(queue: string, limit: number): Promise<readonly QueuedMessage[]>;
 }
 
+/** claimed: run the handler · done: handled before, drop the message · busy: another consumer holds a live claim */
+export type InboxClaim = 'claimed' | 'done' | 'busy';
+
 export interface ConsumerInbox {
-  /** true the first time a consumer sees an event id; false afterwards (the event was handled already). */
-  claim(consumer: string, eventId: string): Promise<boolean>;
+  /** Claim an event id until `leaseUntil`. A claim whose lease ran out (its worker died) is taken over; only a
+      completed event is a duplicate. */
+  claim(consumer: string, eventId: string, now: number, leaseUntil: number): Promise<InboxClaim>;
+  /** The handler succeeded: from now on every delivery of the event is a duplicate. */
+  complete(consumer: string, eventId: string, now: number): Promise<void>;
   /** Forget a claim (the handler failed: the next delivery runs it again). */
   release(consumer: string, eventId: string): Promise<void>;
 }

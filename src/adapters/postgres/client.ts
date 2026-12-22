@@ -7,11 +7,16 @@ export function pgClient(
   options: { readonly max?: number; readonly application?: string } = {},
 ): SqlClient & { end(): Promise<void> } {
   const sql = postgres(url, { max: options.max ?? 5, prepare: false, connection: { application_name: options.application ?? 'noema' } });
-  return {
+  const over = (s: postgres.Sql | postgres.TransactionSql): SqlClient => ({
     async query<T>(text: string, params: readonly unknown[] = []) {
-      const rows = await sql.unsafe(text, params as never[]);
+      const rows = await s.unsafe(text, params as never[]);
       return [...rows] as T[];
     },
-    end: () => sql.end({ timeout: 5 }),
-  };
+    async transaction<T>(work: (tx: SqlClient) => Promise<T>): Promise<T> {
+      // a transaction inside a transaction runs on the same one
+      if (s !== sql) return work(over(s));
+      return sql.begin(tx => work(over(tx)));
+    },
+  });
+  return { ...over(sql), end: () => sql.end({ timeout: 5 }) };
 }

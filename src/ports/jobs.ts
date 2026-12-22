@@ -3,6 +3,8 @@
  * one worker with a lease, saves checkpoints while it runs, and ends done, failed or cancelled. A worker that dies leaves
  * its lease to expire; the next claim resumes the job from its last checkpoint.
  */
+import type { ServerOutbox } from './dispatch.ts';
+
 export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
 export interface Job {
@@ -60,3 +62,11 @@ export interface JobStore {
   /** Ask a job to stop: a queued job is cancelled at once, a running one at its next checkpoint. The job after it. */
   requestCancel(id: string, now: number): Promise<Job | null>;
 }
+
+/** The job store and the outbox inside one transaction: a change and its events commit together (the outbox
+    guarantee, docs/adr/013). */
+export interface PlatformTx {
+  readonly jobs: JobStore;
+  readonly outbox: ServerOutbox;
+}
+export type PlatformUnitOfWork = <T>(work: (tx: PlatformTx) => Promise<T>) => Promise<T>;

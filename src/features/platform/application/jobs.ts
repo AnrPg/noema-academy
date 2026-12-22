@@ -7,8 +7,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import type { ServerOutbox } from '../../../ports/dispatch.ts';
-import type { Job, JobState, JobStore } from '../../../ports/jobs.ts';
+import type { Job, JobState, JobStore, PlatformUnitOfWork } from '../../../ports/jobs.ts';
 import type { OperationBus } from './operation-bus.ts';
 
 /** What a running handler can do. */
@@ -121,7 +120,7 @@ const view = (j: Job): Record<string, unknown> => ({
     JobCancelled to the outbox. */
 export function handleJobOperations(
   bus: OperationBus,
-  d: { readonly store: JobStore; readonly outbox: ServerOutbox; readonly now: () => number; readonly newId: () => string },
+  d: { readonly store: JobStore; readonly transact: PlatformUnitOfWork; readonly now: () => number; readonly newId: () => string },
 ): void {
   const { store, now } = d;
   const mine = async (id: string, who: string): Promise<Job | null> => {
@@ -152,21 +151,25 @@ export function handleJobOperations(
   bus.handle('jobs.cancel', async (input: { id: string }, ctx) => {
     const j = await mine(input.id, ctx.principal.id);
     if (!j) return err(missing(input.id));
-    const after = (await store.requestCancel(j.id, now())) ?? j;
-    const state = after.state === 'done' || after.state === 'failed' ? after.state : 'cancelled';
-    const event: CloudEvent = {
-      specversion: '1.0',
-      id: d.newId(),
-      source: 'platform',
-      type: 'noema.platform.JobCancelled.v1',
-      subject: j.id,
-      time: new Date(now()).toISOString(),
-      datacontenttype: 'application/json',
-      ...(j.tenant ? { tenantid: j.tenant } : {}),
-      ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
-      data: { id: j.id, state },
-    };
-    await d.outbox.append([event]);
+    // the cancel and its event commit together (the outbox guarantee)
+    const { state, event } = await d.transact(async tx => {
+      const after = (await tx.jobs.requestCancel(j.id, now())) ?? j;
+      const s = after.state === 'done' || after.state === 'failed' ? after.state : 'cancelled';
+      const e: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/platform',
+        type: 'noema.platform.JobCancelled.v1',
+        subject: j.id,
+        time: new Date(now()).toISOString(),
+        datacontenttype: 'application/json',
+        ...(j.tenant ? { tenantid: j.tenant } : {}),
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { id: j.id, state: s },
+      };
+      await tx.outbox.append([e]);
+      return { state: s, event: e };
+    });
     return ok({ data: { id: j.id, state }, events: [event.id] });
   });
 }

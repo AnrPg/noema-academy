@@ -5,7 +5,7 @@
  */
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { ConsumerInbox, MessageQueue, OutboxRow, QueuedMessage, ServerOutbox } from '../../ports/dispatch.ts';
-import type { Job, JobState, JobStore, NewJob } from '../../ports/jobs.ts';
+import type { Job, JobState, JobStore, NewJob, PlatformUnitOfWork } from '../../ports/jobs.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 const QUEUE_RE = /^[a-z][a-z0-9_]{0,46}$/;
@@ -98,12 +98,28 @@ export function pgQueue(sql: SqlClient): MessageQueue {
 
 export function pgInbox(sql: SqlClient): ConsumerInbox {
   return {
-    async claim(consumer, eventId) {
-      const rows = await sql.query('insert into inst.inbox (consumer, event_id) values ($1, $2) on conflict do nothing returning 1', [
+    async claim(consumer, eventId, now, leaseUntil) {
+      // a new claim, or the take-over of one whose lease ran out and that never completed
+      const taken = await sql.query(
+        `insert into inst.inbox (consumer, event_id, claimed_until) values ($1, $2, $4)
+         on conflict (consumer, event_id) do update set claimed_until = excluded.claimed_until
+           where inst.inbox.handled_at is null and inst.inbox.claimed_until <= $3
+         returning 1`,
+        [consumer, eventId, new Date(now), new Date(leaseUntil)],
+      );
+      if (taken.length === 1) return 'claimed';
+      const rows = await sql.query<{ done: boolean }>(
+        'select handled_at is not null as done from inst.inbox where consumer = $1 and event_id = $2',
+        [consumer, eventId],
+      );
+      return rows[0]?.done === false ? 'busy' : 'done';
+    },
+    async complete(consumer, eventId, now) {
+      await sql.query('update inst.inbox set handled_at = $3, claimed_until = null where consumer = $1 and event_id = $2', [
         consumer,
         eventId,
+        new Date(now),
       ]);
-      return rows.length === 1;
     },
     async release(consumer, eventId) {
       await sql.query('delete from inst.inbox where consumer = $1 and event_id = $2', [consumer, eventId]);
@@ -226,3 +242,9 @@ export function pgJobStore(sql: SqlClient): JobStore {
       ),
   };
 }
+
+/** The PlatformUnitOfWork (src/ports/jobs.ts) over one Postgres transaction. */
+export const pgPlatformTx =
+  (sql: SqlClient): PlatformUnitOfWork =>
+  work =>
+    sql.transaction(tx => work({ jobs: pgJobStore(tx), outbox: pgOutbox(tx) }));

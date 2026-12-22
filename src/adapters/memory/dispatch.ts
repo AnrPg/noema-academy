@@ -2,7 +2,7 @@
     JobStore (src/ports/dispatch.ts, src/ports/jobs.ts): the tests' adapters and a server run without a database. */
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { ConsumerInbox, MessageQueue, OutboxRow, QueuedMessage, ServerOutbox } from '../../ports/dispatch.ts';
-import type { Job, JobStore, NewJob } from '../../ports/jobs.ts';
+import type { Job, JobStore, NewJob, PlatformUnitOfWork } from '../../ports/jobs.ts';
 
 export function memoryOutbox(
   now: () => number,
@@ -110,20 +110,34 @@ export function memoryQueue(now: () => number): MessageQueue & { readonly size: 
 }
 
 export function memoryInbox(): ConsumerInbox {
-  const seen = new Set<string>();
+  /** key → lease end, or 'done' */
+  const rows = new Map<string, number | 'done'>();
+  const key = (consumer: string, eventId: string): string => `${consumer}\u0000${eventId}`;
   return {
-    claim(consumer, eventId) {
-      const k = `${consumer}\u0000${eventId}`;
-      if (seen.has(k)) return Promise.resolve(false);
-      seen.add(k);
-      return Promise.resolve(true);
+    claim(consumer, eventId, now, leaseUntil) {
+      const k = key(consumer, eventId);
+      const r = rows.get(k);
+      if (r === 'done') return Promise.resolve('done' as const);
+      if (r !== undefined && r > now) return Promise.resolve('busy' as const);
+      rows.set(k, leaseUntil);
+      return Promise.resolve('claimed' as const);
+    },
+    complete(consumer, eventId) {
+      rows.set(key(consumer, eventId), 'done');
+      return Promise.resolve();
     },
     release(consumer, eventId) {
-      seen.delete(`${consumer}\u0000${eventId}`);
+      rows.delete(key(consumer, eventId));
       return Promise.resolve();
     },
   };
 }
+
+/** The PlatformUnitOfWork over memory adapters (one process, nothing to roll back to). */
+export const memoryPlatformTx =
+  (jobs: JobStore, outbox: ServerOutbox): PlatformUnitOfWork =>
+  work =>
+    work({ jobs, outbox });
 
 type Row = { -readonly [K in keyof Job]: Job[K] } & { worker?: string };
 
@@ -156,11 +170,15 @@ export function memoryJobStore(): JobStore {
     },
     get: id => Promise.resolve(jobs.has(id) ? copy(jobs.get(id) as Row) : null),
     list(owner, o) {
-      const all = [...jobs.values()]
-        .filter(j => j.owner === owner && (!o.state || j.state === o.state))
+      // newest first by (createdAt, id); the cursor is resolved from the whole store, so a job that changed state
+      // between pages does not restart the listing
+      const cursor = o.after ? jobs.get(o.after) : undefined;
+      const before = (j: Row): boolean =>
+        !cursor || j.createdAt < cursor.createdAt || (j.createdAt === cursor.createdAt && j.id < cursor.id);
+      const page = [...jobs.values()]
+        .filter(j => j.owner === owner && (!o.state || j.state === o.state) && before(j))
         .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1));
-      const from = o.after ? all.findIndex(j => j.id === o.after) + 1 : 0;
-      return Promise.resolve(all.slice(from, from + o.limit).map(copy));
+      return Promise.resolve(page.slice(0, o.limit).map(copy));
     },
     claim(operations, worker, now, leaseMs) {
       const ready = [...jobs.values()]

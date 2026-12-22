@@ -1,8 +1,10 @@
 /**
  * noema-worker (docs/adr/013, 017; plan F1-DSP, P0-WRK): the loops beside noema-api — the dispatcher (outbox → the
  * queues of the subscribers), one consumer per subscriber, the job runner and the outbox retention. `createWorker` wires
- * them over any adapters (tests use memory ones); `npm run worker` runs them on Postgres + pgmq (NOEMA_DATABASE_URL) and
- * stops cleanly on SIGTERM: no new pass starts, the passes under way finish, then the connection closes.
+ * them over any adapters (tests use memory ones); `npm run worker` runs them on Postgres + pgmq (NOEMA_DATABASE_URL):
+ * the event loop and a few job lanes side by side, so a long job never holds up event delivery. On SIGTERM no new pass
+ * and no new job starts, the pass and the jobs under way finish (a job cut off by the pod's grace period resumes
+ * elsewhere from its last checkpoint), then the connection closes.
  */
 import { NoemaError } from '../kernel/errors.ts';
 import type { CloudEvent } from '../contracts/events/cloudevents.ts';
@@ -38,8 +40,10 @@ export interface Worker {
   readonly jobs: JobRunner;
   subscribe(s: Subscriber, handler: EventHandler): void;
   handleJob(operation: string, handler: JobHandler): void;
-  /** One pass of every loop; how much each did. */
-  tick(): Promise<{ readonly dispatched: number; readonly consumed: number; readonly jobs: number }>;
+  /** One pass of the event loops (dispatcher, then every consumer); how much each did. Jobs run apart (runJob). */
+  tick(): Promise<{ readonly dispatched: number; readonly consumed: number }>;
+  /** Claim and run one job; false when none is ready. */
+  runJob(): Promise<boolean>;
   purge(): Promise<number>;
 }
 
@@ -76,14 +80,13 @@ export function createWorker(d: WorkerDeps): Worker {
       metric('noema.dispatch.messages', r.messages, 'platform.dispatch');
       let consumed = 0;
       for (const [id, h] of handlers) {
-        const c = await consume({ queue: d.queue, inbox: d.inbox }, id, h);
+        const c = await consume({ queue: d.queue, inbox: d.inbox, now: d.now }, id, h);
         consumed += c.handled;
         metric('noema.dispatch.buried', c.buried, 'platform.consume');
       }
-      let ran = 0;
-      while ((await jobs.runOne()) !== null) ran++;
-      return { dispatched: r.messages, consumed, jobs: ran };
+      return { dispatched: r.messages, consumed };
     },
+    runJob: async () => (await jobs.runOne()) !== null,
     purge: () => purgeOutbox(d.outbox, d.now(), d.outboxDays ?? 30),
   };
 }

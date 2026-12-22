@@ -5,8 +5,9 @@
  *
  * • A queue only with a subscriber: an event nobody subscribes to is marked dispatched and stays in the outbox until
  *   retention purges it; it is never enqueued.
- * • At least once on the wire, once in effect: a consumer claims each event id in its inbox before handling it, so a
- *   message delivered twice runs once; a handler that fails releases its claim and the message shows again after a
+ * • At least once on the wire, once in effect: a consumer claims each event id in its inbox (with a lease, so the claim
+ *   of a worker that died is taken over) and marks it done only after the handler succeeded, so a message delivered
+ *   twice runs once and none is lost; a handler that fails releases its claim and the message shows again after a
  *   backoff (2^reads seconds, at most 15 minutes); after `maxAttempts` reads it is buried in the queue's archive (the
  *   dead letters).
  * Pure: the clock, the queue, the outbox and the inbox are ports.
@@ -20,13 +21,16 @@ export interface Subscriber {
   /** the queue's name too: [a-z][a-z0-9_]{0,46} (pgmq's limit) */
   readonly id: string;
   readonly kind: SubscriberKind;
-  /** event names of the catalogue ("AssignmentPublished"), or "<context>.*" for every event of a context's source */
+  /** event names of the catalogue ("AssignmentPublished"), or "<context>.*" for every event of a context (the source
+      "/noema/<context>") */
   readonly events: readonly string[];
 }
 
 const QUEUE_RE = /^[a-z][a-z0-9_]{0,46}$/;
 /** "noema.<context>.<Name>.v1" → "<Name>" */
 export const eventName = (type: string): string => type.split('.').slice(2, -1).join('.');
+/** "/noema/<context>" (the CloudEvents source, src/contracts/events/cloudevents.ts) → "<context>" */
+export const sourceContext = (source: string): string => source.replace(/^\/noema\//, '');
 
 export interface SubscriptionRegistry {
   add(s: Subscriber): void;
@@ -46,7 +50,8 @@ export function createSubscriptions(): SubscriptionRegistry {
     list: () => [...subs.values()],
     of(e) {
       const name = eventName(e.type);
-      return [...subs.values()].filter(s => s.events.some(p => p === name || (p.endsWith('.*') && e.source === p.slice(0, -2))));
+      const context = sourceContext(e.source);
+      return [...subs.values()].filter(s => s.events.some(p => p === name || (p.endsWith('.*') && context === p.slice(0, -2))));
     },
   };
 }
@@ -101,6 +106,8 @@ export interface ConsumeReport {
   readonly duplicates: number;
   readonly retried: number;
   readonly buried: number;
+  /** claimed by another consumer whose lease still runs: shown again when it ends */
+  readonly busy: number;
 }
 
 /** The backoff after the n-th failed read: 2^n seconds, at most 15 minutes. */
@@ -108,28 +115,35 @@ export const backoffSec = (reads: number): number => Math.min(900, 2 ** Math.max
 
 /** One pass of one consumer over its queue. */
 export async function consume(
-  d: { readonly queue: MessageQueue; readonly inbox: ConsumerInbox },
+  d: { readonly queue: MessageQueue; readonly inbox: ConsumerInbox; readonly now: () => number },
   subscriber: string,
   handler: EventHandler,
   o: ConsumeOptions = {},
 ): Promise<ConsumeReport> {
   const maxAttempts = o.maxAttempts ?? 8;
-  const messages = await d.queue.read(subscriber, o.visibilitySec ?? 60, o.batch ?? 20);
+  const visibilitySec = o.visibilitySec ?? 60;
+  const messages = await d.queue.read(subscriber, visibilitySec, o.batch ?? 20);
   let handled = 0;
   let duplicates = 0;
   let retried = 0;
   let buried = 0;
+  let busy = 0;
   for (const m of messages) {
     const event = m.body as CloudEvent;
-    if (!(await d.inbox.claim(subscriber, event.id))) {
+    const now = d.now();
+    const claim = await d.inbox.claim(subscriber, event.id, now, now + visibilitySec * 1000);
+    if (claim === 'done') {
       await d.queue.remove(subscriber, m.id);
       duplicates++;
       continue;
     }
+    if (claim === 'busy') {
+      await d.queue.retryLater(subscriber, m.id, visibilitySec);
+      busy++;
+      continue;
+    }
     try {
       await handler(event);
-      await d.queue.remove(subscriber, m.id);
-      handled++;
     } catch {
       await d.inbox.release(subscriber, event.id);
       if (m.reads >= maxAttempts) {
@@ -139,9 +153,15 @@ export async function consume(
         await d.queue.retryLater(subscriber, m.id, backoffSec(m.reads));
         retried++;
       }
+      continue;
     }
+    // acknowledged outside the handler's catch: once it succeeded, its claim is never released
+    await d.inbox.complete(subscriber, event.id, d.now());
+    handled++;
+    // a failed delete only means one more delivery, which the inbox drops as a duplicate
+    await d.queue.remove(subscriber, m.id).catch(() => undefined);
   }
-  return { handled, duplicates, retried, buried };
+  return { handled, duplicates, retried, buried, busy };
 }
 
 /** Retention of the outbox: dispatched events older than `days` go. */
