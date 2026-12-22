@@ -28,6 +28,12 @@ export interface PickerData {
   /** null: a confirmation e-mail was sent */
   signUp(email: string, pw: string, name: string): Promise<PickerAccount | null>;
   recover(email: string): Promise<void>;
+  /** the outside accounts the server takes besides e-mail (['google']); optional */
+  providers?(): Promise<readonly string[]>;
+  /** leaves the page for the provider's sign-in; the app comes back signed in */
+  signInWith?(provider: string): Promise<void>;
+  /** the error of a sign-in with an outside account that just came back, once */
+  oauthError?(): unknown;
   toast(text: string): void;
   err(e: unknown): string;
 }
@@ -38,11 +44,18 @@ export const PROFILE_FACES = ['🦉', '🦊', '🐼', '🐯', '🦄', '🐙', '�
 type Mode = 'list' | 'pin' | 'new' | 'in' | 'up';
 
 export class NoemaAccountPicker extends NoemaElement {
-  static override properties = { data: { attribute: false }, mode: { state: true }, msg: { state: true }, busy: { state: true } };
+  static override properties = {
+    data: { attribute: false },
+    mode: { state: true },
+    msg: { state: true },
+    busy: { state: true },
+    providers: { state: true },
+  };
   declare data: PickerData | undefined;
   declare mode: Mode;
   declare msg: string;
   declare busy: boolean;
+  declare providers: readonly string[];
   #locked: PickerAccount | null = null;
   #face: string = PROFILE_FACES[0];
 
@@ -51,6 +64,31 @@ export class NoemaAccountPicker extends NoemaElement {
     this.mode = 'list';
     this.msg = '';
     this.busy = false;
+    this.providers = [];
+  }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const d = this.data;
+    if (!d?.cloud) return;
+    const failed = d.oauthError?.();
+    if (failed) {
+      this.mode = 'in';
+      this.msg = d.err(failed);
+    }
+    void d.providers?.().then(p => {
+      this.providers = p;
+    });
+  }
+  async #outside(provider: string): Promise<void> {
+    const d = this.data;
+    if (!d?.signInWith) return;
+    this.busy = true;
+    try {
+      await d.signInWith(provider);
+    } catch (e) {
+      this.msg = d.err(e);
+      this.busy = false;
+    }
   }
   protected override createRenderRoot(): HTMLElement {
     return this;
@@ -241,6 +279,13 @@ export class NoemaAccountPicker extends NoemaElement {
               aria-label=${this.t('loader.cloud.password')}
               @keydown=${this.#enter(() => void this.#cloud())}
             />
+            ${
+              this.providers.includes('google')
+                ? html`<button class="btn" ?disabled=${this.busy} @click=${() => void this.#outside('google')}>
+                    ${this.t('loader.cloud.google')}
+                  </button>`
+                : nothing
+            }
             <div class="tiny" role="status">${this.msg}</div>
             <div class="row">
               ${back}<button class="btn primary" ?disabled=${this.busy} @click=${() => void this.#cloud()}>

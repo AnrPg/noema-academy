@@ -137,5 +137,6 @@
   "err.ui.claude.packageReceived": "已收到資料包：{file}（{mb, number, ::.0 group-off} MB，{n, plural, other {#個來源檔案}}）",
   "err.ui.claude.packReceived": "已收到學習包：{file}（{kb, number, ::group-off} KB）",
   "err.ui.claude.fileFailed": "{file}：{error}",
-  "err.ui.claude.notAPack": "{file} 不是有效的學習包：{error}"
+  "err.ui.claude.notAPack": "{file} 不是有效的學習包：{error}",
+  "err.auth.oauth_failed": "無法使用 Google 登入：{detail}"
 }

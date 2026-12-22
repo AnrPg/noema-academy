@@ -69,3 +69,22 @@ GitHub Actions, checks `/healthz`, and pushes `ghcr.io/anrpg/noema-api:main-<UTC
 `release-<UTC timestamp>` on a `v*` tag. Flux image automation in the gitops repo (proj-palee/gitops, folder
 `noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
 (`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
+
+## The app and the connector (noema-web)
+
+`docker/web.Dockerfile` builds the app the way Netlify did (`python3 tools/build.py site`, then the pinned Pyodide) and
+serves it with `src/composition/web-node.ts` on port 8080: the files of dist/site with the rules of its `_headers`, `/policy`
+and `/terms`, and the functions of dist/functions at their paths (the Claude connector at `/mcp` and
+`/.well-known/oauth-protected-resource…`, the picture fetcher at `/api/img`…). `NOEMA_SITE_URL` (e.g.
+`https://noema-staging.anr.4kq.net`) is the address it is served at: it replaces `siteUrl` in /config.js and in the
+connector's OAuth metadata. The connector's secrets come from the environment as on Netlify (`NOEMA_GEMINI_API_KEY`,
+`NOEMA_EMBED_MODEL`, `NOEMA_TUTOR_PAYWALL`). `.github/workflows/image.yml` builds `ghcr.io/anrpg/noema-web` with the same
+`main-…` / `release-…` tags as noema-api. Locally: `python3 tools/build.py site && node --experimental-strip-types src/composition/web-node.ts`.
+
+### Sign in with Google
+
+Supabase Auth's Google provider (docs/adr/031): the sign-in form shows "Continue with Google" when the server's public
+settings (`/auth/v1/settings`) list it. The app sends the learner to `<supabaseUrl>/auth/v1/authorize?provider=google` with a
+PKCE challenge and comes back to the address it was opened from with `?code=…`, which `engine/cloud.js` exchanges for a
+session. Google's OAuth client has one redirect URI, `https://noema-api.4kq.net/auth/v1/callback`; every address the app is
+served at must be in Supabase Auth's allowed redirect list (`GOTRUE_URI_ALLOW_LIST`).

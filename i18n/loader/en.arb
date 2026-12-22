@@ -2719,5 +2719,9 @@
   "loader.pwa.later": "Later",
   "@loader.pwa.later": {
     "description": "Button on that note: close it and go on with this version."
+  },
+  "loader.cloud.google": "Continue with Google",
+  "@loader.cloud.google": {
+    "description": "Button on the sign-in / create-account form: signs in with a Google account (shown only when the server allows Google sign-in). \"Google\" is a brand name, never translated."
   }
 }

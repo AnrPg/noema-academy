@@ -5,5 +5,6 @@
   "loader.storage.low": "مساحة التخزين في هذا الجهاز ممتلئة تقريبًا (مستخدم منها {pct}%). اعمل نسخة احتياطية (أنا › البيانات والمزامنة)، وبعدين احذف المواد اللي مش محتاجها.",
   "loader.pwa.updateReady": "يتوفر إصدار جديد.",
   "loader.pwa.reload": "إعادة التحميل",
-  "loader.pwa.later": "لاحقًا"
+  "loader.pwa.later": "لاحقًا",
+  "loader.cloud.google": "المتابعة باستخدام Google"
 }

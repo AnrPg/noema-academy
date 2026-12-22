@@ -239,6 +239,11 @@ export function createApp(win: Window = window): App {
     recover: async email => {
       await W().NoemaCloud?.recover(email);
     },
+    providers: async () => (await W().NoemaCloud?.providers()) ?? [],
+    signInWith: async provider => {
+      await W().NoemaCloud?.signInWith(provider);
+    },
+    oauthError: () => W().NoemaCloud?.takeOAuthError(),
     toast: t => {
       N.toast(t);
     },

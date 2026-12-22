@@ -103,6 +103,25 @@
     const j = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token }, auth: false }).catch(e => { if (e.code === 'auth.session_expired' || /invalid|expired|not found/i.test(e.message)) setSession(null); throw e; });
     setSession(j); return session();
   }
+  /* ---------- outside accounts (Google): OAuth with PKCE, docs/adr/031 ---------- */
+  const PKCE = 'noema1:cloud:pkce';
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  /** Back from the provider: ?code=… (with the verifier this tab saved) becomes the session; ?error=… is kept for the picker. */
+  async function finishRedirect() {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const code = q.get('code'), error = q.get('error_description') || q.get('error') || h.get('error_description');
+    if (!code && !error) return;
+    const saved = (() => { try { return JSON.parse(sessionStorage.getItem(PKCE) || 'null'); } catch (e) { return null; } })();
+    if (!saved) return;   // a ?code= that is not ours (no sign-in started in this tab)
+    sessionStorage.removeItem(PKCE);
+    const url = new URL(location.href);
+    for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) url.searchParams.delete(k);
+    if (error) url.hash = '';
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    if (error) throw coded(error, 'auth.oauth_failed', { detail: error });
+    const j = await call('/auth/v1/token?grant_type=pkce', { method: 'POST', auth: false, body: { auth_code: code, code_verifier: saved.verifier } });
+    setSession(j); syncLocale();
+  }
   const uid = () => session()?.user.id;
   const accId = () => 'u_' + uid();
   const enc = s => encodeURIComponent(s);
@@ -431,6 +450,7 @@
     api: (path, o) => call(path, o), uid,
     async init(cfg) {
       CFG = cfg; BASE = cfg.supabaseUrl.replace(/\/+$/, ''); KEY = cfg.supabaseKey || cfg.supabaseAnonKey || '';
+      await finishRedirect().catch(e => { st.oauthError = e; NoemaCore.errors.report(e, { where: 'cloud.oauth.finish', severity: 'warning' }); });
       if (session()) { try { await fresh(); } catch (e) { console.warn('[cloud] session refresh failed', e.message); } }   // i18n-ignore
       if (window.NoemaI18n && !st.localeHook) { st.localeHook = true; NoemaI18n.onChange(() => { syncLocale(); }); Promise.resolve(NoemaI18n.ready).then(syncLocale, () => { }); }
     },
@@ -444,6 +464,23 @@
       return { session: false };
     },
     async signIn(email, password) { const j = await call('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email, password } }); setSession(j); syncLocale(); return true; },
+    /** The sign-in providers the server has switched on besides e-mail (Supabase Auth's public settings), e.g. ['google'];
+        [] when it cannot be asked. */
+    async providers() {
+      if (!st.providers) st.providers = call('/auth/v1/settings', { auth: false }).then(j => Object.keys((j && j.external) || {}).filter(k => k !== 'email' && k !== 'phone' && j.external[k] === true), () => []);
+      return st.providers;
+    },
+    /** Sign in with an outside account (Supabase Auth OAuth with PKCE): the page goes to the provider and comes back here
+        with ?code=…, which init() exchanges for a session. */
+    async signInWith(provider) {
+      const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+      const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+      sessionStorage.setItem(PKCE, JSON.stringify({ verifier, base: BASE, at: Date.now() }));
+      const back = location.origin + location.pathname;
+      location.assign(BASE + '/auth/v1/authorize?provider=' + enc(provider) + '&redirect_to=' + enc(back) + '&code_challenge=' + enc(challenge) + '&code_challenge_method=s256');
+    },
+    /** An error of the last outside sign-in (shown once by the account picker), then forgotten. */
+    takeOAuthError() { const e = st.oauthError || null; st.oauthError = null; return e; },
     async recover(email) { await call('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }); },
     async signOut() { NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
     async saveProfile(p) {

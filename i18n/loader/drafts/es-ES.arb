@@ -5,5 +5,6 @@
   "loader.storage.low": "El almacenamiento de este dispositivo está casi lleno ({pct} % en uso). Haz una copia de seguridad (Yo › Datos y sincronización) y luego quita las asignaturas que ya no necesites.",
   "loader.pwa.updateReady": "Hay una nueva versión lista.",
   "loader.pwa.reload": "Recargar",
-  "loader.pwa.later": "Más tarde"
+  "loader.pwa.later": "Más tarde",
+  "loader.cloud.google": "Continuar con Google"
 }

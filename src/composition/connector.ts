@@ -24,7 +24,15 @@ function secretsFromEnv(): ConnectorSecrets {
   return { ...(key ? { geminiKey: key } : {}), ...(model ? { embedModel: model } : {}), ...(paywall ? { tutorPaywall: true } : {}) };
 }
 
-export function register(d: ConnectorData = data, o: { fetch?: typeof fetch; secrets?: ConnectorSecrets } = {}): Router {
+/** The address the connector is served at: NOEMA_SITE_URL when set (one image for staging and production, served by
+    src/composition/web-node.ts), else the build's siteUrl. */
+function withSite(d: ConnectorData): ConnectorData {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  const site = (env['NOEMA_SITE_URL'] ?? '').trim().replace(/\/+$/, '');
+  return site ? { ...d, config: { ...d.config, siteUrl: site } } : d;
+}
+
+export function register(d: ConnectorData = withSite(data), o: { fetch?: typeof fetch; secrets?: ConnectorSecrets } = {}): Router {
   const engine = engineFrom(LEGACY_SOURCES, {
     NoemaCore: Object.freeze({ version: 1, contracts, engines: nodeEngines(), roadmaps: roadmapsDomain, bridges: bridgesDomain }),
   });
