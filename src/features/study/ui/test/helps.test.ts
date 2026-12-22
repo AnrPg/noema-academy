@@ -98,6 +98,6 @@ test('an exercise without a learnable is its own unit, as in the diagnosis: name
   const groups = patternGroups(a, [lone], [{ id: 'h9', kind: 'gap', learnable: 'q9', target: 'q9', support: 'moderate' }]);
   assert.deepEqual(
     groups.map(g => [g.label, g.exercises.map(e => e.id)]),
-    [['Which law links voltage and current?', ['q9']]],
+    [['Which **law** links voltage and current?', ['q9']]],
   );
 });

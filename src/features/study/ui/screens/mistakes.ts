@@ -7,7 +7,7 @@ import type { Exercise } from '../../domain/pack.ts';
 import { HOME, type StudyApp } from '../app.ts';
 import type { MistakePattern } from '../host.ts';
 import { mistakesByCat } from '../kmap.ts';
-import { html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
+import { F, html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
 
 const GYM = '#/mistakes';
@@ -21,7 +21,7 @@ export function mistakesView(app: StudyApp): void {
 /** one pattern of the gym: its open mistakes (those on its learnable, and on its neighbour when it is a confusion) */
 export interface PatternGroup {
   readonly pattern: MistakePattern;
-  /** the learnable's goal in the chapter's map (else the start of the exercise's question, else the id) */
+  /** the learnable's goal in the chapter's map (else the exercise's question, else the id): pack text, drawn with F */
   readonly label: string;
   readonly exercises: readonly Exercise[];
 }
@@ -47,12 +47,9 @@ export function patternGroups(app: StudyApp, list: readonly Exercise[], patterns
     const first = xs[0];
     if (!first) continue;
     for (const e of xs) taken.add(e.id);
-    // its name: the learnable's goal, else (a pattern on one exercise) the start of its question
-    const q = (first.q ?? '')
-      .replace(/[*_`#]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    out.push({ pattern: p, label: goal(p.learnable) ?? (q ? (q.length > 60 ? `${q.slice(0, 59)}…` : q) : p.learnable), exercises: xs });
+    // its name: the learnable's goal, else (a pattern on one exercise) its question, as the pack writes it (cut by CSS)
+    const q = (first.q ?? '').trim();
+    out.push({ pattern: p, label: goal(p.learnable) ?? (q || p.learnable), exercises: xs });
   }
   return out;
 }
@@ -90,10 +87,14 @@ export class StudyMistakes extends StudyScreen {
               type="button"
               title=${app.t(`engine.gym.kind_${g.pattern.kind}`)}
               @click=${() => {
-                app.startRound(g.exercises, { title: `🔁 ${g.label}`, count: g.exercises.length, back: GYM });
+                app.startRound(g.exercises, {
+                  title: `🔁 ${app.t(`engine.gym.kind_${g.pattern.kind}`)}`,
+                  count: g.exercises.length,
+                  back: GYM,
+                });
               }}
             >
-              ${app.t(`engine.gym.kind_${g.pattern.kind}`)}: ${g.label} · ${app.nf(g.exercises.length)}
+              ${app.t(`engine.gym.kind_${g.pattern.kind}`)}: <span class="gp-l">${F(g.label)}</span> · ${app.nf(g.exercises.length)}
             </button>`,
         )}
       </div>
