@@ -30,6 +30,7 @@ const proposal = obj(
 );
 const blueprint = open('a Blueprint (src/features/agents/domain/session.ts): day, minutes, lanes, phases with their steps');
 const arm = obj({ n: int(), mean: num() }, ['n']);
+const reasonOut = obj({ code: str(), key: str(), params: open('the reason’s params (its text’s placeholders)') }, ['code', 'key']);
 const HIGH_RISK = { aiActHighRisk: true, humanOversight: 'review' } as const;
 
 export const AGENT_OPERATIONS: readonly OperationDescriptor[] = [
@@ -125,12 +126,13 @@ export const AGENT_OPERATIONS: readonly OperationDescriptor[] = [
     input: obj({ subject: SUBJECT, minutes: oneOf([5, 10, 15, 25, 40]) }),
     output: obj(
       {
-        step: open('a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done'),
+        step: {
+          type: ['object', 'null'],
+          description: 'a Step of the blueprint (kind, target, subject, why, params, term, record), or null when the session is done',
+        },
         phase: str(),
-        why: obj({ code: str(), key: str() }, ['code', 'key']),
-        alternatives: arr(
-          obj({ kind: str(), target: str(), subject: str(), why: obj({ code: str(), key: str() }, ['code', 'key']) }, ['kind', 'why']),
-        ),
+        why: reasonOut,
+        alternatives: arr(obj({ kind: str(), target: str(), subject: str(), why: reasonOut }, ['kind', 'why'])),
         done: int(),
         total: int(),
         context: obj({ stage: int(), state: str(), absentDays: int(), placement: { type: 'boolean' } }, ['stage', 'state', 'placement']),
@@ -144,11 +146,15 @@ export const AGENT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'agents.choose_alternative',
     context: 'C16',
     summary:
-      'The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log.',
-    input: obj({ decision: str({ pattern: '^dr_[0-9]{17}_[0-9a-f]{12}$' }), chose: str({ pattern: '^[a-z][a-z0-9_.-]{0,60}$' }) }, [
-      'decision',
-      'chose',
-    ]),
+      'The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log. Only a step with a record (an agent’s decision) is a decision to override: a step without one (a daily habit, a fallback) has nothing to override, and the app just opens the alternative.',
+    input: obj(
+      {
+        decision: str({ pattern: '^dr_[0-9]{17}_[0-9a-f]{12}$' }),
+        chose: str({ pattern: '^[a-z][a-z0-9_.-]{0,60}$' }),
+        target: str({ minLength: 1, maxLength: 200, description: 'the alternative’s target, when it has one' }),
+      },
+      ['decision', 'chose'],
+    ),
     output: obj({ record: open('the DecisionRecord with the override'), event: str() }, ['record', 'event']),
     errors: ['records.not_found', 'dependency.unavailable'],
     emits: ['AlternativeChosen'],

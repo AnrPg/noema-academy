@@ -43,6 +43,8 @@ export interface Override {
   readonly at: string;
   readonly from: string;
   readonly to: string;
+  /** the target of the replacement action, when a person chose one for another target (an alternative) */
+  readonly target?: string;
   readonly note?: string;
 }
 

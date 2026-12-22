@@ -18,6 +18,8 @@ export interface Step {
   readonly subject?: string;
   /** the reason code (ui.why.<code>) and the pedagogy term */
   readonly why: string;
+  /** the reason's params (its text's placeholders) */
+  readonly params?: Readonly<Record<string, string | number | boolean>>;
   readonly term: string;
   /** the decision record it comes from, when one */
   readonly record?: string;
@@ -122,6 +124,7 @@ export function blueprint(bb: Blackboard, chosen: readonly Chosen[], minutes = b
       ...(p.target !== undefined ? { target: p.target } : {}),
       ...(p.subject !== undefined ? { subject: p.subject } : {}),
       why: p.reasons[0]?.code ?? 'daily_session',
+      ...(p.reasons[0]?.params !== undefined ? { params: p.reasons[0].params } : {}),
       term: actionInfo(p.action)?.term ?? 'retrieval',
       ...(c.record !== undefined ? { record: c.record } : {}),
     });

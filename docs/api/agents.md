@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `agents.choose_alternative`
 
-The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log.
+The learner takes one of the alternatives instead of the proposed step: kept as an override on the decision’s record and in the learning log. Only a step with a record (an agent’s decision) is a decision to override: a step without one (a daily habit, a fallback) has nothing to override, and the app just opens the alternative.
 
 | | |
 |---|---|
@@ -31,6 +31,12 @@ Input:
     "chose": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "the alternative’s target, when it has one"
     }
   },
   "required": [
@@ -498,8 +504,11 @@ Output:
   "type": "object",
   "properties": {
     "step": {
-      "type": "object",
-      "description": "a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done"
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "a Step of the blueprint (kind, target, subject, why, params, term, record), or null when the session is done"
     },
     "phase": {
       "type": "string"
@@ -512,6 +521,10 @@ Output:
         },
         "key": {
           "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "description": "the reason’s params (its text’s placeholders)"
         }
       },
       "required": [
@@ -542,6 +555,10 @@ Output:
               },
               "key": {
                 "type": "string"
+              },
+              "params": {
+                "type": "object",
+                "description": "the reason’s params (its text’s placeholders)"
               }
             },
             "required": [

@@ -20,8 +20,9 @@ export interface Alternative {
   readonly kind: string;
   readonly target?: string;
   readonly subject?: string;
-  /** a reason code (ui.why.<code>) */
+  /** a reason code (ui.why.<code>) and its params */
   readonly why: string;
+  readonly params?: Readonly<Record<string, string | number | boolean>>;
 }
 
 export interface NextActivity {
@@ -84,6 +85,14 @@ function doneToday(step: Step, today: readonly Observation[], bb: Blackboard): b
     case 'reflection':
     case 'what_do_you_keep':
       return today.some(o => o.kind === 'reflection');
+    case 'micro_lesson':
+      // a micro-lesson is done when its reflection carries its tag
+      return today.some(o => o.kind === 'reflection' && step.target !== undefined && (o.tags ?? []).includes(step.target));
+    case 'self_explain':
+      return today.some(o => o.kind === 'self_explanation' && on(o));
+    case 'calibration_mirror':
+    case 'suggest_break':
+      return today.some(o => o.kind === 'reflection');
     default:
       return step.target !== undefined && today.some(o => (o.kind === 'answer' || o.kind === 'activity') && on(o));
   }
@@ -92,7 +101,8 @@ function doneToday(step: Step, today: readonly Observation[], bb: Blackboard): b
 /** `planned`: when today's plan was made (epoch ms); only what the learner did since then completes a step of it. */
 export function nextActivity(bb: Blackboard, bp: Blueprint, proposals: readonly Proposal[] = [], planned = 0): NextActivity {
   const obs = bb.layers.observations;
-  const today = obs.filter(o => o.day === bb.day);
+  // the session's own observations without a subject (a prediction, a reflection) count on a subject's board too
+  const today = [...obs, ...bb.sessionObservations.filter(o => o.subject === undefined)].filter(o => o.day === bb.day);
   const before = obs.filter(o => o.day < bb.day && STUDY.has(o.kind));
   const last = before.length ? Math.max(...before.map(o => o.at)) : null;
   const absentDays = last === null ? null : Math.floor((bb.now - last) / DAY);
@@ -117,6 +127,7 @@ export function nextActivity(bb: Blackboard, bp: Blueprint, proposals: readonly 
         ...(p.target !== undefined ? { target: p.target } : {}),
         ...(p.subject !== undefined ? { subject: p.subject } : {}),
         why: p.reasons[0]?.code ?? 'another_angle',
+        ...(p.reasons[0]?.params !== undefined ? { params: p.reasons[0].params } : {}),
       });
     }
     for (const f of FALLBACK[phase]) {

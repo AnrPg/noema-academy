@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeEvent, type LearningEvent } from '../../features/study/domain/events/index.ts';
 import type { ToolContext } from '../tool.ts';
-import { learnerEvents } from '../services/learning.ts';
-import { tool } from './learning.ts';
+import { learnerEvents, settingsOf } from '../services/learning.ts';
+import { learnerFacing, tool } from './learning.ts';
 
 const PACK = {
   chapters: [
@@ -123,4 +123,16 @@ test('noema_learning: progress, hypotheses and one explained, from the app’s o
 test('noema_learning: no log yet says so', async () => {
   const r = await tool.handler({ view: 'progress' }, ctxWith([]).ctx);
   assert.match((r.content[0] as { text: string }).text, /No learning log yet/);
+});
+
+test('the model’s internal numbers stay inside; the learner’s settings come from their log', () => {
+  assert.deepEqual(learnerFacing({ a: 1, posterior: 0.7, list: [{ p: 0.2, prior: 0.1, state: 'open' }] }), {
+    a: 1,
+    list: [{ state: 'open' }],
+  });
+  const set = (key: string, data: Record<string, unknown>, i: number) =>
+    ({ type: 'setting.changed', id: `s${String(i)}`, hlc: `h${String(i)}`, data: { key, ...data } }) as unknown as LearningEvent;
+  const s = settingsOf([set('metacog.min_stage', { value: 2 }, 1), set('x', { value: 1 }, 2), set('x', { removed: true }, 3)]);
+  assert.equal(s.get('metacog.min_stage'), 2);
+  assert.equal(s.has('x'), false);
 });

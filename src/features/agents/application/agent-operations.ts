@@ -296,8 +296,12 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
       const e = effectiveOf(r);
       if (e.status !== 'applied' || e.action === null) continue;
       const p = proposalOf(r);
-      // a person's replacement action is the step shown
-      if (p) chosen.push({ proposal: { ...p, action: e.action }, record: r.id });
+      // a person's replacement (action and target) is the step shown
+      if (p)
+        chosen.push({
+          proposal: { ...p, action: e.action, ...(e.target !== null ? { target: e.target } : {}) },
+          record: r.id,
+        });
     }
     const planned = mine.reduce((m, r) => (r.at > m ? r.at : m), '');
     return ok({ bb: bb.value, blueprint: blueprint(bb.value, chosen), planned });
@@ -308,7 +312,11 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     return t.ok ? ok({ data: { blueprint: t.value.blueprint, planned: t.value.planned } }) : t;
   });
 
-  const why = (code: string) => ({ code, key: 'ui.why.' + code });
+  const why = (code: string, params?: Readonly<Record<string, string | number | boolean>>) => ({
+    code,
+    key: 'ui.why.' + code,
+    ...(params !== undefined ? { params } : {}),
+  });
   bus.handle('agents.get_next_activity', async (input: { subject?: string; minutes?: number }, ctx) => {
     const t = await todays(accountOf(ctx.principal.id), input.subject, input.minutes);
     if (!t.ok) return t;
@@ -317,8 +325,8 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
       data: {
         step: n.step,
         ...(n.phase !== null ? { phase: n.phase } : {}),
-        why: why(n.why),
-        alternatives: n.alternatives.map(a => ({ ...a, why: why(a.why) })),
+        why: why(n.why, n.step?.params),
+        alternatives: n.alternatives.map(({ params, ...a }) => ({ ...a, why: why(a.why, params) })),
         done: n.done,
         total: n.total,
         context: {
@@ -331,7 +339,7 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     });
   });
 
-  bus.handle('agents.choose_alternative', async (input: { decision: string; chose: string }, ctx) => {
+  bus.handle('agents.choose_alternative', async (input: { decision: string; chose: string; target?: string }, ctx) => {
     const account = accountOf(ctx.principal.id);
     if (!d.log.record)
       return err(new NoemaError('dependency.unavailable', 'no learning log to write to', { params: { dependency: 'log' } }));
@@ -343,6 +351,7 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
       at: new Date(d.clock.now()).toISOString(),
       from,
       to: input.chose,
+      ...(input.target !== undefined ? { target: input.target } : {}),
       note: 'alternative',
     });
     if (!r.ok) return r;

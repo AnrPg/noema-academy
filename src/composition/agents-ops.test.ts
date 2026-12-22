@@ -329,11 +329,21 @@ test('the session: placement first, then the next step with its reason and alter
   const alt = { kind: 'change_representation' };
   const took = await bus.call<{ record: DecisionRecord; event: string }>(
     'agents.choose_alternative',
-    { decision: rec, chose: alt.kind },
+    { decision: rec, chose: alt.kind, target: 'q2' },
     me,
   );
   assert.ok(took.ok);
   assert.equal(took.value.data.record.overrides.at(-1)?.to, alt.kind);
+  assert.equal(took.value.data.record.overrides.at(-1)?.target, 'q2', 'the alternative keeps its own target');
+  const shown = await bus.call<{ blueprint: { phases: { steps: { kind: string; target?: string; record?: string }[] }[] } }>(
+    'agents.get_session_blueprint',
+    { subject: 'phys' },
+    me,
+  );
+  assert.ok(shown.ok);
+  const replaced = shown.value.data.blueprint.phases.flatMap(p => p.steps).find(x => x.record === rec);
+  assert.equal(replaced?.kind, alt.kind);
+  assert.equal(replaced.target, 'q2');
   assert.equal(events.at(-1)?.type, 'alternative.chosen');
   const why = await bus.call<{ agent: string; action: string; status: string; lines: { key: string }[] }>(
     'agents.explain_decision',

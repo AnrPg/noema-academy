@@ -399,8 +399,11 @@
           "type": "object",
           "properties": {
             "step": {
-              "type": "object",
-              "description": "a Step of the blueprint (kind, target, subject, why, term, record), or null when the session is done"
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "a Step of the blueprint (kind, target, subject, why, params, term, record), or null when the session is done"
             },
             "phase": {
               "type": "string"
@@ -413,6 +416,10 @@
                 },
                 "key": {
                   "type": "string"
+                },
+                "params": {
+                  "type": "object",
+                  "description": "the reason’s params (its text’s placeholders)"
                 }
               },
               "required": [
@@ -443,6 +450,10 @@
                       },
                       "key": {
                         "type": "string"
+                      },
+                      "params": {
+                        "type": "object",
+                        "description": "the reason’s params (its text’s placeholders)"
                       }
                     },
                     "required": [

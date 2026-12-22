@@ -4,6 +4,7 @@
 import { fail, text, type Tool } from '../tool.ts';
 import { learnerBus, learnerContent, learnerEvents } from '../services/learning.ts';
 import { str } from '../util.ts';
+import { siteFile } from '../env.ts';
 
 const VIEWS: Readonly<Record<string, { op: string; input: (a: Record<string, string>) => Record<string, unknown> | string }>> = {
   progress: { op: 'learn.get_progress', input: a => (a['subject'] ? { subject: a['subject'] } : {}) },
@@ -16,6 +17,15 @@ const VIEWS: Readonly<Record<string, { op: string; input: (a: Record<string, str
   },
   model: { op: 'learn.get_learner_model', input: a => (a['subject'] ? { subject: a['subject'] } : {}) },
 };
+
+/** The model's internal numbers never leave it (D §7): the learner reads states and evidence, not probabilities. */
+const INTERNAL: ReadonlySet<string> = new Set(['posterior', 'p', 'prior', 'priors', 'probability', 'probabilities', 'likelihood']);
+export function learnerFacing(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(learnerFacing);
+  if (x !== null && typeof x === 'object')
+    return Object.fromEntries(Object.entries(x).flatMap(([k, v]) => (INTERNAL.has(k) ? [] : [[k, learnerFacing(v)]])));
+  return x;
+}
 
 /** The most characters of one answer (a whole model of a long history is large). */
 const MAX = 60_000;
@@ -46,16 +56,22 @@ export const tool: Tool = {
     if (typeof input === 'string') return fail(input);
     const events = await learnerEvents(ctx.sb);
     if (!events.length) return text('No learning log yet: the app syncs it once the learner has studied while signed in.');
+    // a shared library subject's pack, from the site (where noema_get_pack_url finds it)
+    const library = async (s: string): Promise<string | null> => {
+      if (!(ctx.env.config.library ?? []).some(x => x.id === s)) return null;
+      const r = await fetch(siteFile(ctx.env.config, `library/subjects/${s}/pack.json`)).catch(() => null);
+      return r?.ok ? r.text() : null;
+    };
     const packs = new Map<string, Promise<Awaited<ReturnType<typeof learnerContent>>>>();
     const content = (s: string) => {
       let p = packs.get(s);
-      if (!p) packs.set(s, (p = learnerContent(ctx.storage, ctx.uid, s)));
+      if (!p) packs.set(s, (p = learnerContent(ctx.storage, ctx.uid, s, library)));
       return p;
     };
     const bus = learnerBus(events, content);
     const r = await bus.call(view.op, input, { principal: { id: ctx.uid, kind: 'learner', scopes: ['learn:*'] } });
     if (!r.ok) return fail(`${r.error.code}: ${r.error.message}`);
-    const out = JSON.stringify(r.value.data, null, 1);
+    const out = JSON.stringify(learnerFacing(r.value.data), null, 1);
     return text(out.length > MAX ? `${out.slice(0, MAX)}\n… (cut at ${String(MAX)} characters: name a subject to see less)` : out);
   },
 };

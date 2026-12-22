@@ -22,6 +22,8 @@ import {
   nextHint,
   observe,
   progressOf,
+  masteryOf,
+  DEFAULT_MASTERY_RULES,
   remediationFor,
   withAccountStage,
   type ContentIndex,
@@ -199,17 +201,24 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
     if (!r.ok) return r;
     const threshold = await setting('learning.mastery.autonomous_threshold', 0.85);
     const { L, hs, c } = r.value;
+    const now = d.clock.now();
+    // mastery judged now (a long absence asks for a check), with the learner's own rules
+    const learnables = masteryOf(L.evidence, d.options?.().rules ?? DEFAULT_MASTERY_RULES, now);
     const p = progressOf(
       {
         evidence: L.evidence,
-        learnables: L.learnables,
+        learnables,
         hypotheses: hs,
         content: c,
         ...(input.subject !== undefined ? { subject: input.subject } : {}),
       },
-      { threshold, now: d.clock.now() },
+      { threshold, now },
     );
-    return ok({ data: { skills: p.skills, mistakes: p.mistakes, retention: p.retention, week: p.week, mastery: p.mastery } });
+    // what is not known yet is left out (no null in the answer)
+    const skills = p.skills.map(({ label, ...x }) => (label === null ? x : { ...x, label }));
+    const { share, ...held } = p.retention;
+    const retention = share === null ? held : { ...held, share };
+    return ok({ data: { skills, mistakes: p.mistakes, retention, week: p.week, mastery: p.mastery } });
   });
 
   bus.handle('learn.record_prediction', (input: { kind: 'score' | 'sure' | 'time'; value: number; of?: string; subject?: string }) => {

@@ -43,10 +43,17 @@ export async function learnerEvents(sb: {
   return out.sort((a, b) => (a.hlc < b.hlc ? -1 : a.hlc > b.hlc ? 1 : 0));
 }
 
-/** The content index of one subject's pack (its chapters' maps and exercise tags); empty when the pack is not readable. */
-export async function learnerContent(storage: Pick<Storage, 'text'>, uid: string, subject: string): Promise<ContentIndex> {
+/** The content index of one subject's pack (its chapters' maps and exercise tags): the learner's private pack, else the
+    shared library's (`library` reads a library subject's pack.json, as noema_get_pack_url finds it); empty when neither
+    is readable. */
+export async function learnerContent(
+  storage: Pick<Storage, 'text'>,
+  uid: string,
+  subject: string,
+  library?: (subject: string) => Promise<string | null>,
+): Promise<ContentIndex> {
   if (!/^[A-Za-z0-9_-]{1,120}$/.test(subject)) return EMPTY_CONTENT;
-  const t = await storage.text(`${uid}/packs/${subject}.json`);
+  const t = (await storage.text(`${uid}/packs/${subject}.json`)) ?? (library ? await library(subject) : null);
   if (!t) return EMPTY_CONTENT;
   try {
     const p = JSON.parse(t) as { chapters?: unknown };
@@ -64,7 +71,21 @@ const NO_PROPOSALS: DecisionRecordStore<DistractorTagProposal> = {
   list: () => Promise.resolve(ok([])),
 };
 
-/** The learner operations over the learner's synced log, read-only (a write answers dependency.unavailable). */
+/** The learner's account settings as their log has them (setting.changed without a subject, in stamp order: the latest
+    wins per key; removed takes a key away). */
+export function settingsOf(events: readonly LearningEvent[]): ReadonlyMap<string, unknown> {
+  const out = new Map<string, unknown>();
+  for (const e of events) {
+    if (e.type !== 'setting.changed' || e.subject !== undefined) continue;
+    const d = e.data as { readonly key: string; readonly value?: unknown; readonly removed?: true };
+    if (d.removed) out.delete(d.key);
+    else out.set(d.key, d.value);
+  }
+  return out;
+}
+
+/** The learner operations over the learner's synced log, read-only (a write answers dependency.unavailable); the
+    learner's own settings (the metacognition stage's minimum, the mastery threshold…) come from the same log. */
 export function learnerBus(
   events: readonly LearningEvent[],
   content: (subject: string) => Promise<ContentIndex>,
@@ -74,6 +95,7 @@ export function learnerBus(
   const clock = { now: () => now };
   const newId = (): string => `mcp${String(++n)}`;
   const bus = createOperationBus({ registry: defaultRegistry(), clock, newId });
+  const settings = settingsOf(events);
   const deps = {
     log: {
       events: (): AsyncResult<LearningEvent[]> => Promise.resolve(ok([...events])),
@@ -82,6 +104,11 @@ export function learnerBus(
     },
     content: async (subject: string): AsyncResult<ContentIndex> => ok(await content(subject)),
     proposals: NO_PROPOSALS,
+    settings: {
+      get: (key: string): AsyncResult<unknown> => Promise.resolve(ok(settings.get(key))),
+      set: (): AsyncResult<{ readonly event: string }> =>
+        Promise.resolve(err(new NoemaError('dependency.unavailable', 'read-only', { params: { dependency: 'settings' } }))),
+    },
     clock,
     newId,
   };
