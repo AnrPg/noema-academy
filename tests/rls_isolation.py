@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""The gate of plan I1-TEN (docs/adr/014): on a throw-away PostgreSQL, cloud/sql/institutions/002_tenancy.sql keeps
+tenants apart for the API's role (noema_app, which does not own the tables). Every table, every role of a membership,
+tenants crossed: no query sees a row of another tenant, and nobody writes into one. Then the TenancyStore contract runs on
+the same database (src/adapters/postgres/tenancy.test.ts). Needs a local PostgreSQL (server binaries); skips itself
+otherwise. Usage: python3 tests/rls_isolation.py"""
+import os, sys, subprocess, tempfile, shutil, glob, re
+for _s in (sys.stdout, sys.stderr):
+    try: _s.reconfigure(encoding='utf-8', errors='replace')
+    except Exception: pass
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+BIN = sorted(glob.glob('/usr/lib/postgresql/*/bin'))[-1] if glob.glob('/usr/lib/postgresql/*/bin') else os.path.dirname(shutil.which('pg_ctl') or '')
+if not BIN or not os.path.exists(os.path.join(BIN, 'initdb')): print('SKIPPED: no PostgreSQL server binaries'); sys.exit(0)
+as_pg = ['runuser', '-u', 'postgres', '--'] if os.geteuid() == 0 else []
+data = tempfile.mkdtemp(prefix='noema-rls-'); shutil.chown(data, 'postgres') if as_pg else None
+PORT = '54397'
+subprocess.run(as_pg + [f'{BIN}/initdb', '-D', data, '-A', 'trust', '-U', 'postgres'], check=True, capture_output=True)
+subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, '-o', f'-p {PORT} -k /tmp -c listen_addresses=127.0.0.1', '-l', os.path.join(data, 'log'), 'start', '-w'], check=True, capture_output=True)
+fails = 0
+def ok(c, m):
+    global fails; print(('  ✅ ' if c else '  ❌ ') + m); fails += not c
+def psql(sql, person=None, expect_error=False):
+    pre = ''
+    if person is not None:
+        pre = f"set role noema_app;\nselect set_config('noema.person', '{person}', false) \\g /dev/null\n"
+    r = subprocess.run(['psql', '-h', '/tmp', '-p', PORT, '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-q'], input=pre + sql, capture_output=True, text=True)
+    if expect_error: return r.returncode != 0
+    if r.returncode != 0: raise RuntimeError(r.stderr.strip())
+    return [l for l in r.stdout.strip().splitlines() if l != '']
+try:
+    # the roles of a Supabase database that matter here, and the API's own role (as the gitops create it)
+    psql("create role anon nologin; create role authenticated nologin; create role noema_app login;")
+    platform = open(os.path.join(ROOT, 'cloud/sql/institutions/001_platform.sql'), encoding='utf-8').read()
+    platform = re.sub(r'(?m)^create extension if not exists pgmq;$', '-- (pgmq: not needed for these tables)', platform)
+    psql(platform)
+    psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
+    tenancy = open(os.path.join(ROOT, 'cloud/sql/institutions/002_tenancy.sql'), encoding='utf-8').read()
+    psql(tenancy); psql(tenancy)
+    ok(True, '002_tenancy.sql runs, and runs again (idempotent)')
+    tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
+    ok(tables == ['memberships', 'person_state', 'tenants'], 'row-level security on every tenancy table: ' + ', '.join(tables))
+    owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
+    ok(owners == ['postgres'], 'the API role owns no table (so the policies always apply to it)')
+    ok(psql("select count(*) from inst.tenants", '') == ['0'], 'with no person named, nothing is visible')
+
+    # tenant A (a tutor, person a) and tenant B (a school, person b with a teacher t, a learner l and a guardian g)
+    psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_a', 'tutor', 'A', 'GR', 30, 'single', 'a')", 'a')
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_a', 'a', '{owner,admin}')", 'a')
+    psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_b', 'school', 'B', 'GR', 3000, 'units', 'b')", 'b')
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'b', '{owner,admin}')", 'b')
+    for who, role in (('t', 'teacher'), ('l', 'learner'), ('g', 'guardian'), ('s', 'staff')):
+        psql(f"insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', '{who}', '{{{role}}}')", 'b')
+    ok(True, 'owners create their tenants; an admin adds a teacher, a learner, a guardian and staff')
+
+    ok(psql("select id from inst.tenants order by 1", 'a') == ['tn_a'], 'person a (tenant A) sees only tenant A')
+    for who in ('b', 't', 'l', 'g', 's'):
+        ok(psql("select id from inst.tenants order by 1", who) == ['tn_b'], f'person {who} (tenant B) sees only tenant B')
+    ok(psql("select id from inst.tenants", 'x') == [], 'a stranger sees no tenant')
+    ok(psql("select count(*) from inst.memberships", 'b') == ['5'], "B's owner sees B's five memberships")
+    ok(psql("select tenant_id || ':' || person_id from inst.memberships order by 1", 't') == ['tn_b:t'], "B's teacher sees only their own membership")
+    ok(psql("select tenant_id || ':' || person_id from inst.memberships order by 1", 'l') == ['tn_b:l'], "B's learner sees only their own membership")
+    ok(psql("select count(*) from inst.memberships where tenant_id = 'tn_b'", 'a') == ['0'], "A's owner sees none of B's memberships")
+
+    # writing across tenants
+    ok(psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'a', '{owner}')", 'a', expect_error=True), 'a cannot make themselves owner of B')
+    ok(psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'a', '{learner}')", 't', expect_error=True), "B's teacher cannot add members (only managers)")
+    ok(psql("update inst.tenants set name = 'hacked' where id = 'tn_b' returning id", 'a') == [], "a's update of tenant B touches no row")
+    ok(psql("update inst.tenants set name = 'hacked' where id = 'tn_b' returning id", 't') == [], "B's teacher cannot change tenant B")
+    ok(psql("update inst.memberships set roles = '{owner}' where person_id = 't' returning 1", 't') == [], 'a teacher cannot raise their own roles')
+    ok(psql("update inst.tenants set name = 'B2' where id = 'tn_b' returning id", 'b') == ['tn_b'], "B's owner changes tenant B")
+    ok(psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_c', 'tutor', 'C', 'GR', 30, 'single', 'b')", 'a', expect_error=True), "nobody creates a tenant in another person's name")
+    ok(psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_d', 'tutor', 'D', 'GR', 30, 'single', 'x')", 'x') == [] and psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_d', 'a', '{owner}')", 'x', expect_error=True), "a founder's first membership is their own")
+    ok(psql("delete from inst.tenants where id = 'tn_a'", 'a', expect_error=True), 'no deletes for the API role (retention does that: M2-RET)')
+
+    # the active tenant
+    psql("insert into inst.person_state (person_id, active_tenant) values ('t', 'tn_b')", 't')
+    ok(psql("select person_id || ':' || active_tenant from inst.person_state", 't') == ['t:tn_b'], 'a teacher makes B their active tenant')
+    ok(psql("insert into inst.person_state (person_id, active_tenant) values ('a', 'tn_b')", 'a', expect_error=True), 'nobody makes a tenant they do not belong to active')
+    ok(psql("insert into inst.person_state (person_id, active_tenant) values ('t', 'tn_a') on conflict (person_id) do update set active_tenant = excluded.active_tenant", 't', expect_error=True), "nor switches to another tenant")
+    ok(psql("select count(*) from inst.person_state", 'b') == ['0'], "nobody sees another person's active tenant")
+
+    # the TenancyStore contract over the same database, as noema_app
+    env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
+    r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
+    passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 6 and failed and failed.group(1) == '0',
+       f'the TenancyStore contract passes on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+finally:
+    subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
+    shutil.rmtree(data, ignore_errors=True)
+print('ALL PASSED' if not fails else f'{fails} FAILED'); sys.exit(1 if fails else 0)

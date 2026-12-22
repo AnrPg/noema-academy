@@ -113,6 +113,7 @@
 "socratic": 26,
 "sources": 41,
 "sql_policies": 11,
+"rls_isolation": 8,
 "subject_switch": 7,
 "thermal": 1,
 "thinking_types": 13,

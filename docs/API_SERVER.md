@@ -55,6 +55,15 @@ Every call is one span (`http <operation>` or `mcp <operation>`) and two metrics
 `noema.operation.duration` (ms), with the operation, the transport and the outcome (`ok` or the error code). No personal
 data is exported: `src/adapters/otel/pii.ts` drops it, and `noema.pii_dropped` counts what was dropped.
 
+## Tenants and memberships
+
+`org.create_tenant`, `org.get_tenant`, `org.update_tenant`, `iam.list_my_memberships` and `iam.switch_membership`
+(docs/adr/014) run as the signed-in person: each unit of work sets `noema.person`, and the row-level security of
+`cloud/sql/institutions/002_tenancy.sql` decides what that person sees. Apply that file after `001_platform.sql`, as the
+database's owner, with the `noema_app` role already created (the API must connect as `noema_app`, never as the owner, or
+the policies do not apply). A person may open a tutor's practice; a centre, a school or a university is created by the
+platform's service. `python3 tests/rls_isolation.py` proves the isolation on a local PostgreSQL.
+
 ## noema-worker
 
 `npm run worker` (needs `NOEMA_DATABASE_URL`; the same telemetry settings as the API). Every second it moves new events

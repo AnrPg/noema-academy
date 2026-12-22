@@ -1,0 +1,35 @@
+/**
+ * TenancyStore port (plan I1-TEN, docs/adr/014): tenants, memberships and each person's active membership. Every call runs
+ * as one person (`asPerson` on the unit of work): the Postgres adapter sets it for row-level security, so a query can only
+ * ever see the tenants that person belongs to and their own memberships (cloud/sql/institutions/002_tenancy.sql). The
+ * memory adapter keeps the same rules in code. Contract: src/ports/contract/tenancy.contract.ts.
+ */
+import type { Membership, Tenant } from '../contracts/tenancy.ts';
+import type { ServerOutbox } from './dispatch.ts';
+
+export interface TenancyStore {
+  /** Create a tenant with its owner membership (the owner is the person the unit of work runs as). */
+  createTenant(tenant: Tenant, owner: Membership): Promise<void>;
+  /** The tenant, when the person belongs to it (otherwise null, as if it did not exist). */
+  getTenant(id: string): Promise<Tenant | null>;
+  /** Save a changed tenant if its stored revision is still `expected`; false when it moved on (or is not visible). */
+  saveTenant(tenant: Tenant, expected: number): Promise<boolean>;
+  /** The person's own memberships, every tenant, newest first. */
+  myMemberships(): Promise<readonly (Membership & { readonly tenantName: string; readonly tenantKind: Tenant['kind'] })[]>;
+  /** One membership of the person in a tenant (null: none). */
+  myMembership(tenantId: string): Promise<Membership | null>;
+  /** How many memberships a tenant holds (any status but ended) — only for a tenant the person manages. */
+  countMembers(tenantId: string): Promise<number>;
+  /** The tenant the person works in now (null: none chosen). */
+  activeTenant(): Promise<string | null>;
+  /** Choose the active tenant (the caller checked the membership). */
+  setActiveTenant(tenantId: string, now: number): Promise<void>;
+}
+
+export interface TenancyTx {
+  readonly tenancy: TenancyStore;
+  readonly outbox: ServerOutbox;
+}
+
+/** Run `work` as `person`, in one transaction: the change and its events commit together (ADR 013). */
+export type TenancyUnitOfWork = <T>(person: string, work: (tx: TenancyTx) => Promise<T>) => Promise<T>;

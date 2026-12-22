@@ -19,3 +19,21 @@ Supabase in a Hetzner Kubernetes cluster.
 ## Consequences
 
 - Every query, test and RLS policy names the tenant; `tests/sql_policies.py` checks a foreign tenant is refused.
+
+## Implementation (I1-TEN, phase 2)
+
+- Tables `inst.tenants`, `inst.memberships` (tenant, person, roles, status) and `inst.person_state` (the person's active
+  tenant), in `cloud/sql/institutions/002_tenancy.sql`. The API connects as `noema_app`, which owns no table, so the
+  policies always apply to it; each unit of work names its person with `set_config('noema.person', …, true)`, read by
+  `inst.current_person()`.
+- Until the policy descriptors of ADR 015 generate them (I1-AUTHZ), the policies are written by hand: a person sees a tenant
+  they hold an active membership in, their own memberships, and every membership of a tenant they manage (owner, admin);
+  only a manager changes a tenant or adds members; a founder's first membership is their own owner membership; no deletes
+  (retention does that, M2-RET). The helper functions are `security definer` and name their parameters apart from the
+  columns (`p_tenant`, `p_roles`): in an SQL function a column wins over a parameter of the same name.
+- Tenant defaults per kind (Abstract Factory): a tutor's practice is self-serve with at most 30 members and one unit (Δ11);
+  a centre, a school or a university is created by the platform's service, with units.
+- A tenant the caller does not belong to answers `state.not_found`, never `auth.forbidden`, which would tell it exists.
+- `tests/rls_isolation.py` is the gate: on a throw-away PostgreSQL it crosses two tenants, every table and every role, then
+  runs the TenancyStore contract (`src/ports/contract/tenancy.contract.ts`) as `noema_app`; the memory adapter passes the
+  same contract.

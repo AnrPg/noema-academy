@@ -309,7 +309,15 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
   assert.equal(list['cacheScope'], 'public');
   assert.deepEqual(
     (list['tools'] as Json[]).map(t => t['name']),
-    ['noema_ops_describe', 'noema_ops_search'],
+    [
+      'noema_iam_list_my_memberships',
+      'noema_iam_switch_membership',
+      'noema_ops_describe',
+      'noema_ops_search',
+      'noema_org_create_tenant',
+      'noema_org_get_tenant',
+      'noema_org_update_tenant',
+    ],
   );
 
   const call = (

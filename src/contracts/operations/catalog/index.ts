@@ -3,10 +3,12 @@ import type { OperationDescriptor } from '../descriptor.ts';
 import { AGENT_OPERATIONS } from './agents.ts';
 import { FOUNDATION_OPERATIONS } from './foundation.ts';
 import { LEARNER_LOOP_OPERATIONS, LEARNER_OPERATIONS } from './learner.ts';
+import { ORG_OPERATIONS } from './org.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
   ...FOUNDATION_OPERATIONS,
   ...LEARNER_OPERATIONS,
   ...LEARNER_LOOP_OPERATIONS,
   ...AGENT_OPERATIONS,
+  ...ORG_OPERATIONS,
 ];

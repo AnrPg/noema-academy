@@ -9,6 +9,10 @@ import type { OperationRegistry } from '../contracts/operations/registry.ts';
 import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
+import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
+import { memoryTenancy } from '../adapters/memory/tenancy.ts';
+import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
+import type { TenancyUnitOfWork } from '../ports/tenancy.ts';
 import { memoryJobStore, memoryOutbox, memoryPlatformTx } from '../adapters/memory/dispatch.ts';
 import { pgClient } from '../adapters/postgres/client.ts';
 import { pgJobStore, pgOutbox, pgPlatformTx } from '../adapters/postgres/dispatch.ts';
@@ -55,6 +59,10 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'platform:write',
   'learn:*',
   'agents:*',
+  'org:read',
+  'org:write',
+  'iam:read',
+  'iam:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -92,6 +100,7 @@ export interface ApiParts {
   readonly ready?: () => Promise<boolean>;
   readonly jobs?: JobStore;
   readonly outbox?: ServerOutbox;
+  readonly tenancy?: TenancyUnitOfWork;
 }
 
 export interface Api {
@@ -130,6 +139,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     const own = bus;
     const transact = !parts.jobs && !parts.outbox && db ? pgPlatformTx(db) : memoryPlatformTx(jobs, outbox);
     handleJobOperations(own, { store: jobs, transact, now, newId });
+    // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
+    const tenancy = parts.tenancy ?? (!parts.outbox && db ? pgTenancyTx(db) : memoryTenancy(outbox).transact);
+    handleTenancyOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =
