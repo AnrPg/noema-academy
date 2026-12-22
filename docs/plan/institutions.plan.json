@@ -1133,10 +1133,10 @@
     "SessionPlanned"
    ],
    "acceptance": "Κάθε απόφαση έχει εγγραφή με λόγους και μπορεί να αναιρεθεί από τον άνθρωπο.",
-   "gate_fixture": "tests/agents_governor.js: πρόταση εκτός ορίων απορρίπτεται, observe_only δεν εφαρμόζει, override καταγράφεται",
+   "gate_fixture": "src/features/agents/domain/agents.test.ts: πρόταση εκτός ορίων (δύναμη, manifest, πολιτική) απορρίπτεται, observe_only καταγράφει χωρίς να εφαρμόζει, override καταγράφεται χωρίς να ξαναγράφεται η απόφαση, ίδια γεγονότα ⇒ ίδιες αποφάσεις byte προς byte + src/composition/agents-ops.test.ts (agents.* μέσω του bus)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-DIAG",
@@ -1192,10 +1192,10 @@
     "ProbeAnswered"
    ],
    "acceptance": "Τα fixtures κενού, παρανόησης, ολισθήματος, παρεμβολής δίνουν τη σωστή κατάσταση και παρέμβαση· καμία δοκιμή όταν η παρέμβαση είναι κοινή.",
-   "gate_fixture": "tests/hypotheses.js + tests/probe_selection.js + tests/prereq_search.js + tests/closure.js",
+   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: παρανόηση, κενό, ολίσθημα, παρεμβολή, καμία δοκιμή όταν η παρέμβαση είναι κοινή, κλείσιμο και υποτροπή, αναζήτηση προαπαιτουμένου μέσω needs, ίδια γεγονότα ⇒ ίδιες υποθέσεις + src/composition/agents-ops.test.ts",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-META",
@@ -1253,10 +1253,10 @@
     "StudyMethodChosen"
    ],
    "acceptance": "Οι μετρήσεις βγαίνουν σωστές σε fixture· οι πύλες ανοίγουν και κλείνουν με τα κριτήρια.",
-   "gate_fixture": "tests/metacog_stages.js + tests/calibration.js + tests/study_method_outcome.js",
+   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: βαθμονόμηση (Brier, ECE, bias, resolution), στάδια και πύλες, τρόποι μελέτης, JOL, χρονολόγιο + src/composition/agents-ops.test.ts· το πακέτο «Μαθαίνω πώς μαθαίνω» (12 μικρομαθήματα, 5 γλώσσες) ακολουθεί στο PR 4",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "LX-REM",
@@ -1295,10 +1295,10 @@
    "operations": [],
    "events": [],
    "acceptance": "Κάθε υποτύπος έχει ≥1 κάρτα· καμία κάρτα δεν δίνει τη λύση της άσκησης που απέτυχε.",
-   "gate_fixture": "tests/remediation_cards.js + tests/presets_learning.py",
+   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: κάθε υποτύπος έχει κάρτα με υλικό του πακέτου, η άσκηση που απέτυχε δεν χρησιμοποιείται ποτέ, τεχνικές αντιπαραβολής (ελάχιστα ζεύγη, ανακάτεμα, POE, refutation)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "L2-EVAL",
@@ -1336,10 +1336,10 @@
    ],
    "events": [],
    "acceptance": "Ένας πράκτορας περνά σε soft_block μόνο με μετρημένη βελτίωση στο fixture.",
-   "gate_fixture": "tests/agents_eval.js",
+   "gate_fixture": "src/features/agents/domain/agents.test.ts: μέτρα μετά την απόφαση, σύγκριση με τη σκιά (observe_only), προώθηση μόνο με μετρημένο όφελος σε αρκετές περιπτώσεις",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-FB",
@@ -1387,10 +1387,10 @@
     "SelfExplanationGiven"
    ],
    "acceptance": "Λάθος με υψηλή βεβαιότητα δίνει αναλυτική εξήγηση· επιτυχία μετά από H4 ακολουθείται από ανεξάρτητη άσκηση.",
-   "gate_fixture": "tests/feedback_choice.js + tests/self_explanation.js",
+   "gate_fixture": "src/features/study/domain/learner/diagnosis.test.ts: λάθος με υψηλή βεβαιότητα ⇒ αναλυτική εξήγηση, επιτυχία μετά από H4 ⇒ ανεξάρτητη άσκηση, νύξεις μετά από χρόνο σκέψης, αυτοεξήγηση D06/D07 + src/composition/agents-ops.test.ts",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-MCP",
@@ -1474,10 +1474,10 @@
    "operations": [],
    "events": [],
    "acceptance": "Η συνεδρία αυτομελέτης ακολουθεί τα bindings και εξηγεί ποιος όρος οδήγησε σε κάθε κίνηση.",
-   "gate_fixture": "tests/pedagogy_default.js",
+   "gate_fixture": "src/features/agents/domain/agents.test.ts: κάθε ενέργεια δικαιολογείται από binding της πολιτικής noema-self-study@1.0.0, οι απαντήσεις του tutor ως όροι, κάθε βήμα της συνεδρίας λέει ποιος όρος το οδήγησε",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-PROG",
@@ -1625,10 +1625,10 @@
     "StreakFrozen"
    ],
    "acceptance": "Η 4η παρέμβαση σε συνεδρία αναβάλλεται· κανένα κείμενο ενοχής.",
-   "gate_fixture": "tests/intervention_budget.js + tests/no_dark_patterns.js",
+   "gate_fixture": "src/features/agents/domain/agents.test.ts: η 4η παρέμβαση αναβάλλεται, ήσυχη λειτουργία και ώρες ησυχίας αναβάλλουν + src/composition/agents-texts.test.ts: κανένα κείμενο ενοχής, βιασύνης ή φόβου απώλειας + src/composition/agents-ops.test.ts: πάγωμα σερί",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-OUT",
@@ -1670,10 +1670,10 @@
    ],
    "events": [],
    "acceptance": "Πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται.",
-   "gate_fixture": "tests/outcomes.js",
+   "gate_fixture": "src/features/agents/domain/agents.test.ts: πολιτική που βελτιώνει την έκβαση αλλά αυξάνει την εγκατάλειψη δεν προωθείται, 5 ερωτήματα αποτελεσματικότητας ανατροφοδότησης, σύγκριση παρεμβάσεων με διάστημα 95 %",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-UI1",

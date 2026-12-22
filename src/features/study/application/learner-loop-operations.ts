@@ -63,10 +63,10 @@ export function explainHypothesis(h: Hypothesis, content: ContentIndex | undefin
   const plan = remediationFor(h, content);
   const intervention = interventionOf(h);
   const lines = [
-    { key: 'ui.hypothesis.observation.' + h.kind, params: { n: h.evidence.length } },
+    { key: 'ui.hypothesis.observation.' + h.kind, params: {} },
     { key: 'ui.hypothesis.next.' + (h.kind === 'slip' ? 'none' : h.kind), params: {} },
     { key: 'ui.hypothesis.state.' + h.state, params: {} },
-    { key: 'ui.hypothesis.evidence', params: { for: h.evidence.length, against: h.against.length } },
+    { key: 'ui.hypothesis.evidence', params: { support: h.evidence.length, against: h.against.length } },
     ...(h.relapses > 0 ? [{ key: 'ui.hypothesis.relapses', params: { n: h.relapses } }] : []),
     ...(h.disputed ? [{ key: 'ui.hypothesis.disputed', params: {} }] : []),
   ];

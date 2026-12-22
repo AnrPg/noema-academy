@@ -76,20 +76,26 @@ the measures, the tests.
 
 ### Ξ5
 
-- **Status:** planned (LX-DIAG). Hypothesis tracker with states and support levels.
+- **Status:** built (LX-DIAG, phase 1). Hypothesis tracker with states and support levels
+  (`src/features/study/domain/learner/l3/diagnosis.ts`, `learn.list_hypotheses`, `learn.explain_hypothesis`); the learner reads
+  the observation and the next step first, the evidence one tap away (Σ-Β); the posterior stays internal.
 - **Oversight:** "what happened?" and disagreement by the learner; no hypothesis leaves the device without a share contract.
 
 ### Ξ6
 
-- **Status:** planned (LX-DIAG). Discriminating probes only when the answer changes the teaching; at most one a day.
+- **Status:** built (LX-DIAG, phase 1). Discriminating probes only when the answer changes the teaching; at most one a day
+  (`selectProbe`: information gain minus cost; none in an exam, none when the hypotheses share an intervention;
+  `learn.answer_probe` records diagnostic evidence, never a grade).
 
 ### Ξ7
 
-- **Status:** planned (LX-DIAG). Gap search in the concepts' `needs` and the Roadmap's links (no knowledge graph).
+- **Status:** built (LX-DIAG, phase 1). Gap search in the concepts' `needs` and the Roadmap's links (no knowledge graph)
+  (`prerequisiteSearch`: backwards through `needs`, recent independent successes left out, the chain halved).
 
 ### Ξ9
 
-- **Status:** planned (LX-DIAG). Rechecks after 1, 7, 21, 35 days; relapse detection.
+- **Status:** built (LX-DIAG, phase 1). Rechecks after 1, 7, 21, 35 days (`learning.recheck.days`); relapse detection; a
+  hypothesis closes only after independent right answers in two families on two days.
 
 ### Ξ10
 
@@ -105,5 +111,8 @@ the measures, the tests.
 
 ### Ξ28
 
-- **Status:** planned (LX-OUT). Pre-declared outcome measures and guard measures; no experiments between policies in
-  institutions without approval (Σ-Γ).
+- **Status:** built (L2-EVAL, LX-OUT, phase 1). Pre-declared outcome measures and guard measures; no experiments between
+  policies in institutions without approval (Σ-Γ). Every decision record declares its measure and due day before it is
+  applied; observe-only decisions are the shadow (`src/features/agents/domain/outcomes.ts`, `agents.get_outcomes`,
+  `agents.compare_interventions`); a promotion needs enough cases, a gain, and no worse guard (drop-out, frustration,
+  over-confidence, time).

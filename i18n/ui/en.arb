@@ -711,5 +711,280 @@
   "ui.agent.name.outcomes": "Outcomes helper",
   "@ui.agent.name.outcomes": {
     "description": "Name of the learning helper “outcomes”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.why.not_practised_for": "Days since you last practised this: {days, number}.",
+  "@ui.why.not_practised_for": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A recheck is proposed because this was not practised for a while. {days} is a number of days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.why.recheck_due": "It is time to check that this has stuck.",
+  "@ui.why.recheck_due": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A planned recheck of something repaired earlier is due."
+  },
+  "ui.why.same_mistake_again": "The same kind of mistake came back (times: {n, number}).",
+  "@ui.why.same_mistake_again": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The same kind of mistake happened several times. {n} is how many.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.why.sure_but_wrong": "An answer given with certainty turned out wrong.",
+  "@ui.why.sure_but_wrong": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner pressed “sure” and the answer was wrong."
+  },
+  "ui.why.probe_separates": "One short question can show which explanation fits.",
+  "@ui.why.probe_separates": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A diagnostic question is proposed to tell two possible causes of a mistake apart."
+  },
+  "ui.why.missing_prerequisite": "Something this builds on seems to be missing.",
+  "@ui.why.missing_prerequisite": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. An earlier idea this one needs seems not learnt yet."
+  },
+  "ui.why.confusion_between_neighbours": "Two similar ideas seem to get mixed up.",
+  "@ui.why.confusion_between_neighbours": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner confuses two neighbouring ideas."
+  },
+  "ui.why.not_yet_learnt": "This does not seem learnt yet.",
+  "@ui.why.not_yet_learnt": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A gap: the idea is not known yet, so it is taught again."
+  },
+  "ui.why.daily_session": "A plan for today’s session.",
+  "@ui.why.daily_session": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The planner proposes the shape of today’s study session."
+  },
+  "ui.why.more_sure_than_right": "You are often more sure than your answers turn out to be.",
+  "@ui.why.more_sure_than_right": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Calibration: confidence is higher than accuracy."
+  },
+  "ui.why.less_sure_than_right": "You often know more than you think.",
+  "@ui.why.less_sure_than_right": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Calibration: accuracy is higher than confidence."
+  },
+  "ui.why.stage_gate": "It fits the stage you are at in learning how to learn.",
+  "@ui.why.stage_gate": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A step offered because of the learner’s metacognition stage (0–5)."
+  },
+  "ui.why.right_only_with_help": "Right so far only with help: next, one try on your own.",
+  "@ui.why.right_only_with_help": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Answers were right only with hints, so an independent try comes next."
+  },
+  "ui.why.item_reported": "This exercise was reported, so a person will check it.",
+  "@ui.why.item_reported": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner flagged an exercise or disputed how a mistake was read."
+  },
+  "ui.why.came_back": "This came back after it was fixed, so another explanation may help.",
+  "@ui.why.came_back": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A mistake returned after repair: a different representation is proposed."
+  },
+  "ui.why.reading_more_than_recall": "You have read more than you have practised recalling.",
+  "@ui.why.reading_more_than_recall": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Much reading, little retrieval practice: a micro-lesson about the illusion of knowing."
+  },
+  "ui.why.right_but_unsure": "Right answers given unsure stick better once you explain them.",
+  "@ui.why.right_but_unsure": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Right answers with low confidence: a micro-lesson about self-explanation."
+  },
+  "ui.why.hasty_errors": "Some mistakes came from haste, not from not knowing.",
+  "@ui.why.hasty_errors": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Mistakes of reading or attention: a micro-lesson about checking before submitting."
+  },
+  "ui.why.hints_too_early": "Hints were often asked for before trying.",
+  "@ui.why.hints_too_early": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Help seeking: hints before an attempt. A micro-lesson about when to ask for help."
+  },
+  "ui.why.errors_as_identity": "Mistakes tell you what to practise, not who you are.",
+  "@ui.why.errors_as_identity": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A micro-lesson about mistakes as information."
+  },
+  "ui.why.wrong_in_a_row": "Several wrong answers in a row.",
+  "@ui.why.wrong_in_a_row": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A sign of frustration seen in the session (behaviour only)."
+  },
+  "ui.why.quick_wrong_clicks": "Several quick answers that were wrong.",
+  "@ui.why.quick_wrong_clicks": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A sign of frustration seen in the session (behaviour only)."
+  },
+  "ui.why.accuracy_drops": "Fewer right answers than at the start of the session.",
+  "@ui.why.accuracy_drops": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A sign of fatigue seen in the session (behaviour only)."
+  },
+  "ui.why.slower": "Answers are getting slower.",
+  "@ui.why.slower": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A sign of fatigue seen in the session (behaviour only)."
+  },
+  "ui.why.said_tired": "You said you were tired or the session felt long.",
+  "@ui.why.said_tired": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner’s own reflection tags (tired, too long)."
+  },
+  "ui.why.composite_fails_parts_right": "The parts go well; the whole task is a lot at once.",
+  "@ui.why.composite_fails_parts_right": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Overload: the parts are right, the composite task is not."
+  },
+  "ui.why.said_too_easy": "You said it was too easy.",
+  "@ui.why.said_too_easy": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner’s own reflection tag (too easy)."
+  },
+  "ui.why.fast_right_in_a_row": "Fast right answers, one after another.",
+  "@ui.why.fast_right_in_a_row": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A sign of boredom: a harder item is proposed."
+  },
+  "ui.why.session_goal": "Set a goal for the session.",
+  "@ui.why.session_goal": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The opening step of a session plan."
+  },
+  "ui.why.due_today": "Cards due today.",
+  "@ui.why.due_today": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The warm-up step of a session plan: spaced review."
+  },
+  "ui.why.next_in_roadmap": "The next step of your Roadmap.",
+  "@ui.why.next_in_roadmap": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The main step of a session plan when nothing needs repair. “Roadmap” is the app’s name for a curriculum: one word, two at most."
+  },
+  "ui.why.session_end": "A short look back at the session.",
+  "@ui.why.session_end": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The closing reflection of a session plan."
+  },
+  "ui.why.too_few_cases": "Too few cases to judge yet.",
+  "@ui.why.too_few_cases": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a helper is not promoted to suggest more: not enough measured cases."
+  },
+  "ui.why.no_clear_gain": "No clear gain yet.",
+  "@ui.why.no_clear_gain": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a helper is not promoted: its measured benefit is too small."
+  },
+  "ui.why.guard_dropout": "More sessions were left unfinished.",
+  "@ui.why.guard_dropout": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a change is not promoted: drop-out went up."
+  },
+  "ui.why.guard_frustration": "More signs of frustration.",
+  "@ui.why.guard_frustration": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a change is not promoted: frustration went up."
+  },
+  "ui.why.guard_overconfidence": "More confident wrong answers.",
+  "@ui.why.guard_overconfidence": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a change is not promoted: over-confidence went up."
+  },
+  "ui.why.guard_overtime": "Sessions ran longer than chosen.",
+  "@ui.why.guard_overtime": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a change is not promoted: sessions got longer than the learner chose."
+  },
+  "ui.why.helps_without_harm": "It helps, and nothing got worse.",
+  "@ui.why.helps_without_harm": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Why a helper may be promoted: a measured gain and no guard got worse."
+  },
+  "ui.decision.check.myth": "It rested on a claim that research does not support.",
+  "@ui.decision.check.myth": {
+    "description": "Why a helper’s proposal was turned down: it relied on a learning myth (such as “learning styles”). One short sentence."
+  },
+  "ui.decision.check.manifest": "This helper does not make this kind of change.",
+  "@ui.decision.check.manifest": {
+    "description": "Why a helper’s proposal was turned down: the action is not among the helper’s own. One short sentence."
+  },
+  "ui.decision.check.policy": "The way of teaching in use does not call for this.",
+  "@ui.decision.check.policy": {
+    "description": "Why a helper’s proposal was turned down: the pedagogy policy in use has no rule that justifies it. One short sentence."
+  },
+  "ui.decision.check.conflict": "Another helper already planned something for this.",
+  "@ui.decision.check.conflict": {
+    "description": "Why a helper’s proposal was turned down: a helper with higher priority took the same target. One short sentence."
+  },
+  "ui.hypothesis.observation.gap": "This idea does not seem learnt yet.",
+  "@ui.hypothesis.observation.gap": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). What was observed, for a gap (not known yet). Shown first."
+  },
+  "ui.hypothesis.observation.misconception": "The same wrong idea shows up in several answers.",
+  "@ui.hypothesis.observation.misconception": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). What was observed, for a misconception (a consistent wrong model). Shown first."
+  },
+  "ui.hypothesis.observation.interference": "Two similar ideas seem to get mixed up.",
+  "@ui.hypothesis.observation.interference": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). What was observed, for interference (confusing neighbours). Shown first."
+  },
+  "ui.hypothesis.observation.prerequisite": "Something this builds on seems to be missing.",
+  "@ui.hypothesis.observation.prerequisite": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). What was observed, for a missing prerequisite. Shown first."
+  },
+  "ui.hypothesis.observation.slip": "It looks like a slip: right again straight after.",
+  "@ui.hypothesis.observation.slip": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). What was observed, for a slip (known, a one-off mistake). Shown first."
+  },
+  "ui.hypothesis.next.gap": "Next: the idea taught again, then a try on your own.",
+  "@ui.hypothesis.next.gap": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The next step for a gap. Shown right after the observation."
+  },
+  "ui.hypothesis.next.misconception": "Next: a case where that idea fails, and why.",
+  "@ui.hypothesis.next.misconception": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The next step for a misconception: a counterexample. Shown right after the observation."
+  },
+  "ui.hypothesis.next.interference": "Next: the two ideas side by side, with what tells them apart.",
+  "@ui.hypothesis.next.interference": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The next step for interference: contrast. Shown right after the observation."
+  },
+  "ui.hypothesis.next.prerequisite": "Next: a short detour to the earlier idea.",
+  "@ui.hypothesis.next.prerequisite": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The next step for a missing prerequisite. Shown right after the observation."
+  },
+  "ui.hypothesis.next.none": "Next: nothing to repair; carry on.",
+  "@ui.hypothesis.next.none": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). No repair is needed (a slip)."
+  },
+  "ui.hypothesis.state.investigating": "Still being checked.",
+  "@ui.hypothesis.state.investigating": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: not enough evidence yet."
+  },
+  "ui.hypothesis.state.supported": "Likely.",
+  "@ui.hypothesis.state.supported": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: the evidence supports it."
+  },
+  "ui.hypothesis.state.remediating": "Being repaired.",
+  "@ui.hypothesis.state.remediating": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: the repair is under way."
+  },
+  "ui.hypothesis.state.rechecking": "Repaired; checking later that it lasts.",
+  "@ui.hypothesis.state.rechecking": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: repaired, rechecks planned."
+  },
+  "ui.hypothesis.state.resolved": "Resolved.",
+  "@ui.hypothesis.state.resolved": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: closed after rechecks."
+  },
+  "ui.hypothesis.state.rejected": "Ruled out.",
+  "@ui.hypothesis.state.rejected": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: the evidence speaks against it."
+  },
+  "ui.hypothesis.state.invalidated": "Set aside: the exercises behind it had a problem.",
+  "@ui.hypothesis.state.invalidated": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). State of the hypothesis: its evidence came from faulty items."
+  },
+  "ui.hypothesis.evidence": "Answers that point to it: {support, number}. Answers against it: {against, number}.",
+  "@ui.hypothesis.evidence": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The evidence, shown after the observation and the next step. {support} and {against} are counts of answers.",
+    "placeholders": {
+      "support": {
+        "type": "int"
+      },
+      "against": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.hypothesis.relapses": "Times it came back after a repair: {n, number}.",
+  "@ui.hypothesis.relapses": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). {n} is a count.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ui.hypothesis.disputed": "You said you disagree; that is taken into account.",
+  "@ui.hypothesis.disputed": {
+    "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The learner recorded a disagreement with this hypothesis."
   }
 }

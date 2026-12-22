@@ -21,3 +21,10 @@ ui.kit.kept
 # status, the governor's checks that held a decision back, the helpers' names
 ui.decision.*
 ui.agent.name.*
+# the reasons the learning helpers give (src/features/agents/domain: why(code) → ui.why.<code>; the indicators of
+# src/features/study/domain/learner/l3/wellbeing.ts and the micro-lesson triggers of l3/metacog.ts are codes of the same list),
+# and the explanation of a hypothesis (src/features/study/application/learner-loop-operations.ts explainHypothesis)
+ui.why.*
+ui.hypothesis.observation.*
+ui.hypothesis.next.*
+ui.hypothesis.state.*

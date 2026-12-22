@@ -61,7 +61,7 @@ const memory: AgentManifest = {
         subject: h.subject,
         score: 0.9,
         terms: { recheck_due: 1, benefit: 0.5 },
-        reasons: [why('recheck_due', { since: h.last }, [h.id])],
+        reasons: [why('recheck_due', {}, [h.id])],
       });
     }
     return out;
@@ -83,7 +83,7 @@ const errors: AgentManifest = {
         subject: r.subject,
         score: r3(Math.min(1, 0.4 + 0.15 * r.n)),
         terms: { repair_need: r3(Math.min(1, r.n / 4)), benefit: 0.4 },
-        reasons: [why('same_mistake_again', { n: r.n, subtype: '@ui.err.subtype.' + r.subtype })],
+        reasons: [why('same_mistake_again', { n: r.n })],
         detail: r.card,
       });
     }
@@ -107,7 +107,7 @@ const errors: AgentManifest = {
           subject,
           score: 0.6,
           terms: { sure_and_wrong: n },
-          reasons: [why('sure_but_wrong', { n })],
+          reasons: [why('sure_but_wrong')],
         });
       }
     }
@@ -140,7 +140,7 @@ const diagnosis: AgentManifest = {
           subject,
           score: r3(Math.min(1, 0.3 + probe.utility)),
           terms: { information: r3(probe.utility) },
-          reasons: [why('probe_separates', { n: probe.hypotheses.length }, probe.hypotheses)],
+          reasons: [why('probe_separates', {}, probe.hypotheses)],
         });
       for (const h of hs) {
         if (h.state === 'investigating' || h.support === 'weak') continue;
@@ -153,7 +153,7 @@ const diagnosis: AgentManifest = {
             subject,
             score: r3(0.5 + h.p / 2),
             terms: { repair_need: h.p, path: search.path.length },
-            reasons: [why('missing_prerequisite', { of: learnable }, [h.id])],
+            reasons: [why('missing_prerequisite', {}, [h.id])],
           });
         } else if (h.kind === 'misconception' || h.kind === 'interference') {
           const plan = remediationFor(h, bb.content, { posterior: posterior.get(k) ?? 0.5 });
@@ -165,7 +165,7 @@ const diagnosis: AgentManifest = {
             score: r3(0.4 + h.p / 2),
             terms: { repair_need: h.p, material: plan.material.length },
             reasons: [
-              why(h.kind === 'misconception' ? 'same_mistake_again' : 'confusion_between_neighbours', { n: h.evidence.length }, [h.id]),
+              h.kind === 'misconception' ? why('same_mistake_again', { n: h.evidence.length }, [h.id]) : why('confusion_between_neighbours', {}, [h.id]),
             ],
             detail: `${plan.card}:${plan.technique}`,
           });
@@ -201,7 +201,7 @@ const planner: AgentManifest = {
         ...(bb.subject !== undefined ? { subject: bb.subject } : {}),
         score: 0.5,
         terms: { work: work, minutes: bb.settings.sessionMinutes },
-        reasons: [why('daily_session', { minutes: bb.settings.sessionMinutes })],
+        reasons: [why('daily_session')],
       },
     ];
   },
@@ -240,7 +240,7 @@ const metacog: AgentManifest = {
         target: bias > 0 ? 'over' : 'under',
         score: r3(Math.min(1, Math.abs(bias) * 2)),
         terms: { bias: r3(bias) },
-        reasons: [why(bias > 0 ? 'more_sure_than_right' : 'less_sure_than_right', { n: c.n })],
+        reasons: [why(bias > 0 ? 'more_sure_than_right' : 'less_sure_than_right')],
       });
     if (bb.metacog.stage >= 2 && bb.metacog.prompts.prediction !== 'off')
       out.push({
@@ -249,7 +249,7 @@ const metacog: AgentManifest = {
         target: bb.day,
         score: 0.3,
         terms: { benefit: 0.3 },
-        reasons: [why('stage_gate', { stage: bb.metacog.stage })],
+        reasons: [why('stage_gate')],
       });
     return out;
   },
@@ -330,7 +330,7 @@ const quality: AgentManifest = {
         subject: v.subject,
         score: r3(Math.min(1, 0.3 + 0.2 * v.n)),
         terms: { reports: v.n },
-        reasons: [why('item_reported', { n: v.n })],
+        reasons: [why('item_reported')],
       }));
   },
 };
@@ -353,7 +353,7 @@ const pedagogy: AgentManifest = {
           subject: h.subject,
           score: r3(0.4 + 0.1 * Math.min(3, h.relapses)),
           terms: { relapses: h.relapses, neighbours: info?.with?.length ?? 0 },
-          reasons: [why('came_back', { n: h.relapses }, [h.id])],
+          reasons: [why('came_back', {}, [h.id])],
         };
       });
   },
