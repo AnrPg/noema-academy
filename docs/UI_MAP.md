@@ -92,6 +92,14 @@ mastered station and the last 5 seconds of a timed round can bring a big reactio
 In a run (#/run), ‹ and › beside the counter look back at the exercises already met in that round, view only: each
 as it was left (the answer given, its feedback), tagged “View only”, nothing in it can be changed; “Back to exercise N”
 (or ›) returns to the one in play, as it was (tests/run_preview.js).
+In a run, each exercise also has 💡 Hint beside Check: one level at a time (look again, what matters, the idea behind
+it, a worked example like it, then the solution), the first only after a few seconds of thought, every level's words
+from the pack itself (the section, its hook or first paragraph, a flashcard or another exercise of that section); the
+solution is the card's own reveal and counts as not known. After a wrong answer, "What happened?" offers six one-tap
+reasons (I didn't know it, I mixed it up, I missed a detail, I read it differently, I tapped the wrong thing, something
+else); the tap weighs on the diagnosis, never decides it. The Mistakes gym adds "By pattern" above "By trap": the
+patterns the diagnosis sees (not learnt yet, a mistaken idea, mixed up, a missing basis, slips), the strongest first,
+each a round of its own mistakes (src/features/study/ui/exercise/helps.ts, screens/mistakes.ts; NoemaCore.learner.study).
 
 ## 6. The tutor (TU1–TU20, CV1–CV9)
 | Old | New home |

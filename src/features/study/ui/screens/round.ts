@@ -108,6 +108,7 @@ export class StudyRound extends StudyScreen {
       this.app.tutor.setContext({ kind: 'section', id: ex.section });
       this.#card = exerciseCard(this.app, ex, {
         showSection: true,
+        helps: true,
         onDone: ok => {
           this.#answer(ok);
         },

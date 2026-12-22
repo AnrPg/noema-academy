@@ -1,8 +1,11 @@
 /**
- * #/mistakes: the Mistakes gym, every exercise whose last answer was wrong: a round of them, the kinds of trap
+ * #/mistakes: the Mistakes gym, every exercise whose last answer was wrong: a round of them, the patterns the diagnosis
+ * sees (the host's learning loop: an open hypothesis on a learnable, its mistakes in one round), the kinds of trap
  * (kmap.ts), and a round per chapter.
  */
+import type { Exercise } from '../../domain/pack.ts';
 import { HOME, type StudyApp } from '../app.ts';
+import type { MistakePattern } from '../host.ts';
 import { mistakesByCat } from '../kmap.ts';
 import { html, nothing, show, StudyScreen, tag, type TemplateResult } from '../lit/base.ts';
 import { setAccent } from '../parts.ts';
@@ -15,7 +18,80 @@ export function mistakesView(app: StudyApp): void {
   show(app, new StudyMistakes(app));
 }
 
+/** one pattern of the gym: its open mistakes (those on its learnable, and on its neighbour when it is a confusion) */
+export interface PatternGroup {
+  readonly pattern: MistakePattern;
+  /** the learnable's goal in the chapter's map (else its id) */
+  readonly label: string;
+  readonly exercises: readonly Exercise[];
+}
+
+const STRENGTH = { strong: 0, moderate: 1, weak: 2 } as const;
+
+/** The open mistakes by pattern: the strongest first, a pattern without mistakes left out, each mistake in its first pattern only. */
+export function patternGroups(app: StudyApp, list: readonly Exercise[], patterns: readonly MistakePattern[]): PatternGroup[] {
+  const goal = (lr: string): string => {
+    for (const c of app.course.chapters) {
+      const g = c.map?.learnables?.find(l => l.id === lr)?.goal;
+      if (g) return g;
+    }
+    return lr;
+  };
+  const taken = new Set<string>();
+  const out: PatternGroup[] = [];
+  for (const p of [...patterns].sort((a, b) => STRENGTH[a.support] - STRENGTH[b.support])) {
+    const on = new Set([p.learnable, ...(p.kind === 'interference' ? [p.target] : [])]);
+    const xs = list.filter(e => e.lr !== undefined && on.has(e.lr) && !taken.has(e.id));
+    if (!xs.length) continue;
+    for (const e of xs) taken.add(e.id);
+    out.push({ pattern: p, label: goal(p.learnable), exercises: xs });
+  }
+  return out;
+}
+
 export class StudyMistakes extends StudyScreen {
+  /** the open patterns (null: not read yet, or no learning loop) */
+  #patterns: readonly MistakePattern[] | null = null;
+  #asked = false;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const loop = this.app.host.loop;
+    if (!loop || this.#asked) return;
+    this.#asked = true;
+    loop
+      .patterns()
+      .then(ps => {
+        this.#patterns = ps;
+        this.redraw();
+      })
+      .catch(() => undefined); // the gym goes on without them
+  }
+
+  #byPattern(list: readonly Exercise[]): TemplateResult | typeof nothing {
+    const app = this.app;
+    const groups = this.#patterns ? patternGroups(app, list, this.#patterns) : [];
+    if (!groups.length) return nothing;
+    return html`<div class="gymcats gympatterns">
+      <div class="lbl">${app.t('engine.gym.byPattern')}</div>
+      <div class="fchips">
+        ${groups.map(
+          g =>
+            html`<button
+              class="fchip"
+              type="button"
+              title=${app.t(`engine.gym.kind_${g.pattern.kind}`)}
+              @click=${() => {
+                app.startRound(g.exercises, { title: `🔁 ${g.label}`, count: g.exercises.length, back: GYM });
+              }}
+            >
+              ${app.t(`engine.gym.kind_${g.pattern.kind}`)}: ${g.label} · ${app.nf(g.exercises.length)}
+            </button>`,
+        )}
+      </div>
+    </div>`;
+  }
+
   protected page(): TemplateResult {
     const app = this.app;
     const list = app.mistakes();
@@ -32,7 +108,7 @@ export class StudyMistakes extends StudyScreen {
               ▶ ${app.t('engine.gym.train', { n: Math.min(15, list.length), of: list.length })}
             </button>
           </div>
-          ${mistakesByCat(app, list) ?? nothing}
+          ${this.#byPattern(list)} ${mistakesByCat(app, list) ?? nothing}
           <div style="display:grid;gap:8px">
             ${app.course.chapters.map(c => {
               const mine = list.filter(e => app.course.chapterOf(e)?.id === c.id);

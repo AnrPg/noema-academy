@@ -21,3 +21,5 @@ engine.gl.kind_*
 engine.onto.rel.*
 engine.onto.relb.*
 engine.onto.fam.*
+engine.wh.*
+engine.gym.kind_*

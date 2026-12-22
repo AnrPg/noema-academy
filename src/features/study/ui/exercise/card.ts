@@ -24,6 +24,8 @@ import { bmButton, watchExerciseText } from '../bookmarks.ts';
 // is no longer on the card (owner, 2026-12-20; docs/MULTIMEDIA.md §6)
 import { learnerAt, learnerMediaEls, onLearnerMedia } from '../learner-media.ts';
 import { StudyMedia } from '../media.ts';
+import { ERROR_CAUSES, type ErrorCause } from '../host.ts';
+import { hintView, type HintView } from './helps.ts';
 
 const TYPE_ICON: Readonly<Record<string, string>> = {
   mcq: '🎯',
@@ -101,6 +103,8 @@ export interface CardOptions {
   readonly onDone?: (ok: boolean, card: HTMLElement) => void;
   readonly noXP?: boolean;
   readonly showSection?: boolean;
+  /** 🧭 the round's helps (the host's learning loop): hints one level at a time before the answer, "what happened?" after a mistake */
+  readonly helps?: boolean;
 }
 
 const pickOne = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)] as T;
@@ -146,6 +150,14 @@ export class ExerciseCard extends StudyElement {
   #outcome: Outcome | null = null;
   /** reported on this card (before the state folds the event in) */
   #flagged = false;
+  /** 🧭 the hints shown so far, the last hint's level, why none came, the solution shown, the cause the learner gave */
+  #hints: HintView[] = [];
+  #hintLevel = 0;
+  #hintNote = '';
+  #hintBusy = false;
+  #solved = false;
+  #cause: ErrorCause | null = null;
+  readonly #shownAt = Date.now();
 
   constructor(app: StudyApp, ex: Exercise, o: CardOptions = {}) {
     super();
@@ -223,6 +235,99 @@ export class ExerciseCard extends StudyElement {
     }
   }
 
+  /** 🧭 the next hint (the domain decides whether one may come now); H5 is the solution: the card's reveal, not known */
+  async #hint(): Promise<void> {
+    const loop = this.#app.host.loop;
+    if (!loop || this.#locked || this.#hintBusy) return;
+    this.#hintBusy = true;
+    try {
+      const r = await loop.hint(this.#ex.id, this.#hintLevel, Date.now() - this.#shownAt);
+      if ('refused' in r) this.#hintNote = this.#app.t(r.refused === 'think_first' ? 'engine.hint.thinkFirst' : 'engine.hint.noMore');
+      else {
+        this.#hintLevel = r.level;
+        this.#hintNote = '';
+        const v = hintView(this.#app, this.#ex, r.level, r.form);
+        if (v) this.#hints = [...this.#hints, v];
+        else {
+          this.#solved = true;
+          this.#finish(false, false);
+        }
+      }
+    } catch {
+      this.#hintNote = this.#app.t('engine.hint.unavailable');
+    } finally {
+      this.#hintBusy = false;
+      this.redraw();
+    }
+  }
+
+  /** 🧭 "what happened?": the learner's one tap after a mistake (it weighs on the diagnosis, never decides it) */
+  #tellCause(c: ErrorCause): void {
+    const loop = this.#app.host.loop;
+    if (!loop || this.#cause) return;
+    this.#cause = c;
+    this.redraw();
+    loop.whatHappened(this.#ex.id, c).catch(() => {
+      this.#cause = null;
+      this.redraw();
+    });
+  }
+
+  #hintsShown(): TemplateResult | typeof nothing {
+    const app = this.#app;
+    if (!this.#hints.length) return nothing;
+    return html`<div class="ex-hints" aria-live="polite">
+      ${this.#hints.map(
+        h =>
+          html`<div class="ex-hint" data-level=${h.level}>
+            <b>💡 ${h.label}</b>
+            <div>${F(h.body)}</div>
+            ${h.more ? html`<div class="tiny">${F(h.more)}</div>` : nothing}
+          </div>`,
+      )}${!this.#locked && this.#hintLevel >= 4 ? html`<div class="tiny">${app.t('engine.hint.ownNext')}</div>` : nothing}
+    </div>`;
+  }
+
+  #hintButton(): TemplateResult | typeof nothing {
+    const app = this.#app;
+    if (!this.#o.helps || !app.host.loop || this.#ex._ai || this.#locked || this.#hintLevel >= 5) return nothing;
+    const label = app.t(this.#hintLevel >= 4 ? 'engine.hint.solution' : this.#hintLevel ? 'engine.hint.another' : 'engine.hint.ask');
+    return html`<button
+        class="btn small ex-hintbtn"
+        type="button"
+        ?disabled=${this.#hintBusy}
+        @click=${() => {
+          void this.#hint();
+        }}
+      >
+        💡 ${label}</button
+      >${this.#hintNote ? html`<span class="tiny" role="status">${this.#hintNote}</span>` : nothing}`;
+  }
+
+  #whatHappened(): TemplateResult | typeof nothing {
+    const app = this.#app;
+    if (!this.#o.helps || !app.host.loop || this.#ex._ai || this.#solved) return nothing;
+    if (this.#cause) return html`<div class="tiny ex-wh" role="status">✓ ${app.t('engine.wh.thanks')}</div>`;
+    return html`<div class="ex-wh" role="group" aria-label=${app.t('engine.wh.ask')}>
+      <span class="tiny">${app.t('engine.wh.ask')}</span>
+      <div class="fchips">
+        ${ERROR_CAUSES.map(
+          c =>
+            html`<button
+              class="fchip"
+              type="button"
+              data-cause=${c}
+              @click=${() => {
+                this.#tellCause(c);
+              }}
+            >
+              ${app.t(`engine.wh.${c}`)}
+            </button>`,
+        )}
+      </div>
+    </div>`;
+  }
+
   #ask(mode: 'hint' | 'socratic' | 'explain' | null): void {
     this.#app.tutor.askAbout(this.#ex, mode, this.#given());
   }
@@ -242,7 +347,7 @@ export class ExerciseCard extends StudyElement {
               ${codeT(ex.code, ex.lang ?? guessLang(ex.code), app.t('engine.core.copy'))}
             </div>`
           : nothing
-      }${this.#media()}${ex._ai ? nothing : this.#confidence()}${w.el}
+      }${this.#media()}${ex._ai ? nothing : this.#confidence()}${w.el}${this.#hintsShown()}
       <div class="actions">
         ${
           withCheck
@@ -256,7 +361,7 @@ export class ExerciseCard extends StudyElement {
                   ${app.t('engine.ex.check')}</button
                 ><span class="tiny">${this.#nudge}</span>`
             : nothing
-        }
+        }${this.#hintButton()}
       </div>
       ${this.#explain()}`;
   }
@@ -471,7 +576,9 @@ export class ExerciseCard extends StudyElement {
           : r.sure === 'guess' && r.ok
             ? html`<div class="tiny confnote">🎲 ${app.t('engine.ex.confLucky')}</div>`
             : nothing
-      }${this.#cite()}${
+      }${this.#solved ? html`<div class="tiny confnote">💡 ${app.t('engine.hint.solutionShown')}</div>` : nothing}${this.#cite()}${
+        r.ok ? nothing : this.#whatHappened()
+      }${
         r.ok
           ? nothing
           : html`<div class="row" style="margin-top:10px">

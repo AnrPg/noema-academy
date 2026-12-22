@@ -6,12 +6,15 @@
  *   NoemaCore.learner.call(op, input) → Promise<the operation's data>     (the learner of the open log calls it)
  *   NoemaCore.learner.planToday() → Promise   today's session planned once a day on this device (agents.plan_session;
  *                                    the day is kept in noema-plan:<account>)
+ *   NoemaCore.learner.study(subject) → the study pages' port (src/features/study/ui/host.ts LearningLoopPort): hints one
+ *                                    level at a time, "what happened?" after a mistake, the open patterns of mistakes
  *   NoemaCore.learner.content(fn) → the subject's pack for the helpers: fn(subject) → Promise<{ chapters } | null>
  *                                    (null, or unset: the pack this device keeps for the account, `packs` <account>|<subject>)
  */
 import { NoemaError } from '../kernel/errors.ts';
 import type { OperationBus } from '../features/platform/application/operation-bus.ts';
 import type { LearningLog } from '../features/study/application/learning-log.ts';
+import type { LearningLoopPort, MistakePattern } from '../features/study/ui/host.ts';
 import type { BridgeExtension } from './bridge.ts';
 import { token } from './container.ts';
 import type { LearnerPiece, PackReader } from './learner-loop.ts';
@@ -57,13 +60,40 @@ export const learnerLoopBridge: BridgeExtension = {
         bus = null; // a failed load may be tried again
         throw e;
       });
+    const call = async (op: string, input: unknown = {}): Promise<unknown> => {
+      const account = L().account;
+      if (!account) throw new NoemaError('dependency.unavailable', 'no learning log is open', { params: { dependency: 'log' } });
+      const x = await (await B()).call(op, input, { principal: { id: account, kind: 'learner', scopes: ['learn:*', 'agents:*'] } });
+      if (!x.ok) throw x.error;
+      return x.value.data;
+    };
     return Object.freeze({
-      async call(op: string, input: unknown = {}): Promise<unknown> {
-        const account = L().account;
-        if (!account) throw new NoemaError('dependency.unavailable', 'no learning log is open', { params: { dependency: 'log' } });
-        const x = await (await B()).call(op, input, { principal: { id: account, kind: 'learner', scopes: ['learn:*', 'agents:*'] } });
-        if (!x.ok) throw x.error;
-        return x.value.data;
+      call,
+      /** the study pages' port for one subject: a refused hint comes back as its reason, every other failure is thrown */
+      study(subject: string): LearningLoopPort {
+        return {
+          async hint(item, current, thinkingMs) {
+            try {
+              return (await call('learn.request_hint', { subject, item, current, thinkingMs: Math.max(0, Math.round(thinkingMs)) })) as {
+                level: number;
+                form: 'notice' | 'element' | 'principle' | 'worked_example' | 'solution';
+              };
+            } catch (e) {
+              // (build/learner.js has its own copy of the kernel: its errors are told by their code, not their class)
+              const x = e as { code?: unknown; params?: { rule?: unknown } } | null;
+              const rule = x?.code === 'input.constraint' ? x.params?.rule : undefined;
+              if (rule === 'think_first' || rule === 'exam' || rule === 'no_more') return { refused: rule };
+              throw e;
+            }
+          },
+          async whatHappened(item, cause) {
+            await call('learn.answer_what_happened', { subject, item, cause });
+          },
+          async patterns() {
+            const r = (await call('learn.list_hypotheses', { subject, open: true })) as { hypotheses: readonly MistakePattern[] };
+            return r.hypotheses.map(h => ({ id: h.id, kind: h.kind, learnable: h.learnable, target: h.target, support: h.support }));
+          },
+        };
       },
       /** today's session planned once a day on this device: the helpers' decisions recorded, the blueprint read after */
       async planToday(): Promise<void> {
