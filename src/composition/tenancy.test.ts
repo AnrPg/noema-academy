@@ -100,3 +100,8 @@ test('without the scopes, nothing runs', async () => {
     'auth.missing_scope',
   );
 });
+
+test('a name of white space only is refused as invalid input', async () => {
+  const { bus } = setup();
+  assert.equal(code(await bus.call('org.create_tenant', { kind: 'tutor', name: '   ', country: 'GR' }, who('a'))), 'input.invalid');
+});

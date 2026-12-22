@@ -2595,7 +2595,8 @@
         "name": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 120
+          "maxLength": 120,
+          "pattern": "\\S"
         },
         "country": {
           "type": "string",
@@ -2638,7 +2639,8 @@
             "name": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 120
+              "maxLength": 120,
+              "pattern": "\\S"
             },
             "country": {
               "type": "string",
@@ -2794,7 +2796,8 @@
             "name": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 120
+              "maxLength": 120,
+              "pattern": "\\S"
             },
             "country": {
               "type": "string",
@@ -2922,7 +2925,8 @@
         "name": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 120
+          "maxLength": 120,
+          "pattern": "\\S"
         },
         "country": {
           "type": "string",
@@ -2973,7 +2977,8 @@
             "name": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 120
+              "maxLength": 120,
+              "pattern": "\\S"
             },
             "country": {
               "type": "string",

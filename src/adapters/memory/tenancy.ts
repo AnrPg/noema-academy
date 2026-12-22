@@ -1,9 +1,10 @@
 /**
  * TenancyStore in memory (tests, and noema-api without a database). The row-level rules of
  * cloud/sql/institutions/002_tenancy.sql are kept in code: a person sees only the tenants they belong to and their own
- * memberships. A unit of work that throws leaves nothing behind (its changes are undone).
+ * memberships. A unit of work that throws leaves nothing behind (its changes and its events are dropped).
  */
 import { holds, MANAGERS, type Membership, type Tenant } from '../../contracts/tenancy.ts';
+import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -44,8 +45,9 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
         .filter(m => m.personId === person)
         .sort((a, b) => b.createdAt - a.createdAt || a.tenantId.localeCompare(b.tenantId))
         .map(m => {
-          const t = db.t.tenants.get(m.tenantId);
-          return { ...m, tenantName: t?.name ?? '', tenantKind: t?.kind ?? 'tutor' };
+          // as in Postgres: the tenant is readable only through an active membership
+          const t = m.status === 'active' ? db.t.tenants.get(m.tenantId) : undefined;
+          return t ? { ...m, tenantName: t.name, tenantKind: t.kind } : { ...m };
         });
       return Promise.resolve(list);
     },
@@ -76,16 +78,37 @@ export interface MemoryTenancy {
 export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
   const empty: Tables = { tenants: new Map(), members: new Map(), active: new Map() };
   const db = { t: empty };
+  let queue: Promise<unknown> = Promise.resolve();
   return {
     as: person => storeFor(db, person),
-    async transact(person, work) {
-      const before = copy(db.t);
-      try {
-        return await work({ tenancy: storeFor(db, person), outbox });
-      } catch (e) {
-        db.t = before;
-        throw e;
-      }
+    // One unit of work at a time (as a serializable transaction would), so a rollback can never undo another's commit;
+    // its events reach the outbox only when it commits.
+    transact(person, work) {
+      const run = async () => {
+        const before = copy(db.t);
+        const pending: CloudEvent[] = [];
+        const buffered: ServerOutbox = {
+          ...outbox,
+          append: events => {
+            pending.push(...events);
+            return Promise.resolve();
+          },
+        };
+        try {
+          const out = await work({ tenancy: storeFor(db, person), outbox: buffered });
+          if (pending.length) await outbox.append(pending);
+          return out;
+        } catch (e) {
+          db.t = before;
+          throw e;
+        }
+      };
+      const done = queue.then(run, run);
+      queue = done.then(
+        () => undefined,
+        () => undefined,
+      );
+      return done;
     },
   };
 }

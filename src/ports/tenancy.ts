@@ -14,8 +14,11 @@ export interface TenancyStore {
   getTenant(id: string): Promise<Tenant | null>;
   /** Save a changed tenant if its stored revision is still `expected`; false when it moved on (or is not visible). */
   saveTenant(tenant: Tenant, expected: number): Promise<boolean>;
-  /** The person's own memberships, every tenant, newest first. */
-  myMemberships(): Promise<readonly (Membership & { readonly tenantName: string; readonly tenantKind: Tenant['kind'] })[]>;
+  /**
+   * The person's own memberships in every status, newest first. The tenant's name and kind come only where the person may
+   * read the tenant (an active membership); an invited, suspended or ended one comes without them.
+   */
+  myMemberships(): Promise<readonly (Membership & { readonly tenantName?: string; readonly tenantKind?: Tenant['kind'] })[]>;
   /** One membership of the person in a tenant (null: none). */
   myMembership(tenantId: string): Promise<Membership | null>;
   /** How many memberships a tenant holds (any status but ended) — only for a tenant the person manages. */

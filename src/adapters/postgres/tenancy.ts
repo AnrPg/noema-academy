@@ -93,12 +93,17 @@ export function pgTenancyStore(tx: SqlClient): TenancyStore {
       return rows.length === 1;
     },
     async myMemberships() {
-      const rows = await tx.query<MemberRow & { tenant_name: string; tenant_kind: Tenant['kind'] }>(
+      // a left join: the tenant's row is readable only through an active membership, the person's own rows always are
+      const rows = await tx.query<MemberRow & { tenant_name: string | null; tenant_kind: Tenant['kind'] | null }>(
         `select m.tenant_id, m.person_id, m.roles, m.status, m.created_at, m.updated_at, t.name as tenant_name, t.kind as tenant_kind
-           from inst.memberships m join inst.tenants t on t.id = m.tenant_id
+           from inst.memberships m left join inst.tenants t on t.id = m.tenant_id
           where m.person_id = inst.current_person() order by m.created_at desc, m.tenant_id`,
       );
-      return rows.map(r => ({ ...memberOf(r), tenantName: r.tenant_name, tenantKind: r.tenant_kind }));
+      return rows.map(r => ({
+        ...memberOf(r),
+        ...(r.tenant_name !== null ? { tenantName: r.tenant_name } : {}),
+        ...(r.tenant_kind !== null ? { tenantKind: r.tenant_kind } : {}),
+      }));
     },
     async myMembership(tenantId) {
       const rows = await tx.query<MemberRow>(

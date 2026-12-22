@@ -35,7 +35,8 @@ Input:
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "country": {
       "type": "string",
@@ -72,7 +73,8 @@ Output:
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "country": {
       "type": "string",
@@ -190,7 +192,8 @@ Output:
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "country": {
       "type": "string",
@@ -280,7 +283,8 @@ Input:
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "country": {
       "type": "string",
@@ -325,7 +329,8 @@ Output:
     "name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 120
+      "maxLength": 120,
+      "pattern": "\\S"
     },
     "country": {
       "type": "string",

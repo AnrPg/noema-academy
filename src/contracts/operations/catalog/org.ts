@@ -9,7 +9,8 @@ import { MEMBERSHIP_STATUSES, ROLES, TENANT_KINDS } from '../../tenancy.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const COUNTRY = str({ pattern: '^[A-Za-z]{2}$' });
-const NAME = str({ minLength: 1, maxLength: 120 });
+// at least one character that is not white space (names are trimmed)
+const NAME = str({ minLength: 1, maxLength: 120, pattern: '\\S' });
 const tenant = obj(
   {
     id: TENANT_ID,

@@ -72,6 +72,12 @@ try:
     ok(psql("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_d', 'tutor', 'D', 'GR', 30, 'single', 'x')", 'x') == [] and psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_d', 'a', '{owner}')", 'x', expect_error=True), "a founder's first membership is their own")
     ok(psql("delete from inst.tenants where id = 'tn_a'", 'a', expect_error=True), 'no deletes for the API role (retention does that: M2-RET)')
 
+    # a suspended member keeps seeing their own membership, but no longer the tenant (as the store's left join reads it)
+    psql("update inst.memberships set status = 'suspended' where tenant_id = 'tn_b' and person_id = 'g'", 'b')
+    ok(psql("select m.status || ':' || coalesce(t.name, '-') from inst.memberships m left join inst.tenants t on t.id = m.tenant_id", 'g') == ['suspended:-'],
+       'a suspended guardian sees their membership, not the tenant')
+    ok(psql("select id from inst.tenants", 'g') == [], 'a suspended member reads no tenant')
+
     # the active tenant
     psql("insert into inst.person_state (person_id, active_tenant) values ('t', 'tn_b')", 't')
     ok(psql("select person_id || ':' || active_tenant from inst.person_state", 't') == ['t:tn_b'], 'a teacher makes B their active tenant')
