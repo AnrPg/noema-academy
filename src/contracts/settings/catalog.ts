@@ -1,0 +1,200 @@
+/**
+ * The settings of phase 1 (the learning loops on the device) and the ones phase 2 reads first, from the contracts catalogue
+ * §3 and the learning experience §13.4. Phase 2 adds the institutional ones (grading, enrolment, delivery …).
+ */
+import type { JsonSchema } from '../operations/descriptor.ts';
+import type { Direction, SettingDescriptor, SettingLevel } from './descriptor.ts';
+import { ROLLOUT_MODES } from './descriptor.ts';
+
+const ADDED = '2026-12-22';
+const P: SettingLevel = 'platform',
+  T: SettingLevel = 'tenant',
+  S: SettingLevel = 'section',
+  I: SettingLevel = 'person';
+
+interface Def {
+  readonly schema: JsonSchema;
+  readonly default: unknown;
+  readonly levels: readonly SettingLevel[];
+  readonly codes: readonly string[];
+  readonly direction?: Direction;
+  readonly directionFrom?: SettingLevel;
+  readonly range?: { readonly min: number; readonly max: number };
+  readonly order?: readonly unknown[];
+  readonly lockable?: boolean;
+  readonly flag?: boolean;
+}
+const def = (key: string, d: Def): SettingDescriptor =>
+  Object.freeze({
+    key,
+    schema: d.schema,
+    default: d.default,
+    levels: d.levels,
+    lockable: d.lockable ?? true,
+    direction: d.direction ?? 'any',
+    ...(d.directionFrom ? { directionFrom: d.directionFrom } : {}),
+    ...(d.range ? { range: d.range } : {}),
+    ...(d.order ? { order: d.order } : {}),
+    ...(d.flag ? { flag: true } : {}),
+    labelKey: 'setting.' + key,
+    added: ADDED,
+    codes: d.codes,
+  });
+
+const int = (min: number, max: number): JsonSchema => ({ type: 'integer', minimum: min, maximum: max });
+const num = (min: number, max: number): JsonSchema => ({ type: 'number', minimum: min, maximum: max });
+const bool: JsonSchema = { type: 'boolean' };
+const hours: JsonSchema = {
+  type: 'object',
+  properties: {
+    from: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
+    to: { type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' },
+  },
+  required: ['from', 'to'],
+  additionalProperties: false,
+};
+const range01: JsonSchema = { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 2, maxItems: 2 };
+const rollout: JsonSchema = { enum: [...ROLLOUT_MODES] };
+const POWER_ORDER = ['inform', 'suggest', 'nudge', 'block', 'enforce'] as const;
+const power: JsonSchema = { enum: [...POWER_ORDER] };
+
+/** The ten learning agents of the locked plan (ADR 019). */
+export const AGENT_IDS = [
+  'memory',
+  'errors',
+  'diagnosis',
+  'planner',
+  'metacog',
+  'wellbeing',
+  'feedback',
+  'quality',
+  'pedagogy',
+  'outcomes',
+] as const;
+/** The signal detectors of L1-ATT (retention, time, kind of error, gaps, metacognition, fatigue, boredom). */
+export const SIGNAL_IDS = ['retention', 'pace', 'error_kind', 'gaps', 'metacog', 'fatigue', 'boredom'] as const;
+/** The first power of each agent (ADR 019: learner agents reach the learner as a nudge at most). */
+const AGENT_POWER: Readonly<Record<(typeof AGENT_IDS)[number], string>> = {
+  memory: 'suggest',
+  errors: 'suggest',
+  diagnosis: 'suggest',
+  planner: 'suggest',
+  metacog: 'nudge',
+  wellbeing: 'nudge',
+  feedback: 'suggest',
+  quality: 'inform',
+  pedagogy: 'suggest',
+  outcomes: 'inform',
+};
+
+export const SETTINGS: readonly SettingDescriptor[] = [
+  def('learning.mastery.autonomous_threshold', {
+    schema: num(0.75, 0.95),
+    default: 0.85,
+    levels: [P, T, S],
+    range: { min: 0.75, max: 0.95 },
+    codes: ['Ξ1', 'Ξ20'],
+  }),
+  def('learning.mastery.min_families', { schema: int(1, 10), default: 2, levels: [P, T, S], codes: ['Ξ20'] }),
+  def('learning.mastery.min_days', { schema: int(1, 30), default: 2, levels: [P, T, S], codes: ['Ξ20'] }),
+  def('learning.zone.target_success', { schema: range01, default: [0.7, 0.85], levels: [P, T, I], codes: ['Ξ10'] }),
+  def('learning.session.default_minutes', { schema: { enum: [5, 10, 15, 25, 40] }, default: 15, levels: [T, I], codes: ['Ξ10'] }),
+  def('learning.diagnosis.max_probes_daily', {
+    schema: int(0, 10),
+    default: 1,
+    levels: [P, T, I],
+    direction: 'lower',
+    directionFrom: I,
+    codes: ['Ξ6'],
+  }),
+  def('learning.diagnosis.budget_dedicated_minutes', { schema: int(0, 60), default: 10, levels: [T, S], codes: ['Ξ6'] }),
+  def('learning.recheck.days', {
+    schema: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 365 }, minItems: 1, maxItems: 8 },
+    default: [1, 7, 21, 35],
+    levels: [P, T],
+    codes: ['Ξ9'],
+  }),
+  def('learning.feedback.hyper_correction', { schema: bool, default: true, levels: [P, T], codes: ['Ξ12'] }),
+  def('learning.hints.min_think_seconds', { schema: int(0, 120), default: 8, levels: [T, S, I], codes: ['Ξ12'] }),
+  def('learning.error_question.enabled', { schema: bool, default: true, levels: [T, I], codes: ['Ξ5'] }),
+  def('metacog.min_stage', { schema: int(0, 5), default: 0, levels: [T, S], codes: ['Ξ14'] }),
+  def('metacog.confidence_sampling', { schema: num(0, 1), default: 1, levels: [P, I], codes: ['Ξ14', 'Ξ15'] }),
+  def('wellbeing.intervention_budget', {
+    schema: int(0, 10),
+    default: 3,
+    levels: [P, T, I],
+    direction: 'lower',
+    directionFrom: I,
+    codes: ['Ξ18'],
+  }),
+  def('wellbeing.quiet_hours', { schema: hours, default: { from: '22:00', to: '08:00' }, levels: [T, I], codes: ['Ξ18'] }),
+  def('wellbeing.quiet_mode', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Ξ18'] }),
+  def('motivation.leaderboards', {
+    schema: bool,
+    default: false,
+    levels: [T, S, I],
+    direction: 'off_only',
+    directionFrom: I,
+    codes: ['Ξ19'],
+  }),
+  def('motivation.streak_freeze', { schema: bool, default: true, levels: [P, T], codes: ['Ξ19'] }),
+  def('pedagogy.policy_version', {
+    schema: { type: 'string', pattern: '^[a-z0-9-]+@[0-9]+\\.[0-9]+\\.[0-9]+$' },
+    default: 'noema-self-study@1.0.0',
+    levels: [P, T, S],
+    codes: ['Ξ21'],
+  }),
+  def('outcomes.experiments_enabled', { schema: bool, default: false, levels: [T], codes: ['Ξ28'] }),
+  def('class.min_group_size', { schema: int(5, 100), default: 5, levels: [P, T], direction: 'higher', codes: ['Ξ22', 'Ξ29'] }),
+  def('reports.min_group_size', { schema: int(5, 100), default: 5, levels: [P, T], direction: 'higher', codes: ['Κ1'] }),
+  def('errors.taxonomy_release', {
+    schema: { type: 'string', pattern: '^[0-9]+\\.[0-9]+\\.[0-9]+$' },
+    default: '1.0.0',
+    levels: [P],
+    codes: ['Ξ2'],
+  }),
+  def('notifications.quiet_hours', { schema: hours, default: { from: '22:00', to: '08:00' }, levels: [T, I], codes: ['Θ3'] }),
+  def('agents.governor.notifications_per_day', {
+    schema: int(0, 20),
+    default: 3,
+    levels: [T, I],
+    direction: 'lower',
+    directionFrom: I,
+    codes: [],
+  }),
+  def('planner.lanes', {
+    schema: {
+      type: 'object',
+      properties: { retention: num(0, 1), diagnosis: num(0, 1) },
+      required: ['retention', 'diagnosis'],
+      additionalProperties: false,
+    },
+    default: { retention: 0.7, diagnosis: 0.3 },
+    levels: [T, I],
+    codes: ['Ξ10'],
+  }),
+  def('memory.model_by_card_type', {
+    schema: {
+      type: 'object',
+      properties: { concept: { enum: ['fsrs6', 'hlr'] }, vocabulary: { enum: ['fsrs6', 'hlr'] } },
+      additionalProperties: false,
+    },
+    default: { concept: 'fsrs6', vocabulary: 'fsrs6' },
+    levels: [P, I],
+    codes: ['Ξ34'],
+  }),
+  def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),
+  ...AGENT_IDS.flatMap(a => [
+    // ADR 016: a new agent starts observing only; it is promoted (soft_block, hard_block) after its rollout is measured
+    def(`agents.${a}.rollout`, { schema: rollout, default: 'observe_only', levels: [P, T, I], flag: true, codes: [] }),
+    def(`agents.${a}.max_power`, {
+      schema: power,
+      default: AGENT_POWER[a],
+      levels: [P, T, I],
+      direction: 'lower',
+      order: POWER_ORDER,
+      codes: [],
+    }),
+  ]),
+  ...SIGNAL_IDS.map(s => def(`signals.${s}.enabled`, { schema: bool, default: true, levels: [P, T], codes: [] })),
+];

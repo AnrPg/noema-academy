@@ -599,5 +599,117 @@
   "ui.study.level": "Level",
   "@ui.study.level": {
     "description": "Label of the row of the round’s filters that holds the “Only my level” chip."
+  },
+  "ui.decision.headline.applied": "{agent} changed your plan",
+  "@ui.decision.headline.applied": {
+    "description": "Headline of the explanation of a decision taken by one of the app’s learning helpers (Today › “why this”). {agent} is the helper’s name (ui.agent.name.*). Status: the helper changed the plan.",
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "ui.decision.headline.observed": "{agent} noticed something and changed nothing",
+  "@ui.decision.headline.observed": {
+    "description": "Headline of the explanation of a decision taken by one of the app’s learning helpers (Today › “why this”). {agent} is the helper’s name (ui.agent.name.*). Status: the helper only noticed and changed nothing (it is in observe-only mode).",
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "ui.decision.headline.deferred": "{agent} put this off for later",
+  "@ui.decision.headline.deferred": {
+    "description": "Headline of the explanation of a decision taken by one of the app’s learning helpers (Today › “why this”). {agent} is the helper’s name (ui.agent.name.*). Status: the helper postponed its proposal.",
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "ui.decision.headline.rejected": "{agent} did not use its proposal",
+  "@ui.decision.headline.rejected": {
+    "description": "Headline of the explanation of a decision taken by one of the app’s learning helpers (Today › “why this”). {agent} is the helper’s name (ui.agent.name.*). Status: the proposal was not used.",
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "ui.decision.check.budget": "Today’s suggestions were already used up.",
+  "@ui.decision.check.budget": {
+    "description": "Why a helper held back: the day’s budget of interventions was used up. One short sentence."
+  },
+  "ui.decision.check.quiet_hours": "It was during your quiet hours.",
+  "@ui.decision.check.quiet_hours": {
+    "description": "Why a helper held back: it was during the learner’s quiet hours (no nudges). One short sentence."
+  },
+  "ui.decision.check.quiet_mode": "Quiet mode is on.",
+  "@ui.decision.check.quiet_mode": {
+    "description": "Why a helper held back: the learner turned quiet mode on. One short sentence."
+  },
+  "ui.decision.check.rollout": "This helper only watches for now.",
+  "@ui.decision.check.rollout": {
+    "description": "Why a helper held back: the helper is still in observe-only rollout. One short sentence."
+  },
+  "ui.decision.check.power": "This helper may not make this change.",
+  "@ui.decision.check.power": {
+    "description": "Why a helper held back: the change is beyond what the helper is allowed to do. One short sentence."
+  },
+  "ui.decision.check.evidence": "There was too little evidence yet.",
+  "@ui.decision.check.evidence": {
+    "description": "Why a helper held back: too little evidence about the learner yet. One short sentence."
+  },
+  "ui.decision.overridden": "This decision was changed by hand.",
+  "@ui.decision.overridden": {
+    "description": "Line of a decision’s explanation: a person changed the decision by hand."
+  },
+  "ui.decision.change": "Your plan changed.",
+  "@ui.decision.change": {
+    "description": "Last line of a decision’s explanation when the plan changed."
+  },
+  "ui.decision.nothing_to_change": "Nothing changed in your plan.",
+  "@ui.decision.nothing_to_change": {
+    "description": "Last line of a decision’s explanation when nothing changed."
+  },
+  "ui.agent.name.memory": "Memory helper",
+  "@ui.agent.name.memory": {
+    "description": "Name of the learning helper “memory”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.errors": "Mistakes helper",
+  "@ui.agent.name.errors": {
+    "description": "Name of the learning helper “errors”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.diagnosis": "Diagnosis helper",
+  "@ui.agent.name.diagnosis": {
+    "description": "Name of the learning helper “diagnosis”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.planner": "Planner",
+  "@ui.agent.name.planner": {
+    "description": "Name of the learning helper “planner”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.metacog": "Study method helper",
+  "@ui.agent.name.metacog": {
+    "description": "Name of the learning helper “metacog”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.wellbeing": "Wellbeing helper",
+  "@ui.agent.name.wellbeing": {
+    "description": "Name of the learning helper “wellbeing”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.feedback": "Feedback helper",
+  "@ui.agent.name.feedback": {
+    "description": "Name of the learning helper “feedback”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.quality": "Quality helper",
+  "@ui.agent.name.quality": {
+    "description": "Name of the learning helper “quality”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.pedagogy": "Teaching helper",
+  "@ui.agent.name.pedagogy": {
+    "description": "Name of the learning helper “pedagogy”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
+  },
+  "ui.agent.name.outcomes": "Outcomes helper",
+  "@ui.agent.name.outcomes": {
+    "description": "Name of the learning helper “outcomes”, used as {agent} in the headlines of decisions (ui.decision.headline.*). Short; a noun phrase usable as a sentence subject."
   }
 }

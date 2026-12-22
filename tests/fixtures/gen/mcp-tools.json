@@ -1,0 +1,546 @@
+[
+  {
+    "name": "noema_agents_get_decision_record",
+    "title": "agents.get_decision_record",
+    "description": "One agent decision's record: inputs, versions, candidates, checks, reasons, outcome and overrides (AI Act art. 12).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "record": {
+              "type": "object",
+              "description": "a DecisionRecord (src/features/compliance/domain/decision-record.ts)"
+            }
+          },
+          "required": [
+            "record"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_ops_describe",
+    "title": "ops.describe",
+    "description": "The full descriptor of one operation: input and output schemas, errors, events, examples.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*\\.[a-z][a-z0-9_]*$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "descriptor": {
+              "type": "object",
+              "description": "an OperationDescriptor"
+            }
+          },
+          "required": [
+            "descriptor"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_ops_search",
+    "title": "ops.search",
+    "description": "Find operations by words, context, kind or audience, without loading the whole registry.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "context": {
+          "type": "string",
+          "pattern": "^C[0-9]{1,2}$"
+        },
+        "kind": {
+          "enum": [
+            "query",
+            "command",
+            "job"
+          ]
+        },
+        "audience": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "operations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "query",
+                      "command",
+                      "job"
+                    ]
+                  },
+                  "context": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "context",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "operations",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_platform_get_effective_setting",
+    "title": "platform.get_effective_setting",
+    "description": "The effective value of a setting for a scope, with its provenance (which level, by whom, when, what was ignored).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "tenant": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "programme": {
+              "type": "string"
+            },
+            "section": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "person": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "value": {
+              "description": "the effective value (its type is the setting schema)"
+            },
+            "level": {
+              "enum": [
+                "platform",
+                "tenant",
+                "unit",
+                "programme",
+                "section",
+                "group",
+                "person"
+              ]
+            },
+            "setBy": {
+              "type": "string"
+            },
+            "setAt": {
+              "type": "string"
+            },
+            "locked": {
+              "type": "boolean"
+            },
+            "ignored": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "enum": [
+                      "platform",
+                      "tenant",
+                      "unit",
+                      "programme",
+                      "section",
+                      "group",
+                      "person"
+                    ]
+                  },
+                  "reason": {
+                    "enum": [
+                      "level",
+                      "locked",
+                      "out_of_range",
+                      "not_allowed",
+                      "direction",
+                      "invalid"
+                    ]
+                  }
+                },
+                "required": [
+                  "level",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "key",
+            "value",
+            "level",
+            "locked",
+            "ignored"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

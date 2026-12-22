@@ -17,3 +17,7 @@ ui.kit.mistakes
 ui.kit.lightning
 ui.kit.resetDone
 ui.kit.kept
+# the explanation of a learning helper's decision (src/features/compliance/domain/decision-record.ts explain): headline per
+# status, the governor's checks that held a decision back, the helpers' names
+ui.decision.*
+ui.agent.name.*

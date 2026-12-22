@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 348 λειτουργίες API/MCP, 206 γεγονότα. Κατάσταση: proposal.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 348 λειτουργίες API/MCP, 206 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1846,7 +1846,7 @@ flowchart TB
 
 | # | Ερώτηση | Πρόταση | Μπλοκάρει | Κατάσταση |
 | --- | --- | --- | --- | --- |
-| Α1 | Πού τρέχει το API | noema-api στο cluster της Hetzner, Netlify για στατικά και edge | P0-API, P0-DEP | open |
-| Α2 | Ουρά μηνυμάτων | pgmq μέσα στο Postgres | F1-DSP | open |
-| Α3 | Μηχανή εξουσιοδότησης | Δική μας authorize() με παραγόμενη RLS· OpenFGA ή Cedar ως adapter αργότερα | I1-AUTHZ | open |
-| Α4 | SDK για τρίτους | TypeScript πρώτα, Python αργότερα από το ίδιο OpenAPI | F0-GEN | open |
+| Α1 | Πού τρέχει το API | noema-api στο cluster της Hetzner, Netlify για στατικά και edge | P0-API, P0-DEP | decided |
+| Α2 | Ουρά μηνυμάτων | pgmq μέσα στο Postgres | F1-DSP | decided |
+| Α3 | Μηχανή εξουσιοδότησης | Δική μας authorize() με παραγόμενη RLS· OpenFGA ή Cedar ως adapter αργότερα | I1-AUTHZ | decided |
+| Α4 | SDK για τρίτους | TypeScript πρώτα, Python αργότερα από το ίδιο OpenAPI | F0-GEN | decided |

@@ -548,5 +548,25 @@ The mascot's help in lessons and exercises is `src/features/tutor` (formerly `en
 | `npm run typecheck` | `tsc` over `src/` |
 | `npm run test:unit` | `node --test --experimental-strip-types "src/**/*.test.ts"`: kernel, every adapter against its contract, the roots, and `build/app.js` in a bare `vm` |
 | `npm run build` | esbuild, every entry of `tools/esbuild.mjs` `ENTRIES` within its size budget: `build/app.js`, the pieces `engines.js` and `contracts.js` (§6.1), `ui.js` (the UI root, §6.3), `pwa.js`, `worker.js`, `sw.js`, `harness.js`, `ui-kit.js` (development only), `engines-node.cjs`, `runtimes-node.cjs` (the activity runtimes for the node suites, §6.4), `roadmaps-node.cjs` (the Roadmaps domain for the node suites, `tests/roadmaps_core.js`), and `engine/tokens.css`. Generated, never committed. |
+| `npm run gen` · `npm run test:gen` | the generators of the operation registry (`tools/gen/`): OpenAPI 3.2, the MCP tool list, the TypeScript SDK (in `dist/`, not committed) and `docs/api/` (committed); `test:gen` checks they are deterministic, match the golden files in `tests/fixtures/gen/` and that `docs/api/` is up to date |
 
 The old suites (`tests/*.js`) load `build/app.js` wherever they load engine scripts that use `NoemaCore`.
+
+## 10. Institutions: the foundations (phase 1)
+
+The plan is `docs/plan/INSTITUTIONS_PLAN.md`; the decisions are ADR 010–028. Phase 1 runs on the device; nothing here needs a
+server yet.
+
+| Piece | Where | What it is |
+|---|---|---|
+| Failure classes | `src/kernel/failure.ts` | every `NoemaError` code → failure class, retry class, HTTP status and next action; RFC 9457 problem details both ways (ADR 012) |
+| Operation registry | `src/contracts/operations/` | one `OperationDescriptor` per operation (query, command, job), checked for CQS (a query emits nothing, a command or job emits at least one event), JSON Schema input and output, scopes, examples (ADR 011); `defaultRegistry()` refuses a bad descriptor |
+| Result envelope | `src/contracts/result/` | `OperationResult`: data, receipt (idempotency key, correlation id, events), reasons, next actions, warnings, provenance (ADR 012) |
+| Event catalogue | `src/contracts/events/catalog.json` | the 245 integration events as CloudEvents types `noema.<context>.<Name>.v1` with their privacy class; every type of the learning log (noema.events/v1) maps to one (ADR 013) |
+| Settings registry | `src/contracts/settings/`, `src/features/platform/domain/settings.ts` | every setting with its levels, lock, direction and range; the resolver walks the levels and says why a value was refused (ADR 016) |
+| Operation bus | `src/features/platform/application/operation-bus.ts` | checks the operation, scopes, input and idempotency, then runs the handler and wraps its result |
+| Plugins | `src/plugins/manifest.ts`, `sandbox.ts` | the plugin kinds (also scale, signal-detector, agent, variant, export, provider), permissions `read|propose:<context>`, the sandbox context (ADR 020) |
+| Decision records | `src/features/compliance/` | every decision of a learning helper, replayable from its inputs and seed, explained in the learner's language (`ui.decision.*`), stored in IndexedDB `records` (APP_DB version 4) (ADR 019, 024) |
+| Generators | `tools/gen/` | OpenAPI, MCP tools, SDK and docs from the registry (ADR 011, 021) |
+| Compliance | `docs/compliance/` | the AI Act technical file, one section per high-risk function, and the DPIA template; `tests/compliance_file.py` (ADR 024) |
+

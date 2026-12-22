@@ -21,7 +21,7 @@ eventStoreContract('browser (IndexedDB)', o => {
 });
 
 test('the app database holds the log beside the sync (one version for the loader and the root)', () => {
-  assert.equal(APP_DB.version, 3);
+  assert.equal(APP_DB.version, 4);
   for (const c of ['sync', 'log.events', 'log.ids', 'log.snapshots', 'log.meta'])
     assert.ok((APP_DB.collections as readonly string[]).includes(c), c);
 });

@@ -3,7 +3,7 @@
  "version": 1,
  "kind": "noema-lite.plan/v1",
  "name": "institutions",
- "status": "proposal",
+ "status": "approved",
  "created": "2026-12-20",
  "baseline": "main 56c7035",
  "sources": {
@@ -84,7 +84,7 @@
     "P0-API",
     "P0-DEP"
    ],
-   "status": "open"
+   "status": "decided"
   },
   {
    "id": "Α2",
@@ -93,7 +93,7 @@
    "blocks": [
     "F1-DSP"
    ],
-   "status": "open"
+   "status": "decided"
   },
   {
    "id": "Α3",
@@ -102,7 +102,7 @@
    "blocks": [
     "I1-AUTHZ"
    ],
-   "status": "open"
+   "status": "decided"
   },
   {
    "id": "Α4",
@@ -111,7 +111,7 @@
    "blocks": [
     "F0-GEN"
    ],
-   "status": "open"
+   "status": "decided"
   }
  ],
  "features": [
@@ -545,7 +545,7 @@
    "gate_fixture": "tests/adr_index.py: κάθε ADR στο ευρετήριο, μοναδικός αριθμός, κατάσταση έγκυρη",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F0-OPS",
@@ -588,7 +588,7 @@
    "gate_fixture": "tests/ops_registry.js: έγκυροι descriptors, μοναδικά ονόματα, command ⇒ events.length ≥ 1, query ⇒ events κενό",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F0-RES",
@@ -627,7 +627,7 @@
    "gate_fixture": "tests/error_catalog.js: πλήρης χαρτογράφηση, Problem Details round-trip",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F1-EVT",
@@ -669,7 +669,7 @@
    "gate_fixture": "tests/event_envelope.js: schemas, φάκελος, διακοπή μετά το commit στο IndexedDB",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F2-SET",
@@ -716,7 +716,7 @@
    "gate_fixture": "tests/settings_resolver.js: πίνακας 40 περιπτώσεων, κλείδωμα από ανώτερο επίπεδο, εύρος",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F0-GEN",
@@ -757,7 +757,7 @@
    "gate_fixture": "tests/gen_golden.js: golden files για 10 λειτουργίες· openapi lint· MCP tools/list ταξινομημένο",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "F2-PLG",
@@ -803,7 +803,7 @@
    "gate_fixture": "tests/plugin_sandbox.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "X1-REC",
@@ -844,7 +844,7 @@
    "gate_fixture": "tests/decision_records.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "L1-ATT",
@@ -933,7 +933,7 @@
    "gate_fixture": "tests/compliance_file.py: κάθε code υψηλού κινδύνου έχει ενότητα",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "L2-MOD",

@@ -9,3 +9,4 @@ export * from './promise.ts';
 export * from './text.ts';
 export * from './bytes.ts';
 export * from './statechart.ts';
+export * from './failure.ts';

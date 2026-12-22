@@ -1,0 +1,32 @@
+# Data protection impact assessment (template)
+
+For each function of [TECHNICAL_FILE.md](TECHNICAL_FILE.md) that processes personal data, and for each institution before it
+turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
+
+## 1. Description of the processing
+
+- Function and feature code; purposes; categories of data (learning log events, derived records); data subjects (learners,
+  minors?); recipients (the learner only in phase 1; the institution only through the share contract, ADR 018).
+- Where it runs (device, server), retention (settings `retention.*`, ADR 023).
+
+## 2. Necessity and proportionality
+
+- Data minimisation: only what changes something the learner sees (principle Σ1 of the learning experience).
+- Lawful basis (contract, consent for minors under `consent.age_threshold`, public task for schools).
+
+## 3. Risks to rights and freedoms
+
+| Risk | Likelihood | Severity | Measures |
+|---|---|---|---|
+| Profiling a learner wrongly | | | support levels, "needs a check", learner disagreement, override |
+| Data reaching a third party | | | device-only records, share contract, presenters per audience |
+| Discouragement, dark patterns | | | no guilt texts, no default leaderboard, intervention budget |
+| Children's data | | | picture or QR login, no messaging with strangers |
+
+## 4. Measures and residual risk
+
+- List the measures in force, the residual risk and the decision (go, go with conditions, no go). Sign-off by the DPO.
+
+## 5. Fundamental-rights impact (AI Act art. 27, deployers)
+
+- Affected groups, the specific harms, human oversight in the institution, complaint routes, and the monitoring plan.

@@ -61,11 +61,12 @@ const pageListeners = new Set<(e: StorageFullEvent) => void>();
 /** The app's IndexedDB as the UI root opens it (src/composition/shell/core.ts IDB: same name, version and stores, so both can use it at once; also
     engine/lang/95_claude.js). Version 2 added `sync` (the outbox, the settings registers and the sync cursors:
     src/features/sync); version 3 the learning log (log.events, log.ids, log.snapshots, log.meta:
-    src/adapters/local/event-store.ts), so an event and its place in the outbox are written in one transaction. */
+    src/adapters/local/event-store.ts), so an event and its place in the outbox are written in one transaction; version 4
+    `records`: the learning agents' decision records (docs/adr/024, src/adapters/local/decision-records.ts). */
 export const APP_DB = Object.freeze({
   name: 'noema-lite',
-  version: 3,
-  collections: ['packs', 'handles', 'restore', 'convos', 'sync', ...EVENT_COLLECTIONS] as const,
+  version: 4,
+  collections: ['packs', 'handles', 'restore', 'convos', 'sync', ...EVENT_COLLECTIONS, 'records'] as const,
 });
 
 const unavailable = (what: string, cause?: unknown): NoemaError =>
