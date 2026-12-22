@@ -107,7 +107,8 @@ test('Progress: skills by subject, mistakes by kind, how I learn with its six st
         stageFrom: 'auto',
       }),
     setStage: s => {
-      stage = s;
+      // a minimum of 2 holds: a lower choice leaves the stage at 2
+      stage = Math.max(2, s);
       return Promise.resolve();
     },
     gym: () => undefined,
@@ -131,4 +132,9 @@ test('Progress: skills by subject, mistakes by kind, how I learn with its six st
   (stages[3] as HTMLButtonElement).click();
   await new Promise(r => setTimeout(r, 0));
   assert.equal(stage, 3);
+  ([...el.querySelectorAll('.ns-seg')][1]?.querySelectorAll('button')[0] as HTMLButtonElement).click();
+  await new Promise(r => setTimeout(r, 0));
+  await settle(el);
+  const on = [...el.querySelectorAll('.ns-seg')][1]?.querySelector('button.on');
+  assert.equal(on?.getAttribute('data-v'), '2', 'the selector shows the stage in force, not the tap');
 });

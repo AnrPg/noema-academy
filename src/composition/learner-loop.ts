@@ -31,6 +31,9 @@ export interface LearnerLoopDevice {
   readonly local?: (now: number) => { readonly day: string; readonly minutes: number };
 }
 
+/** How long a subject's content index is kept (the reads of one screen share it). */
+export const CONTENT_TTL_MS = 30_000;
+
 const SUBJECT = /^[A-Za-z0-9][A-Za-z0-9._@:-]{0,199}$/;
 
 /** The bus of the learning loop on this device; `pack` reads a subject's pack (the default: the account's stored one). */
@@ -38,20 +41,26 @@ export function learnerLoopBus(d: LearnerLoopDevice, pack: () => PackReader): Op
   const clock = { now: () => d.clock.now() };
   const bus = createOperationBus({ registry: defaultRegistry(), clock, newId: d.newId });
   const account = (): string => d.log.account ?? '';
-  // one read of a subject's content per call of the screens (a pack is large): kept while the log does not change
-  const cache = new Map<string, Promise<ContentIndex>>();
+  // one read of a subject's content for the calls of one screen (a pack is large): kept a short while, so a pack that
+  // arrives or changes is read again on the next visit
+  const cache = new Map<string, { readonly at: number; readonly c: Promise<ContentIndex> }>();
   const content = async (subject: string): AsyncResult<ContentIndex> => {
     if (!SUBJECT.test(subject)) return ok(EMPTY_CONTENT);
     const key = `${account()}|${subject}`;
-    let c = cache.get(key);
-    if (!c) {
-      c = pack()(subject)
-        .then(p => (p && Array.isArray(p.chapters) ? contentIndexOf(p.chapters) : EMPTY_CONTENT))
-        .catch(() => EMPTY_CONTENT);
-      cache.set(key, c);
+    const now = d.clock.now();
+    let x = cache.get(key);
+    if (!x || now - x.at > CONTENT_TTL_MS) {
+      x = {
+        at: now,
+        c: pack()(subject)
+          .then(p => (p && Array.isArray(p.chapters) ? contentIndexOf(p.chapters) : EMPTY_CONTENT))
+          .catch(() => EMPTY_CONTENT),
+      };
+      cache.delete(key);
+      cache.set(key, x);
       if (cache.size > 24) cache.delete(cache.keys().next().value ?? key);
     }
-    return ok(await c);
+    return ok(await x.c);
   };
   // the log as the operations read and write it (the learner's events of the account in use)
   const log = d.log;

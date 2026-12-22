@@ -6,6 +6,7 @@
  * model. The data are the root's (src/composition/ui-root.ts over NoemaCore.learner): these draw them.
  */
 import { html, nothing, type TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { ShellElement } from './base.ts';
 
@@ -304,14 +305,23 @@ const STATUSES: readonly SkillStatus[] = ['mastered', 'learning', 'needs_check',
 const MISTAKE_KINDS: ReadonlySet<string> = new Set(['gap', 'misconception', 'interference', 'prerequisite', 'slip']);
 
 export class NoemaLearningProgress extends ShellElement {
-  static override properties = { ...ShellElement.properties, data: { attribute: false }, m: { state: true }, tab: { state: true } };
+  static override properties = {
+    ...ShellElement.properties,
+    data: { attribute: false },
+    m: { state: true },
+    tab: { state: true },
+    rev: { state: true },
+  };
   declare data: LearningProgressData | undefined;
   declare m: LearningProgressModel | null;
   declare tab: 'skills' | 'mistakes' | 'how';
+  /** each model read: the stage selector is drawn again from it (never left as a tap made it) */
+  declare rev: number;
   constructor() {
     super();
     this.m = null;
     this.tab = 'skills';
+    this.rev = 0;
   }
   override connectedCallback(): void {
     super.connectedCallback();
@@ -393,15 +403,23 @@ export class NoemaLearningProgress extends ShellElement {
   }
   #how(m: LearningProgressModel): TemplateResult {
     return html`<p>${this.t('ui.learn.stageIntro')}</p>
-      ${this.seg<string>(
-        this.t('ui.learn.tab.how'),
-        String(m.stage),
-        [0, 1, 2, 3, 4, 5].map(n => [String(n), this.t('ui.learn.stage.' + String(n))] as const),
-        k => {
-          void this.data?.setStage(Number(k)).then(async () => {
-            this.m = (await this.data?.model().catch(() => null)) ?? this.m;
-          });
-        },
+      ${keyed(
+        `${String(this.rev)}:${String(m.stage)}`,
+        this.seg<string>(
+          this.t('ui.learn.tab.how'),
+          String(m.stage),
+          [0, 1, 2, 3, 4, 5].map(n => [String(n), this.t('ui.learn.stage.' + String(n))] as const),
+          k => {
+            void this.data
+              ?.setStage(Number(k))
+              .catch(() => undefined)
+              .then(async () => {
+                // the stage in force (a minimum may hold it higher) is what the selector shows
+                this.m = (await this.data?.model().catch(() => null)) ?? this.m;
+                this.rev++;
+              });
+          },
+        ),
       )}
       <p class="ns-muted">${this.t('ui.learn.stageTip.' + String(m.stage))}</p>
       ${m.stageFrom === 'minimum' ? html`<p class="tiny ns-muted">${this.t('ui.learn.stageMinimum')}</p>` : nothing}`;

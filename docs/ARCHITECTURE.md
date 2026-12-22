@@ -167,7 +167,8 @@ NoemaCore.learning.cardRating(grade) · playbookRating(grade, ticked) · idFor(p
                                         · compact() · clear(account) · account()
 NoemaCore.learner.call(op, input) → Promise<data>   the learning loop and the learning helpers (learn.*, agents.*) over the
                                         log, the decision records and the packs (src/composition/learner-door.ts; the lazy piece
-                                        build/learner.js) · content(fn): the reader of a subject's pack
+                                        build/learner.js) · planToday(): today's session planned once a day on this
+                                        device · content(fn): the reader of a subject's pack
 NoemaCore.study                         the study domain (src/features/study, the source of truth is the header of
                                         src/composition/study.ts): grade(ex, answer, { regions }) → { ok: true|false|null, score,
                                         items, typos, missing, parts } · targets · hits · fsrs.{review, memory, isDue, dueDay,

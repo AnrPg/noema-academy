@@ -4,6 +4,8 @@
  * screen asks. Plain values and promises; an operation's refusal is thrown as its NoemaError.
  *
  *   NoemaCore.learner.call(op, input) → Promise<the operation's data>     (the learner of the open log calls it)
+ *   NoemaCore.learner.planToday() → Promise   today's session planned once a day on this device (agents.plan_session;
+ *                                    the day is kept in noema-plan:<account>)
  *   NoemaCore.learner.content(fn) → the subject's pack for the helpers: fn(subject) → Promise<{ chapters } | null>
  *                                    (null, or unset: the pack this device keeps for the account, `packs` <account>|<subject>)
  */
@@ -62,6 +64,21 @@ export const learnerLoopBridge: BridgeExtension = {
         const x = await (await B()).call(op, input, { principal: { id: account, kind: 'learner', scopes: ['learn:*', 'agents:*'] } });
         if (!x.ok) throw x.error;
         return x.value.data;
+      },
+      /** today's session planned once a day on this device: the helpers' decisions recorded, the blueprint read after */
+      async planToday(): Promise<void> {
+        const account = L().account;
+        if (!account) return;
+        const kv = r.get(STORAGE).kv,
+          key = `noema-plan:${account}`,
+          day = r.get(CLOCK).today();
+        const had = kv.get(key);
+        if (had.ok && had.value === day) return;
+        const x = await (
+          await B()
+        ).call('agents.plan_session', {}, { principal: { id: account, kind: 'learner', scopes: ['learn:*', 'agents:*'] } });
+        if (!x.ok) throw x.error;
+        kv.set(key, day);
       },
       content(fn: PackReader | null) {
         reader = fn;

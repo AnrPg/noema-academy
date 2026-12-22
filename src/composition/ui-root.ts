@@ -134,8 +134,8 @@ export function createApp(win: Window = window): App {
     titles: async () => new Map((await subjects()).map(s => [s.id, s.title ?? s.id] as const)),
     review,
     continueOpen: () => continueNow,
-    openSubject: id => {
-      shell.open(id, '#/subject');
+    openSubject: (id, place) => {
+      shell.open(id, place === 'gym' ? '#/mistakes' : '#/subject');
     },
   });
 
@@ -383,6 +383,19 @@ export function createApp(win: Window = window): App {
       );
     });
   }
+  /** what is due and what was wrong in each subject that has any: the study domain's (NoemaCore.study) */
+  const dueBySubject = (subs: readonly SubjectMeta[]): { s: SubjectMeta; fc: number; pb: number; wr: number }[] => {
+    const out: { s: SubjectMeta; fc: number; pb: number; wr: number }[] = [];
+    for (const s of subs) {
+      if (!fits(s)) continue;
+      const st = stateOf(s.id);
+      if (!st) continue;
+      const d = { fc: S.cards.countDue(st.fc), pb: S.cards.countDue(st.pb) },
+        wr = S.practice.countMistakes(st.res);
+      if (d.fc + d.pb + wr) out.push({ s, ...d, wr });
+    }
+    return out;
+  };
   const todayData = (): TodayData => {
     let per: { s: SubjectMeta; fc: number; pb: number; wr: number }[] = [];
     const world = shell.WORLDS['lang'];
@@ -454,21 +467,14 @@ export function createApp(win: Window = window): App {
             },
           };
         });
-        per = [];
+        per = dueBySubject(subs);
         let dfc = 0,
           dpb = 0,
           wrong = 0;
-        for (const s of subs) {
-          if (!fits(s)) continue;
-          const st = stateOf(s.id);
-          if (!st) continue;
-          // what is due and what was wrong: the study domain's (NoemaCore.study)
-          const d = { fc: S.cards.countDue(st.fc), pb: S.cards.countDue(st.pb) },
-            wr = S.practice.countMistakes(st.res);
-          if (d.fc + d.pb + wr) per.push({ s, ...d, wr });
-          dfc += d.fc;
-          dpb += d.pb;
-          wrong += wr;
+        for (const x of per) {
+          dfc += x.fc;
+          dpb += x.pb;
+          wrong += x.wr;
         }
         // what Today's "continue" opens is also where the next step "next chapter" leads
         continueNow = cont
@@ -600,7 +606,9 @@ export function createApp(win: Window = window): App {
       model: progressModel,
       learning: learningProgressData(
         learnerUi(kind => {
-          reviewGo(kind, []);
+          void subjects().then(subs => {
+            reviewGo(kind, dueBySubject(subs));
+          });
         }),
       ),
     };

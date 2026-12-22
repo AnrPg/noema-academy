@@ -65,6 +65,8 @@ export type Phase2Bridge = NoemaCoreBridge & {
   readonly learner: {
     call<T = unknown>(op: string, input?: unknown): Promise<T>;
     content(fn: ((subject: string) => Promise<{ readonly chapters?: unknown } | null>) | null): void;
+    /** plans today's session once a day on this device (agents.plan_session) */
+    planToday(): Promise<void>;
   };
 };
 export const phase2 = (core: NoemaCoreBridge): Phase2Bridge => core as Phase2Bridge;

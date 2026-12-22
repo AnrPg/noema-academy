@@ -37,9 +37,11 @@ interface ProgressOut {
 
 const line = (w: Why): Line => ({ key: w.key, ...(w.params ? { params: w.params } : {}) });
 
-/** Where a step leads: the review, the Mistakes gym, the next chapter, or the subject it is in. */
-const REVIEW: ReadonlySet<string> = new Set(['due_cards', 'recheck', 'review_item', 'retention_overview']);
+/** Where a step leads: the review (every subject's due cards), the Mistakes gym (its subject's, or every subject's), the
+    subject a targeted step is in, else the next chapter; a pause or the end opens nothing. */
+const REVIEW: ReadonlySet<string> = new Set(['due_cards', 'retention_overview']);
 const GYM: ReadonlySet<string> = new Set(['mistakes_gym', 'remediate', 'hyper_correct']);
+const REST: ReadonlySet<string> = new Set(['end_session', 'suggest_break']);
 
 export interface LearnerUiDeps {
   readonly core: Pick<Phase2Bridge, 'learner' | 'learning'>;
@@ -48,19 +50,24 @@ export interface LearnerUiDeps {
   review(kind: 'review' | 'gym'): void;
   /** opens what Today's "continue" opens (null: nothing to continue) */
   continueOpen(): (() => void) | null;
-  openSubject(subject: string): void;
+  openSubject(subject: string, place?: 'gym'): void;
 }
 
 export function nextStepData(d: LearnerUiDeps): NextStepData {
   const L = d.core.learner;
   const open = (s: StepRef): void => {
-    if (REVIEW.has(s.kind)) d.review('review');
-    else if (GYM.has(s.kind) || (s.kind === 'reteach' && !s.subject)) d.review('gym');
-    else if (s.subject) d.openSubject(s.subject);
+    if (REST.has(s.kind)) return;
+    if (REVIEW.has(s.kind) && !s.subject) d.review('review');
+    else if (GYM.has(s.kind)) {
+      if (s.subject) d.openSubject(s.subject, 'gym');
+      else d.review('gym');
+    } else if (s.subject) d.openSubject(s.subject);
     else d.continueOpen()?.();
   };
   return {
     async model() {
+      // today's plan once a day (the helpers propose, the governor decides and records), then its next step
+      await L.planToday().catch(() => undefined);
       const n = await L.call<NextOut>('agents.get_next_activity', {});
       const titles = await d.titles();
       const where = n.step?.subject ? titles.get(n.step.subject) : undefined;
