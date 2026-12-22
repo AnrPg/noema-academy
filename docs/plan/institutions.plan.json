@@ -4731,7 +4731,7 @@
   {
    "id": "X1-GATE",
    "title": "Πύλη συμμόρφωσης πριν από το πρώτο ίδρυμα",
-   "phase": 7,
+   "phase": 2,
    "package": "X1",
    "workstream": "compliance",
    "depends_on": [
