@@ -7,6 +7,7 @@ import { check } from '../../../contracts/index.ts';
 import { checkBalance } from './balance.ts';
 import { anyOrderIssues, clozeBlankCount } from './exercise.ts';
 import { checkQuality } from './quality.ts';
+import { checkErrorTags } from './error_tags.ts';
 import { checkPictures, checkVisual as checkPictureAnswers, picturesOf } from './visual.ts';
 import { attachments } from './multimedia.ts';
 import { has, isNum, isObj, isStr, list, LOCALE_RE, obj, objs, s, type Obj, type Report } from './util.ts';
@@ -459,6 +460,11 @@ export function checkChapter(chIn: unknown, o: ChapterOptions = {}): ChapterRepo
       (o.balance ? E : W)(m);
     }
   }
+  {
+    const tags = checkErrorTags(ch);
+    for (const m of tags.errors) E(m);
+    for (const m of tags.warnings) W(m);
+  }
   if (o.source !== undefined) checkSame(ch, obj(o.source), E, W);
   const risky = exs.filter(e => list(e.tags).some(x => x === 'pitfall' || x === 'debug' || x === 'exam')).length;
   if (exs.length && risky / exs.length < 0.3) W(`only ${risky}/${exs.length} exercises tagged pitfall/debug/exam`);
@@ -499,6 +505,7 @@ function trShape(e: Obj): Record<string, unknown> {
     'asCode',
     'anyOrder',
     'start',
+    'whyTags',
   ])
     if (k in e) out[k] = e[k];
   for (const k of ['options', 'items', 'pairs', 'buckets', 'lines', 'steps', 'keywords'])

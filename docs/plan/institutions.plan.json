@@ -893,10 +893,10 @@
     "SessionEnded"
    ],
    "acceptance": "Τα σήματα ξαναχτίζονται ίδια από τα γεγονότα (ντετερμινιστικά).",
-   "gate_fixture": "tests/signals_replay.js: replay 3 fixtures μαθητών ⇒ ίδια σήματα byte-for-byte",
+   "gate_fixture": "src/features/study/domain/learner/learner.test.ts (signals_replay: τρεις συνθετικοί μαθητές με γνωστή αλήθεια) + src/composition/learner-ops.test.ts (attempt v2 μέσω του bus) + tests/events_schema",
    "migration": "Ο reader v1 μένει· τα παλιά attempts μετατρέπονται στο διάβασμα (upcaster).",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "X1-FILE",
@@ -976,10 +976,10 @@
     "ProjectionRebuilt"
    ],
    "acceptance": "Κανένα στρώμα δεν εισάγει ανώτερο (dependency-cruiser).",
-   "gate_fixture": "tests/learner_layers.js + κανόνας lint no-upward-deps",
+   "gate_fixture": "src/features/study/domain/learner/learner.test.ts: κανένα στρώμα δεν εισάγει ανώτερο (έλεγχος imports), rebuild = ίδιο αποτέλεσμα, snapshotIsCurrent ανά εκδόσεις",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-ERR",
@@ -1031,10 +1031,10 @@
     "DistractorTagged"
    ],
    "acceptance": "Κάθε υποτύπος έχει οικογένεια, πλαίσιο, priors που αθροίζουν 1 και κάρτα· τα παλιά πακέτα διαβάζονται χωρίς σφάλμα.",
-   "gate_fixture": "tests/error_taxonomy.js + tests/pack_distractor_tags.py + python3 tools/doc_directives.py --check",
+   "gate_fixture": "src/contracts/errors/errors.test.ts (ταξινομία και crosswalk) + src/features/content/domain/error_tags.test.ts (distractor.tags, αντίπαλες παρανοήσεις χωρίς διακριτική άσκηση)",
    "migration": "Τα παλιά πακέτα μένουν έγκυρα· ετικέτες μόνο ως προτάσεις με έγκριση.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-EVD",
@@ -1076,10 +1076,10 @@
    ],
    "events": [],
    "acceptance": "Κατάκτηση μόνο από ανεξάρτητα τεκμήρια· τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα.",
-   "gate_fixture": "tests/evidence_conditions.js: H4 ⇒ υποστηριζόμενη, άκυρο ⇒ επανυπολογισμός, ίδιο replay ⇒ ίδιο αποτέλεσμα",
+   "gate_fixture": "src/features/study/domain/learner/learner.test.ts: νύξη ⇒ υποστηριζόμενο, τρεις ενέργειες σε ένα περιστατικό μετρούν ως ένα, ⚑ ακυρώνει τεκμήριο",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "L2-AGT",
