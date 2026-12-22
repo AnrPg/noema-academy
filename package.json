@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "node tools/dev.mjs",
+    "api": "node --experimental-strip-types --no-warnings src/composition/api-node.ts",
     "prebuild": "npm run contracts",
     "build": "node tools/esbuild.mjs",
     "site": "python3 tools/build.py site",

@@ -1,0 +1,236 @@
+/**
+ * The HTTP API of noema-api (docs/adr/017, 029): every operation the server handles, at the path the generated OpenAPI
+ * document names (src/contracts/operations/transport.ts), with web-standard Request → Response so it runs the same in
+ * Node (src/composition/api-node.ts) and as a Netlify function.
+ *
+ *   GET  /v1/<area>/<verb>?input=<JSON>   a query     → 200, ETag (If-None-Match → 304)
+ *   POST /v1/<area>/<verb>  body = input  a command   → 200; Idempotency-Key replays the first answer; If-Match → expectedRevision
+ *                                         a job       → 202 + Location (jobs.get)
+ *   GET  /healthz · /readyz               liveness, readiness
+ * Every answer: X-Correlation-Id, traceparent, RateLimit-Policy and RateLimit (IETF draft), Deprecation and Sunset for a
+ * deprecated operation (RFC 9745, RFC 8594); every failure: application/problem+json (RFC 9457, src/kernel/failure.ts).
+ */
+import { sha256Hex } from '../../kernel/bytes.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import { toProblem } from '../../kernel/failure.ts';
+import { httpMethod, httpPath } from '../../contracts/operations/transport.ts';
+import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
+import type { RateDecision } from '../../ports/rate-limit.ts';
+import { invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
+
+export interface HttpOptions {
+  /** origins allowed to call from a browser ('*' = any) */
+  readonly allowedOrigins: readonly string[];
+  /** default 1 MiB */
+  readonly maxBodyBytes?: number;
+  /** readiness: the database and the queue answer */
+  readonly ready?: () => Promise<boolean>;
+}
+
+export interface HttpApi {
+  handle(req: Request): Promise<Response>;
+  /** the routes served: "GET /v1/ops/describe" … */
+  routes(): readonly string[];
+}
+
+const EXPOSE = 'x-correlation-id, traceparent, etag, location, ratelimit, ratelimit-policy, retry-after, deprecation, sunset, link';
+const ALLOW_HEADERS =
+  'authorization, content-type, idempotency-key, if-match, if-none-match, traceparent, x-correlation-id, mcp-protocol-version, mcp-method, mcp-name';
+const CORRELATION = /^[A-Za-z0-9._:-]{1,128}$/;
+const KEY = /^[\x21-\x7e]{1,255}$/;
+
+/** CORS headers for a request's Origin (none when the origin is not allowed). */
+export function corsFor(origin: string | null, allowed: readonly string[]): Record<string, string> {
+  if (!origin || !(allowed.includes('*') || allowed.includes(origin))) return {};
+  return { 'access-control-allow-origin': origin, vary: 'Origin', 'access-control-expose-headers': EXPOSE };
+}
+
+export function rateHeaders(
+  rate: RateDecision,
+  policy: { readonly name: string; readonly limit: number; readonly windowSec: number },
+): Record<string, string> {
+  return {
+    'ratelimit-policy': `"${policy.name}";q=${String(policy.limit)};w=${String(policy.windowSec)}`,
+    ratelimit: `"${policy.name}";r=${String(rate.remaining)};t=${String(rate.resetSec)}`,
+  };
+}
+
+/** Deprecation (RFC 9745: "@" epoch seconds) and Sunset (RFC 8594: an HTTP date) of a deprecated operation. */
+export function deprecationHeaders(op: OperationDescriptor): Record<string, string> {
+  const dep = op.deprecation;
+  if (!dep) return {};
+  const since = Date.parse(dep.since);
+  const sunset = Date.parse(dep.sunset);
+  return {
+    ...(Number.isFinite(since) ? { deprecation: `@${String(Math.floor(since / 1000))}` } : {}),
+    ...(Number.isFinite(sunset) ? { sunset: new Date(sunset).toUTCString() } : {}),
+    link: `<${httpPath({ name: dep.replacement })}>; rel="successor-version"`,
+  };
+}
+
+export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
+  const maxBody = o.maxBodyBytes ?? 1 << 20;
+  const ops = served(d, 'http');
+  const byPath = new Map<string, OperationDescriptor>();
+  for (const op of ops.values()) byPath.set(httpPath(op), op);
+
+  const json = (status: number, body: unknown, headers: Record<string, string>): Response =>
+    new Response(body === null ? null : JSON.stringify(body), {
+      status,
+      headers: { ...(body === null ? {} : { 'content-type': 'application/json' }), 'cache-control': 'no-store', ...headers },
+    });
+  const problem = (e: NoemaError, headers: Record<string, string>, correlationId: string, instance: string): Response => {
+    const p = toProblem(e, { correlationId, instance });
+    const retry = p.retryAfterMs !== undefined ? { 'retry-after': String(Math.max(1, Math.ceil(p.retryAfterMs / 1000))) } : {};
+    const auth = p.status === 401 ? { 'www-authenticate': 'Bearer realm="noema-api"' } : {};
+    return new Response(JSON.stringify(p), {
+      status: p.status,
+      headers: {
+        'content-type': 'application/problem+json',
+        'cache-control': 'no-store',
+        'x-correlation-id': correlationId,
+        ...retry,
+        ...auth,
+        ...headers,
+      },
+    });
+  };
+
+  const readInput = async (req: Request, op: OperationDescriptor, url: URL): Promise<unknown> => {
+    if (op.kind === 'query') {
+      const raw = url.searchParams.get('input');
+      if (raw === null) return {};
+      if (raw.length > maxBody)
+        throw new NoemaError('input.invalid', 'input too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+      return JSON.parse(raw) as unknown;
+    }
+    const declared = Number(req.headers.get('content-length') ?? '0');
+    if (declared > maxBody)
+      throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+    const text = await req.text();
+    if (text.length > maxBody)
+      throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+    if (!text.trim()) return {};
+    const type = req.headers.get('content-type') ?? '';
+    if (!/^application\/(.+\+)?json\b/i.test(type))
+      throw new NoemaError('input.invalid', 'the body must be application/json', {
+        status: 415,
+        params: { path: '/', rule: 'contentType' },
+      });
+    return JSON.parse(text) as unknown;
+  };
+
+  return {
+    routes: () => [...ops.values()].map(op => `${httpMethod(op)} ${httpPath(op)}`).sort(),
+    async handle(req) {
+      const url = new URL(req.url);
+      const cors = corsFor(req.headers.get('origin'), o.allowedOrigins);
+      const given = req.headers.get('x-correlation-id');
+      const correlationId = given && CORRELATION.test(given) ? given : d.newId();
+      const base = { ...cors, 'x-correlation-id': correlationId };
+
+      if (req.method === 'OPTIONS')
+        return new Response(null, {
+          status: 204,
+          headers: {
+            ...cors,
+            'access-control-allow-methods': 'GET, POST, OPTIONS',
+            'access-control-allow-headers': ALLOW_HEADERS,
+            'access-control-max-age': '600',
+          },
+        });
+      if (url.pathname === '/healthz') return json(200, { status: 'ok', version: d.version }, base);
+      if (url.pathname === '/readyz') {
+        const ready = o.ready ? await o.ready().catch(() => false) : true;
+        return json(ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready' }, base);
+      }
+
+      const op = byPath.get(url.pathname.replace(/\/+$/, ''));
+      if (!op)
+        return problem(
+          new NoemaError('ops.unknown', `no operation at ${url.pathname}`, { params: { name: url.pathname } }),
+          base,
+          correlationId,
+          url.pathname,
+        );
+      const method = httpMethod(op);
+      const head = req.method === 'HEAD' && method === 'GET';
+      if (req.method !== method && !head)
+        return problem(
+          new NoemaError('input.invalid', `${op.name} is called with ${method}`, { status: 405, params: { path: '/', rule: 'method' } }),
+          { ...base, allow: method },
+          correlationId,
+          url.pathname,
+        );
+
+      const who = await principalOf(req.headers.get('authorization'), d);
+      if (!who.ok) return problem(who.error, base, correlationId, url.pathname);
+
+      let input: unknown;
+      try {
+        input = await readInput(req, op, url);
+      } catch (thrown) {
+        const e =
+          thrown instanceof NoemaError
+            ? thrown
+            : new NoemaError('input.invalid', 'the input is not JSON', { params: { path: '/', rule: 'json' } });
+        return problem(e, base, correlationId, url.pathname);
+      }
+      // If-Match carries the revision a command expects (optimistic concurrency), unless the body already says it
+      const ifMatch = req.headers.get('if-match');
+      if (ifMatch && op.concurrency?.expectedRevision && input && typeof input === 'object' && !('expectedRevision' in input))
+        input = { ...(input as Record<string, unknown>), expectedRevision: ifMatch.replace(/^W\//, '').replace(/^"|"$/g, '') };
+
+      const key = req.headers.get('idempotency-key');
+      if (key !== null && !KEY.test(key))
+        return problem(
+          new NoemaError('input.invalid', 'Idempotency-Key must be 1–255 visible ASCII characters', {
+            params: { path: '/Idempotency-Key', rule: 'pattern' },
+          }),
+          base,
+          correlationId,
+          url.pathname,
+        );
+      const traceparent = req.headers.get('traceparent');
+      const call = await invoke(d, {
+        op,
+        input,
+        principal: who.value,
+        transport: 'http',
+        correlationId,
+        ...(key ? { idempotencyKey: key } : {}),
+        ...(traceparent ? { traceparent } : {}),
+      });
+      const headers = {
+        ...base,
+        traceparent: call.span.traceparent,
+        ...rateHeaders(call.rate, d.limiter.policy),
+        ...deprecationHeaders(op),
+      };
+      if (!call.result.ok) return problem(call.result.error, headers, correlationId, url.pathname);
+      const result = call.result.value;
+
+      if (op.kind === 'query') {
+        const etag = `"${sha256Hex(JSON.stringify(result.data)).slice(0, 32)}"`;
+        const none = req.headers.get('if-none-match');
+        if (none && none.split(',').some(t => t.trim().replace(/^W\//, '') === etag || t.trim() === '*'))
+          return new Response(null, { status: 304, headers: { ...headers, etag, 'cache-control': 'private, no-cache' } });
+        const body = head ? null : result;
+        return new Response(body === null ? null : JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json', ...headers, etag, 'cache-control': 'private, no-cache' },
+        });
+      }
+      if (op.kind === 'job') {
+        const data = result.data as { id?: unknown } | null;
+        const id = data && typeof data.id === 'string' ? data.id : null;
+        return json(
+          202,
+          result,
+          id ? { ...headers, location: `/v1/jobs/get?input=${encodeURIComponent(JSON.stringify({ id }))}` } : headers,
+        );
+      }
+      return json(200, result, headers);
+    },
+  };
+}

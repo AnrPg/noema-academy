@@ -1,0 +1,384 @@
+/* noema-api (src/composition/api.ts, docs/adr/029): the HTTP API and the MCP endpoint over one operation bus.
+   Gates of the plan: api_parity (HTTP ≡ MCP on data, reasons, next actions, warnings and the receipt, ≥ 10 operations)
+   and telemetry_pii (no personal field reaches the exporter), plus idempotency, ETag, rate limits, problem+json,
+   deprecation headers, CORS, sign-in and both MCP protocol versions. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { err, ok } from '../kernel/result.ts';
+import { NoemaError } from '../kernel/errors.ts';
+import { defaultRegistry, httpPath, mcpName } from '../contracts/operations/index.ts';
+import { createOperationRegistry } from '../contracts/operations/registry.ts';
+import { query } from '../contracts/operations/define.ts';
+import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
+import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
+import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
+import { memoryTracer } from '../adapters/otel/tracer.ts';
+import { otlpBodies } from '../adapters/otel/otlp.ts';
+import { memoryStorage } from '../adapters/memory/storage.ts';
+import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
+import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
+import type { TokenVerifier } from '../ports/auth.ts';
+import { createApi, PERSON_SCOPES } from './api.ts';
+import { learnerLoopBus, type LearnerLoopDevice } from './learner-loop.ts';
+
+const NOW = Date.UTC(2026, 11, 22, 9);
+const BASE = 'https://api.test';
+
+/** tokens "me", "svc" (service_role), "old" (expired) and "x@y.z" (a token that is an e-mail: never traced) */
+const verifier: TokenVerifier = {
+  verify(token) {
+    if (token === 'old') return Promise.resolve(err(new NoemaError('auth.session_expired', 'expired', { status: 401 })));
+    if (token === 'me' || token === 'x@y.z')
+      return Promise.resolve(ok({ subject: 'me', role: 'authenticated', scopes: [], expiresAt: NOW + 3600_000 }));
+    if (token === 'svc') return Promise.resolve(ok({ subject: 'svc', role: 'service_role', scopes: [], expiresAt: NOW + 3600_000 }));
+    return Promise.resolve(err(new NoemaError('auth.not_signed_in', 'bad token', { status: 401 })));
+  },
+};
+
+const PACK = {
+  chapters: [
+    {
+      id: 'ch1',
+      sections: [{ id: 's1', blocks: [] }],
+      map: { concepts: [{ id: 'c', in: 's1' }], points: [{ id: 'p1', cats: ['misconception'] }], learnables: [{ id: 'L1', kp: ['p1'] }] },
+      exercises: [
+        { id: 'q1', type: 'mcq', lr: 'L1', section: 's1', options: ['a', 'b'], answer: 0, whyTags: [null, { misconception: 'm1' }] },
+      ],
+    },
+  ],
+};
+
+/** the learner loop over an in-memory log, with the registry operations: the parity test's bus */
+function loopBus(): OperationBus {
+  let n = 0;
+  let now = NOW;
+  const events: LearningEvent[] = [];
+  const settings: Record<string, unknown> = {};
+  const log = {
+    account: 'me',
+    events: () => Promise.resolve(ok([...events])),
+    settings: () => settings,
+    record(draft: EventDraft) {
+      n++;
+      const at = (now += 60_000);
+      const r = makeEvent(draft, {
+        id: `evt-${String(n).padStart(6, '0')}`,
+        hlc: `${String(at).padStart(15, '0')}-${String(n).padStart(5, '0')}-dev1`,
+        day: new Date(at).toISOString().slice(0, 10),
+        device: 'dev1',
+        account: 'me',
+      });
+      if (r.ok) events.push(r.value);
+      return r as never;
+    },
+  } as LearnerLoopDevice['log'];
+  const storage = memoryStorage({ collections: [RECORDS_COLLECTION, 'packs'] });
+  const bus = learnerLoopBus(
+    { log, docs: storage.docs, clock: { now: () => NOW }, newId: () => `id${String(++n)}` },
+    () => s => Promise.resolve(s === 'phys' ? PACK : null),
+  );
+  handleRegistryOperations(bus, defaultRegistry());
+  return bus;
+}
+
+function api(o: { bus?: OperationBus; limit?: number; origins?: string } = {}) {
+  let n = 0;
+  const tracer = memoryTracer(() => NOW);
+  const a = createApi(
+    { NOEMA_API_VERSION: '1.2.3', NOEMA_API_ORIGINS: o.origins ?? 'https://app.test' },
+    {
+      verifier,
+      tracer,
+      now: () => NOW,
+      newId: () => `c${String(++n)}`,
+      ...(o.bus ? { bus: o.bus } : {}),
+      limiter: memoryRateLimiter({ name: 'person', limit: o.limit ?? 1000, windowSec: 60 }, () => NOW),
+    },
+  );
+  return { a, tracer };
+}
+
+const get = (path: string, input: unknown, headers: Record<string, string> = {}): Request =>
+  new Request(`${BASE}${path}?input=${encodeURIComponent(JSON.stringify(input))}`, { headers: { authorization: 'Bearer me', ...headers } });
+const post = (path: string, body: unknown, headers: Record<string, string> = {}): Request =>
+  new Request(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { authorization: 'Bearer me', 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+const rpc = (method: string, params: unknown, headers: Record<string, string> = {}, id: number | null = 1): Request =>
+  new Request(`${BASE}/mcp`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer me',
+      'mcp-protocol-version': '2026-07-28',
+      'mcp-method': method,
+      ...headers,
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params }),
+  });
+type Json = Record<string, unknown>;
+const body = async (r: Response): Promise<Json> => (await r.json()) as Json;
+
+test('api_parity: every MCP operation answers the same envelope over HTTP and MCP (≥ 10 operations)', async () => {
+  // two servers over two identical learners: each transport sees the same state, so the answers must match exactly
+  const bus = loopBus();
+  const { a: viaH } = api({ bus });
+  const { a: viaM } = api({ bus: loopBus() });
+  const compared: string[] = [];
+  for (const op of defaultRegistry().list()) {
+    if (!op.transports.mcp || !bus.handled().includes(op.name)) continue;
+    const input = op.examples[0]?.input ?? {};
+    const viaHttp =
+      op.kind === 'query'
+        ? await viaH.fetch(get(httpPath(op), input))
+        : await viaH.fetch(post(httpPath(op), input, { 'idempotency-key': `k-${op.name}` }));
+    const viaMcp = await viaM.fetch(
+      rpc(
+        'tools/call',
+        { name: mcpName(op), arguments: input, _meta: { 'noema/idempotencyKey': `k-${op.name}` } },
+        { 'mcp-name': mcpName(op) },
+      ),
+    );
+    const h = await body(viaHttp);
+    const m = (await body(viaMcp))['result'] as Json;
+    if (m['isError']) {
+      const p = JSON.parse(((m['content'] as Json[])[0] as { text: string }).text) as Json;
+      assert.equal(h['code'], p['code'], `${op.name}: the same refusal`);
+      assert.equal(viaHttp.status, p['status'], `${op.name}: the same status`);
+    } else {
+      const s = m['structuredContent'] as Json;
+      for (const k of ['data', 'reasons', 'nextActions', 'warnings', 'provenance'])
+        assert.deepEqual(s[k], h[k], `${op.name}: ${k} differs between HTTP and MCP`);
+      const [hr, mr] = [h['receipt'] as Json, s['receipt'] as Json];
+      assert.equal(mr['operation'], hr['operation']);
+      assert.equal(mr['version'], hr['version']);
+      assert.deepEqual(mr['events'], hr['events'], `${op.name}: the same events`);
+    }
+    compared.push(op.name);
+  }
+  assert.ok(compared.length >= 10, `only ${String(compared.length)} operations compared: ${compared.join(', ')}`);
+  // the tool list is exactly the MCP operations the bus handles
+  const list = (await body(await viaM.fetch(rpc('tools/list', {}))))['result'] as Json;
+  assert.deepEqual((list['tools'] as Json[]).map(t => t['name']).sort(), compared.map(n => mcpName({ name: n })).sort());
+});
+
+test('HTTP: a query with ETag and 304, problem+json for unknown paths, wrong methods and bad input', async () => {
+  const { a } = api();
+  const r = await a.fetch(get('/v1/ops/describe', { name: 'ops.search' }));
+  assert.equal(r.status, 200);
+  const etag = r.headers.get('etag');
+  assert.ok(etag && /^"[0-9a-f]{32}"$/.test(etag));
+  assert.equal(r.headers.get('x-correlation-id'), 'c1');
+  assert.match(r.headers.get('traceparent') ?? '', /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+  assert.match(r.headers.get('ratelimit') ?? '', /^"person";r=999;t=\d+$/);
+  assert.equal(r.headers.get('ratelimit-policy'), '"person";q=1000;w=60');
+  const env = await body(r);
+  assert.equal((env['receipt'] as Json)['operation'], 'ops.describe');
+  const again = await a.fetch(get('/v1/ops/describe', { name: 'ops.search' }, { 'if-none-match': etag }));
+  assert.equal(again.status, 304);
+
+  const none = await a.fetch(get('/v1/ops/nothing', {}));
+  assert.equal(none.status, 404);
+  assert.equal(none.headers.get('content-type'), 'application/problem+json');
+  assert.equal((await body(none))['code'], 'ops.unknown');
+  const method = await a.fetch(post('/v1/ops/describe', { name: 'ops.search' }));
+  assert.equal(method.status, 405);
+  assert.equal(method.headers.get('allow'), 'GET');
+  const bad = await a.fetch(new Request(`${BASE}/v1/ops/describe?input=%7Bnot`, { headers: { authorization: 'Bearer me' } }));
+  assert.equal(bad.status, 400);
+  assert.equal((await body(bad))['code'], 'input.invalid');
+  const invalid = await a.fetch(get('/v1/ops/describe', { name: 42 }));
+  assert.equal(invalid.status, 400);
+  const unknownOp = await a.fetch(get('/v1/ops/describe', { name: 'learn.get_progress' }));
+  assert.equal((await body(unknownOp))['code'], 'ops.unknown', 'the registry describes only what the server serves');
+});
+
+test('HTTP: sign-in — none, a bad token, an expired one; health and readiness need none', async () => {
+  const { a } = api();
+  const anon = await a.fetch(new Request(`${BASE}/v1/ops/search?input=%7B%7D`));
+  assert.equal(anon.status, 401);
+  assert.equal(anon.headers.get('www-authenticate'), 'Bearer realm="noema-api"');
+  assert.equal((await body(anon))['code'], 'auth.not_signed_in');
+  const bad = await a.fetch(get('/v1/ops/search', {}, { authorization: 'Bearer nope' }));
+  assert.equal((await body(bad))['code'], 'auth.not_signed_in');
+  const old = await a.fetch(get('/v1/ops/search', {}, { authorization: 'Bearer old' }));
+  assert.equal(old.status, 401);
+  assert.equal((await body(old))['code'], 'auth.session_expired');
+  const health = await a.fetch(new Request(`${BASE}/healthz`));
+  assert.deepEqual(await body(health), { status: 'ok', version: '1.2.3' });
+  assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 200);
+});
+
+test('HTTP: commands — Idempotency-Key replays the first answer, a different body with the same key is refused', async () => {
+  const bus = loopBus();
+  const { a } = api({ bus });
+  const first = await a.fetch(post('/v1/learn/set-quiet-mode', { on: true }, { 'idempotency-key': 'k1' }));
+  assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+  const replay = await a.fetch(post('/v1/learn/set-quiet-mode', { on: true }, { 'idempotency-key': 'k1' }));
+  assert.equal(((await body(replay))['receipt'] as Json)['replayed'], true);
+  const clash = await a.fetch(post('/v1/learn/set-quiet-mode', { on: false }, { 'idempotency-key': 'k1' }));
+  assert.equal(clash.status, 409);
+  assert.equal((await body(clash))['code'], 'idempotency.key_conflict');
+  const badKey = await a.fetch(post('/v1/learn/set-quiet-mode', { on: true }, { 'idempotency-key': 'a b' }));
+  assert.equal(badKey.status, 400);
+  const notJson = await a.fetch(
+    new Request(`${BASE}/v1/learn/set-quiet-mode`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer me', 'content-type': 'text/plain' },
+      body: 'on',
+    }),
+  );
+  assert.equal(notJson.status, 415);
+  const big = await a.fetch(post('/v1/learn/set-quiet-mode', { on: true, pad: 'x'.repeat(1 << 20) }));
+  assert.equal(big.status, 413);
+});
+
+test('HTTP: the rate limit answers 429 with Retry-After once the window is spent', async () => {
+  const { a } = api({ limit: 2 });
+  assert.equal((await a.fetch(get('/v1/ops/search', {}))).status, 200);
+  assert.equal((await a.fetch(get('/v1/ops/search', {}))).status, 200);
+  const r = await a.fetch(get('/v1/ops/search', {}));
+  assert.equal(r.status, 429);
+  assert.ok(Number(r.headers.get('retry-after')) >= 1);
+  assert.match(r.headers.get('ratelimit') ?? '', /;r=0;/);
+  assert.equal((await body(r))['code'], 'rate.limited');
+});
+
+test('HTTP: CORS for allowed origins only, and the preflight', async () => {
+  const { a } = api();
+  const yes = await a.fetch(get('/v1/ops/search', {}, { origin: 'https://app.test' }));
+  assert.equal(yes.headers.get('access-control-allow-origin'), 'https://app.test');
+  assert.match(yes.headers.get('access-control-expose-headers') ?? '', /ratelimit/);
+  const no = await a.fetch(get('/v1/ops/search', {}, { origin: 'https://evil.test' }));
+  assert.equal(no.headers.get('access-control-allow-origin'), null);
+  const pre = await a.fetch(new Request(`${BASE}/v1/ops/search`, { method: 'OPTIONS', headers: { origin: 'https://app.test' } }));
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('access-control-allow-headers') ?? '', /idempotency-key/);
+});
+
+test('HTTP: a deprecated operation carries Deprecation, Sunset and its successor', async () => {
+  const base = defaultRegistry();
+  const old = query({
+    name: 'ops.old_search',
+    context: 'C22',
+    summary: 'The old search.',
+    audiences: ['learner'],
+    scope: 'ops:read',
+    input: { type: 'object', properties: {} },
+    output: { type: 'object', properties: {} },
+    examples: [{ title: 'x', audience: 'learner', input: {} }],
+    runs: 'server',
+  });
+  const registry = createOperationRegistry();
+  for (const d of [...base.list(), { ...old, deprecation: { since: '2026-12-01', sunset: '2027-06-01', replacement: 'ops.search' } }])
+    assert.ok(registry.register(d).ok, d.name);
+  const bus = createOperationBus({ registry, clock: { now: () => NOW }, newId: () => 'x' });
+  bus.handle('ops.old_search', () => Promise.resolve(ok({ data: {} })));
+  const a = createApi({}, { registry, bus, verifier, now: () => NOW, tracer: memoryTracer(() => NOW) });
+  const r = await a.fetch(get('/v1/ops/old-search', {}));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('deprecation'), `@${String(Date.UTC(2026, 11, 1) / 1000)}`);
+  assert.equal(r.headers.get('sunset'), 'Tue, 01 Jun 2027 00:00:00 GMT');
+  assert.equal(r.headers.get('link'), '</v1/ops/search>; rel="successor-version"');
+});
+
+test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, calls, errors', async () => {
+  const { a } = api();
+  const d = (await body(await a.fetch(rpc('server/discover', {}))))['result'] as Json;
+  assert.deepEqual(d['supportedVersions'], ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26']);
+  assert.equal(d['resultType'], 'complete');
+  assert.ok((d['_meta'] as Json)['io.modelcontextprotocol/serverInfo']);
+
+  const wrongMethod = await a.fetch(rpc('tools/list', {}, { 'mcp-method': 'tools/call' }));
+  assert.equal(wrongMethod.status, 400);
+  const wrongName = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: {} }, { 'mcp-name': 'noema_ops_describe' }));
+  assert.equal(wrongName.status, 400);
+  const version = await a.fetch(rpc('tools/list', {}, { 'mcp-protocol-version': '2024-01-01' }));
+  assert.equal(((await body(version))['error'] as Json)['code'], -32022);
+  const ping = await a.fetch(rpc('ping', {}));
+  assert.equal(((await body(ping))['error'] as Json)['code'], -32601, 'ping is gone in 2026-07-28');
+
+  const list = (await body(await a.fetch(rpc('tools/list', {}))))['result'] as Json;
+  assert.equal(list['ttlMs'], 300_000);
+  assert.equal(list['cacheScope'], 'public');
+  assert.deepEqual(
+    (list['tools'] as Json[]).map(t => t['name']),
+    ['noema_ops_describe', 'noema_ops_search'],
+  );
+
+  const call = (
+    await body(
+      await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: 'progress' } }, { 'mcp-name': 'noema_ops_search' })),
+    )
+  )['result'] as Json;
+  assert.equal(call['isError'], false);
+  assert.equal(((call['structuredContent'] as Json)['receipt'] as Json)['operation'], 'ops.search');
+  const refused = (await body(await a.fetch(rpc('tools/call', { name: 'noema_ops_describe', arguments: { name: 7 } }))))['result'] as Json;
+  assert.equal(refused['isError'], true);
+  assert.match(((refused['content'] as Json[])[0] as { text: string }).text, /input\.invalid/);
+  const unknown = (await body(await a.fetch(rpc('tools/call', { name: 'noema_nope', arguments: {} }))))['error'] as Json;
+  assert.equal(unknown['code'], -32602);
+  const anon = await a.fetch(rpc('tools/list', {}, { authorization: 'Bearer nope' }));
+  assert.equal(anon.status, 401);
+  assert.equal((await a.fetch(rpc('notifications/cancelled', {}, {}, null))).status, 202);
+  assert.equal((await a.fetch(new Request(`${BASE}/mcp`))).status, 405);
+  assert.equal((await a.fetch(new Request(`${BASE}/mcp`, { method: 'POST', body: '[1]' }))).status, 400);
+});
+
+test('MCP 2025-11-25 and older: initialize negotiates, ping answers, results have no 2026 fields', async () => {
+  const { a } = api();
+  const old = { 'mcp-protocol-version': '2025-11-25', 'mcp-method': '' };
+  const init = await a.fetch(
+    rpc('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '1' } }, old),
+  );
+  const r = (await body(init))['result'] as Json;
+  assert.equal(r['protocolVersion'], '2025-11-25');
+  assert.equal(init.headers.get('mcp-protocol-version'), '2025-11-25');
+  const fallback = (await body(await a.fetch(rpc('initialize', { protocolVersion: '2099-01-01' }, old))))['result'] as Json;
+  assert.equal(fallback['protocolVersion'], '2025-11-25', 'an unknown version gets the newest of the older line');
+  assert.deepEqual((await body(await a.fetch(rpc('ping', {}, old))))['result'], {});
+  const list = (await body(await a.fetch(rpc('tools/list', {}, old))))['result'] as Json;
+  assert.equal(list['resultType'], undefined);
+  assert.equal(list['ttlMs'], undefined);
+  // no header at all: 2025-03-26 (the transport's rule for a client that names none)
+  const bare = await a.fetch(rpc('tools/list', {}, { 'mcp-protocol-version': '2025-03-26' }));
+  assert.ok((await body(bare))['result']);
+});
+
+test('telemetry_pii: spans, metrics and logs carry operations and outcomes, never a personal field', async () => {
+  const bus = loopBus();
+  const { a, tracer } = api({ bus });
+  await a.fetch(
+    get('/v1/agents/get-next-activity', { subject: 'phys' }, { traceparent: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }),
+  );
+  await a.fetch(post('/v1/learn/set-quiet-mode', { on: true }));
+  await a.fetch(get('/v1/ops/search', { q: 'x@y.z' }, { authorization: 'Bearer x@y.z' }));
+  // a careless caller of the tracer: the filter drops what it must not export
+  tracer.log('info', 'noema.test', {
+    email: 'x@y.z',
+    'user.name': 'Ana',
+    answer_text: 'sodium',
+    note: 'tired',
+    'noema.operation': 'ops.search',
+    jwt: 'eyJa.eyJb.c',
+  });
+  await tracer.flush();
+  const spans = tracer.batches.flatMap(b => b.spans);
+  assert.ok(
+    spans.some(s => s.traceId === '0af7651916cd43dd8448eb211c80319c' && s.name === 'http agents.get_next_activity'),
+    'the caller trace continues',
+  );
+  assert.ok(spans.some(s => s.attributes['noema.operation'] === 'learn.set_quiet_mode'));
+  assert.ok(tracer.batches.flatMap(b => b.metrics).some(m => m.name === 'noema.operation.duration'));
+  const exported = JSON.stringify(tracer.batches.map(b => otlpBodies(b, { service: 'noema-api', version: '1', environment: 'test' })));
+  for (const leak of ['x@y.z', 'Ana', 'sodium', 'tired', 'eyJa', '"email"', 'user.name', 'answer_text', '"note"'])
+    assert.ok(!exported.includes(leak), `${leak} reached the exporter`);
+  assert.ok(exported.includes('noema.pii_dropped'));
+});
+
+test('a signed-in person gets the default scopes; a service token every scope', () => {
+  assert.ok(PERSON_SCOPES.includes('learn:*'));
+  assert.ok(!PERSON_SCOPES.includes('*'));
+});

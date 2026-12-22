@@ -487,9 +487,9 @@ flowchart TB
 
 | Εργασία | Προαπαιτεί | Κωδικοί | Παραδοτέα | Αποδοχή και πύλη | Μέγεθος, κίνδυνος |
 | --- | --- | --- | --- | --- | --- |
-| **F3-OBS** Παρατηρησιμότητα: OpenTelemetry και SLO | F0-OPS | — | Traces/metrics/logs με traceparent σε HTTP και _meta σε MCP; Πίνακες Grafana, SLO ανά λειτουργία; Καμία προσωπική πληροφορία σε attributes | Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace. Πύλη: tests/telemetry_pii.js: απαγορευμένα πεδία δεν φτάνουν στον exporter | M, L |
+| **F3-OBS** Παρατηρησιμότητα: OpenTelemetry και SLO | F0-OPS | — | Traces/metrics/logs με traceparent σε HTTP και _meta σε MCP; Πίνακες Grafana, SLO ανά λειτουργία; Καμία προσωπική πληροφορία σε attributes | Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace. Πύλη: src/composition/api.test.ts (telemetry_pii): απαγορευμένα πεδία δεν φτάνουν στον exporter· src/adapters/otel/otel.test.ts | M, L |
 | **F1-DSP** Server outbox, inbox, dispatcher με pgmq | F1-EVT | — | Πίνακες outbox/inbox ανά context στον server; Μητρώο συνδρομητών (context, projection, webhook); Ουρά μόνο με συνδρομητή, αλλιώς μένει στο outbox; Καθαρισμός outbox με τη διατήρηση; AsyncAPI 3.0 από τα schemas | Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά. Πύλη: tests/dispatch.js: 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter | M, M |
-| **P0-API** ★ noema-api: composition root HTTP + MCP | F0-GEN, F1-DSP, F3-OBS | — | HTTP router από το μητρώο (ETag/If-Match, Idempotency-Key, 202 jobs, cursor, RateLimit, Deprecation/Sunset); MCP 2026-07-28 stateless με structuredContent; Health/readiness | Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP. Πύλη: tests/api_parity.js: 10 λειτουργίες, HTTP ≡ MCP | L, H |
+| **P0-API** ★ noema-api: composition root HTTP + MCP | F0-GEN, F1-DSP, F3-OBS | — | HTTP router από το μητρώο (ETag/If-Match, Idempotency-Key, 202 jobs, cursor, RateLimit, Deprecation/Sunset); MCP 2026-07-28 stateless με structuredContent; Health/readiness | Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP. Πύλη: src/composition/api.test.ts (api_parity): ≥ 10 λειτουργίες, HTTP ≡ MCP | L, H |
 | **I1-TEN** ★ Tenants, memberships και RLS | P0-API | Α1, Α5 | Tenant με προεπιλογές ανά τύπο (Abstract Factory); Person, Membership, εναλλαγή; tenant_id + RLS σε κάθε πίνακα | Κανένα query δεν βλέπει γραμμή άλλου tenant. Πύλη: tests/rls_isolation.py: κάθε πίνακας, κάθε ρόλος, διασταυρωμένα tenants | L, H |
 | **P0-HOOK** Webhooks (Standard Webhooks) | F1-DSP, P0-API | — | Συνδρομή, υπογραφή, retry, replay | Υπογραφή επαληθεύεται· replay ξαναστέλνει ίδιο id. Πύλη: tests/webhooks.js | M, M |
 | **P0-WRK** noema-worker: jobs, dispatcher, πράκτορες ιδρύματος | P0-API | — | Εκτέλεση jobs με checkpoints και ακύρωση; pg_cron για προγραμματισμένα; Graceful shutdown | Job που κόβεται στη μέση συνεχίζει από το checkpoint. Πύλη: tests/jobs_resume.js | M, M |
@@ -920,10 +920,10 @@ flowchart TB
 - Φάση 2, πακέτο F3, ροή εργασίας `platform`, μέγεθος M, κίνδυνος L.
 - Προαπαιτεί: `F0-OPS`.
 - Contexts: C22. ADR: 022. Μοτίβα: Telemetry port, Correlation id.
-- Αρχεία: `src/ports/telemetry`, `src/adapters/otel`, `deploy/observability`.
+- Αρχεία: `deploy/observability`, `src/adapters/otel`, `src/kernel/trace`, `src/ports/telemetry`.
 - Παραδοτέα: Traces/metrics/logs με traceparent σε HTTP και _meta σε MCP; Πίνακες Grafana, SLO ανά λειτουργία; Καμία προσωπική πληροφορία σε attributes.
 - Αποδοχή: Ένα αίτημα φαίνεται από τον browser μέχρι το worker με ένα trace.
-- Πύλη: tests/telemetry_pii.js: απαγορευμένα πεδία δεν φτάνουν στον exporter
+- Πύλη: src/composition/api.test.ts (telemetry_pii): απαγορευμένα πεδία δεν φτάνουν στον exporter· src/adapters/otel/otel.test.ts
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 
@@ -943,11 +943,11 @@ flowchart TB
 
 - Φάση 2, πακέτο P0, ροή εργασίας `platform`, μέγεθος L, κίνδυνος H.
 - Προαπαιτεί: `F0-GEN`, `F1-DSP`, `F3-OBS`.
-- Contexts: C22. ADR: 017. Μοτίβα: Composition root, Adapter.
-- Αρχεία: `src/composition/api`, `src/interfaces/http`, `src/interfaces/mcp`.
+- Contexts: C22. ADR: 017, 029. Μοτίβα: Composition root, Adapter.
+- Αρχεία: `src/adapters/jwt`, `src/adapters/memory/rate-limiter`, `src/composition/api`, `src/contracts/operations/transport`, `src/interfaces`, `src/interfaces/http`, `src/interfaces/mcp`, `src/ports/rate-limit`.
 - Παραδοτέα: HTTP router από το μητρώο (ETag/If-Match, Idempotency-Key, 202 jobs, cursor, RateLimit, Deprecation/Sunset); MCP 2026-07-28 stateless με structuredContent; Health/readiness.
 - Αποδοχή: Η ίδια λειτουργία δίνει ίδιο αποτέλεσμα από HTTP και MCP.
-- Πύλη: tests/api_parity.js: 10 λειτουργίες, HTTP ≡ MCP
+- Πύλη: src/composition/api.test.ts (api_parity): ≥ 10 λειτουργίες, HTTP ≡ MCP
 - Μετάβαση: Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.
 - Επαναφορά: Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.
 

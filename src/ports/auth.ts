@@ -52,3 +52,23 @@ export interface Auth {
 
 /** The account id of a cloud user (the key namespace `noema1:u_<id>:`). */
 export const cloudAccountId = (user: AuthUser): string => 'u_' + user.id;
+
+/* ---------- the server's side: who calls noema-api (docs/adr/015, 017) ----------
+ * A bearer token (the Supabase access token of a signed-in person, or a service principal's token) is checked by a
+ * TokenVerifier: signature (JWKS: ES256 / RS256, or the project's HS256 secret), expiry, issuer and audience. A bad or
+ * missing signature is auth.not_signed_in, an expired token auth.session_expired. */
+
+export interface VerifiedToken {
+  /** `sub`: the person's (or the service principal's) id */
+  readonly subject: string;
+  /** Supabase's `role` claim (authenticated, service_role …) */
+  readonly role: string | null;
+  /** the `scope` claim, split on spaces ([] when absent: the server gives a signed-in person's default scopes) */
+  readonly scopes: readonly string[];
+  /** epoch ms */
+  readonly expiresAt: number;
+}
+
+export interface TokenVerifier {
+  verify(token: string): AsyncResult<VerifiedToken>;
+}

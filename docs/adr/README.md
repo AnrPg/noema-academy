@@ -32,3 +32,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [026](026-error-ontology.md) | One error ontology (5 facets), a hypothesis tracker, diagnosis only when it changes the teaching | accepted |
 | [027](027-pedagogy-runtime.md) | Pedagogy at run time: bindings, a policy, priorities; the selector never silently overrides the teacher | accepted |
 | [028](028-metacognition.md) | Metacognition as a programme with stages and measures; the learner sees first; no dark patterns | accepted |
+| [029](029-api-server.md) | noema-api: one HTTP API and one MCP endpoint from the registry, our own router, Supabase sign-in, OpenTelemetry | accepted |

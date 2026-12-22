@@ -1,42 +1,14 @@
 /* noema-lite — generators from the operation registry (docs/adr/011): OpenAPI 3.2, MCP tool definitions, a TypeScript SDK
    and Markdown docs. Deterministic: the same registry gives the same bytes (keys in a fixed order, operations by name).
    The registry is TypeScript, so these run with type stripping: npm run gen (node --experimental-strip-types tools/gen/all.mjs). */
-import { defaultRegistry } from '../../src/contracts/operations/index.ts';
+import { defaultRegistry, envelope, httpPath, mcpName, mcpTool } from '../../src/contracts/operations/index.ts';
 import { failureOf } from '../../src/kernel/failure.ts';
 
 export const registry = () => defaultRegistry();
 const AREA_TITLE = { ops: 'Operation registry', jobs: 'Jobs', platform: 'Platform', agents: 'Agents', learn: 'Learning', library: 'Content library' };
-const kebab = s => s.replace(/_/g, '-');
-export const httpPath = d => `/v1/${d.name.split('.')[0]}/${kebab(d.name.split('.')[1])}`;
-export const mcpName = d => 'noema_' + d.name.replace('.', '_');
+// one source with the servers (src/contracts/operations/transport.ts), so the published contract and the running API agree
+export { envelope, httpPath, mcpName };
 const json = x => JSON.stringify(x, null, 2) + '\n';
-
-/** The result envelope (src/contracts/result) with an operation's own data schema in `data`: what HTTP answers and what MCP
-    returns as structuredContent. */
-export const envelope = data => ({
-  type: 'object',
-  required: ['data', 'receipt', 'reasons', 'nextActions', 'warnings', 'provenance'],
-  properties: {
-    data,
-    receipt: {
-      type: 'object',
-      required: ['operation', 'version', 'correlationId', 'at', 'events', 'replayed'],
-      properties: {
-        operation: { type: 'string' },
-        version: { type: 'string' },
-        idempotencyKey: { type: 'string' },
-        correlationId: { type: 'string' },
-        at: { type: 'string' },
-        events: { type: 'array', items: { type: 'string' } },
-        replayed: { type: 'boolean' },
-      },
-    },
-    reasons: { type: 'array' },
-    nextActions: { type: 'array', items: { type: 'string' } },
-    warnings: { type: 'array' },
-    provenance: { type: 'object' },
-  },
-});
 
 export function openapi(reg = registry()) {
   const paths = {};
@@ -112,14 +84,7 @@ export function mcpTools(reg = registry()) {
   return reg
     .list()
     .filter(d => d.transports.mcp)
-    .map(d => ({
-      name: mcpName(d),
-      title: d.name,
-      description: d.summary,
-      inputSchema: d.input,
-      outputSchema: envelope(d.output),
-      annotations: { readOnlyHint: d.kind === 'query', destructiveHint: false, idempotentHint: d.capabilities.idempotent, openWorldHint: false },
-    }))
+    .map(mcpTool)
     .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 

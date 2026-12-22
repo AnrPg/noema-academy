@@ -28,6 +28,9 @@ const ELEMENTS = [
   { type: 'ui-test', pattern: 'src/ui/test', partialMatch: false },
   { type: 'ui', pattern: 'src/ui', partialMatch: false },
   { type: 'connector', pattern: 'src/connector', partialMatch: false },
+  // the server's driving adapters (src/interfaces: the HTTP API and the MCP endpoint of noema-api, docs/adr/029): they reach the
+  // core through the operation bus of the application layer, as the connector does
+  { type: 'interfaces', pattern: 'src/interfaces', partialMatch: false },
   { type: 'composition', pattern: 'src/composition', partialMatch: false },
 ];
 /** kernel ← contracts ← ports ← domain / application / plugins / engines; adapters on ports, contracts and kernel; only
@@ -49,6 +52,7 @@ const MAY_IMPORT = {
   'feature-ui': ['kernel', 'contracts', 'ports', 'domain', 'application', 'ui', 'feature-ui'],
   'feature-ui-test': ['kernel', 'contracts', 'ports', 'adapters', 'domain', 'application', 'ui', 'ui-test', 'feature-ui', 'feature-ui-test'],
   connector: ['kernel', 'contracts', 'ports', 'domain', 'application', 'plugins', 'engines', 'runtimes', 'connector'],
+  interfaces: ['kernel', 'contracts', 'ports', 'application', 'interfaces'],
   composition: ELEMENTS.map(e => e.type),
 };
 /** the layers that never touch the DOM, the network, storage or the clock directly (they get them through ports) */
