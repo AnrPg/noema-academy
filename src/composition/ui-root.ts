@@ -942,7 +942,9 @@ export function createApp(win: Window = window): App {
     const cur = N.jget<{ acc?: string; subj?: string; loggedOut?: boolean; skipPicker?: boolean }>(P + 'current', {});
     const accs = N.accounts();
     // after Log out (Me ▾) the list of profiles, even with only one
-    const found = N.getAccount(url.get('account') || cur.acc);
+    // back from Google with a session: that account, whatever profile was open before (like the e-mail sign-in)
+    const outside = C?.takeSignedIn() ? N.cloudAccount() : null;
+    const found = outside ?? N.getAccount(url.get('account') || cur.acc);
     const a = found ?? (accs.length === 1 && !cur.loggedOut && accs[0] ? accs[0] : await pickAccount());
     N.kv.acc = a.id;
     N.account = a;

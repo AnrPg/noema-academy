@@ -6,7 +6,9 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 ARG COMMIT_REF=
-ENV COMMIT_REF=${COMMIT_REF}
+# the addresses the image is served at: the plugin downloads are built for each (src/composition/web-node.ts picks one)
+ARG NOEMA_SITE_URLS=https://noema-staging.anr.4kq.net,https://noema.anr.4kq.net
+ENV COMMIT_REF=${COMMIT_REF} NOEMA_SITE_URLS=${NOEMA_SITE_URLS}
 COPY . .
 RUN python3 tools/build.py site \
  && (timeout 600 python3 tools/fetch_pyodide.py --cache /tmp/noema-pyodide \

@@ -114,13 +114,12 @@
     const saved = (() => { try { return JSON.parse(sessionStorage.getItem(PKCE) || 'null'); } catch (e) { return null; } })();
     if (!saved) return;   // a ?code= that is not ours (no sign-in started in this tab)
     sessionStorage.removeItem(PKCE);
-    const url = new URL(location.href);
-    for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) url.searchParams.delete(k);
-    if (error) url.hash = '';
-    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    // back to the address the sign-in started from (its ?subject=… and #/route), without the provider's parameters
+    history.replaceState(history.state, '', location.pathname + (saved.back || ''));
     if (error) throw coded(error, 'auth.oauth_failed', { detail: error });
     const j = await call('/auth/v1/token?grant_type=pkce', { method: 'POST', auth: false, body: { auth_code: code, code_verifier: saved.verifier } });
     setSession(j); syncLocale();
+    st.justSignedIn = true;   // the start opens this account, not the profile that was open before (takeSignedIn)
   }
   const uid = () => session()?.user.id;
   const accId = () => 'u_' + uid();
@@ -475,12 +474,15 @@
     async signInWith(provider) {
       const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
       const challenge = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
-      sessionStorage.setItem(PKCE, JSON.stringify({ verifier, base: BASE, at: Date.now() }));
+      // the provider comes back to this page's plain address; its query and route are restored from here
+      sessionStorage.setItem(PKCE, JSON.stringify({ verifier, base: BASE, at: Date.now(), back: location.search + location.hash }));
       const back = location.origin + location.pathname;
       location.assign(BASE + '/auth/v1/authorize?provider=' + enc(provider) + '&redirect_to=' + enc(back) + '&code_challenge=' + enc(challenge) + '&code_challenge_method=s256');
     },
     /** An error of the last outside sign-in (shown once by the account picker), then forgotten. */
     takeOAuthError() { const e = st.oauthError || null; st.oauthError = null; return e; },
+    /** true once, right after an outside sign-in came back with a session: the start picks the cloud account. */
+    takeSignedIn() { const y = !!st.justSignedIn; st.justSignedIn = false; return y; },
     async recover(email) { await call('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }); },
     async signOut() { NoemaCore.sync.stop(); st.autoAcc = null; try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) { NoemaCore.errors.report(e, { where: 'cloud.signout', severity: 'info' }); } setSession(null); },
     async saveProfile(p) {

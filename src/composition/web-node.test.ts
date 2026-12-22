@@ -28,12 +28,17 @@ test('the server: files, aliases, functions, config.js, 404 and no way out of th
   await writeFile(join(site, 'config.js'), "window.NOEMA_CONFIG = { siteUrl: 'https://old.example' };");
   await mkdir(join(site, 'oauth', 'consent'), { recursive: true });
   await writeFile(join(site, 'oauth', 'consent', 'index.html'), '<html>consent</html>');
+  await mkdir(join(site, 'downloads', 'sites', 'noema.test'), { recursive: true });
+  await writeFile(join(site, 'downloads', 'plugin.zip'), 'built for the default address');
+  await writeFile(join(site, 'downloads', 'sites', 'noema.test', 'plugin.zip'), 'built for noema.test');
+  await writeFile(join(site, 'downloads', 'skill.zip'), 'one copy');
   const functions = new Map([['/mcp', (req: Request) => new Response(`${req.method} ${new URL(req.url).pathname}`, { status: 202 })]]);
   const handle = createWeb({
     site,
     functions,
     headers: parseHeaders('/*\n  X-Content-Type-Options: nosniff\n'),
     siteUrl: 'https://noema.test',
+    maxBody: 1000,
   });
   const server = createServer((req, res) => void handle(req, res));
   await new Promise<void>(r => server.listen(0, r));
@@ -54,6 +59,18 @@ test('the server: files, aliases, functions, config.js, 404 and no way out of th
     assert.equal((await get('/%2e%2e/%2e%2e/etc/passwd')).status, 404);
     assert.equal((await get('/index.html', { method: 'POST' })).status, 405);
     assert.equal((await get('/healthz')).status, 200);
+    // the plugin built for this address; a download with one copy as it is
+    assert.equal(await (await get('/downloads/plugin.zip')).text(), 'built for noema.test');
+    assert.equal(await (await get('/downloads/skill.zip')).text(), 'one copy');
+    // a body over the limit never reaches a function, sized up front or sent in chunks
+    assert.equal((await get('/mcp', { method: 'POST', body: 'x'.repeat(2000) })).status, 413);
+    const chunked = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 0; i < 4; i++) c.enqueue(new Uint8Array(600));
+        c.close();
+      },
+    });
+    assert.equal((await get('/mcp', { method: 'POST', body: chunked, duplex: 'half' } as RequestInit)).status, 413);
   } finally {
     await new Promise(r => server.close(r));
   }

@@ -65,6 +65,8 @@ export interface Cloud {
   signInWith(provider: string): Promise<void>;
   /** the error of the outside sign-in that just came back, once */
   takeOAuthError(): unknown;
+  /** true once, right after an outside sign-in came back with a session */
+  takeSignedIn(): boolean;
   init(cfg: unknown): Promise<unknown>;
   pull(acc: string): Promise<unknown>;
   pullConvos(acc: string): Promise<unknown>;

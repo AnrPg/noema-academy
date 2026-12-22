@@ -87,6 +87,8 @@ export interface WebOptions {
   readonly functions: ReadonlyMap<string, Fn>;
   readonly headers: readonly HeaderRule[];
   readonly siteUrl?: string;
+  /** the largest request body a function is handed (default 1 MiB) */
+  readonly maxBody?: number;
 }
 
 /** Load dist/functions/*.mjs: path → handler. */
@@ -100,9 +102,23 @@ export async function loadFunctions(dir: string): Promise<Map<string, Fn>> {
   return out;
 }
 
-async function toRequest(req: IncomingMessage, origin: string): Promise<Request> {
+/** A request body over the limit: answered 413 before a function sees it. */
+class TooLarge extends Error {}
+
+async function toRequest(req: IncomingMessage, origin: string, maxBody: number): Promise<Request> {
   const chunks: Buffer[] = [];
-  if (req.method !== 'GET' && req.method !== 'HEAD') for await (const c of req) chunks.push(c as Buffer);
+  if (Number(req.headers['content-length'] ?? '0') > maxBody) throw new TooLarge();
+  let size = 0;
+  if (req.method !== 'GET' && req.method !== 'HEAD')
+    for await (const c of req) {
+      size += (c as Buffer).length;
+      // over the limit (chunked bodies too): no more chunks are kept; the rest is drained so the 413 reaches the client
+      if (size > maxBody) {
+        req.resume();
+        throw new TooLarge();
+      }
+      chunks.push(c as Buffer);
+    }
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   return new Request(new URL(req.url ?? '/', origin), {
@@ -162,12 +178,18 @@ export function createWeb(o: WebOptions): (req: IncomingMessage, res: ServerResp
       if (url.pathname === '/healthz') return void res.writeHead(200, { 'content-type': 'application/json' }).end('{"status":"ok"}');
       const fn = o.functions.get(url.pathname);
       if (fn) {
-        await send(res, await fn(await toRequest(req, origin)));
+        await send(res, await fn(await toRequest(req, origin, o.maxBody ?? 1 << 20)));
         return;
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405, { allow: 'GET, HEAD' }).end();
       const path = ALIASES[url.pathname] ?? url.pathname;
-      const file = await fileOf(site, path);
+      // the plugin downloads name the connector's address: the copy built for this address (tools/build.py
+      // NOEMA_SITE_URLS → downloads/sites/<host>/), when there is one
+      const host = o.siteUrl ? new URL(o.siteUrl).host : '';
+      const file =
+        (host && path.startsWith('/downloads/')
+          ? await fileOf(site, `/downloads/sites/${host}/${path.slice('/downloads/'.length)}`)
+          : null) ?? (await fileOf(site, path));
       const extra = headersFor(o.headers, url.pathname);
       if (!file) {
         const notFound = await fileOf(site, '/404.html');
@@ -186,6 +208,7 @@ export function createWeb(o: WebOptions): (req: IncomingMessage, res: ServerResp
       if (req.method === 'HEAD') return void res.end();
       createReadStream(file).pipe(res);
     } catch (e) {
+      if (e instanceof TooLarge) return void res.writeHead(413, { 'content-type': 'text/plain', connection: 'close' }).end();
       console.error('[web]', e instanceof Error ? e.message : String(e)); // i18n-ignore (server log)
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain' });
       res.end();
