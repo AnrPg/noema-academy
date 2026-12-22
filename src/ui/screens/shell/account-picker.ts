@@ -111,11 +111,13 @@ export class NoemaAccountPicker extends NoemaElement {
   }
   /** "Continue with Google" with Google's "G" (their sign-in branding: the mark on a plain button, its own colours),
       shown only when the server has Google switched on; signing in with Google also creates the account. */
-  #google(): TemplateResult | typeof nothing {
+  #google(status = false): TemplateResult | typeof nothing {
     if (!this.providers.includes('google')) return nothing;
-    return html`<button class="btn noema-google" ?disabled=${this.busy} @click=${() => void this.#outside('google')}>
-      ${GOOGLE_G}<span>${this.t('loader.cloud.google')}</span>
-    </button>`;
+    // outside the sign-in form (start screen, New profile) a failure that comes before leaving the page is shown here
+    const failed = status && this.msg ? html`<div class="tiny" role="status">${this.msg}</div>` : nothing;
+    return html`${failed}<button class="btn noema-google" ?disabled=${this.busy} @click=${() => void this.#outside('google')}>
+        ${GOOGLE_G}<span>${this.t('loader.cloud.google')}</span>
+      </button>`;
   }
   protected override createRenderRoot(): HTMLElement {
     return this;
@@ -273,7 +275,7 @@ export class NoemaAccountPicker extends NoemaElement {
             <div class="row">
               ${back}<button class="btn primary" @click=${() => void this.#create()}>${this.t('loader.profile.create')}</button>
             </div>
-            ${d.cloud ? html`<div class="row">${this.#google()}</div>` : nothing}
+            ${d.cloud ? html`<div class="row">${this.#google(true)}</div>` : nothing}
           </div>`;
       case 'in':
       case 'up': {
@@ -353,6 +355,7 @@ export class NoemaAccountPicker extends NoemaElement {
           @click=${() => {
             this.#face = PROFILE_FACES[Math.floor(Math.random() * PROFILE_FACES.length)] ?? PROFILE_FACES[0];
             this.mode = 'new';
+            this.msg = '';
           }}
         >
           <span class="noema-accemo" data-emoji="1">➕</span><b>${this.t('pick.newProfile')}</b><small>${this.t('pick.onDevice')}</small>
@@ -361,10 +364,8 @@ export class NoemaAccountPicker extends NoemaElement {
       ${
         d.cloud
           ? html`<div class="noema-cloudrow">
-              <button class="btn ai" @click=${() => (this.mode = 'in')}>${this.t('pick.cloudSignIn')}</button>${this.#google()}<span
-                class="tiny"
-                >${this.t('pick.cloudHint')}</span
-              >
+              <button class="btn ai" @click=${() => (this.mode = 'in')}>${this.t('pick.cloudSignIn')}</button
+              >${this.#google(this.mode === 'list')}<span class="tiny">${this.t('pick.cloudHint')}</span>
             </div>`
           : nothing
       }`;
