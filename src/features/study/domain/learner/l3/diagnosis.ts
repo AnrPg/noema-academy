@@ -159,8 +159,10 @@ export function hypothesesOf(
       const sure = o?.conf === 'sure';
       if (e.condition === 'invalid') {
         // an invalid answer keeps a hypothesis that rested on it alive only as "invalidated"
-        if (!e.ok && r?.misconception) {
-          const a = get(e, 'misconception', r.misconception);
+        // (invalid answers are not read as errors: the misconception comes from the option's own tag)
+        const m = r?.misconception ?? (typeof o?.choice === 'number' ? ex?.whyTags?.[o.choice]?.misconception : undefined);
+        if (!e.ok && m) {
+          const a = get(e, 'misconception', m);
           a.for.push(e.id);
         }
         continue;
@@ -213,9 +215,27 @@ export function hypothesesOf(
         for: [...a.for],
         against: [],
         families: new Set(a.families),
-        // a candidate until a probe of the prerequisite itself says more
+        diagnostic: false,
+        // a candidate until the prerequisite's own answers (a probe above all) say more
         ever: false,
       });
+      const pre = acc.get(id);
+      if (!pre) continue;
+      const wrongFamilies = new Set<string>();
+      for (const e of byLearnable.get(`${a.subject}|${need}`) ?? []) {
+        if (!e.counted || e.condition === 'after_reveal' || e.condition === 'supported' || e.condition === 'invalid') continue;
+        if (e.ok) {
+          pre.o *= 0.4;
+          pre.against.push(e.id);
+        } else {
+          pre.o *= e.condition === 'diagnostic' ? 4 : 2.5;
+          pre.for.push(e.id);
+          wrongFamilies.add(e.family);
+          if (e.condition === 'diagnostic') pre.diagnostic = true;
+        }
+        if (e.day > pre.last) pre.last = e.day;
+      }
+      if (prob(pre.o) >= 0.6 && (pre.diagnostic || wrongFamilies.size >= 2)) pre.ever = true;
     }
   }
 
@@ -248,11 +268,18 @@ export function hypothesesOf(
         }
       }
     } else st = 'investigating';
-    // a relapse: support came back after an earlier closure (the wrong model chosen again after a right streak)
-    const forDays = [...new Set(a.for.map(f => obsById.get(f)?.day ?? ''))].sort();
-    for (let i = 1; i < forDays.length; i++) {
-      const gap = Date.parse(`${forDays[i] ?? ''}T00:00:00Z`) - Date.parse(`${forDays[i - 1] ?? ''}T00:00:00Z`);
-      if (gap >= 7 * DAY) relapses++;
+    // a relapse: support came back after an evidenced repair — an independent right answer between two pieces for it,
+    // the new piece at least a day later (two failures a week apart with nothing between them are not a relapse)
+    if (a.ever) {
+      const okTimes = (byLearnable.get(`${a.subject}|${a.learnable}`) ?? [])
+        .filter(e => e.ok && e.counted && (e.condition === 'independent' || e.condition === 'graded' || e.condition === 'diagnostic'))
+        .map(e => e.at);
+      const forTimes = a.for.map(f => obsById.get(f)?.at ?? 0).sort((x, y) => x - y);
+      for (let i = 1; i < forTimes.length; i++) {
+        const prev = forTimes[i - 1] ?? 0;
+        const cur = forTimes[i] ?? 0;
+        if (cur - prev >= DAY && okTimes.some(t => t > prev && t < cur)) relapses++;
+      }
     }
     out.push(
       Object.freeze({

@@ -171,6 +171,29 @@ test('random errors, unsure ⇒ a gap, taught again; the prerequisite is a candi
   assert.equal(remediationFor(p, content).card, 'detour');
 });
 
+test("the prerequisite's own wrong answers support it: the detour becomes reachable", () => {
+  const log = new Log();
+  log.answer(T0, 'q1', false, { choice: 2, conf: 'guess' });
+  log.answer(T0 + DAY, 'q2', false, { choice: 2, conf: 'guess' });
+  assert.equal(hyps(log).find(h => h.id === 'h:s1|L-force|prerequisite|L-field')?.state, 'investigating');
+  log.answer(T0 + DAY + MIN, 'f1', false, { choice: 2, conf: 'guess' });
+  log.answer(T0 + DAY + 2 * MIN, 'f2', false, { choice: 0, conf: 'guess', probe: true });
+  const p = hyps(log).find(h => h.id === 'h:s1|L-force|prerequisite|L-field');
+  assert.equal(p?.state, 'supported');
+  assert.ok(p.evidence.length > 2);
+  // the detour's material never shows an exercise the learner got wrong
+  const failed = new Set(['f1']);
+  assert.ok(remediationFor(p, content, { failed }).material.every(m => !failed.has(m.ref)));
+});
+
+test('two failures a week apart with nothing right between them are no relapse', () => {
+  const log = new Log();
+  log.answer(T0, 'q1', false, { choice: 1, conf: 'sure' });
+  log.answer(T0 + DAY, 'q2', false, { choice: 0, conf: 'sure' });
+  log.answer(T0 + 9 * DAY, 'q4', false, { choice: 1, conf: 'sure' });
+  assert.equal(one(hyps(log), 'misconception')?.relapses, 0);
+});
+
 test('a fast wrong answer, right again at once ⇒ a slip: resolved, nothing to teach', () => {
   const log = new Log();
   log.answer(T0, 'c1', false, { choice: 2, ms: 1500, conf: 'sure' });
@@ -331,7 +354,7 @@ test('metacognition stages: 0, then 1 after 20 answers with confidence; the lear
 
 test('metacognition: prediction accuracy, study methods and their outcome, the timeline by week', () => {
   const log = new Log();
-  log.add('prediction.recorded', T0, { kind: 'score', value: 0.8 });
+  log.add('prediction.recorded', T0, { kind: 'score', value: 80 });
   log.add('study_method.chosen', T0 + 1000, { method: 'retrieval' });
   for (let i = 0; i < 4; i++) log.answer(T0 + (i + 1) * MIN, 'c1', i < 2, { conf: 'think' });
   const L = buildLayers(log.events, { content });

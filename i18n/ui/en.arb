@@ -986,5 +986,33 @@
   "ui.hypothesis.disputed": "You said you disagree; that is taken into account.",
   "@ui.hypothesis.disputed": {
     "description": "The explanation of a hypothesis about the cause of the learner’s mistakes (Mistakes › “why the app thinks so”). The learner recorded a disagreement with this hypothesis."
+  },
+  "ui.why.exam_feedback_after": "In an exam you see how you did at the end, so nothing interrupts you.",
+  "@ui.why.exam_feedback_after": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Feedback in exam mode is given only after the exam."
+  },
+  "ui.why.simulation_debrief": "After the simulation, a full talk-through of what happened and why.",
+  "@ui.why.simulation_debrief": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. Feedback after a simulation: a debriefing."
+  },
+  "ui.why.right_and_sure": "Right and sure: a short confirmation is enough.",
+  "@ui.why.right_and_sure": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A right answer given with confidence gets a short confirmation."
+  },
+  "ui.why.look_again": "Looks like a slip: one more look is usually enough.",
+  "@ui.why.look_again": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A wrong answer that looks like a slip: the learner is asked to look again, no solution shown."
+  },
+  "ui.why.socratic_choice": "You chose to be guided with questions instead of being told the answer.",
+  "@ui.why.socratic_choice": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. The learner prefers Socratic feedback (questions that lead to the answer)."
+  },
+  "ui.why.gap_teach": "This hasn’t been learnt yet, so a worked example shows it step by step.",
+  "@ui.why.gap_teach": {
+    "description": "A reason a learning helper gives for a suggestion (Today › “why this”). One short sentence, calm and factual: no guilt, no urgency. A wrong answer from a gap in knowledge: a worked example."
+  },
+  "ui.decision.check.session": "Today’s session had no room left for it.",
+  "@ui.decision.check.session": {
+    "description": "Why a helper held back: the session’s time (its lanes, the day’s questions that check a doubt) was already full. One short sentence."
   }
 }

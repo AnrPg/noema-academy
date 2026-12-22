@@ -10,7 +10,7 @@ import { familyOf, subtypeOf } from '../../../contracts/errors/index.ts';
 import { learnableIn } from '../../study/domain/learner/l0/content.ts';
 import { openHypotheses, prerequisiteSearch, selectProbe } from '../../study/domain/learner/l3/diagnosis.ts';
 import { microLessonsFor } from '../../study/domain/learner/l3/metacog.ts';
-import { remediationFor } from '../../study/domain/learner/l4/remediation.ts';
+import { failedItems, remediationFor } from '../../study/domain/learner/l4/remediation.ts';
 import type { ActionId } from './actions.ts';
 import { why, type Blackboard, type Proposal } from './blackboard.ts';
 
@@ -156,7 +156,10 @@ const diagnosis: AgentManifest = {
             reasons: [why('missing_prerequisite', {}, [h.id])],
           });
         } else if (h.kind === 'misconception' || h.kind === 'interference') {
-          const plan = remediationFor(h, bb.content, { posterior: posterior.get(k) ?? 0.5 });
+          const plan = remediationFor(h, bb.content, {
+            posterior: posterior.get(k) ?? 0.5,
+            failed: failedItems(bb.layers.evidence, subject),
+          });
           out.push({
             agent: 'diagnosis',
             action: 'remediate',
@@ -248,7 +251,8 @@ const metacog: AgentManifest = {
       out.push({
         agent: 'metacog',
         action: 'ask_prediction',
-        target: bb.day,
+        // a target of its own: the day is the planner's
+        target: `prediction:${bb.day}`,
         score: 0.3,
         terms: { benefit: 0.3 },
         reasons: [why('stage_gate')],
@@ -276,7 +280,8 @@ const wellbeing: AgentManifest = {
       {
         agent: 'wellbeing',
         action,
-        target: bb.day,
+        // the state of the session (not the day, which is the planner's target)
+        target: `${bb.state.state}:${bb.day}`,
         score: 0.8,
         terms: { indicators: bb.state.indicators.length },
         reasons: bb.state.indicators.map(i => why(i)),

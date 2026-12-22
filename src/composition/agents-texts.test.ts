@@ -1,5 +1,5 @@
 /* The words of the learning helpers (LX-WELL "no dark patterns", ADR 028): every reason code an agent, a wellbeing
-   indicator, a micro-lesson trigger, the session blueprint or the promotion rule can give has its text in English and in
+   indicator, a micro-lesson trigger, the feedback table, the session blueprint or the promotion rule can give has its text in English and in
    every UI language, and none of the English texts of reasons, decisions or hypotheses uses guilt, fear of loss, urgency
    or shame. */
 import assert from 'node:assert/strict';
@@ -27,6 +27,7 @@ function codes(): string[] {
     out.add(m[2] ?? '');
   }
   for (const m of src('features/agents/domain/session.ts').matchAll(/why: '([a-z_]+)'/g)) out.add(m[1] ?? '');
+  for (const m of src('features/study/domain/learner/l4/feedback.ts').matchAll(/why: '([a-z_]+)'/g)) out.add(m[1] ?? '');
   for (const m of src('features/agents/domain/outcomes.ts').matchAll(/reasons\.push\('([a-z_]+)'\)/g)) out.add(m[1] ?? '');
   for (const g of ['dropout', 'frustration', 'overconfidence', 'overtime']) out.add('guard_' + g);
   out.add('helps_without_harm');
@@ -42,7 +43,7 @@ test('every reason code has its text in English and in every UI language', () =>
     assert.equal(typeof en[k], 'string', `${k} in en.arb`);
     for (const [f, cat] of drafts) assert.equal(typeof cat[k], 'string', `${k} in ${f}`);
   }
-  for (const rule of ['myth', 'manifest', 'policy', 'conflict', 'budget', 'quiet_mode', 'quiet_hours', 'rollout', 'power'])
+  for (const rule of ['myth', 'manifest', 'policy', 'conflict', 'budget', 'quiet_mode', 'quiet_hours', 'rollout', 'power', 'session'])
     assert.equal(typeof en['ui.decision.check.' + rule], 'string', rule);
 });
 

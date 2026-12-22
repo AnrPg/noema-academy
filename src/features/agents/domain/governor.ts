@@ -4,7 +4,8 @@
  *   1. a claim that is a myth ("learning styles" …) → rejected;
  *   2. an action outside the agent's manifest, or above its power (agents.<id>.max_power) → rejected;
  *   3. an action the pedagogy policy does not justify → rejected;
- *   4. a target another agent of higher priority already took → rejected (conflict);
+ *   4. a target another agent of higher priority already took → rejected (conflict); only an applied decision takes a
+ *      target (what is only observed never shows, so it may not hold back an agent that is on);
  *   5. for what reaches the learner: quiet mode, quiet hours, the day's intervention budget (wellbeing.intervention_budget,
  *      at least 3 minutes apart) → deferred;
  *   6. the rollout mode: observe_only → observed (recorded, never shown), soft_block / hard_block → applied;
@@ -14,6 +15,7 @@
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import {
   canonical,
+  type DecisionRecord,
   type DecisionStatus,
   type GovernorCheck,
   type Power,
@@ -22,6 +24,7 @@ import {
 import { actionInfo, MYTHS, POWER_RANK, type ActionId } from './actions.ts';
 import { AGENT_PRIORITY, agentOf, AGENTS, type AgentManifest } from './agents.ts';
 import type { Blackboard, Proposal, Rollout } from './blackboard.ts';
+import { effectiveOf } from './effective.ts';
 import { bindingOf, SELF_STUDY_POLICY, type PedagogyPolicy } from './policy.ts';
 
 /** The AI Act high-risk function (high_risk.json) an action belongs to. */
@@ -137,8 +140,7 @@ export function govern(
       return 'applied';
     };
     const final = judge();
-    if ((final === 'applied' || final === 'observed') && p.target !== undefined && power !== 'inform' && !taken.has(key))
-      taken.set(key, p.agent);
+    if (final === 'applied' && p.target !== undefined && power !== 'inform' && !taken.has(key)) taken.set(key, p.agent);
     if (final === 'applied' && reaches) {
       applied++;
       // the budget's gap counts between runs: what one run applies is one session's plan, spaced by the UI
@@ -184,17 +186,19 @@ export function govern(
   return out;
 }
 
-/** The day so far, from the records already written today. */
+/** The day so far, from the records already written today: what ends as applied, a person's decision included. */
 export function dayOf(
-  records: readonly { readonly day: string; readonly status: string; readonly at: string; readonly power: string }[],
+  records: readonly Pick<DecisionRecord, 'day' | 'status' | 'at' | 'power' | 'chosen' | 'overrides'>[],
   today: string,
 ): GovernorDay {
   let applied = 0;
   let lastAt: number | null = null;
   for (const r of records) {
-    if (r.day !== today || r.status !== 'applied' || r.power === 'inform') continue;
+    if (r.day !== today || r.power === 'inform') continue;
+    const e = effectiveOf(r);
+    if (e.status !== 'applied') continue;
     applied++;
-    const t = Date.parse(r.at);
+    const t = Date.parse(e.at);
     if (lastAt === null || t > lastAt) lastAt = t;
   }
   return { applied, lastAt };

@@ -64,7 +64,7 @@ export function chooseFeedback(s: FeedbackSituation): FeedbackChoice {
     return { ...base, form: 'elaborated', reveal: 2, withSolution: true, card: false, why: 'right_but_unsure' };
   }
   if (s.kind === 'slip') return { ...base, form: 'metacognitive', reveal: 1, withSolution: false, card: false, why: 'look_again' };
-  if (s.sameSubtypeAgain) return { ...base, form: 'error_specific', reveal: 2, withSolution: true, card: true, why: 'same_error_again' };
+  if (s.sameSubtypeAgain) return { ...base, form: 'error_specific', reveal: 2, withSolution: true, card: true, why: 'same_mistake_again' };
   if (s.conf === 'sure' && s.hyperCorrection !== false)
     return {
       ...base,

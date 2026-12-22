@@ -48,6 +48,8 @@ export function lastSession(obs: readonly Observation[]): Observation[] {
 export function cognitiveState(
   session: readonly Observation[],
   types: (item: string) => string | undefined = () => undefined,
+  /** the learnable of an exercise (the parts of a composite task are the exercises of its learnable) */
+  learnable: (subject: string, item: string) => string | undefined = (_s, item) => item,
 ): StateReading {
   const answers = session.filter(o => o.kind === 'answer');
   const tags = new Set(session.flatMap(o => o.tags ?? []));
@@ -77,7 +79,10 @@ export function cognitiveState(
   }
   // overload: composite exercises fail while the parts (other exercises of the same learnable) are right
   const composite = answers.filter(o => COMPOSITE.has(types(o.item ?? '') ?? ''));
-  if (composite.length >= 2 && composite.every(o => o.ok === false) && answers.filter(o => !composite.includes(o)).some(o => o.ok)) {
+  const lr = (o: Observation): string => `${o.subject ?? ''}|${learnable(o.subject ?? '', o.item ?? '') ?? o.item ?? ''}`;
+  const failedTopics = new Set(composite.map(lr));
+  const partsRight = answers.some(o => !composite.includes(o) && o.ok === true && failedTopics.has(lr(o)));
+  if (composite.length >= 2 && composite.every(o => o.ok === false) && partsRight) {
     return { state: 'overload', indicators: ['composite_fails_parts_right'], n };
   }
   // boredom: six right answers in a row, much faster than the learner's earlier pace in the session, or "too easy"

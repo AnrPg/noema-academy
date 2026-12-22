@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "Posto de lado: os exercícios em que se baseava tinham um problema.",
   "ui.hypothesis.evidence": "Respostas a favor: {support, number}. Respostas contra: {against, number}.",
   "ui.hypothesis.relapses": "Vezes que voltou depois de uma correção: {n, number}.",
-  "ui.hypothesis.disputed": "Disseste que discordas; isso é tido em conta."
+  "ui.hypothesis.disputed": "Disseste que discordas; isso é tido em conta.",
+  "ui.why.exam_feedback_after": "Num exame vês como correu no fim, para que nada te interrompa.",
+  "ui.why.simulation_debrief": "Depois da simulação, uma análise completa do que aconteceu e porquê.",
+  "ui.why.right_and_sure": "Certo e com segurança: basta uma breve confirmação.",
+  "ui.why.look_again": "Parece um descuido: normalmente basta olhar outra vez.",
+  "ui.why.socratic_choice": "Escolheste uma orientação por perguntas em vez da resposta direta.",
+  "ui.why.gap_teach": "Isto ainda não foi aprendido, por isso um exemplo resolvido mostra-o passo a passo.",
+  "ui.decision.check.session": "A sessão de hoje já não tinha espaço para isto."
 }

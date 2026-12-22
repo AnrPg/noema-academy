@@ -36,11 +36,13 @@ export interface Blueprint {
   readonly phases: readonly PhasePlan[];
 }
 
-/** Minutes per phase for a session of `total` minutes (largest remainder; every phase at least 1 from 6 minutes on). */
+/** Minutes per phase for a session of `total` minutes (largest remainder; every phase at least 1 from 6 minutes on, a
+    shorter session keeps its length and some phases get no minute of their own). */
 export function phaseMinutes(total: number): Record<Phase, number> {
-  const t = Math.max(PHASES.length, Math.round(total));
+  const t = Math.max(1, Math.round(total));
+  const least = t >= PHASES.length ? 1 : 0;
   const raw = PHASES.map(p => ({ p, x: (BASE[p] * t) / 15 }));
-  const out = Object.fromEntries(raw.map(r => [r.p, Math.max(1, Math.floor(r.x))])) as Record<Phase, number>;
+  const out = Object.fromEntries(raw.map(r => [r.p, Math.max(least, Math.floor(r.x))])) as Record<Phase, number>;
   let left = t - PHASES.reduce((s, p) => s + out[p], 0);
   const byRem = [...raw].sort((a, b) => b.x - Math.floor(b.x) - (a.x - Math.floor(a.x)) || PHASES.indexOf(a.p) - PHASES.indexOf(b.p));
   for (let i = 0; left > 0; i = (i + 1) % byRem.length, left--) {
@@ -49,7 +51,7 @@ export function phaseMinutes(total: number): Record<Phase, number> {
   }
   while (left < 0) {
     const big = [...PHASES].sort((a, b) => out[b] - out[a])[0];
-    if (!big || out[big] <= 1) break;
+    if (!big || out[big] <= least) break;
     out[big]--;
     left++;
   }
@@ -73,6 +75,9 @@ const PHASE_OF: Readonly<Record<string, Phase>> = {
   calibration_mirror: 'closing',
   suggest_break: 'closing',
 };
+
+/** Whether an action is a step of the session (it takes a place in a phase), so the session's room limits it. */
+export const sessionStep = (action: string): boolean => PHASE_OF[action] !== undefined;
 
 export interface Chosen {
   readonly proposal: Proposal;

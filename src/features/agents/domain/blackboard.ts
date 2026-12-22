@@ -7,9 +7,10 @@
 import type { ContentIndex } from '../../study/domain/learner/l0/content.ts';
 import { exerciseIn } from '../../study/domain/learner/l0/content.ts';
 import { DIAGNOSIS_VERSION, hypothesesOf, type Hypothesis } from '../../study/domain/learner/l3/diagnosis.ts';
-import { METACOG_VERSION, metacogProfile, type MetacogProfile } from '../../study/domain/learner/l3/metacog.ts';
+import { METACOG_VERSION, metacogProfile, withAccountStage, type MetacogProfile } from '../../study/domain/learner/l3/metacog.ts';
 import { cognitiveState, lastSession, WELLBEING_VERSION, type StateReading } from '../../study/domain/learner/l3/wellbeing.ts';
 import { buildLayers, MODEL_VERSIONS, type LearnerLayers } from '../../study/domain/learner/model.ts';
+import { observe } from '../../study/domain/learner/l0/observations.ts';
 import type { LearningEvent } from '../../study/domain/events/types.ts';
 import type { RecordReason } from '../../compliance/domain/decision-record.ts';
 
@@ -89,17 +90,24 @@ export function buildBlackboard(i: BoardInput): Blackboard {
     ...(i.subject !== undefined ? { subject: i.subject } : {}),
   });
   const hypotheses = hypothesesOf(layers, i.content, { recheckDays: settings.recheckDays });
-  const metacog = metacogProfile(layers.observations, layers.evidence, hypotheses, {
+  // account-scoped observations (the chosen stage, today's probes) hold for every subject's board
+  const all = i.subject === undefined ? layers.observations : observe(i.events);
+  const metaObs = withAccountStage(layers.observations, all);
+  const metacog = metacogProfile(metaObs, layers.evidence, hypotheses, {
     minStage: settings.minStage,
     minThinkSeconds: settings.minThinkSeconds,
   });
   const now = Date.parse(i.at);
   const session = lastSession(layers.observations);
-  const state = cognitiveState(session, item => {
-    const o = session.find(s => s.item === item);
-    return o?.subject !== undefined ? exerciseIn(i.content, o.subject, item)?.type : undefined;
-  });
-  const probesToday = layers.observations.filter(o => o.probe === true && o.day === i.day).length;
+  const state = cognitiveState(
+    session,
+    item => {
+      const o = session.find(s => s.item === item);
+      return o?.subject !== undefined ? exerciseIn(i.content, o.subject, item)?.type : undefined;
+    },
+    (subject, item) => exerciseIn(i.content, subject, item)?.lr ?? item,
+  );
+  const probesToday = all.filter(o => o.probe === true && o.day === i.day).length;
   const events = layers.observations.slice(-50).map(o => o.id);
   const versions = {
     model: `l0.${MODEL_VERSIONS.l0}+l1.${MODEL_VERSIONS.l1}+l2.${MODEL_VERSIONS.l2}+l3.${MODEL_VERSIONS.l3}+l4.${MODEL_VERSIONS.l4}`,

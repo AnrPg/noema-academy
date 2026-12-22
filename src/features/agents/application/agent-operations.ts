@@ -18,9 +18,11 @@ import {
   compareInterventions,
   dayOf,
   DEFAULT_AGENT_SETTINGS,
+  effectiveOf,
   govern,
   measureOf,
   proposalsOf,
+  sessionStep,
   type AgentSettings,
   type Blackboard,
   type Chosen,
@@ -102,9 +104,6 @@ const proposalOf = (r: DecisionRecord): Proposal | null =>
         ...(r.chosen.detail !== undefined ? { detail: r.chosen.detail } : {}),
       };
 
-/** What a decision ends as, overrides included: a person's last word wins. */
-const finalStatus = (r: DecisionRecord): string => r.overrides.at(-1)?.to ?? r.status;
-
 export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountOf: (principalId: string) => string): void {
   const local = (now: number) => d.local?.(now) ?? { day: new Date(now).toISOString().slice(0, 10), minutes: 12 * 60 };
   const contentFor = async (subject: string | undefined, events: readonly LearningEvent[]): AsyncResult<ContentIndex> => {
@@ -139,9 +138,25 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
       }),
     );
   };
+  // every record of the learner's day (no count limit): the local day lies within two UTC days of now
   const today = async (account: string, day: string): AsyncResult<readonly DecisionRecord[]> => {
-    const r = await d.records.list(account, undefined, 500);
+    const since = new Date(d.clock.now() - 2 * 86_400_000).toISOString();
+    const r = await d.records.list(account, undefined, undefined, since);
     return r.ok ? ok(r.value.filter(x => x.day === day)) : r;
+  };
+  // one plan at a time per learner: the day's budget is read and spent without another run in between
+  const queue = new Map<string, Promise<unknown>>();
+  const serial = <T>(account: string, run: () => Promise<T>): Promise<T> => {
+    const next = (queue.get(account) ?? Promise.resolve()).then(run, run);
+    const done = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    queue.set(account, done);
+    void done.then(() => {
+      if (queue.get(account) === done) queue.delete(account);
+    });
+    return next;
   };
 
   bus.handle('agents.get_blackboard', async (input: { subject?: string }, ctx) => {
@@ -155,7 +170,15 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
         stage: b.metacog.stage,
         hypotheses: b.hypotheses.length,
         plan: b.layers.plan,
-        proposals: proposalsOf(b),
+        // what the agents propose, without their scores and terms (they carry the model's internal probabilities, D §7)
+        proposals: proposalsOf(b).map(p => ({
+          agent: p.agent,
+          action: p.action,
+          ...(p.target !== undefined ? { target: p.target } : {}),
+          ...(p.subject !== undefined ? { subject: p.subject } : {}),
+          reasons: p.reasons,
+          ...(p.detail !== undefined ? { detail: p.detail } : {}),
+        })),
       },
     });
   });
@@ -184,7 +207,7 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     const account = accountOf(ctx.principal.id);
     const got = await d.records.get(account, input.id);
     if (!got.ok) return got;
-    const from = finalStatus(got.value);
+    const from = effectiveOf(got.value).status;
     if (from !== 'observed' && from !== 'deferred')
       return err(new NoemaError('input.constraint', `the decision is already ${from}`, { params: { rule: 'already_decided' } }));
     const to = input.decision === 'apply' ? 'applied' : 'rejected';
@@ -217,25 +240,38 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     return ok({ data: { record: r.value }, events: [`${r.value.id}#${String(r.value.overrides.length)}`] });
   });
 
-  bus.handle('agents.plan_session', async (input: { subject?: string; minutes?: number }, ctx) => {
+  bus.handle('agents.plan_session', (input: { subject?: string; minutes?: number }, ctx) => {
     const account = accountOf(ctx.principal.id);
-    const bb = await board(account, input.subject, input.minutes);
-    if (!bb.ok) return bb;
-    const before = await today(account, bb.value.day);
-    if (!before.ok) return before;
-    const decisions = govern(bb.value, proposalsOf(bb.value), dayOf(before.value, bb.value.day));
-    const ids: string[] = [];
-    const chosen: Chosen[] = [];
-    const counts = { applied: 0, observed: 0, deferred: 0, rejected: 0 };
-    for (const x of decisions) {
-      const r = await d.records.record(x.draft);
-      if (!r.ok) return r;
-      ids.push(r.value.id);
-      counts[r.value.status]++;
-      if (r.value.status === 'applied') chosen.push({ proposal: x.proposal, record: r.value.id });
-    }
-    const plan = `plan_${bb.value.day}_${d.newId()}`;
-    return ok({ data: { blueprint: blueprint(bb.value, chosen), records: ids, counts }, events: [plan] });
+    return serial(account, async () => {
+      const bb = await board(account, input.subject, input.minutes);
+      if (!bb.ok) return bb;
+      const before = await today(account, bb.value.day);
+      if (!before.ok) return before;
+      const decisions = govern(bb.value, proposalsOf(bb.value), dayOf(before.value, bb.value.day));
+      // what the session has no room for (its lanes, the day's probes) is put off, not applied unseen
+      const fits = new Set(
+        blueprint(
+          bb.value,
+          decisions.flatMap((x, i) => (x.draft.status === 'applied' ? [{ proposal: x.proposal, record: String(i) }] : [])),
+        ).phases.flatMap(p => p.steps.flatMap(s => (s.record !== undefined ? [s.record] : []))),
+      );
+      const ids: string[] = [];
+      const chosen: Chosen[] = [];
+      const counts = { applied: 0, observed: 0, deferred: 0, rejected: 0 };
+      for (const [i, x] of decisions.entries()) {
+        const left = x.draft.status === 'applied' && sessionStep(x.proposal.action) && !fits.has(String(i));
+        const draft = left
+          ? { ...x.draft, status: 'deferred' as const, checks: [...x.draft.checks, { rule: 'session', passed: false }] }
+          : x.draft;
+        const r = await d.records.record(draft);
+        if (!r.ok) return r;
+        ids.push(r.value.id);
+        counts[r.value.status]++;
+        if (r.value.status === 'applied') chosen.push({ proposal: x.proposal, record: r.value.id });
+      }
+      const plan = `plan_${bb.value.day}_${d.newId()}`;
+      return ok({ data: { blueprint: blueprint(bb.value, chosen), records: ids, counts }, events: [plan] });
+    });
   });
 
   bus.handle('agents.get_session_blueprint', async (input: { subject?: string; minutes?: number }, ctx) => {
@@ -249,9 +285,11 @@ export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountO
     );
     const chosen: Chosen[] = [];
     for (const r of [...mine].reverse()) {
-      if (finalStatus(r) !== 'applied') continue;
+      const e = effectiveOf(r);
+      if (e.status !== 'applied' || e.action === null) continue;
       const p = proposalOf(r);
-      if (p) chosen.push({ proposal: p, record: r.id });
+      // a person's replacement action is the step shown
+      if (p) chosen.push({ proposal: { ...p, action: e.action }, record: r.id });
     }
     const planned = mine.reduce((m, r) => (r.at > m ? r.at : m), '');
     return ok({ data: { blueprint: blueprint(bb.value, chosen), planned } });

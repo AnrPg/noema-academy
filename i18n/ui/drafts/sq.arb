@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "U la mënjanë: ushtrimet pas saj kishin një problem.",
   "ui.hypothesis.evidence": "Përgjigje që tregojnë drejt saj: {support, number}. Përgjigje kundër: {against, number}.",
   "ui.hypothesis.relapses": "Herë që u kthye pas një ndreqjeje: {n, number}.",
-  "ui.hypothesis.disputed": "The se nuk je dakord; kjo merret parasysh."
+  "ui.hypothesis.disputed": "The se nuk je dakord; kjo merret parasysh.",
+  "ui.why.exam_feedback_after": "Në provim e sheh si shkove në fund, që të mos të ndërpresë asgjë.",
+  "ui.why.simulation_debrief": "Pas simulimit, një bisedë e plotë për atë që ndodhi dhe pse.",
+  "ui.why.right_and_sure": "E saktë dhe me siguri: mjafton një konfirmim i shkurtër.",
+  "ui.why.look_again": "Duket si pakujdesi: zakonisht mjafton një shikim tjetër.",
+  "ui.why.socratic_choice": "Zgjodhe të udhëhiqesh me pyetje në vend që të të thuhet përgjigjja.",
+  "ui.why.gap_teach": "Kjo nuk është mësuar ende, ndaj një shembull i zgjidhur e tregon hap pas hapi.",
+  "ui.decision.check.session": "Seanca e sotme nuk kishte më vend për këtë."
 }

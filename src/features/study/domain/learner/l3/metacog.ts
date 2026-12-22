@@ -58,19 +58,18 @@ export function calibrationOf(obs: readonly Observation[], evidence: readonly Ev
   }
   let ece = 0;
   for (const b of bins.values()) ece += (b.n / n) * Math.abs(b.p - b.ok / b.n);
-  // gamma: concordant − discordant pairs over (confidence rank, right)
+  // gamma: concordant − discordant pairs over (confidence level, right), counted from the three bins (linear in the answers)
+  const levels = [...bins.values()].sort((x, y) => x.p - y.p);
   let c = 0,
     d = 0;
-  for (let i = 0; i < n; i++)
-    for (let j = i + 1; j < n; j++) {
-      const a = xs[i],
-        b = xs[j];
-      if (!a || !b) continue;
-      const dp = CONF_P[a.conf ?? 'think'] - CONF_P[b.conf ?? 'think'];
-      const dy = (a.ok ? 1 : 0) - (b.ok ? 1 : 0);
-      if (dp === 0 || dy === 0) continue;
-      if (dp * dy > 0) c++;
-      else d++;
+  for (let i = 0; i < levels.length; i++)
+    for (let j = i + 1; j < levels.length; j++) {
+      const lo = levels[i],
+        hi = levels[j];
+      if (!lo || !hi) continue;
+      // a pair is concordant when the surer answer is the right one, discordant when it is the wrong one
+      c += hi.ok * (lo.n - lo.ok);
+      d += (hi.n - hi.ok) * lo.ok;
     }
   return {
     n,
@@ -104,7 +103,8 @@ export function sessionsOfAnswers(obs: readonly Observation[], evidence: readonl
     if (s !== cur) out.push(s);
     s.last = o.at;
     if (o.kind === 'answer') s.xs.push(o);
-    else if (o.kind === 'prediction' && o.label === 'score' && typeof o.value === 'number') s.predicted = o.value;
+    // a score prediction is a percentage (learn.record_prediction): as a share, like the accuracy
+    else if (o.kind === 'prediction' && o.label === 'score' && typeof o.value === 'number') s.predicted = Math.min(1, o.value / 100);
     else if (o.kind === 'study_method' && o.label) s.method = o.label;
   }
   return out.map(s => {
@@ -347,4 +347,14 @@ export function metacogTimeline(
       resolved: hypotheses.filter(h => h.state === 'resolved' && h.kind !== 'slip' && mondayOf(h.last) === week).map(h => h.id),
       reflections: x.reflections,
     }));
+}
+
+/**
+ * A subject's observations with the stages the learner chose: the stage is the account's (metacog.stage_set has no
+ * subject), so a subject's own log does not hold it.
+ */
+export function withAccountStage(subjectObs: readonly Observation[], allObs: readonly Observation[]): readonly Observation[] {
+  const stages = allObs.filter(o => o.kind === 'stage');
+  if (!stages.length || stages.every(o => subjectObs.includes(o))) return subjectObs;
+  return [...subjectObs.filter(o => o.kind !== 'stage'), ...stages].sort((x, y) => (x.hlc < y.hlc ? -1 : x.hlc > y.hlc ? 1 : 0));
 }

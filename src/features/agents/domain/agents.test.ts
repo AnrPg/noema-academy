@@ -22,6 +22,7 @@ import {
   buildBlackboard,
   compareInterventions,
   dayOf,
+  effectiveOf,
   feedbackEffect,
   govern,
   measureOf,
@@ -235,6 +236,37 @@ test('conflicts: the agent of higher priority keeps the target', () => {
   assert.deepEqual(nth(ds, 1).draft.checks.at(-1), { rule: 'conflict', passed: false, note: 'diagnosis' });
 });
 
+test('conflicts: what is only observed never holds back an agent that is on', () => {
+  const ds = govern(board(new Log(), { rollout: soft('errors') }), [
+    P('diagnosis', 'remediate', 'L-force', { score: 0.9 }),
+    P('errors', 'remediate', 'L-force', { score: 0.4 }),
+  ]);
+  assert.deepEqual(
+    ds.map(d => [d.proposal.agent, d.draft.status]),
+    [
+      ['diagnosis', 'observed'],
+      ['errors', 'applied'],
+    ],
+  );
+});
+
+test("the day's budget counts what a person applied, and a person's last word is the decision", () => {
+  const bb = board(new Log(), { rollout: soft('memory') });
+  const rec = makeRecord(nth(govern(bb, [P('memory', 'recheck', 'L-force')]), 0).draft);
+  const observed = { ...rec, status: 'observed' as const };
+  assert.equal(dayOf([observed], bb.day).applied, 0);
+  const applied = withOverride(observed, { by: 'me', at: rec.at, from: 'observed', to: 'applied' });
+  assert.equal(dayOf([applied], bb.day).applied, 1);
+  assert.deepEqual(effectiveOf(applied).status, 'applied');
+  const gone = withOverride(applied, { by: 'me', at: rec.at, from: 'recheck', to: 'none' });
+  assert.deepEqual([effectiveOf(gone).status, effectiveOf(gone).action], ['rejected', null]);
+  assert.equal(dayOf([gone], bb.day).applied, 0);
+  // the outcomes count the person's decision, and leave out an action a person replaced
+  const replaced = withOverride(rec, { by: 'me', at: rec.at, from: 'recheck', to: 'reteach' });
+  const outs = agentOutcomes([applied, replaced], () => 1);
+  assert.deepEqual(outs, [{ agent: 'memory', applied: { n: 1, mean: 1 }, observed: { n: 0, mean: null }, lift: null }]);
+});
+
 test('gate: the same events give the same decisions byte for byte', () => {
   const run = (): string => {
     const bb = board(misconceptionLog(), { rollout: soft('diagnosis', 'errors', 'planner') });
@@ -266,6 +298,13 @@ test("session blueprint: six phases sized from 15 minutes, lanes, at most the da
     );
     assert.ok(Object.values(x).every(v => v >= 1));
   }
+  // a shorter session keeps its length
+  for (const m of [1, 3, 5])
+    assert.equal(
+      Object.values(phaseMinutes(m)).reduce((s, v) => s + v, 0),
+      m,
+      String(m),
+    );
   const bb = board(misconceptionLog());
   const chosen = [
     P('diagnosis', 'probe', 'q1'),

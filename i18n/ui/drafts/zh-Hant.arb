@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "已擱置：它依據的練習有問題。",
   "ui.hypothesis.evidence": "支持它的回答：{support, number}。反對它的回答：{against, number}。",
   "ui.hypothesis.relapses": "改正後又出現的次數：{n, number}。",
-  "ui.hypothesis.disputed": "你表示不同意；這會被考慮在內。"
+  "ui.hypothesis.disputed": "你表示不同意；這會被考慮在內。",
+  "ui.why.exam_feedback_after": "考試時結果在最後顯示，這樣不會打斷你。",
+  "ui.why.simulation_debrief": "模擬結束後，完整檢討發生了什麼以及原因。",
+  "ui.why.right_and_sure": "答對而且有把握：簡單確認一下就夠了。",
+  "ui.why.look_again": "看起來是一時疏忽：通常再看一眼就夠了。",
+  "ui.why.socratic_choice": "你選擇了用提問來引導你，而不是直接告訴你答案。",
+  "ui.why.gap_teach": "這部分還沒學會，所以用一個解題範例一步步示範。",
+  "ui.decision.check.session": "今天的學習已經沒有空間安排這個了。"
 }

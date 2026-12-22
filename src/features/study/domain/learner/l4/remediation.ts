@@ -129,6 +129,14 @@ export function techniqueFor(h: Pick<Hypothesis, 'kind' | 'support'>, c: Techniq
   }
 }
 
+/** The exercises the learner got wrong in a subject (remediation never shows them again as material). */
+export function failedItems(
+  evidence: readonly { readonly subject: string; readonly item: string; readonly ok: boolean }[],
+  subject: string,
+): ReadonlySet<string> {
+  return new Set(evidence.filter(e => e.subject === subject && !e.ok).map(e => e.item));
+}
+
 /** The remediation of one hypothesis: card, technique, material (never the failed exercise). */
 export function remediationFor(
   h: Hypothesis,
@@ -165,7 +173,10 @@ export function remediationFor(
     const P = learnableIn(content, h.subject, h.target);
     const material: Material[] = [
       ...(P?.chapter ? [{ kind: 'section' as const, ref: P.chapter }] : []),
-      ...(P?.exercises ?? []).slice(0, 2).map(ref => ({ kind: 'exercise' as const, ref })),
+      ...(P?.exercises ?? [])
+        .filter(ref => !o.failed?.has(ref))
+        .slice(0, 2)
+        .map(ref => ({ kind: 'exercise' as const, ref })),
     ];
     return { hypothesis: h.id, card: 'detour', technique, material, llm: !material.length };
   }

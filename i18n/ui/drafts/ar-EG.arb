@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "وُضع جانبًا: التمارين التي بُني عليها كان فيها خلل.",
   "ui.hypothesis.evidence": "إجابات تشير إليه: {support, number}. إجابات ضده: {against, number}.",
   "ui.hypothesis.relapses": "عدد مرات عودته بعد الإصلاح: {n, number}.",
-  "ui.hypothesis.disputed": "قلت إنك لا توافق؛ وهذا يؤخذ في الحسبان."
+  "ui.hypothesis.disputed": "قلت إنك لا توافق؛ وهذا يؤخذ في الحسبان.",
+  "ui.why.exam_feedback_after": "في الامتحان بتشوف نتيجتك في الآخر، عشان ما فيش حاجة تقطعك.",
+  "ui.why.simulation_debrief": "بعد المحاكاة، مراجعة كاملة لِلّي حصل وليه.",
+  "ui.why.right_and_sure": "صح وإنت متأكد: تأكيد قصير كفاية.",
+  "ui.why.look_again": "شكلها سهوة: غالبًا نظرة تانية كفاية.",
+  "ui.why.socratic_choice": "إنت اخترت إن الأسئلة توصلك للإجابة بدل ما تتقال لك.",
+  "ui.why.gap_teach": "ده لسه ما اتعلمش، فمثال محلول بيوضحه خطوة بخطوة.",
+  "ui.decision.check.session": "جلسة النهارده ما كانش فيها مكان لده."
 }

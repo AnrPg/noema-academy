@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "Mis de côté : les exercices derrière avaient un problème.",
   "ui.hypothesis.evidence": "Réponses qui vont dans ce sens : {support, number}. Réponses contre : {against, number}.",
   "ui.hypothesis.relapses": "Fois où c’est revenu après une correction : {n, number}.",
-  "ui.hypothesis.disputed": "Tu as dit ne pas être d’accord ; c’est pris en compte."
+  "ui.hypothesis.disputed": "Tu as dit ne pas être d’accord ; c’est pris en compte.",
+  "ui.why.exam_feedback_after": "En examen, tu vois ton résultat à la fin, pour que rien ne t’interrompe.",
+  "ui.why.simulation_debrief": "Après la simulation, un retour complet sur ce qui s’est passé et pourquoi.",
+  "ui.why.right_and_sure": "Juste, et avec assurance : une courte confirmation suffit.",
+  "ui.why.look_again": "Cela ressemble à une étourderie : un second regard suffit en général.",
+  "ui.why.socratic_choice": "Tu as choisi un guidage par questions plutôt que la réponse directe.",
+  "ui.why.gap_teach": "Ce point n’est pas encore acquis : un exemple résolu le montre pas à pas.",
+  "ui.decision.check.session": "La séance du jour n’avait plus de place pour cela."
 }

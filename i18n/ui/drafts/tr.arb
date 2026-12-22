@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "Bir kenara kondu: dayandığı alıştırmalarda bir sorun vardı.",
   "ui.hypothesis.evidence": "Bunu destekleyen cevaplar: {support, number}. Karşı cevaplar: {against, number}.",
   "ui.hypothesis.relapses": "Düzeltmeden sonra geri gelme sayısı: {n, number}.",
-  "ui.hypothesis.disputed": "Katılmadığını söyledin; bu dikkate alınıyor."
+  "ui.hypothesis.disputed": "Katılmadığını söyledin; bu dikkate alınıyor.",
+  "ui.why.exam_feedback_after": "Sınavda sonucu sonda görürsün; böylece hiçbir şey seni bölmez.",
+  "ui.why.simulation_debrief": "Simülasyondan sonra, ne olduğunu ve nedenini ayrıntılı bir değerlendirme.",
+  "ui.why.right_and_sure": "Doğru ve emin: kısa bir onay yeterli.",
+  "ui.why.look_again": "Dikkatsizlik gibi görünüyor: genellikle bir kez daha bakmak yeter.",
+  "ui.why.socratic_choice": "Cevabın söylenmesi yerine sorularla yönlendirilmeyi seçtin.",
+  "ui.why.gap_teach": "Bu henüz öğrenilmedi; çözümlü bir örnek adım adım gösteriyor.",
+  "ui.decision.check.session": "Bugünkü çalışmada buna yer kalmamıştı."
 }

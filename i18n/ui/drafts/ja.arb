@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "保留：もとになった問題に不具合がありました。",
   "ui.hypothesis.evidence": "これを示す答え：{support, number}。反する答え：{against, number}。",
   "ui.hypothesis.relapses": "修正後に再発した回数：{n, number}。",
-  "ui.hypothesis.disputed": "同意しないと答えました。考慮されます。"
+  "ui.hypothesis.disputed": "同意しないと答えました。考慮されます。",
+  "ui.why.exam_feedback_after": "試験では結果は最後に表示されるので、途中で邪魔されません。",
+  "ui.why.simulation_debrief": "シミュレーションの後で、何が起きたのか、なぜなのかを振り返ります。",
+  "ui.why.right_and_sure": "正解で、自信もある：短い確認で十分です。",
+  "ui.why.look_again": "うっかりミスのようです：たいていはもう一度見れば大丈夫です。",
+  "ui.why.socratic_choice": "答えを教えてもらうより、質問で導かれる方法を選びました。",
+  "ui.why.gap_teach": "まだ身についていないので、解き方の例で一歩ずつ確認します。",
+  "ui.decision.check.session": "今日の学習にはもうこれを入れる余裕がありませんでした。"
 }

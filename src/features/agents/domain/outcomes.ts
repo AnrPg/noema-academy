@@ -8,6 +8,7 @@
 import type { DecisionRecord } from '../../compliance/domain/decision-record.ts';
 import type { Hypothesis } from '../../study/domain/learner/l3/diagnosis.ts';
 import type { LearnerLayers } from '../../study/domain/learner/model.ts';
+import { effectiveOf } from './effective.ts';
 
 export const OUTCOMES_VERSION = 1;
 const DAY = 86_400_000;
@@ -30,25 +31,33 @@ export function measureOf(r: DecisionRecord, L: LearnerLayers, hypotheses: reado
     case 'hypothesis_closed':
     case 'misconception_gone_7d': {
       if (r.outcome?.due !== undefined && r.outcome.due > today) return null;
-      const hs = hypotheses.filter(h => h.learnable === target && (subject === undefined || h.subject === subject));
+      // a probe's target is an exercise: its learnable is the one the hypotheses are about
+      const learnable =
+        target === undefined || hypotheses.some(h => h.learnable === target)
+          ? target
+          : L.evidence.find(e => e.item === target && (subject === undefined || e.subject === subject))?.learnable;
+      const hs = hypotheses.filter(h => h.learnable === learnable && (subject === undefined || h.subject === subject));
       if (!hs.length) return null;
-      const closed = (h: Hypothesis): boolean =>
-        h.state === 'resolved' ||
-        h.state === 'rejected' ||
-        h.state === 'rechecking' ||
-        (m === 'hypothesis_closed' && h.state !== 'investigating');
+      // closed: resolved, rejected, or right independently and now only waiting its recheck
+      const closed = (h: Hypothesis): boolean => h.state === 'resolved' || h.state === 'rejected' || h.state === 'rechecking';
       return hs.every(closed) ? 1 : 0;
     }
     case 'session_completed': {
       const after = L.observations.filter(o => o.at > t && o.at < t + DAY && (o.kind === 'answer' || o.kind === 'card'));
       if (!after.length) return null;
-      return after.length >= 5 || L.observations.some(o => o.at > t && o.kind === 'reflection') ? 1 : 0;
+      return after.length >= 5 || L.observations.some(o => o.at > t && o.at < t + DAY && o.kind === 'reflection') ? 1 : 0;
     }
     case 'calibration_improves': {
       const conf = { sure: 0.9, think: 0.65, guess: 0.35 } as const;
+      // the same answers as the calibration itself (metacog.ts calibrationOf): helped, after the solution or invalid ones out
+      const cond = new Map(L.evidence.map(e => [e.id, e.condition]));
+      const counts = (id: string): boolean => {
+        const c = cond.get(id);
+        return c !== 'supported' && c !== 'after_reveal' && c !== 'invalid';
+      };
       const brier = (from: number, to: number): number | null => {
         const xs = L.observations.filter(
-          o => o.kind === 'answer' && o.conf !== undefined && o.ok !== undefined && o.at >= from && o.at < to,
+          o => o.kind === 'answer' && o.conf !== undefined && o.ok !== undefined && o.at >= from && o.at < to && counts(o.id),
         );
         if (xs.length < 5) return null;
         return xs.reduce((s, o) => s + (conf[o.conf ?? 'think'] - (o.ok ? 1 : 0)) ** 2, 0) / xs.length;
@@ -80,15 +89,21 @@ const stats = (xs: readonly number[]): ArmStats => ({
   mean: xs.length ? r3(xs.reduce((s, x) => s + x, 0) / xs.length) : null,
 });
 
-/** Per agent: the measured outcomes of what it applied against its shadow (what it only observed). */
+/**
+ * Per agent: the measured outcomes of what it applied against its shadow (what it only observed). A person's decision
+ * counts: an observed proposal a person applied is in the applied arm; one whose action a person replaced or took away
+ * is in neither (its measure was declared for the agent's action, not for what was shown).
+ */
 export function agentOutcomes(records: readonly DecisionRecord[], value: (r: DecisionRecord) => number | null): AgentOutcome[] {
   const by = new Map<string, { a: number[]; o: number[] }>();
   for (const r of records) {
+    const e = effectiveOf(r);
+    if (e.replaced || e.action === null) continue;
     const v = value(r);
     if (v === null) continue;
     const g = by.get(r.agent.id) ?? { a: [], o: [] };
-    if (r.status === 'applied') g.a.push(v);
-    else if (r.status === 'observed') g.o.push(v);
+    if (e.status === 'applied') g.a.push(v);
+    else if (e.status === 'observed') g.o.push(v);
     by.set(r.agent.id, g);
   }
   return [...by]
@@ -181,7 +196,8 @@ const wilson = (k: number, n: number): [number, number] => {
   return [r3((c - e) / d), r3((c + e) / d)];
 };
 
-/** The interventions compared on their measured outcome (applied ones only), by action and detail (card, technique). */
+/** The interventions compared on their measured outcome (what ends as applied, a person's decision included; a replaced
+    action is left out: its detail and its measure are the agent's), by action and detail (card, technique). */
 export function compareInterventions(
   records: readonly DecisionRecord[],
   value: (r: DecisionRecord) => number | null,
@@ -189,7 +205,8 @@ export function compareInterventions(
 ): InterventionComparison[] {
   const by = new Map<string, { action: string; detail: string; xs: number[] }>();
   for (const r of records) {
-    if (r.status !== 'applied' || r.chosen === null) continue;
+    const e = effectiveOf(r);
+    if (e.status !== 'applied' || e.replaced || r.chosen === null) continue;
     const v = value(r);
     if (v === null) continue;
     const detail = detailOf(r);

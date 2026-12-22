@@ -11,14 +11,18 @@ import type { EventDataMap, LearningEvent } from '../domain/events/types.ts';
 import {
   buildLayers,
   EMPTY_CONTENT,
+  failedItems,
   HINT_LEVELS,
   hypothesesOf,
   interventionOf,
   metacogProfile,
   metacogTimeline,
   microLessonsFor,
+  mergeContent,
   nextHint,
+  observe,
   remediationFor,
+  withAccountStage,
   type ContentIndex,
   type Hypothesis,
   type LearnerLayers,
@@ -59,8 +63,12 @@ export const publicHypothesis = (h: Hypothesis): Omit<Hypothesis, 'p'> =>
   Object.fromEntries(Object.entries(h).filter(([k]) => k !== 'p')) as Omit<Hypothesis, 'p'>;
 
 /** The learner reads the observation and the next step first, then the evidence (decision Σ-Β). */
-export function explainHypothesis(h: Hypothesis, content: ContentIndex | undefined) {
-  const plan = remediationFor(h, content);
+export function explainHypothesis(
+  h: Hypothesis,
+  content: ContentIndex | undefined,
+  evidence: readonly { readonly subject: string; readonly item: string; readonly ok: boolean }[] = [],
+) {
+  const plan = remediationFor(h, content, { failed: failedItems(evidence, h.subject) });
   const intervention = interventionOf(h);
   const lines = [
     { key: 'ui.hypothesis.observation.' + h.kind, params: {} },
@@ -78,8 +86,18 @@ export function explainHypothesis(h: Hypothesis, content: ContentIndex | undefin
 }
 
 export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void {
-  const content = async (subject: string | undefined): AsyncResult<ContentIndex> =>
-    subject !== undefined && d.content ? d.content(subject) : ok(EMPTY_CONTENT);
+  // one subject's packs, or (account-wide) every studied subject's merged
+  const content = async (subject: string | undefined, events: readonly LearningEvent[]): AsyncResult<ContentIndex> => {
+    if (!d.content) return ok(EMPTY_CONTENT);
+    if (subject !== undefined) return d.content(subject);
+    const all: Record<string, ContentIndex> = {};
+    for (const s of [...new Set(events.map(e => e.subject).filter((x): x is string => x !== undefined))].sort()) {
+      const c = await d.content(s);
+      if (!c.ok) return c;
+      all[s] = c.value;
+    }
+    return ok(mergeContent(all));
+  };
   const setting = async <T>(key: string, fallback: T): Promise<T> => {
     if (!d.settings) return fallback;
     const r = await d.settings.get(key);
@@ -88,16 +106,18 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
   const layers = async (subject: string | undefined): AsyncResult<{ L: LearnerLayers; c: ContentIndex; events: LearningEvent[] }> => {
     const events = await d.log.events();
     if (!events.ok) return events;
-    const c = await content(subject);
+    const c = await content(subject, events.value);
     if (!c.ok) return c;
     const L = buildLayers(events.value, { ...(d.options?.() ?? {}), content: c.value, ...(subject !== undefined ? { subject } : {}) });
     return ok({ L, c: c.value, events: events.value });
   };
-  const hypotheses = async (subject: string | undefined): AsyncResult<{ hs: Hypothesis[]; L: LearnerLayers; c: ContentIndex }> => {
+  const hypotheses = async (
+    subject: string | undefined,
+  ): AsyncResult<{ hs: Hypothesis[]; L: LearnerLayers; c: ContentIndex; events: LearningEvent[] }> => {
     const r = await layers(subject);
     if (!r.ok) return r;
     const recheckDays = await setting<readonly number[]>('learning.recheck.days', [1, 7, 21, 35]);
-    return ok({ hs: hypothesesOf(r.value.L, r.value.c, { recheckDays }), L: r.value.L, c: r.value.c });
+    return ok({ hs: hypothesesOf(r.value.L, r.value.c, { recheckDays }), L: r.value.L, c: r.value.c, events: r.value.events });
   };
   const recorded = (r: Result<{ readonly id: string }>): Result<{ data: { event: string }; events: string[] }> =>
     r.ok ? ok({ data: { event: r.value.id }, events: [r.value.id] }) : r;
@@ -146,7 +166,7 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
     if (!r.ok) return r;
     const h = r.value.hs.find(x => x.id === input.id);
     if (!h) return err(new NoemaError('state.not_found', `no hypothesis ${input.id}`, { params: { id: input.id } }));
-    return ok({ data: explainHypothesis(h, r.value.c) });
+    return ok({ data: explainHypothesis(h, r.value.c, r.value.L.evidence) });
   });
 
   bus.handle('learn.choose_study_method', (input: { method: string; subject?: string }) =>
@@ -157,7 +177,9 @@ export function handleLearnerLoopOperations(bus: Bus, d: LearnerLoopDeps): void 
     const r = await hypotheses(input.subject);
     if (!r.ok) return r;
     const { hs, L } = r.value;
-    const profile = metacogProfile(L.observations, L.evidence, hs, {
+    // the stage is the account's: a subject's profile reads it from the whole log
+    const obs = input.subject === undefined ? L.observations : withAccountStage(L.observations, observe(r.value.events));
+    const profile = metacogProfile(obs, L.evidence, hs, {
       minStage: await setting('metacog.min_stage', 0),
       minThinkSeconds: await setting('learning.hints.min_think_seconds', 8),
     });

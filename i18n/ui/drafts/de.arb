@@ -235,5 +235,12 @@
   "ui.hypothesis.state.invalidated": "Zurückgestellt: Die Übungen dahinter hatten ein Problem.",
   "ui.hypothesis.evidence": "Antworten, die dafür sprechen: {support, number}. Antworten dagegen: {against, number}.",
   "ui.hypothesis.relapses": "So oft kam es nach einer Behebung zurück: {n, number}.",
-  "ui.hypothesis.disputed": "Du hast widersprochen; das wird berücksichtigt."
+  "ui.hypothesis.disputed": "Du hast widersprochen; das wird berücksichtigt.",
+  "ui.why.exam_feedback_after": "In einer Prüfung siehst du am Ende, wie es lief – so unterbricht dich nichts.",
+  "ui.why.simulation_debrief": "Nach der Simulation eine ausführliche Besprechung: was passiert ist und warum.",
+  "ui.why.right_and_sure": "Richtig und sicher: Eine kurze Bestätigung genügt.",
+  "ui.why.look_again": "Sieht nach einem Flüchtigkeitsfehler aus: Ein zweiter Blick reicht meist.",
+  "ui.why.socratic_choice": "Du hast gewählt, mit Fragen zur Antwort geführt zu werden, statt sie gesagt zu bekommen.",
+  "ui.why.gap_teach": "Das ist noch nicht gelernt, daher zeigt ein durchgerechnetes Beispiel es Schritt für Schritt.",
+  "ui.decision.check.session": "In der heutigen Lerneinheit war dafür kein Platz mehr."
 }
