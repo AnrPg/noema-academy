@@ -104,6 +104,7 @@ const RULES: readonly Rule[] = [
   ],
   [/^auth\.(email_rate_limit|rate_limit)$/, f('rate.limit.exceeded', 'transient', 429, 'wait_retry')],
   ['auth.signup_disabled', f('auth.forbidden', 'permanent', 403, 'tell_admin')],
+  ['auth.oauth_failed', f('auth.invalid_credentials', 'permanent', 401, 'sign_in')],
   ['auth.network', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
   [/^auth\.(server|unknown)$/, f('dependency.unavailable', 'unknown', 502, 'retry_same_key')],
   ['cloud.network', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
