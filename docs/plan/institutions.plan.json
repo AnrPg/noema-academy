@@ -1774,7 +1774,8 @@
     "C20"
    ],
    "adrs": [
-    "013"
+    "013",
+    "030"
    ],
    "patterns": [
     "Publish–subscribe",
@@ -1783,8 +1784,13 @@
    "complexity": "M",
    "risk": "M",
    "allowed_paths": [
+    "cloud/sql/institutions",
+    "src/adapters/memory/dispatch",
+    "src/adapters/postgres",
+    "src/features/platform/application/dispatch",
     "src/features/platform/dispatch",
-    "cloud/sql/institutions"
+    "src/ports/dispatch",
+    "tools/gen"
    ],
    "deliverables": [
     "Πίνακες outbox/inbox ανά context στον server",
@@ -1796,10 +1802,10 @@
    "operations": [],
    "events": [],
    "acceptance": "Γεγονός χωρίς συνδρομητή δεν μπαίνει σε ουρά· με συνδρομητή φτάνει μία φορά λογικά.",
-   "gate_fixture": "tests/dispatch.js: 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter",
+   "gate_fixture": "src/composition/noema-worker.test.ts (dispatch): 0 μηνύματα χωρίς συνδρομητή, 1 με έναν, retry με backoff, dead-letter",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "P0-API",
@@ -1964,7 +1970,8 @@
     "C22"
    ],
    "adrs": [
-    "017"
+    "017",
+    "030"
    ],
    "patterns": [
     "Worker",
@@ -1974,8 +1981,12 @@
    "complexity": "M",
    "risk": "M",
    "allowed_paths": [
+    "src/composition/noema-worker",
     "src/composition/worker",
-    "src/features/platform/jobs"
+    "src/features/platform/application/jobs",
+    "src/features/platform/jobs",
+    "src/ports/jobs",
+    "src/ports/sql"
    ],
    "deliverables": [
     "Εκτέλεση jobs με checkpoints και ακύρωση",
@@ -1991,10 +2002,10 @@
     "JobCancelled"
    ],
    "acceptance": "Job που κόβεται στη μέση συνεχίζει από το checkpoint.",
-   "gate_fixture": "tests/jobs_resume.js",
+   "gate_fixture": "src/composition/noema-worker.test.ts (jobs_resume)",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "I1-AUTHZ",

@@ -8,6 +8,12 @@ import { defaultRegistry } from '../contracts/operations/index.ts';
 import type { OperationRegistry } from '../contracts/operations/registry.ts';
 import { createOperationBus, type OperationBus } from '../features/platform/application/operation-bus.ts';
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
+import { handleJobOperations } from '../features/platform/application/jobs.ts';
+import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
+import { pgClient } from '../adapters/postgres/client.ts';
+import { pgJobStore, pgOutbox } from '../adapters/postgres/dispatch.ts';
+import type { ServerOutbox } from '../ports/dispatch.ts';
+import type { JobStore } from '../ports/jobs.ts';
 import { jwtVerifier } from '../adapters/jwt/verifier.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
 import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
@@ -37,6 +43,8 @@ export interface ApiEnv {
   readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
   /** calls per minute per principal (default 600) */
   readonly NOEMA_RATE_LIMIT?: string;
+  /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
+  readonly NOEMA_DATABASE_URL?: string;
 }
 
 /** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
@@ -82,6 +90,8 @@ export interface ApiParts {
   readonly now?: () => number;
   readonly newId?: () => string;
   readonly ready?: () => Promise<boolean>;
+  readonly jobs?: JobStore;
+  readonly outbox?: ServerOutbox;
 }
 
 export interface Api {
@@ -101,11 +111,24 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const newId = parts.newId ?? ((): string => crypto.randomUUID());
   const registry = parts.registry ?? defaultRegistry();
   const version = env.NOEMA_API_VERSION ?? '0.0.0';
+  const db = !parts.jobs && env.NOEMA_DATABASE_URL ? pgClient(env.NOEMA_DATABASE_URL, { application: 'noema-api' }) : null;
+  const jobs = parts.jobs ?? (db ? pgJobStore(db) : memoryJobStore());
+  const outbox = parts.outbox ?? (db ? pgOutbox(db) : memoryOutbox(now));
+  const ready =
+    parts.ready ??
+    (db
+      ? (): Promise<boolean> =>
+          db.query('select 1').then(
+            () => true,
+            () => false,
+          )
+      : undefined);
   let bus = parts.bus;
   if (!bus) {
     bus = createOperationBus({ registry, clock: { now }, newId });
     // the registry is served for every operation the server answers, never for the device's own
     const own = bus;
+    handleJobOperations(own, { store: jobs, outbox, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =
@@ -144,7 +167,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const http = createHttpApi(deps, { allowedOrigins, ...(parts.ready ? { ready: parts.ready } : {}) });
+  const http = createHttpApi(deps, { allowedOrigins, ...(ready ? { ready } : {}) });
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS });
   return {
     http,

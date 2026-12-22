@@ -24,6 +24,7 @@ curl localhost:8787/healthz
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | where telemetry goes: Grafana Cloud's OTLP gateway (`https://otlp-gateway-<zone>.grafana.net/otlp`, the owner's choice of 2026-12-22: no telemetry stack in the cluster); unset: telemetry stays in memory |
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
+| `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
@@ -53,3 +54,10 @@ call, `Mcp-Name`; ask `server/discover` what the server speaks) and the older 20
 Every call is one span (`http <operation>` or `mcp <operation>`) and two metrics, `noema.operation.calls` and
 `noema.operation.duration` (ms), with the operation, the transport and the outcome (`ok` or the error code). No personal
 data is exported: `src/adapters/otel/pii.ts` drops it, and `noema.pii_dropped` counts what was dropped.
+
+## noema-worker
+
+`npm run worker` (needs `NOEMA_DATABASE_URL`; the same telemetry settings as the API). Every second it moves new events
+from `inst.outbox` to the pgmq queue of each subscriber, runs each subscriber's consumer and the queued jobs
+(docs/adr/030). A dead letter stays in the queue's pgmq archive (`pgmq.a_<subscriber>`). Before the first run, apply
+`cloud/sql/institutions/001_platform.sql` (pgmq must be an allowed extension).

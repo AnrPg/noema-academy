@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node tools/dev.mjs",
     "api": "node --experimental-strip-types --no-warnings src/composition/api-node.ts",
+    "worker": "node --experimental-strip-types --no-warnings src/composition/noema-worker-node.ts",
     "prebuild": "npm run contracts",
     "build": "node tools/esbuild.mjs",
     "site": "python3 tools/build.py site",
@@ -43,6 +44,7 @@
     "typescript-eslint": "^8.72.1"
   },
   "dependencies": {
-    "lit": "3.3.3"
+    "lit": "3.3.3",
+    "postgres": "4.3.0"
   }
 }
