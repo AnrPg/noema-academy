@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeEvent, type LearningEvent } from '../../features/study/domain/events/index.ts';
 import type { ToolContext } from '../tool.ts';
-import { learnerEvents, settingsOf } from '../services/learning.ts';
+import { appendLearnerEvents, learnerEvents, settingsOf, tutorGradeEvents } from '../services/learning.ts';
 import { learnerFacing, tool } from './learning.ts';
 
 const PACK = {
@@ -135,4 +135,36 @@ test('the model’s internal numbers stay inside; the learner’s settings come 
   const s = settingsOf([set('metacog.min_stage', { value: 2 }, 1), set('x', { value: 1 }, 2), set('x', { removed: true }, 3)]);
   assert.equal(s.get('metacog.min_stage'), 2);
   assert.equal(s.has('x'), false);
+});
+
+test('the chat tutor’s grades become events of the learner’s log: one id per exercise, skipped ones left out', async () => {
+  const now = Date.UTC(2026, 11, 22, 10);
+  const ev = tutorGradeEvents(
+    'u1',
+    'ts1',
+    [
+      { exercise: 'e1.1', verdict: 'correct', confidence: 'sure' },
+      { exercise: 'e1.2', verdict: 'partial', confidence: 'guessing' },
+      { exercise: 'e1.3', verdict: 'skipped' },
+    ],
+    now,
+  );
+  assert.deepEqual(
+    ev.map(e => [e.type, e.id, e.subject, e.item, e.data]),
+    [
+      ['tutor.exercise_graded', 'tutor-ts1-e1.1', 'tutor.ts1', 'e1.1', { ok: true, score: 1, conf: 'sure' }],
+      ['tutor.exercise_graded', 'tutor-ts1-e1.2', 'tutor.ts1', 'e1.2', { ok: false, score: 0.5, conf: 'guess' }],
+    ],
+  );
+  assert.equal(
+    tutorGradeEvents('u1', 'ts1', [{ exercise: 'e1.1', verdict: 'correct' }], now + 5)[0]?.id,
+    ev[0]?.id,
+    'the same grade, the same id',
+  );
+  const sent: { path: string; o: unknown }[] = [];
+  await appendLearnerEvents({ request: (path, o) => (sent.push({ path, o }), Promise.resolve(null)) }, ev);
+  const first = sent[0];
+  assert.ok(first);
+  assert.equal(first.path, '/rest/v1/noema_events?on_conflict=user_id,id');
+  assert.match(JSON.stringify(first.o), /ignore-duplicates/);
 });

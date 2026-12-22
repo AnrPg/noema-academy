@@ -43,6 +43,8 @@ import { languagesBridge } from './languages.ts';
 import { COMMUNITY_APP_BRIDGE, COMMUNITY_SCREENS, type Screens } from './community-app.ts';
 import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
+import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-door.ts';
+import type { LearnerPiece } from './learner-loop.ts';
 import { ROADMAP_EVENTS, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
@@ -91,6 +93,9 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   { name: 'runtimes', build: r => r.get(RUNTIMES) },
   // the learning log: every write of progress is an event, every read its fold (src/composition/learning.ts has the surface)
   learningBridge,
+  // the learning loop and the learning helpers (src/composition/learner-door.ts; their code is build/learner.js): the next
+  // step and why, progress, the metacognition stage, quiet mode — learn.* and agents.* over the log, for Today and Progress
+  learnerLoopBridge,
   // search, vault, social, reports, engineRequests: the domains of the community screens (src/features/*/ui, NoemaCore.community)
   ...COMMUNITY_BRIDGE,
   // NoemaCore.community: the community screens (search, vault, people, ⚑ reports, Explore, #/engines), loaded on first use
@@ -223,6 +228,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(page, script, 'study', '__noemaStudyPiece'));
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(page, script, 'viewer', VIEWER_PIECE_KEY));
+  c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(page, script, 'learner', LEARNER_PIECE_KEY));
   c.register(CONTRACTS, r => {
     const load = r.get(CHECKS_PIECE);
     return lazyContracts(() =>

@@ -1,0 +1,142 @@
+/**
+ * The data of the learning loop's parts of Today and Progress (src/ui/screens/shell/learning.ts) over NoemaCore.learner
+ * (src/composition/learner-loop.ts): the next step and its reason, the person's alternatives, a prediction or a
+ * reflection given in a few taps, quiet mode and what the helpers noticed; the skills by subject, open mistakes by kind,
+ * memory, the week and the metacognition stage. Every text is a key of the catalogs (ui.*), drawn in the learner's language.
+ */
+import type { MessageParams } from '../../ports/i18n.ts';
+import type {
+  LearningProgressData,
+  LearningProgressModel,
+  Line,
+  NextStepData,
+  SkillStatus,
+  StepRef,
+} from '../../ui/screens/shell/learning.ts';
+import type { Phase2Bridge } from './learning.ts';
+
+interface Why {
+  readonly code: string;
+  readonly key: string;
+  readonly params?: MessageParams;
+}
+interface NextOut {
+  readonly step: (StepRef & { readonly record?: string }) | null;
+  readonly why: Why;
+  readonly alternatives: readonly (StepRef & { readonly why: Why })[];
+  readonly done: number;
+  readonly total: number;
+}
+interface ProgressOut {
+  readonly skills: readonly { readonly subject: string; readonly status: SkillStatus }[];
+  readonly mistakes: readonly { readonly kind: string; readonly open: number }[];
+  readonly retention: { readonly learnt: number; readonly held: number };
+  readonly week: LearningProgressModel['week'];
+  readonly mastery: { readonly levelTest: boolean };
+}
+
+const line = (w: Why): Line => ({ key: w.key, ...(w.params ? { params: w.params } : {}) });
+
+/** Where a step leads: the review, the Mistakes gym, the next chapter, or the subject it is in. */
+const REVIEW: ReadonlySet<string> = new Set(['due_cards', 'recheck', 'review_item', 'retention_overview']);
+const GYM: ReadonlySet<string> = new Set(['mistakes_gym', 'remediate', 'hyper_correct']);
+
+export interface LearnerUiDeps {
+  readonly core: Pick<Phase2Bridge, 'learner' | 'learning'>;
+  /** the account's subjects: id → title (a subject the app no longer has is left out) */
+  titles(): Promise<ReadonlyMap<string, string>>;
+  review(kind: 'review' | 'gym'): void;
+  /** opens what Today's "continue" opens (null: nothing to continue) */
+  continueOpen(): (() => void) | null;
+  openSubject(subject: string): void;
+}
+
+export function nextStepData(d: LearnerUiDeps): NextStepData {
+  const L = d.core.learner;
+  const open = (s: StepRef): void => {
+    if (REVIEW.has(s.kind)) d.review('review');
+    else if (GYM.has(s.kind) || (s.kind === 'reteach' && !s.subject)) d.review('gym');
+    else if (s.subject) d.openSubject(s.subject);
+    else d.continueOpen()?.();
+  };
+  return {
+    async model() {
+      const n = await L.call<NextOut>('agents.get_next_activity', {});
+      const titles = await d.titles();
+      const where = n.step?.subject ? titles.get(n.step.subject) : undefined;
+      return {
+        step: n.step,
+        why: line(n.why),
+        done: n.done,
+        total: n.total,
+        alternatives: n.alternatives.map(a => ({ ...a, why: line(a.why) })),
+        ...(where !== undefined ? { where } : {}),
+      };
+    },
+    open,
+    async choose(record, alt) {
+      // a step without a record is no decision of a helper: there is nothing to override, the alternative just opens
+      if (record)
+        await L.call('agents.choose_alternative', { decision: record, chose: alt.kind, ...(alt.target ? { target: alt.target } : {}) });
+      open(alt);
+    },
+    async explain(record) {
+      const r = await L.call<{ lines: readonly Line[] }>('agents.explain_decision', { id: record });
+      return r.lines;
+    },
+    async predict(percent) {
+      await L.call('learn.record_prediction', { kind: 'score', value: percent });
+    },
+    async reflect(mood, tags) {
+      await L.call('learn.record_reflection', { at: 'session_end', mood, tags });
+    },
+    quiet: () => Promise.resolve(d.core.learning.settings()['wellbeing.quiet_mode'] === true),
+    async setQuiet(on) {
+      await L.call('learn.set_quiet_mode', { on });
+    },
+    async noticed() {
+      const r = await L.call<{ hypotheses: readonly { id: string }[] }>('learn.list_hypotheses', { open: true });
+      const out: (readonly Line[])[] = [];
+      for (const h of r.hypotheses.slice(0, 3)) {
+        const x = await L.call<{ explanation: readonly Line[] }>('learn.explain_hypothesis', { id: h.id }).catch(() => null);
+        if (x?.explanation.length) out.push(x.explanation);
+      }
+      return out;
+    },
+  };
+}
+
+export function learningProgressData(d: LearnerUiDeps): LearningProgressData {
+  const L = d.core.learner;
+  return {
+    async model() {
+      const [p, m, titles] = await Promise.all([
+        L.call<ProgressOut>('learn.get_progress', {}),
+        L.call<{ profile: { stage: number; stageFrom: 'auto' | 'learner' | 'minimum' } }>('learn.get_metacog_profile', {}),
+        d.titles(),
+      ]);
+      const by = new Map<string, Record<SkillStatus, number>>();
+      for (const s of p.skills) {
+        if (!titles.has(s.subject)) continue;
+        const c = by.get(s.subject) ?? { mastered: 0, learning: 0, needs_check: 0, not_started: 0 };
+        c[s.status]++;
+        by.set(s.subject, c);
+      }
+      return {
+        subjects: [...by].map(([id, counts]) => ({ title: titles.get(id) ?? id, counts })),
+        mistakes: p.mistakes,
+        retention: p.retention,
+        week: p.week,
+        levelTest: p.mastery.levelTest,
+        stage: m.profile.stage,
+        stageFrom: m.profile.stageFrom,
+      };
+    },
+    async setStage(stage) {
+      await L.call('learn.set_metacog_stage', { stage });
+    },
+    gym: () => {
+      d.review('gym');
+    },
+  };
+}

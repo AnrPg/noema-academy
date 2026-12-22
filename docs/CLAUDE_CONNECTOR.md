@@ -220,6 +220,11 @@ own operations (`src/connector/services/learning.ts` → `learn.get_progress`, `
 reads what the app concludes. Read-only: it writes nothing, shows no probability and no exercise solution; the agents'
 decision records stay on the device.
 
+The other way round, the chat tutor's grades become events of the same log: each grade `noema_tutor_turn` accepts is
+appended to `noema_events` as a `tutor.exercise_graded` (subject `tutor.<session>`, item the exercise, `ok`, a score and
+how sure the learner was; one id per exercise, so a grade sent again is the same event). The app's model then sees the
+tutor's exercises too; a failed write never refuses the turn.
+
 ## The connector's code
 
 `src/connector` (TypeScript, strict), bundled with esbuild into the Netlify function `dist/functions/mcp.mjs`:

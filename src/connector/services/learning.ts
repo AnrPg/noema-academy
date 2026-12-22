@@ -10,6 +10,7 @@ import { createOperationBus, type OperationBus } from '../../features/platform/a
 import { handleLearnerOperations, type DistractorTagProposal } from '../../features/study/application/learner-operations.ts';
 import { handleLearnerLoopOperations } from '../../features/study/application/learner-loop-operations.ts';
 import type { LearningEvent } from '../../features/study/domain/events/types.ts';
+import { makeEvent } from '../../features/study/domain/events/event.ts';
 import { contentIndexOf, EMPTY_CONTENT, type ContentIndex } from '../../features/study/domain/learner/index.ts';
 import type { Storage } from './storage.ts';
 
@@ -115,4 +116,58 @@ export function learnerBus(
   handleLearnerOperations(bus, deps, id => id);
   handleLearnerLoopOperations(bus, deps);
   return bus;
+}
+
+/** A grade of the chat tutor as its noema_tutor_turn gives it. */
+export interface TutorGrade {
+  readonly exercise: string;
+  readonly verdict: 'correct' | 'partial' | 'wrong' | 'skipped';
+  readonly confidence?: 'sure' | 'unsure' | 'guessing';
+}
+
+const SCORE = { correct: 1, partial: 0.5, wrong: 0 } as const;
+const CONF = { sure: 'sure', unsure: 'think', guessing: 'guess' } as const;
+
+/** The tutor's grades as events of the learner's log (tutor.exercise_graded, subject `tutor.<session>`, item the
+    exercise): one id per
+    exercise, so a grade sent again is the same event; a skipped exercise was not answered, so it is not one. */
+export function tutorGradeEvents(uid: string, session: string, grades: readonly TutorGrade[], now: number): LearningEvent[] {
+  const out: LearningEvent[] = [];
+  // the session is the subject of its exercises (the tutor's topic is no pack of the app)
+  const subject = `tutor.${session}`.replace(/[^A-Za-z0-9._@:-]/g, '_').slice(0, 200);
+  let n = 0;
+  for (const g of grades) {
+    if (g.verdict === 'skipped') continue;
+    const r = makeEvent(
+      {
+        type: 'tutor.exercise_graded',
+        subject,
+        item: g.exercise.slice(0, 300),
+        origin: 'inbox',
+        data: { ok: g.verdict === 'correct', score: SCORE[g.verdict], ...(g.confidence ? { conf: CONF[g.confidence] } : {}) },
+      },
+      {
+        id: `tutor-${session}-${g.exercise}`.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 120),
+        hlc: `${String(now).padStart(15, '0')}-${String(n++).padStart(5, '0')}-claude-tutor`,
+        day: new Date(now).toISOString().slice(0, 10),
+        device: 'claude-tutor',
+        account: uid,
+      },
+    );
+    if (r.ok) out.push(r.value);
+  }
+  return out;
+}
+
+/** Appends events to the learner's synced log (noema_events, owner only): an id already there is left as it is. */
+export async function appendLearnerEvents(
+  sb: { request(path: string, o?: { method?: string; body?: unknown; headers?: Record<string, string> }): Promise<unknown> },
+  events: readonly LearningEvent[],
+): Promise<void> {
+  if (!events.length) return;
+  await sb.request('/rest/v1/noema_events?on_conflict=user_id,id', {
+    method: 'POST',
+    body: events.map(e => ({ id: e.id, type: e.type, hlc: e.hlc, device: e.device, body: e })),
+    headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+  });
 }

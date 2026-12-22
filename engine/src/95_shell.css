@@ -220,6 +220,14 @@ button.ns-item:hover{background:color-mix(in srgb,var(--acc-soft) 50%,var(--pape
 [data-m="axo"] .ns-seg,[data-m="alien"] .ns-seg,[data-m="berry"] .ns-seg,[data-m="candy"] .ns-seg{border-radius:999px}
 .ns-seg button{flex:1;min-height:40px;padding:0 14px;border-radius:var(--br);font-weight:700;font-size:.95rem;color:var(--ink2);white-space:nowrap}
 .ns-seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* the learning loop (src/ui/screens/shell/learning.ts): Today's next step, its reasons, the helpers folded away; Progress's tabs */
+.ns-next h2{margin:0;font-size:1.15rem}
+.ns-why{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px;color:var(--ink2);font-size:.92rem;overflow-wrap:anywhere}
+.ns-alts{flex-wrap:wrap;gap:6px;align-items:center}
+.ns-alts .btn{min-height:36px;padding:0 12px;font-weight:600;border:1px solid var(--line)}
+.ns-helpers summary{cursor:pointer;color:var(--ink3);width:max-content;max-width:100%}
+.ns-helpers[open]{display:flex;flex-direction:column;gap:8px}
+.ns-learnprog .ns-seg button{flex:1 1 auto}
 .ns-seg.small{padding:3px;flex:none}
 .ns-seg.small button{min-height:30px;padding:0 10px;font-size:.84rem;flex:none}
 .ns-search{margin:0}

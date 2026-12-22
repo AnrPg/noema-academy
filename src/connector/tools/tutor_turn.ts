@@ -1,6 +1,7 @@
 /* noema_tutor_turn — THE gate of tutor mode: every teaching reply's grades and new exercises, checked before the reply is sent */
 import { argStr, fail, text, type Tool } from '../tool.ts';
 import { jitter, parseJson } from '../util.ts';
+import { appendLearnerEvents, tutorGradeEvents } from '../services/learning.ts';
 import {
   ANSWER_MODES,
   CONFIDENCE,
@@ -149,7 +150,12 @@ export const tool: Tool = {
         .join('\n');
       const next: StoredSession = { ...session, owed: d.owed, lastTurn: { hash, reply } };
       await ctx.kv.put(exercisesKey(s.id, session.turn), exercises);
-      if (await ctx.kv.swap(sessionKey(s.id), row.updated_at, JSON.stringify(next))) return text(reply);
+      if (await ctx.kv.swap(sessionKey(s.id), row.updated_at, JSON.stringify(next))) {
+        // the grades also go to the learner's own learning log (tutor.exercise_graded), so the app's model sees the
+        // tutor's exercises too; the log is a mirror of the session, so a failed write never refuses the turn
+        await appendLearnerEvents(ctx.sb, tutorGradeEvents(ctx.uid, s.id, input.grades, Date.now())).catch(() => undefined);
+        return text(reply);
+      }
       await jitter(120, 300);
     }
     return fail('the session is being changed by another call right now — call again');
