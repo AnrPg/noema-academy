@@ -283,6 +283,10 @@ export class Projection {
       case 'day.active':
         this.#active(e.day);
         return;
+      case 'streak.frozen':
+        // a missed day the learner froze counts in the streak (no XP, no penalty: docs/adr/028)
+        this.#active(e.data.frozen);
+        return;
       case 'stats.imported':
         this.#importStats(e.data);
         return;

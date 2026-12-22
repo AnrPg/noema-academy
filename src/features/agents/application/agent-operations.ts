@@ -1,0 +1,309 @@
+/**
+ * The learning agents' operations on a bus (src/contracts/operations/catalog/agents.ts; plan tasks L2-AGT, L2-EVAL,
+ * LX-OUT). A run reads the learning log and the learner's settings into a blackboard, lets every agent propose, lets the
+ * governor decide, and keeps one decision record per proposal (the records store). A person can decide what was only
+ * observed or put off, or override any decision; the record keeps both. The outcomes are read later from the log.
+ */
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok, type AsyncResult } from '../../../kernel/result.ts';
+import { AGENT_IDS } from '../../../contracts/settings/index.ts';
+import type { DecisionRecord } from '../../compliance/domain/decision-record.ts';
+import type { DecisionRecords } from '../../compliance/application/decision-records.ts';
+import type { LearningEvent } from '../../study/domain/events/types.ts';
+import { EMPTY_CONTENT, mergeContent, type ContentIndex } from '../../study/domain/learner/l0/content.ts';
+import {
+  agentOutcomes,
+  blueprint,
+  buildBlackboard,
+  compareInterventions,
+  dayOf,
+  DEFAULT_AGENT_SETTINGS,
+  govern,
+  measureOf,
+  proposalsOf,
+  type AgentSettings,
+  type Blackboard,
+  type Chosen,
+  type Proposal,
+  type Rollout,
+} from '../domain/index.ts';
+
+export interface AgentOperationsDeps {
+  readonly log: { events(): AsyncResult<LearningEvent[]> };
+  readonly content?: (subject: string) => AsyncResult<ContentIndex>;
+  /** the learner's effective settings, and their own level to set (the settings service) */
+  readonly settings?: {
+    get(key: string): AsyncResult<unknown>;
+    set(key: string, value: unknown): AsyncResult<{ readonly event: string }>;
+  };
+  readonly records: DecisionRecords;
+  readonly clock: { now(): number };
+  /** the learner's local day and minutes since midnight (their time zone: the streak and quiet hours) */
+  readonly local?: (now: number) => { readonly day: string; readonly minutes: number };
+  readonly newId: () => string;
+}
+
+type Bus = {
+  handle(
+    name: string,
+    h: (
+      input: never,
+      ctx: { readonly principal: { readonly id: string; readonly kind: string } },
+    ) => AsyncResult<{ readonly data: unknown; readonly events?: readonly string[] }>,
+  ): void;
+};
+
+const notFound = (id: string): NoemaError => new NoemaError('records.not_found', `no decision record ${id}`, { params: { id } });
+
+/** The settings the agents read, resolved for the learner (each falls back to the catalogue's default). */
+export async function readAgentSettings(get?: (key: string) => AsyncResult<unknown>): Promise<AgentSettings> {
+  if (!get) return DEFAULT_AGENT_SETTINGS;
+  const v = async <T>(key: string, fallback: T): Promise<T> => {
+    const r = await get(key);
+    return r.ok && r.value !== undefined && r.value !== null ? (r.value as T) : fallback;
+  };
+  const D = DEFAULT_AGENT_SETTINGS;
+  const rollout: Record<string, Rollout> = {};
+  const maxPower: Record<string, string> = {};
+  for (const a of AGENT_IDS) {
+    rollout[a] = await v<Rollout>(`agents.${a}.rollout`, 'observe_only');
+    const p = await v<string | null>(`agents.${a}.max_power`, null);
+    if (p !== null) maxPower[a] = p;
+  }
+  return {
+    rollout,
+    maxPower,
+    policy: await v('pedagogy.policy_version', D.policy),
+    interventionBudget: await v('wellbeing.intervention_budget', D.interventionBudget),
+    quietMode: await v('wellbeing.quiet_mode', D.quietMode),
+    quietHours: await v('wellbeing.quiet_hours', D.quietHours),
+    maxProbesDaily: await v('learning.diagnosis.max_probes_daily', D.maxProbesDaily),
+    recheckDays: await v('learning.recheck.days', D.recheckDays),
+    minStage: await v('metacog.min_stage', D.minStage),
+    minThinkSeconds: await v('learning.hints.min_think_seconds', D.minThinkSeconds),
+    hyperCorrection: await v('learning.feedback.hyper_correction', D.hyperCorrection),
+    lanes: await v('planner.lanes', D.lanes),
+    sessionMinutes: await v('learning.session.default_minutes', D.sessionMinutes),
+  };
+}
+
+/** A record read back as the proposal it decided (for the blueprint). */
+const proposalOf = (r: DecisionRecord): Proposal | null =>
+  r.chosen === null
+    ? null
+    : {
+        agent: r.agent.id,
+        action: r.chosen.action,
+        ...(r.chosen.target !== undefined ? { target: r.chosen.target } : {}),
+        ...(r.inputs.subject !== undefined ? { subject: r.inputs.subject } : {}),
+        score: r.candidates.find(c => c.action === r.chosen?.action && c.target === r.chosen.target)?.score ?? 0,
+        terms: {},
+        reasons: r.reasons,
+        ...(r.chosen.detail !== undefined ? { detail: r.chosen.detail } : {}),
+      };
+
+/** What a decision ends as, overrides included: a person's last word wins. */
+const finalStatus = (r: DecisionRecord): string => r.overrides.at(-1)?.to ?? r.status;
+
+export function handleAgentOperations(bus: Bus, d: AgentOperationsDeps, accountOf: (principalId: string) => string): void {
+  const local = (now: number) => d.local?.(now) ?? { day: new Date(now).toISOString().slice(0, 10), minutes: 12 * 60 };
+  const contentFor = async (subject: string | undefined, events: readonly LearningEvent[]): AsyncResult<ContentIndex> => {
+    if (!d.content) return ok(EMPTY_CONTENT);
+    if (subject !== undefined) return d.content(subject);
+    const all: Record<string, ContentIndex> = {};
+    for (const s of [...new Set(events.map(e => e.subject).filter((x): x is string => x !== undefined))].sort()) {
+      const c = await d.content(s);
+      if (!c.ok) return c;
+      all[s] = c.value;
+    }
+    return ok(mergeContent(all));
+  };
+  const board = async (account: string, subject?: string, minutes?: number): AsyncResult<Blackboard> => {
+    const events = await d.log.events();
+    if (!events.ok) return events;
+    const c = await contentFor(subject, events.value);
+    if (!c.ok) return c;
+    const settings = await readAgentSettings(d.settings ? k => d.settings?.get(k) ?? Promise.resolve(ok(undefined)) : undefined);
+    const now = d.clock.now();
+    const l = local(now);
+    return ok(
+      buildBlackboard({
+        account,
+        events: events.value,
+        at: new Date(now).toISOString(),
+        day: l.day,
+        localMinutes: l.minutes,
+        ...(subject !== undefined ? { subject } : {}),
+        content: c.value,
+        settings: minutes !== undefined ? { ...settings, sessionMinutes: minutes } : settings,
+      }),
+    );
+  };
+  const today = async (account: string, day: string): AsyncResult<readonly DecisionRecord[]> => {
+    const r = await d.records.list(account, undefined, 500);
+    return r.ok ? ok(r.value.filter(x => x.day === day)) : r;
+  };
+
+  bus.handle('agents.get_blackboard', async (input: { subject?: string }, ctx) => {
+    const bb = await board(accountOf(ctx.principal.id), input.subject);
+    if (!bb.ok) return bb;
+    const b = bb.value;
+    return ok({
+      data: {
+        day: b.day,
+        state: b.state,
+        stage: b.metacog.stage,
+        hypotheses: b.hypotheses.length,
+        plan: b.layers.plan,
+        proposals: proposalsOf(b),
+      },
+    });
+  });
+
+  bus.handle('agents.list_proposals', async (input: { agent?: string; status?: string; since?: string; limit?: number }, ctx) => {
+    const r = await d.records.list(accountOf(ctx.principal.id), input.agent, input.status === undefined ? input.limit : 500);
+    if (!r.ok) return r;
+    const rows = r.value
+      .filter(x => (input.status === undefined || x.status === input.status) && (input.since === undefined || x.at >= input.since))
+      .slice(0, input.limit ?? 500)
+      .map(x => ({
+        id: x.id,
+        at: x.at,
+        agent: x.agent.id,
+        action: x.chosen?.action ?? 'none',
+        ...(x.chosen?.target !== undefined ? { target: x.chosen.target } : {}),
+        ...(x.inputs.subject !== undefined ? { subject: x.inputs.subject } : {}),
+        status: x.status,
+        reasons: x.reasons,
+        overridden: x.overrides.length,
+      }));
+    return ok({ data: { proposals: rows } });
+  });
+
+  bus.handle('agents.decide_proposal', async (input: { id: string; decision: 'apply' | 'reject'; note?: string }, ctx) => {
+    const account = accountOf(ctx.principal.id);
+    const got = await d.records.get(account, input.id);
+    if (!got.ok) return got;
+    const from = finalStatus(got.value);
+    if (from !== 'observed' && from !== 'deferred')
+      return err(new NoemaError('input.constraint', `the decision is already ${from}`, { params: { rule: 'already_decided' } }));
+    const to = input.decision === 'apply' ? 'applied' : 'rejected';
+    const at = new Date(d.clock.now()).toISOString();
+    const r = await d.records.override(account, input.id, {
+      by: ctx.principal.id,
+      at,
+      from,
+      to,
+      ...(input.note ? { note: input.note } : {}),
+    });
+    if (!r.ok) return r;
+    return ok({ data: { record: r.value }, events: [`${r.value.id}#${String(r.value.overrides.length)}`] });
+  });
+
+  bus.handle('agents.override', async (input: { id: string; to: string; note?: string }, ctx) => {
+    const account = accountOf(ctx.principal.id);
+    const got = await d.records.get(account, input.id);
+    if (!got.ok) return got.error.code === 'records.not_found' ? err(notFound(input.id)) : got;
+    const from = got.value.overrides.at(-1)?.to ?? got.value.chosen?.action ?? 'none';
+    const at = new Date(d.clock.now()).toISOString();
+    const r = await d.records.override(account, input.id, {
+      by: ctx.principal.id,
+      at,
+      from,
+      to: input.to,
+      ...(input.note ? { note: input.note } : {}),
+    });
+    if (!r.ok) return r;
+    return ok({ data: { record: r.value }, events: [`${r.value.id}#${String(r.value.overrides.length)}`] });
+  });
+
+  bus.handle('agents.plan_session', async (input: { subject?: string; minutes?: number }, ctx) => {
+    const account = accountOf(ctx.principal.id);
+    const bb = await board(account, input.subject, input.minutes);
+    if (!bb.ok) return bb;
+    const before = await today(account, bb.value.day);
+    if (!before.ok) return before;
+    const decisions = govern(bb.value, proposalsOf(bb.value), dayOf(before.value, bb.value.day));
+    const ids: string[] = [];
+    const chosen: Chosen[] = [];
+    const counts = { applied: 0, observed: 0, deferred: 0, rejected: 0 };
+    for (const x of decisions) {
+      const r = await d.records.record(x.draft);
+      if (!r.ok) return r;
+      ids.push(r.value.id);
+      counts[r.value.status]++;
+      if (r.value.status === 'applied') chosen.push({ proposal: x.proposal, record: r.value.id });
+    }
+    const plan = `plan_${bb.value.day}_${d.newId()}`;
+    return ok({ data: { blueprint: blueprint(bb.value, chosen), records: ids, counts }, events: [plan] });
+  });
+
+  bus.handle('agents.get_session_blueprint', async (input: { subject?: string; minutes?: number }, ctx) => {
+    const account = accountOf(ctx.principal.id);
+    const bb = await board(account, input.subject, input.minutes);
+    if (!bb.ok) return bb;
+    const recs = await today(account, bb.value.day);
+    if (!recs.ok) return recs;
+    const mine = recs.value.filter(
+      r => input.subject === undefined || r.inputs.subject === undefined || r.inputs.subject === input.subject,
+    );
+    const chosen: Chosen[] = [];
+    for (const r of [...mine].reverse()) {
+      if (finalStatus(r) !== 'applied') continue;
+      const p = proposalOf(r);
+      if (p) chosen.push({ proposal: p, record: r.id });
+    }
+    const planned = mine.reduce((m, r) => (r.at > m ? r.at : m), '');
+    return ok({ data: { blueprint: blueprint(bb.value, chosen), planned } });
+  });
+
+  bus.handle('agents.set_rollout_mode', async (input: { agent: string; mode: Rollout }) => {
+    if (!d.settings)
+      return err(new NoemaError('dependency.unavailable', 'no settings on this device', { params: { dependency: 'settings' } }));
+    const r = await d.settings.set(`agents.${input.agent}.rollout`, input.mode);
+    return r.ok ? ok({ data: { event: r.value.event, agent: input.agent, mode: input.mode }, events: [r.value.event] }) : r;
+  });
+
+  const measured = async (
+    account: string,
+  ): AsyncResult<{ records: readonly DecisionRecord[]; value: (r: DecisionRecord) => number | null }> => {
+    const bb = await board(account);
+    if (!bb.ok) return bb;
+    const r = await d.records.list(account, undefined, 500);
+    if (!r.ok) return r;
+    const cache = new Map<string, number | null>();
+    const value = (x: DecisionRecord): number | null => {
+      if (!cache.has(x.id)) cache.set(x.id, measureOf(x, bb.value.layers, bb.value.hypotheses, bb.value.day));
+      return cache.get(x.id) ?? null;
+    };
+    return ok({ records: r.value, value });
+  };
+
+  bus.handle('agents.get_outcomes', async (input: { agent?: string }, ctx) => {
+    const m = await measured(accountOf(ctx.principal.id));
+    if (!m.ok) return m;
+    const recs = m.value.records.filter(r => input.agent === undefined || r.agent.id === input.agent);
+    const outcomes = agentOutcomes(recs, m.value.value).map(o => ({
+      agent: o.agent,
+      applied: { n: o.applied.n, ...(o.applied.mean !== null ? { mean: o.applied.mean } : {}) },
+      observed: { n: o.observed.n, ...(o.observed.mean !== null ? { mean: o.observed.mean } : {}) },
+      ...(o.lift !== null ? { lift: o.lift } : {}),
+    }));
+    return ok({ data: { outcomes, measured: recs.filter(r => m.value.value(r) !== null).length } });
+  });
+
+  bus.handle('agents.compare_interventions', async (input: { action?: string }, ctx) => {
+    const m = await measured(accountOf(ctx.principal.id));
+    if (!m.ok) return m;
+    const recs = m.value.records.filter(r => input.action === undefined || r.chosen?.action === input.action);
+    const rows = compareInterventions(recs, m.value.value, r => r.chosen?.detail ?? '').map(x => ({
+      action: x.action,
+      detail: x.detail,
+      n: x.n,
+      ...(x.mean !== null ? { mean: x.mean } : {}),
+      ...(x.low !== null ? { low: x.low } : {}),
+      ...(x.high !== null ? { high: x.high } : {}),
+    }));
+    return ok({ data: { interventions: rows } });
+  });
+}

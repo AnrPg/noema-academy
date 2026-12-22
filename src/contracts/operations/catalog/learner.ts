@@ -3,6 +3,10 @@
  * v2, the end of a session, how they feel), and reading what the learner model derives from it (signals, evidence, the
  * model's layers, one exercise's failure trace, the misconception map), its rebuild, and proposing an error tag for a
  * distractor. All run on the device in phase 1; the personal ones stay there (no share contract covers them).
+ * Then the diagnosis, metacognition, feedback and wellbeing of LX-DIAG, LX-META, LX-FB and LX-WELL: answering a probe and
+ * "what happened?", the hypotheses and their explanation (observation and next step first), the study method, the
+ * metacognition profile, predictions and reflections, the stage, hints after time to think, self-explanations, quiet mode
+ * and the streak freeze.
  */
 import { command, job, query } from '../define.ts';
 import { arr, bool, int, num, obj, oneOf, open, str } from '../schemas.ts';
@@ -289,5 +293,281 @@ export const LEARNER_OPERATIONS: readonly OperationDescriptor[] = [
         error: 'input.constraint',
       },
     ],
+  }),
+];
+
+const STATE = oneOf(['investigating', 'supported', 'remediating', 'rechecking', 'resolved', 'rejected', 'invalidated']);
+const hypothesis = obj(
+  {
+    id: str(),
+    subject: str(),
+    learnable: str(),
+    kind: oneOf(['gap', 'misconception', 'interference', 'prerequisite', 'slip']),
+    target: str(),
+    state: STATE,
+    support: oneOf(['weak', 'moderate', 'strong']),
+    evidence: arr(str()),
+    against: arr(str()),
+    since: str(),
+    last: str(),
+    relapses: int(),
+    recheckDue: str(),
+    disputed: bool(),
+  },
+  ['id', 'subject', 'learnable', 'kind', 'target', 'state', 'support', 'evidence', 'against', 'since', 'last', 'relapses', 'disputed'],
+);
+const line = obj({ key: str(), params: open('the line’s params (a value starting with "@" is itself a key)') }, ['key', 'params']);
+const CODE = str({ pattern: '^[a-z][a-z0-9_.-]{0,60}$' });
+
+export const LEARNER_LOOP_OPERATIONS: readonly OperationDescriptor[] = [
+  command({
+    name: 'learn.answer_probe',
+    context: 'C15',
+    summary: 'Answer a discriminating probe the diagnosis chose: an answer that counts as diagnostic evidence, never as a grade.',
+    input: obj(
+      {
+        subject: ID,
+        item: ID,
+        ok: bool(),
+        conf: CONF,
+        option: int({ minimum: 0 }),
+        answer: str({ maxLength: 100 }),
+        ms: int({ minimum: 0, maximum: 86_400_000 }),
+      },
+      ['subject', 'item', 'ok'],
+    ),
+    output: recorded,
+    errors: ['input.constraint'],
+    emits: ['ProbeAnswered'],
+    examples: [
+      {
+        title: 'The probe that separates two hypotheses',
+        audience: 'learner',
+        input: { subject: 'dna', item: 'ch2-q9', ok: true, option: 0, conf: 'think' },
+        output: { event: 'evt-000130' },
+      },
+    ],
+  }),
+  command({
+    name: 'learn.answer_what_happened',
+    context: 'C15',
+    summary: 'The learner’s own answer to “what happened?” after a wrong answer (one tap): it weighs on the diagnosis, never decides it.',
+    input: obj(
+      {
+        subject: ID,
+        item: ID,
+        cause: oneOf(['didnt_know', 'confused', 'not_noticed', 'thought_other', 'interface', 'other']),
+        answer: str({ pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{7,99}$', description: 'the wrong answer’s event id' }),
+        with: str({ maxLength: 120, description: 'what it was confused with (an id)' }),
+      },
+      ['subject', 'item', 'cause'],
+    ),
+    output: recorded,
+    emits: ['ErrorCauseReported'],
+    examples: [
+      {
+        title: 'Confused two neighbours',
+        audience: 'learner',
+        input: { subject: 'dna', item: 'ch2-q4', cause: 'confused', with: 'L-transcription' },
+        output: { event: 'evt-000131' },
+      },
+    ],
+  }),
+  query({
+    name: 'learn.list_hypotheses',
+    context: 'C15',
+    summary:
+      'The hypotheses about the causes of the learner’s errors (gap, misconception, interference, prerequisite, slip) and their state.',
+    input: obj({ subject: ID, open: bool({ description: 'only those still open (default: all)' }), state: STATE }),
+    output: obj({ hypotheses: arr(hypothesis) }, ['hypotheses']),
+    examples: [{ title: 'What is still open in a subject', audience: 'learner', input: { subject: 'dna', open: true } }],
+    mcp: true,
+  }),
+  query({
+    name: 'learn.explain_hypothesis',
+    context: 'C15',
+    summary:
+      'One hypothesis explained: the observation and the next step first, then the evidence for and against (i18n keys, the learner’s language).',
+    input: obj({ id: str({ minLength: 3, maxLength: 300 }) }, ['id']),
+    output: obj(
+      {
+        hypothesis,
+        next: obj(
+          { intervention: str(), card: str(), technique: str(), material: arr(obj({ kind: str(), ref: str() }, ['kind', 'ref'])) },
+          ['intervention'],
+        ),
+        explanation: arr(line),
+      },
+      ['hypothesis', 'next', 'explanation'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Why the app thinks so', audience: 'learner', input: { id: 'h:dna|L-force|misconception|heat-fluid' } }],
+    mcp: true,
+  }),
+  command({
+    name: 'learn.choose_study_method',
+    context: 'C15',
+    summary:
+      'The study method of the next session (metacognition stage 3): one of the practice modes the app has; its outcome is measured.',
+    input: obj(
+      {
+        method: oneOf(['round', 'boss', 'lightning', 'mixed', 'mistakes', 'review', 'cards', 'reading', 'exam']),
+        subject: ID,
+      },
+      ['method'],
+    ),
+    output: recorded,
+    emits: ['StudyMethodChosen'],
+    examples: [{ title: 'Mixed practice today', audience: 'learner', input: { method: 'mixed' }, output: { event: 'evt-000132' } }],
+  }),
+  query({
+    name: 'learn.get_metacog_profile',
+    context: 'C15',
+    summary:
+      'The learner’s metacognition: stage and where it comes from, calibration (Brier, ECE, bias, resolution), JOL, help seeking, study methods, micro-lessons, timeline.',
+    input: SUBJECT_ONLY,
+    output: obj(
+      {
+        profile: open('a MetacogProfile (src/features/study/domain/learner/l3/metacog.ts)'),
+        lessons: arr(obj({ lesson: str(), why: str() }, ['lesson', 'why'])),
+        timeline: arr(open('a TimelineWeek')),
+      },
+      ['profile', 'lessons', 'timeline'],
+    ),
+    examples: [{ title: 'How well do I know what I know', audience: 'learner', input: {} }],
+    mcp: true,
+  }),
+  command({
+    name: 'learn.record_prediction',
+    context: 'C15',
+    summary: 'A prediction before a session or an item (score %, confidence, time in seconds), compared later with what happened.',
+    input: obj(
+      {
+        kind: oneOf(['score', 'sure', 'time']),
+        value: num({ minimum: 0, maximum: 100_000 }),
+        of: str({ maxLength: 120 }),
+        subject: ID,
+      },
+      ['kind', 'value'],
+    ),
+    output: recorded,
+    emits: ['PredictionRecorded'],
+    examples: [
+      { title: 'I think I will get 70 %', audience: 'learner', input: { kind: 'score', value: 70 }, output: { event: 'evt-000133' } },
+    ],
+  }),
+  command({
+    name: 'learn.record_reflection',
+    context: 'C15',
+    summary: 'A reflection after a session, a chapter or a week: tags chosen from a list, mood and energy 1–5 (no free text in the log).',
+    input: obj(
+      {
+        at: oneOf(['session_end', 'chapter_end', 'week']),
+        subject: ID,
+        mood: int({ minimum: 1, maximum: 5 }),
+        energy: int({ minimum: 1, maximum: 5 }),
+        tags: arr(CODE, { maxItems: 10 }),
+      },
+      ['at'],
+    ),
+    output: recorded,
+    emits: ['LearnerReflectionRecorded'],
+    examples: [
+      {
+        title: 'The week in two tags',
+        audience: 'learner',
+        input: { at: 'week', tags: ['spaced_well', 'm5_interleaving'] },
+        output: { event: 'evt-000134' },
+      },
+    ],
+  }),
+  command({
+    name: 'learn.set_metacog_stage',
+    context: 'C15',
+    summary: 'The learner moves their metacognition stage (0–5) forward or back; a teacher’s minimum still holds.',
+    input: obj({ stage: int({ minimum: 0, maximum: 5 }) }, ['stage']),
+    output: obj({ event: str(), stage: int(), stageFrom: oneOf(['auto', 'learner', 'minimum']) }, ['event', 'stage', 'stageFrom']),
+    emits: ['MetacogStageChanged'],
+    examples: [
+      {
+        title: 'Ask me for predictions',
+        audience: 'learner',
+        input: { stage: 2 },
+        output: { event: 'evt-000135', stage: 2, stageFrom: 'learner' },
+      },
+    ],
+  }),
+  command({
+    name: 'learn.request_hint',
+    context: 'C14',
+    summary:
+      'The next hint of an exercise, one level at a time (notice, element, principle, worked example, solution), after time to think.',
+    input: obj(
+      {
+        subject: ID,
+        item: ID,
+        current: int({ minimum: 0, maximum: 5, description: 'the hint level shown so far (0: none)' }),
+        thinkingMs: int({ minimum: 0, maximum: 86_400_000, description: 'time since the exercise was shown' }),
+        mode: MODE,
+      },
+      ['subject', 'item', 'current', 'thinkingMs'],
+    ),
+    output: obj({ event: str(), level: int(), form: oneOf(['notice', 'element', 'principle', 'worked_example', 'solution']) }, [
+      'event',
+      'level',
+      'form',
+    ]),
+    errors: ['input.constraint'],
+    emits: ['HintUsed'],
+    examples: [
+      {
+        title: 'A first hint after thinking',
+        audience: 'learner',
+        input: { subject: 'dna', item: 'ch2-q4', current: 0, thinkingMs: 20000 },
+        output: { event: 'evt-000136', level: 1, form: 'notice' },
+      },
+      {
+        title: 'Too soon: think first',
+        audience: 'learner',
+        input: { subject: 'dna', item: 'ch2-q4', current: 0, thinkingMs: 2000 },
+        error: 'input.constraint',
+      },
+    ],
+  }),
+  command({
+    name: 'learn.submit_self_explanation',
+    context: 'C14',
+    summary: 'A self-explanation given without typing (a reason or causes chosen, tiles, a ranking …): its choice and whether it held.',
+    input: obj({ subject: ID, item: ID, choice: CODE, ok: bool() }, ['subject', 'item', 'choice']),
+    output: recorded,
+    emits: ['SelfExplanationGiven'],
+    examples: [
+      {
+        title: 'The reason behind a lucky right answer',
+        audience: 'learner',
+        input: { subject: 'dna', item: 'ch2-q4', choice: 'rule_applies', ok: true },
+        output: { event: 'evt-000137' },
+      },
+    ],
+  }),
+  command({
+    name: 'learn.set_quiet_mode',
+    context: 'C15',
+    summary: 'Quiet mode on or off: the helpers keep watching but suggest nothing until it is off (wellbeing.quiet_mode).',
+    input: obj({ on: bool() }, ['on']),
+    output: obj({ event: str(), on: bool() }, ['event', 'on']),
+    errors: ['dependency.unavailable'],
+    emits: ['QuietModeSet'],
+    examples: [{ title: 'Leave me alone today', audience: 'learner', input: { on: true }, output: { event: 'set_1', on: true } }],
+  }),
+  command({
+    name: 'learn.use_streak_freeze',
+    context: 'C15',
+    summary: 'Freeze one day of the streak that was missed (one a week, within the last 7 days): the streak goes on, with no guilt.',
+    input: obj({ day: str({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }) }, ['day']),
+    output: recorded,
+    errors: ['input.constraint'],
+    emits: ['StreakFrozen'],
+    examples: [{ title: 'Freeze yesterday', audience: 'learner', input: { day: '2026-12-21' }, output: { event: 'evt-000138' } }],
   }),
 ];

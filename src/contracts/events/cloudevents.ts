@@ -98,6 +98,8 @@ export const LOG_TO_CATALOG: Readonly<Record<string, string>> = Object.freeze({
   'prediction.recorded': 'PredictionRecorded',
   'reflection.recorded': 'LearnerReflectionRecorded',
   'study_method.chosen': 'StudyMethodChosen',
+  'metacog.stage_set': 'MetacogStageChanged',
+  'streak.frozen': 'StreakFrozen',
   'alternative.chosen': 'AlternativeChosen',
   'disagreement.recorded': 'DisagreementRecorded',
   'setting.changed': 'SettingChanged',

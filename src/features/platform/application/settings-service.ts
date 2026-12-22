@@ -177,3 +177,24 @@ export function handleSettingsOperations(bus: OperationBus, svc: SettingsService
   bus.handle('platform.set_setting', setter(false));
   bus.handle('platform.set_flag', setter(true));
 }
+
+/** The settings of one person, as the learning loop and the agents read and change them: the effective value in their
+    scope, and a change at their own level (the event it wrote). */
+export function personalSettings(
+  svc: SettingsService,
+  scope: SettingScope & { readonly person: string },
+): {
+  get(key: string): AsyncResult<unknown>;
+  set(key: string, value: unknown): AsyncResult<{ readonly event: string }>;
+} {
+  return {
+    async get(key) {
+      const r = await svc.effective(key, scope);
+      return r.ok ? ok(r.value.value) : r;
+    },
+    async set(key, value) {
+      const r = await svc.set({ key, level: 'person', target: scope.person, value }, scope.person, scope);
+      return r.ok ? ok({ event: r.value.event }) : r;
+    },
+  };
+}
