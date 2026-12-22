@@ -21,7 +21,8 @@ curl localhost:8787/healthz
 | `SUPABASE_JWKS_URL` | `https://<supabase>/auth/v1/.well-known/jwks.json` (asymmetric keys) |
 | `SUPABASE_JWT_SECRET` | the HS256 secret of a self-hosted Supabase (`JWT_SECRET`) |
 | `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE` | checked when set (`https://<supabase>/auth/v1`, `authenticated`) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | the OpenTelemetry collector (`http://otel-collector:4318`); unset: telemetry stays in memory |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | where telemetry goes: Grafana Cloud's OTLP gateway (`https://otlp-gateway-<zone>.grafana.net/otlp`, the owner's choice of 2026-12-22: no telemetry stack in the cluster); unset: telemetry stays in memory |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.

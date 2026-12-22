@@ -33,6 +33,8 @@ export interface ApiEnv {
   readonly SUPABASE_JWT_AUDIENCE?: string;
   /** http://otel-collector:4318 — none: telemetry stays in memory */
   readonly OTEL_EXPORTER_OTLP_ENDPOINT?: string;
+  /** "Authorization=Basic <base64 instance:token>" (Grafana Cloud's OTLP gateway), comma-separated key=value pairs */
+  readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
   /** calls per minute per principal (default 600) */
   readonly NOEMA_RATE_LIMIT?: string;
 }
@@ -48,6 +50,21 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
+
+/** The OpenTelemetry headers setting ("k=v,k2=v2", values URL-encoded as the OTel spec allows). */
+export function otlpHeaders(setting: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pair of (setting ?? '').split(',')) {
+    const i = pair.indexOf('=');
+    if (i <= 0) continue;
+    const key = pair.slice(0, i).trim();
+    const raw = pair.slice(i + 1).trim();
+    // a value that is not valid URL encoding is taken as written
+    const value = /%(?![0-9A-Fa-f]{2})/.test(raw) ? raw : decodeURIComponent(raw);
+    if (key) out[key] = value;
+  }
+  return out;
+}
 
 export const defaultScopes = (t: VerifiedToken): readonly string[] => (t.role === 'service_role' ? SERVICE_SCOPES : PERSON_SCOPES);
 
@@ -108,6 +125,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
             endpoint: env.OTEL_EXPORTER_OTLP_ENDPOINT,
             resource: { service: 'noema-api', version, environment: env.NOEMA_ENVIRONMENT ?? 'development' },
             fetch: (input, init) => fetch(input, init),
+            headers: otlpHeaders(env.OTEL_EXPORTER_OTLP_HEADERS),
           }),
           now,
           random: buf => {

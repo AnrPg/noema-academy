@@ -18,7 +18,7 @@ import { memoryStorage } from '../adapters/memory/storage.ts';
 import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
 import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
-import { createApi, PERSON_SCOPES } from './api.ts';
+import { createApi, otlpHeaders, PERSON_SCOPES } from './api.ts';
 import { learnerLoopBus, type LearnerLoopDevice } from './learner-loop.ts';
 
 const NOW = Date.UTC(2026, 11, 22, 9);
@@ -381,4 +381,10 @@ test('telemetry_pii: spans, metrics and logs carry operations and outcomes, neve
 test('a signed-in person gets the default scopes; a service token every scope', () => {
   assert.ok(PERSON_SCOPES.includes('learn:*'));
   assert.ok(!PERSON_SCOPES.includes('*'));
+});
+
+test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {
+  assert.deepEqual(otlpHeaders('Authorization=Basic%20abc%3D%3D, x-scope=t1'), { Authorization: 'Basic abc==', 'x-scope': 't1' });
+  assert.deepEqual(otlpHeaders(undefined), {});
+  assert.deepEqual(otlpHeaders('broken,=x'), {});
 });
