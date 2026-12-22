@@ -16,6 +16,9 @@ now; the API (ADR 029) already accepts any Supabase session, whatever signed it 
   `?code=…`, exchanges it at `/auth/v1/token?grant_type=pkce`; the parameters are removed from the address.
 - The button shows only when the server's public settings (`/auth/v1/settings`) list Google, so the app works unchanged
   before the provider is switched on and on a server without it.
+- The button carries Google's "G" mark (Google's sign-in branding: white button, grey border, the mark in its own
+  colours) and stands in three places: the sign-in and sign-up form, next to "Sign in / create a cloud account" on the
+  start screen, and under "New profile", since signing in with Google also creates the cloud account (owner, 2026-12-22).
 - A failed return (`?error=…`) is shown once in the sign-in form (`err.auth.oauth_failed`, every UI language).
 - A Google account with the same verified e-mail as an existing account signs in to that account (Supabase links
   identities by verified e-mail).

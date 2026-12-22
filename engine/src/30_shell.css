@@ -22,6 +22,8 @@
 .noema-accemo{font-size:40px;line-height:1.1}
 .noema-acc small{color:var(--ink2);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noema-cloudrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.noema-google{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775}
+.noema-google svg{width:18px;height:18px;flex:none}
 .noema-form{display:grid;gap:12px;margin-top:6px}
 .noema-form.pop{margin-top:16px;padding:16px;border-radius:18px;background:var(--bg2);animation:pop .3s}
 .noema-input{width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);outline:none;font-size:16px}
