@@ -1,10 +1,10 @@
 {
   "@@locale": "en",
-  "email.confirm.subject": "Confirm your noema-lite account",
+  "email.confirm.subject": "Confirm your Noema Academy account",
   "@email.confirm.subject": {
     "description": "Supabase account e-mail “Confirm signup” (cloud/email/confirm-signup.html, built by tools/i18n/emails.js). E-mail subject. Short."
   },
-  "email.confirm.heading": "Welcome to noema-lite",
+  "email.confirm.heading": "Welcome to Noema Academy",
   "@email.confirm.heading": {
     "description": "Supabase account e-mail “Confirm signup” (cloud/email/confirm-signup.html, built by tools/i18n/emails.js). The heading."
   },
@@ -22,15 +22,15 @@
   "@email.confirm.action": {
     "description": "Supabase account e-mail “Confirm signup” (cloud/email/confirm-signup.html, built by tools/i18n/emails.js). The button. Short."
   },
-  "email.invite.subject": "You are invited to noema-lite",
+  "email.invite.subject": "You are invited to Noema Academy",
   "@email.invite.subject": {
     "description": "Supabase account e-mail “Invite user” (cloud/email/invite.html, built by tools/i18n/emails.js). E-mail subject. Short."
   },
-  "email.invite.heading": "You are invited to noema-lite",
+  "email.invite.heading": "You are invited to Noema Academy",
   "@email.invite.heading": {
     "description": "Supabase account e-mail “Invite user” (cloud/email/invite.html, built by tools/i18n/emails.js). The heading."
   },
-  "email.invite.intro": "Someone invited {email} to study with noema-lite. Accept the invitation to create your account.",
+  "email.invite.intro": "Someone invited {email} to study with Noema Academy. Accept the invitation to create your account.",
   "@email.invite.intro": {
     "description": "Supabase account e-mail “Invite user” (cloud/email/invite.html, built by tools/i18n/emails.js). The text above the button. email = the invited address.",
     "placeholders": {
@@ -44,11 +44,11 @@
   "@email.invite.action": {
     "description": "Supabase account e-mail “Invite user” (cloud/email/invite.html, built by tools/i18n/emails.js). The button. Short."
   },
-  "email.magic.subject": "Your noema-lite sign-in link",
+  "email.magic.subject": "Your Noema Academy sign-in link",
   "@email.magic.subject": {
     "description": "Supabase account e-mail “Magic Link” (cloud/email/magic-link.html, built by tools/i18n/emails.js). E-mail subject. Short."
   },
-  "email.magic.heading": "Sign in to noema-lite",
+  "email.magic.heading": "Sign in to Noema Academy",
   "@email.magic.heading": {
     "description": "Supabase account e-mail “Magic Link” (cloud/email/magic-link.html, built by tools/i18n/emails.js). The heading."
   },
@@ -74,7 +74,7 @@
   "@email.change.heading": {
     "description": "Supabase account e-mail “Change Email Address” (cloud/email/change-email.html, built by tools/i18n/emails.js). The heading."
   },
-  "email.change.intro": "You asked to change the e-mail address of your noema-lite account from {email} to {newEmail}. Confirm the change:",
+  "email.change.intro": "You asked to change the e-mail address of your Noema Academy account from {email} to {newEmail}. Confirm the change:",
   "@email.change.intro": {
     "description": "Supabase account e-mail “Change Email Address” (cloud/email/change-email.html, built by tools/i18n/emails.js). The text above the button. email = the old address, newEmail = the new one.",
     "placeholders": {
@@ -92,7 +92,7 @@
   "@email.change.action": {
     "description": "Supabase account e-mail “Change Email Address” (cloud/email/change-email.html, built by tools/i18n/emails.js). The button. Short."
   },
-  "email.reset.subject": "Reset your noema-lite password",
+  "email.reset.subject": "Reset your Noema Academy password",
   "@email.reset.subject": {
     "description": "Supabase account e-mail “Reset Password” (cloud/email/reset-password.html, built by tools/i18n/emails.js). E-mail subject. Short."
   },
@@ -100,7 +100,7 @@
   "@email.reset.heading": {
     "description": "Supabase account e-mail “Reset Password” (cloud/email/reset-password.html, built by tools/i18n/emails.js). The heading."
   },
-  "email.reset.intro": "Someone asked to reset the password of the noema-lite account {email}. Choose a new one with this link:",
+  "email.reset.intro": "Someone asked to reset the password of the Noema Academy account {email}. Choose a new one with this link:",
   "@email.reset.intro": {
     "description": "Supabase account e-mail “Reset Password” (cloud/email/reset-password.html, built by tools/i18n/emails.js). The text above the button. email = the account’s address.",
     "placeholders": {
@@ -114,7 +114,7 @@
   "@email.reset.action": {
     "description": "Supabase account e-mail “Reset Password” (cloud/email/reset-password.html, built by tools/i18n/emails.js). The button. Short."
   },
-  "email.reauth.subject": "Your noema-lite confirmation code",
+  "email.reauth.subject": "Your Noema Academy confirmation code",
   "@email.reauth.subject": {
     "description": "Supabase account e-mail “Reauthentication” (cloud/email/reauthentication.html, built by tools/i18n/emails.js). E-mail subject. Short."
   },
@@ -122,7 +122,7 @@
   "@email.reauth.heading": {
     "description": "Supabase account e-mail “Reauthentication” (cloud/email/reauthentication.html, built by tools/i18n/emails.js). The heading."
   },
-  "email.reauth.intro": "Enter this code in noema-lite to confirm it’s you:",
+  "email.reauth.intro": "Enter this code in Noema Academy to confirm it’s you:",
   "@email.reauth.intro": {
     "description": "Supabase account e-mail “Reauthentication” (cloud/email/reauthentication.html, built by tools/i18n/emails.js). The text above the code (a few digits shown below it)."
   },

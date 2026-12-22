@@ -3829,7 +3829,7 @@
   "@lang.claude.wayApp": {
     "description": "Choice (after 💬): the Claude app writes the course."
   },
-  "lang.claude.wayAppSub": "With the noema-lite connector: your Claude plan writes the course task by task (scheduled runs at night); the app merges every answer by itself.",
+  "lang.claude.wayAppSub": "With the Noema Academy connector: your Claude plan writes the course task by task (scheduled runs at night); the app merges every answer by itself.",
   "@lang.claude.wayAppSub": {
     "description": "Explanation of the Claude-app choice."
   },
@@ -3865,7 +3865,7 @@
   "@lang.claude.coworkTitle": {
     "description": "Title (after 🧑‍💻) of the brief for Claude Code / Cowork."
   },
-  "lang.claude.coworkHow": "Give Claude (Claude Code / Cowork, in the noema-lite repository) this brief. The course is written into library/languages/, validated (validate_lang.py --strict, lang_refcheck.py, lang_phenomena.py) and appears for everybody after the next build.",
+  "lang.claude.coworkHow": "Give Claude (Claude Code / Cowork, in the Noema Academy repository) this brief. The course is written into library/languages/, validated (validate_lang.py --strict, lang_refcheck.py, lang_phenomena.py) and appears for everybody after the next build.",
   "@lang.claude.coworkHow": {
     "description": "How to use the brief. Keep paths and tool names."
   },
@@ -3901,7 +3901,7 @@
       }
     }
   },
-  "lang.claude.waitingHow": "Paste this into a chat in the Claude app (with the noema-lite connector). Claude writes the core first, then the nodes in each language; every answer reaches this app by itself. On the course page ✨ Through Claude shows the queue.",
+  "lang.claude.waitingHow": "Paste this into a chat in the Claude app (with the Noema Academy connector). Claude writes the core first, then the nodes in each language; every answer reaches this app by itself. On the course page ✨ Through Claude shows the queue.",
   "@lang.claude.waitingHow": {
     "description": "How to start the Claude app on the new course."
   },

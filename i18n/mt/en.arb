@@ -144,7 +144,7 @@
   "@mt.set.title": {
     "description": "Settings section title (Me › Language & appearance)."
   },
-  "mt.set.consent": "When this is on, titles and descriptions that other learners shared (🌍 Explore, shared Roadmaps and subjects) can be translated into your language. They are sent from this device straight to the AI of your own key (Claude or Gemini), never to a noema-lite server, and saved on this device so the same text is not sent twice. Your own notes, private subjects and anything marked private are never sent. Machine translations may contain mistakes: you can always show the original. Translating uses your key’s quota and may cost a little.",
+  "mt.set.consent": "When this is on, titles and descriptions that other learners shared (🌍 Explore, shared Roadmaps and subjects) can be translated into your language. They are sent from this device straight to the AI of your own key (Claude or Gemini), never to a Noema Academy server, and saved on this device so the same text is not sent twice. Your own notes, private subjects and anything marked private are never sent. Machine translations may contain mistakes: you can always show the original. Translating uses your key’s quota and may cost a little.",
   "@mt.set.consent": {
     "description": "Consent text of machine translation (plain product text, not legal). Explains what is sent where. Keep every fact."
   },

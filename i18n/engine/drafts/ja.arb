@@ -100,7 +100,7 @@
   "engine.author.exportFile": "{file} をダウンロード",
   "engine.author.preview": "プレビュー",
   "engine.author.previewLang": "言語",
-  "engine.author.previewOff": "プレビューにはアプリが必要です。このページを noema-lite から開いてください。",
+  "engine.author.previewOff": "プレビューにはアプリが必要です。このページを Noema Academy から開いてください。",
   "engine.author.previewStale": "問題を直すとプレビューが更新されます。今は問題のない最後の版を表示しています。",
   "engine.author.problems": "{n, plural, other {#件の問題}}",
   "engine.author.problemsNone": "問題はありません",

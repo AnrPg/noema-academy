@@ -96,7 +96,7 @@ export default async function handler(req) {
   if (req.method !== 'GET') return fail(req, 405, 'img.method', {}, 'GET only');
   // only this site's own pages (browsers always send Origin or Referer for these requests)
   const from = req.headers.get('origin') || req.headers.get('referer') || '';
-  try { if (from && new URL(from).host !== me.host) return fail(req, 403, 'img.origin', {}, 'only for noema-lite pages'); } catch (e) { return fail(req, 403, 'img.bad_origin', {}, 'bad origin'); }
+  try { if (from && new URL(from).host !== me.host) return fail(req, 403, 'img.origin', {}, 'only for Noema Academy pages'); } catch (e) { return fail(req, 403, 'img.bad_origin', {}, 'bad origin'); }
   if (me.pathname.endsWith('/api/imgsearch')) {
     const q = (me.searchParams.get('q') || '').slice(0, 200), n = Math.min(30, Math.max(1, +me.searchParams.get('n') || 12));
     const sources = (me.searchParams.get('sources') || '').split(',').map(x => x.trim()).filter(Boolean);

@@ -142,7 +142,7 @@
   },
   "roadmap.map.lib.waitingClaude": "waiting for your Claude app",
   "@roadmap.map.lib.waitingClaude": {
-    "description": "Status of a Roadmap: work is waiting to be done in the learner’s Claude app (through the noema-lite connector)."
+    "description": "Status of a Roadmap: work is waiting to be done in the learner’s Claude app (through the Noema Academy connector)."
   },
   "roadmap.map.lib.waitingClaudeTap": "waiting for your Claude app — tap",
   "@roadmap.map.lib.waitingClaudeTap": {
@@ -286,7 +286,7 @@
       }
     }
   },
-  "roadmap.map.share.needCloud": "Sharing needs a noema-lite cloud account (⚙️ → Cloud) — for you and for the people you share with.",
+  "roadmap.map.share.needCloud": "Sharing needs a Noema Academy cloud account (⚙️ → Cloud) — for you and for the people you share with.",
   "@roadmap.map.share.needCloud": {
     "description": "Warning in the share dialog when the learner has no cloud account. “⚙️ → Cloud” is the path to the setting."
   },
@@ -468,7 +468,7 @@
   "@roadmap.map.pub.openJoined": {
     "description": "Button on a public Roadmap the learner has joined."
   },
-  "roadmap.map.pub.joinNeedsCloud": "Joining needs a noema-lite cloud account (⚙️ → Cloud) — your progress is kept there.",
+  "roadmap.map.pub.joinNeedsCloud": "Joining needs a Noema Academy cloud account (⚙️ → Cloud) — your progress is kept there.",
   "@roadmap.map.pub.joinNeedsCloud": {
     "description": "Toast when joining a public Roadmap without a cloud account."
   },
@@ -492,9 +492,9 @@
   "@roadmap.map.keys.claudeOff": {
     "description": "Next to “➖ Claude”: no Claude API key on this device."
   },
-  "roadmap.map.keys.claudeTip": "Claude builds the best Roadmaps and subjects (it researches official sources and adds pictures). It uses your Claude API key and costs a few dollars per prepared step; you set a limit per step. Get a key: ✨ Create with Claude → “Here in noema-lite” (steps 1–3).",
+  "roadmap.map.keys.claudeTip": "Claude builds the best Roadmaps and subjects (it researches official sources and adds pictures). It uses your Claude API key and costs a few dollars per prepared step; you set a limit per step. Get a key: ✨ Create with Claude → “Here in Noema Academy” (steps 1–3).",
   "@roadmap.map.keys.claudeTip": {
-    "description": "Explanation of the Claude API key option (mentions cost). “✨ Create with Claude → Here in noema-lite” is a path in the app."
+    "description": "Explanation of the Claude API key option (mentions cost). “✨ Create with Claude → Here in Noema Academy” is a path in the app."
   },
   "roadmap.map.keys.notClaude": "That is not a Claude API key (sk-ant-…).",
   "@roadmap.map.keys.notClaude": {
@@ -540,7 +540,7 @@
   "@roadmap.map.ai.gemini": {
     "description": "Option of the AI picker."
   },
-  "roadmap.map.ai.appIntro": "**💬 Your own Claude does the work **(Claude app or claude.ai, with your Free / Pro / Max plan) — it {what, select, plan {plans the chapters of your steps and prepares each step as a subject (from your files, when the step has some)} other {builds the Roadmap and prepares the steps}}; noema-lite only shows you what to paste into a Claude chat, and the results arrive here by themselves.",
+  "roadmap.map.ai.appIntro": "**💬 Your own Claude does the work **(Claude app or claude.ai, with your Free / Pro / Max plan) — it {what, select, plan {plans the chapters of your steps and prepares each step as a subject (from your files, when the step has some)} other {builds the Roadmap and prepares the steps}}; Noema Academy only shows you what to paste into a Claude chat, and the results arrive here by themselves.",
   "@roadmap.map.ai.appIntro": {
     "description": "Explanation of the “Claude app” option. Text between ** and ** is shown in bold (keep the asterisks). {what}: plan = for an imported Roadmap, other = for a new one. Free / Pro / Max are Claude plan names.",
     "placeholders": {
@@ -554,11 +554,11 @@
   "@roadmap.map.ai.appCheaper": {
     "description": "Bullet under the Claude app option (about cost)."
   },
-  "roadmap.map.ai.cloudOk": "Cloud account: ✅ — Claude saves into it through the noema-lite connector.",
+  "roadmap.map.ai.cloudOk": "Cloud account: ✅ — Claude saves into it through the Noema Academy connector.",
   "@roadmap.map.ai.cloudOk": {
     "description": "Bullet: the learner has a cloud account, so the connector works."
   },
-  "roadmap.map.ai.cloudNeeded": "The connector needs a noema-lite cloud account (⚙️ → Cloud). Without it you can still copy each task into Claude and paste the answer back.",
+  "roadmap.map.ai.cloudNeeded": "The connector needs a Noema Academy cloud account (⚙️ → Cloud). Without it you can still copy each task into Claude and paste the answer back.",
   "@roadmap.map.ai.cloudNeeded": {
     "description": "Warning bullet: no cloud account."
   },
@@ -650,7 +650,7 @@
   "@roadmap.map.app.s1": {
     "description": "Step 1 of using the Claude app."
   },
-  "roadmap.map.app.s1tip": "The Claude app (computer or phone) or claude.ai, with the noema-lite connector switched on (in the chat: + → Connectors). Only the first time: ❓ Set up Claude → C.",
+  "roadmap.map.app.s1tip": "The Claude app (computer or phone) or claude.ai, with the Noema Academy connector switched on (in the chat: + → Connectors). Only the first time: ❓ Set up Claude → C.",
   "@roadmap.map.app.s1tip": {
     "description": "Explanation of step 1. “+ → Connectors” is the path in Claude’s own interface."
   },
@@ -720,13 +720,13 @@
   },
   "roadmap.map.man.title": "No connector? Do it by hand",
   "@roadmap.map.man.title": {
-    "description": "Collapsible section: use the Claude app without the noema-lite connector, by copying and pasting."
+    "description": "Collapsible section: use the Claude app without the Noema Academy connector, by copying and pasting."
   },
   "roadmap.map.man.pastePh": "Paste Claude’s answer here (the JSON object)",
   "@roadmap.map.man.pastePh": {
     "description": "Placeholder of the box where the learner pastes Claude’s answer."
   },
-  "roadmap.map.man.next": "Next task: {task}. Copy it into any Claude chat{files, select, yes { and attach the files it names} other {}}, then paste Claude’s answer below — noema-lite checks it exactly like its own agents.",
+  "roadmap.map.man.next": "Next task: {task}. Copy it into any Claude chat{files, select, yes { and attach the files it names} other {}}, then paste Claude’s answer below — Noema Academy checks it exactly like its own agents.",
   "@roadmap.map.man.next": {
     "description": "Doing a Claude-app task by hand. {task} = the task’s title; files = yes when the task needs files attached.",
     "placeholders": {
@@ -894,7 +894,7 @@
   "@roadmap.map.new.whichAi": {
     "description": "Step title in the New Roadmap form."
   },
-  "roadmap.map.new.whichAiApp": "**💬 Claude app (recommended): **your own Claude — the Claude app or claude.ai with your Free / Pro / Max plan — runs the four agents and prepares the steps. noema-lite shows you one message to paste into a Claude chat; what Claude makes arrives here by itself (through the noema-lite connector), or you paste it back by hand. No cost beyond your plan — usually the cheapest way, especially for big Roadmaps; your plan’s usage limits may spread the work over a few days.",
+  "roadmap.map.new.whichAiApp": "**💬 Claude app (recommended): **your own Claude — the Claude app or claude.ai with your Free / Pro / Max plan — runs the four agents and prepares the steps. Noema Academy shows you one message to paste into a Claude chat; what Claude makes arrives here by itself (through the Noema Academy connector), or you paste it back by hand. No cost beyond your plan — usually the cheapest way, especially for big Roadmaps; your plan’s usage limits may spread the work over a few days.",
   "@roadmap.map.new.whichAiApp": {
     "description": "Info about the Claude-app option. Text between ** and ** is bold (keep the asterisks)."
   },
@@ -950,7 +950,7 @@
   "@roadmap.map.new.preparing": {
     "description": "Step title in the New Roadmap form."
   },
-  "roadmap.map.new.preparingTip": "Every step becomes a full subject, made from official sources. noema-lite prepares the next open steps in the background while the app is open, so they are ready when you get there.",
+  "roadmap.map.new.preparingTip": "Every step becomes a full subject, made from official sources. Noema Academy prepares the next open steps in the background while the app is open, so they are ready when you get there.",
   "@roadmap.map.new.preparingTip": {
     "description": "Help of “Preparing the steps”."
   },
@@ -2438,7 +2438,7 @@
   },
   "roadmap.map.guide.t4f": "is imported as it is (with its chapters)",
   "@roadmap.map.guide.t4f": {
-    "description": "Import guide, meaning of “a Roadmap exported from noema-lite”."
+    "description": "Import guide, meaning of “a Roadmap exported from Noema Academy”."
   },
   "roadmap.map.guide.s5": "5 · Anything else",
   "@roadmap.map.guide.s5": {
@@ -3530,7 +3530,7 @@
   "@roadmap.map.q.n1": {
     "description": "Overnight help, step 1."
   },
-  "roadmap.map.q.n2": "In Claude Desktop: Scheduled → New task. Paste the message (📋 above), choose “every hour” (or every 2 hours) for the night, and make sure the noema-lite connector and code execution are on for it.",
+  "roadmap.map.q.n2": "In Claude Desktop: Scheduled → New task. Paste the message (📋 above), choose “every hour” (or every 2 hours) for the night, and make sure the Noema Academy connector and code execution are on for it.",
   "@roadmap.map.q.n2": {
     "description": "Overnight help, step 2. “Scheduled → New task” and “every hour” are words of Claude Desktop’s interface — use the words Claude Desktop shows in your language if you know them."
   },
@@ -3702,7 +3702,7 @@
   "@roadmap.map.guide.c.rev": {
     "description": "Import guide, left column: the ⇄ checkbox under “How to read it” (roadmap.map.imp.howRead)."
   },
-  "roadmap.map.guide.c.exported": "a Roadmap exported from noema-lite",
+  "roadmap.map.guide.c.exported": "a Roadmap exported from Noema Academy",
   "@roadmap.map.guide.c.exported": {
     "description": "Import guide, left column: describes a situation, not syntax."
   },
@@ -3950,7 +3950,7 @@
   "@roadmap.map.src.orApp": {
     "description": "Fold: build the subject in the Claude app instead."
   },
-  "roadmap.map.src.appCourse": "In a new Claude chat with the noema-lite connector, attach these files: {files}. Then paste the message.",
+  "roadmap.map.src.appCourse": "In a new Claude chat with the Noema Academy connector, attach these files: {files}. Then paste the message.",
   "@roadmap.map.src.appCourse": {
     "description": "How to build the subject in the Claude app. files = the file names.",
     "placeholders": {

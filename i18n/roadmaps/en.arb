@@ -146,7 +146,7 @@
   "@roadmap.build.plannedByApp": {
     "description": "Log line: the learner’s Claude app plans the chapters of the Roadmap’s steps."
   },
-  "roadmap.build.needKey": "Add a Claude API key (✨ Create with Claude → Here in noema-lite) or a Gemini key (⚙️ Settings) first.",
+  "roadmap.build.needKey": "Add a Claude API key (✨ Create with Claude → Here in Noema Academy) or a Gemini key (⚙️ Settings) first.",
   "@roadmap.build.needKey": {
     "description": "Error when a Roadmap should be built in the app but no AI key is set. Names menu paths of the app."
   },
@@ -431,7 +431,7 @@
     }
   },
   "roadmap.jobs.stepReady": "“{title}” — prepared by your Claude app — is ready to study",
-  "roadmap.jobs.newVersion": "A newer noema-lite is out — it opens the next time you come back to this tab",
+  "roadmap.jobs.newVersion": "A newer Noema Academy is out — it opens the next time you come back to this tab",
   "@roadmap.jobs.newVersion": {
     "description": "Toast: this tab runs an older build than the website; it reloads itself the next time the learner comes back to it (what Claude saved meanwhile waits for it)."
   },
@@ -520,11 +520,11 @@
   "@roadmap.jobs.noZip": {
     "description": "Error: the app cannot write the .zip bundle of a step (its zip library did not load)."
   },
-  "roadmap.jobs.notPackage": "This file is not a noema-lite package (.noema.zip) or pack (.json).",
+  "roadmap.jobs.notPackage": "This file is not a Noema Academy package (.noema.zip) or pack (.json).",
   "@roadmap.jobs.notPackage": {
     "description": "Error when importing a step’s package: the file is neither a .noema.zip package nor a .json pack."
   },
-  "roadmap.jobs.notPack": "This file is not a noema-lite subject pack.",
+  "roadmap.jobs.notPack": "This file is not a Noema Academy subject pack.",
   "@roadmap.jobs.notPack": {
     "description": "Error when importing a step’s package: the file is not a subject pack."
   },

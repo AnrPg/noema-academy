@@ -2,7 +2,7 @@
 export const VERSION = '1.1.0';
 /** The protocol versions this server speaks (the first is the newest). */
 export const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'] as const;
-export const SERVER_INFO = { name: 'noema-lite', title: 'noema-lite study packs', version: VERSION } as const;
+export const SERVER_INFO = { name: 'noema-lite', title: 'Noema Academy study packs', version: VERSION } as const;
 
 /** What claude.ai shows the model about this server (initialize → instructions). */
 export const INSTRUCTIONS =

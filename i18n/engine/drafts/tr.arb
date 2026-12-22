@@ -100,7 +100,7 @@
   "engine.author.exportFile": "{file} indir",
   "engine.author.preview": "Önizleme",
   "engine.author.previewLang": "Dil",
-  "engine.author.previewOff": "Önizleme için uygulama gerekir: bu sayfayı noema-lite içinden aç.",
+  "engine.author.previewOff": "Önizleme için uygulama gerekir: bu sayfayı Noema Academy içinden aç.",
   "engine.author.previewStale": "Önizlemeyi güncellemek için sorunları düzelt. Önizleme, sorunsuz son sürümü gösteriyor.",
   "engine.author.problems": "{n, plural, one {# sorun} other {# sorun}}",
   "engine.author.problemsNone": "Sorun yok",

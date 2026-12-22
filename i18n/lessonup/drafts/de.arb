@@ -23,7 +23,7 @@
   "lu.send.safe": "An der Lektion ändert sich nichts, bis du die Änderungen gesehen und bestätigt hast.",
   "lu.send.go": "Senden",
   "lu.send.sent": "Bereit für Claude: „{chapter}“",
-  "lu.send.step1Connector": "Kopiere die Nachricht und füge sie in einen Claude-Chat mit dem noema-lite-Connector ein.",
+  "lu.send.step1Connector": "Kopiere die Nachricht und füge sie in einen Claude-Chat mit dem Noema-Academy-Connector ein.",
   "lu.send.step2Connector": "Wenn Claude fertig ist, warten die Änderungen unter der 🔔 auf dich.",
   "lu.send.step1Copy": "Kopiere die Nachricht (sie enthält den Chat und die Lektion) und füge sie in einen Claude-Chat ein.",
   "lu.send.step2Copy": "Füge die Antwort von Claude hier ein, um die Änderungen zu sehen.",

@@ -100,7 +100,7 @@
   "engine.author.exportFile": "{file} डाउनलोड करें",
   "engine.author.preview": "पूर्वावलोकन",
   "engine.author.previewLang": "भाषा",
-  "engine.author.previewOff": "पूर्वावलोकन के लिए ऐप चाहिए: यह पेज noema-lite से खोलिए।",
+  "engine.author.previewOff": "पूर्वावलोकन के लिए ऐप चाहिए: यह पेज Noema Academy से खोलिए।",
   "engine.author.previewStale": "पूर्वावलोकन अपडेट करने के लिए समस्याएँ ठीक कीजिए। अभी यह बिना समस्याओं वाला पिछला संस्करण दिखा रहा है।",
   "engine.author.problems": "{n, plural, one {# समस्या} other {# समस्याएँ}}",
   "engine.author.problemsNone": "कोई समस्या नहीं",

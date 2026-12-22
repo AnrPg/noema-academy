@@ -100,7 +100,7 @@
   "engine.author.exportFile": "Shkarko {file}",
   "engine.author.preview": "Parapamja",
   "engine.author.previewLang": "Gjuha",
-  "engine.author.previewOff": "Parapamja ka nevojë për aplikacionin: hape këtë faqe nga noema-lite.",
+  "engine.author.previewOff": "Parapamja ka nevojë për aplikacionin: hape këtë faqe nga Noema Academy.",
   "engine.author.previewStale": "Ndreq problemet që të përditësohet parapamja. Ajo tregon versionin e fundit pa probleme.",
   "engine.author.problems": "{n, plural, one {# problem} other {# probleme}}",
   "engine.author.problemsNone": "Asnjë problem",

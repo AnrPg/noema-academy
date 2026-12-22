@@ -13,7 +13,7 @@ scripts/svgkit.py).
 import json, os, zipfile
 
 PLUGIN_VERSION = '1.6.0'
-DESCRIPTION = ('noema-lite: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
+DESCRIPTION = ('Noema Academy: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
                'interactive subject packs and Roadmaps, index large books once on the server '
                '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '
                'into your noema-lite account through the noema-lite connector.')
@@ -132,9 +132,9 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
         'noema-corpus-roadmap': _corpus_skill(root),
     }
     meta = {'name': 'noema-lite', 'version': PLUGIN_VERSION, 'description': DESCRIPTION,
-            'author': {'name': 'noema-lite'}, 'homepage': site_url, 'license': 'proprietary',
+            'author': {'name': 'Noema Academy'}, 'homepage': site_url, 'license': 'proprietary',
             'keywords': ['study', 'education', 'rag', 'flashcards', 'courses']}
-    readme = lambda how: (f'# noema-lite plugin {PLUGIN_VERSION}\n\nThe noema-lite connector ({mcp_url}) and six skills:\n'
+    readme = lambda how: (f'# Noema Academy plugin {PLUGIN_VERSION}\n\nThe Noema Academy connector ({mcp_url}) and six skills:\n'
                           '- **noema-tutor** — a demanding personal tutor over your sources, in this chat: a questionnaire on how you '
                           'want to be taught, then teaching with hard exercises after every reply, graded and remembered\n'
                           '- **noema-pack-builder** — sources → interactive subject packs and Roadmaps\n'

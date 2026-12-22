@@ -21,7 +21,7 @@
   "mt.consent.title": "Traduire les textes partagés ?",
   "mt.consent.turnOn": "Activer et traduire",
   "mt.set.title": "Traduction automatique",
-  "mt.set.consent": "Quand c’est activé, les titres et descriptions partagés par d’autres apprenants (🌍 Explorer, parcours et matières partagés) peuvent être traduits dans ta langue. Ils sont envoyés depuis cet appareil directement à l’IA de ta propre clé (Claude ou Gemini), jamais à un serveur de noema-lite, et enregistrés sur cet appareil pour qu’un même texte ne soit pas envoyé deux fois. Tes notes, tes matières privées et tout ce qui est marqué comme privé ne sont jamais envoyés. Les traductions automatiques peuvent contenir des erreurs : tu peux toujours voir l’original. Traduire utilise le quota de ta clé et peut coûter un peu.",
+  "mt.set.consent": "Quand c’est activé, les titres et descriptions partagés par d’autres apprenants (🌍 Explorer, parcours et matières partagés) peuvent être traduits dans ta langue. Ils sont envoyés depuis cet appareil directement à l’IA de ta propre clé (Claude ou Gemini), jamais à un serveur de Noema Academy, et enregistrés sur cet appareil pour qu’un même texte ne soit pas envoyé deux fois. Tes notes, tes matières privées et tout ce qui est marqué comme privé ne sont jamais envoyés. Les traductions automatiques peuvent contenir des erreurs : tu peux toujours voir l’original. Traduire utilise le quota de ta clé et peut coûter un peu.",
   "mt.set.enable": "Traduire les textes partagés avec ma propre clé d’IA",
   "mt.set.provider": "Traduire avec",
   "mt.set.auto": "Automatique (Claude si sa clé est là, sinon Gemini)",

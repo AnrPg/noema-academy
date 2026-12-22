@@ -100,7 +100,7 @@
   "engine.author.exportFile": "تنزيل {file}",
   "engine.author.preview": "المعاينة",
   "engine.author.previewLang": "اللغة",
-  "engine.author.previewOff": "تحتاج المعاينة إلى التطبيق: افتح هذه الصفحة من noema-lite.",
+  "engine.author.previewOff": "تحتاج المعاينة إلى التطبيق: افتح هذه الصفحة من Noema Academy.",
   "engine.author.previewStale": "أصلح المشكلات لتتحدّث المعاينة. إنها تعرض آخر نسخة خالية من المشكلات.",
   "engine.author.problems": "{n, plural, zero {لا مشكلات} one {مشكلة واحدة} two {مشكلتان} few {# مشكلات} many {# مشكلةً} other {# مشكلة}}",
   "engine.author.problemsNone": "لا توجد مشكلات",

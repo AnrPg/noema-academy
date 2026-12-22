@@ -2,7 +2,7 @@
 {{ $l := printf "%v" .Data.locale }}{{ if eq $l "el" }}
 <div lang="el" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">Επιβεβαίωσε ότι είσαι εσύ</h2>
-  <p style="margin: 0 0 20px;">Γράψε αυτόν τον κωδικό στο noema-lite για να επιβεβαιώσεις ότι είσαι εσύ:</p>
+  <p style="margin: 0 0 20px;">Γράψε αυτόν τον κωδικό στο Noema Academy για να επιβεβαιώσεις ότι είσαι εσύ:</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">Αν δεν το ζήτησες εσύ, αγνόησε αυτό το e-mail.</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -10,7 +10,7 @@
 {{ else if eq $l "ru" }}
 <div lang="ru" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">Подтверди, что это ты</h2>
-  <p style="margin: 0 0 20px;">Введи этот код в noema-lite, чтобы подтвердить, что это ты:</p>
+  <p style="margin: 0 0 20px;">Введи этот код в Noema Academy, чтобы подтвердить, что это ты:</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">Если это был не ты, просто не обращай внимания на это письмо.</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -18,7 +18,7 @@
 {{ else if eq $l "fr" }}
 <div lang="fr" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">Confirme que c’est bien toi</h2>
-  <p style="margin: 0 0 20px;">Saisis ce code dans noema-lite pour confirmer que c’est bien toi :</p>
+  <p style="margin: 0 0 20px;">Saisis ce code dans Noema Academy pour confirmer que c’est bien toi :</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">Si tu n’as rien demandé, tu peux ignorer cet e-mail.</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -26,7 +26,7 @@
 {{ else if eq $l "de" }}
 <div lang="de" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">Bestätige, dass du es bist</h2>
-  <p style="margin: 0 0 20px;">Gib diesen Code in noema-lite ein, um zu bestätigen, dass du es bist:</p>
+  <p style="margin: 0 0 20px;">Gib diesen Code in Noema Academy ein, um zu bestätigen, dass du es bist:</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">Falls du das nicht angefordert hast, kannst du diese E-Mail ignorieren.</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -34,7 +34,7 @@
 {{ else if eq $l "zh-Hans" }}
 <div lang="zh-Hans" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">确认是你本人</h2>
-  <p style="margin: 0 0 20px;">在 noema-lite 中输入此验证码，确认是你本人：</p>
+  <p style="margin: 0 0 20px;">在 Noema Academy 中输入此验证码，确认是你本人：</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">如果这不是你本人的操作，可以忽略这封邮件。</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -42,7 +42,7 @@
 {{ else if eq $l "zh-Hant" }}
 <div lang="zh-Hant" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">確認是你本人</h2>
-  <p style="margin: 0 0 20px;">在 noema-lite 中輸入此驗證碼，確認是你本人：</p>
+  <p style="margin: 0 0 20px;">在 Noema Academy 中輸入此驗證碼，確認是你本人：</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">如果這不是你本人的操作，可以忽略這封電子郵件。</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>
@@ -50,7 +50,7 @@
 {{ else }}
 <div lang="en" dir="ltr" style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1f2933; line-height: 1.5;">
   <h2 style="margin: 0 0 16px; font-size: 22px;">Confirm it’s you</h2>
-  <p style="margin: 0 0 20px;">Enter this code in noema-lite to confirm it’s you:</p>
+  <p style="margin: 0 0 20px;">Enter this code in Noema Academy to confirm it’s you:</p>
   <p style="margin: 0 0 24px; font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, Menlo, Consolas, monospace;" dir="ltr">{{ .Token }}</p>
   <p style="margin: 24px 0 0; font-size: 13px; color: #7b8794;">If you did not ask for this, you can ignore this e-mail.</p>
   <p style="margin: 8px 0 0; font-size: 13px; color: #7b8794;">noema-lite</p>

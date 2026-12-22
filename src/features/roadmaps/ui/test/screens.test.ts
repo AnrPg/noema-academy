@@ -378,7 +378,7 @@ describe('sharing', () => {
 
   test('without a cloud account: it says so', async () => {
     const s = await open(fakeData(course()));
-    assert.match(text(s), /Sharing needs a noema-lite cloud account/);
+    assert.match(text(s), /Sharing needs a Noema Academy cloud account/);
   });
 
   test('not shared yet: public, with the steps prepared; then invite someone, the people, stop sharing', async () => {

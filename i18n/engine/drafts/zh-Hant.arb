@@ -100,7 +100,7 @@
   "engine.author.exportFile": "下載 {file}",
   "engine.author.preview": "預覽",
   "engine.author.previewLang": "語言",
-  "engine.author.previewOff": "預覽需要應用程式：請從 noema-lite 開啟這個頁面。",
+  "engine.author.previewOff": "預覽需要應用程式：請從 Noema Academy 開啟這個頁面。",
   "engine.author.previewStale": "修正問題後預覽才會更新。目前顯示的是最後一個沒有問題的版本。",
   "engine.author.problems": "{n, plural, other {# 個問題}}",
   "engine.author.problemsNone": "沒有問題",
