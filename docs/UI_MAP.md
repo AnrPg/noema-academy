@@ -95,7 +95,9 @@ as it was left (the answer given, its feedback), tagged “View only”, nothing
 In a run, each exercise also has 💡 Hint beside Check: one level at a time (look again, what matters, the idea behind
 it, a worked example like it, then the solution), the first only after a few seconds of thought, every level's words
 from the pack itself (the section, its hook or first paragraph, a flashcard or another exercise of that section); the
-solution is the card's own reveal and counts as not known. After a wrong answer, "What happened?" offers six one-tap
+solution is the card's own reveal and counts as not known, offered only where the reveal shows the whole answer (one
+choice, true or false; elsewhere the ladder ends at the worked example). A hint that arrives after the answer changes
+nothing, and the hint and "what happened?" buttons keep Enter to themselves (no Check, no Next). After a wrong answer, "What happened?" offers six one-tap
 reasons (I didn't know it, I mixed it up, I missed a detail, I read it differently, I tapped the wrong thing, something
 else); the tap weighs on the diagnosis, never decides it. The Mistakes gym adds "By pattern" above "By trap": the
 patterns the diagnosis sees (not learnt yet, a mistaken idea, mixed up, a missing basis, slips), the strongest first,

@@ -91,3 +91,13 @@ test('the gym by pattern: strongest first, a confusion takes its neighbour’s m
     [['h2', 'Use Ohm’s law', ['q1', 'q3']]],
   );
 });
+
+test('an exercise without a learnable is its own unit, as in the diagnosis: named by its question', () => {
+  const a = app();
+  const lone: Exercise = { id: 'q9', type: 'mcq', section: 's1', difficulty: 1, tags: [], q: 'Which **law** links voltage and current?' };
+  const groups = patternGroups(a, [lone], [{ id: 'h9', kind: 'gap', learnable: 'q9', target: 'q9', support: 'moderate' }]);
+  assert.deepEqual(
+    groups.map(g => [g.label, g.exercises.map(e => e.id)]),
+    [['Which law links voltage and current?', ['q9']]],
+  );
+});

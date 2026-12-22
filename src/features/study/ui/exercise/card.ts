@@ -126,6 +126,9 @@ const CONF_LEVELS: readonly (readonly [Conf, string])[] = [
   ['think', '●●○'],
   ['guess', '●○○'],
 ];
+/** 🧭 the types whose reveal shows the whole solution even when nothing was answered: only they offer the hint ladder's
+    last level (elsewhere it stops at the worked example) */
+const SOLUTION_TYPES = new Set(['mcq', 'tf']);
 const REPORT_REASONS = ['wrong', 'unclear', 'source', 'trivial', 'typo', 'other'] as const;
 const PAGE_RE = /^\s*(?:p\.?|pp\.?|page|σ\.|стр\.?)\s*(\d+)/i;
 /** the one-tap types: answering is the check */
@@ -242,6 +245,7 @@ export class ExerciseCard extends StudyElement {
     this.#hintBusy = true;
     try {
       const r = await loop.hint(this.#ex.id, this.#hintLevel, Date.now() - this.#shownAt);
+      if (this._locked() || !this.isConnected) return; // answered (or left) meanwhile: the late hint changes nothing
       if ('refused' in r) this.#hintNote = this.#app.t(r.refused === 'think_first' ? 'engine.hint.thinkFirst' : 'engine.hint.noMore');
       else {
         this.#hintLevel = r.level;
@@ -290,7 +294,8 @@ export class ExerciseCard extends StudyElement {
 
   #hintButton(): TemplateResult | typeof nothing {
     const app = this.#app;
-    if (!this.#o.helps || !app.host.loop || this.#ex._ai || this.#locked || this.#hintLevel >= 5) return nothing;
+    const last = SOLUTION_TYPES.has(this.#ex.type) ? 5 : 4;
+    if (!this.#o.helps || !app.host.loop || this.#ex._ai || this.#locked || this.#hintLevel >= last) return nothing;
     const label = app.t(this.#hintLevel >= 4 ? 'engine.hint.solution' : this.#hintLevel ? 'engine.hint.another' : 'engine.hint.ask');
     return html`<button
         class="btn small ex-hintbtn"

@@ -21,7 +21,7 @@ export function mistakesView(app: StudyApp): void {
 /** one pattern of the gym: its open mistakes (those on its learnable, and on its neighbour when it is a confusion) */
 export interface PatternGroup {
   readonly pattern: MistakePattern;
-  /** the learnable's goal in the chapter's map (else its id) */
+  /** the learnable's goal in the chapter's map (else the start of the exercise's question, else the id) */
   readonly label: string;
   readonly exercises: readonly Exercise[];
 }
@@ -30,21 +30,29 @@ const STRENGTH = { strong: 0, moderate: 1, weak: 2 } as const;
 
 /** The open mistakes by pattern: the strongest first, a pattern without mistakes left out, each mistake in its first pattern only. */
 export function patternGroups(app: StudyApp, list: readonly Exercise[], patterns: readonly MistakePattern[]): PatternGroup[] {
-  const goal = (lr: string): string => {
+  const goal = (lr: string): string | undefined => {
     for (const c of app.course.chapters) {
       const g = c.map?.learnables?.find(l => l.id === lr)?.goal;
       if (g) return g;
     }
-    return lr;
+    return undefined;
   };
+  // the diagnosis's identity of an exercise: its learnable, else the exercise itself (domain/learner/l2/evidence.ts)
+  const unit = (e: Exercise): string => e.lr ?? e.id;
   const taken = new Set<string>();
   const out: PatternGroup[] = [];
   for (const p of [...patterns].sort((a, b) => STRENGTH[a.support] - STRENGTH[b.support])) {
     const on = new Set([p.learnable, ...(p.kind === 'interference' ? [p.target] : [])]);
-    const xs = list.filter(e => e.lr !== undefined && on.has(e.lr) && !taken.has(e.id));
-    if (!xs.length) continue;
+    const xs = list.filter(e => on.has(unit(e)) && !taken.has(e.id));
+    const first = xs[0];
+    if (!first) continue;
     for (const e of xs) taken.add(e.id);
-    out.push({ pattern: p, label: goal(p.learnable), exercises: xs });
+    // its name: the learnable's goal, else (a pattern on one exercise) the start of its question
+    const q = (first.q ?? '')
+      .replace(/[*_`#]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    out.push({ pattern: p, label: goal(p.learnable) ?? (q ? (q.length > 60 ? `${q.slice(0, 59)}…` : q) : p.learnable), exercises: xs });
   }
   return out;
 }

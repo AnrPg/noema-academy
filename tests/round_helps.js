@@ -47,9 +47,10 @@ const logged = (page, type) => page.evaluate(async t => (await NoemaCore.learnin
   console.log('A. too soon: think first');
   let s = await look(page);
   ok(/Νύξη/.test(s.hintBtn) && !s.hints.length, 'a 💡 Hint button, in Greek, no hint yet: ' + s.hintBtn);
-  await click(page, '.ex-hintbtn'); await until(async () => (await look(page)).note);
+  await page.focus('main .ex-hintbtn'); await page.keyboard.press('Enter'); await until(async () => (await look(page)).note);
   s = await look(page);
-  ok(/Σκέψου/.test(s.note) && !s.hints.length, 'asked at once: think first, no hint: ' + s.note);
+  ok(/Σκέψου/.test(s.note) && !s.hints.length, 'asked at once (Enter on 💡): think first, no hint: ' + s.note);
+  ok(!s.locked, 'Enter on 💡 asks for a hint, it does not check the answer');
 
   console.log('B. after the time to think: one level at a time, then the solution');
   await wait(8200);
