@@ -5,5 +5,6 @@
   "loader.storage.low": "Der Speicher dieses Geräts ist fast voll ({pct} % belegt). Erstelle eine Sicherung (Ich › Daten und Synchronisierung) und entferne dann Fächer, die du nicht mehr brauchst.",
   "loader.pwa.updateReady": "Eine neue Version ist bereit.",
   "loader.pwa.reload": "Neu laden",
-  "loader.pwa.later": "Später"
+  "loader.pwa.later": "Später",
+  "loader.cloud.google": "Mit Google fortfahren"
 }

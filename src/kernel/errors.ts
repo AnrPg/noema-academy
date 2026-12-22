@@ -23,6 +23,7 @@ export const USER_ERROR_CODES = [
   'auth.email_rate_limit',
   'auth.rate_limit',
   'auth.otp_expired',
+  'auth.oauth_failed',
   'auth.email_invalid',
   'auth.signup_disabled',
   'auth.user_banned',

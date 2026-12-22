@@ -5,5 +5,6 @@
   "loader.storage.low": "Lo spazio di archiviazione di questo dispositivo è quasi pieno ({pct}% in uso). Fai un backup (Io › Dati e sincronizzazione), poi rimuovi le materie che non ti servono più.",
   "loader.pwa.updateReady": "È pronta una nuova versione.",
   "loader.pwa.reload": "Ricarica",
-  "loader.pwa.later": "Più tardi"
+  "loader.pwa.later": "Più tardi",
+  "loader.cloud.google": "Continua con Google"
 }

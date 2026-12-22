@@ -15,6 +15,11 @@ place for observability. The database already runs in the owner's self-hosted Su
 - **No dependency on Netlify** (the owner, 2026-12-22): nothing new is built to run on Netlify, and the static app, its
   previews and today's connector move into the cluster later, so the Netlify account can be closed. The server code
   stays web-standard (Request → Response), but nothing relies on another host.
+- **noema-web** (2026-12-22, phase 2): the static app and the Claude connector are one more deployment in the cluster, from
+  the image `ghcr.io/anrpg/noema-web` (docker/web.Dockerfile runs what Netlify ran: `tools/build.py site` and the pinned
+  Pyodide). `src/composition/web-node.ts` serves dist/site with its `_headers` rules and each dist/functions/*.mjs at the
+  paths of its `export const config`; `NOEMA_SITE_URL` sets the address in /config.js and in the connector, so one image
+  serves staging (`noema-staging.anr.4kq.net`) and production (`noema.anr.4kq.net`). netlify.toml stays until the switch.
 
 ## Consequences
 

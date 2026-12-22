@@ -5,5 +5,6 @@
   "loader.storage.low": "Bu cihazın depolama alanı neredeyse dolu (%{pct} kullanılıyor). Bir yedek al (Ben › Veriler ve eşitleme), ardından artık ihtiyacın olmayan dersleri kaldır.",
   "loader.pwa.updateReady": "Yeni bir sürüm hazır.",
   "loader.pwa.reload": "Yeniden yükle",
-  "loader.pwa.later": "Daha sonra"
+  "loader.pwa.later": "Daha sonra",
+  "loader.cloud.google": "Google ile devam et"
 }

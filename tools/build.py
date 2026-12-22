@@ -412,6 +412,11 @@ def build_site(metas):
     build_tutor_skill(ROOT, os.path.join(out, 'downloads', 'noema-tutor.zip'))   # tutor mode (docs/TUTOR_MODE.md)
     build_corpus_skill(ROOT, os.path.join(out, 'downloads', 'noema-corpus-roadmap.zip'))   # a corpus → one Roadmap (docs/CORPUS_ROADMAP.md)
     build_plugins(ROOT, public_config()['siteUrl'] or 'https://noema-lite.netlify.app', os.path.join(out, 'downloads', 'noema-pack-builder.zip'), os.path.join(out, 'downloads', 'noema-language-builder.zip'), os.path.join(out, 'downloads'))
+    # the same plugins for every other address the image is served at (docker/web.Dockerfile): their MCP configuration
+    # names the connector's address, so src/composition/web-node.ts serves downloads/sites/<host>/ at its own address
+    for site in filter(None, (u.strip().rstrip('/') for u in os.environ.get('NOEMA_SITE_URLS', '').split(','))):
+        host = re.sub(r'^https?://', '', site).split('/')[0]
+        build_plugins(ROOT, site, os.path.join(out, 'downloads', 'noema-pack-builder.zip'), os.path.join(out, 'downloads', 'noema-language-builder.zip'), os.path.join(out, 'downloads', 'sites', host))
     build_mcp_function(metas, os.path.join(ROOT, 'dist', 'functions'))
     build_img_function(os.path.join(ROOT, 'dist', 'functions'))
     wt(os.path.join(out, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/engine/*\n  Cache-Control: public, max-age=300\n/build/*\n  Cache-Control: public, max-age=300\n/engine/vendor/pdfjs/*.mjs\n  Content-Type: text/javascript; charset=utf-8\n/engine/vendor/pdfjs/wasm/*.wasm\n  Content-Type: application/wasm\n/library/*\n  Cache-Control: public, max-age=300\n  Access-Control-Allow-Origin: *\n/build.json\n  Cache-Control: no-store\n/fonts/*\n  Cache-Control: public, max-age=604800\n'

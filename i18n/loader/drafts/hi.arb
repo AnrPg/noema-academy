@@ -5,5 +5,6 @@
   "loader.storage.low": "इस डिवाइस का स्टोरेज लगभग भर गया है ({pct}% इस्तेमाल हो चुका है)। बैकअप बनाएँ (मैं › डेटा और सिंक), फिर वे विषय हटा दें जिनकी अब ज़रूरत नहीं है।",
   "loader.pwa.updateReady": "नया संस्करण तैयार है।",
   "loader.pwa.reload": "फिर से लोड करें",
-  "loader.pwa.later": "बाद में"
+  "loader.pwa.later": "बाद में",
+  "loader.cloud.google": "Google के साथ जारी रखें"
 }

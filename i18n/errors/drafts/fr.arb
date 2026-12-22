@@ -137,5 +137,6 @@
   "err.ui.claude.packageReceived": "Paquet reçu : {file} ({mb, number, ::.0 group-off} Mo, {n, plural, one {# fichier source} many {# de fichiers sources} other {# fichiers sources}})",
   "err.ui.claude.packReceived": "Pack reçu : {file} ({kb, number, ::group-off} Ko)",
   "err.ui.claude.fileFailed": "{file} : {error}",
-  "err.ui.claude.notAPack": "{file} n’est pas un pack valide : {error}"
+  "err.ui.claude.notAPack": "{file} n’est pas un pack valide : {error}",
+  "err.auth.oauth_failed": "La connexion avec Google n’a pas abouti : {detail}"
 }

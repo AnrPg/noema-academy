@@ -5,5 +5,6 @@
   "loader.storage.low": "O armazenamento deste dispositivo está quase cheio ({pct}% utilizado). Faz uma cópia de segurança (Eu › Dados e sincronização) e depois remove as disciplinas de que já não precisas.",
   "loader.pwa.updateReady": "Está disponível uma nova versão.",
   "loader.pwa.reload": "Recarregar",
-  "loader.pwa.later": "Mais tarde"
+  "loader.pwa.later": "Mais tarde",
+  "loader.cloud.google": "Continuar com o Google"
 }

@@ -59,6 +59,14 @@ export interface Cloud {
   signIn(email: string, pw: string): Promise<unknown>;
   signUp(email: string, pw: string, name: string): Promise<{ session?: unknown }>;
   recover(email: string): Promise<unknown>;
+  /** the outside accounts the server takes (Supabase Auth settings), e.g. ['google'] */
+  providers(): Promise<string[]>;
+  /** leaves the page for the provider's sign-in (OAuth with PKCE, engine/cloud.js) */
+  signInWith(provider: string): Promise<void>;
+  /** the error of the outside sign-in that just came back, once */
+  takeOAuthError(): unknown;
+  /** true once, right after an outside sign-in came back with a session */
+  takeSignedIn(): boolean;
   init(cfg: unknown): Promise<unknown>;
   pull(acc: string): Promise<unknown>;
   pullConvos(acc: string): Promise<unknown>;

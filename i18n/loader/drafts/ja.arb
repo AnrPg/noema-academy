@@ -5,5 +5,6 @@
   "loader.storage.low": "このデバイスのストレージがほぼいっぱいです（{pct}% 使用中）。バックアップを作成し（自分 › データと同期）、不要になった科目を削除してください。",
   "loader.pwa.updateReady": "新しいバージョンの準備ができました。",
   "loader.pwa.reload": "再読み込み",
-  "loader.pwa.later": "後で"
+  "loader.pwa.later": "後で",
+  "loader.cloud.google": "Google で続行"
 }

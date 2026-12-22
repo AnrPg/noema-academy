@@ -492,5 +492,6 @@
   "loader.storage.low": "Le stockage de cet appareil est presque plein ({pct} % utilisés). Fais une sauvegarde (Moi › Données et synchronisation), puis retire les matières dont tu n’as plus besoin.",
   "loader.pwa.updateReady": "Une nouvelle version est prête.",
   "loader.pwa.reload": "Recharger",
-  "loader.pwa.later": "Plus tard"
+  "loader.pwa.later": "Plus tard",
+  "loader.cloud.google": "Continuer avec Google"
 }

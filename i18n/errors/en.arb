@@ -912,5 +912,9 @@
         "example": "Unexpected token"
       }
     }
+  },
+  "err.auth.oauth_failed": "Signing in with Google didn’t work: {detail}",
+  "@err.auth.oauth_failed": {
+    "description": "Sign-in error: the learner came back from Google (or another outside account) without a session. {detail} is the server\u2019s own English reason."
   }
 }

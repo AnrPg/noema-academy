@@ -137,5 +137,6 @@
   "err.ui.claude.packageReceived": "Пакет получен: {file} ({mb, number, ::.0 group-off} МБ, {n, plural, one {# файл источника} few {# файла источников} many {# файлов источников} other {# файла источников}})",
   "err.ui.claude.packReceived": "Пакет получен: {file} ({kb, number, ::group-off} КБ)",
   "err.ui.claude.fileFailed": "{file}: {error}",
-  "err.ui.claude.notAPack": "{file} — неверный пакет: {error}"
+  "err.ui.claude.notAPack": "{file} — неверный пакет: {error}",
+  "err.auth.oauth_failed": "Не удалось войти через Google: {detail}"
 }

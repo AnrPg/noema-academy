@@ -137,5 +137,6 @@
   "err.ui.claude.packageReceived": "Το πακέτο ήρθε: {file} ({mb, number, ::.0 group-off} MB, {n, plural, one {# αρχείο πηγής} other {# αρχεία πηγών}})",
   "err.ui.claude.packReceived": "Το πακέτο ήρθε: {file} ({kb, number, ::group-off} KB)",
   "err.ui.claude.fileFailed": "{file}: {error}",
-  "err.ui.claude.notAPack": "Το {file} δεν είναι έγκυρο πακέτο: {error}"
+  "err.ui.claude.notAPack": "Το {file} δεν είναι έγκυρο πακέτο: {error}",
+  "err.auth.oauth_failed": "Η σύνδεση με Google δεν ολοκληρώθηκε: {detail}"
 }
