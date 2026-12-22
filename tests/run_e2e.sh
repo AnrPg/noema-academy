@@ -86,6 +86,7 @@ suites() {
   run bridge node "$ROOT/tests/bridge.js" "$T"         # 文A language help: a pack's words in the learner's own language (docs/BRIDGE.md)
   run sources node "$ROOT/tests/sources.js" "$T"
   run sql_policies python3 "$ROOT/tests/sql_policies.py"   # skips itself when no PostgreSQL is installed
+  run rls_isolation python3 "$ROOT/tests/rls_isolation.py"   # I1-TEN gate: tenants kept apart by row-level security (skips without PostgreSQL)
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

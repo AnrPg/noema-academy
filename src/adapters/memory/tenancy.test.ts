@@ -1,0 +1,61 @@
+/// <reference types="node" />
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { sampleTenant, tenancyContract } from '../../ports/contract/tenancy.contract.ts';
+import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
+import { memoryOutbox } from './dispatch.ts';
+import { memoryTenancy } from './tenancy.ts';
+
+const T0 = Date.UTC(2026, 11, 22);
+tenancyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+
+const ev = (id: string): CloudEvent => ({
+  specversion: '1.0',
+  id,
+  source: '/noema/org',
+  type: 'noema.org.TenantCreated.v1',
+  time: new Date(T0).toISOString(),
+  datacontenttype: 'application/json',
+  data: {},
+});
+
+test('memory: a failed unit of work leaves no event in the outbox; a committed one does', async () => {
+  const outbox = memoryOutbox(() => T0);
+  const { transact } = memoryTenancy(outbox);
+  const a = sampleTenant('tn_mem001', 'a');
+  await assert.rejects(
+    transact('a', async tx => {
+      await tx.tenancy.createTenant(a.tenant, a.owner);
+      await tx.outbox.append([ev('e1')]);
+      throw new Error('boom');
+    }),
+  );
+  assert.equal(outbox.rows().length, 0);
+  await transact('a', async tx => {
+    await tx.tenancy.createTenant(a.tenant, a.owner);
+    await tx.outbox.append([ev('e2')]);
+  });
+  assert.deepEqual(
+    outbox.rows().map(r => r.event.id),
+    ['e2'],
+  );
+});
+
+test('memory: a unit of work that fails does not undo another one that committed meanwhile', async () => {
+  const { transact } = memoryTenancy(memoryOutbox(() => T0));
+  const a = sampleTenant('tn_mem002', 'a');
+  const b = sampleTenant('tn_mem003', 'b');
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>(r => (release = r));
+  const failing = transact('a', async tx => {
+    await tx.tenancy.createTenant(a.tenant, a.owner);
+    await gate;
+    throw new Error('boom');
+  });
+  const other = transact('b', tx => tx.tenancy.createTenant(b.tenant, b.owner));
+  release();
+  await assert.rejects(failing);
+  await other;
+  assert.equal((await transact('b', tx => tx.tenancy.getTenant('tn_mem003')))?.id, 'tn_mem003');
+  assert.equal(await transact('a', tx => tx.tenancy.getTenant('tn_mem002')), null);
+});
