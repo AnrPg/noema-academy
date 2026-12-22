@@ -11,7 +11,8 @@ export interface DecisionRecords {
   record(draft: RecordDraft): AsyncResult<DecisionRecord>;
   get(account: string, id: string): AsyncResult<DecisionRecord>;
   override(account: string, id: string, o: Override): AsyncResult<DecisionRecord>;
-  list(account: string, agent?: string, limit?: number): AsyncResult<readonly DecisionRecord[]>;
+  /** newest first; `since` keeps the records at or after an RFC 3339 time */
+  list(account: string, agent?: string, limit?: number, since?: string): AsyncResult<readonly DecisionRecord[]>;
 }
 
 export function createDecisionRecords(store: DecisionRecordStore<DecisionRecord>): DecisionRecords {
@@ -31,7 +32,8 @@ export function createDecisionRecords(store: DecisionRecordStore<DecisionRecord>
       if (!r.ok) return r;
       return r.value ? ok(r.value) : err(new NoemaError('records.not_found', `no decision record ${id}`, { params: { id } }));
     },
-    list: (account, agent, limit) => store.list(account, { ...(agent ? { agent } : {}), ...(limit ? { limit } : {}) }),
+    list: (account, agent, limit, since) =>
+      store.list(account, { ...(agent ? { agent } : {}), ...(limit ? { limit } : {}), ...(since ? { since } : {}) }),
   };
 }
 

@@ -29,6 +29,7 @@ export interface EventDataMap {
   'external.studied': G.DataExternalStudied;
   'hint.used': G.DataHintUsed;
   'log.restored': G.DataLogRestored;
+  'metacog.stage_set': G.DataMetacogStageSet;
   'playbook.imported': G.DataPlaybookImported;
   'playbook.reviewed': G.DataPlaybookReviewed;
   'prediction.recorded': G.DataPredictionRecorded;
@@ -42,6 +43,7 @@ export interface EventDataMap {
   'setting.changed': G.DataSettingChanged;
   'source.seen': G.DataSourceSeen;
   'stats.imported': G.DataStatsImported;
+  'streak.frozen': G.DataStreakFrozen;
   'study_method.chosen': G.DataStudyMethodChosen;
   'subject.finished': G.DataSubjectFinished;
   'subject.reset': G.DataSubjectReset;
@@ -103,6 +105,7 @@ export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
   'external.studied': { scope: 'item', retention: 'history' },
   'hint.used': { scope: 'item', retention: 'history' },
   'log.restored': { scope: 'account', retention: 'history' },
+  'metacog.stage_set': { scope: 'account', retention: 'history' },
   'playbook.imported': { scope: 'item', retention: 'history' },
   'playbook.reviewed': { scope: 'item', retention: 'history' },
   'prediction.recorded': { scope: 'any', retention: 'history' },
@@ -116,6 +119,7 @@ export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
   'setting.changed': { scope: 'any', retention: 'latest' },
   'source.seen': { scope: 'item', retention: 'latest' },
   'stats.imported': { scope: 'account', retention: 'history' },
+  'streak.frozen': { scope: 'account', retention: 'history' },
   'study_method.chosen': { scope: 'any', retention: 'history' },
   'subject.finished': { scope: 'subject', retention: 'history' },
   'subject.reset': { scope: 'subject', retention: 'history' },

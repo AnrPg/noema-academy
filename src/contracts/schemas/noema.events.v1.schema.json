@@ -185,6 +185,7 @@
             "external.studied",
             "hint.used",
             "log.restored",
+            "metacog.stage_set",
             "playbook.imported",
             "playbook.reviewed",
             "prediction.recorded",
@@ -198,6 +199,7 @@
             "setting.changed",
             "source.seen",
             "stats.imported",
+            "streak.frozen",
             "study_method.chosen",
             "subject.finished",
             "subject.reset",
@@ -645,6 +647,34 @@
           "if": {
             "properties": {
               "type": {
+                "const": "metacog.stage_set"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_metacog_stage_set"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["subject"]
+                },
+                {
+                  "required": ["item"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "prediction.recorded"
               }
             },
@@ -874,6 +904,34 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/data_stats_imported"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["subject"]
+                },
+                {
+                  "required": ["item"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "streak.frozen"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_streak_frozen"
               }
             },
             "not": {
@@ -1313,6 +1371,19 @@
         }
       }
     },
+    "data_metacog_stage_set": {
+      "description": "The learner chose their metacognition stage (0–5, docs/adr/028): forward or back; a teacher's minimum still holds.",
+      "type": "object",
+      "required": ["stage"],
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
     "data_prediction_recorded": {
       "description": "The learner's prediction before a round, a test or a session (kind: a score in %, how sure in %, or the minutes it will take; of: what it is about).",
       "type": "object",
@@ -1535,6 +1606,17 @@
             "type": "integer",
             "minimum": 0
           }
+        }
+      }
+    },
+    "data_streak_frozen": {
+      "description": "The learner froze their streak for one missed day (no penalty, docs/adr/028): the day counts in the streak.",
+      "type": "object",
+      "required": ["frozen"],
+      "additionalProperties": false,
+      "properties": {
+        "frozen": {
+          "$ref": "#/$defs/day"
         }
       }
     },

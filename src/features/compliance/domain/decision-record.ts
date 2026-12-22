@@ -65,7 +65,8 @@ export interface DecisionRecord {
   };
   readonly seed: string;
   readonly candidates: readonly Candidate[];
-  readonly chosen: { readonly action: string; readonly target?: string } | null;
+  /** the action, its target, and its detail (a remediation card and technique, a micro-lesson) */
+  readonly chosen: { readonly action: string; readonly target?: string; readonly detail?: string } | null;
   readonly checks: readonly GovernorCheck[];
   readonly status: DecisionStatus;
   readonly reasons: readonly RecordReason[];

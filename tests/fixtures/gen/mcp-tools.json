@@ -1,5 +1,130 @@
 [
   {
+    "name": "noema_agents_get_blackboard",
+    "title": "agents.get_blackboard",
+    "description": "What the learning agents read now: the state of the last session, the metacognition stage, open hypotheses, the model’s plan, and every proposal.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string"
+            },
+            "state": {
+              "type": "object",
+              "description": "the cognitive state of the last session and its indicators"
+            },
+            "stage": {
+              "type": "integer"
+            },
+            "hypotheses": {
+              "type": "integer"
+            },
+            "plan": {
+              "type": "object",
+              "description": "the learner model’s L4 plan: check, independent, remediate"
+            },
+            "proposals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "a Proposal: agent, action, target, score with its terms, reasons"
+              }
+            }
+          },
+          "required": [
+            "day",
+            "state",
+            "stage",
+            "hypotheses",
+            "plan",
+            "proposals"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_agents_get_decision_record",
     "title": "agents.get_decision_record",
     "description": "One agent decision's record: inputs, versions, candidates, checks, reasons, outcome and overrides (AI Act art. 12).",
@@ -37,6 +162,1032 @@
           },
           "required": [
             "record"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_agents_get_session_blueprint",
+    "title": "agents.get_session_blueprint",
+    "description": "Today’s session blueprint from the decisions already recorded (phases, lanes, each step with its reason and pedagogy term).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "minutes": {
+          "enum": [
+            5,
+            10,
+            15,
+            25,
+            40
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "blueprint": {
+              "type": "object",
+              "description": "a Blueprint (src/features/agents/domain/session.ts): day, minutes, lanes, phases with their steps"
+            },
+            "planned": {
+              "type": "string",
+              "description": "when today’s plan was made, or empty"
+            }
+          },
+          "required": [
+            "blueprint",
+            "planned"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_agents_list_proposals",
+    "title": "agents.list_proposals",
+    "description": "The agents’ decisions on the device, newest first: what each proposed, what the governor did with it, and why.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "enum": [
+            "memory",
+            "errors",
+            "diagnosis",
+            "planner",
+            "metacog",
+            "wellbeing",
+            "feedback",
+            "quality",
+            "pedagogy",
+            "outcomes"
+          ]
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "observed",
+            "deferred",
+            "rejected"
+          ]
+        },
+        "since": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "proposals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "agent": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "applied",
+                      "observed",
+                      "deferred",
+                      "rejected"
+                    ]
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "params": {
+                          "type": "object",
+                          "description": "the reason’s params"
+                        },
+                        "refs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "overridden": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "at",
+                  "agent",
+                  "action",
+                  "status",
+                  "reasons",
+                  "overridden"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "proposals"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_agents_plan_session",
+    "title": "agents.plan_session",
+    "description": "Plan today’s session: every agent proposes, the governor decides (limits, budget, quiet mode, rollout) and records each decision; the blueprint follows.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "minutes": {
+          "enum": [
+            5,
+            10,
+            15,
+            25,
+            40
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "blueprint": {
+              "type": "object",
+              "description": "a Blueprint (src/features/agents/domain/session.ts): day, minutes, lanes, phases with their steps"
+            },
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "counts": {
+              "type": "object",
+              "properties": {
+                "applied": {
+                  "type": "integer"
+                },
+                "observed": {
+                  "type": "integer"
+                },
+                "deferred": {
+                  "type": "integer"
+                },
+                "rejected": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "applied",
+                "observed",
+                "deferred",
+                "rejected"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "blueprint",
+            "records",
+            "counts"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_learn_explain_hypothesis",
+    "title": "learn.explain_hypothesis",
+    "description": "One hypothesis explained: the observation and the next step first, then the evidence for and against (i18n keys, the learner’s language).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "hypothesis": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "learnable": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "gap",
+                    "misconception",
+                    "interference",
+                    "prerequisite",
+                    "slip"
+                  ]
+                },
+                "target": {
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "investigating",
+                    "supported",
+                    "remediating",
+                    "rechecking",
+                    "resolved",
+                    "rejected",
+                    "invalidated"
+                  ]
+                },
+                "support": {
+                  "enum": [
+                    "weak",
+                    "moderate",
+                    "strong"
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "against": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "since": {
+                  "type": "string"
+                },
+                "last": {
+                  "type": "string"
+                },
+                "relapses": {
+                  "type": "integer"
+                },
+                "recheckDue": {
+                  "type": "string"
+                },
+                "disputed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "subject",
+                "learnable",
+                "kind",
+                "target",
+                "state",
+                "support",
+                "evidence",
+                "against",
+                "since",
+                "last",
+                "relapses",
+                "disputed"
+              ],
+              "additionalProperties": false
+            },
+            "next": {
+              "type": "object",
+              "properties": {
+                "intervention": {
+                  "type": "string"
+                },
+                "card": {
+                  "type": "string"
+                },
+                "technique": {
+                  "type": "string"
+                },
+                "material": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "ref": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "ref"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "intervention"
+              ],
+              "additionalProperties": false
+            },
+            "explanation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "the line’s params (a value starting with \"@\" is itself a key)"
+                  }
+                },
+                "required": [
+                  "key",
+                  "params"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "hypothesis",
+            "next",
+            "explanation"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_learn_get_metacog_profile",
+    "title": "learn.get_metacog_profile",
+    "description": "The learner’s metacognition: stage and where it comes from, calibration (Brier, ECE, bias, resolution), JOL, help seeking, study methods, micro-lessons, timeline.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "type": "object",
+              "description": "a MetacogProfile (src/features/study/domain/learner/l3/metacog.ts)"
+            },
+            "lessons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "lesson": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "lesson",
+                  "why"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "timeline": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "a TimelineWeek"
+              }
+            }
+          },
+          "required": [
+            "profile",
+            "lessons",
+            "timeline"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "noema_learn_list_hypotheses",
+    "title": "learn.list_hypotheses",
+    "description": "The hypotheses about the causes of the learner’s errors (gap, misconception, interference, prerequisite, slip) and their state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "open": {
+          "type": "boolean",
+          "description": "only those still open (default: all)"
+        },
+        "state": {
+          "enum": [
+            "investigating",
+            "supported",
+            "remediating",
+            "rechecking",
+            "resolved",
+            "rejected",
+            "invalidated"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "hypotheses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "learnable": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "gap",
+                      "misconception",
+                      "interference",
+                      "prerequisite",
+                      "slip"
+                    ]
+                  },
+                  "target": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "investigating",
+                      "supported",
+                      "remediating",
+                      "rechecking",
+                      "resolved",
+                      "rejected",
+                      "invalidated"
+                    ]
+                  },
+                  "support": {
+                    "enum": [
+                      "weak",
+                      "moderate",
+                      "strong"
+                    ]
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "against": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "since": {
+                    "type": "string"
+                  },
+                  "last": {
+                    "type": "string"
+                  },
+                  "relapses": {
+                    "type": "integer"
+                  },
+                  "recheckDue": {
+                    "type": "string"
+                  },
+                  "disputed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "subject",
+                  "learnable",
+                  "kind",
+                  "target",
+                  "state",
+                  "support",
+                  "evidence",
+                  "against",
+                  "since",
+                  "last",
+                  "relapses",
+                  "disputed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "hypotheses"
           ],
           "additionalProperties": false
         },

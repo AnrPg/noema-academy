@@ -11,7 +11,7 @@ import { compareEvents, keyOf, type LearningEvent } from '../../events/types.ts'
 import { wallOf } from '../../events/projection.ts';
 import { countsForSubject, exclusionsOf } from '../../events/windows.ts';
 
-export const L0_VERSION = 1;
+export const L0_VERSION = 2;
 
 export type ObservationKind =
   | 'answer'
@@ -26,7 +26,9 @@ export type ObservationKind =
   | 'prediction'
   | 'disagreement'
   | 'alternative'
-  | 'study_method';
+  | 'study_method'
+  | 'stage'
+  | 'section';
 
 export type Confidence = 'sure' | 'think' | 'guess';
 
@@ -59,6 +61,8 @@ export interface Observation {
   readonly mood?: number;
   readonly energy?: number;
   readonly value?: number;
+  /** reflection.recorded: the tags chosen */
+  readonly tags?: readonly string[];
 }
 
 /** How long a hint.used waits for its answer. */
@@ -151,6 +155,7 @@ export function observe(events: readonly LearningEvent[]): Observation[] {
         o.label = e.data.at;
         if (e.data.mood !== undefined) o.mood = e.data.mood;
         if (e.data.energy !== undefined) o.energy = e.data.energy;
+        if (e.data.tags !== undefined) o.tags = [...e.data.tags];
         break;
       case 'prediction.recorded':
         o.kind = 'prediction';
@@ -171,6 +176,13 @@ export function observe(events: readonly LearningEvent[]): Observation[] {
       case 'study_method.chosen':
         o.kind = 'study_method';
         o.label = e.data.method;
+        break;
+      case 'metacog.stage_set':
+        o.kind = 'stage';
+        o.value = e.data.stage;
+        break;
+      case 'section.read':
+        o.kind = 'section';
         break;
       default:
         continue;
