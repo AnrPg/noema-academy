@@ -111,7 +111,7 @@ function messages(body, res, J) {
   await p.click('.cg-back');
 
   console.log('— way A: API key inside the app');
-  await p.click('.cg-choice:has-text("Here in noema-lite")'); await wait(300);
+  await p.click('.cg-choice:has-text("Here in Noema Academy")'); await wait(300);
   ok(await p.locator('.cg-steps > .cg-step').count() === 7, 'way A: 7 numbered steps');
   const a = await p.locator('.noema-ovbox').last().innerText();
   ok(/platform\.claude\.com/.test(await p.locator('.cg-step').first().locator('a').first().getAttribute('href')) && /Billing/.test(a) && /API keys/.test(a), 'way A starts with creating the Console account, credit, key (links)');
@@ -203,7 +203,7 @@ function messages(body, res, J) {
   const ph = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ph.goto(BASE + '/'); await wait(900); await ph.evaluate(() => { Noema.claudeGuide(); }).catch(() => { });
   await ph.waitForSelector('.cg-choice', { timeout: 5000 }).catch(() => { });
-  if (await ph.locator('.cg-choice').count()) { await ph.tap('.cg-choice:has-text("Here in noema-lite")'); await wait(300); }
+  if (await ph.locator('.cg-choice').count()) { await ph.tap('.cg-choice:has-text("Here in Noema Academy")'); await wait(300); }
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll('.cg-step')].every(s => s.getBoundingClientRect().right <= innerWidth + 1)), 'phone: the steps fit the screen (no sideways scrolling)');
   await ph.screenshot({ path: SHOTS + '/c5_phone.png' });
 
