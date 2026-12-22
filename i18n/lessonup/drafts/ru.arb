@@ -23,7 +23,7 @@
   "lu.send.safe": "В уроке ничего не изменится, пока ты не увидишь изменения и не одобришь их.",
   "lu.send.go": "Отправить",
   "lu.send.sent": "Готово для Claude: «{chapter}»",
-  "lu.send.step1Connector": "Скопируй сообщение и вставь его в чат с Claude, где подключён коннектор noema-lite.",
+  "lu.send.step1Connector": "Скопируй сообщение и вставь его в чат с Claude, где подключён коннектор Noema Academy.",
   "lu.send.step2Connector": "Когда Claude закончит, изменения будут ждать тебя под 🔔.",
   "lu.send.step1Copy": "Скопируй сообщение (в нём чат и урок) и вставь его в чат с Claude.",
   "lu.send.step2Copy": "Вставь ответ Claude сюда, чтобы увидеть изменения.",

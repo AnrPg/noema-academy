@@ -92,9 +92,9 @@
   "@lu.send.sent": {
     "description": "Confirmation after sending. {chapter} = lesson title."
   },
-  "lu.send.step1Connector": "Copy the message and paste it into a Claude chat that has the noema-lite connector.",
+  "lu.send.step1Connector": "Copy the message and paste it into a Claude chat that has the Noema Academy connector.",
   "@lu.send.step1Connector": {
-    "description": "Step 1 with the noema-lite connector in Claude."
+    "description": "Step 1 with the Noema Academy connector in Claude."
   },
   "lu.send.step2Connector": "When Claude is done, the changes wait for you under the 🔔.",
   "@lu.send.step2Connector": {

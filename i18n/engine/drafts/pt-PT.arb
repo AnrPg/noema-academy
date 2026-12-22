@@ -100,7 +100,7 @@
   "engine.author.exportFile": "Transferir {file}",
   "engine.author.preview": "Pré-visualização",
   "engine.author.previewLang": "Língua",
-  "engine.author.previewOff": "A pré-visualização precisa da aplicação: abre esta página a partir do noema-lite.",
+  "engine.author.previewOff": "A pré-visualização precisa da aplicação: abre esta página a partir do Noema Academy.",
   "engine.author.previewStale": "Corrige os problemas para atualizar a pré-visualização. Mostra a última versão sem problemas.",
   "engine.author.problems": "{n, plural, one {# problema} many {# de problemas} other {# problemas}}",
   "engine.author.problemsNone": "Sem problemas",

@@ -94,7 +94,7 @@ window.NoemaClaude = (() => {
   const skKey = async key => 'noema-device:claudeSkill:' + await sha(new TextEncoder().encode(key));
   async function ensureSkill(key, onLog = () => { }) {
     const zr = await fetch(SITE() + '/downloads/noema-pack-builder.zip', { cache: 'no-cache' });
-    if (!zr.ok) throw coded('Could not load the skill from noema-lite (' + zr.status + ').', 'ai.skill_unavailable', { status: zr.status });   // i18n-ignore (English .message)
+    if (!zr.ok) throw coded('Could not load the skill from Noema Academy (' + zr.status + ').', 'ai.skill_unavailable', { status: zr.status });   // i18n-ignore (English .message)
     const zip = await zr.arrayBuffer(); const ver = await sha(zip);
     const sk = await skKey(key); let cached = null; try { cached = JSON.parse(NoemaCore.storage.kv.get(sk) || 'null'); } catch (e) { }
     let field = 'files[]';

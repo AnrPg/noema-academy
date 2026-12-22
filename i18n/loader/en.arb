@@ -230,7 +230,7 @@
   },
   "loader.cloud.createTitle": "Create cloud account",
   "@loader.cloud.createTitle": {
-    "description": "Title of the form that creates a noema-lite cloud account."
+    "description": "Title of the form that creates a Noema Academy cloud account."
   },
   "loader.cloud.createBtn": "Create account",
   "@loader.cloud.createBtn": {
@@ -396,11 +396,11 @@
       }
     }
   },
-  "loader.import.notPackOrPackage": "This file is not a noema-lite subject pack or package.",
+  "loader.import.notPackOrPackage": "This file is not a Noema Academy subject pack or package.",
   "@loader.import.notPackOrPackage": {
     "description": "Error when the learner imports a file that is not a subject pack (.json) or package (.noema.zip)."
   },
-  "loader.import.notPack": "This file is not a noema-lite subject pack.",
+  "loader.import.notPack": "This file is not a Noema Academy subject pack.",
   "@loader.import.notPack": {
     "description": "Error when a file or download is not a valid subject pack."
   },
@@ -460,7 +460,7 @@
   "@loader.info.chapters": {
     "description": "Accessible label (screen readers) of the scrollable chapter list in a subject’s info card."
   },
-  "loader.info.library": "noema-lite library",
+  "loader.info.library": "Noema Academy library",
   "@loader.info.library": {
     "description": "In a subject’s info card instead of the owner’s name: the subject is part of the app’s built-in library (a 📚 is shown before it)."
   },
@@ -702,7 +702,7 @@
   "@loader.share.public": {
     "description": "Heading of the “publish for everyone” section of the sharing dialog (a 🌍 is shown before it)."
   },
-  "loader.share.publicTip": "Everyone who opens noema-lite can find it under 🌍 Explore, read its info and study it. You can withdraw it at any time.",
+  "loader.share.publicTip": "Everyone who opens Noema Academy can find it under 🌍 Explore, read its info and study it. You can withdraw it at any time.",
   "@loader.share.publicTip": {
     "description": "Tooltip of the ⓘ next to “Public” in the sharing dialog."
   },
@@ -756,7 +756,7 @@
   "@loader.share.person": {
     "description": "Heading of the “share with one person by e-mail” section (a 👤 is shown before it)."
   },
-  "loader.share.personTip": "They get a notification (🔔 and a banner) and choose Accept or Reject. After accepting it appears in their subjects. They need a noema-lite cloud account with this e-mail.",
+  "loader.share.personTip": "They get a notification (🔔 and a banner) and choose Accept or Reject. After accepting it appears in their subjects. They need a Noema Academy cloud account with this e-mail.",
   "@loader.share.personTip": {
     "description": "Tooltip of the ⓘ next to “Share with a person”."
   },
@@ -764,7 +764,7 @@
   "@loader.share.sending": {
     "description": "Status while a share is sent."
   },
-  "loader.share.sent": "Sent to {email} — they will see it next time they open noema-lite.",
+  "loader.share.sent": "Sent to {email} — they will see it next time they open Noema Academy.",
   "@loader.share.sent": {
     "description": "Status after a subject was shared with a person.",
     "placeholders": {
@@ -1188,7 +1188,7 @@
   "@loader.cg.code.title": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Title of a step: a setting in Claude (“Code execution”)."
   },
-  "loader.cg.code.tip": "Claude needs it to run the noema-lite tools that check and build the course.",
+  "loader.cg.code.tip": "Claude needs it to run the Noema Academy tools that check and build the course.",
   "@loader.cg.code.tip": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Explanation of the step “Switch on Code execution”."
   },
@@ -1210,15 +1210,15 @@
   "@loader.cg.code.turnOn": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The bold part is the name of the setting in Claude."
   },
-  "loader.cg.conn.title": "Connect noema-lite to Claude",
+  "loader.cg.conn.title": "Connect Noema Academy to Claude",
   "@loader.cg.conn.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Title of a step: add noema-lite as a “connector” in Claude."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Title of a step: add Noema Academy as a “connector” in Claude."
   },
-  "loader.cg.conn.tip": "Then Claude saves finished subjects straight into your noema-lite account. The address is the same for everybody, on every computer and phone: it is on the noema-lite website, not on your computer. On the Free plan you can add one connector.",
+  "loader.cg.conn.tip": "Then Claude saves finished subjects straight into your Noema Academy account. The address is the same for everybody, on every computer and phone: it is on the Noema Academy website, not on your computer. On the Free plan you can add one connector.",
   "@loader.cg.conn.tip": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Explanation of the connector step."
   },
-  "loader.cg.conn.needCloud": "You need a noema-lite cloud account for this: choose “Sign in / create a cloud account” when noema-lite asks who is studying (⚙️ → Cloud).",
+  "loader.cg.conn.needCloud": "You need a Noema Academy cloud account for this: choose “Sign in / create a cloud account” when Noema Academy asks who is studying (⚙️ → Cloud).",
   "@loader.cg.conn.needCloud": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Warning in the connector step for a local profile. “Sign in / create a cloud account” is the button of the profile picker (key pick.cloudSignIn): use the same words."
   },
@@ -1230,7 +1230,7 @@
   "@loader.cg.conn.add": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The bold parts are Claude’s buttons."
   },
-  "loader.cg.conn.fields": "Name: <b>noema-lite</b> · URL: {url}",
+  "loader.cg.conn.fields": "Name: <b>Noema Academy</b> · URL: {url}",
   "@loader.cg.conn.fields": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). What to type into Claude’s connector form; {url} is the connector address (code font); a Copy button follows.",
     "placeholders": {
@@ -1244,9 +1244,9 @@
   "@loader.cg.conn.advanced": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The italic and bold parts are in Claude’s connector form."
   },
-  "loader.cg.conn.connect": "Click <b>Connect</b>: a noema-lite page opens → sign in with your cloud account → <b>Allow</b>.",
+  "loader.cg.conn.connect": "Click <b>Connect</b>: a Noema Academy page opens → sign in with your cloud account → <b>Allow</b>.",
   "@loader.cg.conn.connect": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The bold parts are buttons (Claude’s “Connect”, noema-lite’s “Allow”)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The bold parts are buttons (Claude’s “Connect”, Noema Academy’s “Allow”)."
   },
   "loader.cg.skill.title": "Optional: add the skill",
   "@loader.cg.skill.title": {
@@ -1286,7 +1286,7 @@
   "@loader.cg.ask.attach": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The + button of Claude’s chat box."
   },
-  "loader.cg.ask.choose": "Either choose <b>+ → noema-lite → Create a noema-lite subject</b> and type the title, or paste this message and fill in the dots: {btn}",
+  "loader.cg.ask.choose": "Either choose <b>+ → Noema Academy → Create a Noema Academy subject</b> and type the title, or paste this message and fill in the dots: {btn}",
   "@loader.cg.ask.choose": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). The bold part is Claude’s menu path to the connector’s ready-made prompt; {btn} is the “Copy the message” button.",
     "placeholders": {
@@ -1304,7 +1304,7 @@
   "@loader.cg.study.title": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Title of the last step."
   },
-  "loader.cg.study.picker": "Open noema-lite → subject picker: the new subject is there with 🔒 (if not, close and reopen the picker).",
+  "loader.cg.study.picker": "Open Noema Academy → subject picker: the new subject is there with 🔒 (if not, close and reopen the picker).",
   "@loader.cg.study.picker": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Where the new subject appears."
   },
@@ -1322,19 +1322,19 @@
       }
     }
   },
-  "loader.cg.faq.skillQ": "Why can’t noema-lite add the skill to my Claude by itself?",
+  "loader.cg.faq.skillQ": "Why can’t Noema Academy add the skill to my Claude by itself?",
   "@loader.cg.faq.skillQ": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). A question in the guide’s FAQ (a ❓ is shown before it)."
   },
-  "loader.cg.faq.skillA": "Claude does not let websites install things into your Claude account — that protects you. You do not need the skill anyway: with the connector Claude gets the instructions from noema-lite by itself. In way A (here in noema-lite) the app uploads the skill for you automatically, using your API key.",
+  "loader.cg.faq.skillA": "Claude does not let websites install things into your Claude account — that protects you. You do not need the skill anyway: with the connector Claude gets the instructions from Noema Academy by itself. In way A (here in Noema Academy) the app uploads the skill for you automatically, using your API key.",
   "@loader.cg.faq.skillA": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Answer to “Why can’t noema-lite add the skill …?”. “way A” is the first of the guide’s three ways (A, B, C)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Answer to “Why can’t Noema Academy add the skill …?”. “way A” is the first of the guide’s three ways (A, B, C)."
   },
   "loader.cg.faq.urlQ": "Is the connector address the same on every computer?",
   "@loader.cg.faq.urlQ": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). A question in the guide’s FAQ (a ❓ is shown before it)."
   },
-  "loader.cg.faq.urlA": "Yes: {url}. It points to the noema-lite website, so it is the same for every user and every device (Windows, Mac, Linux, phones).",
+  "loader.cg.faq.urlA": "Yes: {url}. It points to the Noema Academy website, so it is the same for every user and every device (Windows, Mac, Linux, phones).",
   "@loader.cg.faq.urlA": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Answer; {url} is the connector address (code font).",
     "placeholders": {
@@ -1350,19 +1350,19 @@
   },
   "loader.cg.c.recommend": "<b>Recommended for Roadmaps — usually the cheapest way. </b>A Roadmap has many steps and each one becomes a full subject. With an API key (way A) every prepared step costs a few dollars, so 30–40 steps add up; with your Claude plan (Free, Pro or Max) there is nothing to pay beyond the plan. The difference grows with the size of the Roadmap. The catch: your plan has usage limits, so a big Roadmap may be prepared over a few days — prepare the next steps while you study the first ones.",
   "@loader.cg.c.recommend": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Introduction (a ⭐ is shown before it). Keep the bold tags around the first sentence."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Introduction (a ⭐ is shown before it). Keep the bold tags around the first sentence."
   },
-  "loader.cg.c.choose.title": "Choose “Claude app” in noema-lite",
+  "loader.cg.c.choose.title": "Choose “Claude app” in Noema Academy",
   "@loader.cg.c.choose.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Title of a step."
   },
   "loader.cg.c.choose.tip": "It is preselected when you have a cloud account. Your Roadmaps made with an API key can switch too: open the Roadmap → ⚙️ → AI for new steps; or send single steps with “💬 In my Claude app instead”.",
   "@loader.cg.c.choose.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Explanation of the step. “AI for new steps” and “💬 In my Claude app instead” are labels on the Roadmap page: use the same words as there."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Explanation of the step. “AI for new steps” and “💬 In my Claude app instead” are labels on the Roadmap page: use the same words as there."
   },
   "loader.cg.c.choose.open": "Open {roadmaps} → {new} or {import}.",
   "@loader.cg.c.choose.open": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. {roadmaps} is a button, {new} and {import} the names of buttons on the Roadmaps page (bold).",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. {roadmaps} is a button, {new} and {import} the names of buttons on the Roadmaps page (bold).",
     "placeholders": {
       "roadmaps": {
         "type": "String",
@@ -1380,27 +1380,27 @@
   },
   "loader.cg.c.choose.which": "At “Which AI…?” choose <b>💬 Claude app — with your Claude plan</b>.",
   "@loader.cg.c.choose.which": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. “Which AI…?” and the bold option are on the new-Roadmap form: use the same words as there."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. “Which AI…?” and the bold option are on the new-Roadmap form: use the same words as there."
   },
-  "loader.cg.c.choose.build": "Press <b>Build</b> / <b>Import</b>. Nothing runs in noema-lite: it waits for your Claude app.",
+  "loader.cg.c.choose.build": "Press <b>Build</b> / <b>Import</b>. Nothing runs in Noema Academy: it waits for your Claude app.",
   "@loader.cg.c.choose.build": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. The bold parts are buttons of the new-Roadmap / import form."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. The bold parts are buttons of the new-Roadmap / import form."
   },
   "loader.cg.c.paste.title": "Paste one message into a Claude chat",
   "@loader.cg.c.paste.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Title of a step."
   },
   "loader.cg.c.paste.tip": "Claude asks the connector for the next task — the Roadmap’s agents, the chapter plans, then the queued steps — does it and saves it into your account. One step per chat keeps Claude fast and focused; for the next step paste the same message into a new chat.",
   "@loader.cg.c.paste.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Explanation of the step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Explanation of the step."
   },
-  "loader.cg.c.paste.copy": "In noema-lite press <b>📋 Copy the message</b> (on the waiting Roadmap, in the 💬 bar of its Roadmap, or on a step).",
+  "loader.cg.c.paste.copy": "In Noema Academy press <b>📋 Copy the message</b> (on the waiting Roadmap, in the 💬 bar of its Roadmap, or on a step).",
   "@loader.cg.c.paste.copy": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. The bold part is a button on the Roadmap page."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. The bold part is a button on the Roadmap page."
   },
-  "loader.cg.c.paste.chat": "{link} — in the chat, make sure the noema-lite connector is on (<b>+ → Connectors</b>).",
+  "loader.cg.c.paste.chat": "{link} — in the chat, make sure the Noema Academy connector is on (<b>+ → Connectors</b>).",
   "@loader.cg.c.paste.chat": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. {link} is the link “Open a new chat”; the bold part is Claude’s menu.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. {link} is the link “Open a new chat”; the bold part is Claude’s menu.",
     "placeholders": {
       "link": {
         "type": "String",
@@ -1410,23 +1410,23 @@
   },
   "loader.cg.c.paste.send": "Paste the message and send it. Claude works for a few minutes (the Roadmap) up to 10–40 minutes (a step with big files).",
   "@loader.cg.c.paste.send": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Last action of the step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Last action of the step."
   },
-  "loader.cg.c.back.title": "Come back to noema-lite",
+  "loader.cg.c.back.title": "Come back to Noema Academy",
   "@loader.cg.c.back.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Title of a step."
   },
   "loader.cg.c.back.tip": "The app checks when you return to it and every 20 seconds while something waits. ⚡ on the Roadmap = ready to study.",
   "@loader.cg.c.back.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. Explanation of the step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. Explanation of the step."
   },
   "loader.cg.c.back.appears": "What Claude saved appears by itself: the Roadmap, the chapters, the prepared steps.",
   "@loader.cg.c.back.appears": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. First action of the step “Come back to noema-lite”."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. First action of the step “Come back to Noema Academy”."
   },
   "loader.cg.c.back.byHand": "No connector (or no cloud account)? Press <b>How? · by hand</b>: copy a task into any Claude chat and paste the answer back; for a step, download its bundle (task + your files + toolkit), give it to Claude, and import the .noema.zip it makes with <b>📥 Import its package</b>.",
   "@loader.cg.c.back.byHand": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the noema-lite connector. The bold parts are buttons on the Roadmap page: use the same words as there."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way C: a whole Roadmap prepared by the learner’s own Claude app (with their Claude plan) through the Noema Academy connector. The bold parts are buttons on the Roadmap page: use the same words as there."
   },
   "loader.cg.c.faq.q": "Which way should I choose?",
   "@loader.cg.c.faq.q": {
@@ -1452,7 +1452,7 @@
   "@loader.cg.noModule": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Shown instead of way A when this copy of the app has no Claude module."
   },
-  "loader.cg.setup.a": "A. Here in noema-lite — with a Claude API key",
+  "loader.cg.setup.a": "A. Here in Noema Academy — with a Claude API key",
   "@loader.cg.setup.a": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Heading of way A (a 🏠 is shown before it)."
   },
@@ -1468,7 +1468,7 @@
   "@loader.cg.setup.roadmapsSameKey": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Button under way A that opens the Roadmaps (a 🧭 is shown before it)."
   },
-  "loader.cg.setup.b": "B. In the Claude app or website — with the noema-lite connector",
+  "loader.cg.setup.b": "B. In the Claude app or website — with the Noema Academy connector",
   "@loader.cg.setup.b": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Heading of way B (a 💬 is shown before it)."
   },
@@ -1490,43 +1490,43 @@
   },
   "loader.cg.key.model": "Claude model",
   "@loader.cg.key.model": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Label of the list of Claude models the key can use."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Label of the list of Claude models the key can use."
   },
   "loader.cg.key.modelTip": "The default is the newest “Sonnet”: very good quality for its price. “Opus” is the strongest and costs more; “Haiku” is cheaper but writes weaker courses.",
   "@loader.cg.key.modelTip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the model list. Sonnet, Opus and Haiku are model names (keep them)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the model list. Sonnet, Opus and Haiku are model names (keep them)."
   },
   "loader.cg.key.invalid": "That does not look like a Claude API key — it starts with sk-ant- and is long. Copy it again from the Console.",
   "@loader.cg.key.invalid": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Error under the key field."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Error under the key field."
   },
   "loader.cg.key.checking": "Checking…",
   "@loader.cg.key.checking": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status while the key is tested."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status while the key is tested."
   },
   "loader.cg.key.noModels": "no models available for this key",
   "@loader.cg.key.noModels": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Error (lower case, shown after ❌) when the key works but gives access to no model."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Error (lower case, shown after ❌) when the key works but gives access to no model."
   },
-  "loader.cg.key.worksRemembered": "The key works. It is remembered on this device only (never sent to the noema-lite cloud).",
+  "loader.cg.key.worksRemembered": "The key works. It is remembered on this device only (never sent to the Noema Academy cloud).",
   "@loader.cg.key.worksRemembered": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status after a successful test, when “Remember the key” is ticked."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status after a successful test, when “Remember the key” is ticked."
   },
   "loader.cg.key.worksTab": "The key works. It is kept only until you close this tab.",
   "@loader.cg.key.worksTab": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status after a successful test, when “Remember the key” is not ticked."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Status after a successful test, when “Remember the key” is not ticked."
   },
   "loader.cg.key.console.title": "Create a Claude Console account",
   "@loader.cg.key.console.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
   },
   "loader.cg.key.console.tip": "This is Anthropic’s account for the Claude API (Anthropic makes Claude). It is separate from a claude.ai chat plan: a Pro or Max subscription does <b>not</b> include API credit.",
   "@loader.cg.key.console.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the step. Keep the bold “not”."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the step. Keep the bold “not”."
   },
   "loader.cg.key.console.open": "Open the Claude Console: {link}",
   "@loader.cg.key.console.open": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is the link platform.claude.com.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is the link platform.claude.com.",
     "placeholders": {
       "link": {
         "type": "String",
@@ -1536,27 +1536,27 @@
   },
   "loader.cg.key.console.signUp": "Click <b>Sign up</b> and use your e-mail or your Google account.",
   "@loader.cg.key.console.signUp": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). <b>Sign up</b> is the button in the Console."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). <b>Sign up</b> is the button in the Console."
   },
   "loader.cg.key.console.confirm": "Open the e-mail Anthropic sends you and confirm it.",
   "@loader.cg.key.console.confirm": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Action of the account step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Action of the account step."
   },
   "loader.cg.key.console.have": "Already have an account? Skip to step 2.",
   "@loader.cg.key.console.have": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Small note under the account step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Small note under the account step."
   },
   "loader.cg.key.credit.title": "Add some credit",
   "@loader.cg.key.credit.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step: buy prepaid API credit."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step: buy prepaid API credit."
   },
-  "loader.cg.key.credit.tip": "You pay only for what Claude actually uses. A typical subject costs a few dollars; very big PDFs cost more. noema-lite shows the estimated cost while Claude works and stops at the limit you set in step 7.",
+  "loader.cg.key.credit.tip": "You pay only for what Claude actually uses. A typical subject costs a few dollars; very big PDFs cost more. Noema Academy shows the estimated cost while Claude works and stops at the limit you set in step 7.",
   "@loader.cg.key.credit.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the credit step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the credit step."
   },
   "loader.cg.key.credit.open": "Open {link}.",
   "@loader.cg.key.credit.open": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is a link to the Console’s billing page.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is a link to the Console’s billing page.",
     "placeholders": {
       "link": {
         "type": "String",
@@ -1566,27 +1566,27 @@
   },
   "loader.cg.key.credit.link": "Settings → Billing",
   "@loader.cg.key.credit.link": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Text of a link: the place in the Console."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Text of a link: the place in the Console."
   },
   "loader.cg.key.credit.buy": "Buy credit — a small amount (for example $5–10) is enough to start.",
   "@loader.cg.key.credit.buy": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Action of the credit step. The amount is in US dollars (the Console bills in dollars)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Action of the credit step. The amount is in US dollars (the Console bills in dollars)."
   },
   "loader.cg.key.credit.limit": "Recommended: set a monthly spending limit (in the Console: <b>Settings → Limits</b>).",
   "@loader.cg.key.credit.limit": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold part is the place in the Console."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold part is the place in the Console."
   },
   "loader.cg.key.create.title": "Create an API key",
   "@loader.cg.key.create.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
   },
-  "loader.cg.key.create.tip": "The key is like a password that lets noema-lite ask Claude for you. Anyone who has it can spend your credit — do not send it to anybody. You can delete it in the Console at any time.",
+  "loader.cg.key.create.tip": "The key is like a password that lets Noema Academy ask Claude for you. Anyone who has it can spend your credit — do not send it to anybody. You can delete it in the Console at any time.",
   "@loader.cg.key.create.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the key step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the key step."
   },
   "loader.cg.key.create.open": "Open {link}.",
   "@loader.cg.key.create.open": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is a link to the Console’s API-keys page.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {link} is a link to the Console’s API-keys page.",
     "placeholders": {
       "link": {
         "type": "String",
@@ -1596,31 +1596,31 @@
   },
   "loader.cg.key.create.link": "Settings → API keys",
   "@loader.cg.key.create.link": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Text of a link: the place in the Console."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Text of a link: the place in the Console."
   },
-  "loader.cg.key.create.click": "Click <b>Create key</b>, name it <b>noema-lite</b>, and confirm.",
+  "loader.cg.key.create.click": "Click <b>Create key</b>, name it <b>Noema Academy</b>, and confirm.",
   "@loader.cg.key.create.click": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold parts are the Console’s button and the name to type."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold parts are the Console’s button and the name to type."
   },
   "loader.cg.key.create.copy": "Click <b>Copy</b>. The key starts with <code>sk-ant-</code> and is shown only once.",
   "@loader.cg.key.create.copy": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold part is the Console’s button; keep sk-ant- as it is."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The bold part is the Console’s button; keep sk-ant- as it is."
   },
   "loader.cg.key.paste.title": "Paste the key here",
   "@loader.cg.key.paste.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Title of a step."
   },
-  "loader.cg.key.paste.tip": "The key stays in this browser. It is never uploaded to the noema-lite cloud and is not part of backups.",
+  "loader.cg.key.paste.tip": "The key stays in this browser. It is never uploaded to the Noema Academy cloud and is not part of backups.",
   "@loader.cg.key.paste.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the paste step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Explanation of the paste step."
   },
   "loader.cg.key.paste.box": "Click in the box and paste the key (<kbd>Ctrl</kbd> + <kbd>V</kbd> on Windows and Linux, <kbd>⌘</kbd> + <kbd>V</kbd> on a Mac):",
   "@loader.cg.key.paste.box": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The key field follows. <kbd> marks keyboard keys."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). The key field follows. <kbd> marks keyboard keys."
   },
   "loader.cg.key.paste.check": "Click {btn} — a green ✅ means it works.",
   "@loader.cg.key.paste.check": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {btn} is the button “Check the key”.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). {btn} is the button “Check the key”.",
     "placeholders": {
       "btn": {
         "type": "String",
@@ -1630,11 +1630,11 @@
   },
   "loader.cg.key.paste.checkBtn": "Check the key",
   "@loader.cg.key.paste.checkBtn": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Button that tests the key (a ✔️ is shown before it)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Button that tests the key (a ✔️ is shown before it)."
   },
   "loader.cg.key.paste.remember": "Remember the key on this device (untick on a shared computer)",
   "@loader.cg.key.paste.remember": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Checkbox: keep the key on this device after the tab is closed."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key (from the Claude Console, platform.claude.com). Checkbox: keep the key on this device after the tab is closed."
   },
   "loader.cg.title": "Create a subject with Claude",
   "@loader.cg.title": {
@@ -1682,7 +1682,7 @@
   "@loader.cg.how": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Question above the three ways A, B, C."
   },
-  "loader.cg.home.a": "A. Here in noema-lite",
+  "loader.cg.home.a": "A. Here in Noema Academy",
   "@loader.cg.home.a": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Title of the choice “way A”."
   },
@@ -1734,13 +1734,13 @@
   "@loader.cg.home.c3": {
     "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Point of way C."
   },
-  "loader.cg.noModuleApp": "This noema-lite installation has no Claude module.",
+  "loader.cg.noModuleApp": "This Noema Academy installation has no Claude module.",
   "@loader.cg.noModuleApp": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Shown when this copy of the app has no Claude module."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Shown when this copy of the app has no Claude module."
   },
   "loader.cg.a.remove": "Remove {name}",
   "@loader.cg.a.remove": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Accessible label (screen readers) of the ✕ next to a chosen file.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Accessible label (screen readers) of the ✕ next to a chosen file.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -1750,51 +1750,51 @@
   },
   "loader.cg.a.choose": "Choose files",
   "@loader.cg.a.choose": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. The drop box for the source files (a 📂 is shown before it)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. The drop box for the source files (a 📂 is shown before it)."
   },
   "loader.cg.a.drag": "or drag them here",
   "@loader.cg.a.drag": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Small text after “Choose files” in the drop box."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Small text after “Choose files” in the drop box."
   },
   "loader.cg.a.linksPlaceholder": "Optional: web links, one per line",
   "@loader.cg.a.linksPlaceholder": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Placeholder of the field for web links used as sources."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Placeholder of the field for web links used as sources."
   },
   "loader.cg.a.titlePlaceholder": "e.g. Human heart anatomy",
   "@loader.cg.a.titlePlaceholder": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Placeholder of the subject title field: an example title."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Placeholder of the subject title field: an example title."
   },
   "loader.cg.a.sameLang": "Same as the sources",
   "@loader.cg.a.sameLang": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. First option of the language list: the course is written in the language of the sources."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. First option of the language list: the course is written in the language of the sources."
   },
   "loader.cg.a.goalExam": "Pass an exam",
   "@loader.cg.a.goalExam": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Option of the “Your goal” list."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Option of the “Your goal” list."
   },
   "loader.cg.a.goalUnderstand": "Understand it deeply",
   "@loader.cg.a.goalUnderstand": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Option of the “Your goal” list."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Option of the “Your goal” list."
   },
   "loader.cg.a.goalProject": "Use it in a project / at work",
   "@loader.cg.a.goalProject": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Option of the “Your goal” list."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Option of the “Your goal” list."
   },
   "loader.cg.a.notesPlaceholder": "Optional: anything Claude should know (e.g. “focus on chapters 3–5”, “I am a beginner”)",
   "@loader.cg.a.notesPlaceholder": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Placeholder of the notes for Claude."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Placeholder of the notes for Claude."
   },
   "loader.cg.a.needKey": "Step 4: the key needs to work first.",
   "@loader.cg.a.needKey": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Error when the learner presses Start without a working key (a 👆 is shown before it)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Error when the learner presses Start without a working key (a 👆 is shown before it)."
   },
   "loader.cg.a.needFiles": "Step 5: add at least one file or link.",
   "@loader.cg.a.needFiles": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Error when the learner presses Start without sources."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Error when the learner presses Start without sources."
   },
   "loader.cg.a.needTitle": "Step 6: give the subject a title.",
   "@loader.cg.a.needTitle": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Error when the learner presses Start without a title."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Error when the learner presses Start without a title."
   },
   "loader.cg.preparing": "Preparing…",
   "@loader.cg.preparing": {
@@ -1802,67 +1802,67 @@
   },
   "loader.cg.a.start": "Start",
   "@loader.cg.a.start": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. The button that starts Claude’s work (a 🚀 is shown before it)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. The button that starts Claude’s work (a 🚀 is shown before it)."
   },
-  "loader.cg.a.title": "Create it here in noema-lite",
+  "loader.cg.a.title": "Create it here in Noema Academy",
   "@loader.cg.a.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Title of way A (a 🏠 is shown before it)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Title of way A (a 🏠 is shown before it)."
   },
   "loader.cg.a.sub": "Follow the steps in order. Steps 1–3 are needed only the first time.",
   "@loader.cg.a.sub": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Subtitle of way A."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Subtitle of way A."
   },
   "loader.cg.a.sources.title": "Add your sources",
   "@loader.cg.a.sources.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Title of a step."
   },
   "loader.cg.a.sources.tip": "PDFs, pictures (photos, scans, slides), text files or Word documents. Claude reads everything and uses the pictures inside them for picture exercises. It also finds extra pictures on the web.",
   "@loader.cg.a.sources.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Explanation of the sources step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Explanation of the sources step."
   },
   "loader.cg.a.sources.pick": "Click <b>Choose files</b> and pick your files (hold <kbd>Ctrl</kbd> / <kbd>⌘</kbd> to pick several), or drag them onto the box:",
   "@loader.cg.a.sources.pick": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. The drop box follows. The bold part is the drop box’s label (“Choose files”)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. The drop box follows. The bold part is the drop box’s label (“Choose files”)."
   },
   "loader.cg.a.sources.links": "Optional: paste web pages to use as sources, one per line:",
   "@loader.cg.a.sources.links": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. The links field follows."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. The links field follows."
   },
   "loader.cg.a.describe.title": "Describe the subject",
   "@loader.cg.a.describe.title": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Title of a step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Title of a step."
   },
   "loader.cg.a.describe.tip": "Only the title is required. The language decides the language of the course and of the AI tutor.",
   "@loader.cg.a.describe.tip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Explanation of the describe step."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Explanation of the describe step."
   },
   "loader.cg.a.fTitle": "Title",
   "@loader.cg.a.fTitle": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Label of the subject title field."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Label of the subject title field."
   },
   "loader.cg.a.fLang": "Language",
   "@loader.cg.a.fLang": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Label of the course language list."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Label of the course language list."
   },
   "loader.cg.a.fGoal": "Your goal",
   "@loader.cg.a.fGoal": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Label of the goal list."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Label of the goal list."
   },
   "loader.cg.a.fNotes": "Notes for Claude (optional)",
   "@loader.cg.a.fNotes": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Label of the notes field."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Label of the notes field."
   },
   "loader.cg.a.startTitle": "Start",
   "@loader.cg.a.startTitle": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Title of the last step (start Claude’s work)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Title of the last step (start Claude’s work)."
   },
   "loader.cg.a.startTip": "Claude works for 10–60 minutes depending on the size of the sources. Keep this page open (you can use other tabs or apps). If the page closes, open ✨ Create with Claude again and press Resume — nothing is lost.",
   "@loader.cg.a.startTip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Explanation of the start step. “✨ Create with Claude” and “Resume” are buttons (use the same words)."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Explanation of the start step. “✨ Create with Claude” and “Resume” are buttons (use the same words)."
   },
   "loader.cg.a.limit": "Choose a spending limit: {field}",
   "@loader.cg.a.limit": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. {field} is the limit field “stop and ask me above $ [15]”; an ⓘ follows.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. {field} is the limit field “stop and ask me above $ [15]”; an ⓘ follows.",
     "placeholders": {
       "field": {
         "type": "String",
@@ -1872,7 +1872,7 @@
   },
   "loader.cg.a.limitField": "stop and ask me above $ {budget}",
   "@loader.cg.a.limitField": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. {budget} is the number field (US dollars). Put the $ where the language writes the currency sign.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. {budget} is the number field (US dollars). Put the $ where the language writes the currency sign.",
     "placeholders": {
       "budget": {
         "type": "String",
@@ -1882,11 +1882,11 @@
   },
   "loader.cg.a.limitTip": "An estimate based on the published prices; the exact amount is in the Console under Usage. When the limit is reached Claude pauses; you can raise it and continue.",
   "@loader.cg.a.limitTip": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. Explanation of the spending limit. “Usage” is a page of the Claude Console."
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. Explanation of the spending limit. “Usage” is a page of the Claude Console."
   },
   "loader.cg.a.press": "Press {go} and watch Claude work.",
   "@loader.cg.a.press": {
-    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside noema-lite with the learner’s own Claude API key. {go} is the Start button.",
+    "description": "Step-by-step guide “Create a subject with Claude” (Claude is Anthropic’s AI; keep the name). Way A: inside Noema Academy with the learner’s own Claude API key. {go} is the Start button.",
     "placeholders": {
       "go": {
         "type": "String",
@@ -2008,23 +2008,23 @@
   },
   "loader.oauth.title": "Connect Claude",
   "@loader.oauth.title": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Title of the page."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Title of the page."
   },
-  "loader.oauth.openApp": "Open noema-lite",
+  "loader.oauth.openApp": "Open Noema Academy",
   "@loader.oauth.openApp": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Button under an error: open the app instead."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Button under an error: open the app instead."
   },
-  "loader.oauth.noCloud": "This noema-lite installation has no cloud accounts.",
+  "loader.oauth.noCloud": "This Noema Academy installation has no cloud accounts.",
   "@loader.oauth.noCloud": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Error when this copy of the app has no cloud accounts."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Error when this copy of the app has no cloud accounts."
   },
-  "loader.oauth.signInSub": "Sign in to the noema-lite account Claude should save your subjects to.",
+  "loader.oauth.signInSub": "Sign in to the Noema Academy account Claude should save your subjects to.",
   "@loader.oauth.signInSub": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Shown before sign-in."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Shown before sign-in."
   },
   "loader.oauth.invalid": "This connection request is invalid or has expired ({error}). Start again from Claude.",
   "@loader.oauth.invalid": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Error; {error} is the technical reason.",
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Error; {error} is the technical reason.",
     "placeholders": {
       "error": {
         "type": "String",
@@ -2034,19 +2034,19 @@
   },
   "loader.oauth.connected": "Connected — go back to Claude.",
   "@loader.oauth.connected": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Shown after approving, when the browser does not go back by itself."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Shown after approving, when the browser does not go back by itself."
   },
   "loader.oauth.cancelled": "Cancelled.",
   "@loader.oauth.cancelled": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Shown after denying."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Shown after denying."
   },
-  "loader.oauth.consentTitle": "Connect Claude to noema-lite",
+  "loader.oauth.consentTitle": "Connect Claude to Noema Academy",
   "@loader.oauth.consentTitle": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Title of the consent (a 🔗 is shown before it)."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Title of the consent (a 🔗 is shown before it)."
   },
   "loader.oauth.signedInAs": "Signed in as {email}",
   "@loader.oauth.signedInAs": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Subtitle: the account that will be connected.",
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Subtitle: the account that will be connected.",
     "placeholders": {
       "email": {
         "type": "String",
@@ -2054,9 +2054,9 @@
       }
     }
   },
-  "loader.oauth.wants": "{client} wants to use your noema-lite account.",
+  "loader.oauth.wants": "{client} wants to use your Noema Academy account.",
   "@loader.oauth.wants": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). {client} is the name of the app asking (usually “Claude”), in bold.",
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). {client} is the name of the app asking (usually “Claude”), in bold.",
     "placeholders": {
       "client": {
         "type": "String",
@@ -2066,23 +2066,23 @@
   },
   "loader.oauth.scopeList": "list your subjects",
   "@loader.oauth.scopeList": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). What the app may do, point 1 (a ✅ is shown before it)."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). What the app may do, point 1 (a ✅ is shown before it)."
   },
   "loader.oauth.scopePacks": "create and update your private subject packs",
   "@loader.oauth.scopePacks": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). What the app may do, point 2."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). What the app may do, point 2."
   },
-  "loader.oauth.scopeRoadmaps": "read your Roadmaps and send their steps, chapter plans and prepared steps (you see them arrive in noema-lite)",
+  "loader.oauth.scopeRoadmaps": "read your Roadmaps and send their steps, chapter plans and prepared steps (you see them arrive in Noema Academy)",
   "@loader.oauth.scopeRoadmaps": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). What the app may do, point 3."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). What the app may do, point 3."
   },
   "loader.oauth.scopeNot": "it gets only the connector’s tools: no access to your conversations, progress or keys through them",
   "@loader.oauth.scopeNot": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). What the app may NOT do (a 🚫 is shown before it)."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). What the app may NOT do (a 🚫 is shown before it)."
   },
   "loader.oauth.returnTo": "After approving you return to {site}.",
   "@loader.oauth.returnTo": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). {site} is the address of the app that asked (bold).",
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). {site} is the address of the app that asked (bold).",
     "placeholders": {
       "site": {
         "type": "String",
@@ -2092,11 +2092,11 @@
   },
   "loader.oauth.deny": "Deny",
   "@loader.oauth.deny": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Button that refuses the connection."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Button that refuses the connection."
   },
   "loader.oauth.allow": "Allow",
   "@loader.oauth.allow": {
-    "description": "Consent page shown when the learner connects Claude (the AI app) to their noema-lite account (OAuth). Button that allows the connection."
+    "description": "Consent page shown when the learner connects Claude (the AI app) to their Noema Academy account (OAuth). Button that allows the connection."
   },
   "loader.err.noIndexedDB": "IndexedDB unavailable",
   "@loader.err.noIndexedDB": {
@@ -2106,7 +2106,7 @@
   "@loader.backup.legacyName": {
     "description": "Name given to a backup file of the old app (Databricks Quest) when it is restored; shown where the backup’s profile name appears."
   },
-  "loader.backup.notBackup": "Not a noema-lite backup file.",
+  "loader.backup.notBackup": "Not a Noema Academy backup file.",
   "@loader.backup.notBackup": {
     "description": "Error when the learner restores a file that is not a backup."
   },
@@ -2536,9 +2536,9 @@
   "@loader.viewer.kind.web": {
     "description": "File viewer (👁: opens a source file — PDF, picture, document … — on top of the app). Kind of the open file, in its subtitle (“notes.pdf · PDF · 2.1 MB”). Short. A web address shown in a frame."
   },
-  "loader.meta.description": "noema-lite — structured theory, a Socratic AI tutor and gamified practice for any subject.",
+  "loader.meta.description": "Noema Academy — structured theory, a Socratic AI tutor and gamified practice for any subject.",
   "@loader.meta.description": {
-    "description": "The page’s description (HTML meta description, e.g. shown when the page is shared or bookmarked). “noema-lite” is the app’s name."
+    "description": "The page’s description (HTML meta description, e.g. shown when the page is shared or bookmarked). “Noema Academy” is the app’s name."
   },
   "loader.inuse.device": "{os, select, iphone {iPhone} ipad {iPad} android_phone {Android phone} android_tablet {Android tablet} chromebook {Chromebook} mac {Mac} windows {Windows PC} linux {Linux PC} other {another device}}{browser, select, none {} other { · {browser}}}",
   "@loader.inuse.device": {

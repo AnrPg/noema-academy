@@ -30,7 +30,7 @@ import type { NoemaCoreBridge } from '../bridge.ts';
 
 export const VERSION = '1.0.0';
 export const APP_DEFAULTS = {
-  appName: 'noema-lite',
+  appName: 'Noema Academy',
   supabaseUrl: '',
   supabaseKey: '',
   autoBackupMinutes: 5,

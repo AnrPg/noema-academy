@@ -99,7 +99,7 @@ function tutorHost() {
     face: () => SHL() && window.NoemaArt && window.NoemaThemes ? NoemaArt.mascot(NoemaThemes.current()) : '',
     tutor: () => ({ name: TUTOR.name, avatar: TUTOR.avatar, plural: !!window.NoemaThemes?.tutor?.()?.pl }),
     uiLang,
-    appTitle: APP_TITLE, appName: Noema.config.appName || 'noema-lite',   // i18n-ignore (the app's name)
+    appTitle: APP_TITLE, appName: Noema.config.appName || 'Noema Academy',   // i18n-ignore (the app's name)
   };
 }
 /** a file to download (the subject's exports, engine/app/study.js; an engine request, src/features/reports/ui/engines.ts) */

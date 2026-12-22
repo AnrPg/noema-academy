@@ -771,7 +771,7 @@
   },
   "sh.importMapSub": "From your Claude app, a file or pasted text",
   "@sh.importMapSub": {
-    "description": "Subtitle of “Import a Roadmap”: from the Claude app (connected to noema-lite), a file, or pasted text."
+    "description": "Subtitle of “Import a Roadmap”: from the Claude app (connected to Noema Academy), a file, or pasted text."
   },
   "sh.exploreRoadmaps": "Roadmaps others share",
   "@sh.exploreRoadmaps": {
@@ -854,9 +854,9 @@
   "@sh.noResults": {
     "description": "Empty search result (Discover search, conversation history)."
   },
-  "sh.joinNeedsCloud": "Joining needs a noema-lite cloud account (Me › Cloud): your progress is kept there.",
+  "sh.joinNeedsCloud": "Joining needs a Noema Academy cloud account (Me › Cloud): your progress is kept there.",
   "@sh.joinNeedsCloud": {
-    "description": "Error when joining a public Roadmap without a cloud account: joining needs a noema-lite cloud account (Me › Cloud); progress is kept there. noema-lite is the product name — do not translate."
+    "description": "Error when joining a public Roadmap without a cloud account: joining needs a Noema Academy cloud account (Me › Cloud); progress is kept there. Noema Academy is the product name — do not translate."
   },
   "sh.joinedRm": "You joined “{title}”",
   "@sh.joinedRm": {
@@ -1261,11 +1261,11 @@
   },
   "sh.claudeApp": "Your Claude app",
   "@sh.claudeApp": {
-    "description": "Discover entry / Roadmap menu item: the learner’s Claude app (claude.ai) connected to noema-lite."
+    "description": "Discover entry / Roadmap menu item: the learner’s Claude app (claude.ai) connected to Noema Academy."
   },
-  "sh.claudeAppSub": "Connect noema-lite to Claude (your Claude plan) and prepare subjects and Roadmaps there",
+  "sh.claudeAppSub": "Connect Noema Academy to Claude (your Claude plan) and prepare subjects and Roadmaps there",
   "@sh.claudeAppSub": {
-    "description": "Subtitle of “Your Claude app”: connect noema-lite to Claude (using the learner’s own Claude subscription) and prepare subjects and Roadmaps there."
+    "description": "Subtitle of “Your Claude app”: connect Noema Academy to Claude (using the learner’s own Claude subscription) and prepare subjects and Roadmaps there."
   },
   "sh.claudeKey": "Claude API key",
   "@sh.claudeKey": {
@@ -2656,9 +2656,9 @@
   "@sh.pfPublish": {
     "description": "Frame (engine/shell.js), search everything (engine/search.js) / the Me menu: “Publish my page”."
   },
-  "sh.pfPublishTip": "Anyone with noema-lite can then see your page, with only the parts you switched on",
+  "sh.pfPublishTip": "Anyone with Noema Academy can then see your page, with only the parts you switched on",
   "@sh.pfPublishTip": {
-    "description": "Frame (engine/shell.js), search everything (engine/search.js) / the Me menu: “Anyone with noema-lite can then see your page, with only the parts you switched on”. In the code: L('pfPublishTip')) : null,"
+    "description": "Frame (engine/shell.js), search everything (engine/search.js) / the Me menu: “Anyone with Noema Academy can then see your page, with only the parts you switched on”. In the code: L('pfPublishTip')) : null,"
   },
   "sh.pfUnpublish": "Make it private",
   "@sh.pfUnpublish": {

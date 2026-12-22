@@ -11,7 +11,7 @@ export interface Prompt {
 export const PROMPTS: readonly Prompt[] = [
   {
     name: 'create_subject',
-    title: 'Create a noema-lite subject',
+    title: 'Create a Noema Academy subject',
     description: 'Turn the files attached to this chat into a noema-lite subject pack and save it to your account.',
     arguments: [
       { name: 'title', description: 'Subject title, e.g. Human heart anatomy', required: true },
@@ -24,7 +24,7 @@ export const PROMPTS: readonly Prompt[] = [
   },
   {
     name: 'language_help',
-    title: 'Language help for a noema-lite subject',
+    title: 'Language help for a Noema Academy subject',
     description:
       "Make 文A language help for a subject the learner studies in a language that is not their own: the subject's words, in the meaning they have in it, in the learner's language — with your Claude plan.",
     arguments: [
@@ -37,7 +37,7 @@ export const PROMPTS: readonly Prompt[] = [
   },
   {
     name: 'curriculum_work',
-    title: 'Work on my noema-lite curriculum',
+    title: 'Work on my Noema Academy curriculum',
     description: 'Build the map, plan the chapters and prepare the queued steps of a noema-lite curriculum — with your Claude plan.',
     arguments: [
       { name: 'curriculum', description: 'Its name or id (optional when only one curriculum has work)', required: false },
@@ -48,7 +48,7 @@ export const PROMPTS: readonly Prompt[] = [
   },
   {
     name: 'language_course_work',
-    title: 'Write my noema-lite language course',
+    title: 'Write my Noema Academy language course',
     description:
       'Work through the tasks of a language course made through Claude (the core, the nodes in each language, grammar, comparisons, refills) — with your Claude plan.',
     arguments: [
@@ -72,7 +72,7 @@ export const PROMPTS: readonly Prompt[] = [
   },
   {
     name: 'tutor',
-    title: 'Tutor me (noema-lite)',
+    title: 'Tutor me (Noema Academy)',
     description:
       'Learn a subject in this chat with a demanding personal tutor over your own sources: a short questionnaire on how you want to be taught, then explanations and hard exercises after every reply, graded and remembered across long sessions.',
     arguments: [{ name: 'topic', description: 'What you want to learn (e.g. "chapter 3 of my thermodynamics notes")', required: false }],

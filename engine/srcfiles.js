@@ -101,9 +101,9 @@ window.NoemaSrcFiles = (() => {
   const packaged = p => ((p?.sources?.sources) || []).filter(s => s && s.sha256 && /^sources\//.test(String(s.file || '')));
   /** Read a package → { pack, file(path) → Blob|null }. */
   async function readBundle(blob) {
-    let z; try { z = await loadZip(await blob.arrayBuffer()); } catch (e) { throw coded('This file is not a noema-lite package (not a readable zip).', 'files.not_zip'); }
+    let z; try { z = await loadZip(await blob.arrayBuffer()); } catch (e) { throw coded('This file is not a Noema Academy package (not a readable zip).', 'files.not_zip'); }
     const pj = z.file('pack.json') || Object.values(z.files).find(f => !f.dir && /(^|\/)pack\.json$/.test(f.name));
-    if (!pj) throw coded('This zip is not a noema-lite package (no pack.json inside).', 'files.no_pack_json');
+    if (!pj) throw coded('This zip is not a Noema Academy package (no pack.json inside).', 'files.no_pack_json');
     let pack; try { pack = JSON.parse(await pj.async('string')); } catch (e) { throw coded('pack.json inside the package is not valid: ' + e.message, 'files.bad_pack_json', { detail: e.message }); }
     /* i18n-ignore-end */
     const root = pj.name.replace(/pack\.json$/, '');

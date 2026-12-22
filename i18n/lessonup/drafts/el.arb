@@ -23,7 +23,7 @@
   "lu.send.safe": "Τίποτα δεν αλλάζει στο μάθημα πριν δεις τις αλλαγές και τις εγκρίνεις.",
   "lu.send.go": "Αποστολή",
   "lu.send.sent": "Έτοιμο για το Claude: «{chapter}»",
-  "lu.send.step1Connector": "Αντέγραψε το μήνυμα και επικόλλησέ το σε συζήτηση με το Claude που έχει τον connector noema-lite.",
+  "lu.send.step1Connector": "Αντέγραψε το μήνυμα και επικόλλησέ το σε συζήτηση με το Claude που έχει τον connector Noema Academy.",
   "lu.send.step2Connector": "Όταν τελειώσει το Claude, οι αλλαγές σε περιμένουν στο 🔔.",
   "lu.send.step1Copy": "Αντέγραψε το μήνυμα (έχει τη συζήτηση και το μάθημα) και επικόλλησέ το σε συζήτηση με το Claude.",
   "lu.send.step2Copy": "Επικόλλησε εδώ την απάντηση του Claude για να δεις τις αλλαγές.",

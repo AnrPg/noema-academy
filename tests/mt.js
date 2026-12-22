@@ -147,7 +147,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m)
   await page.click('#t6 .mt-btn');
   await page.waitForSelector('.mt-consent-no');
   r = await page.evaluate(() => document.querySelector('.mt-modal').textContent);
-  ok(/never to a noema-lite server/.test(r) && /never sent/.test(r), 'the consent dialog says what is sent where');
+  ok(/never to a Noema Academy server/.test(r) && /never sent/.test(r), 'the consent dialog says what is sent where');
   await page.click('.mt-consent-no');
   r = await page.evaluate(() => ({ on: MT.enabled(), calls: CALLS, t: document.getElementById('n6').textContent }));
   ok(!r.on && r.calls === 0 && r.t === 'Οπτική', 'Cancel: still off, nothing sent');

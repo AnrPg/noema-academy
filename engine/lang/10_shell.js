@@ -11,7 +11,7 @@ function start({ acc, id, data, host = null, onRoute = null, base = null, scope 
   UI.lang = UI.prefs.lang && UI.C.lang[UI.prefs.lang] ? UI.prefs.lang : activeLangs()[0];
   UI.scope = scope && UI.C.lang[scope] ? scope : null; if (UI.scope) UI.lang = UI.scope;   // #/lang/<code>: the page is about one language
   FR.on = !!host; FR.host = host; FR.onRoute = onRoute; FR.base = host ? base || '#/lang/' + encodeURIComponent(id) : '';
-  document.title = `${courseTitle()} · noema-lite`;   // i18n-ignore (the course title and the app name)
+  document.title = `${courseTitle()} · Noema Academy`;   // i18n-ignore (the course title and the app name)
   document.documentElement.lang = UI.C.explainLang;
   document.body.classList.add('lx');
   document.body.classList.toggle('lx-nohelp', UI.prefs.translit === false);

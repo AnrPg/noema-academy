@@ -48,7 +48,7 @@
   },
   "err.auth.signup_disabled": "Signups not allowed for this instance",
   "@err.auth.signup_disabled": {
-    "description": "Sign-in / account error from the cloud (Supabase Auth), shown in the sign-in form or the sync status. The owner of this noema-lite site has switched off new accounts."
+    "description": "Sign-in / account error from the cloud (Supabase Auth), shown in the sign-in form or the sync status. The owner of this Noema Academy site has switched off new accounts."
   },
   "err.auth.user_banned": "User is banned",
   "@err.auth.user_banned": {
@@ -198,11 +198,11 @@
   "@err.files.no_reader": {
     "description": "Source files and subject packages (.noema.zip): error shown in a toast or the import log. The zip reader could not be loaded."
   },
-  "err.files.not_zip": "This file is not a noema-lite package (not a readable zip).",
+  "err.files.not_zip": "This file is not a Noema Academy package (not a readable zip).",
   "@err.files.not_zip": {
     "description": "Source files and subject packages (.noema.zip): error shown in a toast or the import log."
   },
-  "err.files.no_pack_json": "This zip is not a noema-lite package (no pack.json inside).",
+  "err.files.no_pack_json": "This zip is not a Noema Academy package (no pack.json inside).",
   "@err.files.no_pack_json": {
     "description": "Source files and subject packages (.noema.zip): error shown in a toast or the import log. pack.json is a file name: keep it."
   },
@@ -313,7 +313,7 @@
       }
     }
   },
-  "err.ai.skill_unavailable": "Could not load the skill from noema-lite ({status}).",
+  "err.ai.skill_unavailable": "Could not load the skill from Noema Academy ({status}).",
   "@err.ai.skill_unavailable": {
     "description": "Error of the AI provider (the learner’s own Claude API key or Gemini key), shown in “Create with Claude”, Roadmaps, the language tutor. The noema-pack-builder skill file could not be downloaded from this website. status = HTTP status.",
     "placeholders": {
@@ -431,7 +431,7 @@
   "@err.img.method": {
     "description": "Picture service (/api/img, /api/file): why a web picture or document could not be fetched; shown in the “Create with Claude” log and the import log. Lower-case on purpose (it follows “Could not download the picture: ”). Technical: wrong request method."
   },
-  "err.img.origin": "only for noema-lite pages",
+  "err.img.origin": "only for Noema Academy pages",
   "@err.img.origin": {
     "description": "Picture service (/api/img, /api/file): why a web picture or document could not be fetched; shown in the “Create with Claude” log and the import log. Lower-case on purpose (it follows “Could not download the picture: ”). Another website tried to use the service."
   },
@@ -895,7 +895,7 @@
       },
       "error": {
         "type": "String",
-        "example": "This zip is not a noema-lite package (no pack.json inside)."
+        "example": "This zip is not a Noema Academy package (no pack.json inside)."
       }
     }
   },

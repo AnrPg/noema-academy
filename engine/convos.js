@@ -104,7 +104,7 @@
   const fromApp = rec => { const a = rec?.meta?.app; return a && a !== 'noema-lite' ? (APP_NAME[a] || String(a)) : null; };
   const fmt = s => { const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   function demote(text, minLevel) { let fence = false; return text.split('\n').map(l => { if (/^\s*(```|~~~)/.test(l)) fence = !fence; if (fence) return l; return l.replace(/^(#{1,6})\s+/, (m, hs) => '#'.repeat(Math.min(6, hs.length + minLevel - 1)) + ' '); }).join('\n'); }
-  function toMarkdown(rec, { level = 1, tutorName = CT('loader.convo.tutor'), tutorAvatar = '🦉', appName = 'noema-lite' } = {}) {
+  function toMarkdown(rec, { level = 1, tutorName = CT('loader.convo.tutor'), tutorAvatar = '🦉', appName = 'Noema Academy' } = {}) {
     const H = '#'.repeat(level), esc = s => String(s ?? '').replace(/\|/g, '\\|'), row = (k, v) => `| **${CT('loader.convo.md.' + k)}** | ${v} |`;
     const lines = [`${H} ${rec.title || (rec.context?.label ? rec.context.label : KIND_NAME[rec.kind])}`, '',
       '| | |', '|---|---|',

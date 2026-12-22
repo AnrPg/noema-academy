@@ -100,7 +100,7 @@
   "engine.author.exportFile": "Descargar {file}",
   "engine.author.preview": "Vista previa",
   "engine.author.previewLang": "Idioma",
-  "engine.author.previewOff": "La vista previa necesita la aplicación: abre esta página desde noema-lite.",
+  "engine.author.previewOff": "La vista previa necesita la aplicación: abre esta página desde Noema Academy.",
   "engine.author.previewStale": "Corrige los problemas para actualizar la vista previa. Muestra la última versión sin problemas.",
   "engine.author.problems": "{n, plural, one {# problema} many {# de problemas} other {# problemas}}",
   "engine.author.problemsNone": "Sin problemas",

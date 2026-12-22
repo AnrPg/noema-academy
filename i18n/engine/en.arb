@@ -2940,7 +2940,7 @@
   "@engine.acc.checking": {
     "description": "Account menu › ⚙️ Settings: status (after ⏳) while the Claude key is checked."
   },
-  "engine.acc.keyWorksRemembered": "The key works. Remembered on this device only (never sent to the noema-lite cloud, not in backups).",
+  "engine.acc.keyWorksRemembered": "The key works. Remembered on this device only (never sent to the Noema Academy cloud, not in backups).",
   "@engine.acc.keyWorksRemembered": {
     "description": "Account menu › ⚙️ Settings: status (after ✅) when the Claude key works and is remembered. Privacy statement."
   },
@@ -2952,11 +2952,11 @@
   "@engine.acc.noClaudeModule": {
     "description": "Account menu › ⚙️ Settings: when the app was installed without Claude support."
   },
-  "engine.acc.claudeIntro": "Optional. Claude builds subjects from your sources (✨ Create with Claude) and Roadmaps. With your Claude plan you need no key here — use the Claude app with the noema-lite connector (ways B and C). A key is for way A: everything runs here, paid per use.",
+  "engine.acc.claudeIntro": "Optional. Claude builds subjects from your sources (✨ Create with Claude) and Roadmaps. With your Claude plan you need no key here — use the Claude app with the Noema Academy connector (ways B and C). A key is for way A: everything runs here, paid per use.",
   "@engine.acc.claudeIntro": {
     "description": "Account menu › ⚙️ Settings: intro of the Claude section. “ways A, B, C” are the three set-up ways of the Help guide. Mentions billing."
   },
-  "engine.acc.claudeKeyTip": "From the Claude Console (platform.claude.com → API keys). It stays in this browser: never uploaded to the noema-lite cloud, not part of backups. Leave it empty to remove it.",
+  "engine.acc.claudeKeyTip": "From the Claude Console (platform.claude.com → API keys). It stays in this browser: never uploaded to the Noema Academy cloud, not part of backups. Leave it empty to remove it.",
   "@engine.acc.claudeKeyTip": {
     "description": "Account menu › ⚙️ Settings: info tooltip of the Claude key (privacy statement). Keep “platform.claude.com”."
   },
@@ -3784,7 +3784,7 @@
   },
   "engine.guide.mcpPlaceholder": "<your site>/mcp",
   "@engine.guide.mcpPlaceholder": {
-    "description": "In the Claude setup guide when the site’s address is unknown: a placeholder for “the address of your noema-lite website + /mcp”. Keep “/mcp”."
+    "description": "In the Claude setup guide when the site’s address is unknown: a placeholder for “the address of your Noema Academy website + /mcp”. Keep “/mcp”."
   },
   "engine.guide.gemini.title": "Get your free Gemini API key",
   "@engine.guide.gemini.title": {
@@ -3982,7 +3982,7 @@
   "@engine.guide.claude.step1": {
     "description": "Setup guide “Set up Claude and create subjects (three ways)” (Account menu › ❓ Help): step 1. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.claude.step2": "**Way A — here in noema-lite:** create a Claude Console account (platform.claude.com), add a little credit, create an API key and paste it in the window. noema-lite uploads the skill, sends your files to Claude and imports the finished subject — you never leave the app. You see the cost live and set a limit.",
+  "engine.guide.claude.step2": "**Way A — here in Noema Academy:** create a Claude Console account (platform.claude.com), add a little credit, create an API key and paste it in the window. Noema Academy uploads the skill, sends your files to Claude and imports the finished subject — you never leave the app. You see the cost live and set a limit.",
   "@engine.guide.claude.step2": {
     "description": "Setup guide “Set up Claude and create subjects (three ways)” (Account menu › ❓ Help): step 2. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -3996,7 +3996,7 @@
       }
     }
   },
-  "engine.guide.claude.step4": "**Way C — a whole Roadmap with your Claude plan (⭐ recommended for Roadmaps, usually the cheapest):** set up the connector as in way B, then in 🧭 Roadmaps choose **💬 Claude app** when you create or import a Roadmap. Copy the one message noema-lite shows into a Claude chat: Claude builds the Roadmap, plans the chapters and prepares the queued steps; they appear on the Roadmap by themselves. No API cost — the bigger the Roadmap, the bigger the saving.",
+  "engine.guide.claude.step4": "**Way C — a whole Roadmap with your Claude plan (⭐ recommended for Roadmaps, usually the cheapest):** set up the connector as in way B, then in 🧭 Roadmaps choose **💬 Claude app** when you create or import a Roadmap. Copy the one message Noema Academy shows into a Claude chat: Claude builds the Roadmap, plans the chapters and prepares the queued steps; they appear on the Roadmap by themselves. No API cost — the bigger the Roadmap, the bigger the saving.",
   "@engine.guide.claude.step4": {
     "description": "Setup guide “Set up Claude and create subjects (three ways)” (Account menu › ❓ Help): step 4. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -4008,7 +4008,7 @@
   "@engine.guide.claude.step6": {
     "description": "Setup guide “Set up Claude and create subjects (three ways)” (Account menu › ❓ Help): step 6. Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
-  "engine.guide.claude.note1": "Way A: your API key stays on this device only. Way B: noema-lite never sees your Claude login.",
+  "engine.guide.claude.note1": "Way A: your API key stays on this device only. Way B: Noema Academy never sees your Claude login.",
   "@engine.guide.claude.note1": {
     "description": "Setup guide “Set up Claude and create subjects (three ways)” (Account menu › ❓ Help): note 1 (after 💡). Markdown: keep **bold**, `code`, links and file names; use the same names for the app’s buttons and menus as your translation of them."
   },
@@ -4770,7 +4770,7 @@
   "@engine.author.previewLang": {
     "description": "Activity author page (a form that builds an interactive activity). Label of the select of the language the preview is shown in."
   },
-  "engine.author.previewOff": "The preview needs the app: open this page from noema-lite.",
+  "engine.author.previewOff": "The preview needs the app: open this page from Noema Academy.",
   "@engine.author.previewOff": {
     "description": "Activity author page (a form that builds an interactive activity). Shown instead of the preview when the page is opened outside the app."
   },
@@ -11550,7 +11550,7 @@
   "@engine.ragLibrary.loading": {"description": "Shown while the list loads."},
   "engine.ragLibrary.noMatch": "No indexed source matches.",
   "@engine.ragLibrary.noMatch": {"description": "Shown when the search finds nothing."},
-  "engine.ragLibrary.empty": "No source is indexed yet. Attach a book or notes to Claude with the noema-lite connector and ask it to build or enrich lessons: it indexes them here.",
+  "engine.ragLibrary.empty": "No source is indexed yet. Attach a book or notes to Claude with the Noema Academy connector and ask it to build or enrich lessons: it indexes them here.",
   "@engine.ragLibrary.empty": {"description": "Shown when the library of indexed sources is empty."},
   "engine.ragLibrary.legal": "Indexed sources are kept until their owner removes them.",
   "@engine.ragLibrary.legal": {"description": "Line before the links to the policy and the terms, at the foot of the page."},
