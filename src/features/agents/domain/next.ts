@@ -10,6 +10,7 @@
  */
 import { exerciseIn } from '../../study/domain/learner/l0/content.ts';
 import type { Observation } from '../../study/domain/learner/l0/observations.ts';
+import { MICRO_LESSONS } from '../../study/domain/learner/l3/metacog.ts';
 import type { Blackboard, Proposal } from './blackboard.ts';
 import { phaseOfAction, type Blueprint, type Phase, type Step } from './session.ts';
 
@@ -67,6 +68,13 @@ const FALLBACK: Readonly<Record<Phase, readonly Alternative[]>> = {
 };
 
 const STUDY: ReadonlySet<string> = new Set(['answer', 'card', 'activity', 'tutor', 'section']);
+const LESSONS: ReadonlySet<string> = new Set(MICRO_LESSONS);
+
+/** A reflection on the session, the chapter or the week: not the one tap that says how useful a micro-lesson was (it
+    carries the lesson's id), which closes that lesson and nothing else. */
+export function sessionReflection(o: Observation): boolean {
+  return o.kind === 'reflection' && !(o.tags ?? []).some(t => LESSONS.has(t));
+}
 
 function doneToday(step: Step, today: readonly Observation[], bb: Blackboard): boolean {
   const on = (o: Observation): boolean =>
@@ -84,7 +92,7 @@ function doneToday(step: Step, today: readonly Observation[], bb: Blackboard): b
       return today.some(o => o.kind === 'prediction');
     case 'reflection':
     case 'what_do_you_keep':
-      return today.some(o => o.kind === 'reflection');
+      return today.some(sessionReflection);
     case 'micro_lesson':
       // a micro-lesson is done when its reflection carries its tag
       return today.some(o => o.kind === 'reflection' && step.target !== undefined && (o.tags ?? []).includes(step.target));
@@ -92,7 +100,7 @@ function doneToday(step: Step, today: readonly Observation[], bb: Blackboard): b
       return today.some(o => o.kind === 'self_explanation' && on(o));
     case 'calibration_mirror':
     case 'suggest_break':
-      return today.some(o => o.kind === 'reflection');
+      return today.some(sessionReflection);
     default:
       return step.target !== undefined && today.some(o => (o.kind === 'answer' || o.kind === 'activity') && on(o));
   }

@@ -32,6 +32,7 @@ import {
   promotion,
   proposalsOf,
   SELF_STUDY_POLICY,
+  sessionReflection,
   why,
   type AgentSettings,
   type Blackboard,
@@ -391,4 +392,11 @@ test('the next activity: back after 14 days a short check comes first; a finishe
   assert.notEqual(plain.step?.kind, 'return_check');
   const empty = { ...blueprint(same, []), phases: [] };
   assert.deepEqual([nextActivity(same, empty).step, nextActivity(same, empty).why], [null, 'session_done']);
+});
+
+test('the tap that rates a micro-lesson closes that lesson, not the session reflection', () => {
+  const at = 0;
+  assert.equal(sessionReflection({ kind: 'reflection', at, tags: ['m4_spacing', 'useful_very'] } as never), false);
+  assert.equal(sessionReflection({ kind: 'reflection', at, tags: ['went_good'] } as never), true);
+  assert.equal(sessionReflection({ kind: 'answer', at } as never), false);
 });

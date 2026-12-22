@@ -119,7 +119,8 @@ export interface ArtApi {
 
 /** what the old screens of other areas add to window.Noema (engine/app/*.js) */
 export interface NoemaAreas {
-  subjectsFor?(acc: string): Promise<SubjectMeta[]>;
+  /** system: also the library's own subjects the app opens itself (Today's micro-lessons), which no list shows */
+  subjectsFor?(acc: string, opts?: { readonly system?: boolean }): Promise<SubjectMeta[]>;
   pickSubject?(acc: string, o?: { closable?: boolean }): Promise<SubjectMeta | null>;
   importedPacks?(acc: string): Promise<{ subject: { id: string } }[]>;
   notes?: Notes;

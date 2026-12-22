@@ -214,7 +214,7 @@ def build_packs():
         if tr_locs: info['trLocales'] = tr_locs                             # … and where each translation's file is (loaded only when read)
         bridges = build_bridges(sdir, {'subject': meta, 'chapters': chapters}, ROOT)   # 文A language help: bridges/ → bridge.<native>.js (docs/BRIDGE.md)
         if bridges: info['bridgeLocales'] = bridges
-        metas.append(dict({k: meta.get(k) for k in ('id', 'title', 'appTitle', 'emoji', 'group', 'description', 'language', 'features', 'owner')}, path=rel, counts=dict(counts, pictures=len(media)), version=pack['version'], **info))
+        metas.append(dict({k: meta.get(k) for k in ('id', 'title', 'appTitle', 'emoji', 'group', 'description', 'language', 'features', 'owner')}, **({'system': True} if meta.get('system') else {}), path=rel, counts=dict(counts, pictures=len(media)), version=pack['version'], **info))
         print(f'pack: {meta["id"]:<20} {"(private:" + owner + ")" if owner else "":<18} {counts["chapters"]} ch · {counts["sections"]} sec · {counts["exercises"]} ex ({counts["visual"]} visual) · {counts["media"]} img · {len(body)//1024} KB')
     return metas, failed
 

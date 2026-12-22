@@ -104,7 +104,8 @@ patterns the diagnosis sees (not learnt yet, a mistaken idea, mixed up, a missin
 each a round of its own mistakes (src/features/study/ui/exercise/helps.ts, screens/mistakes.ts; NoemaCore.learner.study).
 Today's next step may be a short lesson on learning how to learn (twelve, from "Confidence is not knowledge" to
 "Reflect to improve"): its button opens that lesson, a chapter of the library subject "How learning works" (en, el,
-ru, de, fr), and one tap below it ("Read it? How useful was it?") marks it done (src/composition/shell/learner-ui.ts,
+ru, de, fr; a subject the app opens itself, `"system": true`: open to every account, in no picker, Shelf or list), and one tap
+below it ("Read it? How useful was it?") marks it done, without closing a reflection on the session (src/composition/shell/learner-ui.ts,
 src/ui/screens/shell/learning.ts; library/subjects/learn-how-to-learn).
 
 ## 6. The tutor (TU1–TU20, CV1–CV9)

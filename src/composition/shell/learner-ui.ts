@@ -52,7 +52,8 @@ export function lessonPlace(lesson: string | undefined): string | null {
 
 export interface LearnerUiDeps {
   readonly core: Pick<Phase2Bridge, 'learner' | 'learning'>;
-  /** the account's subjects: id → title (a subject the app no longer has is left out) */
+  /** the account's subjects, with those the app opens itself (the micro-lessons): id → title (a subject the app no
+      longer has is left out) */
   titles(): Promise<ReadonlyMap<string, string>>;
   review(kind: 'review' | 'gym'): void;
   /** opens what Today's "continue" opens (null: nothing to continue) */
@@ -63,9 +64,11 @@ export interface LearnerUiDeps {
 
 export function nextStepData(d: LearnerUiDeps): NextStepData {
   const L = d.core.learner;
+  // the micro-lessons' subject is in this app (a page built with some subjects only may lack it): known at the last model
+  let lessonsHere = false;
   const open = (s: StepRef): void => {
     if (REST.has(s.kind)) return;
-    const lesson = s.kind === 'micro_lesson' ? lessonPlace(s.target) : null;
+    const lesson = s.kind === 'micro_lesson' && lessonsHere ? lessonPlace(s.target) : null;
     if (lesson) d.openSubject(LESSONS_SUBJECT, lesson);
     else if (REVIEW.has(s.kind) && !s.subject) d.review('review');
     else if (GYM.has(s.kind)) {
@@ -80,6 +83,7 @@ export function nextStepData(d: LearnerUiDeps): NextStepData {
       await L.planToday().catch(() => undefined);
       const n = await L.call<NextOut>('agents.get_next_activity', {});
       const titles = await d.titles();
+      lessonsHere = titles.has(LESSONS_SUBJECT);
       const where = n.step?.subject
         ? titles.get(n.step.subject)
         : n.step?.kind === 'micro_lesson'
@@ -110,6 +114,10 @@ export function nextStepData(d: LearnerUiDeps): NextStepData {
     },
     async reflect(mood, tags) {
       await L.call('learn.record_reflection', { at: 'session_end', mood, tags });
+    },
+    async rateLesson(lesson, useful) {
+      // the lesson's chapter is its end; no mood: how useful a lesson was says nothing of how the session went
+      await L.call('learn.record_reflection', { at: 'chapter_end', subject: LESSONS_SUBJECT, tags: [lesson, 'useful_' + useful] });
     },
     quiet: () => Promise.resolve(d.core.learning.settings()['wellbeing.quiet_mode'] === true),
     async setQuiet(on) {

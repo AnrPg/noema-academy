@@ -39,6 +39,8 @@ export interface NextStepData {
   explain(record: string): Promise<readonly Line[]>;
   predict(percent: number): Promise<void>;
   reflect(mood: number, tags: readonly string[]): Promise<void>;
+  /** how useful a micro-lesson was: closes that lesson (not a reflection on the session, no mood) */
+  rateLesson(lesson: string, useful: 'not' | 'some' | 'very'): Promise<void>;
   quiet(): Promise<boolean>;
   setQuiet(on: boolean): Promise<void>;
   /** what the helpers noticed (the open hypotheses), each explained observation first */
@@ -238,7 +240,7 @@ export class NoemaNextStep extends ShellElement {
       return html`${start}
         <div>
           <p>${this.t('ui.learn.lessonAsk')}</p>
-          ${this.seg<string>(
+          ${this.seg<'' | 'not' | 'some' | 'very'>(
             this.t('ui.learn.lessonAsk'),
             '',
             [
@@ -246,7 +248,9 @@ export class NoemaNextStep extends ShellElement {
               ['some', this.t('ui.learn.lesson.some')],
               ['very', this.t('ui.learn.lesson.very')],
             ],
-            k => void this.#run(() => d.reflect(k === 'very' ? 4 : k === 'some' ? 3 : 2, [lesson, 'useful_' + k])),
+            k => {
+              if (k) void this.#run(() => d.rateLesson(lesson, k));
+            },
           )}
         </div>`;
     }

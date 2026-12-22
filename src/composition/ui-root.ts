@@ -114,9 +114,9 @@ export function createApp(win: Window = window): App {
   const L = (k: string, v?: Record<string, unknown>): string => shell.L(k, v);
   const acc = (): string | null => N.account?.id ?? null;
   const settings = (): Record<string, unknown> => themes.settings();
-  const subjects = async (): Promise<SubjectMeta[]> => {
+  const subjects = async (system = false): Promise<SubjectMeta[]> => {
     const a = acc();
-    return a && N.subjectsFor ? N.subjectsFor(a).catch(() => []) : [];
+    return a && N.subjectsFor ? N.subjectsFor(a, { system }).catch(() => []) : [];
   };
   /** the learner's state in a subject: the learning log's fold (read only) */
   const stateOf = (sid: string) => core.learning.progressOf(acc() ?? '', sid);
@@ -131,7 +131,7 @@ export function createApp(win: Window = window): App {
   let continueNow: (() => void) | null = null;
   const learnerUi = (review: (kind: 'review' | 'gym') => void): LearnerUiDeps => ({
     core,
-    titles: async () => new Map((await subjects()).map(s => [s.id, s.title ?? s.id] as const)),
+    titles: async () => new Map((await subjects(true)).map(s => [s.id, s.title ?? s.id] as const)),
     review,
     continueOpen: () => continueNow,
     openSubject: (id, place) => {
@@ -960,7 +960,12 @@ export function createApp(win: Window = window): App {
     boot.started?.(a);
     const subs = await subjects();
     const wanted = url.get('subject') || (cur.acc === a.id ? (cur.subj ?? null) : null);
-    let meta = boot.wanted?.(a, subs, wanted) ?? subs.find(s => s.id === wanted) ?? null;
+    // a subject the app opens itself (Today's micro-lessons) is in no list, yet opens when asked for
+    let meta =
+      boot.wanted?.(a, subs, wanted) ??
+      subs.find(s => s.id === wanted) ??
+      (wanted ? (await subjects(true)).find(s => s.id === wanted) : undefined) ??
+      null;
     const ask = (settings()['askSubjectOnStart'] as boolean | undefined) ?? !!N.config['askSubjectOnStart'];
     // the frame opens on Today and needs no subject; the picker at start stays for whoever asked for it (Me › Profile)
     const picked = (!meta && !SHELL()) || (ask && !cur.skipPicker && !url.get('subject')) ? ((await N.pickSubject?.(a.id)) ?? null) : null;

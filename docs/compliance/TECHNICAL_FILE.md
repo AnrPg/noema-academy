@@ -99,15 +99,18 @@ the measures, the tests.
 
 ### Ξ10
 
-- **Status:** planned (LX-SESS). Session composer over the existing rounds, two lanes, opened from Today's Continue.
+- **Status:** built (LX-SESS, phase 1). Session composer over the existing rounds, two lanes, opened from Today's Continue:
+  today's plan once a day (`src/features/agents/domain/session.ts`, `agents.get_next_activity`), the next step on Today.
 
 ### Ξ11
 
-- **Status:** planned (LX-SESS). "Why this" and 2–3 alternatives; the learner's choice is recorded apart from the proposal.
+- **Status:** built (LX-SESS, phase 1). "Why this" and 2–3 alternatives; the learner's choice is recorded apart from the
+  proposal (`agents.explain_decision`, `agents.choose_alternative` → AlternativeChosen on the decision record).
 
 ### Ξ20
 
-- **Status:** planned (LX-PROG). Progress views and mastery criteria; a level test is proposed, never imposed.
+- **Status:** built (LX-PROG, phase 1). Progress views and mastery criteria; a level test is proposed, never imposed
+  (`learn.get_progress`; Progress tabs: skills, my mistakes, memory, the week, how I learn).
 
 ### Ξ28
 

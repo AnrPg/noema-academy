@@ -32,6 +32,10 @@ function nextData(model: NextStepModel) {
       calls.push('reflect:' + String(m) + (tags.length ? ':' + tags.join(',') : ''));
       return Promise.resolve();
     },
+    rateLesson: (lesson, useful) => {
+      calls.push(`lesson:${lesson}:${useful}`);
+      return Promise.resolve();
+    },
     quiet: () => Promise.resolve(false),
     setQuiet: on => {
       calls.push('quiet:' + String(on));
@@ -110,7 +114,7 @@ test('a micro-lesson: Start opens it, one tap says how useful it was and carries
   );
   opts[2]?.click();
   await settle(el);
-  assert.deepEqual(calls, ['open:micro_lesson', 'reflect:4:m4_spacing,useful_very']);
+  assert.deepEqual(calls, ['open:micro_lesson', 'lesson:m4_spacing:very']);
 });
 
 test('Progress: skills by subject, mistakes by kind, how I learn with its six stages', async () => {

@@ -2,6 +2,7 @@
  "id": "learn-how-to-learn",
  "title": "How learning works",
  "appTitle": "How learning works",
+ "system": true,
  "emoji": "🧠",
  "group": "other",
  "description": "Twelve short lessons on how memory and learning work, and how to study with that in mind.",
