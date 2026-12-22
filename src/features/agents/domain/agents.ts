@@ -165,7 +165,9 @@ const diagnosis: AgentManifest = {
             score: r3(0.4 + h.p / 2),
             terms: { repair_need: h.p, material: plan.material.length },
             reasons: [
-              h.kind === 'misconception' ? why('same_mistake_again', { n: h.evidence.length }, [h.id]) : why('confusion_between_neighbours', {}, [h.id]),
+              h.kind === 'misconception'
+                ? why('same_mistake_again', { n: h.evidence.length }, [h.id])
+                : why('confusion_between_neighbours', {}, [h.id]),
             ],
             detail: `${plan.card}:${plan.technique}`,
           });
