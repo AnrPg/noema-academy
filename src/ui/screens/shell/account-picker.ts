@@ -114,8 +114,9 @@ export class NoemaAccountPicker extends NoemaElement {
   #google(): TemplateResult | typeof nothing {
     if (!this.providers.includes('google')) return nothing;
     return html`<button class="btn noema-google" ?disabled=${this.busy} @click=${() => void this.#outside('google')}>
-      ${GOOGLE_G}<span>${this.t('loader.cloud.google')}</span>
-    </button>`;
+        ${GOOGLE_G}<span>${this.t('loader.cloud.google')}</span>
+      </button>
+      ${this.mode !== 'in' && this.mode !== 'up' ? html`<div class="tiny" role="status">${this.msg}</div>` : nothing}`;
   }
   protected override createRenderRoot(): HTMLElement {
     return this;
