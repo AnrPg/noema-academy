@@ -12,6 +12,7 @@ import type * as G from '../../../../contracts/generated/events.v1.ts';
 export interface EventDataMap {
   'activity.attempted': G.DataActivityAttempted;
   'activity.saved': G.DataActivitySaved;
+  'alternative.chosen': G.DataAlternativeChosen;
   'answer.given': G.DataAnswerGiven;
   'answers.imported': G.DataAnswersImported;
   'boss.won': G.DataBossWon;
@@ -20,23 +21,31 @@ export interface EventDataMap {
   'chapter.finished': G.DataChapterFinished;
   'chapter.opened': G.DataChapterOpened;
   'day.active': G.DataDayActive;
+  'disagreement.recorded': G.DataDisagreementRecorded;
   'drill.scored': G.DataDrillScored;
+  'error.cause_reported': G.DataErrorCauseReported;
   'exercise.flagged': G.DataExerciseFlagged;
   'exercise.unflagged': G.DataExerciseUnflagged;
   'external.studied': G.DataExternalStudied;
+  'hint.used': G.DataHintUsed;
   'log.restored': G.DataLogRestored;
   'playbook.imported': G.DataPlaybookImported;
   'playbook.reviewed': G.DataPlaybookReviewed;
+  'prediction.recorded': G.DataPredictionRecorded;
+  'reflection.recorded': G.DataReflectionRecorded;
   'roadmap.level.reached': G.DataRoadmapLevelReached;
   'roadmap.level.tested': G.DataRoadmapLevelTested;
   'roadmap.restructured': G.DataRoadmapRestructured;
   'section.opened': G.DataSectionOpened;
   'section.read': G.DataSectionRead;
+  'self_explanation.given': G.DataSelfExplanationGiven;
   'setting.changed': G.DataSettingChanged;
   'source.seen': G.DataSourceSeen;
   'stats.imported': G.DataStatsImported;
+  'study_method.chosen': G.DataStudyMethodChosen;
   'subject.finished': G.DataSubjectFinished;
   'subject.reset': G.DataSubjectReset;
+  'tutor.exercise_graded': G.DataTutorExerciseGraded;
   'xp.earned': G.DataXpEarned;
 }
 export type EventType = keyof EventDataMap;
@@ -77,6 +86,7 @@ interface TypeInfo {
 export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
   'activity.attempted': { scope: 'item', retention: 'latest' },
   'activity.saved': { scope: 'item', retention: 'latest' },
+  'alternative.chosen': { scope: 'any', retention: 'history' },
   'answer.given': { scope: 'item', retention: 'history' },
   'answers.imported': { scope: 'item', retention: 'history' },
   'boss.won': { scope: 'item', retention: 'history' },
@@ -85,23 +95,31 @@ export const EVENT_INFO: Readonly<Record<EventType, TypeInfo>> = Object.freeze({
   'chapter.finished': { scope: 'item', retention: 'history' },
   'chapter.opened': { scope: 'item', retention: 'latest' },
   'day.active': { scope: 'account', retention: 'history' },
+  'disagreement.recorded': { scope: 'any', retention: 'history' },
   'drill.scored': { scope: 'subject', retention: 'history' },
+  'error.cause_reported': { scope: 'item', retention: 'history' },
   'exercise.flagged': { scope: 'item', retention: 'history' },
   'exercise.unflagged': { scope: 'item', retention: 'history' },
   'external.studied': { scope: 'item', retention: 'history' },
+  'hint.used': { scope: 'item', retention: 'history' },
   'log.restored': { scope: 'account', retention: 'history' },
   'playbook.imported': { scope: 'item', retention: 'history' },
   'playbook.reviewed': { scope: 'item', retention: 'history' },
+  'prediction.recorded': { scope: 'any', retention: 'history' },
+  'reflection.recorded': { scope: 'any', retention: 'history' },
   'roadmap.level.reached': { scope: 'account', retention: 'history' },
   'roadmap.level.tested': { scope: 'account', retention: 'history' },
   'roadmap.restructured': { scope: 'account', retention: 'history' },
   'section.opened': { scope: 'item', retention: 'latest' },
   'section.read': { scope: 'item', retention: 'history' },
+  'self_explanation.given': { scope: 'item', retention: 'history' },
   'setting.changed': { scope: 'any', retention: 'latest' },
   'source.seen': { scope: 'item', retention: 'latest' },
   'stats.imported': { scope: 'account', retention: 'history' },
+  'study_method.chosen': { scope: 'any', retention: 'history' },
   'subject.finished': { scope: 'subject', retention: 'history' },
   'subject.reset': { scope: 'subject', retention: 'history' },
+  'tutor.exercise_graded': { scope: 'item', retention: 'history' },
   'xp.earned': { scope: 'any', retention: 'history' },
 });
 

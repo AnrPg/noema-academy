@@ -75,6 +75,7 @@ export const QSKIP: ReadonlySet<string> = new Set([
   'with',
   'beyond',
   'trap',
+  'whyTags',
 ]);
 /** every string of a value, except under the skipped keys */
 export function* strings(x: unknown, skip: ReadonlySet<string>): Generator<string> {
@@ -349,6 +350,19 @@ export const tagExam = exRule('tag.exam', ({ e }, add) => {
   if (why.length)
     add(`${s(e.id)}: tagged exam (an exam trap) without ${why.join(', ')}; a warning the lesson gives is a pitfall, not an exam trap`);
 });
+/** distractor.tags: every wrong option of an option exercise names the error it stands for (whyTags; error_tags.ts checks the values) */
+export const distractorTags = exRule('distractor.tags', ({ e }, add) => {
+  if (!OPTION_TYPES.has(e.type)) return;
+  const opts = list(e.options);
+  if (!opts.length) return;
+  const right = new Set(Array.isArray(e.answer) ? e.answer : [e.answer]);
+  const tags = list(e.whyTags);
+  const missing = opts.map((_, i) => i).filter(i => !right.has(i) && !isObj(tags[i]));
+  if (missing.length)
+    add(
+      `${s(e.id)}: wrong option(s) ${missing.join(', ')} without an error tag in whyTags ({failure: subtype} or {misconception: id}; null for the right option)`,
+    );
+});
 /** the rules of one exercise, in the order its issues are listed */
 export const EXERCISE_RULES: readonly Spec<ExerciseContext>[] = [
   lrLink,
@@ -361,6 +375,7 @@ export const EXERCISE_RULES: readonly Spec<ExerciseContext>[] = [
   exerciseContained,
   difficultySteps,
   tagExam,
+  distractorTags,
 ];
 export const exerciseSpec: Spec<ExerciseContext> = all('quality.exercise', ...EXERCISE_RULES);
 export const eachExercise = spec<QualityContext>('quality.exercises', c => c.exercises.flatMap(e => exerciseSpec.issues({ c, e })));

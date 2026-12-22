@@ -241,6 +241,7 @@ The chapter's **knowledge map** `map/chNN.json` comes first (format in `tools/CO
 | mix.difficulty | difficulty 1 / 2 / 3 = 20 / 25 / 55 % (± 5), each label earned (the checks below) |
 | difficulty.steps (rules ≥ 4) | difficulty = reasoning beyond the lesson text, not format: a difficulty-3 exercise names ≥ 2 steps in `beyond` |
 | tag.exam (rules ≥ 4) | `exam` = a real exam trap: `trap` {option, misconception, evidence}, a documented misconception the lesson does not already answer |
+| distractor.tags (rules ≥ 6) | every wrong option of an `mcq`, `predict` or `odd` names its error in `whyTags`: a failure subtype of `src/contracts/errors/taxonomy.json` and/or a misconception of the chapter's `misconceptions` (Q4d) |
 | exercise.restates (rules ≥ 4) | an exercise whose question and answer stand almost word for word in the lesson text before it is difficulty 1 and never `exam` |
 | mix.think | recall ≤ 25 %, apply or higher ≥ 40 %, ≥ 3 critical-thinking exercises (analyze, evaluate, create) |
 | mix.order (warning) | easier exercises first inside a section |

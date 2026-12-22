@@ -168,6 +168,7 @@
           "enum": [
             "activity.attempted",
             "activity.saved",
+            "alternative.chosen",
             "answer.given",
             "answers.imported",
             "boss.won",
@@ -176,23 +177,31 @@
             "chapter.finished",
             "chapter.opened",
             "day.active",
+            "disagreement.recorded",
             "drill.scored",
+            "error.cause_reported",
             "exercise.flagged",
             "exercise.unflagged",
             "external.studied",
+            "hint.used",
             "log.restored",
             "playbook.imported",
             "playbook.reviewed",
+            "prediction.recorded",
+            "reflection.recorded",
             "roadmap.level.reached",
             "roadmap.level.tested",
             "roadmap.restructured",
             "section.opened",
             "section.read",
+            "self_explanation.given",
             "setting.changed",
             "source.seen",
             "stats.imported",
+            "study_method.chosen",
             "subject.finished",
             "subject.reset",
+            "tutor.exercise_graded",
             "xp.earned"
           ]
         },
@@ -258,6 +267,27 @@
               "data": {
                 "$ref": "#/$defs/data_activity_saved"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "alternative.chosen"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_alternative_chosen"
+              }
+            },
+            "not": {
+              "required": ["item"]
             }
           }
         },
@@ -419,6 +449,27 @@
           "if": {
             "properties": {
               "type": {
+                "const": "disagreement.recorded"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_disagreement_recorded"
+              }
+            },
+            "not": {
+              "required": ["item"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "drill.scored"
               }
             },
@@ -433,6 +484,24 @@
             },
             "not": {
               "required": ["item"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "error.cause_reported"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_error_cause_reported"
+              }
             }
           }
         },
@@ -486,6 +555,24 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/data_external_studied"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hint.used"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_hint_used"
               }
             }
           }
@@ -551,6 +638,48 @@
               "data": {
                 "$ref": "#/$defs/data_playbook_reviewed"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "prediction.recorded"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_prediction_recorded"
+              }
+            },
+            "not": {
+              "required": ["item"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "reflection.recorded"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_reflection_recorded"
+              }
+            },
+            "not": {
+              "required": ["item"]
             }
           }
         },
@@ -678,6 +807,24 @@
           "if": {
             "properties": {
               "type": {
+                "const": "self_explanation.given"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_self_explanation_given"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "setting.changed"
               }
             },
@@ -745,6 +892,27 @@
           "if": {
             "properties": {
               "type": {
+                "const": "study_method.chosen"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_study_method_chosen"
+              }
+            },
+            "not": {
+              "required": ["item"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
                 "const": "subject.finished"
               }
             },
@@ -780,6 +948,24 @@
             },
             "not": {
               "required": ["item"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tutor.exercise_graded"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_tutor_exercise_graded"
+              }
             }
           }
         },
@@ -830,8 +1016,24 @@
         "state": {}
       }
     },
+    "data_alternative_chosen": {
+      "description": "The learner took “something else” instead of a helper's proposal (decision: the decision record's id; chose: the alternative's id).",
+      "type": "object",
+      "required": ["decision", "chose"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "type": "string",
+          "pattern": "^dr_[0-9]{17}_[0-9a-f]{12}$"
+        },
+        "chose": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+        }
+      }
+    },
     "data_answer_given": {
-      "description": "An answer to an exercise (item: the exercise id). ok: right or wrong; firstTry: the first try of this round; conf: how sure the learner said they were.",
+      "description": "An answer to an exercise (item: the exercise id). ok: right or wrong; firstTry: the first try of this round; conf: how sure the learner said they were. Attempt v2 (ADR 025, optional, for the signals and the evidence): choice: the option chosen (its index, or an id); ms: the time to answer; hints: the highest hint level used (H1–H5) before answering; changes: how often the answer was changed; mode: where it was answered; probe: a diagnostic question (no teaching move before it).",
       "type": "object",
       "required": ["ok"],
       "additionalProperties": false,
@@ -844,6 +1046,39 @@
         },
         "conf": {
           "enum": ["sure", "think", "guess"]
+        },
+        "choice": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "maxLength": 100
+            }
+          ]
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "hints": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "changes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "mode": {
+          "enum": ["round", "boss", "lightning", "mixed", "mistakes", "exam", "review", "search"]
+        },
+        "probe": {
+          "type": "boolean"
         }
       }
     },
@@ -924,6 +1159,26 @@
       "additionalProperties": false,
       "properties": {}
     },
+    "data_disagreement_recorded": {
+      "description": "The learner disagreed with what the app concluded about them (about: what kind of conclusion; ref: its id, such as a hypothesis or a learnable).",
+      "type": "object",
+      "required": ["about", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "about": {
+          "enum": ["hypothesis", "mastery", "error_tag", "signal", "decision"]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
     "data_drill_scored": {
       "description": "A timed drill's score (the best one is the record).",
       "type": "object",
@@ -936,6 +1191,24 @@
         "score": {
           "type": "integer",
           "minimum": 0
+        }
+      }
+    },
+    "data_error_cause_reported": {
+      "description": "The learner's one-tap answer to “what happened?” after a wrong answer (item: the exercise). answer: the answer.given it is about; with: the learnable or option it was confused with.",
+      "type": "object",
+      "required": ["cause"],
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "enum": ["didnt_know", "confused", "not_noticed", "thought_other", "interface", "other"]
+        },
+        "answer": {
+          "$ref": "#/$defs/eventId"
+        },
+        "with": {
+          "type": "string",
+          "maxLength": 120
         }
       }
     },
@@ -987,6 +1260,19 @@
         }
       }
     },
+    "data_hint_used": {
+      "description": "A hint opened on an exercise that is not an interactive activity (those keep their hints in their attempt): level H1–H5.",
+      "type": "object",
+      "required": ["level"],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
     "data_log_restored": {
       "description": "A backup or restore point brought back: the events after upTo and before this one no longer count (they stay in the log).",
       "type": "object",
@@ -1024,6 +1310,55 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        }
+      }
+    },
+    "data_prediction_recorded": {
+      "description": "The learner's prediction before a round, a test or a session (kind: a score in %, how sure in %, or the minutes it will take; of: what it is about).",
+      "type": "object",
+      "required": ["kind", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["score", "sure", "time"]
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "of": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    },
+    "data_reflection_recorded": {
+      "description": "The learner's reflection after a session, a chapter or a week, or how they feel (at: when; mood and energy 1–5; tags: chosen from a list). The learner's own words are never in the log: they stay on the device beside the event's id.",
+      "type": "object",
+      "required": ["at"],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "enum": ["session_end", "chapter_end", "week", "mood"]
+        },
+        "mood": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "energy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+          }
         }
       }
     },
@@ -1125,6 +1460,21 @@
       "additionalProperties": false,
       "properties": {}
     },
+    "data_self_explanation_given": {
+      "description": "A self-explanation given by tapping (no typing): the reason the learner chose for their answer, and whether it was the right reason.",
+      "type": "object",
+      "required": ["choice"],
+      "additionalProperties": false,
+      "properties": {
+        "choice": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+        },
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    },
     "data_setting_changed": {
       "description": "A setting set (value) or removed (removed: true): an account setting, or a subject's own when subject is set. The latest by HLC wins per key.",
       "type": "object",
@@ -1188,6 +1538,18 @@
         }
       }
     },
+    "data_study_method_chosen": {
+      "description": "The study method the learner chose for a session (metacognition stage 3), by its id.",
+      "type": "object",
+      "required": ["method"],
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
+        }
+      }
+    },
     "data_subject_finished": {
       "description": "A subject made for a Roadmap step finished (the step is done).",
       "type": "object",
@@ -1199,6 +1561,25 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {}
+    },
+    "data_tutor_exercise_graded": {
+      "description": "An exercise of the chat tutor graded against its hidden solution (item: the tutor's exercise id): ok, a score 0–1, and how sure the learner was.",
+      "type": "object",
+      "required": ["ok"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "conf": {
+          "enum": ["sure", "think", "guess"]
+        }
+      }
     },
     "data_xp_earned": {
       "description": "XP earned (in a subject when subject is set).",

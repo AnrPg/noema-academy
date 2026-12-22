@@ -219,6 +219,16 @@ other types). An exercise that only checks a warning the lesson itself gives is 
 `exam` exercises a chapter has are each such a trap: research the field's documented misconceptions (studies of
 misconceptions, examiners' reports, textbooks' lists of common errors) to find them.
 
+**Q4d · Every distractor names its error** (`distractor.tags`, ADR 026). An option exercise (`mcq`, `predict`, `odd`) has
+`whyTags` beside `why`: per option `null` for a right one, else the error it stands for — `{"failure": "<subtype>"}` (a
+subtype of `src/contracts/errors/taxonomy.json`, e.g. `near_neighbor_swap`, `rule_misfire`) and/or
+`{"misconception": "<id>"}` from the chapter's `misconceptions`. Each wrong option stands for one error, never a filler.
+`misconceptions` is the chapter's library of wrong mental models: `{id, concept, wrong, right, goal?, applies?, predicts:
+[{exercise, option}], supports?, against?, rivals?, probes?, counterexamples?, remediation?, verify?, recheck?, status:
+proposed | checked | supported, source?}`; each `trap.misconception` joins it as `trap:<exercise id>`. Rival
+misconceptions need an exercise where they predict different options (else a warning). The learner model reads these tags
+to tell an error from a gap.
+
 **Q5 · Fewer trivial exercises.** Every exercise states its kind of thinking in `think`: `recall`, `explain`, `apply`,
 `discriminate`, `analyze`, `evaluate` or `create`. Per chapter `recall` ≤ 25 % and `apply` or higher ≥ 40 %. Trivial =
 the answer is in the prompt; the right option stands out (longest, the only one without "always" / "never"); no one would
@@ -602,6 +612,9 @@ The checks of Q4–Q4c (`difficulty.steps`, `tag.exam`, `exercise.restates`) are
 (start_subject.py writes 4 since 2026-12-18) and warnings for older packs: the deep audit (`noema_quality_audit`) lists what
 an older pack would need to re-tag.
 Be exhaustive rather than brief: depth and coverage beat polish.
+
+`distractor.tags` (Q4d) is an error for packs with `authoring.rules` ≥ 6 (start_subject.py and new_subject.py write 6
+since 2026-12-22), a warning for older ones; a tag present is always checked.
 
 ## Also produce
 `chNN.coverage.md`: a checklist of EVERY numbered heading / concept / command / test question in your page range →

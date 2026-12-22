@@ -2,7 +2,7 @@
    Pure functions: no network, no LRS. The app (later) offers the result as a JSON file to download.
      NoemaXAPI.statements(input, opts) → [statement]      input: { attempts, answers?, pack?: {id, title}, chapters?: [chapter] }
         attempts: [{ exercise, id, seed, t, t0?, hints, result: {score, passed, detail, t}, events: [{t, name, data}] }] (each attempt
-        at an interactive exercise, in its last version) · answers: [{ id, exercise, ok, t, conf?, n?, okCount? }] (each answer to
+        at an interactive exercise, in its last version) · answers: [{ id, exercise, ok, t, conf?, n?, okCount?, ms?, hints? }] (each answer to
         an ordinary exercise; n / okCount: one entry that stands for several, counted before the learning log). Both come from the
         learning log: NoemaCore.learning.xapi(subject) (src/features/study/domain/events/xapi.ts).
      NoemaXAPI.exportFile(input, opts) → { format: 'noema.xapi-export/v1', … statements }   (src/contracts/schemas/noema.xapi-export.v1.schema.json)
@@ -234,7 +234,8 @@ var NoemaXAPI = (() => {   // the page loads this file on its own (the shell's "
       const ch = C.chapterOf(exId), obj = exerciseObject(C, exId, null);
       const ext = { [C.X('answers-count')]: Number.isInteger(r.n) ? r.n : 1, [C.X('correct-count')]: Number.isInteger(r.okCount) ? r.okCount : (r.ok ? 1 : 0) };
       if (typeof r.conf === 'string') ext[C.X('confidence')] = r.conf;
-      const result = { success: r.ok, completion: true, extensions: ext };
+      if (Number.isInteger(r.hints) && r.hints > 0) ext[C.X('hints-used')] = r.hints;
+      const result = { success: r.ok, completion: true, extensions: ext, ...(Number.isInteger(r.ms) && r.ms >= 0 ? { duration: duration(r.ms) } : {}) };
       const k = 'ans|' + r.id;
       if (cmi5) push('answered', obj, { t: r.t, parents: [auObject(C, ch, exId)], session: uuid5('session|' + C.registration + '|answers|' + (C.granularity === 'activity' ? exId : ch)), result, key: k });
       else push('answered', obj, { t: r.t, parents: ch ? [chapterRef(C, ch)] : [], result, key: k });

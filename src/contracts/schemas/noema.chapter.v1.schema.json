@@ -31,6 +31,52 @@
         "pitfalls": { "type": "array", "items": { "$ref": "#/$defs/pitfall" } },
         "flashcards": { "type": "array", "items": { "$ref": "#/$defs/flashcard" } },
         "exercises": { "type": "array", "items": { "$ref": "#/$defs/exercise" } },
+        "misconceptions": {
+          "description": "The chapter's misconception library (CONTENT_SPEC Q4d; design doc E §6): wrong mental models with their own logic, which predict answers. Every trap.misconception joins it as trap:<exercise id>. Author-only: never shown as the lesson.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "concept", "wrong", "right"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,80}$" },
+              "concept": { "type": "string", "description": "the learnable or concept of the map" },
+              "roadmap": { "type": "string" },
+              "goal": { "type": "string", "description": "what should be understood" },
+              "wrong": { "type": "string", "description": "the wrong model, in one sentence" },
+              "right": { "type": "string", "description": "the right model" },
+              "applies": { "type": "array", "items": { "type": "string" }, "description": "contexts where it appears" },
+              "predicts": {
+                "type": "array",
+                "description": "the answers it predicts",
+                "items": {
+                  "type": "object",
+                  "required": ["exercise", "option"],
+                  "additionalProperties": false,
+                  "properties": { "exercise": { "type": "string" }, "option": { "type": "integer", "minimum": 0 } }
+                }
+              },
+              "supports": { "type": "array", "items": { "type": "string" }, "description": "evidence for it" },
+              "against": { "type": "array", "items": { "type": "string" }, "description": "evidence against it" },
+              "rivals": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "other misconceptions that explain the same answers"
+              },
+              "probes": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "exercises where it and its rivals predict different answers"
+              },
+              "counterexamples": { "type": "array", "items": { "type": "string" } },
+              "remediation": { "type": "array", "items": { "type": "string" }, "description": "remediation cards (taxonomy.json cards)" },
+              "verify": { "type": "string", "description": "what counts as corrected: a new case, after a delay" },
+              "recheck": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+              "status": { "enum": ["proposed", "checked", "supported"] },
+              "source": { "type": "string", "description": "literature, or \"from data\"" }
+            }
+          }
+        },
         "map": { "$ref": "#/$defs/map" },
         "review": { "$ref": "#/$defs/review" }
       }
@@ -296,6 +342,24 @@
             "option": { "type": "integer", "minimum": 0 },
             "misconception": { "type": "string" },
             "evidence": { "type": "string" }
+          }
+        },
+        "whyTags": {
+          "description": "CONTENT_SPEC Q4d (rule distractor.tags, ADR 026): parallel to why, one entry per option: null for a right option, else the error the option stands for: failure (a subtype of src/contracts/errors/taxonomy.json) and/or misconception (an id of the chapter's misconceptions); author-only",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "failure": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                  "misconception": { "type": "string", "minLength": 1 }
+                }
+              }
+            ]
           }
         },
         "cite": { "$ref": "#/$defs/cite" },

@@ -70,7 +70,8 @@ the measures, the tests.
 
 ### Ξ1
 
-- **Status:** planned (LX-EVD). Evidence with its observation condition; mastery only from independent evidence.
+- **Status:** built (LX-EVD, phase 1). Evidence with its observation condition; mastery only from independent evidence
+  (`src/features/study/domain/learner/l2`, `learn.get_evidence`, `learn.get_failure_trace`).
 - **Oversight:** the learner sees the evidence behind each state; a teacher may set the threshold 0.75–0.95 (Σ-Δ).
 
 ### Ξ5

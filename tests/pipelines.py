@@ -61,7 +61,7 @@ try:
     sj = json.load(open(os.path.join(d, "subject.json"), encoding="utf-8"))
     sj["description"] = "Forces between charges."; sj["i18n"] = {"el": {"title": "Νόμος του Coulomb", "appTitle": "Coulomb Quest", "description": "Δυνάμεις μεταξύ φορτίων."}, "ru": {"title": "Закон Кулона", "appTitle": "Coulomb Quest", "description": "Силы между зарядами."}, "de": {"title": "Coulombsches Gesetz", "appTitle": "Coulomb Quest", "description": "Kräfte zwischen Ladungen."}, "fr": {"title": "Loi de Coulomb", "appTitle": "Coulomb Quest", "description": "Les forces entre les charges."}}   # the subject's name in each translation
     json.dump(sj, open(os.path.join(d, "subject.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    ok(sj["authoring"]["rules"] == 5 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 5 (pictures that constrain the answer, CONTENT_SPEC Q5d), by claude, map/ and review/")
+    ok(sj["authoring"]["rules"] == 6 and sj["authoring"]["by"] == "claude" and os.path.isdir(os.path.join(d, "map")) and os.path.isdir(os.path.join(d, "review")), "start_subject.py: authoring.rules 6 (error tags on every distractor, CONTENT_SPEC Q4d), by claude, map/ and review/")
     ok(P("start", "4", d, "--handoff", "off").returncode == 0 and P("status", d).returncode == 1, "start 4 → run.json; status fails while strict steps are open")
     ok(P("check", d, "map").returncode == 1, "map: refused before start_subject is checked (needs)")
     ok(P("check", d, "start_subject").returncode == 0, "start_subject: checked")
@@ -79,7 +79,7 @@ try:
              "lr": f"ch01-l{i // 2 + 1:02d}", "think": "recall" if i < 10 else "explain" if i < 20 else "apply" if i < 30 else "analyze", "cite": {"src": "s1", "loc": "ch 1"}, "explain": EX}
         if i < 12: e["mode"] = M6[i % 6]
         if i == 0: e["cite"]["sq"] = "ch01-q01"
-        if t in ("mcq", "odd"): e.update(options=["a short one", "another one", "a third one", "a fourth one"], answer=0, why=[f"Option {k + 1} is {'right' if k == 0 else 'wrong'} because of the rule." for k in range(4)])
+        if t in ("mcq", "odd"): e.update(options=["a short one", "another one", "a third one", "a fourth one"], answer=0, why=[f"Option {k + 1} is {'right' if k == 0 else 'wrong'} because of the rule." for k in range(4)], whyTags=[None, {"failure": "near_neighbor_swap"}, {"failure": "rule_misfire"}, {"failure": "negation_blindness"}])   # Q4d
         else: e.update(SHAPE[t])
         # honest labels (CONTENT_SPEC Q4, Q4c): a difficulty-3 exercise names its steps beyond the text, an exam trap its trap
         if e["difficulty"] == 3: e["beyond"] = ["Turn the change of distance into a ratio of the two distances", "Square that ratio and invert it to get the factor"]
