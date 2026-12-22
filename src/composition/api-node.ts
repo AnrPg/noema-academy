@@ -8,7 +8,8 @@ import { createApi, type ApiEnv } from './api.ts';
 
 const MAX_BODY = 1 << 20;
 
-async function toRequest(req: IncomingMessage, origin: string): Promise<Request> {
+/** The web Request of a Node request, or null when its body passes MAX_BODY (answered 413, never dispatched). */
+async function toRequest(req: IncomingMessage, origin: string): Promise<Request | null> {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   const method = req.method ?? 'GET';
@@ -19,14 +20,22 @@ async function toRequest(req: IncomingMessage, origin: string): Promise<Request>
     for await (const chunk of req) {
       const b = chunk as Buffer;
       size += b.length;
-      // the API answers 413 from the declared length; a body that lies about it is cut here
-      if (size > MAX_BODY + 1) break;
-      chunks.push(b);
+      // a body too large (chunked, or lying about its length) is refused whole: no prefix of it reaches a handler. The
+      // rest is read and thrown away rather than the stream destroyed, which would close the socket before the 413 is
+      // written (the ingress caps how much a client can send)
+      if (size <= MAX_BODY) chunks.push(b);
     }
+    if (size > MAX_BODY) return null;
     body = new Uint8Array(Buffer.concat(chunks));
   }
   return new Request(new URL(req.url ?? '/', origin), { method, headers, ...(body ? { body } : {}) });
 }
+
+const tooLarge = (): Response =>
+  new Response(
+    JSON.stringify({ type: 'about:blank', title: 'input.invalid', status: 413, code: 'input.invalid', detail: 'body too large' }),
+    { status: 413, headers: { 'content-type': 'application/problem+json', connection: 'close' } },
+  );
 
 async function send(res: ServerResponse, r: Response): Promise<void> {
   res.statusCode = r.status;
@@ -42,7 +51,7 @@ export function startApi(env: ApiEnv & { readonly PORT?: string }): { close(): P
   const origin = `http://localhost:${String(port)}`;
   const server = createServer((req, res) => {
     toRequest(req, origin)
-      .then(r => api.fetch(r))
+      .then(r => (r ? api.fetch(r) : tooLarge()))
       .then(r => send(res, r))
       .catch((e: unknown) => {
         api.tracer.log('error', 'noema.api.unhandled', { 'error.type': e instanceof Error ? e.name : 'unknown' });
@@ -51,9 +60,13 @@ export function startApi(env: ApiEnv & { readonly PORT?: string }): { close(): P
       });
   });
   server.keepAliveTimeout = 65_000;
+  // telemetry leaves at least every 10 s, however little traffic there is
+  const ticker = setInterval(() => void api.tracer.flush(), 10_000);
+  ticker.unref();
   server.listen(port);
   const close = (): Promise<void> =>
     new Promise(done => {
+      clearInterval(ticker);
       server.close(() => {
         void api.tracer.flush().finally(done);
       });

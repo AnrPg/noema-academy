@@ -114,6 +114,7 @@ const rpc = (method: string, params: unknown, headers: Record<string, string> = 
       authorization: 'Bearer me',
       'mcp-protocol-version': '2026-07-28',
       'mcp-method': method,
+      ...(method === 'tools/call' && params && typeof params === 'object' && 'name' in params ? { 'mcp-name': String(params.name) } : {}),
       ...headers,
     },
     body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params }),
@@ -127,6 +128,7 @@ test('api_parity: every MCP operation answers the same envelope over HTTP and MC
   const { a: viaH } = api({ bus });
   const { a: viaM } = api({ bus: loopBus() });
   const compared: string[] = [];
+  const succeeded: string[] = [];
   for (const op of defaultRegistry().list()) {
     if (!op.transports.mcp || !bus.handled().includes(op.name)) continue;
     const input = op.examples[0]?.input ?? {};
@@ -155,10 +157,12 @@ test('api_parity: every MCP operation answers the same envelope over HTTP and MC
       assert.equal(mr['operation'], hr['operation']);
       assert.equal(mr['version'], hr['version']);
       assert.deepEqual(mr['events'], hr['events'], `${op.name}: the same events`);
+      succeeded.push(op.name);
     }
     compared.push(op.name);
   }
-  assert.ok(compared.length >= 10, `only ${String(compared.length)} operations compared: ${compared.join(', ')}`);
+  // the gate counts only successful envelopes compared field by field: matching refusals alone prove nothing
+  assert.ok(succeeded.length >= 10, `only ${String(succeeded.length)} successful envelopes compared: ${succeeded.join(', ')}`);
   // the tool list is exactly the MCP operations the bus handles
   const list = (await body(await viaM.fetch(rpc('tools/list', {}))))['result'] as Json;
   assert.deepEqual((list['tools'] as Json[]).map(t => t['name']).sort(), compared.map(n => mcpName({ name: n })).sort());
@@ -169,7 +173,7 @@ test('HTTP: a query with ETag and 304, problem+json for unknown paths, wrong met
   const r = await a.fetch(get('/v1/ops/describe', { name: 'ops.search' }));
   assert.equal(r.status, 200);
   const etag = r.headers.get('etag');
-  assert.ok(etag && /^"[0-9a-f]{32}"$/.test(etag));
+  assert.ok(etag && /^W\/"[0-9a-f]{32}"$/.test(etag));
   assert.equal(r.headers.get('x-correlation-id'), 'c1');
   assert.match(r.headers.get('traceparent') ?? '', /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
   assert.match(r.headers.get('ratelimit') ?? '', /^"person";r=999;t=\d+$/);
@@ -373,9 +377,58 @@ test('telemetry_pii: spans, metrics and logs carry operations and outcomes, neve
   assert.ok(spans.some(s => s.attributes['noema.operation'] === 'learn.set_quiet_mode'));
   assert.ok(tracer.batches.flatMap(b => b.metrics).some(m => m.name === 'noema.operation.duration'));
   const exported = JSON.stringify(tracer.batches.map(b => otlpBodies(b, { service: 'noema-api', version: '1', environment: 'test' })));
-  for (const leak of ['x@y.z', 'Ana', 'sodium', 'tired', 'eyJa', '"email"', 'user.name', 'answer_text', '"note"'])
+  for (const leak of [
+    'x@y.z',
+    'Ana',
+    'sodium',
+    'tired',
+    'eyJa',
+    '"email"',
+    'user.name',
+    'answer_text',
+    '"note"',
+    'Maria',
+    'chlorine',
+    '+1555',
+    'feels lost',
+  ])
     assert.ok(!exported.includes(leak), `${leak} reached the exporter`);
   assert.ok(exported.includes('noema.pii_dropped'));
+});
+
+test('byte limits: a body of multi-byte characters is measured in bytes (HTTP and MCP)', async () => {
+  const bus = loopBus();
+  const { a } = api({ bus });
+  // 600 000 Cyrillic letters: fewer than 1 MiB characters, more than 1 MiB of UTF-8
+  const pad = 'ж'.repeat(600_000);
+  const viaHttp = await a.fetch(
+    new Request(`${BASE}/v1/learn/set-quiet-mode`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer me', 'content-type': 'application/json' },
+      body: JSON.stringify({ on: true, pad }),
+    }),
+  );
+  assert.equal(viaHttp.status, 413);
+  assert.equal((await a.fetch(get('/v1/ops/search', { q: pad }))).status, 413);
+  const viaMcp = await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: pad } }));
+  assert.equal(viaMcp.status, 413);
+});
+
+test('MCP 2026-07-28: a tool call without Mcp-Name is refused before it runs', async () => {
+  const { a } = api();
+  const r = await a.fetch(
+    new Request(`${BASE}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer me',
+        'mcp-protocol-version': '2026-07-28',
+        'mcp-method': 'tools/call',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'noema_ops_search', arguments: {} } }),
+    }),
+  );
+  assert.equal(r.status, 400);
 });
 
 test('a signed-in person gets the default scopes; a service token every scope', () => {

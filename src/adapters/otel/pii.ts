@@ -1,38 +1,56 @@
 /**
  * The PII filter of the server's telemetry (docs/adr/022: "logs carry ids, never names"). Every attribute passes here
- * before a span, a metric or a log line is buffered, so nothing personal reaches the exporter:
+ * before a span, a metric or a log line is buffered, so nothing personal reaches the exporter.
  *
- *   • keys that name personal data (email, name, text, note, answer, message, token, phone, address …) are dropped;
- *   • string values must look like an id, a code, a route or an enum: no spaces, at most 256 characters, not an e-mail
- *     address, not a bearer token (a JWT) — anything else is dropped;
- *   • numbers must be finite.
+ * An **allowlist**: only the technical attributes named in ALLOWED leave the process, each with its own check of the
+ * value (an operation name, an error code, an enum, a number). Anything else is dropped, whatever its key, so a careless
+ * `{ student: 'Ana' }` or `{ 'noema.note': '…' }` never reaches the collector. A new attribute is added here on purpose,
+ * with its check, in the same change that starts sending it.
  * The filter never rewrites a value: it keeps it or drops it, and counts what it dropped.
  */
 import type { AttributeValue, Attributes } from '../../ports/telemetry.ts';
 
-const FORBIDDEN_KEY =
-  /(^|[._])(email|e_?mail|mail|name|display_?name|full_?name|first_?name|last_?name|user_?name|person_?name|text|note|notes|answer|answers|message|body|content|comment|comments|password|passcode|token|secret|authorization|cookie|phone|tel|address|street|birth_?date|dob|ip|client_ip|user_agent|query_string|input)($|[._])/i;
-const SAFE_STRING = /^[A-Za-z0-9_.:/@\-+=#,]{0,256}$/;
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
-const JWT = /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\./;
-const KEY = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/;
+type Check = (v: AttributeValue) => boolean;
+const str =
+  (re: RegExp): Check =>
+  v =>
+    typeof v === 'string' && re.test(v);
+const oneOf =
+  (...values: readonly string[]): Check =>
+  v =>
+    typeof v === 'string' && values.includes(v);
+const count: Check = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const flag: Check = v => typeof v === 'boolean';
 
-export function safeValue(v: unknown): v is AttributeValue {
-  if (typeof v === 'boolean') return true;
-  if (typeof v === 'number') return Number.isFinite(v);
-  if (typeof v !== 'string') return false;
-  return SAFE_STRING.test(v) && !EMAIL.test(v) && !JWT.test(v);
-}
+const OPERATION = /^[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$/;
+const ERROR_CODE = /^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 
-export const forbiddenKey = (key: string): boolean => !KEY.test(key) || FORBIDDEN_KEY.test(key);
+/** every attribute that may leave the process, with the check of its value */
+export const ALLOWED: Readonly<Record<string, Check>> = Object.freeze({
+  'noema.operation': str(OPERATION),
+  'noema.kind': oneOf('query', 'command', 'job'),
+  'noema.transport': oneOf('http', 'mcp', 'worker', 'cli'),
+  'noema.principal.kind': oneOf('learner', 'guardian', 'teacher', 'admin', 'agent', 'service'),
+  'noema.outcome': v => v === 'ok' || str(ERROR_CODE)(v),
+  'noema.events': count,
+  'noema.replayed': flag,
+  'noema.ms': count,
+  'noema.pii_dropped': count,
+  'error.code': str(ERROR_CODE),
+  'error.type': str(/^[A-Za-z][A-Za-z0-9_]{0,63}$/),
+  'http.status_code': count,
+});
+
+export const allowedKey = (key: string): boolean => Object.prototype.hasOwnProperty.call(ALLOWED, key);
 
 /** The attributes that may leave the process, and how many were dropped. */
 export function scrub(attributes: Attributes | undefined): { readonly attributes: Attributes; readonly dropped: number } {
   const out: Record<string, AttributeValue> = {};
   let dropped = 0;
   for (const [k, v] of Object.entries(attributes ?? {})) {
-    if (forbiddenKey(k) || !safeValue(v)) dropped++;
-    else out[k] = v;
+    const check = allowedKey(k) ? ALLOWED[k] : undefined;
+    if (check?.(v)) out[k] = v;
+    else dropped++;
   }
   return { attributes: out, dropped };
 }

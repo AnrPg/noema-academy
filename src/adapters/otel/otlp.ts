@@ -128,6 +128,8 @@ export function otlpSink(o: {
   readonly resource: Resource;
   readonly fetch: typeof fetch;
   readonly headers?: Record<string, string>;
+  /** each request is given up after this long (default 10 s): a stalled collector never blocks later batches or shutdown */
+  readonly timeoutMs?: number;
 }): TelemetrySink {
   const base = o.endpoint.replace(/\/+$/, '');
   return async batch => {
@@ -139,6 +141,7 @@ export function otlpSink(o: {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...(o.headers ?? {}) },
           body: JSON.stringify(bodies[k]),
+          signal: AbortSignal.timeout(o.timeoutMs ?? 10_000),
         }),
       );
     await Promise.allSettled(sends);

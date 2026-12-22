@@ -10,7 +10,7 @@
  * Every answer: X-Correlation-Id, traceparent, RateLimit-Policy and RateLimit (IETF draft), Deprecation and Sunset for a
  * deprecated operation (RFC 9745, RFC 8594); every failure: application/problem+json (RFC 9457, src/kernel/failure.ts).
  */
-import { sha256Hex } from '../../kernel/bytes.ts';
+import { sha256Hex, utf8Length, utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath } from '../../contracts/operations/transport.ts';
@@ -100,16 +100,18 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
     if (op.kind === 'query') {
       const raw = url.searchParams.get('input');
       if (raw === null) return {};
-      if (raw.length > maxBody)
+      if (utf8Length(raw) > maxBody)
         throw new NoemaError('input.invalid', 'input too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
       return JSON.parse(raw) as unknown;
     }
     const declared = Number(req.headers.get('content-length') ?? '0');
     if (declared > maxBody)
       throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
-    const text = await req.text();
-    if (text.length > maxBody)
+    // the limit is in bytes: measured on the raw body, before it is decoded
+    const bytes = new Uint8Array(await req.arrayBuffer());
+    if (bytes.byteLength > maxBody)
       throw new NoemaError('input.invalid', 'body too large', { status: 413, params: { path: '/', rule: 'maxBytes' } });
+    const text = utf8Text(bytes);
     if (!text.trim()) return {};
     const type = req.headers.get('content-type') ?? '';
     if (!/^application\/(.+\+)?json\b/i.test(type))
@@ -211,9 +213,12 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       const result = call.result.value;
 
       if (op.kind === 'query') {
-        const etag = `"${sha256Hex(JSON.stringify(result.data)).slice(0, 32)}"`;
+        // a weak validator over everything a client may cache (the receipt changes on every call and is left out)
+        const cached = [result.data, result.reasons, result.nextActions, result.warnings, result.provenance];
+        const etag = `W/"${sha256Hex(JSON.stringify(cached)).slice(0, 32)}"`;
+        const opaque = (t: string): string => t.trim().replace(/^W\//, '');
         const none = req.headers.get('if-none-match');
-        if (none && none.split(',').some(t => t.trim().replace(/^W\//, '') === etag || t.trim() === '*'))
+        if (none && none.split(',').some(t => opaque(t) === opaque(etag) || t.trim() === '*'))
           return new Response(null, { status: 304, headers: { ...headers, etag, 'cache-control': 'private, no-cache' } });
         const body = head ? null : result;
         return new Response(body === null ? null : JSON.stringify(body), {

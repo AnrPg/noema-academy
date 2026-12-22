@@ -53,6 +53,8 @@ export interface TracerOptions {
   readonly random: (buf: Uint8Array) => Uint8Array;
   /** flushes on its own when this many records wait (default 512) */
   readonly maxBuffer?: number;
+  /** batches waiting for the sink at most (default 4): beyond it a new batch is dropped, never queued without end */
+  readonly maxPending?: number;
 }
 
 export function createTracer(o: TracerOptions): Tracer {
@@ -60,6 +62,8 @@ export function createTracer(o: TracerOptions): Tracer {
   let metrics: MetricRecord[] = [];
   let logs: LogRecord[] = [];
   const max = o.maxBuffer ?? 512;
+  const maxPending = o.maxPending ?? 4;
+  let pending = 0;
   let sending: Promise<void> = Promise.resolve();
   const flush = (): Promise<void> => {
     const batch = { spans, metrics, logs };
@@ -67,8 +71,16 @@ export function createTracer(o: TracerOptions): Tracer {
     metrics = [];
     logs = [];
     if (!batch.spans.length && !batch.metrics.length && !batch.logs.length) return sending;
+    // a collector slower than the traffic: drop the newest batch rather than hold telemetry without bound
+    if (pending >= maxPending) return sending;
+    pending++;
     // one send at a time, in order; a failed send is dropped (telemetry never breaks a request)
-    sending = sending.then(() => o.sink(batch)).catch(() => undefined);
+    sending = sending
+      .then(() => o.sink(batch))
+      .catch(() => undefined)
+      .finally(() => {
+        pending--;
+      });
     return sending;
   };
   const full = (): void => {
@@ -152,7 +164,12 @@ export function createTracer(o: TracerOptions): Tracer {
   };
 }
 
-/** A tracer whose batches are kept in memory (tests, and `npm run api` without a collector). */
+/** The tracer of a server with no collector configured: everything is filtered, then discarded (nothing is kept). */
+export function discardTracer(now: () => number, random: (buf: Uint8Array) => Uint8Array): Tracer {
+  return createTracer({ sink: () => Promise.resolve(), now, random });
+}
+
+/** For tests: every batch kept in `batches` (grows without bound: never in a running server). */
 export function memoryTracer(now: () => number = Date.now): Tracer & { readonly batches: TelemetryBatch[] } {
   const batches: TelemetryBatch[] = [];
   let seed = 1;

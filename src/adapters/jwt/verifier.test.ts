@@ -120,3 +120,30 @@ test('RS256 and the HS256 secret; HS256 is refused when no secret is configured'
   assert.ok(!(await hs.verify(await sign('HS256', wrong, claims()))).ok);
   assert.ok(!(await v.verify(await sign('HS256', hk, claims()))).ok, 'no secret, no HS256');
 });
+
+test('concurrent requests on a cold cache share one JWKS fetch; a failing JWKS is retried at most every 30 s', async () => {
+  const a = await ecKey('a');
+  const src = jwks(() => [a.jwk]);
+  const v = jwtVerifier({ jwksUrl: 'https://db.test/jwks', fetch: src.f, now: () => NOW, subtle: crypto.subtle });
+  const t = await sign('ES256', a.priv, claims(), 'a');
+  const all = await Promise.all(Array.from({ length: 20 }, () => v.verify(t)));
+  assert.ok(all.every(r => r.ok));
+  assert.equal(src.calls(), 1);
+
+  let calls = 0;
+  let now = NOW;
+  const down = jwtVerifier({
+    jwksUrl: 'https://db.test/jwks',
+    fetch: () => {
+      calls++;
+      return Promise.resolve(new Response('no', { status: 503 }));
+    },
+    now: () => now,
+    subtle: crypto.subtle,
+  });
+  for (let i = 0; i < 10; i++) assert.ok(!(await down.verify(t)).ok);
+  assert.equal(calls, 1, 'a failed fetch is not retried on every request');
+  now += 31_000;
+  await down.verify(t);
+  assert.equal(calls, 2);
+});

@@ -10,7 +10,7 @@ import { createOperationBus, type OperationBus } from '../features/platform/appl
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { jwtVerifier } from '../adapters/jwt/verifier.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
-import { createTracer, memoryTracer } from '../adapters/otel/tracer.ts';
+import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
@@ -31,7 +31,7 @@ export interface ApiEnv {
   readonly SUPABASE_JWT_SECRET?: string;
   readonly SUPABASE_JWT_ISSUER?: string;
   readonly SUPABASE_JWT_AUDIENCE?: string;
-  /** http://otel-collector:4318 — none: telemetry stays in memory */
+  /** the OTLP/HTTP endpoint (Grafana Cloud's gateway) — none: telemetry is filtered and discarded */
   readonly OTEL_EXPORTER_OTLP_ENDPOINT?: string;
   /** "Authorization=Basic <base64 instance:token>" (Grafana Cloud's OTLP gateway), comma-separated key=value pairs */
   readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
@@ -65,6 +65,11 @@ export function otlpHeaders(setting: string | undefined): Record<string, string>
   }
   return out;
 }
+
+const randomFill = (buf: Uint8Array): Uint8Array => {
+  crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
+  return buf;
+};
 
 export const defaultScopes = (t: VerifiedToken): readonly string[] => (t.role === 'service_role' ? SERVICE_SCOPES : PERSON_SCOPES);
 
@@ -128,12 +133,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
             headers: otlpHeaders(env.OTEL_EXPORTER_OTLP_HEADERS),
           }),
           now,
-          random: buf => {
-            crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
-            return buf;
-          },
+          random: randomFill,
         })
-      : memoryTracer(now));
+      : discardTracer(now, randomFill));
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);

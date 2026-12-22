@@ -1,8 +1,8 @@
 /* Server telemetry (src/adapters/otel): the PII filter, the tracer and the OTLP/HTTP bodies. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forbiddenKey, scrub } from './pii.ts';
-import { memoryTracer } from './tracer.ts';
+import { allowedKey, scrub } from './pii.ts';
+import { createTracer, memoryTracer } from './tracer.ts';
 import { otlpBodies, otlpSink } from './otlp.ts';
 
 interface KV {
@@ -48,21 +48,50 @@ function first<T>(list: readonly T[]): T {
   return v;
 }
 
-test('the PII filter: personal keys, emails, tokens and free text never pass', () => {
-  for (const k of ['email', 'user.email', 'name', 'answer_text', 'note', 'authorization', 'http.user_agent', 'client.ip', 'Bad Key'])
-    assert.ok(forbiddenKey(k), k);
-  for (const k of ['noema.operation', 'http.status_code', 'noema.outcome']) assert.ok(!forbiddenKey(k), k);
+test('the PII filter is an allowlist: unknown keys, personal values and free text never pass', () => {
+  for (const k of ['email', 'name', 'student', 'response', 'contact', 'noema.note', 'answer_text']) assert.ok(!allowedKey(k), k);
+  for (const k of ['noema.operation', 'http.status_code', 'noema.outcome']) assert.ok(allowedKey(k), k);
   const r = scrub({
     'noema.operation': 'learn.get_progress',
     'noema.events': 2,
-    'noema.ok': true,
-    'noema.who': 'ana@example.org',
-    'noema.token': 'eyJhbGciOi.eyJzdWIiOi.sig',
-    'noema.free': 'two words',
-    'noema.n': Number.NaN,
+    'noema.replayed': true,
+    'noema.outcome': 'state.not_found',
+    student: 'Ana',
+    response: 'sodium',
+    contact: '+15551234567',
+    'noema.kind': 'two words',
+    'error.code': 'ana@example.org',
+    'error.type': 'eyJhbGciOi.eyJzdWIiOi.sig',
+    'noema.ms': Number.NaN,
   });
-  assert.deepEqual(r.attributes, { 'noema.operation': 'learn.get_progress', 'noema.events': 2, 'noema.ok': true });
-  assert.equal(r.dropped, 4);
+  assert.deepEqual(r.attributes, {
+    'noema.operation': 'learn.get_progress',
+    'noema.events': 2,
+    'noema.replayed': true,
+    'noema.outcome': 'state.not_found',
+  });
+  assert.equal(r.dropped, 7);
+});
+
+test('a slow collector: batches beyond maxPending are dropped, not queued without end', async () => {
+  let release: () => void = () => undefined;
+  const sent: number[] = [];
+  const gate = new Promise<void>(r => {
+    release = r;
+  });
+  const t = createTracer({
+    sink: b => gate.then(() => void sent.push(b.metrics.length)),
+    now: () => 0,
+    random: buf => buf.fill(1),
+    maxPending: 2,
+  });
+  for (let i = 0; i < 5; i++) {
+    t.metric('noema.operation.calls', 1);
+    void t.flush();
+  }
+  release();
+  await t.flush();
+  assert.equal(sent.length, 2, 'two batches waited, the other three were dropped');
 });
 
 test('spans continue an incoming trace, end once, and are exported with their status and kind', async () => {

@@ -65,13 +65,13 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
   const imported = new Map<string, Promise<CryptoKey | null>>();
   let hmac: Promise<CryptoKey> | null = null;
 
-  const loadJwks = async (force: boolean): Promise<readonly Jwk[]> => {
-    if (!o.jwksUrl) return [];
-    const age = keys ? o.now() - keys.at : Infinity;
-    // a forced reload (an unknown key id) at most every 30 s: a forged kid must not make every request fetch the JWKS
-    if (keys && (force ? age < 30_000 : age < cacheMs)) return keys.list;
+  // one fetch at a time (concurrent callers share it), and a new attempt — successful or not — at most every 30 s:
+  // a cold start under load, a forged kid or a failing auth service cannot make every request fetch the JWKS
+  let inflight: Promise<readonly Jwk[]> | null = null;
+  let lastAttempt = -Infinity;
+  const fetchJwks = async (url: string): Promise<readonly Jwk[]> => {
     try {
-      const r = await o.fetch(o.jwksUrl, { headers: { accept: 'application/json' } });
+      const r = await o.fetch(url, { headers: { accept: 'application/json' } });
       if (!r.ok) return keys?.list ?? [];
       const body = (await r.json()) as { keys?: unknown };
       const list = Array.isArray(body.keys) ? (body.keys as Jwk[]) : [];
@@ -81,6 +81,18 @@ export function jwtVerifier(o: JwtVerifierOptions): TokenVerifier {
     } catch {
       return keys?.list ?? [];
     }
+  };
+  const loadJwks = (force: boolean): Promise<readonly Jwk[]> => {
+    if (!o.jwksUrl) return Promise.resolve([]);
+    const now = o.now();
+    const fresh = keys !== null && now - keys.at < (force ? 30_000 : cacheMs);
+    if (fresh || now - lastAttempt < 30_000) return inflight ?? Promise.resolve(keys?.list ?? []);
+    if (inflight) return inflight;
+    lastAttempt = now;
+    inflight = fetchJwks(o.jwksUrl).finally(() => {
+      inflight = null;
+    });
+    return inflight;
   };
   const importJwk = (jwk: Jwk, alg: keyof typeof ALGS): Promise<CryptoKey | null> => {
     const id = `${alg}|${jwk.kid ?? ''}|${jwk.x ?? jwk.n ?? ''}`;

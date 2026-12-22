@@ -8,6 +8,7 @@
  * Older clients (2025-11-25, 2025-06-18, 2025-03-26) keep initialize, notifications/initialized and ping.
  * The trace comes in `_meta.traceparent`; a command's idempotency key in `_meta["noema/idempotencyKey"]`.
  */
+import { utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { mcpName, mcpTool } from '../../contracts/operations/transport.ts';
@@ -93,8 +94,9 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
       // stateless: no GET stream and no session to end
       if (req.method !== 'POST') return reply(405, null, { ...base, allow: 'POST, OPTIONS' });
 
-      const text = await req.text();
-      if (text.length > maxBody) return reply(413, rpcError(null, ERR.invalid, 'request too large'), base);
+      const bytes = new Uint8Array(await req.arrayBuffer());
+      if (bytes.byteLength > maxBody) return reply(413, rpcError(null, ERR.invalid, 'request too large'), base);
+      const text = utf8Text(bytes);
       let m: RpcRequest;
       try {
         const raw: unknown = JSON.parse(text);
@@ -141,7 +143,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
         const named = req.headers.get('mcp-method');
         if (named !== method) return reply(400, rpcError(id, ERR.invalid, 'the Mcp-Method header must name the request method'), base);
         const tool = req.headers.get('mcp-name');
-        if (method === 'tools/call' && tool !== null && tool !== params['name'])
+        if (method === 'tools/call' && tool !== params['name'])
           return reply(400, rpcError(id, ERR.invalid, 'the Mcp-Name header must name the tool'), base);
       }
       const ok = (result: { readonly [k: string]: unknown }, headers: Record<string, string> = {}): Response =>
