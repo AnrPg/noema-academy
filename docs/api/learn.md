@@ -753,7 +753,7 @@ Close a study session with the learner’s reflection (all optional: mood and en
 | MCP | — |
 | Scopes | `learn:write` |
 | Emits | `SessionEnded` |
-| Errors | `auth.forbidden`, `input.invalid` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
 | Runs | device |
 
 Input:
@@ -787,7 +787,8 @@ Input:
     },
     "note": {
       "type": "string",
-      "maxLength": 1000
+      "maxLength": 1000,
+      "description": "the learner’s own words: kept on the device, never in the log"
     }
   },
   "additionalProperties": false

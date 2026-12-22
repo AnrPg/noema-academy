@@ -99,9 +99,10 @@ export const LEARNER_OPERATIONS: readonly OperationDescriptor[] = [
       mood: int({ minimum: 1, maximum: 5 }),
       energy: int({ minimum: 1, maximum: 5 }),
       tags: arr(str({ pattern: '^[a-z][a-z0-9_.-]{0,60}$' }), { maxItems: 10 }),
-      note: str({ maxLength: 1000 }),
+      note: str({ maxLength: 1000, description: 'the learner’s own words: kept on the device, never in the log' }),
     }),
     output: recorded,
+    errors: ['input.constraint'],
     emits: ['SessionEnded'],
     examples: [
       {
@@ -271,7 +272,7 @@ export const LEARNER_OPERATIONS: readonly OperationDescriptor[] = [
       ['subject', 'exercise', 'option'],
     ),
     output: obj({ id: str(), status: oneOf(['proposed', 'approved', 'rejected']) }, ['id', 'status']),
-    errors: ['input.constraint'],
+    errors: ['input.constraint', 'state.not_found'],
     emits: ['DistractorTagged'],
     risk: { aiActHighRisk: false, humanOversight: 'approve' },
     examples: [

@@ -95,6 +95,7 @@ export function checkTaxonomy(t: ErrorTaxonomy = ERROR_TAXONOMY, cw: ErrorCrossw
     for (const c of Object.keys(p)) if (!(c in t.causes)) out.push(`${where}: unknown cause ${c}`);
   };
   const cards = new Set(t.cards);
+  const families = new Map(t.families.map(f => [f.id, f]));
   for (const f of t.families) {
     if (!t.frames.includes(f.frame)) out.push(`family ${f.id}: unknown frame ${f.frame}`);
     if (!cards.has(f.card)) out.push(`family ${f.id}: unknown card ${f.card}`);
@@ -104,11 +105,11 @@ export function checkTaxonomy(t: ErrorTaxonomy = ERROR_TAXONOMY, cw: ErrorCrossw
   for (const [id, s] of Object.entries(t.subtypes)) {
     if (!/^[a-z][a-z0-9_]*$/.test(id)) out.push(`subtype ${id}: not snake_case`);
     if (s.learner) {
-      if (s.family === null || !FAMILY.has(s.family)) out.push(`subtype ${id}: no family`);
+      if (s.family === null || !families.has(s.family)) out.push(`subtype ${id}: no family`);
       if (s.frame === null || !t.frames.includes(s.frame)) out.push(`subtype ${id}: no frame`);
       if (s.card === null || !cards.has(s.card)) out.push(`subtype ${id}: no card`);
     } else if (s.action !== 'invalidate') out.push(`subtype ${id}: not the learner's, but does not invalidate`);
-    sums(`subtype ${id}`, causePriors(id));
+    sums(`subtype ${id}`, s.causes ?? (s.family ? families.get(s.family)?.causes : undefined) ?? {});
   }
   for (const [cat, x] of Object.entries(cw.cats)) {
     for (const s of x.subtypes) if (!(s in t.subtypes)) out.push(`cat ${cat}: unknown subtype ${s}`);

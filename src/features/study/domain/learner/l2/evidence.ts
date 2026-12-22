@@ -17,7 +17,7 @@
  * the exercise's evidence out.
  */
 import { flaggedItems, sessionsOf, type Observation } from '../l0/observations.ts';
-import type { ContentIndex } from '../l0/content.ts';
+import { exerciseIn, type ContentIndex } from '../l0/content.ts';
 
 export const EVIDENCE_VERSION = 1;
 
@@ -91,7 +91,7 @@ export function evidenceOf(obs: readonly Observation[], content?: ContentIndex):
       item = o.item ?? '';
     const key = `${subject}|${item}`;
     const kind = o.kind as Evidence['kind'];
-    const learnable = (kind === 'answer' || kind === 'activity' ? content?.exercises[item]?.lr : undefined) ?? item;
+    const learnable = (kind === 'answer' || kind === 'activity' ? exerciseIn(content, subject, item)?.lr : undefined) ?? item;
     const help = o.hints ?? 0;
     const before = lastAt.get(`${kind}|${key}`);
     let condition: EvidenceCondition;
@@ -102,10 +102,11 @@ export function evidenceOf(obs: readonly Observation[], content?: ContentIndex):
     } else if (interfaceFor.has(o.id)) {
       condition = 'invalid';
       invalid = 'interface_barrier';
-    } else if (kind === 'tutor' || o.mode === 'exam') condition = 'graded';
-    else if (o.probe === true) condition = 'diagnostic';
-    else if (help > 0) condition = 'supported';
+      // help and a revealed solution come first: an exam or probe answer given with them is no independent evidence
+    } else if (help > 0) condition = 'supported';
     else if (o.firstTry === false) condition = 'after_reveal';
+    else if (kind === 'tutor' || o.mode === 'exam') condition = 'graded';
+    else if (o.probe === true) condition = 'diagnostic';
     else if (kind !== 'card' && before !== undefined && o.at - before < REPEAT_MS && o.mode !== 'boss' && o.mode !== 'lightning')
       condition = 'repeat';
     else condition = 'independent';

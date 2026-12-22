@@ -27,8 +27,8 @@ const CHAPTERS = [
         id: 'q1',
         type: 'mcq',
         lr: 'L-heat',
-        opts: ['a', 'b', 'c'],
-        a: 0,
+        options: ['a', 'b', 'c'],
+        answer: 0,
         whyTags: [null, { misconception: 'heat-is-a-substance' }, { failure: 'near_neighbor_swap' }],
       },
     ],
@@ -59,22 +59,29 @@ function setup() {
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: () => now }, newId: () => `id${String(++n)}` });
   const storage = memoryStorage({ collections: [RECORDS_COLLECTION] });
   const proposals = documentRecordStore<DistractorTagProposal>(storage.docs);
+  const notes = new Map<string, string>();
   handleLearnerOperations(
     bus,
     {
       log,
       proposals,
+      notes: {
+        put: (id, note) => {
+          notes.set(id, note);
+          return Promise.resolve(ok(undefined));
+        },
+      },
       content: () => Promise.resolve(ok(contentIndexOf(CHAPTERS))),
       clock: { now: () => now },
       newId: () => `id${String(++n)}`,
     },
     id => id,
   );
-  return { bus, events, proposals };
+  return { bus, events, proposals, notes };
 }
 
 test('attempt v2 and reflections go into the log through the bus', async () => {
-  const { bus, events } = setup();
+  const { bus, events, notes } = setup();
   const a = await bus.call<{ event: string }>(
     'learn.record_attempt',
     { subject: 'phys', item: 'q1', ok: false, firstTry: true, conf: 'sure', option: 1, ms: 3100, hints: 0, mode: 'round' },
@@ -90,7 +97,13 @@ test('attempt v2 and reflections go into the log through the bus', async () => {
     'input.constraint',
   );
   assert.equal(code(await bus.call('learn.record_attempt', { subject: 'phys', item: 'q1', ok: true, ms: -1 }, me)), 'input.invalid');
-  assert.ok((await bus.call('learn.record_session', { subject: 'phys', energy: 2, tags: ['too_long'] }, me)).ok);
+  const ses = await bus.call<{ event: string }>(
+    'learn.record_session',
+    { subject: 'phys', energy: 2, tags: ['too_long'], note: 'tired today' },
+    me,
+  );
+  assert.ok(ses.ok);
+  assert.equal(notes.get(ses.value.data.event), 'tired today', 'the note stays on the device, beside the event');
   assert.ok((await bus.call('learn.record_mood', { mood: 4 }, me)).ok);
   assert.deepEqual(
     events.slice(1).map(e => [e.type, e.data]),
@@ -163,4 +176,30 @@ test('a distractor tag is a proposal: a known subtype or a misconception, never 
     code(await bus.call('library.tag_distractor', { subject: 'phys', exercise: 'q1', option: 0, misconception: 'x' }, agent)),
     'input.constraint',
   );
+});
+
+test('account-wide queries read every subject’s content; an unanswered exercise’s trace has no state', async () => {
+  const { bus } = setup();
+  for (const option of [1, 1]) await bus.call('learn.record_attempt', { subject: 'phys', item: 'q1', ok: false, option }, me);
+  const map = await bus.call<{ misconceptions: { misconception: string }[] }>('learn.get_misconception_map', {}, me);
+  assert.ok(map.ok);
+  assert.deepEqual(
+    map.value.data.misconceptions.map(x => x.misconception),
+    ['heat-is-a-substance'],
+  );
+  const ev = await bus.call<{ evidence: { learnable: string }[] }>('learn.get_evidence', {}, me);
+  assert.ok(ev.ok && ev.value.data.evidence.every(e => e.learnable === 'L-heat'));
+  const tr = await bus.call<Record<string, unknown>>('learn.get_failure_trace', { subject: 'phys', item: 'q9' }, me);
+  assert.ok(tr.ok);
+  assert.ok(!('state' in tr.value.data));
+});
+
+test('a distractor tag names a wrong option that exists, of an exercise that exists', async () => {
+  const { bus } = setup();
+  const tag = (x: Record<string, unknown>) =>
+    bus.call('library.tag_distractor', { subject: 'phys', exercise: 'q1', failure: 'rule_misfire', ...x }, agent);
+  assert.equal(code(await tag({ option: 3 })), 'input.constraint');
+  assert.equal(code(await tag({ option: 0 })), 'input.constraint');
+  assert.equal(code(await tag({ option: 1, exercise: 'nope' })), 'state.not_found');
+  assert.equal(code(await tag({ option: 1 })), 'ok');
 });

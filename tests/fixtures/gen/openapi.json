@@ -2296,7 +2296,8 @@
                   },
                   "note": {
                     "type": "string",
-                    "maxLength": 1000
+                    "maxLength": 1000,
+                    "description": "the learner’s own words: kept on the device, never in the log"
                   }
                 },
                 "additionalProperties": false
@@ -2401,6 +2402,16 @@
           },
           "403": {
             "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2596,6 +2607,16 @@
           },
           "403": {
             "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
             "content": {
               "application/problem+json": {
                 "schema": {

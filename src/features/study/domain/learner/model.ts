@@ -7,7 +7,7 @@
  */
 import type { LearningEvent } from '../events/types.ts';
 import { L0_VERSION, observe, type Observation } from './l0/observations.ts';
-import type { ContentIndex } from './l0/content.ts';
+import { exerciseIn, type ContentIndex } from './l0/content.ts';
 import { computeSignals, type SignalOptions, type SignalRecord } from './l1/signals.ts';
 import { EVIDENCE_VERSION, evidenceOf, type Evidence, type EvidenceCondition } from './l2/evidence.ts';
 import { DEFAULT_MASTERY_RULES, MASTERY_VERSION, masteryOf, type LearnableState, type MasteryRules } from './l2/mastery.ts';
@@ -98,7 +98,7 @@ export function failureTrace(events: readonly LearningEvent[], subject: string, 
   const L = buildLayers(events, { ...o, subject });
   const readings = new Map(L.readings.map(r => [r.answer, r]));
   const evidence = L.evidence.filter(e => e.item === item);
-  const learnable = evidence[0]?.learnable ?? o.content?.exercises[item]?.lr ?? item;
+  const learnable = evidence[0]?.learnable ?? exerciseIn(o.content, subject, item)?.lr ?? item;
   return {
     subject,
     item,

@@ -7,7 +7,7 @@
  * Deterministic: the events are taken in log order (HLC, then id), an id seen twice counts once, and the events a restore
  * or a reset excludes are left out, as the study read models do.
  */
-import { compareEvents, type LearningEvent } from '../../events/types.ts';
+import { compareEvents, keyOf, type LearningEvent } from '../../events/types.ts';
 import { wallOf } from '../../events/projection.ts';
 import { countsForSubject, exclusionsOf } from '../../events/windows.ts';
 
@@ -71,10 +71,15 @@ export function observe(events: readonly LearningEvent[]): Observation[] {
   const seen = new Set<string>();
   const sorted = [...events].sort(compareEvents).filter(e => (seen.has(e.id) ? false : (seen.add(e.id), true)));
   const x = exclusionsOf(sorted);
+  // an activity attempt is saved again as it goes on: only its last version that counts is an observation (compaction
+  // keeps that one alone, so a rebuild after compaction gives the same model)
+  const lastVersion = new Map<string, string>();
+  for (const e of sorted) if (e.type === 'activity.attempted' && countsForSubject(e, x)) lastVersion.set(keyOf(e), e.id);
   const pendingHints = new Map<string, { level: number; at: number }>();
   const out: Observation[] = [];
   for (const e of sorted) {
     if (!countsForSubject(e, x)) continue;
+    if (e.type === 'activity.attempted' && lastVersion.get(keyOf(e)) !== e.id) continue;
     const o: Mutable<Observation> = { id: e.id, kind: 'answer', hlc: e.hlc, at: wallOf(e.hlc), day: e.day };
     if (e.subject !== undefined) o.subject = e.subject;
     if (e.item !== undefined) o.item = e.item;

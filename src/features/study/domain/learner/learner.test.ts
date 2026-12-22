@@ -298,3 +298,43 @@ test('layers: no layer imports a higher one (L0 → L4)', () => {
     }
   }
 });
+
+test('evidence: help and a revealed solution come before exam and probe (PR 141 review)', () => {
+  const log = new Log();
+  log.answer(T0, 'q3', true, { mode: 'exam', hints: 4 });
+  log.answer(T0 + DAY, 'q3', true, { probe: true, firstTry: false });
+  log.answer(T0 + 2 * DAY, 'q3', true, { mode: 'exam' });
+  log.answer(T0 + 3 * DAY, 'q3', true, { probe: true });
+  assert.deepEqual(
+    evidenceOf(observe(log.events), content).map(e => e.condition),
+    ['supported', 'after_reveal', 'graded', 'diagnostic'],
+  );
+});
+
+test('observations: an activity attempt saved several times is one observation, its last version', () => {
+  const log = new Log();
+  const at = (t: number, passed: boolean) => ({ attempt: { id: 'a1', t0: T0, t, result: { passed, score: passed ? 1 : 0 } } });
+  log.add('activity.attempted', T0 + MIN, at(T0 + MIN, false), { subject: 's1', item: 'act' });
+  log.add('activity.attempted', T0 + 2 * MIN, at(T0 + 2 * MIN, true), { subject: 's1', item: 'act' });
+  const obs = observe(log.events).filter(o => o.kind === 'activity');
+  assert.equal(obs.length, 1);
+  assert.equal(obs[0]?.ok, true);
+  assert.equal(obs[0].id, log.events[1]?.id);
+});
+
+test('mastery: a learnable whose only evidence is invalid is checked again', () => {
+  const log = new Log();
+  log.answer(T0, 'q3', true);
+  log.add('exercise.flagged', T0 + DAY, { why: 'two-right' }, { subject: 's1', item: 'q3' });
+  const s = masteryOf(evidenceOf(observe(log.events), content));
+  assert.deepEqual(s[0]?.labels, ['needs_check']);
+});
+
+test('interpretation: a wrong answer after the solution was shown is not read as an error', () => {
+  const log = new Log();
+  log.answer(T0, 'q1', false, { choice: 1 });
+  log.answer(T0 + MIN, 'q1', false, { choice: 1, firstTry: false });
+  const L = buildLayers(log.events, { content });
+  assert.equal(L.readings.length, 1);
+  assert.equal(L.evidence.length, 2);
+});

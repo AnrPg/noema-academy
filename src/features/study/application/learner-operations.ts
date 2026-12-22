@@ -14,6 +14,8 @@ import {
   buildLayers,
   buildLearnerModel,
   EMPTY_CONTENT,
+  exerciseIn,
+  mergeContent,
   failureTrace,
   type ContentIndex,
   type LearnerModel,
@@ -49,6 +51,8 @@ export interface LearnerOperationsDeps {
   /** the signals switched off and the mastery rules of the learner (the settings) */
   readonly options?: () => Pick<LearnerModelOptions, 'disabled' | 'rules' | 'detectors'>;
   readonly proposals: DecisionRecordStore<DistractorTagProposal>;
+  /** the learner's own words of a reflection, kept on the device only (never in the log, which syncs) */
+  readonly notes?: { put(eventId: string, note: string): AsyncResult<void> };
   readonly clock: { now(): number };
   readonly newId: () => string;
 }
@@ -71,18 +75,26 @@ const constraint = (message: string, rule: string): NoemaError => new NoemaError
 
 /** Register the operations on a bus; `accountOf` names the account of a principal (the device has one in use). */
 export function handleLearnerOperations(bus: Bus, d: LearnerOperationsDeps, accountOf: (principalId: string) => string): LearnerOperations {
-  const content = async (subject: string | undefined): AsyncResult<ContentIndex> =>
-    subject !== undefined && d.content ? d.content(subject) : ok(EMPTY_CONTENT);
-  const optionsFor = async (subject: string | undefined): AsyncResult<LearnerModelOptions> => {
-    const c = await content(subject);
-    if (!c.ok) return c;
-    return ok({ ...(d.options?.() ?? {}), content: c.value, ...(subject !== undefined ? { subject } : {}) });
+  const content = async (subject: string): AsyncResult<ContentIndex> => (d.content ? d.content(subject) : ok(EMPTY_CONTENT));
+  /** one subject's index, or (account-wide) the indexes of every subject in the log, each under its subject */
+  const contentFor = async (subject: string | undefined, events: readonly LearningEvent[]): AsyncResult<ContentIndex> => {
+    if (subject !== undefined) return content(subject);
+    if (!d.content) return ok(EMPTY_CONTENT);
+    const subjects = [...new Set(events.map(e => e.subject).filter((x): x is string => x !== undefined))].sort();
+    const all: Record<string, ContentIndex> = {};
+    for (const s of subjects) {
+      const c = await content(s);
+      if (!c.ok) return c;
+      all[s] = c.value;
+    }
+    return ok(mergeContent(all));
   };
   const withLog = async <T>(subject: string | undefined, f: (events: LearningEvent[], o: LearnerModelOptions) => T): AsyncResult<T> => {
-    const [events, o] = await Promise.all([d.log.events(), optionsFor(subject)]);
+    const events = await d.log.events();
     if (!events.ok) return events;
-    if (!o.ok) return o;
-    return ok(f(events.value, o.value));
+    const c = await contentFor(subject, events.value);
+    if (!c.ok) return c;
+    return ok(f(events.value, { ...(d.options?.() ?? {}), content: c.value, ...(subject !== undefined ? { subject } : {}) }));
   };
   const recorded = (r: Result<LearningEvent>): Result<{ data: { event: string }; events: string[] }> =>
     r.ok ? ok({ data: { event: r.value.id }, events: [r.value.id] }) : r;
@@ -113,11 +125,22 @@ export function handleLearnerOperations(bus: Bus, d: LearnerOperationsDeps, acco
     },
   );
 
-  bus.handle('learn.record_session', (input: { subject?: string; mood?: number; energy?: number; tags?: string[]; note?: string }) => {
-    const { subject, ...rest } = input;
-    const data = { at: 'session_end', ...rest } as EventDataMap['reflection.recorded'];
-    return Promise.resolve(recorded(d.log.record({ type: 'reflection.recorded', ...(subject !== undefined ? { subject } : {}), data })));
-  });
+  bus.handle(
+    'learn.record_session',
+    async (input: { subject?: string; mood?: number; energy?: number; tags?: string[]; note?: string }) => {
+      // the learner's own words never enter the log (it syncs): they stay on the device, beside the event's id
+      const { subject, note, ...rest } = input;
+      if (note !== undefined && !d.notes) return err(constraint('no place on this device for the note', 'note'));
+      const data = { at: 'session_end', ...rest } as EventDataMap['reflection.recorded'];
+      const r = d.log.record({ type: 'reflection.recorded', ...(subject !== undefined ? { subject } : {}), data });
+      if (!r.ok) return r;
+      if (note !== undefined && d.notes) {
+        const kept = await d.notes.put(r.value.id, note);
+        if (!kept.ok) return kept;
+      }
+      return recorded(r);
+    },
+  );
 
   bus.handle('learn.record_mood', (input: { mood: number; energy?: number }) =>
     Promise.resolve(recorded(d.log.record({ type: 'reflection.recorded', data: { at: 'mood', ...input } }))),
@@ -149,7 +172,7 @@ export function handleLearnerOperations(bus: Bus, d: LearnerOperationsDeps, acco
     const r = await withLog(input.subject, (events, o) => failureTrace(events, input.subject, input.item, o));
     if (!r.ok) return r;
     const { subject, item, learnable, steps, state } = r.value;
-    return ok({ data: { subject, item, learnable, steps, state } });
+    return ok({ data: { subject, item, learnable, steps, ...(state ? { state } : {}) } });
   });
 
   bus.handle('learn.get_misconception_map', async (input: { subject?: string }) => {
@@ -176,8 +199,14 @@ export function handleLearnerOperations(bus: Bus, d: LearnerOperationsDeps, acco
         return err(constraint(`${failure} is not a failure subtype of the error ontology`, 'failure'));
       const c = await content(input.subject);
       if (!c.ok) return c;
-      const tags = c.value.exercises[input.exercise]?.whyTags;
-      if (tags && tags[input.option] === null) return err(constraint('the option is a right answer', 'right_option'));
+      const ex = exerciseIn(c.value, input.subject, input.exercise);
+      if (!ex)
+        return err(
+          new NoemaError('state.not_found', `no exercise ${input.exercise} in ${input.subject}`, { params: { id: input.exercise } }),
+        );
+      if (ex.options === undefined) return err(constraint(`${input.exercise} has no options`, 'options'));
+      if (input.option >= ex.options) return err(constraint(`${input.exercise} has ${String(ex.options)} options`, 'option'));
+      if (ex.answers?.includes(input.option)) return err(constraint('the option is a right answer', 'right_option'));
       const proposal: DistractorTagProposal = {
         id: `tag_${input.subject}_${input.exercise}_${String(input.option)}`,
         at: new Date(d.clock.now()).toISOString(),

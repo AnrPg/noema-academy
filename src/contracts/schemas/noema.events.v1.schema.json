@@ -1334,7 +1334,7 @@
       }
     },
     "data_reflection_recorded": {
-      "description": "The learner's reflection after a session, a chapter or a week, or how they feel (at: when; mood and energy 1–5; tags: chosen from a list; note: their own words, kept on the device).",
+      "description": "The learner's reflection after a session, a chapter or a week, or how they feel (at: when; mood and energy 1–5; tags: chosen from a list). The learner's own words are never in the log: they stay on the device beside the event's id.",
       "type": "object",
       "required": ["at"],
       "additionalProperties": false,
@@ -1359,10 +1359,6 @@
             "type": "string",
             "pattern": "^[a-z][a-z0-9_.-]{0,60}$"
           }
-        },
-        "note": {
-          "type": "string",
-          "maxLength": 1000
         }
       }
     },

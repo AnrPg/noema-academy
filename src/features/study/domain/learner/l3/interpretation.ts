@@ -12,7 +12,7 @@
  * the misconceptions the learner's answers point at.
  */
 import { causePriors, expectedForCats, isFailureSubtype } from '../../../../../contracts/errors/index.ts';
-import type { ContentIndex } from '../l0/content.ts';
+import { exerciseIn, learnableIn, type ContentIndex } from '../l0/content.ts';
 import type { Observation } from '../l0/observations.ts';
 import type { Evidence } from '../l2/evidence.ts';
 
@@ -79,10 +79,11 @@ export function readErrors(obs: readonly Observation[], evidence: readonly Evide
   }
   const out: ErrorReading[] = [];
   for (const e of evidence) {
-    if (e.ok || e.condition === 'invalid' || e.kind !== 'answer') continue;
+    // practice after the solution was shown (after_reveal) has no diagnostic weight: it stays in the trace, unread
+    if (e.ok || e.condition === 'invalid' || e.condition === 'after_reveal' || e.kind !== 'answer') continue;
     const o = byId.get(e.id);
     if (!o) continue;
-    const ex = content?.exercises[e.item];
+    const ex = exerciseIn(content, e.subject, e.item);
     const cands = new Map<string, Candidate>();
     const add = (subtype: string, source: CandidateSource): void => {
       if (!isFailureSubtype(subtype)) return;
@@ -106,7 +107,7 @@ export function readErrors(obs: readonly Observation[], evidence: readonly Evide
     } else if (o.conf === 'sure') add('overconfidence', 'signal');
     if ((o.hints ?? 0) >= 3 && o.ms !== undefined && o.ms > 60_000) add('weak_encoding', 'signal');
     if ((o.changes ?? 0) >= 2) add('second_guessing_error', 'signal');
-    for (const s of expectedForCats(content?.learnables[e.learnable]?.cats ?? []).subtypes) add(s, 'cats');
+    for (const s of expectedForCats(learnableIn(content, e.subject, e.learnable)?.cats ?? []).subtypes) add(s, 'cats');
     const candidates = [...cands.values()].sort((a, b) => b.weight - a.weight || (a.subtype < b.subtype ? -1 : 1));
     out.push(
       Object.freeze({

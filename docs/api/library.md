@@ -15,7 +15,7 @@ Propose an error tag for a wrong option (a failure subtype and/or a misconceptio
 | MCP | — |
 | Scopes | `library:write` |
 | Emits | `DistractorTagged` |
-| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | device |
 
 Input:

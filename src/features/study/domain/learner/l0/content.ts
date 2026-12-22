@@ -16,6 +16,9 @@ export interface ExerciseInfo {
   readonly chapter?: string;
   readonly type?: string;
   readonly whyTags?: readonly (OptionTag | null)[];
+  /** an option exercise: how many options, and the right one(s) */
+  readonly options?: number;
+  readonly answers?: readonly number[];
   readonly trap?: { readonly option?: number; readonly misconception?: string };
 }
 
@@ -30,6 +33,23 @@ export interface ContentIndex {
 }
 
 export const EMPTY_CONTENT: ContentIndex = Object.freeze({ exercises: Object.freeze({}), learnables: Object.freeze({}) });
+
+/** An exercise of a subject: under "subject|id" in an index of several subjects (mergeContent), else under its id. */
+export const exerciseIn = (c: ContentIndex | undefined, subject: string, item: string): ExerciseInfo | undefined =>
+  c?.exercises[`${subject}|${item}`] ?? c?.exercises[item];
+export const learnableIn = (c: ContentIndex | undefined, subject: string, id: string): LearnableInfo | undefined =>
+  c?.learnables[`${subject}|${id}`] ?? c?.learnables[id];
+
+/** The indexes of several subjects as one, each key prefixed with its subject (ids of two subjects may be the same). */
+export function mergeContent(bySubject: Readonly<Record<string, ContentIndex>>): ContentIndex {
+  const exercises: Record<string, ExerciseInfo> = {},
+    learnables: Record<string, LearnableInfo> = {};
+  for (const [s, c] of Object.entries(bySubject)) {
+    for (const [k, v] of Object.entries(c.exercises)) exercises[`${s}|${k}`] = v;
+    for (const [k, v] of Object.entries(c.learnables)) learnables[`${s}|${k}`] = v;
+  }
+  return Object.freeze({ exercises: Object.freeze(exercises), learnables: Object.freeze(learnables) });
+}
 
 type Obj = Record<string, unknown>;
 const obj = (x: unknown): Obj => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Obj) : {});
@@ -77,11 +97,17 @@ export function contentIndexOf(chapters: readonly unknown[]): ContentIndex {
       const tr = obj(e['trap']);
       const option = typeof tr['option'] === 'number' ? tr['option'] : undefined;
       const misconception = str(tr['misconception']) ? `trap:${id}` : undefined;
+      const options = Array.isArray(e['options']) ? list(e['options']).length : undefined;
+      const answers =
+        options === undefined
+          ? []
+          : (Array.isArray(e['answer']) ? list(e['answer']) : [e['answer']]).filter((a): a is number => typeof a === 'number');
       exercises[id] = {
         ...(lr ? { lr } : {}),
         ...(chapter ? { chapter } : {}),
         ...(type ? { type } : {}),
         ...(tags ? { whyTags: tags } : {}),
+        ...(options !== undefined ? { options, answers } : {}),
         ...(option !== undefined || misconception
           ? { trap: { ...(option !== undefined ? { option } : {}), ...(misconception ? { misconception } : {}) } }
           : {}),

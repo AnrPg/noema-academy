@@ -62,3 +62,17 @@ test('a broken prior is caught', () => {
   const bad = { ...ERROR_TAXONOMY, families: [{ ...first, causes: { D05: 0.4 } }, ...rest] };
   assert.ok(checkTaxonomy(bad).some(m => m.includes('priors sum to 0.4')));
 });
+
+test('checkTaxonomy reads the taxonomy it is given: a new family is known, a bad prior of a new subtype is found', () => {
+  const fam = { ...ERROR_TAXONOMY.families[0], id: 'new_family' } as (typeof ERROR_TAXONOMY.families)[number];
+  const first = Object.values(ERROR_TAXONOMY.subtypes).find(s => s.learner);
+  assert.ok(first);
+  const t = {
+    ...ERROR_TAXONOMY,
+    families: [...ERROR_TAXONOMY.families, fam],
+    subtypes: { ...ERROR_TAXONOMY.subtypes, new_one: { ...first, family: 'new_family' } },
+  };
+  assert.deepEqual(checkTaxonomy(t), []);
+  const bad = { ...t, subtypes: { ...t.subtypes, new_one: { ...first, family: 'new_family', causes: { D01: 0.3 } } } };
+  assert.ok(checkTaxonomy(bad).some(m => m.startsWith('subtype new_one: priors sum to 0.3')));
+});

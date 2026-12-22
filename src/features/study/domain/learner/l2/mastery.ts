@@ -116,7 +116,8 @@ export function masteryOf(evidence: readonly Evidence[], rules: MasteryRules = D
     const labels = new Set<MasteryLabel>(Object.keys(reached) as MasteryLabel[]);
     if (lastIndependent && now - lastIndependent.at > horizon && (labels.has('applies') || labels.has('retains')))
       labels.add('needs_check');
-    if (invalid > 0 && right + wrong === 0 && labels.has('seen')) labels.add('needs_check');
+    // its evidence is invalid (⚑, the app in the way), alone or beside practice only: it is checked again
+    if (invalid > 0 && right + wrong === 0) labels.add('needs_check');
     out.push(
       Object.freeze({
         learnable,
