@@ -287,6 +287,14 @@ textarea.answer:focus{border-color:var(--c)}
 .confchip[aria-pressed=true]{border-color:var(--c);background:var(--c-bg);color:var(--ink)}
 .confrow.locked .confchip{cursor:default}.confrow.locked .confchip:not([aria-pressed=true]){opacity:.4}
 .confnote{margin-top:8px}
+/* 🧭 the round's helps: hints one level at a time, "what happened?" after a mistake (src/features/study/ui/exercise/helps.ts) */
+.ex-hints{display:grid;gap:8px;margin:12px 0 0}
+.ex-hint{border-inline-start:3px solid var(--line);padding:6px 12px;background:var(--bg2);border-radius:10px;overflow-wrap:anywhere}
+.ex-hint b{display:block;font-size:.85em;margin-bottom:2px}
+.ex-hintbtn{margin-inline-start:auto}
+.ex-wh{margin-top:10px}
+.ex-wh .fchips{margin-top:6px}
+.gympatterns .gp-l{display:inline-block;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 @media (max-width:480px){.confrow>.tiny{display:none}}
 .exflag{background:none;border:0;color:var(--ink3,var(--ink2));opacity:.35;font-size:14px;min-width:24px;min-height:24px;padding:2px 6px;cursor:pointer;margin-inline-start:4px}
 .exflag:hover,.exflag:focus-visible{opacity:.9}

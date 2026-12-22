@@ -203,6 +203,34 @@ export interface LearnerMediaPort {
   removeFile(key: string): Promise<void>;
 }
 
+/** The kinds of hint, one level at a time (H1–H5; src/features/study/domain/learner/l4/feedback.ts HINT_LEVELS). */
+export type HintForm = 'notice' | 'element' | 'principle' | 'worked_example' | 'solution';
+/** The learner's own answer to "what happened?" after a wrong answer (learn.answer_what_happened). */
+export type ErrorCause = 'didnt_know' | 'confused' | 'not_noticed' | 'thought_other' | 'interface' | 'other';
+export const ERROR_CAUSES: readonly ErrorCause[] = ['didnt_know', 'confused', 'not_noticed', 'thought_other', 'interface', 'other'];
+/** An open pattern of mistakes the diagnosis sees in this subject (learn.list_hypotheses): on which learnable, of what kind. */
+export interface MistakePattern {
+  readonly id: string;
+  readonly kind: 'gap' | 'misconception' | 'interference' | 'prerequisite' | 'slip';
+  readonly learnable: string;
+  /** the neighbour (interference), the prerequisite, the misconception, or the learnable itself */
+  readonly target: string;
+  readonly support: 'weak' | 'moderate' | 'strong';
+}
+/** 🧭 The learning loop of this subject (NoemaCore.learner.study(subject)): hints in the round, "what happened?" after a
+    mistake, and the Mistakes gym by pattern. Every call may fail (the log is not open, the piece did not load): the pages
+    then go on without it. */
+export interface LearningLoopPort {
+  /** the next hint after `current` (0: none yet), or why there is none now */
+  hint(
+    item: string,
+    current: number,
+    thinkingMs: number,
+  ): Promise<{ readonly level: number; readonly form: HintForm } | { readonly refused: 'think_first' | 'exam' | 'no_more' }>;
+  whatHappened(item: string, cause: ErrorCause): Promise<void>;
+  patterns(): Promise<readonly MistakePattern[]>;
+}
+
 export interface StudyHost {
   readonly subject: SubjectInfo;
   readonly account: { readonly id: string; readonly name: string; readonly kind: string };
@@ -231,6 +259,8 @@ export interface StudyHost {
   /** the memories of the cards shared across packs (the fold of the account's SHARED_CARDS subject: {gs:<entry id>: memory});
       absent: an app without them keeps every card's memory in its pack */
   sharedCards?(): Readonly<Record<string, unknown>>;
+  /** 🧭 the learning loop (none: no hints in the round, no "what happened?", the gym without patterns) */
+  readonly loop?: LearningLoopPort;
   save(): void;
   flush(): void;
   /** XP for the subject and the account (the day's goal and the XP level follow) → what it crossed */

@@ -105,6 +105,7 @@
       state: S, save, flush: () => flushSave(),
       learn: (type, item, data, more) => { learnt(type, item, data || {}, more || {}); },   // the learning log (10_core.js): S folds it in (more.subject: another subject of the account)
       sharedCards: () => LOG.progress('app:glossary').fc || {},   // 📇 one memory per card shared across packs (docs/GLOSSARY.md §3b)
+      loop: NoemaCore.learner ? NoemaCore.learner.study(SUBJ.id) : undefined,   // 🧭 hints in the round, "what happened?", the gym by pattern (src/composition/learner-door.ts)
       addXP(n) {
         const before = Noema.stats.todayXP(), LV = window.NoemaShell?.level, lv0 = LV ? LV(LOG.stats().xp || 0).lv : 0;
         learnt('xp.earned', null, { amount: Math.max(1, Math.round(n)) });

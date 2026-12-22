@@ -1713,7 +1713,7 @@
    "operations": [],
    "events": [],
    "acceptance": "axe + 320px + i18n (en, el, ru, de, fr).",
-   "gate_fixture": "src/ui/test/learning.test.ts (Today: επόμενο βήμα, «γιατί αυτό», εναλλακτικές, πρόβλεψη· Πρόοδος: καρτέλες, στάδια) + src/composition/learner-loop.test.ts",
+   "gate_fixture": "src/ui/test/learning.test.ts (Today: επόμενο βήμα, «γιατί αυτό», εναλλακτικές, πρόβλεψη· Πρόοδος: καρτέλες, στάδια) + src/composition/learner-loop.test.ts + src/features/study/ui/test/helps.test.ts (γύρος: νύξεις ένα επίπεδο τη φορά, «τι έγινε;»· γυμναστήριο λαθών ανά μοτίβο) + src/composition/learner-door.test.ts",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
    "status": "in_progress"

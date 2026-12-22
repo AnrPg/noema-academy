@@ -12025,5 +12025,126 @@
   "engine.run.viewOnly": "View only",
   "@engine.run.viewOnly": {"description": "Small tag in a practice round on an earlier exercise shown again: it can be looked at, not answered or changed. Short."},
   "engine.run.backToCurrent": "Back to exercise {num}",
-  "@engine.run.backToCurrent": {"description": "Button under an earlier exercise shown again in a practice round: return to the exercise in play, number num.", "placeholders": {"num": {"type": "String", "example": "4"}}}
+  "@engine.run.backToCurrent": {"description": "Button under an earlier exercise shown again in a practice round: return to the exercise in play, number num.", "placeholders": {"num": {"type": "String", "example": "4"}}},
+  "engine.hint.ask": "Hint",
+  "@engine.hint.ask": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Button before answering."
+  },
+  "engine.hint.another": "Another hint",
+  "@engine.hint.another": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Button after a first hint."
+  },
+  "engine.hint.solution": "Show the solution",
+  "@engine.hint.solution": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Button after the fourth hint: the last level shows the answer."
+  },
+  "engine.hint.thinkFirst": "Give it a few more seconds of thought first.",
+  "@engine.hint.thinkFirst": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Shown when the learner asks for a hint too soon."
+  },
+  "engine.hint.noMore": "No more hints for this one.",
+  "@engine.hint.noMore": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal."
+  },
+  "engine.hint.unavailable": "Hints aren’t available right now.",
+  "@engine.hint.unavailable": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Something failed."
+  },
+  "engine.hint.notice": "Look again",
+  "@engine.hint.notice": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Title of level 1."
+  },
+  "engine.hint.noticeBody": "Read the question once more, slowly: what exactly does it ask, and what is given?",
+  "@engine.hint.noticeBody": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Body of level 1."
+  },
+  "engine.hint.element": "What matters",
+  "@engine.hint.element": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Title of level 2."
+  },
+  "engine.hint.elementBody": "It hinges on “{section}”.",
+  "@engine.hint.elementBody": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Body of level 2; section = the title of the lesson section the exercise is about.",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "engine.hint.principle": "The idea behind it",
+  "@engine.hint.principle": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Title of level 3 (followed by a sentence from the lesson)."
+  },
+  "engine.hint.example": "A worked example like it",
+  "@engine.hint.example": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Title of level 4 (followed by a similar question and its answer)."
+  },
+  "engine.hint.noExample": "No worked example for this one: try with the idea above.",
+  "@engine.hint.noExample": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal."
+  },
+  "engine.hint.ownNext": "Then try a similar one without hints: that’s how it sticks.",
+  "@engine.hint.ownNext": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Shown under the fourth hint."
+  },
+  "engine.hint.solutionShown": "You saw the solution, so this one counts as not known yet.",
+  "@engine.hint.solutionShown": {
+    "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Under the explanation after the learner asked for the solution."
+  },
+  "engine.wh.ask": "What happened?",
+  "@engine.wh.ask": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal. The question."
+  },
+  "engine.wh.didnt_know": "I didn’t know it",
+  "@engine.wh.didnt_know": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal."
+  },
+  "engine.wh.confused": "I mixed it up with something else",
+  "@engine.wh.confused": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal."
+  },
+  "engine.wh.not_noticed": "I missed a detail",
+  "@engine.wh.not_noticed": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal."
+  },
+  "engine.wh.thought_other": "I read it differently",
+  "@engine.wh.thought_other": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal. The learner understood the question in another way."
+  },
+  "engine.wh.interface": "I tapped the wrong thing",
+  "@engine.wh.interface": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal. A slip with the screen, not with the knowledge."
+  },
+  "engine.wh.other": "Something else",
+  "@engine.wh.other": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal."
+  },
+  "engine.wh.thanks": "Noted: it helps choose what comes next.",
+  "@engine.wh.thanks": {
+    "description": "'What happened?' after a wrong answer in a practice round: the learner taps one reason (one tap, optional). First person, short, informal. Shown after the tap."
+  },
+  "engine.gym.byPattern": "By pattern",
+  "@engine.gym.byPattern": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'. Heading of the group of buttons."
+  },
+  "engine.gym.kind_gap": "Not learnt yet",
+  "@engine.gym.kind_gap": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'."
+  },
+  "engine.gym.kind_misconception": "A mistaken idea",
+  "@engine.gym.kind_misconception": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'."
+  },
+  "engine.gym.kind_interference": "Mixed up",
+  "@engine.gym.kind_interference": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'. Two neighbouring things are confused."
+  },
+  "engine.gym.kind_prerequisite": "A missing basis",
+  "@engine.gym.kind_prerequisite": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'. Something it builds on is not learnt yet."
+  },
+  "engine.gym.kind_slip": "Slips",
+  "@engine.gym.kind_slip": {
+    "description": "Mistakes gym: the open mistakes grouped by the pattern the app sees in them. A short label for a kind of pattern, followed by ': <the skill>'. Careless mistakes on something known."
+  }
 }
