@@ -10,6 +10,10 @@
  *   node noema-tools.cjs validate subject.json --subject [--translations el,fr]
  *   node noema-tools.cjs check-pack PACK.json [--strict] [--expect ID] [--require-quality] [--balance N]
  *   node noema-tools.cjs rules                      the pack rules (RULES, QUALITY, LANGUAGES) as JSON
+ *   node noema-tools.cjs serve                      stdin: one [op, ...args] per line → stdout: one {ok, value} | {ok: false, error} per
+ *                                                   line, in order, until stdin ends (tools/langlib.py keeps one running for its many small calls)
+ * The operations lang.* are the language courses' (src/composition/noema-tools-lang.ts: tools/validate_lang.py, langlib.py,
+ * lang_script.py and lang_course.py hand their arguments over to them).
  * Exit code 1 when a check has errors (validate, check-pack), 2 on a usage error.
  * Required as a module (the node suites: tests/engines.cjs content()), it exports the checks and runs no command.
  */
@@ -25,6 +29,7 @@ import { ruleGate } from '../features/content/domain/switches.ts';
 import { leakGate } from '../features/content/domain/leaks.ts';
 import { createAuthoring } from '../features/author/application/index.ts';
 import { schemaApi } from '../features/author/domain/schema.ts';
+import { LANG_OPS } from './noema-tools-lang.ts';
 
 /** the rule switches (src/features/content/domain/switches.ts RULE_SWITCHES, and the answer-leak gate LEAKS.enforced):
     NOEMA_RULE_SWITCHES='{"glossary": true, "minigames": true, "leaks": true}' overrides them for this run (the Python tests of
@@ -117,29 +122,46 @@ const OPS: Readonly<Record<string, Op>> = {
   'bridge.check': (b, pack) => C.checkBridge(b, pack),
   'locales.required': (own, scope) => C.requiredLocales(own, scope),
   'exercise.check': (e, media) => C.checkExercise(e, media),
+  ...LANG_OPS,
 };
 
 /** JSON for Python: a Set is its sorted list, a RegExp its source */
 const plain = (_k: string, v: unknown): unknown =>
   v instanceof Set ? [...(v as Set<unknown>)].map(String).sort() : v instanceof RegExp ? v.source : v;
 
+/** one job of a batch: [op, ...args] → {ok, value} | {ok: false, error} */
+async function run(j: unknown): Promise<unknown> {
+  const [op, ...args] = Array.isArray(j) ? (j as unknown[]) : [];
+  const f = typeof op === 'string' ? OPS[op] : undefined;
+  if (!f) return { ok: false, error: `unknown operation ${JSON.stringify(op)} (one of ${Object.keys(OPS).sort().join(', ')})` };
+  try {
+    return { ok: true, value: await f(...args) };
+  } catch (e) {
+    return { ok: false, error: errText(e) };
+  }
+}
+
+/** serve: one job per line of stdin, one answer per line of stdout, until stdin ends */
+async function serve(): Promise<void> {
+  const { createInterface } = await import('node:readline');
+  for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
+    if (!line.trim()) continue;
+    let job: unknown;
+    try {
+      job = JSON.parse(line) as unknown;
+    } catch (e) {
+      process.stdout.write(JSON.stringify({ ok: false, error: `not JSON: ${errText(e)}` }) + '\n');
+      continue;
+    }
+    process.stdout.write(JSON.stringify(await run(job), plain) + '\n');
+  }
+}
+
 async function batch(): Promise<void> {
   const jobs = JSON.parse(fs.readFileSync(0, 'utf8')) as unknown;
   if (!Array.isArray(jobs)) throw new Error('batch: stdin must be a JSON list of [op, ...args]');
   const out: unknown[] = [];
-  for (const j of jobs as unknown[]) {
-    const [op, ...args] = Array.isArray(j) ? (j as unknown[]) : [];
-    const f = typeof op === 'string' ? OPS[op] : undefined;
-    if (!f) {
-      out.push({ ok: false, error: `unknown operation ${JSON.stringify(op)} (one of ${Object.keys(OPS).sort().join(', ')})` });
-      continue;
-    }
-    try {
-      out.push({ ok: true, value: await f(...args) });
-    } catch (e) {
-      out.push({ ok: false, error: errText(e) });
-    }
-  }
+  for (const j of jobs as unknown[]) out.push(await run(j));
   process.stdout.write(JSON.stringify(out, plain));
 }
 
@@ -243,13 +265,17 @@ async function main(argv: readonly string[]): Promise<number> {
     await batch();
     return 0;
   }
+  if (cmd === 'serve') {
+    await serve();
+    return 0;
+  }
   if (cmd === 'validate') return validate(rest);
   if (cmd === 'check-pack') return checkPackFile(rest);
   if (cmd === 'rules') {
     process.stdout.write(JSON.stringify(C.PACK_RULES, null, 1) + '\n');
     return 0;
   }
-  process.stderr.write('usage: noema-tools batch | validate … | check-pack … | rules (src/composition/noema-tools.ts)\n');
+  process.stderr.write('usage: noema-tools batch | serve | validate … | check-pack … | rules (src/composition/noema-tools.ts)\n');
   return 2;
 }
 

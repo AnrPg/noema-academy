@@ -7,6 +7,7 @@ verdict and the same words in tools/build.py, tools/pipeline.py, the skill's scr
     core.problems('noema.chapter.v1', chapter)            → ['sections[0].title: missing', …]
     core.check_activities(pack, ['el'])                   → (errors, warnings)
     core.batch([('pack.check', pack, None, {}), …])       → [value, …]   (one node run for many checks)
+    core.serve_call('lang.lib', 'canon', 'V;PRS;3')       → 'V;3;PRS'    (one node process kept for many small calls)
 
 The operations are those of src/composition/noema-tools.ts (OPS). Without node or without the bridge this raises
 CoreUnavailable: a file is never left unchecked."""
@@ -51,6 +52,24 @@ def batch(jobs):
 
 def call(op, *args):
     return batch([(op, *args)])[0]
+
+# ---- one node process for many small calls (tools/langlib.py): `noema-tools.cjs serve`, one JSON line per call ----
+_SERVER = None
+
+def serve_call(op, *args):
+    """the value of one operation, through a node process kept for this Python process (started on the first call): for
+    helpers called thousands of times (langlib.canon, strip_marks …), where one node run per call would be too slow."""
+    global _SERVER
+    if _SERVER is None or _SERVER.poll() is not None:
+        import atexit
+        _SERVER = subprocess.Popen([node(), tool(), 'serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8', bufsize=1)
+        atexit.register(lambda p=_SERVER: (p.stdin.close(), p.wait()) if p.poll() is None else None)
+    _SERVER.stdin.write(json.dumps([op, *args], ensure_ascii=False) + '\n'); _SERVER.stdin.flush()
+    line = _SERVER.stdout.readline()
+    if not line: raise CoreUnavailable('the content checks stopped (node noema-tools.cjs serve)')
+    x = json.loads(line)
+    if not x.get('ok'): raise CoreError(f'{op}: {x.get("error")}')
+    return x.get('value')
 
 # ---- the data contracts (src/contracts): an issue is {path, pointer, keyword, message, text} ----
 def check_many(jobs):
