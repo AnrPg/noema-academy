@@ -203,8 +203,8 @@ export function installRoadmapsArea(d: RoadmapsAreaDeps): RoadmapsPublished {
     });
   }
   /** ❓ Help › Set up Claude: every way (drawn at once, so a caller reads it before it is on the page) */
-  const claudeSetupView = (a: string, { open = 'A' }: { open?: 'A' | 'B' | 'C' } = {}): HTMLElement =>
-    new NoemaClaudeSetup(port, a, open).redraw();
+  const claudeSetupView = (a?: string | null, { open = 'A' }: { open?: 'A' | 'B' | 'C' } = {}): HTMLElement =>
+    new NoemaClaudeSetup(port, a ?? N.kv.acc ?? '', open).redraw();
 
   /** 🔗 The Supabase OAuth 2.1 consent page of the Claude connector: <site>/oauth/consent?authorization_id=… */
   let retried = false;

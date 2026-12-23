@@ -363,6 +363,7 @@ export class NoemaClaudeGuide extends LightElement {
 
   #wayA(): void {
     const C = this.#claude;
+    if (this.#key) this.removeController(this.#key);
     this.#key = C ? new KeyForm(this, this.#port, C, this.#c.acc) : null;
     const p = this.#c.preset;
     this.#form = {
