@@ -30,6 +30,8 @@ import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { ledgerFor } from './ledger.ts';
+import { insightFor } from './insight.ts';
+import type { Reteach } from '../../contracts/insight.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
@@ -97,6 +99,7 @@ interface Tables {
   tutorLedger: LedgerEntry[];
   tutorReports: ProgressReport[];
   tutorReminded: Set<string>;
+  classReteach: Reteach[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -151,6 +154,7 @@ const copy = (t: Tables): Tables => ({
   tutorLedger: [...t.tutorLedger],
   tutorReports: [...t.tutorReports],
   tutorReminded: new Set(t.tutorReminded),
+  classReteach: [...t.classReteach],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -766,6 +770,19 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        // the class picture: the person leaves the groups of planned reteaching lessons; who planned one stays, anonymised
+        let grouped = 0;
+        let planned = 0;
+        db.t.classReteach = db.t.classReteach.map(r =>
+          r.tenantId !== t
+            ? r
+            : {
+                ...r,
+                learners: r.learners.includes(who) ? (grouped++, r.learners.filter(x => x !== who)) : r.learners,
+                madeBy: r.madeBy === who ? (planned++, anon) : r.madeBy,
+              },
+        );
+        Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
         // tutoring: the person's clients, as a learner or as a tutor, go with their notes and bookings, and their
         // availability; who booked or cancelled someone else's lesson stays, anonymised
         const clients = new Set(
@@ -1762,6 +1779,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tutorLedger: [],
     tutorReports: [],
     tutorReminded: new Set(),
+    classReteach: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1810,6 +1828,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             peer: peerFor(db, factsFor(db, person)),
             tutoring: tutoringFor(db, factsFor(db, person)),
             ledger: ledgerFor(db, factsFor(db, person)),
+            insight: insightFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

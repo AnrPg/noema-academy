@@ -122,6 +122,9 @@ scopes `tutor:read` and `tutor:write` (docs/adr/042).
 `021_reports.sql` (a tutor's progress reports; the worker's lesson reminders) runs after `020_payments.sql` and before
 `090_policies.sql`, with `006_retention.sql`, `010_notify.sql` (the kinds `tutor.report` and `tutor.reminder`) and
 `019_tutoring.sql` again; the worker reminds of lessons a day ahead (docs/adr/044).
+`024_class_insight.sql` (the reteaching lessons of the class picture) runs after `023` and before `090_policies.sql`,
+with `006_retention.sql` again; `report.get_class_insight` and `report.get_class_misconception_map` need the scope
+`report:read`, `plan.add_reteach` the scope `plan:write` (docs/adr/047).
 
 ## noema-worker
 
