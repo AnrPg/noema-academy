@@ -15,6 +15,7 @@ import { handleAuditOperations, oversightGuard } from '../features/compliance/ap
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
+import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -73,6 +74,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'audit:write',
   'enrol:read',
   'enrol:write',
+  'class:read',
+  'class:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -177,6 +180,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       attempts: memoryRateLimiter({ name: 'invite_codes', limit: 10, windowSec: 900 }, now),
     });
+    // class spaces (C4-SPACE)
+    handleClassroomOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

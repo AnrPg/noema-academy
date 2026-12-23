@@ -181,5 +181,35 @@ drop policy if exists enrolments_create on inst.enrolments;
 drop policy if exists enrolments_change on inst.enrolments;
 drop policy if exists enrolments_remove on inst.enrolments;
 drop policy if exists enrolments_own on inst.enrolments;
-create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy enrolments_create on inst.enrolments for insert with check (false);
+
+-- class_spaces
+alter table inst.class_spaces enable row level security;
+drop policy if exists class_spaces_read on inst.class_spaces;
+drop policy if exists class_spaces_create on inst.class_spaces;
+drop policy if exists class_spaces_change on inst.class_spaces;
+drop policy if exists class_spaces_remove on inst.class_spaces;
+drop policy if exists class_spaces_own on inst.class_spaces;
+create policy class_spaces_read on inst.class_spaces for select using (inst.person_in_class(tenant_id, id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_spaces_create on inst.class_spaces for insert with check (created_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_holds(tenant_id, array['teacher'])));
+
+-- class_posts
+alter table inst.class_posts enable row level security;
+drop policy if exists class_posts_read on inst.class_posts;
+drop policy if exists class_posts_create on inst.class_posts;
+drop policy if exists class_posts_change on inst.class_posts;
+drop policy if exists class_posts_remove on inst.class_posts;
+drop policy if exists class_posts_own on inst.class_posts;
+create policy class_posts_read on inst.class_posts for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_posts_create on inst.class_posts for insert with check (author_id = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- class_roadmaps
+alter table inst.class_roadmaps enable row level security;
+drop policy if exists class_roadmaps_read on inst.class_roadmaps;
+drop policy if exists class_roadmaps_create on inst.class_roadmaps;
+drop policy if exists class_roadmaps_change on inst.class_roadmaps;
+drop policy if exists class_roadmaps_remove on inst.class_roadmaps;
+drop policy if exists class_roadmaps_own on inst.class_roadmaps;
+create policy class_roadmaps_read on inst.class_roadmaps for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_roadmaps_create on inst.class_roadmaps for insert with check (attached_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));

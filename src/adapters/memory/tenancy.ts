@@ -17,6 +17,8 @@ import { ERASURE_CONTEXTS, erasedId, type ErasureRequest, type ErasureStep, type
 import type { RetentionStore, StepResult } from '../../ports/retention.ts';
 import { invitationState, type Enrolment, type Invitation } from '../../contracts/enrolment.ts';
 import type { AcceptResult, EnrolmentStore } from '../../ports/enrolment.ts';
+import type { ClassPost, ClassRoadmap, ClassSpace } from '../../contracts/classroom.ts';
+import type { ClassroomStore } from '../../ports/classroom.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -41,6 +43,11 @@ interface Tables {
   steps: ErasureStep[];
   invitations: Map<string, Invitation>;
   enrolments: Enrolment[];
+  spaces: Map<string, ClassSpace>;
+  posts: ClassPost[];
+  classRoadmaps: ClassRoadmap[];
+  /** the last post's place in any stream (as the identity column of inst.class_posts) */
+  postSeq: number;
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -62,6 +69,10 @@ const copy = (t: Tables): Tables => ({
   steps: [...t.steps],
   invitations: new Map(t.invitations),
   enrolments: [...t.enrolments],
+  spaces: new Map(t.spaces),
+  posts: [...t.posts],
+  classRoadmaps: [...t.classRoadmaps],
+  postSeq: t.postSeq,
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -70,6 +81,9 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     const m = db.t.members.get(key(tenant, person));
     return m && m.status === 'active' ? m : null;
   };
+  const related = (tenant: string, relation: Relation, object: string): boolean =>
+    !!active(tenant) &&
+    db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object);
   return {
     person,
     holds: (tenant: string, roles?: readonly Role[]) => {
@@ -79,9 +93,23 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     founds: (tenant: string) =>
       db.t.tenants.get(tenant)?.createdBy === person && ![...db.t.members.values()].some(m => m.tenantId === tenant),
     marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
-    related: (tenant: string, relation: Relation, object: string) =>
-      !!active(tenant) &&
-      db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object),
+    related: (tenant: string, relation: Relation, object: string) => related(tenant, relation, object),
+    inClass: (tenant: string, classId: string, teacher: boolean) => {
+      const c = db.t.spaces.get(classId);
+      if (!c || c.tenantId !== tenant || !active(tenant)) return false;
+      return (
+        c.createdBy === person ||
+        related(tenant, 'co_teacher', c.createdBy) ||
+        db.t.enrolments.some(
+          e =>
+            e.tenantId === tenant &&
+            e.classId === classId &&
+            e.personId === person &&
+            e.until === null &&
+            (!teacher || e.role === 'teacher'),
+        )
+      );
+    },
   };
 }
 
@@ -577,6 +605,36 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (next !== i) db.t.invitations.set(k, next);
         }
         Object.assign(anonymised, { invitations_created_by: made, invitations_revoked_by: revoked });
+        // the classes: what the person made in them stays for the class, anonymised
+        let spaces = 0;
+        for (const [k, c] of db.t.spaces)
+          if (c.tenantId === t && c.createdBy === who) {
+            db.t.spaces.set(k, { ...c, createdBy: anon });
+            spaces++;
+          }
+        const mine = <T>(rows: T[], is: (x: T) => boolean, to: (x: T) => T): [T[], number] => {
+          let n = 0;
+          const out = rows.map(x => {
+            if (!is(x)) return x;
+            n++;
+            return to(x);
+          });
+          return [out, n];
+        };
+        let posts: number;
+        let attached: number;
+        [db.t.posts, posts] = mine(
+          db.t.posts,
+          x => x.tenantId === t && x.authorId === who,
+          x => ({ ...x, authorId: anon }),
+        );
+        [db.t.classRoadmaps, attached] = mine(
+          db.t.classRoadmaps,
+          x => x.tenantId === t && x.attachedBy === who,
+          x => ({ ...x, attachedBy: anon }),
+        );
+        Object.assign(anonymised, { class_spaces_created_by: spaces, class_posts_author: posts, class_roadmaps_attached_by: attached });
+        retained.push('class_posts: a class keeps its stream and material, anonymised (the other members still learn from it)');
       } else {
         retained.push('audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only');
       }
@@ -768,6 +826,98 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
   };
 }
 
+/** As cloud/sql/institutions/008_classroom.sql: the policies' rules (inClass), the stream's identity column. */
+function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
+  const f = factsFor(db, person);
+  const ps = policyOf('class_spaces');
+  const pp = policyOf('class_posts');
+  const pr = policyOf('class_roadmaps');
+  const pe = policyOf('enrolments');
+  const spaceRow = (c: ClassSpace) => ({ id: c.id, tenant_id: c.tenantId, created_by: c.createdBy });
+  const postRow = (p: Pick<ClassPost, 'tenantId' | 'classId' | 'authorId'>) => ({
+    tenant_id: p.tenantId,
+    class_id: p.classId,
+    author_id: p.authorId,
+  });
+  const roadmapRow = (r: ClassRoadmap) => ({ tenant_id: r.tenantId, class_id: r.classId, attached_by: r.attachedBy });
+  const inClass = (classId: string) => {
+    const c = db.t.spaces.get(classId);
+    return !!c && rowAllowed(ps.select, spaceRow(c), f);
+  };
+  const newestFirst = (a: ClassPost, b: ClassPost) => b.seq - a.seq;
+  return {
+    createSpace(s) {
+      if (!rowAllowed(ps.insert, spaceRow(s), f)) return refused('this class');
+      if (db.t.spaces.has(s.id)) return Promise.reject(new Error(`class ${s.id} exists`));
+      db.t.spaces.set(s.id, s);
+      return Promise.resolve();
+    },
+    space(id) {
+      const c = db.t.spaces.get(id);
+      return Promise.resolve(c && rowAllowed(ps.select, spaceRow(c), f) ? c : null);
+    },
+    spaces(tenantId) {
+      return Promise.resolve(
+        [...db.t.spaces.values()]
+          .filter(c => c.tenantId === tenantId && rowAllowed(ps.select, spaceRow(c), f))
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+      );
+    },
+    standing(tenantId, classId) {
+      return Promise.resolve({ teacher: f.inClass(tenantId, classId, true), member: f.inClass(tenantId, classId, false) });
+    },
+    post(p) {
+      const c = db.t.spaces.get(p.classId);
+      if (!c || c.tenantId !== p.tenantId || !rowAllowed(pp.insert, postRow(p), f)) return refused('this post');
+      if (db.t.posts.some(x => x.id === p.id)) return Promise.reject(new Error(`post ${p.id} exists`));
+      db.t.postSeq += 1;
+      const out: ClassPost = { ...p, seq: db.t.postSeq };
+      db.t.posts.push(out);
+      return Promise.resolve(out);
+    },
+    stream(classId, before, limit) {
+      return Promise.resolve(
+        db.t.posts
+          .filter(x => x.classId === classId && (before === null || x.seq < before) && rowAllowed(pp.select, postRow(x), f))
+          .sort(newestFirst)
+          .slice(0, limit),
+      );
+    },
+    pinned(classId) {
+      return Promise.resolve(
+        db.t.posts.filter(x => x.classId === classId && x.pinned && rowAllowed(pp.select, postRow(x), f)).sort(newestFirst),
+      );
+    },
+    attach(r) {
+      const c = db.t.spaces.get(r.classId);
+      if (!c || c.tenantId !== r.tenantId || !rowAllowed(pr.insert, roadmapRow(r), f)) return refused('this attachment');
+      if (db.t.classRoadmaps.some(x => x.classId === r.classId && x.roadmapId === r.roadmapId)) return Promise.resolve(false);
+      db.t.classRoadmaps.push(r);
+      return Promise.resolve(true);
+    },
+    roadmaps(classId) {
+      return Promise.resolve(
+        db.t.classRoadmaps
+          .filter(x => x.classId === classId && rowAllowed(pr.select, roadmapRow(x), f))
+          .sort((a, b) => a.attachedAt - b.attachedAt || (a.roadmapId < b.roadmapId ? -1 : 1)),
+      );
+    },
+    members(classId) {
+      if (!inClass(classId)) return Promise.resolve([]);
+      return Promise.resolve(
+        db.t.enrolments
+          .filter(
+            e =>
+              e.classId === classId &&
+              e.until === null &&
+              rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId, class_id: e.classId }, f),
+          )
+          .sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : 1)),
+      );
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
@@ -798,6 +948,10 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     steps: [],
     invitations: new Map(),
     enrolments: [],
+    spaces: new Map(),
+    posts: [],
+    classRoadmaps: [],
+    postSeq: 0,
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -826,6 +980,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             consent: consentFor(db, person),
             retention: retentionFor(db, person, opts, f => committed.push(f)),
             enrolment: enrolmentFor(db, person),
+            classroom: classroomFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

@@ -25,6 +25,7 @@ import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { AcceptRefusal, AcceptResult } from '../../../ports/enrolment.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { mayInvite } from '../domain/invitation.ts';
+import { mayRunClass } from '../../classroom/domain/space.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 
@@ -140,6 +141,23 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
                   params: { action: 'enrol.create_invitation', reason: no },
                 }),
           );
+        }
+        // an invitation into a class: the class is the tenant's, and the person teaches it or manages the tenant
+        if (input.classId !== undefined) {
+          const c = await tx.classroom.space(input.classId);
+          if (!c || c.tenantId !== input.tenantId) {
+            await denied(tx, ctx, now, input.tenantId, 'enrol.create_invitation', input.classId, 'not_found');
+            return err(new NoemaError('state.not_found', `no class ${input.classId}`, { params: { entity: 'class' } }));
+          }
+          const no = mayRunClass(person, tenant, m, await tx.classroom.standing(input.tenantId, input.classId));
+          if (no) {
+            await denied(tx, ctx, now, input.tenantId, 'enrol.create_invitation', input.classId, no);
+            return err(
+              new NoemaError('auth.forbidden', `enrol.create_invitation refused (${no})`, {
+                params: { action: 'enrol.create_invitation', reason: no },
+              }),
+            );
+          }
         }
         // a new code until one is free (31^8 codes: a clash is rare)
         for (let tries = 0; tries < 5; tries++) {

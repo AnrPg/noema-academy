@@ -44,3 +44,26 @@ The learning log belongs to the learner. An institution needs to see the learnin
 - Erasure (docs/adr/023) has an `enrolment` context: the person's enrolments go, the invitations they made stay under an
   id linked to nobody (others joined through them).
 - Gates: `tests/invite_accept.js` and `tests/rls_isolation.py` (four acceptances at once in separate connections).
+
+## Implementation of class spaces (C4-SPACE, phase 2)
+
+- A class space (`cloud/sql/institutions/008_classroom.sql`, `src/contracts/classroom.ts`) belongs to one tenant (and to
+  one unit, once a tenant has units). A manager or a teacher of the tenant makes one and is its first teacher. Its other
+  teachers are those enrolled in it as teachers (an invitation that names the class) and its maker's co-teachers
+  (relation `co_teacher`); its members are those and everyone else enrolled in it whose enrolment has not ended. The
+  rule `inClass` of `src/contracts/authz.ts` (`inst.person_in_class`) says so to the generated policies, so a learner
+  reads only the classes they are enrolled in, whatever the API is asked. A class's teachers see its enrolments.
+- An invitation names a class only when the class is the tenant's and the person who invites teaches it or manages the
+  tenant (`enrol.create_invitation`); someone who cannot see the class is told it does not exist.
+- Its stream: posts by its teachers and the tenant's managers (text, at most 10 attachments: a pack, a Roadmap, a file
+  of the class's vault folder, a web page; pinned or not). A post is never changed through the API; the stream gives it
+  its place (`seq`), which is the cursor of `class.get_stream` (newest first, pinned posts on the first page).
+- Its material: shared Roadmaps attached to it by id (`class.attach_roadmap`), once each; attaching again answers the
+  same `ClassRoadmapAttached`. `class.get_space` lists them for every member, and each member's app adds them to its
+  library through the shared-Roadmap path (the screens come with UI-2).
+- Its vault folder is `classes/<tenant>/<class>`; the app keeps the class's files there (UI-2).
+- Operations: `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream`,
+  `class.attach_roadmap` (the three queries are served over MCP too). `class.list_spaces` and `class.get_space` are added
+  to the plan's four: a member needs to find their classes and a class's material.
+- Erasure: the `enrolment` context also anonymises what the person made in classes (the class, its posts, the Roadmaps
+  they attached): the other members still learn from them.

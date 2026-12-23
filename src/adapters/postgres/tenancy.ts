@@ -6,6 +6,7 @@
 import { pgConsentStore } from './consent.ts';
 import { pgRetentionStore } from './retention.ts';
 import { pgEnrolmentStore } from './enrolment.ts';
+import { pgClassroomStore } from './classroom.ts';
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -162,6 +163,7 @@ export const pgTenancyTx =
         consent: pgConsentStore(tx),
         retention: pgRetentionStore(tx),
         enrolment: pgEnrolmentStore(tx),
+        classroom: pgClassroomStore(tx),
         outbox: pgOutbox(tx),
       });
     });

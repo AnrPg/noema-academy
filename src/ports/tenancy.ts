@@ -6,6 +6,7 @@
  */
 import type { ConsentStore } from './consent.ts';
 import type { RetentionStore } from './retention.ts';
+import type { ClassroomStore } from './classroom.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -49,6 +50,8 @@ export interface TenancyTx {
   readonly retention: RetentionStore;
   /** invitations and enrolments (E1-INV), in the same transaction */
   readonly enrolment: EnrolmentStore;
+  /** class spaces, streams and attached Roadmaps (C4-SPACE), in the same transaction */
+  readonly classroom: ClassroomStore;
   readonly outbox: ServerOutbox;
 }
 

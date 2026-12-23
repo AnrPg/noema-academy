@@ -5,11 +5,12 @@
 import { command, query } from '../define.ts';
 import { bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
+import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { INVITABLE_ROLES, INVITE_CODE_PATTERN, MAX_INVITE_DAYS, MAX_INVITE_USES } from '../../enrolment.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const INVITATION_ID = str({ pattern: '^iv_[A-Za-z0-9_-]{6,64}$' });
-const CLASS_ID = str({ pattern: '^[A-Za-z0-9_-]{1,64}$' });
+const CLASS_ID = str({ pattern: CLASS_ID_PATTERN });
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const CODE = str({ pattern: INVITE_CODE_PATTERN });
 /** as typed: spaces, dashes and lower case are forgiven */

@@ -131,7 +131,7 @@ Input:
     },
     "classId": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
     "maxUses": {
       "type": "integer",
@@ -183,7 +183,7 @@ Output:
     },
     "classId": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
     "maxUses": {
       "type": "integer",
@@ -307,7 +307,7 @@ Output:
     },
     "classId": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
     "state": {
       "enum": [
@@ -349,7 +349,7 @@ Output:
         },
         "classId": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
         },
         "maxUses": {
           "type": "integer",

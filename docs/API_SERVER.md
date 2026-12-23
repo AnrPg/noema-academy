@@ -73,6 +73,9 @@ keep the retention periods, run an erasure through every context and export a pe
 `enrol.create_invitation`, `enrol.get_invitation`, `enrol.accept_invitation` and `enrol.revoke_invitation` let people
 join a tenant with a link or a code (docs/adr/018). A person may open a tutor's practice; a centre, a school or a university is created by the
 platform's service. `python3 tests/rls_isolation.py` proves the isolation on a local PostgreSQL.
+`008_classroom.sql` (class spaces, their streams and the Roadmaps attached to them) runs after `007_enrolment.sql` and
+before `090_policies.sql`. `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream`
+and `class.attach_roadmap` run a class: a learner sees only the classes they are enrolled in (docs/adr/018).
 
 ## noema-worker
 
