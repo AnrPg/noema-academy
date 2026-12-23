@@ -14,6 +14,7 @@ import { HOOKS_OPERATIONS } from './hooks.ts';
 import { ASSIGN_OPERATIONS } from './assign.ts';
 import { TUTOR_OPERATIONS } from './tutor.ts';
 import { GRADE_OPERATIONS } from './grade.ts';
+import { REPORT_OPERATIONS } from './report.ts';
 import { IAM_OPERATIONS } from './iam.ts';
 import { ORG_OPERATIONS } from './org.ts';
 
@@ -35,4 +36,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...ASSIGN_OPERATIONS,
   ...TUTOR_OPERATIONS,
   ...GRADE_OPERATIONS,
+  ...REPORT_OPERATIONS,
 ];
