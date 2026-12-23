@@ -12,7 +12,7 @@ import { analyze } from './lang-sentences.ts';
 import { lcU, lcX } from './lang-text.ts';
 import type { Course, CourseLang, Known, Learner, Lex, Profile, Sense, WordFeatureDecl } from './lang-types.ts';
 
-const ARTICLE: Readonly<Record<string, string>> = { MASC: 'der', FEM: 'die', NEUT: 'das' };
+export const ARTICLE: Readonly<Record<string, string>> = { MASC: 'der', FEM: 'die', NEUT: 'das' };
 /** The labels of the principal parts: id (English, stable — the UI may compare it) → key. German pronouns are the language's own words. */
 /* i18n-ignore-start (ids) */
 const PART_KEY: Readonly<Record<string, string>> = {

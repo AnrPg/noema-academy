@@ -37,7 +37,11 @@ const PENDING = {
 };
 /** The generator types the core builds itself (lang-exercises.ts); any other type comes from a later section (GEN). */
 const CORE_TYPES = new Set(['inflect', 'principal_parts', 'gender_article', 'measure_word', 'sentence_meaning', 'build_sentence', 'word_order', 'transform', 'quiz']);
-const GEN_PORTED = [];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
+const GEN_PORTED = [   // the GEN types ported so far by the sections' porters: add them here as they land
+  'paradigm', 'analyze', 'morph_build', 'root_pattern', 'agree', 'contrast', 'parse', 'gloss', 'proofread', 'combine',   // P5
+  'root_family', 'compound_split', 'sense_split', 'collocation', 'confusables', 'intensity_scale', 'register_pick', 'nuance_pick',   // P5v
+  'connotation', 'idiom_meaning', 'example_cloze', 'sense_pick', 'etymology_link',
+];
 /** Does exercises(C, …, code, fid, {auto}) use a generator of a section not ported yet? */
 function genPending(C, code, fid, auto) {
   const g = C.lang[code].grammar[fid]; if (!g) return false;
@@ -291,10 +295,77 @@ for (const dir of COURSES) {
       for (let i = 0; i < Math.min(chars.length, 6); i++) check('knownSplit', `${code} ${s.id} @${i}`, (R, w) => [C[w], code, chars, i, 1]);
     }
     for (const nid of C0.order) check('applies', `${code} ${nid}`, () => [C0.nodes[nid], code, X.typology]);
+
+    // P5 — the grammar lane: units, the lane, practice blocks, the checks of its items
+    for (const s of sample(X.sentences, 60)) check('sentenceUnits', `${code} ${s.id}`, (R, w) => [C[w], code, C[w].lang[code].sentenceById[s.id]]);
+    check('grammarLane', code, (R, w) => [C[w], L[w], code]);
+    check('grammarLane', code + ' min1', (R, w) => [C[w], L[w], code, { k: K[w], minSentences: 1 }]);
+    const fidsAll = Object.keys(C0.functions);
+    for (let i = 0; i < fidsAll.length; i += 4) check('practiceBlock', `${code} ${i}`, (R, w) => [C[w], L[w], code, fidsAll.slice(i, i + 4), { k: K[w], rng: rngOf(i + 5), max: 12 }]);
+    check('practiceBlock', `${code} no auto`, (R, w) => [C[w], L[w], code, fidsAll.slice(0, 6), { k: K[w], rng: rngOf(2), auto: false }]);
+    for (const fid of fidsAll) {
+      const items = OLD.exercises(C0, L.old, code, fid, { k: K.old, rng: rngOf(fid.length), auto: true, max: 40 });
+      for (const [n, it] of items.entries()) {
+        const slots = (it.units || []).filter(u => u.slot);
+        if (it.type === 'slots') {
+          const right = it.combos ? it.combos[0] : slots.map(u => u.slot.answer[0]);
+          check('checkSlots', `${code} ${fid} #${n} right`, () => [it, right]);
+          check('checkSlots', `${code} ${fid} #${n} wrong`, () => [it, right.map((v, i) => (i % 2 ? 'x' : v))]);
+          check('checkSlots', `${code} ${fid} #${n} empty`, () => [it, []]);
+        } else if (it.type === 'table') {
+          const hid = it.rows.filter(r => r.hidden);
+          check('checkTable', `${code} ${fid} #${n} right`, () => [it, hid.map(r => r.accept[0])]);
+          check('checkTable', `${code} ${fid} #${n} wrong`, () => [it, hid.map((r, i) => (i % 2 ? r.options[0] : r.accept[0]))]);
+        } else if (it.type === 'proofread') {
+          for (const at of [it.wrongAt, it.wrongAt + 1]) for (const fix of [it.fix.accept[0], it.fix.options[0], null]) check('checkProofread', `${code} ${fid} #${n} ${at} ${fix}`, () => [it, at, fix]);
+        }
+      }
+    }
+
+    // P5v — vocabulary depth: every word's items, types and confusables; the profile sentences; masking
+    const LX = Object.values(X.lex);
+    for (const id of ids) {
+      check('deepItems', `${code} ${id}`, (R, w) => [C[w], L[w], code, [id], { k: K[w], rng: rngOf(id.length + 11), max: 99 }]);
+      check('deepTypes', `${code} ${id}`, (R, w) => [C[w], L[w], code, id, { k: K[w] }]);
+      check('confusablesOf', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('compoundSplit', `${code} ${id}`, (R, w) => [C[w].lang[code].lex[id]]);
+      for (const e of (X.lex[id].profile?.examples || []).slice(0, 3)) if (e.text) {
+        check('deepSentence', `${code} ${id} ${show(e.text)}`, (R, w) => [C[w], code, e.text, id, K[w].R]);
+        check('deepSentence', `${code} ${id} ${show(e.text)} 1`, (R, w) => [C[w], code, e.text, id, K[w].R, 1]);
+      }
+      const ety = X.lex[id].profile?.etymology?.text;
+      if (ety) check('maskWords', `${code} ${id}`, () => [ety, [X.lex[id].lemma, ...Object.values(X.lex[id].forms || {})]]);
+    }
+    for (const types of [['root_family', 'compound_split'], ['sense_split', 'collocation', 'confusables'], ['intensity_scale', 'register_pick', 'nuance_pick', 'connotation'], ['idiom_meaning', 'example_cloze', 'sense_pick', 'etymology_link']])
+      check('deepItems', `${code} many ${types}`, (R, w) => [C[w], L[w], code, sample(LX.map(x => x.id), 200, 3), { k: K[w], rng: rngOf(types.length), types, max: 30 }]);
+    check('deepItems', `${code} strict`, (R, w) => [C[w], L[w], code, ids.slice(0, 30), { rng: rngOf(1), strictKnown: true, perWord: 1 }]);
   }
   check('nextLessons', name, (R, w) => [C[w], L[w], langs, Object.fromEntries(langs.map(c => [c, R.known(C[w], L[w], c)]))]);
   for (const day of [1, 20, 40, 90]) for (const minutes of [5, 30]) check('planSession', `${name} d${day} ${minutes}'`, (R, w) => [C[w], L[w], { day, minutes }]);
   check('planSession', `${name} no day`, (R, w) => [C[w], L[w]]);
+  // P5 / P5v across the languages: the session's grammar and deepening; depth items recorded as reviews
+  const words = Object.fromEntries(langs.map(c => [c, Object.keys(C0.lang[c].lex).slice(0, 8)]));
+  check('sessionGrammar', name, (R, w) => [C[w], L[w], { rng: rngOf(4), words }]);
+  check('sessionGrammar', name + ' one', (R, w) => [C[w], L[w], { langs: langs.slice(0, 1), rng: rngOf(5), max: 3, limit: 4 }]);
+  for (const day of [1, 40, 400]) check('deepenPlan', `${name} d${day}`, (R, w) => [C[w], L[w], { day, rng: rngOf(day) }]);
+  check('deepenPlan', `${name} n5`, (R, w) => [C[w], L[w], { day: 30, n: 5, languages: langs.slice(-1), rng: rngOf(8) }]);
+  for (const t of ['root_family', 'sense_split', 'collocation', 'x']) check('deepTrack', t, () => [t]);
+  const LR = { old: OLD.fromKV(C.old, OLD.toKV(C.old, L.old)), new: NEW.fromKV(C.new, NEW.toKV(C.new, L.new)) };
+  for (const code of langs) for (const [i, id] of Object.keys(C0.lang[code].lex).slice(0, 10).entries()) {
+    check('deepRecord', `${code} ${id}`, (R, w) => [C[w], LR[w], code, { lex: id, kind: OLD.DEEP_TYPES[i % 13] }, i % 3 > 0, 50 + i]);
+    check('deepRecord', `${code} ${id} perLex`, (R, w) => [C[w], LR[w], code, { lex: id, track: 'p' }, true, 60 + i, { [id]: i % 2 === 0, nope: true }]);
+  }
+  check('toKV', name + ' after deepRecord', (R, w) => [C[w], LR[w]]);
+  // a learner who knows every word (the depth types need met words): items, the session's deepening and grammar
+  const LK = { old: OLD.newLearner(C.old, {}), new: NEW.newLearner(C.new, {}) };
+  for (const code of langs) for (const id of Object.keys(C0.lang[code].lex)) for (let d = 1; d < 6; d++) for (const w of ['old', 'new']) { const R = w === 'old' ? OLD : NEW; R.review(C[w], LK[w], code, id, 'r', 'good', d); R.review(C[w], LK[w], code, id, 'p', 'good', d); }
+  for (const code of langs) {
+    const KK = { old: OLD.known(C.old, LK.old, code), new: NEW.known(C.new, LK.new, code) };
+    for (const id of sample(Object.keys(C0.lang[code].lex), 80, 5)) check('deepItems', `${code} ${id} all known`, (R, w) => [C[w], LK[w], code, [id], { k: KK[w], rng: rngOf(id.length), max: 99 }]);
+    check('deepItems', `${code} all known many`, (R, w) => [C[w], LK[w], code, Object.keys(C0.lang[code].lex), { k: KK[w], rng: rngOf(6), max: 60 }]);
+  }
+  for (const day of [6, 9]) check('deepenPlan', `${name} all known d${day}`, (R, w) => [C[w], LK[w], { day, n: 6, rng: rngOf(day) }]);
+  check('sessionGrammar', name + ' all known', (R, w) => [C[w], LK[w], { rng: rngOf(4), words }]);
   check('ruleLangs', name, (R, w) => [C[w], L[w], R.nativeOf(C[w], { code: 'ru' })]);
   for (const nat of [{ code: 'el' }, { code: 'ar' }, { name: 'Quenya', family: 'Semitic' }]) check('nativeOf', `${name} ${show(nat)}`, (R, w) => [C[w], nat]);
   console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);

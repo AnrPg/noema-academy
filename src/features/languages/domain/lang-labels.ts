@@ -60,7 +60,7 @@ export const TAG_LABEL = lcLabels(
   ),
 );
 /** The owner of a possessed form (PSS1S → “my”, keys lc.expl.owner.<person/number/gender>). */
-const OWNER = lcLabels(
+export const OWNER = lcLabels(
   Object.fromEntries(
     ['1S', '2S', '2SM', '2SF', '3S', '3SM', '3SF', '1P', '2P', '2PM', '2PF', '3P', '3PM', '3PF', '2D', '3D'].map(t => [
       t,
