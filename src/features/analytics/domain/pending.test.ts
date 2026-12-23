@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { WorkFact } from '../../../contracts/pending.ts';
+import { classBoards, kindOf, learnerBoard } from './pending.ts';
+
+const DAY = 86_400_000;
+const w = (learnerId: string, over: Partial<WorkFact> = {}): WorkFact => ({
+  tenantId: 'tn_a',
+  classId: 'cl_a',
+  assignmentId: 'as_1',
+  title: 'Fractions',
+  learnerId,
+  dueAt: 10 * DAY,
+  latePolicy: { kind: 'accept' },
+  submissionId: null,
+  groupId: null,
+  status: 'none',
+  version: 0,
+  submittedAt: null,
+  late: false,
+  gradedVersion: null,
+  ...over,
+});
+const handedIn = (id: string, over: Partial<WorkFact> = {}) => ({
+  submissionId: id,
+  status: 'submitted' as const,
+  version: 1,
+  submittedAt: 9 * DAY,
+  ...over,
+});
+
+test('where work stands: open until due, then late or missing by the late policy; handed in waits for a grade', () => {
+  assert.equal(kindOf(w('a'), 10 * DAY), 'open', 'due now is still open');
+  assert.equal(kindOf(w('a'), 10 * DAY + 1), 'late');
+  assert.equal(kindOf(w('a', { latePolicy: { kind: 'penalty', perDay: 10, max: 50 } }), 20 * DAY), 'late');
+  assert.equal(kindOf(w('a', { latePolicy: { kind: 'closed' } }), 10 * DAY + 1), 'missing');
+  assert.equal(kindOf(w('a', { status: 'started', submissionId: 'sb_1', version: 1 }), 11 * DAY), 'late', 'started is not handed in');
+  assert.equal(kindOf(w('a', handedIn('sb_1')), 20 * DAY), 'to_grade');
+  assert.equal(kindOf(w('a', handedIn('sb_1', { gradedVersion: 1 })), 20 * DAY), null, 'graded: no longer pending');
+  assert.equal(kindOf(w('a', handedIn('sb_1', { version: 2, gradedVersion: 1 })), 20 * DAY), 'to_grade', 'a new version waits again');
+  assert.equal(
+    kindOf(w('a', { status: 'started', submissionId: 'sb_1', version: 2, dueAt: null, gradedVersion: 1 }), 99 * DAY),
+    'open',
+    'asked again with no due time: open',
+  );
+});
+
+test('a class board counts every kind, lists what to act on, and one group submission is one item', () => {
+  const facts = [
+    w('a', handedIn('sb_g', { groupId: 'gp_1', submittedAt: 8 * DAY })),
+    w('b', handedIn('sb_g', { groupId: 'gp_1', submittedAt: 8 * DAY })),
+    w('c', handedIn('sb_c', { submittedAt: 7 * DAY, late: true })),
+    w('d'),
+    w('e', { latePolicy: { kind: 'closed' }, assignmentId: 'as_2' }),
+    w('f', { dueAt: 30 * DAY, assignmentId: 'as_3' }),
+    w('a', { classId: 'cl_b' }),
+  ];
+  const boards = classBoards(facts, 11 * DAY);
+  const [a, b] = boards;
+  assert.ok(a && b);
+  assert.deepEqual(a.counts, { to_grade: 2, open: 1, late: 1, missing: 1 });
+  assert.deepEqual(
+    a.items.map(i => [i.kind, i.fact.learnerId, i.learners.join(',')]),
+    [
+      ['to_grade', 'c', 'c'],
+      ['to_grade', 'a', 'a,b'],
+      ['missing', 'e', 'e'],
+      ['late', 'd', 'd'],
+    ],
+    'to grade (the oldest hand-in first), then missing and late; open only counted',
+  );
+  assert.deepEqual(b.counts, { to_grade: 0, open: 0, late: 1, missing: 0 });
+  assert.equal(classBoards(facts, 11 * DAY, 1)[0]?.items.filter(i => i.kind === 'to_grade').length, 1, 'each list is capped');
+});
+
+test('a learner’s board lists their open work too', () => {
+  const b = learnerBoard(
+    [w('a'), w('a', { assignmentId: 'as_2', dueAt: 5 * DAY }), w('a', { assignmentId: 'as_3', ...handedIn('sb_3', { gradedVersion: 1 }) })],
+    6 * DAY,
+  );
+  assert.deepEqual(b.counts, { to_grade: 0, open: 1, late: 1, missing: 0 });
+  assert.deepEqual(
+    b.items.map(i => i.kind),
+    ['late', 'open'],
+  );
+});

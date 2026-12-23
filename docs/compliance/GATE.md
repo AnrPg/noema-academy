@@ -34,8 +34,8 @@ and the rules for later phases are in docs/adr/050.
 
 - [ ] **G1 · Tasks done.** Every task the gate depends on is done in the plan: X1-FILE, X1-AUD, I1-CONS, M2-RET,
   E1-SHARE.
-- [ ] **G2 · High-risk sections built.** The sections Ξ22 and Ξ23 of the technical file say `built`, with the tests of
-  what a learner sees about themselves (LX-CLASS).
+- [ ] **G2 · High-risk sections built.** The section Ξ23 of the technical file says `built`, with the tests of what a
+  learner sees about themselves (LX-CLASS part 2; Ξ22 is built, ADR 047).
 - [ ] **G3 · Oversight and logs live in production.** The migrations up to the latest (`090_policies.sql` last) applied
   in production; `audit.verify_chain` passes for a test tenant there; an agent's `approve` call waits and a manager's
   decision lets it run once.

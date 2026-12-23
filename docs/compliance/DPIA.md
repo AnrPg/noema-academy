@@ -68,6 +68,15 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
   and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
   learner's entries and keeps who recorded, set or made the rest, anonymised.
+  The pending-work board (ADR 046): read when asked from the assignments' own tables, it stores nothing. A class's
+  teachers and the tenant's managers see the class's pending work, a learner their own. A guardian sees, for their
+  ward only, each assignment's title, due time and whether it is handed in, late or missing; never the work, its files
+  or its grade. Reading it is not audited and sends no event.
+  The class picture (ADR 047): worked out every time from the answers learners share with the class under their share
+  contract, never stored; read only by the class's teachers and the tenant's managers. A cell counted over fewer than 5
+  learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
+  tags of wrong options come from the teacher's device; the server reads no packs. Reteaching lessons name learners of
+  the class only; an erasure takes the person out of them and keeps who planned one, anonymised.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
@@ -220,10 +229,11 @@ by the owner (and the DPO once designated) closes the gate.
 
 - **Processing:** the class picture from shared evidence; teachers' observations; counter-evidence; disagreement.
 - **Risks:** labelling learners in front of their teacher; groups that stigmatise; observations as hidden judgements.
-- **Measures:** only learners who share; uncertainty shown; groups are proposals; a learner sees observations about them
+- **Measures:** only learners who share; the picture is never stored, a cell under 5 learners is never shown, each
+  share has its 95 % interval (ADR 047); groups are proposals; a learner sees observations about them
   and may disagree; no ranking; high-risk sections Ξ22, Ξ23 of the technical file and the instructions for use.
-- **Residual:** medium. **Decision:** go with conditions: the task's tests of what a learner sees, and its section in
-  the technical file marked built, before the gate closes (GATE.md G2).
+- **Residual:** medium. **Decision:** go with conditions: Ξ22 is built; Ξ23 (observations, counter-evidence,
+  disagreement) and its tests of what a learner sees are built before the gate closes (GATE.md G2).
 
 ### LX-QUAL
 

@@ -124,11 +124,13 @@ that proposes grades or levels from it would be one: such a function gets its ow
 
 ### Ξ22
 
-- **Status:** planned (LX-CLASS, phase 2). The class picture (`report.get_class_insight`,
-  `report.get_class_misconception_map`, `plan.add_reteach`): what the class has mastered, its misconceptions, groups and
-  a feedback lesson, from the evidence of the learners whose share contract lets it through.
-- **Oversight:** the teacher decides what the class does; the picture shows how many learners it rests on and its
-  uncertainty; groups are proposals; no ranking of learners. Classified in docs/compliance/RISK_MAP.md (ADR 050).
+- **Status:** built (LX-CLASS part 1, phase 2, ADR 047). The class picture (`report.get_class_insight`,
+  `report.get_class_misconception_map`, `plan.add_reteach`): what the class knows, where it gets stuck, who needs help, what
+  to teach again and the misconceptions it picks, worked out from the answers of the learners whose share contract lets
+  them through (`src/features/analytics/domain/insight.ts`). Counts and shares with fixed thresholds, no model.
+- **Oversight:** the teacher decides what the class does; every cell shows how many learners it rests on and its 95 %
+  interval, and is held back under 5 learners; groups are proposals the teacher plans or not; no ranking of learners.
+  Tests: tests/class_insight.js, src/features/analytics/domain/insight.test.ts.
 
 ### Ξ23
 

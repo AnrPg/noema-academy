@@ -125,6 +125,12 @@ scopes `tutor:read` and `tutor:write` (docs/adr/042).
 `022_gradebook.sql` (a class's gradebook, scales of the tenant's own, grade entries) runs after `021_reports.sql` and
 before `090_policies.sql`, with `006_retention.sql` again; the `grade.*` operations need the scopes `grade:read` and
 `grade:write`, `report.get_outcome_progress` the scope `report:read` (docs/adr/045).
+`023_pending.sql` (the pending-work board's read model: `inst.pending_work` as the caller, `inst.pending_ward_work` for a
+guardian; no table) runs after `022_gradebook.sql` and before `090_policies.sql`; `report.get_pending_work` needs the scope
+`report:read` (docs/adr/046).
+`024_class_insight.sql` (the reteaching lessons of the class picture) runs after `023` and before `090_policies.sql`,
+with `006_retention.sql` again; `report.get_class_insight` and `report.get_class_misconception_map` need the scope
+`report:read`, `plan.add_reteach` the scope `plan:write` (docs/adr/047).
 
 ## noema-worker
 
@@ -155,6 +161,13 @@ GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io n
 `release-<UTC timestamp>` on a `v*` tag. Flux image automation in the gitops repo (proj-palee/gitops, folder
 `noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
 (`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
+
+`/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
+`.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
+`/readyz`, a 401 Problem Details, CORS for the app), file storage and the app from outside; it also runs every 30 minutes.
+Rollback in one step: `sh tools/noema-rollback.sh api main-<timestamp>` in the gitops repo pins staging's image policy to
+that build (`--latest` follows main again); merge it and Flux moves the api and worker within about two minutes. The SQL is
+additive, so an older build runs on the newer schema.
 
 ## The app and the connector (noema-web)
 

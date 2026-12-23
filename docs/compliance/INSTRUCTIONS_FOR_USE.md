@@ -31,7 +31,7 @@ The provider of Noema Academy (the owner of noema-lite); particulars and contact
 | Ξ10 | Composes the session: what comes next | A proposal; the learner may take an alternative |
 | Ξ11 | "Why this" and 2–3 alternatives | The reasons are the engine's, written in words by templates or a model |
 | Ξ20 | Progress views and mastery criteria; proposes a level test | Never imposes a level |
-| Ξ22 | The class picture: what the class masters, its misconceptions, groups, a feedback lesson | Only learners who share; small classes give wide uncertainty |
+| Ξ22 | The class picture: what the class masters, its misconceptions, groups, a feedback lesson | Only learners who share; a cell under 5 learners is held back, each share shows its 95 % interval |
 | Ξ23 | A teacher's observation, counter-evidence, a re-estimate, a learner's disagreement | Feeds the same evaluation; corrects, never punishes |
 | Ξ28 | Measures each intervention's outcome before an agent's policy is promoted | No experiments between policies in an institution without approval |
 
@@ -59,7 +59,7 @@ The provider of Noema Academy (the owner of noema-lite); particulars and contact
   - Operations an agent may not do alone wait in the tenant's oversight queue: `approve` before they run, `review`
     before a learner sees the result. Only a person decides, and the decision is recorded (ADR 024).
   - Any decision can be overridden; the override is recorded with the decision.
-- **When not to rely on it:** a state with "needs a check", a class picture of fewer than five sharing learners, any
+- **When not to rely on it:** a state with "needs a check", a share of the class picture with a wide interval, any
   question of a grade, a level, a group or a placement. A person decides these from all they know.
 
 ## 5. Logs (art. 12, 19, 26(6))

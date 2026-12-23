@@ -194,7 +194,8 @@ tasks here in the same way before it closes.
   learners who share them into what the class has and has not mastered, its misconceptions and groups, and proposes a
   feedback lesson: it evaluates learning outcomes and steers the teaching. A teacher's observation, counter-evidence,
   a re-estimate and a learner's disagreement (Ξ23) feed the same evaluation.
-- **Personal data:** yes. Shared learning events, the states derived from them, teachers' observations about learners.
+- **Personal data:** yes. Shared answers, the picture worked out from them each time and never stored (ADR 047),
+  teachers' observations about learners.
 - **Risk:** high. A wrong picture labels learners in front of their teacher; groups may stigmatise.
 - **Oversight:** the teacher decides what the class does; a learner sees and may disagree with what is said about them;
   counter-evidence and a re-estimate correct a state. Sections Ξ22 and Ξ23 of the technical file.
