@@ -289,7 +289,10 @@ try:
     psql(ev.format(id='ev_1'), 'z')
     ok(psql(ev.format(id='ev_2'), 't', expect_error=True), 'only the learner sends their events')
     ok(psql("select count(*) from inst.shared_events", 't') == ['1'] and psql("select count(*) from inst.shared_events", 'vi') == ['0'], 'the class’s teacher reads them; another learner does not')
-    ok(psql("update inst.shared_events set data = '{\"x\": 1}' returning 1", 'z', expect_error=True) and psql("delete from inst.shared_events returning 1", 't', expect_error=True), 'nobody changes or deletes a shared event by hand')
+    ok(psql("update inst.shared_events set data = '{\"x\": 1}' returning 1", 'z') == [] and psql("update inst.shared_events set type = 'hint.used' returning 1", 'z', expect_error=True) and psql("delete from inst.shared_events returning 1", 't', expect_error=True), 'nobody changes a raw shared event or deletes one by hand')
+    ok(psql(ev.format(id='ev_3').replace("'cl_bclass1', 'ev_3'", "null, 'ev_3'"), 'z', expect_error=True), 'an event carries its contract’s class (not none)')
+    psql("insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ('cl_bclass2', 'tn_b', 'B two', 't', 1)", 't')
+    ok(psql(sc.format(id='sc_zshare5', by='t').replace("'z', 'cl_bclass1'", "'z', 'cl_bclass2'"), 't', expect_error=True), 'a contract carries its enrolment’s class')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 'z', ended_at = 33 returning 1", 't', expect_error=True), 'a teacher ends a contract only in their own name')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 't', ended_at = 33 returning 1", 't') == ['1'], 'the class’s teacher ends it')
 

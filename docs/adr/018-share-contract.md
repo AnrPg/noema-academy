@@ -76,7 +76,8 @@ The learning log belongs to the learner. An institution needs to see the learnin
 ## Implementation of the share contract (E1-SHARE, phase 2)
 
 - A share contract (`cloud/sql/institutions/009_share.sql`, `src/contracts/share.ts`) belongs to one enrolment of a
-  learner: which subjects (a subject and the subjects under it, `phys` covers `phys-s01` and `phys:mech`), which kinds of
+  learner: which subjects (a subject and the subjects under it, `phys` covers `phys-s01` and `phys:mech`; a Roadmap's own
+  events, which name no subject, are matched by the Roadmap's id), which kinds of
   events, raw or as daily totals, from when, and for how many days (none: until it ends). Its terms are set once, by the
   proposal, and never change: different terms are a new contract.
 - Its five steps: a teacher of the enrolment's class or a manager of the tenant proposes (`learn.set_share_contract`,
@@ -92,15 +93,22 @@ The learning log belongs to the learner. An institution needs to see the learnin
   type (a count and, for answers, how many were right), never a day still running, so a row never changes. The server
   checks every event again and refuses the whole call when one is not covered (`input.constraint`, rule
   `outside_contract`, audited); it keeps each event once per contract (by its id), so sending again changes nothing.
+  A daily total carries whole counts only (no item; for answers how many were right, never more than the count), and is
+  always the whole day counted again from the log: an event dated back to a day already sent sends that day's row again,
+  and the server keeps the newer total. The device's place in the log is the last event looked at (stamp, then id), so
+  events that share a stamp are never skipped, and a batch holds at most 500 events or rows.
 - What the teacher sees, the learner sees: both read the same events (`learn.get_shared_events`, in time order, in pages)
   and the same totals per kind (`seen` of `learn.get_share_contract`). The generated policies let the learner, their
-  guardian, the class's teachers and the tenant's managers read a contract and its events; only the learner sends their
-  events, and nobody changes or deletes one by hand.
+  guardian, the class's teachers and the tenant's managers read a contract, its events and its enrolment (a guardian sees
+  their ward's enrolments, so they see the same state); only the learner sends their events, and nobody changes a raw
+  event or deletes one by hand. A contract carries its enrolment's class, and an event its contract's enrolment, class
+  and detail (checked by the database), so nothing is filed where other readers would see it.
 - Portability: `enrol.portability_preview` counts what the server holds of the person's learning in a tenant (enrolments,
   contracts, shared events; the log itself stays on the device) and `enrol.export_my_learning` hands it over whole
   (`LearningExportRequested`, audited).
 - Retention: shared events of a contract that ended are kept for the category `shared_learning` (default 365 days, 30 to
-  1825) after its end, then the sweep deletes them. Erasure: the `enrolment` context deletes the person's contracts and
+  1825) after its end (ended by someone, its time over or its enrolment ended, whichever came first), then the sweep
+  deletes them. The export names each event's contract and enrolment. Erasure: the `enrolment` context deletes the person's contracts and
   the events they let through, and anonymises the contracts they proposed or ended for others.
 - Nobody sends or changes a contract while their erasure is open (`ShareStore.writable`, the lock of class writes), and
   a batch holds its contract until it commits, so an end either waits for the batch or the batch sees the end.

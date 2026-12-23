@@ -72,6 +72,8 @@ const outgoing = obj(
 );
 const shared = obj(
   {
+    contractId: CONTRACT_ID,
+    enrolmentId: ENROLMENT_ID,
     eventId: str(),
     type,
     subject: str(),
@@ -82,7 +84,7 @@ const shared = obj(
     data: open('as sent'),
     receivedAt: WHEN,
   },
-  ['eventId', 'type', 'day', 'hlc', 'detail', 'data', 'receivedAt'],
+  ['contractId', 'enrolmentId', 'eventId', 'type', 'day', 'hlc', 'detail', 'data', 'receivedAt'],
 );
 
 export const SHARE_OPERATIONS: readonly OperationDescriptor[] = [

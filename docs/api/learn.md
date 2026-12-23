@@ -1367,6 +1367,14 @@ Output:
       "items": {
         "type": "object",
         "properties": {
+          "contractId": {
+            "type": "string",
+            "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+          },
           "eventId": {
             "type": "string"
           },
@@ -1427,6 +1435,8 @@ Output:
           }
         },
         "required": [
+          "contractId",
+          "enrolmentId",
           "eventId",
           "type",
           "day",

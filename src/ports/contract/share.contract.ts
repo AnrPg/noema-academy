@@ -181,6 +181,39 @@ export function shareContract(name: string, make: TenancyFactory): void {
       assert.equal(got.receivedAt, T0 + 5);
     });
 
+    test('a contract carries its enrolment’s class; an event its contract’s enrolment, class and detail', async () => {
+      const run = await school();
+      // m's enrolment is in u's class: t cannot file it under t's class, nor without a class
+      await assert.rejects(run('t', tx => tx.share.propose({ ...contract('sc_tshare3', 'en_m1', 'm', 'cl_tclass1', 't') })));
+      await assert.rejects(run('o', tx => tx.share.propose({ ...contract('sc_oshare3', 'en_l1', 'l', 'cl_uclass1', 'o') })));
+      const c = contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't');
+      await run('t', tx => tx.share.propose(c));
+      await assert.rejects(run('l', tx => tx.share.receive([{ ...shared(c, 'ev_x', hlc(1)), classId: 'cl_uclass1' }])));
+      await assert.rejects(run('l', tx => tx.share.receive([{ ...shared(c, 'ev_y', hlc(1)), detail: 'aggregate' }])));
+      assert.deepEqual(await run('l', tx => tx.share.events('sc_tshare1', null, 10)), []);
+    });
+
+    test('a daily total is replaced by the newer total; a raw event never changes', async () => {
+      const run = await school();
+      const raw = contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't');
+      const agg = { ...contract('sc_tshare2', 'en_l1', 'l', 'cl_tclass1', 't'), detail: 'aggregate' as const };
+      await run('t', tx => tx.share.propose(raw));
+      await run('t', tx => tx.share.propose(agg));
+      const row = (n: number): SharedEvent => ({
+        ...shared(agg, 'agg:2026-12-23:math:answer.given', hlc(n)),
+        item: null,
+        detail: 'aggregate',
+        data: { count: n, correct: 0 },
+      });
+      assert.equal(await run('l', tx => tx.share.receive([row(2)])), 1);
+      assert.equal(await run('l', tx => tx.share.receive([row(2)])), 0);
+      assert.equal(await run('l', tx => tx.share.receive([row(3)])), 1);
+      assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare2', null, 10)))[0]?.data, { count: 3, correct: 0 });
+      assert.equal(await run('l', tx => tx.share.receive([shared(raw, 'ev_a', hlc(1))])), 1);
+      assert.equal(await run('l', tx => tx.share.receive([{ ...shared(raw, 'ev_a', hlc(1)), data: { correct: false } }])), 0);
+      assert.deepEqual((await run('t', tx => tx.share.events('sc_tshare1', null, 10)))[0]?.data, { correct: true });
+    });
+
     test('a member may write while no erasure of theirs is open', async () => {
       const run = await school();
       assert.equal(await run('l', tx => tx.share.writable(TN)), true);

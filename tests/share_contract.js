@@ -96,13 +96,13 @@ const ok = (cond, what) => {
   const hlc = (t, k = 0) => `${String(t).padStart(15, '0')}-${String(k).padStart(5, '0')}-dev1`;
   const ev = (k, type, subject, t, data = {}) => ({ v: 1, id: `ev_${String(k).padStart(2, '0')}`, hlc: hlc(t, k), day: new Date(t).toISOString().slice(0, 10), device: 'dev1', account: 'l', type, ...(subject ? { subject, item: 'q' + k } : {}), data });
   const log = [
-    ev(1, 'answer.given', 'phys-s01', D(23, 8), { correct: true }), // ✓
-    ev(2, 'answer.given', 'phys-s01', D(23, 9), { correct: false }), // ✓
-    ev(3, 'answer.given', 'phys:mech', D(23, 11), { correct: true }), // ✓ (phys:…)
+    ev(1, 'answer.given', 'phys-s01', D(23, 8), { ok: true }), // ✓
+    ev(2, 'answer.given', 'phys-s01', D(23, 9), { ok: false }), // ✓
+    ev(3, 'answer.given', 'phys:mech', D(23, 11), { ok: true }), // ✓ (phys:…)
     ev(4, 'chapter.finished', 'phys-s02', D(24, 7)), // ✓
-    ev(5, 'answer.given', 'phys', D(24, 8), { correct: true }), // ✓ (the subject itself)
-    ev(6, 'answer.given', 'phys-s03', D(24, 9), { correct: true }), // ✓
-    ev(7, 'answer.given', 'phys-s03', D(24, 10), { correct: false }), // ✓
+    ev(5, 'answer.given', 'phys', D(24, 8), { ok: true }), // ✓ (the subject itself)
+    ev(6, 'answer.given', 'phys-s03', D(24, 9), { ok: true }), // ✓
+    ev(7, 'answer.given', 'phys-s03', D(24, 10), { ok: false }), // ✓
     ev(8, 'answer.given', 'physics-a', D(23, 10)), // ✗ another subject that only starts the same
     ev(9, 'answer.given', 'chem-s01', D(23, 10)), // ✗ another subject
     ev(10, 'answer.given', 'phys-s01', D(22, 20)), // ✗ before the contract
@@ -121,9 +121,19 @@ const ok = (cond, what) => {
   const filterTerms = { ...terms, from: Date.parse(sc.from), until: Date.parse(sc.until) };
   const batch = shareBatch(filterTerms, log, null, '2026-12-24');
   ok(log.length === 20 && JSON.stringify(batch.events.map(e => e.eventId)) === JSON.stringify(allowed), `20 events, only the allowed ones leave (${batch.events.map(e => e.eventId).join(', ')})`);
-  ok(batch.cursor === hlc(D(25, 1), 11), 'the cursor is the last event looked at');
+  ok(batch.cursor && batch.cursor.hlc === hlc(D(25, 1), 11) && batch.cursor.id === 'ev_11', 'the cursor is the last event looked at (stamp and id)');
   ok(shareBatch(filterTerms, log, batch.cursor, '2026-12-24').events.length === 0, 'nothing new after it');
-  ok(batch.events[0].data.correct === true && batch.events[0].subject === 'phys-s01', 'each with its data, raw');
+  ok(batch.events[0].data.ok === true && batch.events[0].subject === 'phys-s01', 'each with its data, raw');
+  // events that share a stamp (a migrated log) are never skipped between batches
+  const same = [1, 2, 3, 4, 5].map(k => ({ ...ev(k, 'answer.given', 'phys-s01', D(23, 8)), hlc: hlc(D(23, 8)) }));
+  const s1 = shareBatch(filterTerms, same, null, '2026-12-24', 2);
+  const s2 = shareBatch(filterTerms, same, s1.cursor, '2026-12-24', 2);
+  const s3 = shareBatch(filterTerms, same, s2.cursor, '2026-12-24', 2);
+  ok([...s1.events, ...s2.events, ...s3.events].map(e => e.eventId).join() === 'ev_01,ev_02,ev_03,ev_04,ev_05', 'events of one stamp go in batches of 2, none lost');
+  // a Roadmap's events name the Roadmap, not a subject
+  const rmTerms = { subjects: ['cphys2'], types: ['roadmap.level.reached'], detail: 'raw', from: D(23, 0), until: null };
+  const rm = { v: 1, id: 'ev_rm1', hlc: hlc(D(23, 12)), day: '2026-12-23', device: 'dev1', account: 'l', type: 'roadmap.level.reached', data: { roadmap: 'cphys2', level: 1, from: 'steps', how: 'mastered' } };
+  ok(shareBatch(rmTerms, [rm, { ...rm, id: 'ev_rm2', data: { ...rm.data, roadmap: 'cchem1' } }], null, '2026-12-24').events.map(e => e.eventId).join() === 'ev_rm1', 'a Roadmap named by the terms lets its events through, another does not');
   now = D(24, 18);
   const sent = await call('learn.share_events', { tenantId, contractId: sc.id, events: batch.events }, 'l');
   ok(code(sent) === 'ok' && sent.value.data.kept === 7 && sent.value.data.already === 0, 'the server keeps the 7');
@@ -157,6 +167,14 @@ const ok = (cond, what) => {
   ok(st.find(s => s.type === 'answer.given')?.count === 6 && st.find(s => s.type === 'chapter.finished')?.count === 1, '6 answers and 1 chapter');
   ok((await call('learn.get_share_contract', { tenantId, enrolmentId: le }, 'o')).value.data.contracts.length === 1, 'the owner sees the contracts of the enrolment');
 
+  // a guardian of l reads what l reads, the enrolment included (so they see the same state)
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'g', roles: ['guardian'], status: 'active', createdAt: now, updatedAt: now }));
+  await store.transact('o', tx => tx.access.addRelation({ tenantId, subjectId: 'g', relation: 'guardian_of', objectId: 'l', createdBy: 'o', createdAt: now }));
+  ok((await store.transact('g', tx => tx.enrolment.enrolment(le)))?.id === le, 'the guardian sees l’s enrolment');
+  const gs = (await call('learn.get_share_contract', { tenantId, contractId: sc.id }, 'g')).value?.data.contracts[0];
+  ok(gs && gs.state === 'active' && JSON.stringify(gs.seen) === JSON.stringify(st), 'and the contract as l does, with the same totals');
+  ok((await read('g')).value.data.events.length === 7, 'and its events');
+
   // 7 · per day: a manager proposes totals; only whole days leave, as counts
   const agg = (await propose('o', { subjects: ['phys'], types: ['answer.given'], detail: 'aggregate', from: '2026-12-23T00:00:00Z' })).value.data;
   ok(code(await set('l', 'accept', agg.id)) === 'ok', 'l accepts the daily totals');
@@ -164,9 +182,31 @@ const ok = (cond, what) => {
   ok(ab.events.length === 2 && ab.events.every(e => e.day === '2026-12-23' && e.eventId.startsWith('agg:')), 'only the finished day (23rd): one row per subject and type');
   const s01 = ab.events.find(e => e.subject === 'phys-s01');
   ok(s01?.data.count === 2 && s01.data.correct === 1 && Object.keys(s01.data).length === 2 && !s01.item, 'counts only: 2 answers, 1 right, no item');
+  ok(ab.cursor && ab.cursor.id === 'ev_19', 'the walk stops before the first event of a day still running');
   ok((await call('learn.share_events', { tenantId, contractId: agg.id, events: ab.events }, 'l')).value?.data.kept === 2, 'the server keeps the rows');
   ok(reason(await call('learn.share_events', { tenantId, contractId: agg.id, events: [out(1)] }, 'l')) === 'outside_contract', 'a raw event does not go to a totals contract');
-  ok(reason(await call('learn.share_events', { tenantId, contractId: agg.id, events: [{ ...ab.events[0], eventId: 'agg:2026-12-24:phys-s03:answer.given', data: { count: 2, item: 'q6' } }] }, 'l')) === 'outside_contract', 'a row carries counts only');
+  const bad = [
+    [{ ...s01, data: { count: 1, correct: { reflection: 'private text' } } }, 'a count that is not a number'],
+    [{ ...s01, data: { count: 2, correct: 3 } }, 'more right than answered'],
+    [{ ...s01, data: { count: 1.5, correct: 0 } }, 'a count that is not whole'],
+    [{ ...s01, item: 'q1' }, 'an item'],
+    [{ ...s01, data: { count: 2, correct: 1, ms: 300 } }, 'anything but the counts'],
+    [{ ...s01, day: '2026-12-22' }, 'a day other than its id’s'],
+    [{ ...s01, eventId: 'agg:2026-12-23:chem-s01:answer.given', subject: 'chem-s01' }, 'a subject outside the terms'],
+  ];
+  for (const [row, what] of bad)
+    ok(reason(await call('learn.share_events', { tenantId, contractId: agg.id, events: [row] }, 'l')) === 'outside_contract', `a daily total with ${what} is refused`);
+  // an event dated back to a day already sent: that day's row goes again, with the new total
+  const backdated = { ...ev(21, 'answer.given', 'phys-s01', D(24, 20), { ok: true }), day: '2026-12-23' };
+  now = D(25, 9);
+  const lateBatch = shareBatch({ subjects: ['phys'], types: ['answer.given'], detail: 'aggregate', from: Date.parse(agg.from), until: null }, [...log, backdated], ab.cursor, '2026-12-25');
+  const late23 = lateBatch.events.find(e => e.eventId === 'agg:2026-12-23:phys-s01:answer.given');
+  ok(late23?.data.count === 3 && late23.data.correct === 2, 'the 23rd’s row is counted again from the whole log (3 answers, 2 right)');
+  const lr = await call('learn.share_events', { tenantId, contractId: agg.id, events: lateBatch.events }, 'l');
+  ok(code(lr) === 'ok' && lr.value.data.kept === lateBatch.events.length, `the newer totals are kept (${JSON.stringify(lr.value?.data ?? lr.error)})`);
+  const rows = (await call('learn.get_shared_events', { tenantId, contractId: agg.id }, 't')).value.data.events;
+  ok(rows.find(e => e.eventId === 'agg:2026-12-23:phys-s01:answer.given')?.data.count === 3 && rows.every(e => e.contractId === agg.id && e.enrolmentId === le), 'the teacher reads the new total, each row with its contract and enrolment');
+  now = D(24, 18);
 
   // 8 · it stops: consent withdrawn (paused), the contract ended, its time over
   await call('iam.withdraw_consent', { tenantId, learnerId: 'l', purpose: 'learning_data' }, 'l');
@@ -186,13 +226,19 @@ const ok = (cond, what) => {
   now = D(28, 9);
   ok(reason(await set('l', 'accept', late.id)) === 'state', 'a proposal whose time is over cannot be accepted');
 
+  // a contract whose time runs out: its events are kept for the period after its end, like an ended one's
+  const short = (await propose('t', { ...terms, from: new Date(now - 3_600_000).toISOString(), days: 1 })).value.data;
+  ok(code(await set('l', 'accept', short.id)) === 'ok', 'l accepts a one-day contract');
+  const sb = shareBatch({ ...terms, from: Date.parse(short.from), until: Date.parse(short.until) }, [ev(30, 'answer.given', 'phys-s01', now - 1000, { ok: true })], null, '2026-12-30');
+  ok((await call('learn.share_events', { tenantId, contractId: short.id, events: sb.events }, 'l')).value?.data.kept === 1, 'and shares one answer');
+
   // 9 · portability: the learner sees and takes what the server holds
   const pv = (await call('enrol.portability_preview', { tenantId }, 'l')).value.data;
-  ok(pv.enrolments === 1 && pv.contracts === 4 && pv.sharedEvents === 9 && pv.logStaysOnDevice === true, `the preview counts it (${JSON.stringify(pv)})`);
+  ok(pv.enrolments === 1 && pv.contracts === 5 && pv.sharedEvents === 12 && pv.logStaysOnDevice === true, `the preview counts it (${JSON.stringify(pv)})`);
   const mv = (await call('enrol.portability_preview', { tenantId }, 'm')).value.data;
   ok(mv.contracts === 0 && mv.sharedEvents === 0, 'm holds no shared data');
   const exp = await call('enrol.export_my_learning', { tenantId }, 'l');
-  ok(code(exp) === 'ok' && exp.value.data.events.length === 9 && exp.value.data.contracts.length === 4 && exp.value.receipt.events.length === 1, 'the export has all of it (LearningExportRequested)');
+  ok(code(exp) === 'ok' && exp.value.data.events.length === 12 && exp.value.data.contracts.length === 5 && exp.value.receipt.events.length === 1, 'the export has all of it (LearningExportRequested)');
 
   // 10 · while l's erasure is open nobody writes in their name; the erasure takes their contracts and shared events
   await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_l0001', tenantId, subjectId: 'l', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
@@ -204,9 +250,10 @@ const ok = (cond, what) => {
   ok((await read('t')).value.data.events.length === before, 'kept for the period after the end');
   const swept = await store.transact('o', tx => tx.retention.sweep(now + 366 * 86_400_000));
   ok((await read('t')).value.data.events.length === 0 && Object.values(swept).some(v => v > 0), 'then swept');
-  ok((await call('learn.get_shared_events', { tenantId, contractId: agg.id }, 't')).value.data.events.length === 2, 'a running contract keeps its events');
+  ok((await call('learn.get_shared_events', { tenantId, contractId: short.id }, 't')).value.data.events.length === 0, 'and so are those of the contract whose time ran out');
+  ok((await call('learn.get_shared_events', { tenantId, contractId: agg.id }, 't')).value.data.events.length === 4, 'a running contract keeps its events');
   const step = await store.transact('o', tx => tx.retention.eraseStep('er_l0001', 'enrolment', now));
-  ok(step && step.erased.share_contracts === 4 && step.erased.shared_events === 2, `the erasure takes l’s contracts and shared events (${JSON.stringify(step && step.erased)})`);
+  ok(step && step.erased.share_contracts === 5 && step.erased.shared_events === 4, `the erasure takes l’s contracts and shared events (${JSON.stringify(step && step.erased)})`);
   ok((await call('learn.get_share_contract', { tenantId, enrolmentId: me }, 't')).value.data.contracts.every(c => c.proposedBy === 't'), 'm’s contract stays');
 
   // 11 · events and the audit log

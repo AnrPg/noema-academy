@@ -143,7 +143,13 @@ export function pgShareStore(tx: SqlClient): ShareStore {
         const rows = await tx.query<{ event_id: string }>(
           `insert into inst.shared_events (${EVENT})
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ($13::text)::jsonb, $14)
-           on conflict (contract_id, event_id) do nothing returning event_id`,
+           on conflict (contract_id, event_id) ${
+             e.detail === 'aggregate'
+               ? `do update set data = excluded.data, hlc = excluded.hlc, received_at = excluded.received_at
+                  where inst.shared_events.detail = 'aggregate' and inst.shared_events.data is distinct from excluded.data`
+               : 'do nothing'
+           }
+           returning event_id`,
           [
             e.tenantId,
             e.contractId,

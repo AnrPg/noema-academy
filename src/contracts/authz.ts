@@ -331,10 +331,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
   },
   {
-    // enrolments: the person sees their own, a class's teachers its enrolments, a manager every one; written only by
+    // enrolments: the person sees their own, their guardian too, a class's teachers its enrolments, a manager every one; written only by
     // inst.accept_invitation
     table: 'enrolments',
-    select: { any: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { self: 'person_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        // a guardian sees their ward's enrolments (and so whether a share contract still runs)
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+      ],
+    },
     insert: { any: [] },
   },
   {
@@ -398,6 +406,9 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
     insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    // a daily total is replaced by the newer total of the same day (an event added late); a raw event never changes
+    update: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
+    updateCheck: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
   },
 ];
 

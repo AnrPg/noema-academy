@@ -60,6 +60,39 @@ create table if not exists inst.shared_events (
 create index if not exists shared_events_person on inst.shared_events (tenant_id, person_id, hlc);
 create index if not exists shared_events_class on inst.shared_events (tenant_id, class_id, hlc);
 
+-- the labels readers are let in by (the class, the enrolment) are the enrolment's and the contract's own: nobody files a
+-- contract under another class than its enrolment's, or an event under another class or enrolment than its contract's
+-- (security definer: the check reads rows the writer may not see)
+create or replace function inst.share_contract_labels() returns trigger
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  if not exists (select 1 from inst.enrolments e
+                  where e.id = new.enrolment_id and e.tenant_id = new.tenant_id and e.person_id = new.person_id
+                    and e.class_id is not distinct from new.class_id) then
+    raise exception 'a share contract carries its enrolment''s class' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create or replace function inst.shared_event_labels() returns trigger
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  if not exists (select 1 from inst.share_contracts c
+                  where c.id = new.contract_id and c.tenant_id = new.tenant_id and c.person_id = new.person_id
+                    and c.enrolment_id = new.enrolment_id and c.class_id is not distinct from new.class_id
+                    and c.detail = new.detail) then
+    raise exception 'a shared event carries its contract''s enrolment, class and detail' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+revoke all on function inst.share_contract_labels() from public;
+revoke all on function inst.shared_event_labels() from public;
+drop trigger if exists share_contracts_labels on inst.share_contracts;
+create trigger share_contracts_labels before insert or update of enrolment_id, class_id, tenant_id, person_id
+  on inst.share_contracts for each row execute function inst.share_contract_labels();
+drop trigger if exists shared_events_labels on inst.shared_events;
+create trigger shared_events_labels before insert or update of contract_id, enrolment_id, class_id, tenant_id, person_id, detail
+  on inst.shared_events for each row execute function inst.shared_event_labels();
+
 alter table inst.share_contracts enable row level security;
 alter table inst.shared_events enable row level security;
 
@@ -70,6 +103,9 @@ do $$ begin
     execute 'grant select on inst.share_contracts to noema_app';
     execute 'grant insert (id, tenant_id, enrolment_id, person_id, class_id, subjects, types, detail, from_ms, until_ms, status, proposed_by, proposed_at) on inst.share_contracts to noema_app';
     execute 'grant update (status, accepted_at, ended_by, ended_at) on inst.share_contracts to noema_app';
+    execute 'revoke update on inst.shared_events from noema_app';
     execute 'grant select, insert on inst.shared_events to noema_app';
+    -- a daily total is replaced by the newer total of its day (the policies allow it for daily totals only)
+    execute 'grant update (data, hlc, received_at) on inst.shared_events to noema_app';
   end if;
 end $$;

@@ -181,7 +181,7 @@ drop policy if exists enrolments_create on inst.enrolments;
 drop policy if exists enrolments_change on inst.enrolments;
 drop policy if exists enrolments_remove on inst.enrolments;
 drop policy if exists enrolments_own on inst.enrolments;
-create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
 create policy enrolments_create on inst.enrolments for insert with check (false);
 
 -- class_spaces
@@ -234,3 +234,4 @@ drop policy if exists shared_events_remove on inst.shared_events;
 drop policy if exists shared_events_own on inst.shared_events;
 create policy shared_events_read on inst.shared_events for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
 create policy shared_events_create on inst.shared_events for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy shared_events_change on inst.shared_events for update using (person_id = inst.current_person() and detail = 'aggregate') with check (person_id = inst.current_person() and detail = 'aggregate');

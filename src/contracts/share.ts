@@ -141,14 +141,32 @@ export const subjectCovered = (terms: Pick<ShareTerms, 'subjects'>, subject: str
 /** An event's time, in epoch ms, from its hybrid logical clock stamp (src/kernel/hlc.ts: "<wall: 15 digits>-…"). */
 export const stampTime = (hlc: string): number => (/^\d{15}-/.test(hlc) ? Number(hlc.slice(0, 15)) : NaN);
 
-/** Does the contract cover this event: a shareable type it names, a subject it names, a time within its window? */
+/** What the terms' subjects are matched against: the event's subject, or, for a Roadmap's events (which name no subject),
+ *  the Roadmap's id (data.roadmap): terms name a Roadmap by its id. */
+export function scopeOf(e: {
+  readonly type: string;
+  readonly subject?: string | null | undefined;
+  readonly data?: Readonly<Record<string, unknown>> | undefined;
+}): string | null {
+  if (e.subject) return e.subject;
+  const roadmap = e.type.startsWith('roadmap.') ? e.data?.['roadmap'] : undefined;
+  return typeof roadmap === 'string' && roadmap !== '' ? roadmap : null;
+}
+
+/** Does the contract cover this event: a shareable type it names, a subject (or Roadmap) it names, a time within its
+ *  window? */
 export function covers(
   c: ShareTerms,
-  e: { readonly type: string; readonly subject?: string | null | undefined; readonly hlc: string },
+  e: {
+    readonly type: string;
+    readonly subject?: string | null | undefined;
+    readonly hlc: string;
+    readonly data?: Readonly<Record<string, unknown>> | undefined;
+  },
 ): boolean {
   if ((NEVER_SHARED as readonly string[]).includes(e.type) || !isShareable(e.type)) return false;
   if (!c.types.includes(e.type)) return false;
-  if (!subjectCovered(c, e.subject)) return false;
+  if (!subjectCovered(c, scopeOf(e))) return false;
   const t = stampTime(e.hlc);
   return Number.isFinite(t) && t >= c.from && (c.until === null || t < c.until);
 }

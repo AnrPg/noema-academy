@@ -257,11 +257,13 @@ begin
      and x.finished_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
                                                               where p.tenant_id = x.tenant_id and p.category = 'erasure_receipts'), 3650);
   get diagnostics n = row_count; out := out || jsonb_build_object('erasure_receipts', n);
-  -- the events a share contract let through (009_share.sql), once the contract has ended for long enough
+  -- the events a share contract let through (009_share.sql), once the contract has ended for long enough: ended by
+  -- someone, its time over or its enrolment ended, whichever came first
   if to_regclass('inst.shared_events') is not null then
-    execute 'delete from inst.shared_events s using inst.share_contracts c
-              where c.id = s.contract_id and c.ended_at is not null
-                and c.ended_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+    execute 'delete from inst.shared_events s
+              using inst.share_contracts c left join inst.enrolments e on e.id = c.enrolment_id and e.tenant_id = c.tenant_id
+              where c.id = s.contract_id
+                and least(c.ended_at, c.until_ms, e.until_ms) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
                                                                    where p.tenant_id = c.tenant_id and p.category = ''shared_learning''), 365)'
       using p_now;
     get diagnostics n = row_count; out := out || jsonb_build_object('shared_learning', n);

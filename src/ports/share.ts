@@ -25,7 +25,8 @@ export interface ShareStore {
   mine(tenantId: string): Promise<readonly ShareContract[]>;
   /** Move a contract from `from` to `to` (false: it was not in `from`, or the person may not). */
   setStatus(id: string, from: ShareStatus, to: ShareStatus, at: number): Promise<boolean>;
-  /** Keep the events (each once per contract); the number newly kept. */
+  /** Keep the events (each once per contract; a daily total replaces the older total of its row when they differ); the
+   *  number newly kept or replaced. Refused unless each event carries its contract's enrolment, class and detail. */
   receive(events: readonly SharedEvent[]): Promise<number>;
   /** The events of a contract the person may see, in time order (stamp, then event id), after `after`. */
   events(

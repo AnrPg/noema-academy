@@ -731,7 +731,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       out['erasure_receipts'] = receipts;
       [db.t.sharedEvents, out['shared_learning']] = count(db.t.sharedEvents, e => {
         const c = db.t.shareContracts.get(e.contractId);
-        return !!c && c.endedAt !== null && old(c.tenantId, 'shared_learning', c.endedAt);
+        if (!c) return false;
+        // ended by someone, its time over or its enrolment ended, whichever came first
+        const until = db.t.enrolments.find(x => x.id === c.enrolmentId && x.tenantId === c.tenantId)?.until ?? null;
+        const ends = [c.endedAt, c.until, until].filter((t): t is number => t !== null);
+        return ends.length > 0 && old(c.tenantId, 'shared_learning', Math.min(...ends));
       });
       return Promise.resolve(out);
     },
@@ -986,7 +990,8 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
   return {
     propose(c) {
       const e = db.t.enrolments.find(x => x.id === c.enrolmentId);
-      if (!e || e.tenantId !== c.tenantId || e.personId !== c.personId) return refused('this contract (no such enrolment)');
+      if (!e || e.tenantId !== c.tenantId || e.personId !== c.personId || e.classId !== c.classId)
+        return Promise.reject(new Error('a share contract carries its enrolment’s class'));
       if (c.status !== 'proposed' || !rowAllowed(pc.insert, contractRow(c), f)) return refused('this contract');
       if (!new RegExp(SHARE_CONTRACT_ID_PATTERN).test(c.id)) return Promise.reject(new Error(`bad contract id ${c.id}`));
       if (db.t.shareContracts.has(c.id)) return Promise.reject(new Error(`contract ${c.id} exists`));
@@ -1027,14 +1032,24 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
     receive(events) {
       for (const e of events) {
         const c = db.t.shareContracts.get(e.contractId);
-        if (!c || c.tenantId !== e.tenantId || c.personId !== e.personId || !rowAllowed(pe.insert, eventRow(e), f))
-          return refused('this shared event');
+        if (!c || c.tenantId !== e.tenantId || c.personId !== e.personId)
+          return Promise.reject(new Error('a shared event carries its contract'));
+        if (c.enrolmentId !== e.enrolmentId || c.classId !== e.classId || c.detail !== e.detail)
+          return Promise.reject(new Error('a shared event carries its contract’s enrolment, class and detail'));
+        if (!rowAllowed(pe.insert, eventRow(e), f)) return refused('this shared event');
       }
       let kept = 0;
       for (const e of events) {
-        if (db.t.sharedEvents.some(x => x.contractId === e.contractId && x.eventId === e.eventId)) continue;
-        db.t.sharedEvents.push(e);
-        kept++;
+        const i = db.t.sharedEvents.findIndex(x => x.contractId === e.contractId && x.eventId === e.eventId);
+        const had = db.t.sharedEvents[i];
+        if (!had) {
+          db.t.sharedEvents.push(e);
+          kept++;
+        } else if (had.detail === 'aggregate' && e.detail === 'aggregate' && JSON.stringify(had.data) !== JSON.stringify(e.data)) {
+          // a daily total: the newer total of its day
+          db.t.sharedEvents[i] = { ...had, data: e.data, hlc: e.hlc, receivedAt: e.receivedAt };
+          kept++;
+        }
       }
       return Promise.resolve(kept);
     },

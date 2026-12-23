@@ -58,7 +58,28 @@ interface Outgoing {
 const DAY = 86_400_000;
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
-const AGGREGATE_ID = /^agg:\d{4}-\d{2}-\d{2}:[A-Za-z0-9_.:-]*:[a-z_.]+$/;
+const AGGREGATE_ID = /^agg:(\d{4}-\d{2}-\d{2}):([A-Za-z0-9_.:-]*):([a-z_.]+)$/;
+const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+/** Does an event fit the contract: covered by it, in the contract's detail; a daily total names its day, scope and type
+ *  in its id and carries counts only (no item, nothing but count, and for answers how many were right). */
+function fits(c: ShareContract, e: Outgoing): boolean {
+  const agg = AGGREGATE_ID.exec(e.eventId);
+  if ((agg !== null) !== (c.detail === 'aggregate')) return false;
+  if (!agg) return covers(c, e);
+  const [, day, scope, type] = agg;
+  if (day !== e.day || type !== e.type || e.item !== undefined || (e.subject !== undefined && e.subject !== scope)) return false;
+  // the row names its subject (or Roadmap) in its id: that is what the terms must cover
+  if (!covers(c, { type: e.type, subject: scope, hlc: e.hlc })) return false;
+  const keys = Object.keys(e.data);
+  const n = e.data['count'];
+  if (!count(n) || n < 1) return false;
+  if (e.type === 'answer.given') {
+    const right = e.data['correct'];
+    return keys.length === 2 && count(right) && right <= n;
+  }
+  return keys.length === 1;
+}
 
 const totalsView = (t: readonly ShareTotals[]) => t.map(x => ({ type: x.type, count: x.count, lastAt: iso(x.lastAt) }));
 const view = (c: ShareContract, state: ShareState, totals: readonly ShareTotals[] | null): Record<string, unknown> => ({
@@ -80,6 +101,8 @@ const view = (c: ShareContract, state: ShareState, totals: readonly ShareTotals[
   ...(totals ? { seen: totalsView(totals) } : {}),
 });
 const sharedView = (e: SharedEvent): Record<string, unknown> => ({
+  contractId: e.contractId,
+  enrolmentId: e.enrolmentId,
   eventId: e.eventId,
   type: e.type,
   ...(e.subject !== null ? { subject: e.subject } : {}),
@@ -115,8 +138,10 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
 
   /** a contract's state now, and whether its enrolment still runs */
   const stateOf = async (tx: TenancyTx, c: ShareContract, now: number): Promise<ShareState> => {
+    // every reader of a contract reads its enrolment (the enrolments policy lets the learner, their guardian, the
+    // class's teachers and the managers see it); a contract whose enrolment is gone has ended
     const e = await tx.enrolment.enrolment(c.enrolmentId);
-    const current = e ? e.until === null : true;
+    const current = e !== null && e.until === null;
     const consent = await tx.consent.allows(c.tenantId, c.personId, 'learning_data');
     return shareState(c, now, current, consent);
   };
@@ -290,12 +315,8 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
       if (state !== 'active') return refuse(`contract_${state}`, `the contract is ${state}: nothing is shared`);
       const rows: SharedEvent[] = [];
       for (const [i, e] of input.events.entries()) {
-        const aggregate = AGGREGATE_ID.test(e.eventId);
-        const fits =
-          covers(c, e) &&
-          aggregate === (c.detail === 'aggregate') &&
-          (!aggregate || (typeof e.data['count'] === 'number' && Object.keys(e.data).every(k => k === 'count' || k === 'correct')));
-        if (!fits) return refuse('outside_contract', `event ${String(i)} (${e.type}) is not covered by the contract: nothing was kept`);
+        if (!fits(c, e))
+          return refuse('outside_contract', `event ${String(i)} (${e.type}) is not covered by the contract: nothing was kept`);
         rows.push({
           tenantId: c.tenantId,
           contractId: c.id,
