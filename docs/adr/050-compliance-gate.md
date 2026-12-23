@@ -23,8 +23,8 @@ and record-keeping in force. These documents rot unless something checks them as
   26) and `GATE.md`.
 - **Classification:** every task of phase 2 is `high-risk`, `not high-risk` or `no AI system`. The class picture and
   teachers' observations (Ξ22, Ξ23, LX-CLASS) evaluate learning outcomes and steer teaching: they join `high_risk.json`
-  and get sections in the technical file. Assignments with Claude's draft and the content-quality statistics are AI
-  outside Annex III (the draft is published by a person; the statistics judge items, not learners). The gradebook,
+  and get sections in the technical file. Assignments with Claude's draft are AI outside Annex III (the draft is
+  published by a person). The content-quality statistics (fixed thresholds over items, ADR 048), the gradebook,
   dashboards, tutoring and the platform are no AI system.
 - **The gate** is a line in `GATE.md`, `open` or `closed`, with items G1–G10. No institution is turned on in production
   while it is open; the owner closes it by ticking every item and recording the sign-off. Staging may hold test tenants.

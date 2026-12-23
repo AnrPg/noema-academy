@@ -78,6 +78,10 @@ records every grade, the final grade and the progress on each outcome are weight
 grades every time, and the mastery threshold is the teacher's (0.75–0.95). It is kept here because a later function
 that proposes grades or levels from it would be one: such a function gets its own code and section before it is built.
 
+Content quality from mistakes (plan LX-QUAL, feature Ξ27, ADR 048) counts shared answers into statistics per exercise
+and flags signs of a defect by fixed thresholds; it evaluates content, not learners, and a person decides every change.
+It is no AI system and takes no decision about a person.
+
 ### Ξ1
 
 - **Status:** built (LX-EVD, phase 1). Evidence with its observation condition; mastery only from independent evidence

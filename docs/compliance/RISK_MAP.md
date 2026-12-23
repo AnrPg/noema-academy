@@ -44,7 +44,7 @@ tasks here in the same way before it closes.
 | TH1-NOT | no AI system | yes | low | P13 |
 | A1-ASG | not high-risk | yes | high | P8 |
 | LX-CLASS | high-risk | yes | high | P10 |
-| LX-QUAL | not high-risk | yes | low | P11 |
+| LX-QUAL | no AI system | yes | low | P11 |
 | T1-TUT | no AI system | yes | high | P12 |
 | A1-BOARD | no AI system | yes | low | P9 |
 | G1-BOOK | no AI system | yes | high | P9 |
@@ -202,12 +202,14 @@ tasks here in the same way before it closes.
 
 ### LX-QUAL
 
-- **AI Act:** not high-risk. Statistics of distractors (Ξ27) judge the quality of an item, not of a learner: an option
-  the best learners choose is flagged, and evidence resting on a defective item is recomputed in the learner's favour.
-  Tagging a distractor by an agent waits for approval (`library.tag_distractor`, `approve`).
-- **Personal data:** yes. It reads shared answers; it keeps counts per item, never per learner.
+- **AI Act:** no AI system. Content quality from mistakes (Ξ27, ADR 048): the worker counts shared answers into
+  statistics per exercise and option and flags signs of a defect by fixed thresholds; it judges items, not learners,
+  and evidence resting on a defective item is voided in the learner's favour. Tagging a distractor by an agent waits
+  for approval (`library.tag_distractor`, `approve`).
+- **Personal data:** yes. It reads shared answers; it keeps counts per item, never per learner, and keeps no exercise
+  answered by fewer than five learners.
 - **Risk:** low.
-- **Oversight:** the author of the content approves a tag.
+- **Oversight:** a person decides every change to the content; the author approves a tag.
 
 ### T1-TUT
 

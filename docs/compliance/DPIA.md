@@ -77,6 +77,10 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
   tags of wrong options come from the teacher's device; the server reads no packs. Reteaching lessons name learners of
   the class only; an erasure takes the person out of them and keeps who planned one, anonymised.
+  Content quality from mistakes (ADR 048): the worker counts the answers learners share with their class into
+  statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
+  A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
+  tenant's. An erasure has them worked out again without the person.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
@@ -237,9 +241,10 @@ by the owner (and the DPO once designated) closes the gate.
 
 ### LX-QUAL
 
-- **Processing:** counts per item from shared answers.
-- **Risks:** small counts identifying a learner. **Measures:** results per item, never per learner; consent purpose
-  `research` where the basis is consent; an agent's tag waits for approval.
+- **Processing:** counts per exercise and option from the answers learners share with their class (ADR 048).
+- **Risks:** small counts identifying a learner. **Measures:** no row names a learner; an exercise with fewer than five
+  learners is not kept; teachers read their class's, managers the tenant's; an erasure has the counts worked out again
+  without the person; an agent's tag waits for approval.
 - **Residual:** low. **Decision:** go.
 
 ### T1-TUT
