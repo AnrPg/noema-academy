@@ -156,6 +156,13 @@ GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io n
 `noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
 (`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
 
+`/healthz` names the build that runs (`main-<UTC timestamp>+<commit>`, the image's `NOEMA_API_VERSION`).
+`.github/workflows/staging-smoke.yml` waits after every main image until staging runs it, then checks the API (`/healthz`,
+`/readyz`, a 401 Problem Details, CORS for the app), file storage and the app from outside; it also runs every 30 minutes.
+Rollback in one step: `sh tools/noema-rollback.sh api main-<timestamp>` in the gitops repo pins staging's image policy to
+that build (`--latest` follows main again); merge it and Flux moves the api and worker within about two minutes. The SQL is
+additive, so an older build runs on the newer schema.
+
 ## The app and the connector (noema-web)
 
 `docker/web.Dockerfile` builds the app the way Netlify did (`python3 tools/build.py site`, then the pinned Pyodide) and
