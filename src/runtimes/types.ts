@@ -178,7 +178,7 @@ export interface RuntimeModule {
 }
 
 /** where a runtime can run, known before its code is loaded: 'website' = the site over http(s) with a service worker's cache,
-    Workers and WebAssembly (never file:// or the one-file bundle); note: the key of the words the fallback shows elsewhere */
+    Workers and WebAssembly; note: the key of the words the fallback shows elsewhere */
 export interface RuntimeAvailability {
   readonly where: 'website';
   readonly note: string;

@@ -231,7 +231,6 @@ export function reportBrief(r: ReportRow): string {
         app?.commit && 'commit ' + app.commit,
         app?.builtAt && 'built ' + app.builtAt,
         app?.frame ? 'the frame' : 'classic screens',
-        app?.bundle && 'single-file bundle',
       ]
         .filter(Boolean)
         .join(' · '),

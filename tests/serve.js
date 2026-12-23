@@ -1,5 +1,5 @@
-/* The browser suites open the app over http, as the website serves it (there is no file:// mode: only the one-file bundle,
-   dist/noema-lite.html, is opened from disk). appUrl(dir) → 'http://127.0.0.1:<port>/index.html' of a static server for that
+/* The browser suites open the app over http, as the website serves it (the app is served over http(s) only, ADR 003).
+   appUrl(dir) → 'http://127.0.0.1:<port>/index.html' of a static server for that
    folder (tools/serve.mjs: the repo or a prepared copy, built first — tests/built.js —, or a built site), one server per folder,
    closed with the process. */
 const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');

@@ -71,7 +71,7 @@ computeContract(
   registry =>
     workerCompute({
       createWorker: () => {
-        throw new Error('file:// cannot start a Worker');
+        throw new Error('the Worker script is blocked');
       },
       fallback: inlineCompute(registry),
     }),

@@ -1,6 +1,6 @@
 # Self-hosted web fonts
 
-These are self-hosted copies of Google Fonts, so the app (the site and every page served from this repository) never depends on fonts.googleapis.com at runtime. The one exception is the one-file bundle (`python3 tools/build.py bundle`): a single HTML file cannot reasonably carry these 6.9 MB, so it links the same families from Google Fonts when it is online, as it did before this folder existed, and uses the system fonts offline. They were fetched as woff2 from the Google Fonts CSS2 API (Chrome User-Agent), keeping only the subsets latin, latin-ext, greek, greek-ext, cyrillic and cyrillic-ext that each family has; variable families were requested as a weight range (one `<subset>-var.woff2` per subset covers all weights in it), static families per weight. `fonts.css` holds the `@font-face` rules with the original weights and `unicode-range`, `fonts.json` the per-family metadata, and each `<slug>/LICENSE.txt` the licence from the google/fonts repository (M PLUS Rounded 1c: from its upstream repo coz-m/MPLUS_FONTS). Total 48 families, 6.9 MB. A "no" under Greek or Cyrillic means the family has no glyphs for that script, so the app needs a fallback font for that language.
+These are self-hosted copies of Google Fonts, so the app (the site and every page served from this repository) never depends on fonts.googleapis.com at runtime. They were fetched as woff2 from the Google Fonts CSS2 API (Chrome User-Agent), keeping only the subsets latin, latin-ext, greek, greek-ext, cyrillic and cyrillic-ext that each family has; variable families were requested as a weight range (one `<subset>-var.woff2` per subset covers all weights in it), static families per weight. `fonts.css` holds the `@font-face` rules with the original weights and `unicode-range`, `fonts.json` the per-family metadata, and each `<slug>/LICENSE.txt` the licence from the google/fonts repository (M PLUS Rounded 1c: from its upstream repo coz-m/MPLUS_FONTS). Total 48 families, 6.9 MB. A "no" under Greek or Cyrillic means the family has no glyphs for that script, so the app needs a fallback font for that language.
 
 | Family | Licence | Weights | Greek | Cyrillic | Source |
 |---|---|---|---|---|---|
@@ -74,5 +74,4 @@ following the UI locale (`--noema-cjk`: SC, TC for zh-Hant, JP for ja). The cour
 
 Total ≈ 1.1 MB. **Re-run the script when a zh-Hans / zh-Hant / ja catalog or a course changes** (`tests/i18n_rtl.js` warns when a
 catalog character is missing; it is then drawn in the system font). `--common` adds the level-1 characters of GB 2312 / Big5 /
-JIS X 0208 (≈ +3–5 MB) if user content should be covered too. The one-file bundle asks Google Fonts for these families as well
-(when online), like the families above.
+JIS X 0208 (≈ +3–5 MB) if user content should be covered too.

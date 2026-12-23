@@ -28,7 +28,7 @@ const rj = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const SCH = f => rj(path.join(ROOT, 'src', 'contracts', 'schemas', f));
 const SCHEMA_FILES = ['noema.sim-spec.v1.schema.json', 'noema.circuit.v1.schema.json', 'noema.activities.v1.schema.json'];
 
-/* ---------- the embedded copy of the schemas (the one-file bundle, opened from disk, cannot fetch them): tools/build.py writes it ---------- */
+/* ---------- the embedded copy of the schemas (one script the author piece loads): tools/build.py writes it ---------- */
 const EMBED = path.join(ROOT, 'engine', 'activity_author_schemas.js');
 const embedText = () => cp.execFileSync('python3', [path.join(ROOT, 'tools', 'build.py'), '--author-schemas'], { encoding: 'utf8', cwd: ROOT });
 

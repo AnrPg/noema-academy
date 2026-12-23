@@ -1,14 +1,13 @@
 /* noema-lite — the page side of the service worker (build/pwa.js, loaded by index.html on the site and on npm run dev).
    Registers /sw.js (scope /): the app shell offline after the first visit, the Python files of py-module@1 (src/composition/sw.ts).
    When a newer build's worker takes over a tab that was opened with an older one, a small note says so, with "Reload"
-   (its words: the UI catalogs, i18n/loader/*.arb, keys loader.pwa.*). Never in the one-file bundle (file://: no service worker). */
+   (its words: the UI catalogs, i18n/loader/*.arb, keys loader.pwa.*). */
 
 interface I18n {
   t(key: string, vars?: Readonly<Record<string, unknown>>): string;
 }
 interface PwaWindow {
   NoemaI18n?: I18n;
-  NOEMA_BUNDLE?: boolean;
   NOEMA_CONFIG?: { pwa?: boolean };
 }
 
@@ -62,11 +61,7 @@ async function register(): Promise<void> {
 }
 
 const usable = (): boolean =>
-  'serviceWorker' in navigator &&
-  window.isSecureContext &&
-  /^https?:$/.test(location.protocol) &&
-  !W.NOEMA_BUNDLE &&
-  W.NOEMA_CONFIG?.pwa !== false;
+  'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol) && W.NOEMA_CONFIG?.pwa !== false;
 if (usable()) {
   const start = (): void => {
     register().catch((e: unknown) => {

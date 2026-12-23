@@ -68,7 +68,7 @@ const ACT = (() => {
   const PARTS = reg && reg.parts && typeof reg.parts === 'object' && !Array.isArray(reg.parts) ? reg.parts : {};   // activities/_parts: the parts a spec reuses ({use, with}, docs/INTERACTIVE.md §12.8)
   const RUNTIMES = {}, GRADERS = {}, ENGINES = {};
   // every runtime is on unless config.js switches it off (docs/adr/001 §4 "Feature flags"): NOEMA_CONFIG.activities['py-module@1'] = false;
-  // py-module@1 still needs the website (its descriptor's rule in src/runtimes/manifests.ts: never file:// or the one-file bundle)
+  // py-module@1 still needs the website (its descriptor's rule in src/runtimes/manifests.ts)
   const flags = () => Object.assign({ 'html-app@1': true, 'py-module@1': true }, window.NOEMA_CONFIG?.activities || {});
   /** the typed runtimes (src/runtimes, NoemaCore.runtimes): known at once by their manifests, their code loaded when an activity needs it */
   const RTL = () => window.NoemaCore?.runtimes || null;
@@ -76,7 +76,7 @@ const ACT = (() => {
   /** switched on by the deployment: a typed runtime by its own rule ('opt-in': only when config.js says true), the others unless false */
   const switchedOn = id => (RTL()?.has(id) ? RTL().isOn(id, flags()) : flags()[id] !== false);
   /** a runtime that is registered (or a typed one not loaded yet), switched on and can run here (available(): py-module@1 only on the
-      website, never file:// or the one-file bundle) */
+      website) */
   const enabled = id => !!((own(id) || !!RTL()?.has(id)) && switchedOn(id) && (own(id) ? typeof RUNTIMES[id].available !== 'function' || RUNTIMES[id].available() : RTL().available(id)));
   /** the words the fallback shows where a runtime that is switched on cannot run (its own, or a typed runtime's descriptor's) */
   const unavailableNote = id => { if (!switchedOn(id)) return null; const R0 = RUNTIMES[id]; if (R0) return typeof R0.unavailable === 'function' ? R0.unavailable() : null; const k = RTL()?.unavailableNote(id); return k ? tE(k) : null; };

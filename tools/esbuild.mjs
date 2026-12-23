@@ -49,13 +49,11 @@
      *.map         source maps (linked); meta.json (esbuild's metafile); manifest.json (what was built, sizes, the build hash).
 
    Why IIFE and no code splitting for the browser bundles: the app bundle must run synchronously before the older scripts
-   (a module script is deferred, so window.NoemaCore would not exist yet when build/ui.js and the older scripts start), and the one-file
-   offline bundle (dist/noema-lite.html, opened from file://) cannot fetch chunk files: module scripts and import() of
-   files do not load from file://. esbuild bundles every import() of a string literal INTO the IIFE (it resolves to a
-   promise of the module, as with splitting), so engine code may already use import() for lazy parts: the day the app
-   becomes an ES module (phase 3, no bridge, no file://), turning on `splitting` here makes those imports real chunks
-   without a change in src/. Workers are IIFEs for the same reason: the one-file bundle starts them from a Blob of their
-   text (<script type="text/plain" id="noema-worker:<name>">).
+   (a module script is deferred, so window.NoemaCore would not exist yet when build/ui.js and the older scripts start).
+   esbuild bundles every import() of a string literal INTO the IIFE (it resolves to a promise of the module, as with
+   splitting), so engine code may already use import() for lazy parts: the day the app becomes an ES module (phase 3, no
+   bridge), turning on `splitting` here makes those imports real chunks without a change in src/. Workers are classic
+   IIFE scripts the page starts from their URL (build/<name>.js); the app is served over http(s) only (ADR 003).
    (The connector stays one ESM file: Netlify treats every top-level file of the functions directory as a function.)
 
    The engine library (src/engines) is split: build/app.js holds the expression language, the catalogue and every engine's
@@ -82,14 +80,13 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const OUT = path.join(ROOT, 'build');
 const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4'];   // Baseline 2023: the oldest browsers the site supports
 
-/** kind: page = a script of the site and the one-file bundle; worker = a Worker of the app; sw = the service worker;
+/** kind: page = a script of the site; worker = a Worker of the app; sw = the service worker;
     harness = a browser script for pages other than the app (not in the site); dev = a browser script the development pages load
-    on demand (not in the site or the one-file bundle); node = a bundle for Node (format esm | cjs)
+    on demand (not in the site); node = a bundle for Node (format esm | cjs)
     @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui', templates?: 'collapse', defaultExport?: true }} Entry */
 /** defaultExport (a cjs node bundle): module.exports is the entry's default export itself (require(…) gives that object, as the older
     CommonJS files did), not a namespace with a `default` field */
-/** lazy = a script of the site and the one-file bundle the page runs only when it needs it (the one-file bundle keeps it as
-    text: <script type="text/plain" id="noema-lazy:<name>">) */
+/** lazy = a script of the site the page runs only when it needs it (build/<name>.js, loaded by URL) */
 const APP_KB = 680;   // + 40 KB the 6 language-progress event types of the learning log (lang.*, noema.events/v1: a language course's progress as events, FSRS-6; ADR 053), whose compiled contract is on the start path like every event's; + 54 KB attempt v2 and the 9 learner-action event types of the learning log (noema.events/v1: error.cause_reported, hint.used, self_explanation.given, prediction.recorded, reflection.recorded, study_method.chosen, alternative.chosen, disagreement.recorded, tutor.exercise_graded; ADR 025), whose compiled contract is on the start path like every event's; + 2 KB indexed sources (rag:<id> pp. a–b) counted in a step's material coverage (roadmaps/domain/agents.ts indexedFiles); + 4 KB the Roadmap chapters lined up with their pack (roadmaps/domain/chapters.ts alignPackChapters, matchChapters); + 8 KB the device store (src/adapters/browser/kv-mirror.ts: the account in IndexedDB, no 5 MB cap); + 20 KB (TD-13 C): the 🌐 translator, the 文A bridges' service and the viewer's door (NoemaCore.mt, .bridges, .viewer), from engine/mt.js and engine/bridge.js (64 KB of start-path scripts deleted); + 8 KB the Roadmaps domain's chapters added to a step and its languages (chapters.ts); + 24 KB (area 4, phase 3): the community's eager half (the search's, the vault's and the reports' models, the host; the screens are build/community.js); + 8 KB the language courses service (NoemaCore.languages). The core of the start path (with build/ui.js): phase 2's core (the learning log, sync, read models, Roadmaps
                       // with the agents' prompts that left engine/curriculum.js, community: about 360 KB) and the learning log's event contract
                       // (about 140 KB), the engines' catalogue (about 28 KB) and the language courses before one is loaded (NoemaCore.languages, about 5 KB); the engines, the other contracts and the content checks are lazy pieces.

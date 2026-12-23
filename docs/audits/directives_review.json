@@ -90,6 +90,25 @@
   "GLOSSARY:44ffba4a": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
   "INTERACTIVE_AUTHORING:5d2d13b8": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
   "INTERACTIVE_AUTHORING:9d8100b2": "the note that the rule was paused/switched off; the owner asked on 2026-12-20 to turn every switched-off rule back on (glossary/ontology, minigames/engines, answer-leak gate), so the note now says it is enforced again",
-  "tools/check_pack:5214277d": "noema_check_pack's limit: the owner asked on 2026-12-21 that the connector show every warning and error (an agent told to fix all must see all), so the default is now every issue, the same issue on many exercises folded into one line"
+  "tools/check_pack:5214277d": "noema_check_pack's limit: the owner asked on 2026-12-21 that the connector show every warning and error (an agent told to fix all must see all), so the default is now every issue, the same issue on many exercises folded into one line",
+  "ARCHITECTURE:09718f7d": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:1707a8c2": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:01703a0a": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:96290362": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE:1c6a1520": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE:67a5fe90": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE:8422fa0e": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_AUTHORING:35a2a42b": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_GAMEKIT:670be066": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_LIBRARY:f9c8eb10": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_PYTHON:7dce108a": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_PYTHON:4db496cc": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_WASM:9b2aa5f6": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:06fdf578": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:22c22514": "owner decision 2026-12-23: file:// mode dropped",
+  "ARCHITECTURE:a73ad660": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_H5P:32149905": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_H5P:181ab5bf": "owner decision 2026-12-23: file:// mode dropped",
+  "INTERACTIVE_H5P:f8a98bb5": "owner decision 2026-12-23: file:// mode dropped"
  }
 }
