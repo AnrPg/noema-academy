@@ -190,6 +190,14 @@
   "@email.notify.assign.resubmit.body": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names, no reason: the app shows them."
   },
+  "email.notify.assign.peer_review.subject": "Work to review",
+  "@email.notify.assign.peer_review.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a teacher asks the reader to review classmates' work (peer review). Short."
+  },
+  "email.notify.assign.peer_review.body": "A teacher asked you to review classmates' work. Open the app to read it and give your feedback.",
+  "@email.notify.assign.peer_review.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names: the app shows them."
+  },
   "email.notify.common.open": "Open Noema Academy",
   "@email.notify.common.open": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The button (and, in the plain-text e-mail, the label before the link). Short."

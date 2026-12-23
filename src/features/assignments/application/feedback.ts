@@ -8,6 +8,11 @@
  *  · A grade's points are always worked out from the rubric, the levels picked and the late penalty
  *    (src/features/assignments/domain/grading.ts); grading again adds a grade, the newest counts. The learner is told
  *    once for each version (kind assign.graded).
+ *  · Peer review (docs/adr/040): a class's teacher asks for 1 to 5 reviews of each handed-in work from the learners who
+ *    handed in work, never their own or their group's (assign.assign_peer_reviews); a reviewer reads the work and submits
+ *    their review once, with the rubric's levels when it has one (assign.submit_peer_review); the authors read the
+ *    reviews of their work, without who wrote them when anonymous (assign.get_peer_feedback). A review never counts as
+ *    a grade.
  *  · Asking again keeps what was handed in as an earlier version (with its grades and comments) and opens the next one,
  *    with a due time of its own or none; the learner is told (kind assign.resubmit). At most 20 versions.
  *  · A learner reads the rubric of what was published to them, and their own grade and comments.
@@ -19,7 +24,9 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { Assignment } from '../../../contracts/assignments.ts';
 import type { Anchor, Choice, Grade, InlineComment, Rubric, RubricCriterion } from '../../../contracts/feedback.ts';
 import { MAX_COMMENTS } from '../../../contracts/feedback.ts';
-import { MAX_VERSIONS, type Submission } from '../../../contracts/submissions.ts';
+import { MAX_VERSIONS, SUBMISSIONS_BUCKET, type Submission } from '../../../contracts/submissions.ts';
+import type { PeerReview } from '../../../contracts/peer.ts';
+import type { FileStore } from '../../../ports/files.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
@@ -27,12 +34,18 @@ import { tell } from '../../communication/application/notify.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { addressedTo, mayReadAssignments, mayRunAssignments, type AssignRefusal } from '../domain/assignment.ts';
 import { anchorProblem, maxPointsOf, rubricProblem, scaled, scoreOf } from '../domain/grading.ts';
+import { peerPlan } from '../domain/peer.ts';
 
 export interface FeedbackDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
   readonly newId: () => string;
+  /** the store of the parts' files, for links a reviewer reads them by (absent or null: no links) */
+  readonly files?: FileStore | null;
 }
+
+/** how long a link to read a part stays valid */
+const DOWNLOAD_TTL_SEC = 600;
 
 const iso = (t: number): string => new Date(t).toISOString();
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
@@ -339,6 +352,166 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
       });
     });
   });
+
+  /** a review as its reader sees it: who wrote it only for the teachers, or when it is not anonymous */
+  const reviewView = (x: PeerReview, r: Rubric | null, showReviewer: boolean): Record<string, unknown> => ({
+    id: x.id,
+    submissionId: x.submissionId,
+    status: x.status,
+    anonymous: x.anonymous,
+    ...(showReviewer || !x.anonymous ? { reviewerId: x.reviewerId } : {}),
+    choices: x.choices.map(ch => {
+      const c = r?.criteria.find(y => y.id === ch.criterion);
+      const l = c?.levels.find(y => y.id === ch.level);
+      return {
+        criterion: ch.criterion,
+        level: ch.level,
+        ...(c ? { title: c.title } : {}),
+        ...(l ? { label: l.label, points: l.points } : {}),
+        ...(ch.comment ? { comment: ch.comment } : {}),
+      };
+    }),
+    comment: x.comment,
+    ...(x.submittedAt !== null ? { submittedAt: iso(x.submittedAt) } : {}),
+  });
+
+  bus.handle('assign.assign_peer_reviews', async (input: Ref & { perWork: number; anonymous?: boolean }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const t = await teaching(tx, ctx, now, 'assign.assign_peer_reviews', input);
+      if ('error' in t) return err(t.error);
+      const a = t.assignment;
+      if ((await tx.peer.reviews(a.id)).length)
+        return err(rule('assigned_already', 'peer reviews of this assignment are assigned already'));
+      const works = (await tx.submit.forAssignment(a.id))
+        .filter(s => s.status === 'submitted')
+        .map(s => ({ submissionId: s.id, authors: [...(s.members ?? []).filter(m => m !== s.learnerId), s.learnerId] }));
+      const plan = peerPlan(works, input.perWork, `${a.id}:${d.newId()}`);
+      if (plan === 'too_few') return err(rule('too_few', `more than ${String(input.perWork)} pieces of handed-in work are needed`));
+      const anonymous = input.anonymous ?? true;
+      const reviews: PeerReview[] = plan.map(p => ({
+        id: safeId('pr_', d.newId()),
+        tenantId: a.tenantId,
+        classId: a.classId,
+        assignmentId: a.id,
+        submissionId: p.submissionId,
+        reviewerId: p.reviewerId,
+        authors: works.find(w => w.submissionId === p.submissionId)?.authors ?? [],
+        anonymous,
+        status: 'assigned',
+        choices: [],
+        comment: '',
+        assignedBy: ctx.principal.id,
+        assignedAt: now,
+        submittedAt: null,
+      }));
+      await tx.peer.assign(reviews);
+      await audited(tx, ctx, now, a.tenantId, 'assign.assign_peer_reviews', a.id, [
+        String(reviews.length),
+        anonymous ? 'anonymous' : 'named',
+      ]);
+      // each reviewer hears of it once
+      await tell(tx, {
+        tenantId: a.tenantId,
+        kind: 'assign.peer_review',
+        params: { assignmentId: a.id, classId: a.classId },
+        source: a.id,
+        by: ctx.principal.id,
+        at: now,
+        to: [...new Set(reviews.map(x => x.reviewerId))],
+        newId: d.newId,
+      });
+      const e = event(ctx, 'noema.assign.PeerReviewsAssigned.v1', a.id, a.tenantId, {
+        assignmentId: a.id,
+        reviewIds: reviews.map(x => x.id),
+        tenantId: a.tenantId,
+      });
+      await tx.outbox.append([e]);
+      return ok({ data: { assignmentId: a.id, reviews: reviews.length, perWork: input.perWork, anonymous }, events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.submit_peer_review', async (input: Ref & { reviewId: string; choices?: readonly Choice[]; comment?: string }, ctx) => {
+    const now = d.now();
+    const person = ctx.principal.id;
+    return d.transact(person, async tx => {
+      const who = await reading(tx, person, input);
+      if ('error' in who) return err(who.error);
+      const a = who.assignment;
+      if (!(await tx.classroom.writable(input.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
+      const x = (await tx.peer.reviews(a.id)).find(y => y.id === input.reviewId && y.reviewerId === person);
+      if (!x) return err(new NoemaError('state.not_found', 'no such review', { params: { entity: 'review' } }));
+      if (x.status !== 'assigned') return err(rule('submitted_already', 'the review was submitted already'));
+      const r = await tx.feedback.rubric(a.id);
+      const choices = (input.choices ?? []).map(c => ({
+        criterion: c.criterion,
+        level: c.level,
+        comment: (c as { comment?: string }).comment ?? '',
+      }));
+      const comment = input.comment ?? '';
+      if (r ? scoreOf(r.criteria, choices, 0) === 'choices' : choices.length > 0)
+        return err(rule('choices', 'pick one level of the rubric for every criterion'));
+      if (!r && !comment.trim()) return err(rule('comment', 'say something about the work'));
+      if (!(await tx.peer.submit({ id: x.id, choices, comment, at: now })))
+        return err(rule('submitted_already', 'the review was submitted already'));
+      await audited(tx, ctx, now, a.tenantId, 'assign.submit_peer_review', x.id, [x.submissionId]);
+      const e = event(ctx, 'noema.assign.PeerReviewSubmitted.v1', x.id, a.tenantId, {
+        reviewId: x.id,
+        submissionId: x.submissionId,
+        tenantId: a.tenantId,
+      });
+      await tx.outbox.append([e]);
+      return ok({ data: reviewView({ ...x, status: 'submitted', choices, comment, submittedAt: now }, r, true), events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.get_peer_feedback', async (input: Ref & { learnerId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const person = ctx.principal.id;
+      const who = await reading(tx, person, input);
+      if ('error' in who) return err(who.error);
+      const a = who.assignment;
+      const learner = input.learnerId ?? person;
+      if (learner !== person && !who.teacher) return err(noSubmission());
+      const [r, all, s] = await Promise.all([tx.feedback.rubric(a.id), tx.peer.reviews(a.id), tx.submit.of(a.id, learner)]);
+      // on the learner's work: the submitted ones (all of them for the teachers)
+      const received = all.filter(x => x.submissionId === s?.id && (who.teacher || x.status === 'submitted'));
+      const mine = all.filter(x => x.reviewerId === learner);
+      const toReview = await Promise.all(
+        mine.map(async x => {
+          // the work, for the reviewer themselves
+          const w = learner === person ? await tx.peer.work(x.id) : null;
+          const parts = w
+            ? await Promise.all(
+                w.parts.map(async p => ({
+                  id: p.id,
+                  kind: p.kind,
+                  name: p.name,
+                  mime: p.mime,
+                  size: p.size,
+                  ...(d.files && p.status === 'uploaded'
+                    ? { url: await d.files.signDownload(SUBMISSIONS_BUCKET, p.path, DOWNLOAD_TTL_SEC) }
+                    : {}),
+                })),
+              )
+            : [];
+          return {
+            ...reviewView(x, r, true),
+            ...(w ? { work: { text: w.submission.text, results: w.submission.results, parts } } : {}),
+          };
+        }),
+      );
+      return ok({
+        data: {
+          assignmentId: a.id,
+          learnerId: learner,
+          ...(r ? { rubric: rubricView(r) } : {}),
+          received: received.map(x => reviewView(x, r, who.teacher)),
+          toReview,
+        },
+      });
+    }),
+  );
 
   bus.handle('assign.get_feedback', async (input: Ref & { learnerId?: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {

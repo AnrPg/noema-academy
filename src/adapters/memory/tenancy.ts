@@ -26,6 +26,8 @@ import { dropFeedback, feedbackFor } from './feedback.ts';
 import type { Grade, InlineComment, Rubric } from '../../contracts/feedback.ts';
 import type { Submission, SubmissionPart, SubmissionVersion } from '../../contracts/submissions.ts';
 import type { Group } from '../../contracts/groups.ts';
+import type { PeerReview } from '../../contracts/peer.ts';
+import { dropPeerReviews, peerFor } from './peer.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
@@ -81,6 +83,7 @@ interface Tables {
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
   groups: Group[];
+  peerReviews: PeerReview[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -126,6 +129,7 @@ const copy = (t: Tables): Tables => ({
   assignments: new Map(t.assignments),
   variants: [...t.variants],
   groups: [...t.groups],
+  peerReviews: [...t.peerReviews],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -728,6 +732,19 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         for (const k of theirs) db.t.submissions.delete(k);
         erased['submissions'] = theirs.size;
         dropFeedback(db.t, theirs);
+        dropPeerReviews(db.t, theirs);
+        // what the person wrote on others' work stays for them, anonymised; they leave the authors of a group's work
+        let wrote = 0;
+        db.t.peerReviews = db.t.peerReviews.map(r =>
+          r.tenantId !== t
+            ? r
+            : {
+                ...r,
+                reviewerId: r.reviewerId === who ? (wrote++, anon) : r.reviewerId,
+                authors: r.authors.filter(x => x !== who),
+              },
+        );
+        anonymised['peer_reviews_reviewer_id'] = wrote;
         db.t.versions = db.t.versions.filter(v => !theirs.has(v.submissionId));
         // who asked for work again stays, anonymised
         let asked = 0;
@@ -910,6 +927,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       dropParts(db.t, p => aged.has(p.submissionId), now);
       for (const k of aged) db.t.submissions.delete(k);
       dropFeedback(db.t, aged);
+      dropPeerReviews(db.t, aged);
       db.t.versions = db.t.versions.filter(v => !aged.has(v.submissionId));
       out['submissions'] = aged.size;
       return Promise.resolve(out);
@@ -1684,6 +1702,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     assignments: new Map(),
     variants: [],
     groups: [],
+    peerReviews: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1729,6 +1748,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             assign: assignmentsFor(db, factsFor(db, person)),
             submit: submissionsFor(db, factsFor(db, person)),
             feedback: feedbackFor(db, factsFor(db, person)),
+            peer: peerFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

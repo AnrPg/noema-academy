@@ -548,6 +548,26 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
   },
+  // peer review (docs/adr/040): a class's teachers and the tenant's managers assign it, in their own name; the reviewer
+  // reads and submits their own; the authors read those submitted on their work
+  {
+    table: 'peer_reviews',
+    select: {
+      any: [
+        { self: 'reviewer_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { all: [{ listsSelf: 'authors' }, { is: { column: 'status', value: 'submitted' } }] },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'assigned_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { self: 'reviewer_id' },
+  },
   // asking for work again (docs/adr/038): a class's teachers and the tenant's managers, in their own name (the trigger
   // copies what was handed in and opens the next version); read as the submission is
   {

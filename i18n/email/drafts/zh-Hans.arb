@@ -39,6 +39,8 @@
   "email.notify.assign.graded.body": "老师给你提交的作业评了分。打开应用查看分数和评语。",
   "email.notify.assign.resubmit.subject": "需要重新提交作业",
   "email.notify.assign.resubmit.body": "老师请你重新提交一份作业。打开应用查看原因和截止时间。",
+  "email.notify.assign.peer_review.subject": "有作业需要你互评",
+  "email.notify.assign.peer_review.body": "老师请你评阅同学的作业。打开应用阅读并给出你的反馈。",
   "email.notify.common.open": "打开 Noema Academy",
   "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

@@ -14,6 +14,7 @@ import { webhooksContract } from '../../ports/contract/webhooks.contract.ts';
 import { assignmentsContract } from '../../ports/contract/assignments.contract.ts';
 import { submissionsContract } from '../../ports/contract/submissions.contract.ts';
 import { feedbackContract } from '../../ports/contract/feedback.contract.ts';
+import { peerContract } from '../../ports/contract/peer.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
 import { memoryTenancy } from './tenancy.ts';
@@ -84,3 +85,4 @@ webhooksContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 assignmentsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 submissionsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 feedbackContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+peerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

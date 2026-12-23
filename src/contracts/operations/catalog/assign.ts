@@ -30,6 +30,7 @@ import {
   PART_KINDS,
   SUBMISSION_ID_PATTERN,
 } from '../../submissions.ts';
+import { MAX_PEER_COMMENT, MAX_REVIEWS_EACH, PEER_REVIEW_ID_PATTERN } from '../../peer.ts';
 import { GROUP_ID_PATTERN, MAX_GROUP_NAME, MAX_GROUP_SIZE, MAX_GROUPS } from '../../groups.ts';
 import {
   ANCHOR_KINDS,
@@ -270,6 +271,22 @@ const comment = obj(
   { id: str({ pattern: COMMENT_ID_PATTERN }), submissionId: SUBMISSION_ID, anchor, body: str(), by: str(), at: WHEN, version: VERSION },
   ['id', 'submissionId', 'anchor', 'body', 'by', 'at', 'version'],
 );
+
+const PEER_REVIEW_ID = str({ pattern: PEER_REVIEW_ID_PATTERN });
+const PEER_REVIEW_PROPS = {
+  id: PEER_REVIEW_ID,
+  submissionId: SUBMISSION_ID,
+  status: oneOf(['assigned', 'submitted']),
+  anonymous: bool(),
+  reviewerId: PERSON,
+  choices: arr(
+    obj({ criterion: KEY, level: KEY, title: str(), label: str(), points: { type: 'number' }, comment: str() }, ['criterion', 'level']),
+  ),
+  comment: str({ maxLength: MAX_PEER_COMMENT }),
+  submittedAt: WHEN,
+};
+const PEER_REVIEW_REQUIRED = ['id', 'submissionId', 'status', 'anonymous', 'choices', 'comment'];
+const peerReview = obj(PEER_REVIEW_PROPS, PEER_REVIEW_REQUIRED);
 
 export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -818,6 +835,116 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
       },
       { title: 'At random, in threes', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123', size: 3 } },
     ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.assign_peer_reviews',
+    context: 'C7',
+    summary: `Ask the learners who handed in work to review each other's: 1 to ${String(MAX_REVIEWS_EACH)} reviews of each piece of handed-in work, in a shuffled ring, never of their own or their group's. Anonymous to the authors unless you say otherwise (you always see who wrote them). The reviewers are told. Once per assignment. A teacher of the class or a manager.`,
+    audiences: ['admin', 'teacher'],
+    input: obj(
+      { tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, perWork: int({ minimum: 1, maximum: MAX_REVIEWS_EACH }), anonymous: bool() },
+      ['tenantId', 'assignmentId', 'perWork'],
+    ),
+    output: obj(
+      {
+        assignmentId: ASSIGNMENT_ID,
+        reviews: int({ minimum: 0 }),
+        perWork: int({ minimum: 1, maximum: MAX_REVIEWS_EACH }),
+        anonymous: bool(),
+      },
+      ['assignmentId', 'reviews', 'perWork', 'anonymous'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['PeerReviewsAssigned'],
+    examples: [
+      {
+        title: 'Two reviews each, anonymous',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123', perWork: 2 },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.submit_peer_review',
+    context: 'C7',
+    summary:
+      'Submit your review of a classmate’s work you were asked to review: one level of the assignment’s rubric for every criterion (when it has one, with a comment on each if you like) and a comment on the whole. Once. It is your opinion, never a grade.',
+    audiences: ['learner'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        reviewId: PEER_REVIEW_ID,
+        choices: arr(choiceIn, { maxItems: MAX_CRITERIA }),
+        comment: str({ maxLength: MAX_PEER_COMMENT }),
+      },
+      ['tenantId', 'assignmentId', 'reviewId'],
+    ),
+    output: peerReview,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['PeerReviewSubmitted'],
+    examples: [
+      {
+        title: 'Clear, units missing',
+        audience: 'learner',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          reviewId: 'pr_abc123',
+          choices: [
+            { criterion: 'reasoning', level: 'full' },
+            { criterion: 'units', level: 'wrong' },
+          ],
+          comment: 'Easy to follow; add the units.',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'assign.get_peer_feedback',
+    context: 'C7',
+    summary:
+      'Peer review of an assignment: the reviews submitted on your work (without who wrote them when anonymous), and the work you were asked to review, with your reviews of it (links to its parts valid for 10 minutes). A teacher of the class or a manager reads a learner’s, every review with who wrote it.',
+    audiences: ['admin', 'teacher', 'learner'],
+    input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, learnerId: PERSON }, ['tenantId', 'assignmentId']),
+    output: obj(
+      {
+        assignmentId: ASSIGNMENT_ID,
+        learnerId: PERSON,
+        rubric,
+        received: arr(peerReview),
+        toReview: arr(
+          obj(
+            {
+              ...PEER_REVIEW_PROPS,
+              work: obj(
+                {
+                  text: str({ maxLength: MAX_TEXT }),
+                  results: arr(result),
+                  parts: arr(
+                    obj({ id: PART_ID, kind: oneOf(PART_KINDS), name: str(), mime: str(), size: int({ minimum: 1 }), url: str() }, [
+                      'id',
+                      'kind',
+                      'name',
+                      'mime',
+                      'size',
+                    ]),
+                  ),
+                },
+                ['text', 'results', 'parts'],
+              ),
+            },
+            PEER_REVIEW_REQUIRED,
+          ),
+        ),
+      },
+      ['assignmentId', 'learnerId', 'received', 'toReview'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'What my classmates said', audience: 'learner', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
     runs: 'server',
   }),
   command({

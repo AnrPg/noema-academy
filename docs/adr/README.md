@@ -43,3 +43,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [037](037-rubrics-and-feedback.md) | Rubrics, grades worked out from them, and comments anchored in the work | accepted |
 | [038](038-resubmission-versions.md) | Asking for work again: every version kept, each graded on its own | accepted |
 | [039](039-group-work.md) | Group work: one submission per group, read and graded for every member | accepted |
+| [040](040-peer-review.md) | Peer review: never your own work, anonymous by default, never a grade | accepted |

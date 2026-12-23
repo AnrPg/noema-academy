@@ -211,6 +211,15 @@ begin
       end loop;
       get diagnostics n = row_count; a := a || jsonb_build_object('submissions_members', n);
     end if;
+    -- peer review (017_peer.sql): what the person wrote on others' work stays for them, anonymised; they leave the
+    -- authors of a group's work
+    if to_regclass('inst.peer_reviews') is not null then
+      execute 'update inst.peer_reviews set reviewer_id = $3 where tenant_id = $1 and reviewer_id = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('peer_reviews_reviewer_id', n);
+      execute 'update inst.peer_reviews set authors = array_remove(authors, $2) where tenant_id = $1 and $2 = any (authors)'
+        using r.tenant_id, r.subject_id;
+    end if;
     -- submissions (014_submissions.sql): the person's own go, with their parts (whose files wait for the worker)
     if to_regclass('inst.submissions') is not null then
       execute 'delete from inst.submission_parts where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;

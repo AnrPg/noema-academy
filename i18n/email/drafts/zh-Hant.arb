@@ -39,6 +39,8 @@
   "email.notify.assign.graded.body": "老師為你提交的作業評了分。打開應用程式查看分數和評語。",
   "email.notify.assign.resubmit.subject": "需要重新提交作業",
   "email.notify.assign.resubmit.body": "老師請你重新提交一份作業。打開應用程式查看原因和截止時間。",
+  "email.notify.assign.peer_review.subject": "有作業需要你互評",
+  "email.notify.assign.peer_review.body": "老師請你評閱同學的作業。打開應用程式閱讀並給出你的回饋。",
   "email.notify.common.open": "打開 Noema Academy",
   "email.notify.common.why": "你收到這封郵件，是因為你為這類通知選擇了電子郵件。你可以在「設定 › 通知」中更改。"
 }
