@@ -125,6 +125,9 @@ scopes `tutor:read` and `tutor:write` (docs/adr/042).
 `022_gradebook.sql` (a class's gradebook, scales of the tenant's own, grade entries) runs after `021_reports.sql` and
 before `090_policies.sql`, with `006_retention.sql` again; the `grade.*` operations need the scopes `grade:read` and
 `grade:write`, `report.get_outcome_progress` the scope `report:read` (docs/adr/045).
+`023_pending.sql` (the pending-work board's read model: `inst.pending_work` as the caller, `inst.pending_ward_work` for a
+guardian; no table) runs after `022_gradebook.sql` and before `090_policies.sql`; `report.get_pending_work` needs the scope
+`report:read` (docs/adr/046).
 
 ## noema-worker
 
