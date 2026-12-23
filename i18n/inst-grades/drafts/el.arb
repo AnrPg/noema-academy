@@ -35,7 +35,7 @@
   "inst.grades.formula.final_grade": "Σταθμισμένος τελικός βαθμός",
   "inst.grades.formula.mastered_of": "Κατακτημένοι από όσους εξετάστηκαν",
   "inst.grades.board.title": "Εργασίες σε εκκρεμότητα",
-  "inst.grades.board.nav": "Εργασίες",
+  "inst.grades.board.nav": "Εκκρεμότητες",
   "inst.grades.board.navSub": "Τι περιμένει βαθμό, παράδοση ή έχει καθυστερήσει",
   "inst.grades.board.all": "Όλες οι τάξεις",
   "inst.grades.board.own": "Οι εργασίες σου",

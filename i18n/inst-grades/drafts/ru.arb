@@ -35,7 +35,7 @@
   "inst.grades.formula.final_grade": "Взвешенная итоговая оценка",
   "inst.grades.formula.mastered_of": "Освоено из проверенных",
   "inst.grades.board.title": "Что нужно сделать",
-  "inst.grades.board.nav": "Задания",
+  "inst.grades.board.nav": "Что сделать",
   "inst.grades.board.navSub": "Что ждёт оценки, сдачи или просрочено",
   "inst.grades.board.all": "Все классы",
   "inst.grades.board.own": "Твои задания",

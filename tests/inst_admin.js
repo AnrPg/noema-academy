@@ -20,6 +20,9 @@ let fails = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 
 async function axe(page, what) {
+  // from the top: after an action the page may be scrolled so that a nav link sits under the sticky app bar, which axe's
+  // target-size reads as a covered target (the nav is long with all six areas)
+  await page.evaluate(() => window.scrollTo(0, 0));
   await wait(1200);
   const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
   const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));

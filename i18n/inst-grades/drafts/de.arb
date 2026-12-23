@@ -35,7 +35,7 @@
   "inst.grades.formula.final_grade": "Gewichtete Endnote",
   "inst.grades.formula.mastered_of": "Erreicht von den geprüften",
   "inst.grades.board.title": "Offene Arbeit",
-  "inst.grades.board.nav": "Aufgaben",
+  "inst.grades.board.nav": "Offen",
   "inst.grades.board.navSub": "Was auf eine Note oder Abgabe wartet oder verspätet ist",
   "inst.grades.board.all": "Alle Klassen",
   "inst.grades.board.own": "Deine Aufgaben",
