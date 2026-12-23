@@ -18,6 +18,8 @@ import { handleInvitationOperations } from '../features/enrolment/application/in
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
+import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
+import { newWebhookSecret } from '../adapters/webhooks/standard.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -80,6 +82,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'class:write',
   'comm:read',
   'comm:write',
+  'hooks:read',
+  'hooks:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -190,6 +194,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleShareOperations(own, { transact: tenancy, now, newId });
     // notifications and their choices (TH1-NOT)
     handleNotifyOperations(own, { transact: tenancy, now, newId });
+    // webhooks (P0-HOOK); the worker sends them
+    handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

@@ -84,6 +84,9 @@ show and hand over what the server holds of a person's learning.
 `010_notify.sql` (notifications, their deliveries and each person's choices) runs after `009_share.sql` and before
 `090_policies.sql`. `comm.get_notifications`, `comm.mark_read`, `comm.get_preferences` and `comm.set_preferences` give a
 person their notifications and choices (docs/adr/033).
+`011_webhooks.sql` (webhook subscriptions and their deliveries, and the worker's queue `integrations_webhooks`) runs
+after `010_notify.sql` and before `090_policies.sql`. `hooks.subscribe`, `hooks.unsubscribe`, `hooks.list` and
+`hooks.replay` let a tenant's managers send its events to their own systems (docs/adr/034).
 
 ## noema-worker
 
@@ -98,6 +101,8 @@ After each tick it sends the notifications that are due (docs/adr/033): e-mail t
 and `NOEMA_MAIL_FROM` (e.g. `Noema Academy <no-reply@example.org>`), linking to `NOEMA_SITE_URL`, in the texts of
 `i18n/email` (another folder with `NOEMA_EMAIL_I18N_DIR`). Without the key, e-mails are skipped; notifications still
 reach the app.
+It also sends the webhooks that are due (docs/adr/034), signed by Standard Webhooks; it needs no setting, and calls no
+endpoint whose name resolves to a private or cluster address.
 
 ## Image and deploy
 

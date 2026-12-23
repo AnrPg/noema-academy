@@ -3082,7 +3082,8 @@
                                   "guardian_requests",
                                   "erasure_receipts",
                                   "shared_learning",
-                                  "notifications"
+                                  "notifications",
+                                  "webhook_deliveries"
                                 ]
                               },
                               "days": {
@@ -3900,7 +3901,8 @@
                       "guardian_requests",
                       "erasure_receipts",
                       "shared_learning",
-                      "notifications"
+                      "notifications",
+                      "webhook_deliveries"
                     ]
                   },
                   "days": {
@@ -3946,7 +3948,8 @@
                             "guardian_requests",
                             "erasure_receipts",
                             "shared_learning",
-                            "notifications"
+                            "notifications",
+                            "webhook_deliveries"
                           ]
                         },
                         "days": {
@@ -8443,6 +8446,1188 @@
         }
       }
     },
+    "/v1/hooks/list": {
+      "get": {
+        "operationId": "hooks.list",
+        "summary": "The tenant's webhook subscriptions, newest first, each with its latest deliveries (what was sent, when, the endpoint's answer), and the event kinds a subscription may name.",
+        "tags": [
+          "hooks"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "hooks:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "deliveries": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 50
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "subscriptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "subscription": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^wh_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "tenantId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "minLength": 9,
+                                    "maxLength": 2000,
+                                    "pattern": "^https://"
+                                  },
+                                  "events": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "active",
+                                      "disabled"
+                                    ]
+                                  },
+                                  "disabledReason": {
+                                    "enum": [
+                                      "unsubscribed",
+                                      "gone"
+                                    ]
+                                  },
+                                  "createdBy": {
+                                    "type": "string"
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "disabledAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "tenantId",
+                                  "url",
+                                  "events",
+                                  "description",
+                                  "status",
+                                  "createdBy",
+                                  "createdAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "deliveries": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "eventId": {
+                                      "type": "string"
+                                    },
+                                    "eventType": {
+                                      "type": "string"
+                                    },
+                                    "replay": {
+                                      "type": "boolean"
+                                    },
+                                    "status": {
+                                      "enum": [
+                                        "pending",
+                                        "sending",
+                                        "sent",
+                                        "failed",
+                                        "cancelled"
+                                      ]
+                                    },
+                                    "attempts": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "dueAt": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "sentAt": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "lastStatus": {
+                                      "type": "integer",
+                                      "minimum": 100,
+                                      "maximum": 599
+                                    },
+                                    "createdAt": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "eventId",
+                                    "eventType",
+                                    "replay",
+                                    "status",
+                                    "attempts",
+                                    "dueAt",
+                                    "createdAt"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "subscription",
+                              "deliveries"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "subscriptions",
+                        "events"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hooks/replay": {
+      "post": {
+        "operationId": "hooks.replay",
+        "summary": "Send events again to a subscription, with the same webhook-id (so your endpoint knows them): those named, or all since a time (only the failed ones, if you ask), at most 1000.",
+        "tags": [
+          "hooks"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WebhookReplayed"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "hooks:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "subscriptionId": {
+                    "type": "string",
+                    "pattern": "^wh_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "eventIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "since": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "failedOnly": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "subscriptionId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "replayed": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "replayed"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hooks/subscribe": {
+      "post": {
+        "operationId": "hooks.subscribe",
+        "summary": "Send the tenant's events of the kinds named to an https endpoint of yours, signed by Standard Webhooks. The signing secret is shown here once: keep it to check the signatures.",
+        "tags": [
+          "hooks"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WebhookSubscribed"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "hooks:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 9,
+                    "maxLength": 2000,
+                    "pattern": "^https://"
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "AbsenceExcused",
+                        "AccommodationApplied",
+                        "ActionApplied",
+                        "AgentDecisionOverridden",
+                        "AlternativeChosen",
+                        "AnnouncementPublished",
+                        "AnnouncementScheduled",
+                        "AppealFiled",
+                        "AppealResolved",
+                        "ApplicationDecided",
+                        "ApplicationSubmitted",
+                        "AssessmentCreated",
+                        "AssessmentScheduled",
+                        "AssignmentCreated",
+                        "AssignmentDrafted",
+                        "AssignmentPublished",
+                        "AssignmentVariantSet",
+                        "AssistantAdded",
+                        "AttendanceRecorded",
+                        "AutoGradeProduced",
+                        "BlueprintDefined",
+                        "BlueprintValidated",
+                        "BookingCancelled",
+                        "BookingConfirmed",
+                        "BrandingChanged",
+                        "CalendarConnected",
+                        "CalendarDefined",
+                        "ChargeRecorded",
+                        "ChildCredentialReset",
+                        "ChildCredentialsIssued",
+                        "ClassPostCreated",
+                        "ClassPredictionRecorded",
+                        "ClassRoadmapAttached",
+                        "ClassSpaceCreated",
+                        "ClientAdded",
+                        "ClientNoteAdded",
+                        "ContentReleaseScheduled",
+                        "ContentReleased",
+                        "ContentVisibleToStudents",
+                        "CorrectionProposed",
+                        "CoteacherAdded",
+                        "CourseCopied",
+                        "CredentialOfferedToWallet",
+                        "CredentialRevoked",
+                        "CredentialRuleDefined",
+                        "CriterionMarked",
+                        "CsvExportRequested",
+                        "DeliveryConfigured",
+                        "DiagnosisSubmitted",
+                        "DistractorFlagged",
+                        "DistractorTagged",
+                        "DomainVerified",
+                        "DraftProduced",
+                        "EnrolmentActivated",
+                        "EnrolmentArchived",
+                        "EnrolmentChanged",
+                        "EnrolmentDropped",
+                        "EnrolmentEnded",
+                        "EnrolmentSuspended",
+                        "EnrolmentTransferred",
+                        "EnrolmentWithdrawn",
+                        "EvaluationClosed",
+                        "EvaluationOpened",
+                        "EvaluationSubmitted",
+                        "ExportReady",
+                        "ExtensionGranted",
+                        "FeedbackReleased",
+                        "FeedbackShown",
+                        "FlagChanged",
+                        "FrameworkImported",
+                        "GradeCategoriesDefined",
+                        "GradeScaleDefined",
+                        "GradesLocked",
+                        "GrantIssued",
+                        "GroupFormed",
+                        "GroupsFormed",
+                        "GuardianConsentRequested",
+                        "GuardianLinked",
+                        "IdentitiesRevealed",
+                        "InlineCommentAdded",
+                        "InterventionOutcomeMeasured",
+                        "InvitationAccepted",
+                        "InvitationCreated",
+                        "InvitationRevoked",
+                        "ItemAnalysisComputed",
+                        "ItemFlagged",
+                        "ItemsAdded",
+                        "JobCancelled",
+                        "JobCheckpointed",
+                        "JobFinished",
+                        "LatePolicySet",
+                        "LearningExportRequested",
+                        "LessonPlanCreated",
+                        "LessonPlanPublished",
+                        "LibraryItemApproved",
+                        "LibraryItemPublished",
+                        "LibraryItemRejected",
+                        "LibraryItemSubmitted",
+                        "LiveAnswerSubmitted",
+                        "LiveQuestionPushed",
+                        "LiveSessionEnded",
+                        "LiveSessionStarted",
+                        "LrsConfigured",
+                        "LtiDeepLinkCreated",
+                        "LtiLaunched",
+                        "LtiPlatformRegistered",
+                        "MarkersAssigned",
+                        "MarksReconciled",
+                        "MembershipChanged",
+                        "MicroCredentialDefined",
+                        "NormalisationApplied",
+                        "NormalisationReverted",
+                        "ObservationRequested",
+                        "ObservationSubmitted",
+                        "OfficeHoursPublished",
+                        "OneRosterSynced",
+                        "OralCheckRequested",
+                        "OralStarted",
+                        "OrgUnitArchived",
+                        "OrgUnitCreated",
+                        "OrgUnitMoved",
+                        "OutcomeDefined",
+                        "OutcomeMapped",
+                        "OutcomeMeasured",
+                        "PartUploaded",
+                        "PedagogyBindingSaved",
+                        "PedagogyCatalogReleased",
+                        "PedagogyPolicyPublished",
+                        "PedagogySet",
+                        "PedagogyTemplateApplied",
+                        "PedagogyVariantDeclared",
+                        "PeerReviewSubmitted",
+                        "PeerReviewsAssigned",
+                        "PlanRoadmapAttached",
+                        "PluginEnabled",
+                        "PortfolioExportRequested",
+                        "PracticeGroupJoined",
+                        "ProbeOffered",
+                        "ProfilePublished",
+                        "ProgressReportCreated",
+                        "ProgressReportPublished",
+                        "ProposalDecided",
+                        "ProposalRaised",
+                        "QaPackExportRequested",
+                        "ReflectionRecorded",
+                        "RehearsalCompleted",
+                        "RehearsalStarted",
+                        "RemediationStarted",
+                        "ReportRefreshed",
+                        "ReportSent",
+                        "ResourceAdded",
+                        "ResourceReserved",
+                        "ResponseMarked",
+                        "ResubmissionRequested",
+                        "ReteachAdded",
+                        "RoleAssigned",
+                        "RoleDefined",
+                        "RoleRevoked",
+                        "RolloutModeSet",
+                        "RosterImported",
+                        "RosterSynced",
+                        "RuleVersionPublished",
+                        "ScorePosted",
+                        "ServicePrincipalCreated",
+                        "ServicePrincipalDisabled",
+                        "SessionPlanned",
+                        "SettingChanged",
+                        "SimulationActionTaken",
+                        "SimulationCompleted",
+                        "SimulationReplayed",
+                        "SimulationStarted",
+                        "SlotBooked",
+                        "SlotCancelled",
+                        "SsoConfigured",
+                        "SsoTested",
+                        "StatementsDelivered",
+                        "StepsScheduled",
+                        "StudentGraduated",
+                        "StudentRecordUpdated",
+                        "SubmissionGraded",
+                        "SubmissionReceived",
+                        "SubmissionStarted",
+                        "SyllabusPublished",
+                        "TenantCreated",
+                        "TenantUpdated",
+                        "TermClosed",
+                        "TermOpened",
+                        "TimetableChanged",
+                        "TranscriptIssued",
+                        "TutorAvailabilitySet",
+                        "VariantsGenerated",
+                        "VideoLinkAttached",
+                        "WaitlistPromoted",
+                        "WebhookReplayed",
+                        "WebhookSubscribed",
+                        "WebhookUnsubscribed",
+                        "WellbeingSuggested",
+                        "WorkloadWarningAcknowledged",
+                        "WorkloadWarningRaised",
+                        "XapiExportRequested"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "url",
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "subscription": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^wh_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "tenantId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "url": {
+                              "type": "string",
+                              "minLength": 9,
+                              "maxLength": 2000,
+                              "pattern": "^https://"
+                            },
+                            "events": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "status": {
+                              "enum": [
+                                "active",
+                                "disabled"
+                              ]
+                            },
+                            "disabledReason": {
+                              "enum": [
+                                "unsubscribed",
+                                "gone"
+                              ]
+                            },
+                            "createdBy": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "disabledAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "tenantId",
+                            "url",
+                            "events",
+                            "description",
+                            "status",
+                            "createdBy",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "secret": {
+                          "type": "string",
+                          "pattern": "^whsec_"
+                        }
+                      },
+                      "required": [
+                        "subscription",
+                        "secret"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/hooks/unsubscribe": {
+      "post": {
+        "operationId": "hooks.unsubscribe",
+        "summary": "Stop a subscription: nothing more is sent to it, and what waits is not sent. Its history stays.",
+        "tags": [
+          "hooks"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C20",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WebhookUnsubscribed"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "hooks:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "subscriptionId": {
+                    "type": "string",
+                    "pattern": "^wh_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "subscriptionId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^wh_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "url": {
+                          "type": "string",
+                          "minLength": 9,
+                          "maxLength": 2000,
+                          "pattern": "^https://"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "status": {
+                          "enum": [
+                            "active",
+                            "disabled"
+                          ]
+                        },
+                        "disabledReason": {
+                          "enum": [
+                            "unsubscribed",
+                            "gone"
+                          ]
+                        },
+                        "createdBy": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "disabledAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "url",
+                        "events",
+                        "description",
+                        "status",
+                        "createdBy",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/iam/create-service-principal": {
       "post": {
         "operationId": "iam.create_service_principal",
@@ -9277,11 +10462,12 @@
                         "consent.manage",
                         "dpa.sign",
                         "retention.manage",
-                        "erasure.request"
+                        "erasure.request",
+                        "webhook.manage"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 16
+                    "maxItems": 17
                   },
                   "expiresAt": {
                     "type": "string",
@@ -9343,7 +10529,8 @@
                               "consent.manage",
                               "dpa.sign",
                               "retention.manage",
-                              "erasure.request"
+                              "erasure.request",
+                              "webhook.manage"
                             ]
                           }
                         },
@@ -9744,7 +10931,8 @@
                                         "consent.manage",
                                         "dpa.sign",
                                         "retention.manage",
-                                        "erasure.request"
+                                        "erasure.request",
+                                        "webhook.manage"
                                       ]
                                     },
                                     "via": {
@@ -19497,6 +20685,8 @@
               "comm:write": "comm:write",
               "enrol:read": "enrol:read",
               "enrol:write": "enrol:write",
+              "hooks:read": "hooks:read",
+              "hooks:write": "hooks:write",
               "iam:read": "iam:read",
               "iam:write": "iam:write",
               "jobs:read": "jobs:read",

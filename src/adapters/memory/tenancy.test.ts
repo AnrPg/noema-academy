@@ -10,6 +10,7 @@ import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
+import { webhooksContract } from '../../ports/contract/webhooks.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
 import { memoryTenancy } from './tenancy.ts';
@@ -76,3 +77,4 @@ enrolmentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact
 classroomContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 shareContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 notifyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+webhooksContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

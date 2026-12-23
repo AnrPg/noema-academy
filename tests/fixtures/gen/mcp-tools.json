@@ -1390,7 +1390,8 @@
                       "guardian_requests",
                       "erasure_receipts",
                       "shared_learning",
-                      "notifications"
+                      "notifications",
+                      "webhook_deliveries"
                     ]
                   },
                   "days": {
@@ -3264,11 +3265,12 @@
               "consent.manage",
               "dpa.sign",
               "retention.manage",
-              "erasure.request"
+              "erasure.request",
+              "webhook.manage"
             ]
           },
           "minItems": 1,
-          "maxItems": 16
+          "maxItems": 17
         },
         "expiresAt": {
           "type": "string",
@@ -3322,7 +3324,8 @@
                   "consent.manage",
                   "dpa.sign",
                   "retention.manage",
-                  "erasure.request"
+                  "erasure.request",
+                  "webhook.manage"
                 ]
               }
             },
@@ -3615,7 +3618,8 @@
                             "consent.manage",
                             "dpa.sign",
                             "retention.manage",
-                            "erasure.request"
+                            "erasure.request",
+                            "webhook.manage"
                           ]
                         },
                         "via": {

@@ -31,6 +31,8 @@ import {
   type NotifyPrefs,
 } from '../../contracts/notify.ts';
 import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notify.ts';
+import { MAX_REPLAY, WEBHOOK_ID_PATTERN, type WebhookDelivery, type WebhookSubscription } from '../../contracts/webhooks.ts';
+import type { WebhookQueue, WebhookStore, WebhookWork } from '../../ports/webhooks.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -65,6 +67,8 @@ interface Tables {
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
+  webhooks: Map<string, WebhookSubscription & { secret: string }>;
+  webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -95,6 +99,8 @@ const copy = (t: Tables): Tables => ({
   notifyPrefs: new Map(t.notifyPrefs),
   notifications: [...t.notifications],
   deliveries: [...t.deliveries],
+  webhooks: new Map(t.webhooks),
+  webhookDeliveries: [...t.webhookDeliveries],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -456,6 +462,7 @@ const DEFAULT_DAYS: Readonly<Record<string, number>> = {
   erasure_receipts: 3650,
   shared_learning: 365,
   notifications: 180,
+  webhook_deliveries: 30,
 };
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
@@ -647,6 +654,18 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           return { ...x, createdBy: anon };
         });
         anonymised['notifications_created_by'] = told;
+        // webhooks: what was sent naming the person goes; the subscriptions they made stay, anonymised
+        [db.t.webhookDeliveries, erased['webhook_deliveries']] = count(
+          db.t.webhookDeliveries,
+          x => x.tenantId === t && x.body.includes(JSON.stringify(who)),
+        );
+        let hooked = 0;
+        for (const [k, w] of db.t.webhooks)
+          if (w.tenantId === t && w.createdBy === who) {
+            db.t.webhooks.set(k, { ...w, createdBy: anon });
+            hooked++;
+          }
+        anonymised['webhook_subscriptions_created_by'] = hooked;
         [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
         let made = 0;
         let revoked = 0;
@@ -768,6 +787,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       db.t.notifications = db.t.notifications.filter(n => !old(n.tenantId, 'notifications', n.createdAt));
       out['notifications'] = before - db.t.notifications.length;
       db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
+      [db.t.webhookDeliveries, out['webhook_deliveries']] = count(db.t.webhookDeliveries, d =>
+        old(d.tenantId, 'webhook_deliveries', d.createdAt),
+      );
       return Promise.resolve(out);
     },
   };
@@ -1155,6 +1177,199 @@ export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: stri
   };
 }
 
+const hookView = (w: WebhookSubscription & { secret: string }): WebhookSubscription => ({
+  id: w.id,
+  tenantId: w.tenantId,
+  url: w.url,
+  events: w.events,
+  description: w.description,
+  status: w.status,
+  createdBy: w.createdBy,
+  createdAt: w.createdAt,
+  disabledAt: w.disabledAt,
+  disabledReason: w.disabledReason,
+});
+const deliveryView = (d: Tables['webhookDeliveries'][number]): WebhookDelivery => ({
+  id: d.id,
+  subscriptionId: d.subscriptionId,
+  tenantId: d.tenantId,
+  eventId: d.eventId,
+  eventType: d.eventType,
+  replay: d.replay,
+  status: d.status,
+  attempts: d.attempts,
+  dueAt: d.dueAt,
+  sentAt: d.sentAt,
+  lastStatus: d.lastStatus,
+  createdAt: d.createdAt,
+});
+
+/** A tenant manager's webhooks (as 011_webhooks.sql and its generated policies). */
+function hooksFor(db: { t: Tables }, person: string): WebhookStore {
+  const f = factsFor(db, person);
+  const ps = policyOf('webhook_subscriptions');
+  const pd = policyOf('webhook_deliveries');
+  const subRow = (w: WebhookSubscription): Record<string, string | null> => ({
+    tenant_id: w.tenantId,
+    created_by: w.createdBy,
+    status: w.status,
+  });
+  const visible = (w: WebhookSubscription): boolean => rowAllowed(ps.select, subRow(w), f);
+  return {
+    subscribe(w, secret, max) {
+      if (!new RegExp(WEBHOOK_ID_PATTERN).test(w.id)) return Promise.reject(new Error(`bad webhook id ${w.id}`));
+      if (!rowAllowed(ps.insert, subRow(w), f)) return refused('this webhook');
+      if (db.t.webhooks.has(w.id)) return Promise.reject(new Error(`webhook ${w.id} exists`));
+      if ([...db.t.webhooks.values()].filter(x => x.tenantId === w.tenantId && x.status === 'active').length >= max)
+        return Promise.resolve(false);
+      db.t.webhooks.set(w.id, { ...w, secret });
+      return Promise.resolve(true);
+    },
+    list(tenantId) {
+      return Promise.resolve(
+        [...db.t.webhooks.values()]
+          .filter(w => w.tenantId === tenantId && visible(w))
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))
+          .map(hookView),
+      );
+    },
+    get(id) {
+      const w = db.t.webhooks.get(id);
+      return Promise.resolve(w && visible(w) ? hookView(w) : null);
+    },
+    disable(id, at, reason) {
+      const w = db.t.webhooks.get(id);
+      if (!w || !visible(w) || w.status !== 'active') return Promise.resolve(false);
+      const next = { ...w, status: 'disabled' as const, disabledAt: at, disabledReason: reason };
+      if (!rowAllowed(ps.updateCheck ?? ps.select, subRow(next), f)) return refused('this webhook');
+      db.t.webhooks.set(id, next);
+      return Promise.resolve(true);
+    },
+    deliveries(subscriptionId, limit) {
+      return Promise.resolve(
+        db.t.webhookDeliveries
+          .filter(d => d.subscriptionId === subscriptionId && rowAllowed(pd.select, { tenant_id: d.tenantId }, f))
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1))
+          .slice(0, limit)
+          .map(deliveryView),
+      );
+    },
+    replay(subscriptionId, which, at, newId) {
+      const w = db.t.webhooks.get(subscriptionId);
+      if (!w || !visible(w)) return Promise.resolve(0);
+      if (!rowAllowed(pd.insert, { tenant_id: w.tenantId, status: 'pending', replay: 'true' }, f)) return refused('this replay');
+      // the first delivery of each event (its body), newest first
+      const firsts = db.t.webhookDeliveries
+        .filter(d => d.subscriptionId === subscriptionId && !d.replay)
+        .filter(d => (which.eventIds ? which.eventIds.includes(d.eventId) : which.since === undefined || d.createdAt >= which.since))
+        .filter(d => !which.failedOnly || d.status === 'failed')
+        .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
+        .slice(0, MAX_REPLAY);
+      for (const d of firsts)
+        db.t.webhookDeliveries.push({
+          ...d,
+          id: `wd_${newId().replace(/[^A-Za-z0-9_-]/g, '')}`,
+          replay: true,
+          status: 'pending',
+          attempts: 0,
+          dueAt: at,
+          sentAt: null,
+          lastStatus: null,
+          createdAt: at,
+          claimedAt: null,
+          lastError: null,
+        });
+      return Promise.resolve(firsts.length);
+    },
+  };
+}
+
+/** The worker's side of webhooks (as inst.webhook_fanout, inst.claim_webhooks and inst.finish_webhook). */
+export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
+  const db = tenancy.db;
+  return {
+    fanout(e, body, now) {
+      const tenant = e.tenantid;
+      if (!tenant) return Promise.resolve(0);
+      // an erasure under way of someone the body names: nothing leaves (as inst.webhook_fanout)
+      for (const r of db.t.erasures.values())
+        if (r.tenantId === tenant && (r.status === 'requested' || r.status === 'running') && body.includes(JSON.stringify(r.subjectId)))
+          return Promise.resolve(0);
+      const name = e.type.split('.').slice(2, -1).join('.');
+      let n = 0;
+      for (const w of db.t.webhooks.values()) {
+        if (w.tenantId !== tenant || w.status !== 'active' || !w.events.includes(name)) continue;
+        if (db.t.webhookDeliveries.some(d => d.subscriptionId === w.id && d.eventId === e.id && !d.replay)) continue;
+        db.t.webhookDeliveries.push({
+          id: `wd_${sha256Hex(`${w.id}:${e.id}`).slice(0, 32)}`,
+          subscriptionId: w.id,
+          tenantId: w.tenantId,
+          eventId: e.id,
+          eventType: e.type,
+          replay: false,
+          status: 'pending',
+          attempts: 0,
+          dueAt: now,
+          sentAt: null,
+          lastStatus: null,
+          createdAt: now,
+          body,
+          claimedAt: null,
+          lastError: null,
+        });
+        n++;
+      }
+      return Promise.resolve(n);
+    },
+    claim(now, limit) {
+      db.t.webhookDeliveries = db.t.webhookDeliveries.map(d =>
+        (d.status === 'pending' || d.status === 'sending') && db.t.webhooks.get(d.subscriptionId)?.status === 'disabled'
+          ? { ...d, status: 'cancelled', claimedAt: null }
+          : d,
+      );
+      const due = db.t.webhookDeliveries
+        .filter(d => (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000))
+        .sort((a, b) => a.dueAt - b.dueAt)
+        .slice(0, Math.max(1, Math.min(limit, 100)));
+      const out: WebhookWork[] = [];
+      for (const d of due) {
+        const w = db.t.webhooks.get(d.subscriptionId);
+        if (!w) continue;
+        const i = db.t.webhookDeliveries.indexOf(d);
+        const next = { ...d, status: 'sending' as const, claimedAt: now, attempts: d.attempts + 1 };
+        db.t.webhookDeliveries[i] = next;
+        out.push({
+          id: d.id,
+          subscriptionId: w.id,
+          url: w.url,
+          secret: w.secret,
+          eventId: d.eventId,
+          body: d.body,
+          attempts: next.attempts,
+        });
+      }
+      return Promise.resolve(out);
+    },
+    finish(id, attempt, status, at, retryAt, httpStatus, error, gone) {
+      const i = db.t.webhookDeliveries.findIndex(d => d.id === id && d.status === 'sending' && d.attempts === attempt);
+      const d = db.t.webhookDeliveries[i];
+      if (!d) return Promise.resolve(false);
+      db.t.webhookDeliveries[i] = {
+        ...d,
+        status,
+        sentAt: status === 'sent' ? at : null,
+        dueAt: status === 'pending' ? (retryAt ?? at) : d.dueAt,
+        claimedAt: null,
+        lastStatus: httpStatus,
+        lastError: error === null ? null : error.slice(0, 200),
+      };
+      const w = db.t.webhooks.get(d.subscriptionId);
+      if (gone && w?.status === 'active') db.t.webhooks.set(w.id, { ...w, status: 'disabled', disabledAt: at, disabledReason: 'gone' });
+      return Promise.resolve(true);
+    },
+  };
+}
+
 function shareFor(db: { t: Tables }, person: string): ShareStore {
   const f = factsFor(db, person);
   const pc = policyOf('share_contracts');
@@ -1305,6 +1520,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     notifyPrefs: new Map(),
     notifications: [],
     deliveries: [],
+    webhooks: new Map(),
+    webhookDeliveries: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -1337,6 +1554,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             classroom: classroomFor(db, person),
             share: shareFor(db, person),
             notify: notifyFor(db, person),
+            hooks: hooksFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

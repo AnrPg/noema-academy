@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 010_notify.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 011_webhooks.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -319,6 +319,34 @@ try:
     ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
     psql("update inst.notification_deliveries set status = 'pending', due_at = 1798145940000")
     ok(psql("select count(*) from inst.claim_deliveries(1798146000000, 10)") == ['0'] and psql("select due_at from inst.notification_deliveries", 'z') == ['1798174800000'], 'a retry that comes due at 23:00 in Athens waits until 07:00')
+
+    # webhooks: B's managers subscribe in their own name; the secret is written, never read back; deliveries come from
+    # the worker's fan-out, only for the tenant's own events of the kinds named; a replay is a new delivery, the same event
+    sec = 'whsec_' + 'A' * 32
+    wh = "insert into inst.webhook_subscriptions (id, tenant_id, url, events, secret, created_by, created_at) values ('{id}', '{tn}', 'https://hooks.example.org/x', '{{InvitationAccepted}}', '" + sec + "', '{by}', 1)"
+    psql(wh.format(id='wh_rlstest1', tn='tn_b', by='b'), 'b')
+    ok(psql(wh.format(id='wh_rlstest2', tn='tn_b', by='t'), 't', expect_error=True) and psql(wh.format(id='wh_rlstest3', tn='tn_b', by='a'), 'a', expect_error=True), 'only a manager of B subscribes B')
+    ok(psql("select secret from inst.webhook_subscriptions", 'b', expect_error=True) and psql("select id from inst.webhook_subscriptions", 'b') == ['wh_rlstest1'], 'the manager reads the subscription, never its secret')
+    ok(psql("select count(*) from inst.webhook_subscriptions", 't') == ['0'] and psql("select count(*) from inst.webhook_subscriptions", 'a') == ['0'], 'a teacher of B and the owner of A see none')
+    ok(psql("update inst.webhook_subscriptions set url = 'https://evil.example.org/' returning 1", 'b', expect_error=True), 'its address does not change')
+    ok(psql("select * from inst.claim_webhooks(1, 10)", 'b', expect_error=True) and psql("select inst.webhook_fanout('{}'::jsonb, '{}', 1)", 'b', expect_error=True), 'the worker’s functions refuse inside a person’s unit of work')
+    ev = lambda i, t, tn: "'{\"id\": \"" + i + "\", \"type\": \"noema.enrol." + t + ".v1\", \"tenantid\": \"" + tn + "\"}'::jsonb"
+    ok(psql(f"select inst.webhook_fanout({ev('ev_w1', 'InvitationAccepted', 'tn_b')}, '{{\"p\": \"l\"}}', 10)") == ['1'], 'an event of B of a kind named: one delivery')
+    ok(psql(f"select inst.webhook_fanout({ev('ev_w1', 'InvitationAccepted', 'tn_b')}, '{{}}', 11)") == ['0'], 'the same event again: none')
+    ok(psql(f"select inst.webhook_fanout({ev('ev_w2', 'InvitationCreated', 'tn_b')}, '{{}}', 12)") == ['0'] and psql(f"select inst.webhook_fanout({ev('ev_w3', 'InvitationAccepted', 'tn_a')}, '{{}}', 12)") == ['0'], 'another kind, or another tenant’s event: none')
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, status, created_at) values ('er_whtest1', 'tn_b', 'zz', 'b', 'requested', 1)")
+    ok(psql(f"select inst.webhook_fanout({ev('ev_w4', 'InvitationAccepted', 'tn_b')}, '{{\"p\": \"zz\"}}', 13)") == ['0'], 'none that names someone whose erasure is under way')
+    psql("delete from inst.erasure_requests where id = 'er_whtest1'")
+    claimed = psql("select id || ' ' || url || ' ' || secret || ' ' || event_id || ' ' || attempts from inst.claim_webhooks(20, 10)")
+    ok(len(claimed) == 1 and claimed[0].endswith(sec + ' ev_w1 1'), 'the worker claims it, with the address and the secret')
+    did = claimed[0].split(' ')[0]
+    ok(psql(f"select inst.finish_webhook('{did}', 0, 'pending', 21, 22, null, 'late', false)") == ['f'], 'a late word of a taken-over claim changes nothing')
+    ok(psql(f"select inst.finish_webhook('{did}', 1, 'failed', 21, null, 500, 'http_500', false)") == ['t'] and psql("select status || ' ' || last_status from inst.webhook_deliveries", 'b') == ['failed 500'], 'it failed; the manager sees it')
+    ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) select 'wd_replay01', subscription_id, tenant_id, event_id, event_type, body, true, 'pending', 30, 30 from inst.webhook_deliveries where id = '{did}'", 'b') == [] and psql("select count(*) from inst.webhook_deliveries where replay", 'b') == ['1'], 'the manager replays it: a new delivery of the same event')
+    ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) values ('wd_replay02', 'wh_rlstest1', 'tn_b', 'x', 'x', '{{}}', false, 'pending', 1, 1)", 'b', expect_error=True), 'nobody plans a first delivery by hand')
+    ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) values ('wd_replay03', 'wh_rlstest1', 'tn_a', 'x', 'x', '{{}}', true, 'pending', 1, 1)", 'a', expect_error=True), 'nor for another tenant’s subscription')
+    ok(psql("select inst.finish_webhook(id, 1, 'failed', 40, null, 410, 'http_410', true) from inst.claim_webhooks(40, 10)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions", 'b') == ['disabled gone'], 'an endpoint that answers 410 stops the subscription')
+    ok(psql("update inst.webhook_subscriptions set status = 'active' returning 1", 'b', expect_error=True), 'and a stopped one does not start again')
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

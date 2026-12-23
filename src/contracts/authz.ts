@@ -28,6 +28,7 @@ export const ACTIONS = [
   'dpa.sign',
   'retention.manage',
   'erasure.request',
+  'webhook.manage',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -430,6 +431,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'notification_deliveries',
     select: { self: 'person_id' },
     insert: { any: [] },
+  },
+  // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
+  // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
+  {
+    table: 'webhook_subscriptions',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { self: 'created_by' }, { is: { column: 'status', value: 'active' } }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { is: { column: 'status', value: 'disabled' } }] },
+  },
+  {
+    table: 'webhook_deliveries',
+    select: manager('tenant_id'),
+    insert: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }, { is: { column: 'replay', value: 'true' } }] },
   },
 ];
 

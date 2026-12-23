@@ -9,6 +9,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 6 |
 | [comm](comm.md) | 4 |
 | [enrol](enrol.md) | 6 |
+| [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 10 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 27 |

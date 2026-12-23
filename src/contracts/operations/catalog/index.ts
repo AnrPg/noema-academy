@@ -10,6 +10,7 @@ import { ENROLMENT_OPERATIONS } from './enrolment.ts';
 import { CLASSROOM_OPERATIONS } from './classroom.ts';
 import { SHARE_OPERATIONS } from './share.ts';
 import { COMM_OPERATIONS } from './comm.ts';
+import { HOOKS_OPERATIONS } from './hooks.ts';
 import { IAM_OPERATIONS } from './iam.ts';
 import { ORG_OPERATIONS } from './org.ts';
 
@@ -27,4 +28,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...CLASSROOM_OPERATIONS,
   ...SHARE_OPERATIONS,
   ...COMM_OPERATIONS,
+  ...HOOKS_OPERATIONS,
 ];

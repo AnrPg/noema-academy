@@ -11,6 +11,10 @@ import { pgDeliveryQueue } from '../adapters/postgres/notify.ts';
 import { brevoMailer } from '../adapters/brevo/mailer.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
+import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
+import { httpWebhookSender } from '../adapters/webhooks/http.ts';
+import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
+import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -53,6 +57,14 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const tenancy = pgTenancyTx(sql);
   const name = env['HOSTNAME'] ?? `worker-${String(process.pid)}`;
   const newId = (): string => crypto.randomUUID();
+  // P0-HOOK: the events a webhook may want become deliveries (the sender refuses private addresses). Subscribed before
+  // the erasure saga, so in each tick an event is fanned out before an erasure that follows it deletes what names the
+  // person.
+  const hooks = { queue: pgWebhookQueue(sql), sender: httpWebhookSender(), now: Date.now };
+  worker.subscribe(
+    { id: WEBHOOK_SUBSCRIBER, kind: 'webhook', events: WEBHOOK_EVENTS },
+    webhookConsumer({ queue: hooks.queue, now: Date.now }),
+  );
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now }));
@@ -84,6 +96,16 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       if (!stopped()) await sleep(1000);
     }
   })();
+  // webhooks: their own loop (a slow endpoint never holds up the events), 4 requests at a time
+  const webhooks = (async () => {
+    while (!stopped()) {
+      const r = await deliverWebhooks(hooks, 40, 4).catch((e: unknown) => {
+        failed('noema.worker.webhooks')(e);
+        return null;
+      });
+      if (!r || r.sent + r.retried + r.failed === 0) if (!stopped()) await sleep(1000);
+    }
+  })();
   // job lanes (NOEMA_WORKER_JOBS, default 2): each runs one job at a time, apart from the events
   const lanes = Array.from({ length: Math.max(1, Number(env['NOEMA_WORKER_JOBS'] ?? '2')) }, async () => {
     while (!stopped()) {
@@ -102,7 +124,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const stop = async (): Promise<void> => {
     run.stopping = true;
     for (const t of [purge, flush]) clearInterval(t);
-    await Promise.all([events, ...lanes]);
+    await Promise.all([events, webhooks, ...lanes]);
     await tracer.flush();
     await sql.end();
     process.exit(0);

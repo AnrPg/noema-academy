@@ -291,7 +291,8 @@ Output:
               "guardian_requests",
               "erasure_receipts",
               "shared_learning",
-              "notifications"
+              "notifications",
+              "webhook_deliveries"
             ]
           },
           "days": {
@@ -677,7 +678,8 @@ Input:
         "guardian_requests",
         "erasure_receipts",
         "shared_learning",
-        "notifications"
+        "notifications",
+        "webhook_deliveries"
       ]
     },
     "days": {
@@ -709,7 +711,8 @@ Output:
         "guardian_requests",
         "erasure_receipts",
         "shared_learning",
-        "notifications"
+        "notifications",
+        "webhook_deliveries"
       ]
     },
     "days": {
