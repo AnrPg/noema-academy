@@ -231,6 +231,18 @@ begin
                 where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
       e := e || jsonb_build_object('tutor_packages', n);
     end if;
+    if to_regclass('inst.grade_entries') is not null then
+      -- the gradebook (022): the learner's entries go; who recorded others', set a gradebook or made a scale stays, anonymised
+      execute 'delete from inst.grade_entries where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('grade_entries', n);
+      execute 'update inst.grade_entries set recorded_by = $3 where tenant_id = $1 and recorded_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('grade_entries_recorded_by', n);
+      execute 'update inst.gradebooks set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('gradebooks_set_by', n);
+      execute 'update inst.grade_scales set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('grade_scales_created_by', n);
+    end if;
     if to_regclass('inst.tutor_reports') is not null then
       -- the reports go with the clients too
       execute 'select count(*) from inst.tutor_reports p join inst.tutor_clients c on c.id = p.client_id

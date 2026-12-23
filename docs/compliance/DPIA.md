@@ -64,6 +64,10 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
+  The gradebook (ADR 045): a class's teachers and the tenant's managers record grades and read them all; a learner
+  reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
+  and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
+  learner's entries and keeps who recorded, set or made the rest, anonymised.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
