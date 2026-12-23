@@ -91,6 +91,7 @@ suites() {
   run audit_chain node --experimental-strip-types --no-warnings "$ROOT/tests/audit_chain.js"   # X1-AUD gate: tampering with the audit log is found
   run consent_withdraw node --experimental-strip-types --no-warnings "$ROOT/tests/consent_withdraw.js"   # I1-CONS gate: a withdrawal stops processing at the next event
   run erasure_saga node --experimental-strip-types --no-warnings "$ROOT/tests/erasure_saga.js"   # M2-RET gate: an erasure reaches every context, only anonymised proof stays
+  run invite_accept node --experimental-strip-types --no-warnings "$ROOT/tests/invite_accept.js"   # E1-INV gate: the same invitation never enrols twice
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

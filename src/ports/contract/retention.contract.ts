@@ -137,7 +137,7 @@ export function retentionContract(name: string, make: TenancyFactory): void {
         [['cs_000001', erasedId('er_000001')]],
         'the proof stays, linked to nobody',
       );
-      for (const context of ['oversight', 'platform', 'audit'] as const)
+      for (const context of ['oversight', 'platform', 'audit', 'enrolment'] as const)
         assert.ok(await run('l', tx => tx.retention.eraseStep('er_000001', context, T0 + 3)));
       const identity = await run('l', tx => tx.retention.eraseStep('er_000001', 'identity', T0 + 3));
       assert.deepEqual(identity?.erased, { relations: 2, person_state: 0, memberships: 1 });

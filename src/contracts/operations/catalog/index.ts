@@ -6,6 +6,7 @@ import { LEARNER_LOOP_OPERATIONS, LEARNER_OPERATIONS } from './learner.ts';
 import { AUDIT_OPERATIONS } from './audit.ts';
 import { CONSENT_OPERATIONS } from './consent.ts';
 import { RETENTION_OPERATIONS } from './retention.ts';
+import { ENROLMENT_OPERATIONS } from './enrolment.ts';
 import { IAM_OPERATIONS } from './iam.ts';
 import { ORG_OPERATIONS } from './org.ts';
 
@@ -19,4 +20,5 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...AUDIT_OPERATIONS,
   ...CONSENT_OPERATIONS,
   ...RETENTION_OPERATIONS,
+  ...ENROLMENT_OPERATIONS,
 ];

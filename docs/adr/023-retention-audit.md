@@ -68,7 +68,7 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
 - An erasure (`audit.request_erasure`) is asked by the person, by a guardian of a learner marked under age, or by a
   manager (`src/features/compliance/domain/retention.ts`); an active owner hands the tenant over first. The request and
   `ErasureRequested` commit together; the worker's subscriber `compliance_erasure` runs the saga: one step per context of
-  `ERASURE_CONTEXTS` (consent, oversight, platform, audit, identity), each in its own transaction through
+  `ERASURE_CONTEXTS` (consent, oversight, platform, audit, enrolment, identity), each in its own transaction through
   `inst.erase_step`, as the person who asked, and done once, so a saga cut off half way resumes without redoing a step.
   Every step checks again, with the subject's membership locked, that they are not an active owner by now (the request
   then fails).

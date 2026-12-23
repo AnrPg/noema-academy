@@ -302,10 +302,36 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
   },
   {
-    // the saga's steps: written only by inst.erase_step; seen as their request is. Once erased, the person is no longer
-    // a member: who asked still sees the receipt
+    // the saga's steps: written only by inst.erase_step; seen as their request is (a manager who asked still sees the
+    // receipt once the person is gone; a person who asked for themselves is no longer named in it)
     table: 'erasure_steps',
     select: { any: [{ self: 'requested_by' }, manager('tenant_id')] },
+    insert: { any: [] },
+  },
+  {
+    // invitations (E1-INV): a manager invites to any role it may give, a teacher invites learners; they see and revoke
+    // their own, a manager every one. Accepting runs through inst.accept_invitation (the person is not a member yet)
+    table: 'invitations',
+    select: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { is: { column: 'status', value: 'active' } },
+        {
+          any: [
+            manager('tenant_id'),
+            { all: [{ member: { tenant: 'tenant_id', roles: ['teacher'] } }, { is: { column: 'role', value: 'learner' } }] },
+          ],
+        },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { all: [{ member: { tenant: 'tenant_id' } }, { self: 'created_by' }] }] },
+    updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
+  },
+  {
+    // enrolments: the person sees their own, a manager every one; written only by inst.accept_invitation
+    table: 'enrolments',
+    select: { any: [{ self: 'person_id' }, manager('tenant_id')] },
     insert: { any: [] },
   },
 ];
