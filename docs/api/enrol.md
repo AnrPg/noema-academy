@@ -235,6 +235,320 @@ Example (teacher): Invite a class of learners
 {"tenantId":"tn_abc123","role":"learner","maxUses":25,"days":14}
 ```
 
+## `enrol.export_my_learning`
+
+Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as one JSON document (GDPR art. 20).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/enrol/export-my-learning` |
+| MCP | — |
+| Scopes | `enrol:write` |
+| Emits | `LearningExportRequested` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "exportedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "enrolments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "an enrolment"
+      }
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "activity.attempted",
+                "answer.given",
+                "boss.won",
+                "card.reviewed",
+                "chapter.finished",
+                "chapter.opened",
+                "day.active",
+                "drill.scored",
+                "exercise.flagged",
+                "exercise.unflagged",
+                "external.studied",
+                "hint.used",
+                "playbook.reviewed",
+                "roadmap.level.reached",
+                "roadmap.level.tested",
+                "roadmap.restructured",
+                "section.opened",
+                "section.read",
+                "source.seen",
+                "streak.frozen",
+                "subject.finished",
+                "subject.reset",
+                "tutor.exercise_graded",
+                "xp.earned"
+              ]
+            }
+          },
+          "detail": {
+            "enum": [
+              "raw",
+              "aggregate"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "state": {
+            "enum": [
+              "proposed",
+              "active",
+              "paused",
+              "declined",
+              "ended"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "endedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "seen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "activity.attempted",
+                    "answer.given",
+                    "boss.won",
+                    "card.reviewed",
+                    "chapter.finished",
+                    "chapter.opened",
+                    "day.active",
+                    "drill.scored",
+                    "exercise.flagged",
+                    "exercise.unflagged",
+                    "external.studied",
+                    "hint.used",
+                    "playbook.reviewed",
+                    "roadmap.level.reached",
+                    "roadmap.level.tested",
+                    "roadmap.restructured",
+                    "section.opened",
+                    "section.read",
+                    "source.seen",
+                    "streak.frozen",
+                    "subject.finished",
+                    "subject.reset",
+                    "tutor.exercise_graded",
+                    "xp.earned"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lastAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
+              "required": [
+                "type",
+                "count",
+                "lastAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "enrolmentId",
+          "personId",
+          "subjects",
+          "types",
+          "detail",
+          "from",
+          "state",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "activity.attempted",
+              "answer.given",
+              "boss.won",
+              "card.reviewed",
+              "chapter.finished",
+              "chapter.opened",
+              "day.active",
+              "drill.scored",
+              "exercise.flagged",
+              "exercise.unflagged",
+              "external.studied",
+              "hint.used",
+              "playbook.reviewed",
+              "roadmap.level.reached",
+              "roadmap.level.tested",
+              "roadmap.restructured",
+              "section.opened",
+              "section.read",
+              "source.seen",
+              "streak.frozen",
+              "subject.finished",
+              "subject.reset",
+              "tutor.exercise_graded",
+              "xp.earned"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "hlc": {
+            "type": "string"
+          },
+          "detail": {
+            "enum": [
+              "raw",
+              "aggregate"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "description": "as sent"
+          },
+          "receivedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "eventId",
+          "type",
+          "day",
+          "hlc",
+          "detail",
+          "data",
+          "receivedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "exportedAt",
+    "enrolments",
+    "contracts",
+    "events"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Export my learning
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `enrol.get_invitation`
 
 An invitation: by its code, what it leads to (the tenant’s name and kind, the role, whether it can still be used), for anyone signed in; by its id, the whole invitation, for the one who made it or a manager.
@@ -407,6 +721,78 @@ Example (learner): Where does this code lead?
 
 ```json
 {"code":"K7MX-3QPA"}
+```
+
+## `enrol.portability_preview`
+
+What the server holds of the caller’s learning in a tenant (enrolments, share contracts, shared events) before they take it with them; their own learning log stays theirs on their device whatever happens.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C3 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/enrol/portability-preview` |
+| MCP | — |
+| Scopes | `enrol:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enrolments": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contracts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sharedEvents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "logStaysOnDevice": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "enrolments",
+    "contracts",
+    "sharedEvents",
+    "logStaysOnDevice"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Before I leave the school
+
+```json
+{"tenantId":"tn_abc123"}
 ```
 
 ## `enrol.revoke_invitation`

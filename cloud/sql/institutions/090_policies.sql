@@ -213,3 +213,24 @@ drop policy if exists class_roadmaps_remove on inst.class_roadmaps;
 drop policy if exists class_roadmaps_own on inst.class_roadmaps;
 create policy class_roadmaps_read on inst.class_roadmaps for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy class_roadmaps_create on inst.class_roadmaps for insert with check (attached_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- share_contracts
+alter table inst.share_contracts enable row level security;
+drop policy if exists share_contracts_read on inst.share_contracts;
+drop policy if exists share_contracts_create on inst.share_contracts;
+drop policy if exists share_contracts_change on inst.share_contracts;
+drop policy if exists share_contracts_remove on inst.share_contracts;
+drop policy if exists share_contracts_own on inst.share_contracts;
+create policy share_contracts_read on inst.share_contracts for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
+create policy share_contracts_create on inst.share_contracts for insert with check (proposed_by = inst.current_person() and status = 'proposed' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy share_contracts_change on inst.share_contracts for update using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (person_id = inst.current_person() or (status = 'ended' and ended_by = inst.current_person()));
+
+-- shared_events
+alter table inst.shared_events enable row level security;
+drop policy if exists shared_events_read on inst.shared_events;
+drop policy if exists shared_events_create on inst.shared_events;
+drop policy if exists shared_events_change on inst.shared_events;
+drop policy if exists shared_events_remove on inst.shared_events;
+drop policy if exists shared_events_own on inst.shared_events;
+create policy shared_events_read on inst.shared_events for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
+create policy shared_events_create on inst.shared_events for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id));

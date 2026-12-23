@@ -99,6 +99,13 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       const rows = await tx.query<{ r: unknown }>('select inst.accept_invitation($1, $2, $3) as r', [code, enrolmentId, at]);
       return (rows[0]?.r ?? { status: 'not_found' }) as AcceptResult;
     },
+    async enrolment(id) {
+      const rows = await tx.query<EnrolmentRow>(
+        'select id, tenant_id, person_id, invitation_id, role, class_id, from_ms, until_ms from inst.enrolments where id = $1',
+        [id],
+      );
+      return rows[0] ? enrolmentOf(rows[0]) : null;
+    },
     async myEnrolments(tenantId) {
       const rows = await tx.query<EnrolmentRow>(
         `select id, tenant_id, person_id, invitation_id, role, class_id, from_ms, until_ms from inst.enrolments

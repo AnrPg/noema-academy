@@ -1,0 +1,189 @@
+/// <reference types="node" />
+/**
+ * The ShareStore contract (plan E1-SHARE): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/009_share.sql and the generated policies. `make()` gives a fresh, empty unit of work.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { ClassSpace } from '../../contracts/classroom.ts';
+import type { Invitation } from '../../contracts/enrolment.ts';
+import type { ShareContract, SharedEvent } from '../../contracts/share.ts';
+import type { Role } from '../../contracts/tenancy.ts';
+import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+
+const T0 = Date.UTC(2026, 11, 23, 10);
+const TN = 'tn_share01';
+const space = (id: string, by: string): ClassSpace => ({
+  id,
+  tenantId: TN,
+  title: `Class ${id}`,
+  unitId: null,
+  createdBy: by,
+  createdAt: T0,
+});
+const invite = (id: string, code: string, classId: string, by: string): Invitation => ({
+  id,
+  tenantId: TN,
+  code,
+  role: 'learner',
+  classId,
+  maxUses: 10,
+  uses: 0,
+  expiresAt: T0 + 86_400_000,
+  status: 'active',
+  createdBy: by,
+  createdAt: T0,
+  revokedBy: null,
+  revokedAt: null,
+});
+const contract = (id: string, enrolmentId: string, personId: string, classId: string, by: string): ShareContract => ({
+  id,
+  tenantId: TN,
+  enrolmentId,
+  personId,
+  classId,
+  subjects: ['math'],
+  types: ['answer.given'],
+  detail: 'raw',
+  from: T0,
+  until: null,
+  status: 'proposed',
+  proposedBy: by,
+  proposedAt: T0,
+  acceptedAt: null,
+  endedBy: null,
+  endedAt: null,
+});
+const shared = (c: ShareContract, eventId: string, hlc: string): SharedEvent => ({
+  tenantId: TN,
+  contractId: c.id,
+  enrolmentId: c.enrolmentId,
+  personId: c.personId,
+  classId: c.classId,
+  eventId,
+  type: 'answer.given',
+  subject: 'math',
+  item: 'q1',
+  day: '2026-12-23',
+  hlc,
+  detail: 'raw',
+  data: { correct: true },
+  receivedAt: T0 + 5,
+});
+const hlc = (n: number): string => `${String(T0 + n).padStart(15, '0')}-00000-dev1`;
+
+export function shareContract(name: string, make: TenancyFactory): void {
+  describe(`ShareStore contract: ${name}`, () => {
+    // o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m
+    async function school() {
+      const run = await make();
+      const s = sampleTenant(TN, 'o');
+      await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
+      const members: [string, Role][] = [
+        ['t', 'teacher'],
+        ['u', 'teacher'],
+        ['l', 'learner'],
+        ['m', 'learner'],
+      ];
+      for (const [personId, role] of members)
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      await run('o', tx =>
+        tx.consent.signDpa({
+          tenantId: TN,
+          textVersion: 'dpa@2026-12-23',
+          signedBy: 'o',
+          signerName: 'O',
+          signerRole: 'Owner',
+          signedAt: T0,
+        }),
+      );
+      await run('t', tx => tx.classroom.createSpace(space('cl_tclass1', 't')));
+      await run('u', tx => tx.classroom.createSpace(space('cl_uclass1', 'u')));
+      await run('t', tx => tx.enrolment.createInvitation(invite('iv_tclass1', 'ABCDEFGH', 'cl_tclass1', 't')));
+      await run('u', tx => tx.enrolment.createInvitation(invite('iv_uclass1', 'BCDEFGHJ', 'cl_uclass1', 'u')));
+      await run('l', tx => tx.enrolment.accept('ABCDEFGH', 'en_l1', T0 + 1));
+      await run('m', tx => tx.enrolment.accept('BCDEFGHJ', 'en_m1', T0 + 1));
+      return run;
+    }
+
+    test('a teacher of the class or a manager proposes; the learner, another teacher or another learner cannot', async () => {
+      const run = await school();
+      await run('t', tx => tx.share.propose(contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't')));
+      await run('o', tx => tx.share.propose(contract('sc_oshare1', 'en_l1', 'l', 'cl_tclass1', 'o')));
+      await assert.rejects(run('u', tx => tx.share.propose(contract('sc_ushare1', 'en_l1', 'l', 'cl_tclass1', 'u'))));
+      await assert.rejects(run('l', tx => tx.share.propose(contract('sc_lshare1', 'en_l1', 'l', 'cl_tclass1', 'l'))));
+      await assert.rejects(run('m', tx => tx.share.propose(contract('sc_mshare1', 'en_l1', 'l', 'cl_tclass1', 'm'))));
+      // in someone else's name
+      await assert.rejects(run('t', tx => tx.share.propose(contract('sc_tshare2', 'en_l1', 'l', 'cl_tclass1', 'o'))));
+    });
+
+    test('the learner, the class’s teacher and the managers see a contract; nobody else', async () => {
+      const run = await school();
+      await run('t', tx => tx.share.propose(contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't')));
+      for (const p of ['l', 't', 'o']) assert.equal((await run(p, tx => tx.share.contract('sc_tshare1')))?.id, 'sc_tshare1', p);
+      for (const p of ['u', 'm']) assert.equal(await run(p, tx => tx.share.contract('sc_tshare1')), null, p);
+      assert.deepEqual(
+        (await run('l', tx => tx.share.mine(TN))).map(c => c.id),
+        ['sc_tshare1'],
+      );
+      assert.deepEqual(await run('m', tx => tx.share.mine(TN)), []);
+      assert.deepEqual(
+        (await run('t', tx => tx.share.contracts(TN, 'en_l1'))).map(c => c.id),
+        ['sc_tshare1'],
+      );
+      assert.deepEqual(await run('u', tx => tx.share.contracts(TN, 'en_l1')), []);
+    });
+
+    test('a status moves only from the state named; the learner accepts, a teacher ends', async () => {
+      const run = await school();
+      await run('t', tx => tx.share.propose(contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't')));
+      assert.equal(await run('l', tx => tx.share.setStatus('sc_tshare1', 'accepted', 'ended', T0 + 2)), false);
+      assert.equal(await run('l', tx => tx.share.setStatus('sc_tshare1', 'proposed', 'accepted', T0 + 2)), true);
+      const c = await run('l', tx => tx.share.contract('sc_tshare1'));
+      assert.equal(c?.status, 'accepted');
+      assert.equal(c.acceptedAt, T0 + 2);
+      assert.equal(await run('u', tx => tx.share.setStatus('sc_tshare1', 'accepted', 'ended', T0 + 3)), false);
+      assert.equal(await run('t', tx => tx.share.setStatus('sc_tshare1', 'accepted', 'ended', T0 + 3)), true);
+      const e = await run('o', tx => tx.share.contract('sc_tshare1'));
+      assert.equal(e?.status, 'ended');
+      assert.equal(e.endedBy, 't');
+      assert.equal(e.endedAt, T0 + 3);
+    });
+
+    test('the learner’s events are kept once, read in time order by the learner and the teacher, totalled', async () => {
+      const run = await school();
+      const c = contract('sc_tshare1', 'en_l1', 'l', 'cl_tclass1', 't');
+      await run('t', tx => tx.share.propose(c));
+      await run('l', tx => tx.share.setStatus('sc_tshare1', 'proposed', 'accepted', T0 + 2));
+      const batch = [shared(c, 'ev_b', hlc(20)), shared(c, 'ev_a', hlc(10)), shared(c, 'ev_c', hlc(20))];
+      assert.equal(await run('l', tx => tx.share.receive(batch)), 3);
+      assert.equal(await run('l', tx => tx.share.receive(batch.slice(0, 2))), 0);
+      // only the learner sends their own
+      await assert.rejects(run('t', tx => tx.share.receive([shared(c, 'ev_t', hlc(30))])));
+      for (const p of ['l', 't', 'o'])
+        assert.deepEqual(
+          (await run(p, tx => tx.share.events('sc_tshare1', null, 10))).map(e => e.eventId),
+          ['ev_a', 'ev_b', 'ev_c'],
+          p,
+        );
+      assert.deepEqual(
+        (await run('t', tx => tx.share.events('sc_tshare1', { hlc: hlc(20), eventId: 'ev_b' }, 10))).map(e => e.eventId),
+        ['ev_c'],
+      );
+      assert.deepEqual(await run('u', tx => tx.share.events('sc_tshare1', null, 10)), []);
+      const totals = await run('t', tx => tx.share.totals('sc_tshare1'));
+      assert.deepEqual(totals, [{ type: 'answer.given', count: 3, lastAt: T0 + 5 }]);
+      assert.deepEqual(await run('m', tx => tx.share.totals('sc_tshare1')), []);
+      const got = (await run('t', tx => tx.share.events('sc_tshare1', null, 1)))[0];
+      assert.deepEqual(got?.data, { correct: true });
+      assert.equal(got.receivedAt, T0 + 5);
+    });
+
+    test('a member may write while no erasure of theirs is open', async () => {
+      const run = await school();
+      assert.equal(await run('l', tx => tx.share.writable(TN)), true);
+    });
+  });
+}

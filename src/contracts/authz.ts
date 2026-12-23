@@ -363,6 +363,42 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
+  {
+    // share contracts (E1-SHARE): a teacher of the enrolment's class or a manager proposes; the learner (and their
+    // guardian) sees it; the learner accepts, declines or ends it, a teacher or a manager only ends it
+    table: 'share_contracts',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'proposed_by' },
+        { is: { column: 'status', value: 'proposed' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: { any: [{ self: 'person_id' }, { all: [{ is: { column: 'status', value: 'ended' } }, { self: 'ended_by' }] }] },
+  },
+  {
+    // the events a contract let through: what the teacher sees, the learner (and their guardian) sees too; only the
+    // learner's own device sends them, while a member
+    table: 'shared_events',
+    select: {
+      any: [
+        { self: 'person_id' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+      ],
+    },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+  },
 ];
 
 const ident = (c: string): string => {

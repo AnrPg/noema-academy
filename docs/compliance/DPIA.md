@@ -23,6 +23,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
 | Discouragement, dark patterns | | | no guilt texts, no default leaderboard, intervention budget |
 | Children's data | | | picture or QR login, no messaging with strangers |
 
+- Shared learning data (ADR 018, E1-SHARE): only kinds of events the learner accepted, for the subjects and days named,
+  raw or as daily totals, filtered on the device and checked again by the server; never reflections, predictions,
+  self-explanations or other personal records. Kept for `shared_learning` (default 365 days) after the contract ends.
+
 ## 4. Measures and residual risk
 
 - List the measures in force, the residual risk and the decision (go, go with conditions, no go). Sign-off by the DPO.

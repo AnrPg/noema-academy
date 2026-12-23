@@ -43,6 +43,8 @@ export interface EnrolmentStore {
   preview(code: string, now: number): Promise<InvitationPreview | null>;
   /** Accept as the person: membership and enrolment in one go, once per invitation and person. */
   accept(code: string, enrolmentId: string, at: number): Promise<AcceptResult>;
+  /** An enrolment the person may see (their own; a teacher of its class; a manager), null otherwise. */
+  enrolment(id: string): Promise<Enrolment | null>;
   /** The person's own enrolments in a tenant. */
   myEnrolments(tenantId: string): Promise<readonly Enrolment[]>;
 }

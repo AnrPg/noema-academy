@@ -156,6 +156,20 @@ begin
        and (owner = r.subject_id or (operation = 'audit.request_export' and input ->> 'subjectId' = r.subject_id));
     get diagnostics n = row_count; e := e || jsonb_build_object('jobs', n);
   elsif p_context = 'enrolment' then
+    -- share contracts (009_share.sql): the person's own go with the events they let through; those they proposed or
+    -- ended for others stay, anonymised
+    if to_regclass('inst.share_contracts') is not null then
+      execute 'delete from inst.shared_events where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('shared_events', n);
+      execute 'delete from inst.share_contracts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('share_contracts', n);
+      execute 'update inst.share_contracts set proposed_by = $3 where tenant_id = $1 and proposed_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_proposed_by', n);
+      execute 'update inst.share_contracts set ended_by = $3 where tenant_id = $1 and ended_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_ended_by', n);
+    end if;
     -- the enrolment context (007_enrolment.sql); a database without it has nothing to erase there
     if to_regclass('inst.enrolments') is not null then
       execute 'delete from inst.enrolments where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
@@ -243,6 +257,15 @@ begin
      and x.finished_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
                                                               where p.tenant_id = x.tenant_id and p.category = 'erasure_receipts'), 3650);
   get diagnostics n = row_count; out := out || jsonb_build_object('erasure_receipts', n);
+  -- the events a share contract let through (009_share.sql), once the contract has ended for long enough
+  if to_regclass('inst.shared_events') is not null then
+    execute 'delete from inst.shared_events s using inst.share_contracts c
+              where c.id = s.contract_id and c.ended_at is not null
+                and c.ended_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                   where p.tenant_id = c.tenant_id and p.category = ''shared_learning''), 365)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('shared_learning', n);
+  end if;
   return out;
 end $$;
 revoke all on function inst.retention_sweep(bigint) from public;

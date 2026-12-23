@@ -289,7 +289,8 @@ Output:
               "oversight_items",
               "withdrawn_consents",
               "guardian_requests",
-              "erasure_receipts"
+              "erasure_receipts",
+              "shared_learning"
             ]
           },
           "days": {
@@ -673,7 +674,8 @@ Input:
         "oversight_items",
         "withdrawn_consents",
         "guardian_requests",
-        "erasure_receipts"
+        "erasure_receipts",
+        "shared_learning"
       ]
     },
     "days": {
@@ -703,7 +705,8 @@ Output:
         "oversight_items",
         "withdrawn_consents",
         "guardian_requests",
-        "erasure_receipts"
+        "erasure_receipts",
+        "shared_learning"
       ]
     },
     "days": {

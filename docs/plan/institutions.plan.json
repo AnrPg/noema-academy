@@ -2424,7 +2424,7 @@
    "gate_fixture": "tests/share_contract.js: 20 γεγονότα, μόνο τα επιτρεπτά φεύγουν",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "TH1-NOT",

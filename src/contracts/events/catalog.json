@@ -1349,6 +1349,18 @@
       }
     },
     {
+      "name": "LearningEventsShared",
+      "type": "noema.learn.LearningEventsShared.v1",
+      "context": "C13",
+      "from": ["learn.share_events"],
+      "process": false,
+      "codes": ["Β10"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "LearningExportRequested",
       "type": "noema.enrol.LearningExportRequested.v1",
       "context": "C3",
