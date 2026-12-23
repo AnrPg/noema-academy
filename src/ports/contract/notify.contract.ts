@@ -135,5 +135,32 @@ export function notifyContract(name: string, make: TenancyFactory): void {
       );
       assert.deepEqual(await run('m', tx => tx.notify.deliveries(['nt_del0001'])), []);
     });
+
+    test('push devices are the person’s own: newest kept, an endpoint moves to whoever subscribes it last', async () => {
+      const run = await school();
+      const dev = (n: number, at: number) => ({
+        endpoint: `https://fcm.googleapis.com/fcm/send/dev${String(n)}`,
+        p256dh: 'B' + 'A'.repeat(86),
+        auth: 'a'.repeat(22),
+        createdAt: at,
+      });
+      for (let i = 1; i <= 3; i++) await run('l', tx => tx.notify.subscribePush(dev(i, T0 + i), 2));
+      assert.deepEqual((await run('l', tx => tx.notify.pushSubscriptions())).map(s => s.endpoint).sort(), [
+        dev(2, 0).endpoint,
+        dev(3, 0).endpoint,
+      ]);
+      assert.ok((await run('l', tx => tx.notify.pushSubscriptions())).every(s => s.personId === 'l'));
+      assert.deepEqual(await run('m', tx => tx.notify.pushSubscriptions()), []);
+      // the same browser, now signed in as m
+      await run('m', tx => tx.notify.subscribePush(dev(3, T0 + 9), 2));
+      assert.deepEqual(
+        (await run('l', tx => tx.notify.pushSubscriptions())).map(s => s.endpoint),
+        [dev(2, 0).endpoint],
+      );
+      assert.equal(await run('m', tx => tx.notify.unsubscribePush(dev(2, 0).endpoint)), false);
+      assert.equal(await run('l', tx => tx.notify.unsubscribePush(dev(2, 0).endpoint)), true);
+      assert.deepEqual(await run('l', tx => tx.notify.pushSubscriptions()), []);
+      assert.equal((await run('m', tx => tx.notify.pushSubscriptions())).length, 1);
+    });
   });
 }

@@ -2122,6 +2122,30 @@
       }
     },
     {
+      "name": "PushSubscribed",
+      "type": "noema.comm.PushSubscribed.v1",
+      "context": "C11",
+      "from": ["comm.subscribe_push"],
+      "process": false,
+      "codes": ["Θ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PushUnsubscribed",
+      "type": "noema.comm.PushUnsubscribed.v1",
+      "context": "C11",
+      "from": ["comm.unsubscribe_push"],
+      "process": false,
+      "codes": ["Θ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "QaPackExportRequested",
       "type": "noema.report.QaPackExportRequested.v1",
       "context": "C19",

@@ -60,6 +60,8 @@ export interface ApiEnv {
   readonly NOEMA_RATE_LIMIT?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
+  /** the Web Push (VAPID) public key, base64url; unset: comm.get_push_key answers that push is not available */
+  readonly NOEMA_VAPID_PUBLIC_KEY?: string;
 }
 
 /** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
@@ -193,7 +195,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the share contract per enrolment (E1-SHARE)
     handleShareOperations(own, { transact: tenancy, now, newId });
     // notifications and their choices (TH1-NOT)
-    handleNotifyOperations(own, { transact: tenancy, now, newId });
+    handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

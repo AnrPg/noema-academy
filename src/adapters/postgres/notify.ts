@@ -115,6 +115,27 @@ export function pgNotifyStore(tx: SqlClient): NotifyStore {
         [p.personId, JSON.stringify(p.channels), p.quiet?.from ?? null, p.quiet?.to ?? null, p.timeZone, p.locale, p.updatedAt],
       );
     },
+    async pushSubscriptions() {
+      const rows = await tx.query<{ person_id: string; endpoint: string; p256dh: string; auth: string; created_at: Num }>(
+        'select person_id, endpoint, p256dh, auth, created_at from inst.push_subscriptions order by created_at desc, endpoint',
+      );
+      return rows.map(r => ({
+        personId: r.person_id,
+        endpoint: r.endpoint,
+        p256dh: r.p256dh,
+        auth: r.auth,
+        createdAt: Number(r.created_at),
+      }));
+    },
+    async subscribePush(s, max) {
+      await tx.query('select inst.add_push_subscription($1, $2, $3, $4, $5)', [s.endpoint, s.p256dh, s.auth, s.createdAt, max]);
+    },
+    async unsubscribePush(endpoint) {
+      const rows = await tx.query<{ endpoint: string }>('delete from inst.push_subscriptions where endpoint = $1 returning endpoint', [
+        endpoint,
+      ]);
+      return rows.length === 1;
+    },
     async deliveries(notificationIds) {
       if (notificationIds.length === 0) return [];
       const rows = await tx.query<{
@@ -146,6 +167,12 @@ export function pgNotifyStore(tx: SqlClient): NotifyStore {
 /** The worker's queue: the database's functions, outside any person's unit of work. */
 export function pgDeliveryQueue(sql: SqlClient): DeliveryQueue {
   return {
+    async pushTargets(personId) {
+      return sql.query<{ endpoint: string; p256dh: string; auth: string }>('select * from inst.push_targets($1)', [personId]);
+    },
+    async dropPushTarget(endpoint) {
+      await sql.query('select inst.drop_push_subscription($1)', [endpoint]);
+    },
     async claim(now, limit) {
       const rows = await sql.query<{
         notification_id: string;

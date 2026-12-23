@@ -268,6 +268,17 @@ drop policy if exists notification_deliveries_own on inst.notification_deliverie
 create policy notification_deliveries_read on inst.notification_deliveries for select using (person_id = inst.current_person());
 create policy notification_deliveries_create on inst.notification_deliveries for insert with check (false);
 
+-- push_subscriptions
+alter table inst.push_subscriptions enable row level security;
+drop policy if exists push_subscriptions_read on inst.push_subscriptions;
+drop policy if exists push_subscriptions_create on inst.push_subscriptions;
+drop policy if exists push_subscriptions_change on inst.push_subscriptions;
+drop policy if exists push_subscriptions_remove on inst.push_subscriptions;
+drop policy if exists push_subscriptions_own on inst.push_subscriptions;
+create policy push_subscriptions_read on inst.push_subscriptions for select using (person_id = inst.current_person());
+create policy push_subscriptions_create on inst.push_subscriptions for insert with check (person_id = inst.current_person());
+create policy push_subscriptions_remove on inst.push_subscriptions for delete using (person_id = inst.current_person());
+
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
 drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;

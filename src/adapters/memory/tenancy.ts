@@ -29,6 +29,7 @@ import {
   type Delivery,
   type Notification,
   type NotifyPrefs,
+  type PushSubscription,
 } from '../../contracts/notify.ts';
 import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notify.ts';
 import { MAX_REPLAY, WEBHOOK_ID_PATTERN, type WebhookDelivery, type WebhookSubscription } from '../../contracts/webhooks.ts';
@@ -68,6 +69,7 @@ interface Tables {
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
   webhooks: Map<string, WebhookSubscription & { secret: string }>;
+  pushSubs: PushSubscription[];
   webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
 }
 
@@ -100,6 +102,7 @@ const copy = (t: Tables): Tables => ({
   notifications: [...t.notifications],
   deliveries: [...t.deliveries],
   webhooks: new Map(t.webhooks),
+  pushSubs: [...t.pushSubs],
   webhookDeliveries: [...t.webhookDeliveries],
 });
 
@@ -1099,6 +1102,30 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
       db.t.notifyPrefs.set(person, p);
       return Promise.resolve();
     },
+    pushSubscriptions() {
+      return Promise.resolve(
+        db.t.pushSubs.filter(p => p.personId === person).sort((a, b) => b.createdAt - a.createdAt || (a.endpoint < b.endpoint ? -1 : 1)),
+      );
+    },
+    subscribePush(s, max) {
+      // as inst.add_push_subscription: the endpoint is the device's; the person keeps their newest `max`
+      db.t.pushSubs = db.t.pushSubs.filter(p => p.endpoint !== s.endpoint);
+      db.t.pushSubs.push({ ...s, personId: person });
+      const keep = new Set(
+        db.t.pushSubs
+          .filter(p => p.personId === person)
+          .sort((a, b) => b.createdAt - a.createdAt || (a.endpoint < b.endpoint ? -1 : 1))
+          .slice(0, Math.max(1, max))
+          .map(p => p.endpoint),
+      );
+      db.t.pushSubs = db.t.pushSubs.filter(p => p.personId !== person || keep.has(p.endpoint));
+      return Promise.resolve();
+    },
+    unsubscribePush(endpoint) {
+      const before = db.t.pushSubs.length;
+      db.t.pushSubs = db.t.pushSubs.filter(p => !(p.endpoint === endpoint && p.personId === person));
+      return Promise.resolve(db.t.pushSubs.length < before);
+    },
     deliveries(notificationIds) {
       const ids = new Set(notificationIds);
       return Promise.resolve(
@@ -1123,6 +1150,18 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
 export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: string) => string | null = () => null): DeliveryQueue {
   const db = tenancy.db;
   return {
+    pushTargets(personId) {
+      return Promise.resolve(
+        db.t.pushSubs
+          .filter(p => p.personId === personId)
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map(p => ({ endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth })),
+      );
+    },
+    dropPushTarget(endpoint) {
+      db.t.pushSubs = db.t.pushSubs.filter(p => p.endpoint !== endpoint);
+      return Promise.resolve();
+    },
     claim(now, limit) {
       const stale = (d: (typeof db.t.deliveries)[number]): boolean =>
         (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000);
@@ -1522,6 +1561,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     deliveries: [],
     webhooks: new Map(),
     webhookDeliveries: [],
+    pushSubs: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();

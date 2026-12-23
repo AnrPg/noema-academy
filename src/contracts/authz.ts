@@ -432,6 +432,13 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { self: 'person_id' },
     insert: { any: [] },
   },
+  // a person's push subscriptions (TH1-NOT): their own; added through inst.add_push_subscription
+  {
+    table: 'push_subscriptions',
+    select: { self: 'person_id' },
+    insert: { self: 'person_id' },
+    delete: { self: 'person_id' },
+  },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
   // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
   {

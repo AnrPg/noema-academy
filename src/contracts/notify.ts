@@ -145,3 +145,46 @@ export function quietEnd(now: number, quiet: QuietHours | null, tz: string): num
   const day = new Date(Date.UTC(w.y, w.mo - 1, w.d + (tomorrow ? 1 : 0)));
   return instant(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), quiet.to, tz);
 }
+
+/**
+ * Web Push (RFC 8030, 8291, 8292): a person's devices each give the app a push subscription (the push service's
+ * endpoint and the device's keys); the worker encrypts each push for the device, signs it with the server's VAPID key,
+ * and posts it to the endpoint. Only the push services of the browsers are called (PUSH_SERVICES), never another host.
+ */
+export interface PushSubscription {
+  readonly personId: string;
+  /** the push service's address for this device */
+  readonly endpoint: string;
+  /** the device's P-256 public key and auth secret (base64url) */
+  readonly p256dh: string;
+  readonly auth: string;
+  readonly createdAt: number;
+}
+/** a person keeps at most this many devices; the oldest goes */
+export const MAX_PUSH_DEVICES = 10;
+/** the push services of the browsers (host names, and the domains whose hosts are theirs) */
+export const PUSH_SERVICES: readonly string[] = Object.freeze([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+  'web.push.apple.com',
+  'notify.windows.com',
+]);
+export const P256DH_PATTERN = '^[A-Za-z0-9_-]{86,88}={0,2}$';
+export const PUSH_AUTH_PATTERN = '^[A-Za-z0-9_-]{21,24}={0,2}$';
+
+/** Why an endpoint is not a browser's push service (null: it is). It must be written as browsers write it (the URL's own
+ *  form, no fragment), so one device has one key: an alias such as `…#x` would reach the same device under another. */
+export function pushEndpointProblem(raw: string): 'not_url' | 'not_https' | 'not_canonical' | 'not_push_service' | null {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return 'not_url';
+  }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return 'not_https';
+  if (raw.includes('#') || u.href !== raw) return 'not_canonical';
+  const host = u.hostname.toLowerCase();
+  return PUSH_SERVICES.some(s => host === s || host.endsWith(`.${s}`)) ? null : 'not_push_service';
+}

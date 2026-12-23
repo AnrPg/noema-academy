@@ -40,6 +40,19 @@ notification must not carry what the recipient's role may not read, nor words fi
 - Operations `comm.get_notifications`, `comm.mark_read`, `comm.get_preferences`, `comm.set_preferences` (the plan named
   two; reading one's choices and marking notifications read need their own). Events `NotificationPreferencesSet`,
   `NotificationsRead` (new). None is served to agents.
+- **Web Push** (PR 12c, the plan's port Push): a person's device subscribes with the browser's push subscription
+  (`comm.subscribe_push`: its endpoint and keys; `comm.get_push_key` gives the server's VAPID public key,
+  `comm.unsubscribe_push` stops one). The endpoint must belong to a known browser push service (Google, Mozilla, Apple,
+  Microsoft; `PUSH_SERVICES` in src/contracts/notify.ts), so the worker never posts to an address someone picked. A
+  person keeps their 10 newest devices; a device subscribed again by another account moves to it. A subscription is the
+  person's, not a tenant's (as their choices are). The worker sends a push due on the channel `push` to every device of
+  the person: encrypted for the device (RFC 8291, aes128gcm) and signed with the server's VAPID key (RFC 8292, ES256),
+  with the e-mail's subject and words and the link to the app, kept by the push service for a day. Sent when one device
+  took it; a device whose service answers 404 or 410 is dropped; 429, 5xx or no answer: tried again as an e-mail is;
+  no device or no keys: skipped. Keys: `NOEMA_VAPID_PUBLIC_KEY` (API and worker), `NOEMA_VAPID_PRIVATE_KEY` and
+  `NOEMA_VAPID_SUBJECT` (worker, a `mailto:` or `https:` contact); `noema vapid-keys` prints a new pair. Events
+  `PushSubscribed`, `PushUnsubscribed` (new, never sent to webhooks). Table `inst.push_subscriptions`
+  (cloud/sql/institutions/012_push.sql).
 - Retention: category `notifications` (default 180 days, 30 to 730). Erasure: the `enrolment` context deletes the
   person's notifications (with their deliveries) and anonymises those they sent.
 
@@ -48,3 +61,5 @@ notification must not carry what the recipient's role may not read, nor words fi
 - The e-mail address is read from Supabase Auth by the worker only, at sending time; it is never stored in the
   institutions schema. Brevo is a processor of the owner (DPIA).
 - The screens (the 🔔 with the server's notifications, Settings › Notifications) come with UI-2 (PR 19).
+- The push services (Google, Mozilla, Apple, Microsoft) see a device's endpoint, the time and the size of a push, never
+  its words (DPIA). The service worker that shows a push and asks the browser for a subscription comes with UI-2.

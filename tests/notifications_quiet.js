@@ -149,6 +149,56 @@ const ok = (cond, what) => {
   const nb = await pass();
   ok(nb.skipped >= 2, `b has no address and push is not there yet: skipped (${JSON.stringify(nb)})`);
 
+  // 5b · Web Push: b's devices, each subscribed in b's name; a push goes to every device; a gone one is dropped
+  ok((await call('comm.get_push_key', {}, 'b')).value.data.available === false, 'no keys on this server: push is not available');
+  const keyed = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+  handleNotifyOperations(keyed, { ...deps, vapidPublicKey: 'B' + 'x'.repeat(86) });
+  ok((await keyed.call('comm.get_push_key', {}, who('b'))).value.data.publicKey.length === 87, 'with keys it gives the public one');
+  const keys = { p256dh: 'B' + 'A'.repeat(86), auth: 'a'.repeat(22) };
+  const dev = ['https://fcm.googleapis.com/fcm/send/b1', 'https://updates.push.services.mozilla.com/wpush/v2/b2'];
+  const notPush = await call('comm.subscribe_push', { endpoint: 'https://evil.example.org/collect', keys }, 'b');
+  ok(code(notPush) === 'input.invalid' && notPush.error.params.field === 'endpoint', 'an address that is no browser’s push service is refused');
+  ok(code(await call('comm.subscribe_push', { endpoint: dev[0] + '#alias', keys }, 'b')) === 'input.invalid', 'an endpoint with a fragment (an alias of a device) is refused');
+  for (const e of dev) await call('comm.subscribe_push', { endpoint: e, keys }, 'b');
+  const again = await call('comm.subscribe_push', { endpoint: dev[0], keys }, 'b');
+  ok(again.value.data.devices === 2 && again.value.receipt.events.length === 1, 'b has 2 devices; the same one again stays one (PushSubscribed)');
+  const pushes = [];
+  let answer = () => 201;
+  const pusher = { send: (t, p) => { pushes.push({ to: t.endpoint, ...p }); const st = answer(t); return Promise.resolve(typeof st === 'number' ? { status: st } : { error: st }); } };
+  const pushPass = () => deliverDue({ queue, mailer, pusher, catalogs: withGreek, siteUrl: 'https://noema.example.org/', now: clock });
+  await call('class.post', { tenantId, classId: cls.id, body: 'Sixth' }, 't');
+  answer = t => (t.endpoint === dev[1] ? 410 : 201);
+  await pushPass();
+  const pb = (await inbox('b')).notifications.find(x => x.kind === 'class.posted');
+  ok(pushes.length === 2 && pb?.deliveries.find(d => d.channel === 'push').status === 'sent', 'the push goes to both devices; one took it: sent');
+  const shown = JSON.parse(pushes[0].payload);
+  ok(shown.title === 'New post in your class' && shown.url === 'https://noema.example.org/#/notifications' && !pushes[0].payload.includes('Sixth') && pushes[0].ttl === 86400, 'it shows the e-mail’s words and the link, never the post');
+  ok((await store.transact('b', tx => tx.notify.pushSubscriptions())).map(x => x.endpoint).join() === dev[0], 'the device its service says is gone (410) is dropped');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Seventh' }, 't');
+  answer = () => 503;
+  const busyPush = await pushPass();
+  ok(busyPush.retried === 1, 'a busy push service: tried again later');
+  answer = () => 201;
+  now += 60_000;
+  ok((await pushPass()).sent === 1, 'a minute later it goes');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Slow one' }, 't');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Slow two' }, 't');
+  answer = () => { now += 6 * 60_000; return 201; };
+  pushes.length = 0;
+  const slow = await pushPass();
+  answer = () => 201;
+  ok(pushes.length === 1 && slow.retried >= 1, `a pass that runs past 5 minutes starts nothing more: the rest goes back unsent (${JSON.stringify(slow)})`);
+  await pushPass();
+  ok(pushes.length === 2, 'and goes in the next pass');
+  const off = await call('comm.unsubscribe_push', { endpoint: dev[0] }, 'b');
+  ok(off.value.data.removed === true && off.value.data.devices === 0 && off.value.receipt.events.length === 1, 'b stops pushes to the last device (PushUnsubscribed)');
+  ok((await call('comm.unsubscribe_push', { endpoint: dev[0] }, 'a')).value.data.removed === false, 'nobody removes another’s device');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Eighth' }, 't');
+  pushes.length = 0;
+  await pushPass();
+  const last = (await inbox('b')).notifications.find(x => x.kind === 'class.posted');
+  ok(pushes.length === 0 && last.deliveries.find(d => d.channel === 'push').status === 'skipped', 'no device left: the push is skipped, the app has it');
+
   // 6 · share contracts: the learner is told of a proposal, and of an end by someone else
   now = Date.UTC(2026, 11, 25, 13, 0);
   await call('iam.record_consent', { tenantId, learnerId: 'a', purpose: 'learning_data', textVersion: 'learning_data@2026-12-23' }, 'a');

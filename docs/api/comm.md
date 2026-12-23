@@ -271,6 +271,59 @@ Example (learner): My choices
 {}
 ```
 
+## `comm.get_push_key`
+
+The server's Web Push key (VAPID, base64url), for the browser's pushManager.subscribe(); available is false when push is not set up.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/comm/get-push-key` |
+| MCP | — |
+| Scopes | `comm:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "available": {
+      "type": "boolean"
+    },
+    "publicKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{86,88}$"
+    }
+  },
+  "required": [
+    "available"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): The key
+
+```json
+{}
+```
+
 ## `comm.mark_read`
 
 Mark your notifications read: those named, or all of them.
@@ -535,4 +588,146 @@ Example (learner): Quiet at night, in Athens
 
 ```json
 {"quiet":{"from":"22:00","to":"07:00"},"timeZone":"Europe/Athens","channels":{"class.posted":["email"]}}
+```
+
+## `comm.subscribe_push`
+
+Get your notifications as pushes on this device too (the browser's push subscription: its endpoint and keys). You keep your 10 newest devices; push goes only where your choices name it.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/subscribe-push` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `PushSubscribed` |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 1000,
+      "pattern": "^https://"
+    },
+    "keys": {
+      "type": "object",
+      "properties": {
+        "p256dh": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86,88}={0,2}$"
+        },
+        "auth": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{21,24}={0,2}$"
+        }
+      },
+      "required": [
+        "p256dh",
+        "auth"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "endpoint",
+    "keys"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "devices": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "devices"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): This browser
+
+```json
+{"endpoint":"https://fcm.googleapis.com/fcm/send/abc123","keys":{"p256dh":"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM","auth":"tBHItJI5svbpez7KI4CCXg"}}
+```
+
+## `comm.unsubscribe_push`
+
+Stop pushes to one of your devices (its endpoint).
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C11 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/comm/unsubscribe-push` |
+| MCP | — |
+| Scopes | `comm:write` |
+| Emits | `PushUnsubscribed` |
+| Errors | `auth.forbidden`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endpoint": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "endpoint"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "removed": {
+      "type": "boolean"
+    },
+    "devices": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "removed",
+    "devices"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Not on this browser
+
+```json
+{"endpoint":"https://fcm.googleapis.com/fcm/send/abc123"}
 ```

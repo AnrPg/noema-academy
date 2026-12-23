@@ -8,6 +8,7 @@
 import { MAX_ATTEMPTS, RETRY_MS, type NotifyKind } from '../../../contracts/notify.ts';
 import type { DeliveryQueue, DeliveryWork } from '../../../ports/notify.ts';
 import { MailError, type Mail, type Mailer } from '../../../ports/mailer.ts';
+import type { Pusher } from '../../../ports/pusher.ts';
 
 /** locale → key → message (i18n/<component>/<locale>.arb, without the @ entries) */
 export type Catalogs = Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -43,8 +44,28 @@ export function notificationMail(catalogs: Catalogs, w: DeliveryWork & { readonl
   };
 }
 
+/** What a device's service worker shows for a notification: the same words as the e-mail's subject and body, and the
+ *  app's page of notifications. Encrypted for the device, so the push service reads none of it. */
+export function notificationPush(catalogs: Catalogs, w: DeliveryWork, siteUrl: string): string {
+  const k = (part: string): string => message(catalogs, w.locale, `email.notify.${w.kind satisfies NotifyKind}.${part}`);
+  return JSON.stringify({
+    title: k('subject'),
+    body: k('body'),
+    url: `${siteUrl.replace(/\/+$/, '')}/#/notifications`,
+    tag: w.notificationId,
+  });
+}
+
+/** a push waits a day for a device that is off */
+const PUSH_TTL_SEC = 86_400;
+/** a pass starts no delivery after 5 minutes, so each one it starts (one request of at most 10 s per device, all devices
+ *  at once) ends well inside the 10-minute claim */
+const PASS_BUDGET_MS = 5 * 60_000;
+
 export interface DeliverDeps {
   readonly queue: DeliveryQueue;
+  /** null: no Web Push keys configured (push deliveries are skipped) */
+  readonly pusher?: Pusher | null;
   /** null: no e-mail service configured (e-mail deliveries are skipped) */
   readonly mailer: Mailer | null;
   readonly catalogs: Catalogs;
@@ -58,15 +79,36 @@ export async function deliverDue(
   limit = 50,
 ): Promise<{ readonly sent: number; readonly skipped: number; readonly retried: number; readonly failed: number }> {
   const out = { sent: 0, skipped: 0, retried: 0, failed: 0 };
-  const work = await d.queue.claim(d.now(), limit);
+  const start = d.now();
+  const work = await d.queue.claim(start, limit);
   for (const w of work) {
     const at = d.now();
+    // a claim is held 10 minutes: what this pass cannot start in time goes back, unsent, for the next one
+    if (at - start > PASS_BUDGET_MS) {
+      await d.queue.finish(w.notificationId, w.channel, w.attempts, 'pending', at, at, 'deferred');
+      out.retried++;
+      continue;
+    }
     const finish = (status: 'sent' | 'skipped' | 'failed' | 'pending', retryAt: number | null, error: string | null) =>
       d.queue.finish(w.notificationId, w.channel, w.attempts, status, at, retryAt, error);
     if (w.channel === 'push') {
-      // Web Push comes with the app's subscriptions (plan P0-HOOK, PR 12b)
-      await finish('skipped', null, 'push_unavailable');
-      out.skipped++;
+      const outcome = await push(d, w);
+      const done = d.now();
+      const end = (status: 'sent' | 'skipped' | 'failed' | 'pending', retryAt: number | null, error: string | null) =>
+        d.queue.finish(w.notificationId, w.channel, w.attempts, status, done, retryAt, error);
+      if (outcome === 'sent') {
+        await end('sent', null, null);
+        out.sent++;
+      } else if (outcome === 'push_unavailable' || outcome === 'no_device') {
+        await end('skipped', null, outcome);
+        out.skipped++;
+      } else if (outcome === 'busy' && w.attempts < MAX_ATTEMPTS) {
+        await end('pending', done + (RETRY_MS[w.attempts - 1] ?? RETRY_MS[RETRY_MS.length - 1] ?? 60_000), outcome);
+        out.retried++;
+      } else {
+        await end('failed', null, outcome);
+        out.failed++;
+      }
       continue;
     }
     if (!d.mailer) {
@@ -96,4 +138,36 @@ export async function deliverDue(
     }
   }
   return out;
+}
+
+/** One notification to every device of the person: sent when one took it; a device its push service says is gone (404,
+ *  410) goes; a busy or unreachable service is tried again. */
+async function push(d: DeliverDeps, w: DeliveryWork): Promise<'sent' | 'push_unavailable' | 'no_device' | 'busy' | 'refused'> {
+  if (!d.pusher) return 'push_unavailable';
+  const targets = await d.queue.pushTargets(w.personId);
+  if (targets.length === 0) return 'no_device';
+  const payload = notificationPush(d.catalogs, w, d.siteUrl);
+  let busy = false;
+  let refused = false;
+  let gone = 0;
+  let sent = false;
+  const pusher = d.pusher;
+  const answers = await Promise.all(targets.map(async t => ({ t, r: await pusher.send(t, { payload, ttl: PUSH_TTL_SEC }) })));
+  for (const { t, r } of answers) {
+    if ('error' in r) {
+      if (r.error === 'not_push_service') {
+        await d.queue.dropPushTarget(t.endpoint);
+        gone++;
+      } else busy = true;
+    } else if (r.status >= 200 && r.status < 300) sent = true;
+    else if (r.status === 404 || r.status === 410) {
+      await d.queue.dropPushTarget(t.endpoint);
+      gone++;
+    } else if (r.status === 429 || r.status >= 500) busy = true;
+    else refused = true;
+  }
+  if (sent) return 'sent';
+  if (busy) return 'busy';
+  if (gone === targets.length) return 'no_device';
+  return refused ? 'refused' : 'no_device';
 }
