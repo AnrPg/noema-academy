@@ -31,7 +31,7 @@ export abstract class RoadmapDialog extends NoemaElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.style.display = 'contents';
+    if (!this.style.display) this.style.display = 'contents'; // (a part its dialog hides keeps display: none)
     this.#data = requestRoadmapsData(this);
   }
 
