@@ -15,7 +15,7 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | 9 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
 | 10 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 4,314 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
 | 11 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:691` | 1,400 | — | Other languages only when the user asks. … |
-| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:102` | 1,328 | — | Never invent levels the material lacks. … |
+| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:103` | 1,328 | — | Never invent levels the material lacks. … |
 | 13 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,228 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
 | 14 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
 | 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:222` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |

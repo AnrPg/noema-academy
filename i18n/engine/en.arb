@@ -6170,6 +6170,122 @@
   "@engine.act.py.slow": {
     "description": "Note above the still picture when Python did not start in time (a Restart button follows)."
   },
+  "engine.act.code.files": "Files",
+  "@engine.act.code.files": {
+    "description": "Label (for screen readers) of the row of file tabs in a coding activity."
+  },
+  "engine.act.code.readonly": "Read only",
+  "@engine.act.code.readonly": {
+    "description": "Tooltip of a file tab in a coding activity: the learner can read this file but not change it."
+  },
+  "engine.act.code.editor": "Code editor: {file}",
+  "@engine.act.code.editor": {
+    "description": "Accessible name of the code editor of a coding activity; {file} = the file shown, e.g. main.py."
+  },
+  "engine.act.code.answer": "Model answer",
+  "@engine.act.code.answer": {
+    "description": "Tab of a coding activity, shown after Check: the author's solution, read only."
+  },
+  "engine.act.code.input": "Input for Run",
+  "@engine.act.code.input": {
+    "description": "Folding box of a coding activity: the text the program reads (standard input) when the learner presses Run."
+  },
+  "engine.act.code.run": "Run",
+  "@engine.act.code.run": {
+    "description": "Button of a coding activity: run the learner's program and show what it prints."
+  },
+  "engine.act.code.runKey": "Run (Ctrl+Enter)",
+  "@engine.act.code.runKey": {
+    "description": "Tooltip of the Run button of a coding activity, with its keyboard shortcut."
+  },
+  "engine.act.code.runTests": "Run tests",
+  "@engine.act.code.runTests": {
+    "description": "Button of a coding activity: run the tests that grade the learner's code."
+  },
+  "engine.act.code.reset": "Start over",
+  "@engine.act.code.reset": {
+    "description": "Button of a coding activity: put back the starting code."
+  },
+  "engine.act.code.resetAsk": "Put back the starting code? Your changes will be lost.",
+  "@engine.act.code.resetAsk": {
+    "description": "Confirmation before a coding activity puts back its starting code."
+  },
+  "engine.act.code.tests": "Tests",
+  "@engine.act.code.tests": {
+    "description": "Accessible name of the list of tests of a coding activity."
+  },
+  "engine.act.code.hiddenTest": "Hidden test {n}",
+  "@engine.act.code.hiddenTest": {
+    "description": "Name of a test whose content the learner does not see (it only shows passed or failed); {n} = 1, 2, 3…"
+  },
+  "engine.act.code.passed": "passed",
+  "@engine.act.code.passed": {
+    "description": "Read by screen readers after a test's name: the test passed."
+  },
+  "engine.act.code.failed": "failed",
+  "@engine.act.code.failed": {
+    "description": "Read by screen readers after a test's name: the test failed."
+  },
+  "engine.act.code.expectedGot": "Expected: {expected} · Printed: {got}",
+  "@engine.act.code.expectedGot": {
+    "description": "Under a failed test of a coding activity: what the program should print and what it printed."
+  },
+  "engine.act.code.rowsDiffer": "The result's rows are not the ones asked for.",
+  "@engine.act.code.rowsDiffer": {
+    "description": "Under a failed SQL test: the query's result is not the expected table."
+  },
+  "engine.act.code.checkFalse": "The check on the database did not hold.",
+  "@engine.act.code.checkFalse": {
+    "description": "Under a failed SQL test that checks the database after the learner's statements."
+  },
+  "engine.act.code.timeout": "Stopped after {s} s. Does your code ever finish?",
+  "@engine.act.code.timeout": {
+    "description": "A coding activity stopped the program because it ran too long (an endless loop, for example); {s} = seconds."
+  },
+  "engine.act.code.at": "{file}, line {line}",
+  "@engine.act.code.at": {
+    "description": "Where an error is in the learner's code; {file} = file name, {line} = line number."
+  },
+  "engine.act.code.inTest": "while the test ran",
+  "@engine.act.code.inTest": {
+    "description": "Where an error happened: in the test's own code, not in a line of the learner's files."
+  },
+  "engine.act.code.rows": "Rows: {n}",
+  "@engine.act.code.rows": {
+    "description": "Under a result table of a SQL activity: how many rows it has."
+  },
+  "engine.act.code.noOutput": "The program printed nothing.",
+  "@engine.act.code.noOutput": {
+    "description": "Shown after Run when the learner's program printed nothing and had no error."
+  },
+  "engine.act.code.running": "Running…",
+  "@engine.act.code.running": {
+    "description": "Status line of a coding activity while the program runs."
+  },
+  "engine.act.code.testing": "Running the tests…",
+  "@engine.act.code.testing": {
+    "description": "Status line of a coding activity while the tests run."
+  },
+  "engine.act.code.offline": "This needs a file that is not on this device yet, and there is no connection. Connect once and try again.",
+  "@engine.act.code.offline": {
+    "description": "A coding activity needs a part (the SQL engine) that is downloaded the first time, and the device is offline."
+  },
+  "engine.act.code.cannotRun": "The code could not be run here. Try again.",
+  "@engine.act.code.cannotRun": {
+    "description": "A coding activity could not start its runner (rare)."
+  },
+  "engine.act.code.allPass": "All tests pass.",
+  "@engine.act.code.allPass": {
+    "description": "Status line after Run tests when every test passed."
+  },
+  "engine.act.code.figure": "A figure the program drew",
+  "@engine.act.code.figure": {
+    "description": "Alt text of a chart that the learner's Python program drew with matplotlib, shown under its output."
+  },
+  "engine.act.code.score": "Tests passed: {passed} of {total}",
+  "@engine.act.code.score": {
+    "description": "Status line after Run tests; {passed} and {total} are numbers."
+  },
   "engine.py.title": "Python for activities",
   "@engine.py.title": {
     "description": "Title of the Settings section that downloads Python (for interactive activities) ahead, for offline use."

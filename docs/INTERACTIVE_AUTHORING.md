@@ -169,6 +169,15 @@ The circuit-mna@1 and P6 engines (thermal, pid, rf, twin) are not open to mini-a
 those fields use the library engine that models the part you need (`ode@1` for an RC charge or a heat balance, `des@1` for a
 radio channel's traffic) or ask for one with `noema_request_engine`.
 
+## When code (code@1)?
+
+When the skill is writing code itself (a function, a query, a small program, reading data with pandas), the learner writes it in a
+code@1 activity and its tests grade it (`docs/INTERACTIVE_CODE.md`). Start from `code-median` (a Python function with hidden
+tests) or `sql-top-customers` (a SQL query over two tables). Keep the starter files a start, never the answer; write visible tests
+that say what is asked and hidden ones for the edge cases and the usual mistakes. `activity_test.py` checks that the model answer
+(`solution/`) passes every test and the starter files do not. code@1 is practice, not a model: it counts neither in the engine mix
+(Q9) nor in the minigames' share (Q10), so a programming chapter still explores its ideas with engines and games.
+
 ## When Python (py-module@1)?
 
 Only when the numbers need **real numerical work** that the expression language cannot do in a few lines: a frequency response from

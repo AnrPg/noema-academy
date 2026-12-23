@@ -1,6 +1,6 @@
 {
  "packs": {
-  "in": "1686eca40713cadcbce4c45be4c6e4e2ec876654c509c684e63e53922e196ec5",
+  "in": "44740ea76e1c7dfc67c1621c9ec9423ac3d533d020af33a30cbd04a311deef28",
   "out": {
    "good": [
     0,
@@ -732,14 +732,14 @@
     1,
     0,
     [
-     "activity py-filter: the Python file imports scipy: list it in \"packages\""
+     "activity py-filter: the Python file imports scipy: list scipy in \"packages\""
     ]
    ],
    "py: a package not on the list": [
     1,
     0,
     [
-     "activity py-filter: package 'pandas' is not available (numpy, scipy and the allow-listed extras: quantiphy)"
+     "activity py-filter: package \"tensorflow\" is not available (Pyodide's numpy, scipy, pandas, matplotlib, sympy, networkx, scikit-learn, statsmodels, scikit-image, pywavelets, biopython, astropy, xarray, shapely, duckdb, polars, pyarrow, sqlalchemy, beautifulsoup4, lxml, pillow, regex, pydantic, nltk, igraph, cvxpy-base, h5py, opencv-python, mpmath and the allow-listed extras: quantiphy)"
     ]
    ],
    "py: a package twice": [
@@ -753,8 +753,8 @@
     2,
     0,
     [
-     "activity py-filter: packages must be a list of names (numpy, scipy, quantiphy)",
-     "activity py-filter: the Python file imports numpy: list it in \"packages\""
+     "activity py-filter: packages must be a list of names (numpy, scipy, pandas, matplotlib, sympy, networkx, scikit-learn, statsmodels, scikit-image, pywavelets, biopython, astropy, xarray, shapely, duckdb, polars, pyarrow, sqlalchemy, beautifulsoup4, lxml, pillow, regex, pydantic, nltk, igraph, cvxpy-base, h5py, opencv-python, mpmath, quantiphy)",
+     "activity py-filter: the Python file imports numpy: list numpy in \"packages\""
     ]
    ],
    "py: an extra without requiresNetwork": [
@@ -1410,7 +1410,7 @@
   }
  },
  "p6": {
-  "in": "1686eca40713cadcbce4c45be4c6e4e2ec876654c509c684e63e53922e196ec5",
+  "in": "44740ea76e1c7dfc67c1621c9ec9423ac3d533d020af33a30cbd04a311deef28",
   "out": [
    [
     [],
@@ -1578,7 +1578,7 @@
   ]
  },
  "spec": {
-  "in": "1686eca40713cadcbce4c45be4c6e4e2ec876654c509c684e63e53922e196ec5",
+  "in": "44740ea76e1c7dfc67c1621c9ec9423ac3d533d020af33a30cbd04a311deef28",
   "out": [
    [],
    [
@@ -2565,7 +2565,34 @@
   "out": [
    [
     "numpy",
-    "scipy"
+    "scipy",
+    "pandas",
+    "matplotlib",
+    "sympy",
+    "networkx",
+    "scikit-learn",
+    "statsmodels",
+    "scikit-image",
+    "pywavelets",
+    "biopython",
+    "astropy",
+    "xarray",
+    "shapely",
+    "duckdb",
+    "polars",
+    "pyarrow",
+    "sqlalchemy",
+    "beautifulsoup4",
+    "lxml",
+    "pillow",
+    "regex",
+    "pydantic",
+    "nltk",
+    "igraph",
+    "cvxpy-base",
+    "h5py",
+    "opencv-python",
+    "mpmath"
    ],
    [
     "quantiphy"
@@ -2578,7 +2605,7 @@
   ]
  },
  "py.items": {
-  "in": "87f69f22f54bb040e55f37e8ebfb0edb2289018e38658268b7686cd33d932a74",
+  "in": "76868970c0d730015c4280338ac40da5c2abd57e584f037c43a3b0ea40f647ec",
   "out": [
    [
     [],
@@ -2653,7 +2680,7 @@
     [],
     [
      [
-      "the Python file imports scipy: list it in \"packages\""
+      "the Python file imports scipy: list scipy in \"packages\""
      ],
      []
     ]
@@ -2676,7 +2703,7 @@
     [],
     [
      [
-      "the Python file imports numpy: list it in \"packages\""
+      "the Python file imports numpy: list numpy in \"packages\""
      ],
      []
     ]
@@ -2846,7 +2873,7 @@
   ]
  },
  "h5p.registry": {
-  "in": "1686eca40713cadcbce4c45be4c6e4e2ec876654c509c684e63e53922e196ec5",
+  "in": "44740ea76e1c7dfc67c1621c9ec9423ac3d533d020af33a30cbd04a311deef28",
   "out": {
    "h5p good": [],
    "h5p good in el and ru": [],

@@ -57,6 +57,7 @@ python3 scripts/activity_new.py work/<id> <activity-id> --runtime sim-spec@1   #
 python3 scripts/activity_new.py work/<id> <activity-id> --from rc-transient     # a circuit (circuit-mna@1): a netlist, R and C on sliders, a scope trace
 python3 scripts/activity_new.py work/<id> <activity-id> --from led-bench        # a fault-finding bench: a hidden fault, multimeter/scope/logic, a diagnosis graded by checks
 python3 scripts/activity_new.py work/<id> <activity-id> --from py-filter        # Python (py-module@1, numpy): main.py step() feeds a spec's controls and plots — only when numbers need real numerics (17–37 MB download, website only)
+python3 scripts/activity_new.py work/<id> <activity-id> --runtime code@1        # the learner writes code (code@1: Python, JavaScript, TypeScript, SQL), hidden tests grade it; --from sql-top-customers for a SQL query; activity_test.py checks the model answer passes and the starter does not (docs: INTERACTIVE_CODE.md)
 python3 scripts/activity_new.py work/<id> <activity-id> --from heatsink        # or pid-tune, lora-link, sensor-node: heat (thermal@1), a control loop (pid@1), a radio link (rf@1), an IoT node twin (twin@1)
 python3 scripts/activity_new.py work/<id> <activity-id> --from wasm-oscillator # rarely: a spec whose model is a WebAssembly module (wasm-module@1); activity_lint checks the module
 python3 scripts/activity_new.py work/<id> <activity-id> --from alias-lab   # an older plain mini-app (sliders, no game): only as a starting point for code, never as the finished activity

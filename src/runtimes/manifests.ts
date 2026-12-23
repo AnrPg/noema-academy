@@ -31,6 +31,8 @@ const LIST: readonly (readonly [`${string}@${number}`, RuntimeSwitch, (readonly 
   // Python needs the site's service worker and cache, Workers and WebAssembly: never file:// or the one-file bundle
   ['py-module@1', 'on', [], { where: 'website', note: 'engine.act.py.noHere' }],
   ['h5p@1', 'on'],
+  // the coding activity (docs/INTERACTIVE_CODE.md): JavaScript, TypeScript and SQL run anywhere; a Python item needs the website (its failText)
+  ['code@1', 'on'],
 ];
 
 /** every runtime the registry holds */
