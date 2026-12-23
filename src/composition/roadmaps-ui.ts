@@ -161,9 +161,9 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
     if (!v) throw new Error(`${file} is not loaded`);
     return v;
   };
-  const SH = (): NonNullable<Globals['NoemaCurShare']> => need('NoemaCurShare', 'engine/curshare.js');
-  const J = (): NonNullable<Globals['NoemaCurJobs']> => need('NoemaCurJobs', 'engine/curjobs.js');
-  const SP = (): NonNullable<Globals['NoemaSourcePlan']> => need('NoemaSourcePlan', 'engine/sourceplan.js');
+  const SH = (): NonNullable<Globals['NoemaCurShare']> => need('NoemaCurShare', 'NoemaCore.roadmaps.share');
+  const J = (): NonNullable<Globals['NoemaCurJobs']> => need('NoemaCurJobs', 'NoemaCore.roadmaps.jobs');
+  const SP = (): NonNullable<Globals['NoemaSourcePlan']> => need('NoemaSourcePlan', 'NoemaCore.roadmaps.sourcePlan');
   const cloudOn = (acc: string): boolean => {
     const s = g().NoemaCloud?.session?.();
     return !!s && acc === 'u_' + s.user.id;
@@ -219,7 +219,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
     passStep: (_acc, c, id, score) => C().Gen.passTest(c, id, score),
     async decide(acc, cid, pid, approve) {
       const J = g().NoemaCurJobs;
-      if (!J) return 'engine/curjobs.js is not loaded';
+      if (!J) return 'NoemaCore.roadmaps.jobs is not there';
       const r = await J.App.decide(acc, cid, pid, approve);
       return r.error ?? null;
     },
@@ -361,14 +361,14 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
         if (['claudeapp', 'auto', 'claude', 'gemini'].includes(pref)) return pref;
         return cloudOn(acc) || !g().NoemaLLM?.pick(acc, 'auto') ? 'claudeapp' : 'auto';
       },
-      unzip: f => need('NoemaCurImport', 'engine/curimport.js').unzipMaterial(f),
+      unzip: f => need('NoemaCurImport', 'NoemaCore.roadmaps.import').unzipMaterial(f),
       inventory: (files, onLog) => SP().inventory(files, { onLog }),
       estimate: (inv, o) => SP().estimate(inv, o),
       propose: (acc, inv, o) => SP().propose(acc, inv, o),
       task: (inv, o) => SP().task(inv, o),
       fromAnswer: (text, inv) => SP().fromAnswer(text, inv),
       async makeRoadmap(acc, p, inv, o) {
-        const I = need('NoemaCurImport', 'engine/curimport.js'),
+        const I = need('NoemaCurImport', 'NoemaCore.roadmaps.import'),
           { parsed, assignments } = SP().roadmapImport(p, inv);
         let c = await I.create(acc, parsed, {
           title: o.title,
