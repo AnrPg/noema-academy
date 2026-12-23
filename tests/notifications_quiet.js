@@ -158,6 +158,7 @@ const ok = (cond, what) => {
   const dev = ['https://fcm.googleapis.com/fcm/send/b1', 'https://updates.push.services.mozilla.com/wpush/v2/b2'];
   const notPush = await call('comm.subscribe_push', { endpoint: 'https://evil.example.org/collect', keys }, 'b');
   ok(code(notPush) === 'input.invalid' && notPush.error.params.field === 'endpoint', 'an address that is no browser’s push service is refused');
+  ok(code(await call('comm.subscribe_push', { endpoint: dev[0] + '#alias', keys }, 'b')) === 'input.invalid', 'an endpoint with a fragment (an alias of a device) is refused');
   for (const e of dev) await call('comm.subscribe_push', { endpoint: e, keys }, 'b');
   const again = await call('comm.subscribe_push', { endpoint: dev[0], keys }, 'b');
   ok(again.value.data.devices === 2 && again.value.receipt.events.length === 1, 'b has 2 devices; the same one again stays one (PushSubscribed)');
@@ -180,6 +181,15 @@ const ok = (cond, what) => {
   answer = () => 201;
   now += 60_000;
   ok((await pushPass()).sent === 1, 'a minute later it goes');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Slow one' }, 't');
+  await call('class.post', { tenantId, classId: cls.id, body: 'Slow two' }, 't');
+  answer = () => { now += 6 * 60_000; return 201; };
+  pushes.length = 0;
+  const slow = await pushPass();
+  answer = () => 201;
+  ok(pushes.length === 1 && slow.retried >= 1, `a pass that runs past 5 minutes starts nothing more: the rest goes back unsent (${JSON.stringify(slow)})`);
+  await pushPass();
+  ok(pushes.length === 2, 'and goes in the next pass');
   const off = await call('comm.unsubscribe_push', { endpoint: dev[0] }, 'b');
   ok(off.value.data.removed === true && off.value.data.devices === 0 && off.value.receipt.events.length === 1, 'b stops pushes to the last device (PushUnsubscribed)');
   ok((await call('comm.unsubscribe_push', { endpoint: dev[0] }, 'a')).value.data.removed === false, 'nobody removes another’s device');

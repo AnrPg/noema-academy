@@ -22,8 +22,12 @@ declare
   me text := inst.current_person();
 begin
   if me is null then raise exception 'a person''s function' using errcode = '42501'; end if;
-  delete from inst.push_subscriptions where endpoint = p_endpoint;
-  insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values (p_endpoint, me, p_p256dh, p_auth, p_at);
+  -- one registration of a person at a time, so two at once cannot both stay under the limit
+  perform pg_advisory_xact_lock(hashtextextended('inst.push_subscriptions:' || me, 0));
+  insert into inst.push_subscriptions as s (endpoint, person_id, p256dh, auth, created_at)
+       values (p_endpoint, me, p_p256dh, p_auth, p_at)
+  on conflict (endpoint) do update
+       set person_id = excluded.person_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at;
   delete from inst.push_subscriptions s
    where s.person_id = me
      and s.endpoint not in (select x.endpoint from inst.push_subscriptions x where x.person_id = me

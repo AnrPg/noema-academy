@@ -58,6 +58,9 @@ export function notificationPush(catalogs: Catalogs, w: DeliveryWork, siteUrl: s
 
 /** a push waits a day for a device that is off */
 const PUSH_TTL_SEC = 86_400;
+/** a pass starts no delivery after 5 minutes, so each one it starts (one request of at most 10 s per device, all devices
+ *  at once) ends well inside the 10-minute claim */
+const PASS_BUDGET_MS = 5 * 60_000;
 
 export interface DeliverDeps {
   readonly queue: DeliveryQueue;
@@ -76,9 +79,16 @@ export async function deliverDue(
   limit = 50,
 ): Promise<{ readonly sent: number; readonly skipped: number; readonly retried: number; readonly failed: number }> {
   const out = { sent: 0, skipped: 0, retried: 0, failed: 0 };
-  const work = await d.queue.claim(d.now(), limit);
+  const start = d.now();
+  const work = await d.queue.claim(start, limit);
   for (const w of work) {
     const at = d.now();
+    // a claim is held 10 minutes: what this pass cannot start in time goes back, unsent, for the next one
+    if (at - start > PASS_BUDGET_MS) {
+      await d.queue.finish(w.notificationId, w.channel, w.attempts, 'pending', at, at, 'deferred');
+      out.retried++;
+      continue;
+    }
     const finish = (status: 'sent' | 'skipped' | 'failed' | 'pending', retryAt: number | null, error: string | null) =>
       d.queue.finish(w.notificationId, w.channel, w.attempts, status, at, retryAt, error);
     if (w.channel === 'push') {
@@ -141,8 +151,9 @@ async function push(d: DeliverDeps, w: DeliveryWork): Promise<'sent' | 'push_una
   let refused = false;
   let gone = 0;
   let sent = false;
-  for (const t of targets) {
-    const r = await d.pusher.send(t, { payload, ttl: PUSH_TTL_SEC });
+  const pusher = d.pusher;
+  const answers = await Promise.all(targets.map(async t => ({ t, r: await pusher.send(t, { payload, ttl: PUSH_TTL_SEC }) })));
+  for (const { t, r } of answers) {
     if ('error' in r) {
       if (r.error === 'not_push_service') {
         await d.queue.dropPushTarget(t.endpoint);

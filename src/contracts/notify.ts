@@ -174,8 +174,9 @@ export const PUSH_SERVICES: readonly string[] = Object.freeze([
 export const P256DH_PATTERN = '^[A-Za-z0-9_-]{86,88}={0,2}$';
 export const PUSH_AUTH_PATTERN = '^[A-Za-z0-9_-]{21,24}={0,2}$';
 
-/** Why an endpoint is not a browser's push service (null: it is). */
-export function pushEndpointProblem(raw: string): 'not_url' | 'not_https' | 'not_push_service' | null {
+/** Why an endpoint is not a browser's push service (null: it is). It must be written as browsers write it (the URL's own
+ *  form, no fragment), so one device has one key: an alias such as `…#x` would reach the same device under another. */
+export function pushEndpointProblem(raw: string): 'not_url' | 'not_https' | 'not_canonical' | 'not_push_service' | null {
   let u: URL;
   try {
     u = new URL(raw);
@@ -183,6 +184,7 @@ export function pushEndpointProblem(raw: string): 'not_url' | 'not_https' | 'not
     return 'not_url';
   }
   if (u.protocol !== 'https:' || u.username || u.password || u.port) return 'not_https';
+  if (raw.includes('#') || u.href !== raw) return 'not_canonical';
   const host = u.hostname.toLowerCase();
   return PUSH_SERVICES.some(s => host === s || host.endsWith(`.${s}`)) ? null : 'not_push_service';
 }
