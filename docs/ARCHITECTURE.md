@@ -123,6 +123,12 @@ are the learning log (`src/composition/learning.ts`).
 | `tools.ts` | (imported by Node scripts) | memory storage, the system clock, the given catalogs, a recording notifier and inline Compute; no network |
 | `connector.ts` | the MCP server (Netlify function) | `register()` wires `src/connector` (one module per tool, sagas, the entry tables) with the app engine files it shares, loaded in a scope of their own (`src/connector/engine/legacy.ts`), and hands those files `NoemaCore = { contracts, engines }`: the ES modules of `src/contracts` and the engine library with every engine in hand (`src/engines/node.ts`, the pack checks are synchronous); bundled by `tools/connector_bundle.mjs` |
 
+The language courses' checks run through the same bridge: `src/composition/noema-tools-lang.ts` adds the operations
+`lang.*` (the course validator, the catalogue of phenomena, the parallel order, the script modules, the playbook's plan, adding a
+package, the helpers of `tools/langlib.py`) over `src/features/languages/domain`, and the command `serve` keeps one node process
+for the many small calls of `tools/langlib.py` (`noema_core.serve_call`). The domain reads a course folder through the
+`CourseTree` it is handed (`course-tree.ts`); the Node bridge hands it the disk.
+
 The Worker script comes from the one-file bundle's `<script type="text/plain" id="noema-worker:worker">` when that
 exists. Otherwise it is the file next to `build/app.js` (`build/worker.js`). A page opened from `file://` gets no Worker, so its jobs run
 inline. The Compute port promises the same results either way.

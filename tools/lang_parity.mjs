@@ -1,0 +1,319 @@
+/* noema-lite — the parity harness of the language runtime (phase P1: engine/langcore.js → src/features/languages/domain).
+
+   Runs the OLD runtime (engine/langcore.js) and the NEW one (build/langcore-node.cjs, built by `npm run build`) side by side on
+   every course under library/languages (and the mini course of the tests), with the same learner history and the same seeded
+   random sources, and compares what every API function returns. The old file stays until the port is complete; this harness
+   proves the port changes nothing.
+
+     · the API surface: every name of the new NoemaLang must be in the old one, with the same kind (function / value), and its
+       constants equal; the old names not ported yet are listed by section (they are the work left);
+     · every ported function, called on every course with many arguments: the results must be deeply equal (Sets, Maps and
+       the properties of a Set compared too; object keys in any order, arrays in order);
+     · PENDING: functions whose results also depend on sections not ported yet (exercise generators of later sections, the
+       polyglot step of the session plan): run and reported, never failing — a section's porter removes its entry when the
+       section lands, and from then on any difference fails.
+
+   Usage: npm run build && node tools/lang_parity.mjs [--quick] [--verbose]
+          --quick: a sample of the words and sentences of each course (a few seconds); default: all of them.
+   Exit code 0 = every ported function agrees; 1 = a difference (the first ones are printed, with the call). */
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const QUICK = process.argv.includes('--quick'), VERBOSE = process.argv.includes('--verbose');
+const NEW_FILE = path.join(ROOT, 'build', 'langcore-node.cjs');
+if (!fs.existsSync(NEW_FILE)) { console.error('✗ build/langcore-node.cjs is missing: run `npm run build` first'); process.exit(2); }
+const OLD = require(path.join(ROOT, 'engine', 'langcore.js'));
+const NEW = require(NEW_FILE);
+
+/** Functions whose results depend on sections not ported yet → the section. A porter removes the entry with the section. */
+const PENDING = {
+  exercises: 'generators of P4–P9 (GEN): only the calls whose generators include one; the core types must agree',
+  lessonCheck: 'generators of P4–P9 (GEN), through exercises: only the lessons with such a function',
+  planSession: 'P6 polyPlan (the session step registered by lang-poly)',
+};
+/** The generator types the core builds itself (lang-exercises.ts); any other type comes from a later section (GEN). */
+const CORE_TYPES = new Set(['inflect', 'principal_parts', 'gender_article', 'measure_word', 'sentence_meaning', 'build_sentence', 'word_order', 'transform', 'quiz']);
+const GEN_PORTED = [];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
+/** Does exercises(C, …, code, fid, {auto}) use a generator of a section not ported yet? */
+function genPending(C, code, fid, auto) {
+  const g = C.lang[code].grammar[fid]; if (!g) return false;
+  const gens0 = g.generators && g.generators.length ? g.generators : [{ type: 'sentence_meaning' }, { type: 'build_sentence' }, { type: 'transform' }];
+  const types = gens0.concat(auto ? OLD.autoGenerators(C, code, fid, gens0) : []).map(x => x.type);
+  return types.some(t => !CORE_TYPES.has(t) && !GEN_PORTED.includes(t));
+}
+
+/* ---------- the old API by section (the Object.assign(API, {…}) lines of engine/langcore.js) ---------- */
+function oldSections() {
+  const src = fs.readFileSync(path.join(ROOT, 'engine', 'langcore.js'), 'utf8'), out = {};
+  const names = s => s.split(',').map(x => x.trim().split(':')[0].trim()).filter(x => /^[A-Za-z_$][\w$]*$/.test(x));
+  const core = /const API = \{([\s\S]*?)\};/.exec(src);
+  out.core = names(core[1]).concat(['wordParams', 'GEN']);
+  for (const m of src.matchAll(/Object\.assign\(API, \{([^}]*)\}\);\s*(?:\/\/\s*(P\d\w*)[^\n]*)?/g)) {
+    const sec = m[2] || (/parallelLanes/.test(m[1]) ? 'P4' : /DEEP_TYPES/.test(m[1]) ? 'P5v' : /typedAnswer/.test(m[1]) ? 'P7' : '?');
+    out[sec] = (out[sec] || []).concat(names(m[1]));
+  }
+  out.P8 = (out.P8 || []).concat(Object.keys(OLD).filter(k => !Object.values(out).flat().includes(k)));   // Object.assign(API, LANG_P8)
+  return out;
+}
+
+/* ---------- deep comparison ---------- */
+function norm(x, seen = new Map()) {
+  if (x === null || typeof x !== 'object') return typeof x === 'function' ? '[function]' : x;
+  if (seen.has(x)) return '[cycle]';
+  seen.set(x, true);
+  let r;
+  if (x instanceof Set) { r = { $set: [...x].map(v => norm(v, seen)) }; for (const k of Object.keys(x)) r['$.' + k] = norm(x[k], seen); }
+  else if (x instanceof Map) r = { $map: [...x].map(([k, v]) => [norm(k, seen), norm(v, seen)]) };
+  else if (Array.isArray(x)) r = x.map(v => norm(v, seen));
+  else { r = {}; for (const k of Object.keys(x)) if (!k.startsWith('_')) r[k] = norm(x[k], seen); }   // _caches (X._script, X._lemmaIdx …) are not results
+  seen.delete(x);
+  return r;
+}
+/** → null when equal, else the path of the first difference */
+function diff(a, b, at = '') {
+  if (a === b) return null;
+  if (typeof a === 'number' && typeof b === 'number' && Number.isNaN(a) && Number.isNaN(b)) return null;
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return `${at || '.'}: ${show(a)} ≠ ${show(b)}`;
+  if (Array.isArray(a) !== Array.isArray(b)) return `${at}: array ≠ object`;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return `${at}: length ${a.length} ≠ ${b.length}`;
+    for (let i = 0; i < a.length; i++) { const d = diff(a[i], b[i], `${at}[${i}]`); if (d) return d; }
+    return null;
+  }
+  const ka = Object.keys(a).filter(k => a[k] !== undefined).sort(), kb = Object.keys(b).filter(k => b[k] !== undefined).sort();
+  if (ka.join('\0') !== kb.join('\0')) return `${at}: keys {${ka.filter(k => !kb.includes(k)).join(',')}} vs {${kb.filter(k => !ka.includes(k)).join(',')}}`;
+  for (const k of ka) { const d = diff(a[k], b[k], `${at}.${k}`); if (d) return d; }
+  return null;
+}
+const show = v => { const s = JSON.stringify(v); return s === undefined ? String(v) : s.length > 160 ? s.slice(0, 160) + '…' : s; };
+
+/* ---------- the run ---------- */
+const stats = {};   // fn → {calls, same, diff, pending}
+const failures = [];
+const stat = fn => (stats[fn] = stats[fn] || { calls: 0, same: 0, diff: 0, pending: 0 });
+const outcome = f => { try { return { v: f() }; } catch (e) { return { err: String(e && e.message || e) }; } };
+/** Calls fn on both runtimes with the arguments argsOf(runtime) gives, and compares the results. pending: this call depends on
+    a section not ported yet (default: the function is in PENDING). */
+function check(fn, label, argsOf, { post = x => x, pending = !!PENDING[fn] } = {}) {
+  const s = stat(fn); s.calls++;
+  const a = outcome(() => post(OLD[fn](...argsOf(OLD, 'old')), OLD)), b = outcome(() => post(NEW[fn](...argsOf(NEW, 'new')), NEW));
+  const d = a.err || b.err ? (a.err === b.err ? null : `throws: ${show(a.err)} ≠ ${show(b.err)}`) : diff(norm(a.v), norm(b.v));
+  if (!d) { s.same++; return; }
+  if (pending) { s.pending++; return; }
+  s.diff++;
+  if (failures.length < 25) failures.push(`${fn}(${label}) ${d}`);
+}
+/** A small seeded random source (the same sequence for both runtimes). */
+const rngOf = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const sample = (arr, n, seed = 7) => { if (!QUICK || arr.length <= n) return arr; const r = rngOf(seed), out = arr.slice(); for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out.slice(0, n); };
+
+/* the API surface */
+const sections = oldSections();
+const surface = [];
+for (const k of Object.keys(NEW)) {
+  if (!(k in OLD)) { surface.push(`NoemaLang.${k} is new (not in engine/langcore.js)`); continue; }
+  if (typeof NEW[k] !== typeof OLD[k]) surface.push(`NoemaLang.${k}: ${typeof NEW[k]} ≠ ${typeof OLD[k]}`);
+  else if (typeof NEW[k] !== 'function' && k !== 'GEN') { const d = diff(norm(OLD[k]), norm(NEW[k])); if (d) surface.push(`NoemaLang.${k} ${d}`); }
+}
+const todo = Object.fromEntries(Object.entries(sections).map(([sec, ns]) => [sec, [...new Set(ns)].filter(n => !(n in NEW))]));
+
+/* the courses */
+function folderIO(dir) {
+  const read = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+  const list = rel => { const p = path.join(dir, rel); return fs.existsSync(p) ? fs.readdirSync(p).filter(f => f.endsWith('.json')).sort() : []; };
+  return { read, list };
+}
+const LIB = path.join(ROOT, 'library', 'languages');
+const COURSES = [
+  ...fs.readdirSync(LIB).filter(d => !d.startsWith('_') && fs.existsSync(path.join(LIB, d, 'course.json'))).map(d => path.join(LIB, d)),
+  path.join(ROOT, 'tests', 'fixtures', 'lang-mini'),
+];
+
+/* functions without a course */
+const V = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'lang-vectors.json'), 'utf8'));
+for (const c of V.canon) for (const fn of ['canon', 'cellParts']) check(fn, show(c[0]), () => [c[0]]);
+for (const c of V.strip) { check('stripMarks', show(c), () => [c[0], c[1]]); check('hasMarks', show(c), () => [c[0], c[1]]); }
+for (const c of V.pinyinValid) for (const fn of ['pinyinSyllableErrors', 'pinyinTone']) check(fn, c[0], () => [c[0]]);
+for (const c of V.pinyinNumbers) { check('pinyinNumbersToMarks', c[0], () => [c[0]]); check('pinyinMarksToNumbers', c[1], () => [c[1]]); check('pinyinSplit', c[0], () => [c[0]]); }
+for (const c of V.join) check('joinTokens', show(c), () => [c[0], c[1]]);
+for (const s of ['', 'abc', 'Ärger', 'ẞ', '漢字', 'x']) { check('capFirst', s, () => [s]); check('nfc', s, () => [s]); check('isHan', s, () => [s || 'a']); }
+for (const c of ['V;PRS;3;SG', 'N;NOM;SG;PSS1S', 'N;POSS;3;PL;FEM', 'N;POSS;2;SG;MASC', 'ADJ', '', 'V;PST;PTCP', 'N;GEN;DU;CSTR']) { check('cellLabel', c, () => [c]); check('cellHas', c, () => [c, ['SG']]); }
+for (const v of [{ Number: 'PL' }, { Polarity: 'NEG', Tense: 'PST' }, { Address: 'informal (to a friend)' }, { Formality: 'Formal' }, { Weird: 'x' }, null])
+  check('variantLabel', show(v), () => [v]);
+for (const s of [3, 0, 99]) for (const g of [true, false, 'again', 'hard', 'good', 'easy', 0, 5, 'nope']) check('sm2', `${s},${g}`, () => [s ? { reps: s, ivl: s * 2, ease: 2.3, lapses: 1, streak: s, due: 10 } : null, g, 20]);
+const NOTES = ['plain', '**bold** and *it* and \\* star', '- a\n- b\n  more\n→ ex\n\n1. one\n2) two', '→ alone', 'a *b c* d*e*', '**x', '*', 'line\r\nline2', null];
+for (const t of NOTES) check('noteMarkdown', show(t), () => [t]);
+for (const f of ['on', 'draft', 'preview', { status: 'on', coverage: { 1: { total: 3, done: 2, stale: 1 } } }, { status: 'on', coverage: { 1: { total: 3, done: 2, missing: 1 } } }, { status: 'on', coverage: { tier1: 0.5 } }, null])
+  for (const o of [{}, { preview: true }, { drafts: true }]) check('facadeUsable', show([f, o]), () => [f, o]);
+for (const o of [{}, { native: { code: 'el' }, facades: { el: 'on' } }, { native: { code: 'el-GR' }, facades: ['el', 'el-CY'], uiLocale: 'el-CY' }, { override: 'ru', facades: { ru: 'draft' }, drafts: true }, { uiLocale: 'en-US' }, { native: { code: 'de' }, facades: { de: { status: 'preview' } }, preview: true }])
+  check('explanationLocale', show(o), () => [o]);
+const KNOWS = [[], ['el'], [{ code: 'ru', level: 'native' }, { code: 'de', level: 'C1' }, { code: 'fr', level: 'B2' }], [{ name: 'Quenya', level: 'native', type: 'fusional', family: 'Elvish' }, { code: 'tr', level: 'c2' }], [{ code: 'zz', level: 'native', family: 'Semitic' }], [{ name: 'Mystery', level: 'C1' }]];
+for (const k of KNOWS) { check('speaksOf', show(k), () => [k, { code: 'ru' }]); check('nativeOf', show(k), () => [null, null, k]); }
+const CNOTES = [{ for: 'el', text: 'el note' }, { for: 'ru', text: 'ru' }, { for: 'family:Slavic', text: 'slav' }, { for: 'type:fusional', text: 'fus' }, { for: 'de', text: 'de', ai: true }, { for: 'Quenya', text: 'q' }, { for: 'branch:Semitic', text: 'sem' }, { for: 'zh', text: null }, null];
+for (const nat of [null, { code: 'el', name: 'Greek' }, { name: 'Quenya', family: 'Elvish', type: 'fusional' }, { code: 'he', branch: 'Semitic (Northwest)' }])
+  for (const o of [{}, { speaks: ['de', { name: 'Quenya', level: 'C2' }], learning: ['ar', 'zh'], page: 'ru', seeAlso: [{ lang: 'zh', fn: 'f' }, { lang: 'ja', fn: 'g' }] }]) {
+    check('contrastFor', show([nat, o]), () => [CNOTES, nat, o]);
+    check('contrastNotes', show([nat, o]), R => [R.contrastFor(CNOTES, nat, o)]);
+    check('contrastNotes', show([nat, o]) + ' folded:false', R => [R.contrastFor(CNOTES, nat, o), { folded: false }]);
+    check('nativeKnows', show(nat), R => [R.nativeOf(null, nat)]);
+    check('nativeRule', show([nat, o]), R => [R.nativeOf(null, nat), o]);
+  }
+for (const s of [{ gloss: 'Hello (to a woman, formal)!' }, { gloss: "I can't go." }, { mk: { k: 'x' } }, null, { gloss: '' }]) check('meaningKeyOf', show(s), () => [s]);
+for (const s of ['', 'abc', 'Ελληνικά']) check('hash36', s, () => [s]);
+for (const s of ['The (men) [pl] go', "you'll see"]) check('glossKey', s, () => [s]);
+for (const a of [[['de', 'zh'], undefined, undefined], [['de', 'zh'], ['zh'], ['de']], [['de', 'zh'], ['fr'], null], [['de'], ['fr'], ['de']], [null, null, null]])
+  check('studyLangs', show(a), () => a);
+check('facadeAddress', 'x', () => ['c:veg.carrot/gloss']); check('facadeAddress', 'bad', () => ['zz:veg/gloss']); check('facadeAddress', 'esc', () => ['x:de:Haus/profile/a~1b~0c']);
+check('facadeTexts', 'map', () => [{ 'c:a/gloss': { t: 'A' }, 'zz:b': 'B', 'n:x/title': 'X', bad: 1 }]);
+check('facadeTexts', 'built', () => [{ locale: 'el', status: 'on', texts: { 'c:a/gloss': 'A' } }]);
+check('facadeTexts', 'format', () => [{ format: 'x', 'c:a/gloss': 'A' }]);
+
+/* every course */
+for (const dir of COURSES) {
+  const name = path.relative(ROOT, dir), io = folderIO(dir), t0 = Date.now();
+  check('readCourse', name, () => [io.read, io.list]);
+  const D = { old: OLD.readCourse(io.read, io.list), new: NEW.readCourse(io.read, io.list) };
+  const langs = D.old.course.languages;
+  check('course', name, (R, w) => [D[w]]);
+  check('course', name + ' languages', (R, w) => [D[w], { languages: langs.slice(-2) }]);
+  const C = { old: OLD.course(D.old), new: NEW.course(D.new) };
+  const C0 = C.old;
+  check('pathGroups', name, (R, w) => [C[w]]);
+  check('pathGroups', name + ' some', (R, w) => [C[w], langs.slice(1)]);
+
+  // a facade over the master: every text address of a few kinds, translated as "[el] …"
+  const fac = { locale: 'el', status: 'on', texts: {} };
+  for (const f of D.old.fields) for (const c of f.concepts.slice(0, 20)) if (typeof c.gloss === 'string') fac.texts[`c:${c.id}/gloss`] = '[el] ' + c.gloss;
+  for (const n of D.old.nodes.slice(0, 20)) if (typeof n.title === 'string') fac.texts[`n:${n.id}/title`] = '[el] ' + n.title;
+  for (const code of langs) {
+    for (const s of D.old.langs[code].bank.slice(0, 30)) if (typeof s.gloss === 'string') fac.texts[`s:${s.id}/gloss`] = '[el] ' + s.gloss;
+    for (const f of Object.values(D.old.langs[code].lexicon).slice(0, 4)) for (const x of (f.lexemes || []).slice(0, 5)) for (const [i, se] of (x.profile?.senses || []).entries()) if (typeof se.def === 'string') fac.texts[`x:${x.id}/profile/senses/${i}/def`] = '[el] ' + se.def;
+    for (const [fid, g] of Object.entries(D.old.langs[code].grammar).slice(0, 5)) (g.quiz || []).forEach((q, i) => { (q.options || []).forEach((o, j) => { if (typeof o === 'string') fac.texts[`g:${code}:${fid}/quiz/${i}/options/${j}`] = '[el] ' + o; }); });
+  }
+  check('masterStamps', name, (R, w) => [D[w]]);
+  check('applyFacade', name, (R, w) => [D[w], fac]);
+  check('applyFacade', name + ' master', (R, w) => [D[w], { locale: 'en' }]);
+  const profiles = {}; for (const X of Object.values(C0.lang)) for (const lx of Object.values(X.lex)) if (lx.profile) profiles[lx.id] = lx.profile;
+  check('facadeProfiles', name, () => [profiles, fac]);
+  check('addProfiles', name, (R, w) => [R.course(D[w]), profiles]);
+
+  // world: D16 / D18
+  for (const k of KNOWS) {
+    check('learnerProfiles', name + show(k), (R, w) => [C[w], k]);
+    check('familiarFrom', name + show(k), (R, w) => [C[w], [{ feature: (D.old.world?.features || [])[0]?.id || 'x', value: 'x' }], k]);
+    check('notesFor', name + show(k), (R, w) => [C[w], CNOTES.filter(Boolean), k]);
+    check('nativeOf', name + show(k), (R, w) => [C[w], null, k]);
+    for (const code of langs) check('forLearner', `${name} ${code} ${show(k)}`, (R, w) => [C[w], code, k]);
+  }
+  for (const by of [{ family: 'Semitic' }, { typology: 'fusional' }, { family: 'none' }, null]) check('prototype', name + show(by), (R, w) => [C[w], by]);
+
+  // the learner: the same history on both runtimes, every step compared
+  const L = { old: OLD.newLearner(C.old, { knows: KNOWS[2], speaker: 'el' }), new: NEW.newLearner(C.new, { knows: KNOWS[2], speaker: 'el' }) };
+  check('newLearner', name, (R, w) => [C[w], { batch: 5, depth: { [langs[0]]: 1 }, aiNotes: true }]);
+  const r = rngOf(42);
+  const lessons = C0.order.filter(n => C0.nodes[n].kind === 'lesson');
+  for (let day = 1; day <= 40; day++) {
+    for (const code of langs) {
+      const ids = Object.keys(C0.lang[code].lex), n = Math.min(ids.length, 25);
+      for (let i = 0; i < n; i++) {
+        const id = ids[Math.floor(r() * ids.length)], tr = r() < 0.5 ? 'r' : 'p', g = ['again', 'hard', 'good', 'easy', true, false][Math.floor(r() * 6)];
+        if (r() < 0.2) check('introduce', `${code} ${id}`, (R, w) => [C[w], L[w], code, id, day]);
+        else check('review', `${code} ${id} ${tr} ${g} d${day}`, (R, w) => [C[w], L[w], code, id, tr, g, day]);
+      }
+      const nid = lessons[Math.floor(r() * Math.max(1, lessons.length))];
+      if (nid && r() < 0.3) check('recordCheck', `${code} ${nid}`, (R, w) => [C[w], L[w], code, nid, 0.5 + ((day * 7) % 5) / 10, day]);
+      if (nid && r() < 0.3) check('recordStep', `${code} ${nid}`, (R, w) => [C[w], L[w], code, nid, 'tr', day]);
+      const fids = Object.keys(C0.functions), fid = fids[day % Math.max(1, fids.length)];
+      if (fid) check('practiceFunction', `${code} ${fid}`, (R, w) => [C[w], L[w], code, fid, day % 7, 8, day]);
+    }
+  }
+  check('recordCheck', 'not a lesson', (R, w) => [C[w], L[w], langs[0], C0.order.find(n => C0.nodes[n].kind !== 'lesson') || 'x', 1, 1]);
+  check('review', 'unknown word', (R, w) => [C[w], L[w], langs[0], 'nope', 'r', true, 1]);
+  check('review', 'bad track', (R, w) => [C[w], L[w], langs[0], Object.keys(C0.lang[langs[0]].lex)[0], 'x', true, 1]);
+  check('toKV', name, (R, w) => [C[w], L[w]]);
+  check('fromKV', name, (R, w) => [C[w], R.toKV(C[w], L[w])]);
+
+  // per language
+  for (const code of langs) {
+    const X = C0.lang[code], ids = sample(Object.keys(X.lex), 60), K = { old: OLD.known(C.old, L.old, code), new: NEW.known(C.new, L.new, code) };
+    for (const fn of ['nodeStates', 'known']) check(fn, `${name} ${code}`, (R, w) => [C[w], L[w], code]);
+    for (const nid of C0.order) {
+      check('nodeState', `${code} ${nid}`, (R, w) => [C[w], L[w], code, nid]);
+      check('lessonFunctions', `${code} ${nid}`, (R, w) => [C[w], code, nid]);
+      if (C0.nodes[nid].kind === 'lesson') check('lessonSteps', `${code} ${nid}`, (R, w) => [C[w], L[w], code, nid]);
+    }
+    for (const cid of sample(Object.keys(C0.concepts), 80)) check('conceptState', `${code} ${cid}`, (R, w) => [C[w], L[w], code, cid, K[w]]);
+    for (const id of ids) {
+      check('itemState', `${code} ${id}`, (R, w) => [C[w], L[w], code, id, R.nodeStates(C[w], L[w], code)]);
+      check('principalParts', `${code} ${id}`, (R, w) => [C[w], code, C[w].lang[code].lex[id]]);
+      check('wordParams', `${code} ${id}`, (R, w) => [C[w], id, code, L[w]]);
+      check('wordParams', `${code} ${id} no learner`, (R, w) => [C[w], C[w].lang[code].lex[id], code]);
+      check('wordCard', `${code} ${id}`, (R, w) => [C[w], L[w], code, id, { k: K[w] }]);
+    }
+    check('wordCard', `${code} unknown`, (R, w) => [C[w], L[w], code, 'nope']);
+    for (const fid of Object.keys(C0.functions)) {
+      check('functionState', `${code} ${fid}`, (R, w) => [C[w], L[w], code, fid]);
+      check('fnTaught', `${code} ${fid}`, (R, w) => [C[w], L[w], code, fid]);
+      check('feasibility', `${code} ${fid}`, (R, w) => [C[w], L[w], code, fid, { k: K[w] }]);
+      check('feasibility', `${code} ${fid} min1`, (R, w) => [C[w], L[w], code, fid, { minSentences: 1 }]);
+      check('autoGenerators', `${code} ${fid}`, (R, w) => [C[w], code, fid, []]);
+      for (const opts of [{}, { auto: true }, { strictKnown: true, max: 4 }])
+        check('exercises', `${code} ${fid} ${show(opts)}`, (R, w) => [C[w], L[w], code, fid, { ...opts, k: K[w], rng: rngOf(fid.length * 31 + 7) }], { pending: genPending(C0, code, fid, !!opts.auto) });
+    }
+    for (const opts of [{}, { maxUnknown: 'auto' }, { maxUnknown: 2, variants: false }, { functions: Object.keys(C0.functions).slice(0, 1), maxUnknown: 99 }, { frame: (X.sentences[0] || {}).frame }])
+      check('selectSentences', `${code} ${show(opts)}`, (R, w) => [C[w], code, { ...opts, known: K[w].R }]);
+    const texts = sample(X.sentences.map(s => s.text), 120).concat(['', '  ', 'xyz qq!', '«Hallo», sagte er.']);
+    for (const ex of ids.slice(0, 20)) for (const e of (X.lex[ex].profile?.examples || [])) texts.push(e.text);
+    for (const t of texts) {
+      check('tokenize', `${code} ${show(t)}`, (R, w) => [C[w], code, t]);
+      check('analyze', `${code} ${show(t)}`, (R, w) => [C[w], code, t, K[w].R]);
+      check('lookup', `${code} ${show(t.split(/\s+/)[0] || '')}`, (R, w) => [C[w], code, t.split(/\s+/)[0] || '']);
+    }
+    for (const s of sample(X.sentences, 40)) {
+      const toks = (s.tokens || []).filter(k => !k.p).map(k => k.t);
+      check('checkBuilt', `${code} ${s.id}`, (R, w) => [C[w], code, { answers: [s.text, ...(s.alts || [])] }, toks]);
+      check('checkBuilt', `${code} ${s.id} reversed`, (R, w) => [C[w], code, { answers: [s.text] }, toks.slice().reverse()]);
+      check('clockOf', `${code} ${s.id}`, (R, w) => [C[w], code, { ...s, time: undefined }]);
+      check('dateOf', `${code} ${s.id}`, (R, w) => [C[w], code, { ...s, date: undefined }]);
+      check('meaningKeyOf', s.id, () => [s]);
+    }
+    check('wordItems', `${code}`, (R, w) => [C[w], L[w], code, ids.slice(0, 20), { rng: rngOf(3) }]);
+    for (const nid of lessons.slice(0, QUICK ? 3 : lessons.length))
+      check('lessonCheck', `${code} ${nid}`, (R, w) => [C[w], L[w], code, nid, { rng: rngOf(9), k: K[w] }], { pending: OLD.lessonFunctions(C0, code, nid).some(f => genPending(C0, code, f, false)) });
+    check('scriptModule', code, (R, w) => [C[w], code]);
+    for (const s of sample(X.sentences, 30)) {
+      check('ownSegmentation', `${code} ${s.id}`, (R, w) => [C[w], code, s.text]);
+      const chars = [...s.text];
+      for (let i = 0; i < Math.min(chars.length, 6); i++) check('knownSplit', `${code} ${s.id} @${i}`, (R, w) => [C[w], code, chars, i, 1]);
+    }
+    for (const nid of C0.order) check('applies', `${code} ${nid}`, () => [C0.nodes[nid], code, X.typology]);
+  }
+  check('nextLessons', name, (R, w) => [C[w], L[w], langs, Object.fromEntries(langs.map(c => [c, R.known(C[w], L[w], c)]))]);
+  for (const day of [1, 20, 40, 90]) for (const minutes of [5, 30]) check('planSession', `${name} d${day} ${minutes}'`, (R, w) => [C[w], L[w], { day, minutes }]);
+  check('planSession', `${name} no day`, (R, w) => [C[w], L[w]]);
+  check('ruleLangs', name, (R, w) => [C[w], L[w], R.nativeOf(C[w], { code: 'ru' })]);
+  for (const nat of [{ code: 'el' }, { code: 'ar' }, { name: 'Quenya', family: 'Semitic' }]) check('nativeOf', `${name} ${show(nat)}`, (R, w) => [C[w], nat]);
+  console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+check('dayNumber', 'a date', () => [new Date(Date.UTC(2026, 11, 24, 12))]);
+for (const loc of ['el', null]) check('setExplainLocale', show(loc), () => [loc]);   // Node has no NoemaI18n: the English catalog either way
+for (const seed of [0, 1, 12345]) { check('seeded', String(seed), () => [seed], { post: f => [f(), f(), f()] }); check('shuffled', String(seed), () => [[1, 2, 3, 4, 5, 6], rngOf(seed)]); }
+
+/* the report */
+const rows = Object.entries(stats).sort((a, b) => a[0].localeCompare(b[0]));
+const ported = rows, pending = rows.filter(([, s]) => s.pending);
+const calls = ported.reduce((n, [, s]) => n + s.calls, 0), bad = ported.reduce((n, [, s]) => n + s.diff, 0);
+if (VERBOSE) for (const [fn, s] of rows) console.log(`  ${fn.padEnd(22)} ${String(s.calls).padStart(6)} calls · ${s.same} same${s.diff ? ` · ${s.diff} DIFFERENT` : ''}${s.pending ? ` · ${s.pending} differ (pending)` : ''}`);
+const untested = Object.keys(NEW).filter(k => typeof NEW[k] === 'function' && !stats[k]);
+console.log(`lang parity: ${ported.length} functions, ${calls} calls compared on ${COURSES.length} courses — ${bad ? `${bad} DIFFERENT` : 'all the same'}`);
+for (const [fn, s] of pending) console.log(`  pending (${PENDING[fn] || '?'}): ${fn} — ${s.pending} of ${s.calls} calls differ (they wait on a section), the other ${s.calls - s.pending} agree`);
+if (untested.length) console.log(`  not called by the harness: ${untested.join(', ')}`);
+console.log('  still in engine/langcore.js only: ' + Object.entries(todo).filter(([, ns]) => ns.length).map(([sec, ns]) => `${sec} ${ns.length}`).join(' · '));
+if (VERBOSE) for (const [sec, ns] of Object.entries(todo)) if (ns.length) console.log(`    ${sec}: ${ns.join(', ')}`);
+for (const s of surface) console.log('  ✗ surface: ' + s);
+for (const f of failures) console.log('  ✗ ' + f);
+process.exit(bad || surface.length || untested.length ? 1 : 0);

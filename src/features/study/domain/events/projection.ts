@@ -19,7 +19,7 @@
 import { addDays, parseDay } from '../../../../kernel/day.ts';
 import { cardMemoryOf, laterReview, scheduler, type CardMemory, type Rating } from '../fsrs.ts';
 import { DEFAULT_FSRS, fsrsOf, replay, type FsrsSettings } from '../projections/model.ts';
-import { compareEvents, type Attempt, type LearningEvent } from './types.ts';
+import { compareEvents, isLanguageEvent, isLanguageSubject, type Attempt, type LearningEvent } from './types.ts';
 import { counts, countsForSubject, exclusionsOf, NO_EXCLUSIONS, type Exclusions } from './windows.ts';
 
 export type Confidence = 'sure' | 'think' | 'guess';
@@ -265,7 +265,9 @@ export class Projection {
     this.#lastId = e.id;
     if (!counts(e.hlc, this.#x)) return;
     this.#account(e);
-    if (e.subject !== undefined && countsForSubject(e, this.#x)) this.#subject(e.subject, e);
+    // a language course's progress (subject lang:<course>) is folded by the languages feature: no subject progress here
+    if (e.subject !== undefined && !isLanguageSubject(e.subject) && !isLanguageEvent(e) && countsForSubject(e, this.#x))
+      this.#subject(e.subject, e);
   }
 
   /** What an event changes across subjects: stats, settings. */
