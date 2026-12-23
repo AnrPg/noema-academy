@@ -48,3 +48,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [042](042-tutoring-clients-bookings.md) | Private tutoring: clients, availability on the tutor's own clock, bookings that never overlap | accepted |
 | [043](043-tutoring-ledger-payments.md) | A tutor's ledger: charges, lesson packages, payments through a provider, refunds and the balance | accepted |
 | [044](044-tutoring-reports-reminders-calendar.md) | A tutor's progress reports, lesson reminders and calendar files | accepted |
+| [049](049-single-level-organisation.md) | A single-level organisation: a practice's settings and its setup, worked out live | accepted |

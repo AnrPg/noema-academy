@@ -1772,6 +1772,25 @@
       }
     },
     {
+      "name": "OrgSettingsChanged",
+      "type": "noema.org.OrgSettingsChanged.v1",
+      "context": "C2",
+      "from": ["org.update_settings"],
+      "process": false,
+      "codes": [],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "revision", "changed"],
+        "properties": {
+          "tenantId": { "type": "string" },
+          "revision": { "type": "integer", "minimum": 1 },
+          "changed": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "OrgUnitArchived",
       "type": "noema.org.OrgUnitArchived.v1",
       "context": "C2",

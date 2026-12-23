@@ -137,6 +137,230 @@ Example (teacher): A school needs the platform
 {"kind":"school","name":"Lyceum","country":"GR"}
 ```
 
+## `org.get_settings`
+
+A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/org/get-settings` |
+| MCP | `noema_org_get_settings` |
+| Scopes | `org:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "locale": {
+      "enum": [
+        "en",
+        "el",
+        "ru",
+        "de",
+        "fr"
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{3}$"
+    },
+    "lessonMinutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 240
+    },
+    "freeCancelHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168
+    },
+    "weekStart": {
+      "enum": [
+        1,
+        7
+      ]
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 50
+    },
+    "saved": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenantId",
+    "timeZone",
+    "locale",
+    "currency",
+    "lessonMinutes",
+    "freeCancelHours",
+    "weekStart",
+    "subjects",
+    "saved",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Read my practice’s settings
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `org.get_setup`
+
+How far a tenant is set up, step by step — settings saved, the DPA signed, an invitation out, learners in — with the next step, the learners and the seats left. Only its owner or an admin.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/org/get-setup` |
+| MCP | `noema_org_get_setup` |
+| Scopes | `org:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "enum": [
+              "settings",
+              "dpa",
+              "invite",
+              "learners"
+            ]
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "step",
+          "done"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "enum": [
+        "settings",
+        "dpa",
+        "invite",
+        "learners"
+      ]
+    },
+    "done": {
+      "type": "boolean"
+    },
+    "learners": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seatsLeft": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "tenantId",
+    "steps",
+    "done",
+    "learners",
+    "seatsLeft"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What is left to set up?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `org.get_tenant`
 
 One tenant the caller belongs to; any other tenant answers as not found.
@@ -248,6 +472,178 @@ Example (teacher): Read my practice
 
 ```json
 {"id":"tn_abc123"}
+```
+
+## `org.update_settings`
+
+Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/org/update-settings` |
+| MCP | `noema_org_update_settings` |
+| Scopes | `org:write` |
+| Emits | `OrgSettingsChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found`, `state.stale_revision` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "locale": {
+      "enum": [
+        "en",
+        "el",
+        "ru",
+        "de",
+        "fr"
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{3}$"
+    },
+    "lessonMinutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 240
+    },
+    "freeCancelHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168
+    },
+    "weekStart": {
+      "enum": [
+        1,
+        7
+      ]
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 50
+    }
+  },
+  "required": [
+    "tenantId",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "locale": {
+      "enum": [
+        "en",
+        "el",
+        "ru",
+        "de",
+        "fr"
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{3}$"
+    },
+    "lessonMinutes": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 240
+    },
+    "freeCancelHours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168
+    },
+    "weekStart": {
+      "enum": [
+        1,
+        7
+      ]
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 50
+    },
+    "saved": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenantId",
+    "timeZone",
+    "locale",
+    "currency",
+    "lessonMinutes",
+    "freeCancelHours",
+    "weekStart",
+    "subjects",
+    "saved",
+    "revision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): A tutor sets up their practice
+
+```json
+{"tenantId":"tn_abc123","revision":0,"lessonMinutes":45,"freeCancelHours":12,"subjects":["Mathematics","Physics"]}
+```
+
+Example (teacher): A time zone that does not exist
+
+```json
+{"tenantId":"tn_abc123","revision":1,"timeZone":"Mars/Olympus"}
 ```
 
 ## `org.update_tenant`

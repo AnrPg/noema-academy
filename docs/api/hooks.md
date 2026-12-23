@@ -443,6 +443,7 @@ Input:
           "OneRosterSynced",
           "OralCheckRequested",
           "OralStarted",
+          "OrgSettingsChanged",
           "OrgUnitArchived",
           "OrgUnitCreated",
           "OrgUnitMoved",
@@ -533,7 +534,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 205
+      "maxItems": 206
     },
     "description": {
       "type": "string",

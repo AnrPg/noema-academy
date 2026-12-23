@@ -2084,13 +2084,19 @@
    "deliverables": [
     "Μονάδα ενός επιπέδου για ιδιαίτερο/φροντιστήριο"
    ],
-   "operations": [],
-   "events": [],
+   "operations": [
+    "org.get_settings",
+    "org.get_setup",
+    "org.update_settings"
+   ],
+   "events": [
+    "OrgSettingsChanged"
+   ],
    "acceptance": "Ιδιαίτερος με 5 μαθητές στήνεται σε <5 λεπτά.",
    "gate_fixture": "tests/org_small.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "P0-DEP",

@@ -29,6 +29,8 @@ import type { Group } from '../../contracts/groups.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
+import { orgFor } from './org.ts';
+import type { OrgSettings } from '../../contracts/org.ts';
 import { ledgerFor } from './ledger.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
@@ -97,6 +99,7 @@ interface Tables {
   tutorLedger: LedgerEntry[];
   tutorReports: ProgressReport[];
   tutorReminded: Set<string>;
+  orgSettings: Map<string, OrgSettings>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -151,6 +154,7 @@ const copy = (t: Tables): Tables => ({
   tutorLedger: [...t.tutorLedger],
   tutorReports: [...t.tutorReports],
   tutorReminded: new Set(t.tutorReminded),
+  orgSettings: new Map(t.orgSettings),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -1762,6 +1766,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tutorLedger: [],
     tutorReports: [],
     tutorReminded: new Set(),
+    orgSettings: new Map(),
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1810,6 +1815,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             peer: peerFor(db, factsFor(db, person)),
             tutoring: tutoringFor(db, factsFor(db, person)),
             ledger: ledgerFor(db, factsFor(db, person)),
+            org: orgFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

@@ -10,6 +10,7 @@ import { createOperationBus, type OperationBus } from '../features/platform/appl
 import { handleRegistryOperations } from '../features/platform/application/registry-operations.ts';
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
+import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleAuditOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
@@ -208,6 +209,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     const transact = !parts.jobs && !parts.outbox && db ? pgPlatformTx(db) : memoryPlatformTx(jobs, outbox);
     handleJobOperations(own, { store: jobs, transact, now, newId });
     handleTenancyOperations(own, { transact: tenancy, now, newId });
+    // a single-level organisation's settings and setup (O1-ORG)
+    handleOrgSettingsOperations(own, { transact: tenancy, now, newId });
     // roles, service principals and grants (I1-AUTHZ), in the same units of work
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)

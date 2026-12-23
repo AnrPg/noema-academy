@@ -105,6 +105,13 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { self: 'person_id' },
     updateCheck: { all: [{ self: 'person_id' }, { any: [{ isNull: 'active_tenant' }, { member: { tenant: 'active_tenant' } }] }] },
   },
+  // a single-level organisation's settings (docs/adr/049): every member reads them, its owner and admins save them
+  {
+    table: 'org_settings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: manager('tenant_id'),
+    update: manager('tenant_id'),
+  },
   {
     // a person sees the relations they are part of; a manager sees and keeps all of the tenant's
     table: 'relations',

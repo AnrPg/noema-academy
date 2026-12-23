@@ -122,6 +122,9 @@ scopes `tutor:read` and `tutor:write` (docs/adr/042).
 `021_reports.sql` (a tutor's progress reports; the worker's lesson reminders) runs after `020_payments.sql` and before
 `090_policies.sql`, with `006_retention.sql`, `010_notify.sql` (the kinds `tutor.report` and `tutor.reminder`) and
 `019_tutoring.sql` again; the worker reminds of lessons a day ahead (docs/adr/044).
+`026_org.sql` (a single-level organisation's settings) runs before `090_policies.sql`; `org.get_settings`,
+`org.update_settings` and `org.get_setup` keep a tutor's or small centre's practice settings and show how far its setup
+is (docs/adr/049).
 
 ## noema-worker
 

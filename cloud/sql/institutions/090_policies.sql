@@ -35,6 +35,17 @@ create policy person_state_read on inst.person_state for select using (person_id
 create policy person_state_create on inst.person_state for insert with check (person_id = inst.current_person() and (active_tenant is null or inst.person_holds(active_tenant)));
 create policy person_state_change on inst.person_state for update using (person_id = inst.current_person()) with check (person_id = inst.current_person() and (active_tenant is null or inst.person_holds(active_tenant)));
 
+-- org_settings
+alter table inst.org_settings enable row level security;
+drop policy if exists org_settings_read on inst.org_settings;
+drop policy if exists org_settings_create on inst.org_settings;
+drop policy if exists org_settings_change on inst.org_settings;
+drop policy if exists org_settings_remove on inst.org_settings;
+drop policy if exists org_settings_own on inst.org_settings;
+create policy org_settings_read on inst.org_settings for select using (inst.person_holds(tenant_id));
+create policy org_settings_create on inst.org_settings for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy org_settings_change on inst.org_settings for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
 -- relations
 alter table inst.relations enable row level security;
 drop policy if exists relations_read on inst.relations;

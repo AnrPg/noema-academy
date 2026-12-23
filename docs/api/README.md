@@ -16,6 +16,6 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Learning](learn.md) | 27 |
 | [Content library](library.md) | 1 |
 | [Operation registry](ops.md) | 2 |
-| [Organisations](org.md) | 3 |
+| [Organisations](org.md) | 6 |
 | [Platform](platform.md) | 5 |
 | [tutor](tutor.md) | 16 |

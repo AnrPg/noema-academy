@@ -1,7 +1,7 @@
 /**
  * The policy decision point (plan I1-AUTHZ, docs/adr/015, decision Α3): ONE function decides every action on an
  * institution's data, from three kinds of rule —
- *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES; custom roles per unit come in O1-ORG);
+ *   · RBAC: the built-in roles and the permissions each holds (BUILTIN_ROLES; custom roles per unit come in S1-HIER, docs/adr/049);
  *   · ReBAC: relations between people (teacher_of, guardian_of, co_teacher) for actions on a person;
  *   · ABAC: the tenant's state (suspended: read only; switched off: managers only), the purpose of a look at a learner,
  *     the clock (a service principal and its grants expire).
@@ -214,6 +214,9 @@ export function explainAccess(
 export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Object.freeze({
   'org.get_tenant': 'tenant.read',
   'org.update_tenant': 'tenant.update',
+  'org.get_settings': 'tenant.read',
+  'org.update_settings': 'tenant.update',
+  'org.get_setup': 'tenant.update',
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',
