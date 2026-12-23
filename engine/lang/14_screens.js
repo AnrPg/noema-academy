@@ -54,10 +54,6 @@ const COURSE_PORT = {
   translit: () => ({ has: !!UI.C && hasTranslit(), on: UI.prefs.translit !== false }),
   word: (code, text, o) => wordView(code, text, o),
   aspect: (c, a) => aspectPage(c, a),
-  sortDrill: fid => sortDrill(fid),
-  sortRecord: (c, res) => sortRecord(c, res),
-  partsDrill: c => partsDrill(c),
-  partsRecord: (c, lex, ok) => partsRecord(c, lex, ok),
   peculiar: c => peculiarPage(c),
   lessonPage: nid => lessonPage(nid),
   compare: cid => compareRows(cid),
@@ -72,6 +68,9 @@ const COURSE_PORT = {
   fold: x => searchFold(x),
   openWord: (code, lex) => { if (UI.C?.lang[code]?.lex[lex]) wordPopup(code, lex); },
 };
+/** The open course's port as the screens get it: the legacy adapter's (src/adapters/lang-legacy), which answers the views
+    already ported itself and the rest through COURSE_PORT. */
+const coursePort = () => window.NoemaShell?.area5?.now()?.langPorts().course || COURSE_PORT;
 /** The address the new screens know a course page by: #/lang/<code or course>/<the course's own address>. */
 function screenHash() {
   const inner = (innerHash() || '#/').replace(/^#\/?/, '');
@@ -91,7 +90,7 @@ function screenHost(v, hash = screenHash(), cls = 'lx-screen') {
 /** A screen element the course's view makes itself (src/ui/screens/languages/*.ts): the course's port and its properties. */
 function screenEl(tag, props = {}) {
   const e = document.createElement(tag);
-  Object.assign(e, { port: COURSE_PORT, ...props });
+  Object.assign(e, { port: coursePort(), ...props });
   return e;
 }
 /** A host for a part of a page (the strip of languages, the chooser of languages: src/ui/screens/languages-activities.ts). */

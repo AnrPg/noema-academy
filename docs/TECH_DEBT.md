@@ -153,6 +153,11 @@ peculiarities, the lesson body, "In other languages", underlined words, Aa·). W
 - the remaining views (vocab2, grammar2, poly, prod, script, speech, qa, claude, notes, session) as Lit screens, and the
   old files deleted.
 Read docs/LANGUAGE_RULES.md first. Postponed to save the owner's weekly usage; start only when the owner says so (suggested split: two helpers, rules and progress; screens).
+**In progress (2026-12-23, owner's go):** P1 (rules and progress) and P2 (the views) of /mnt/project-files/redesign-finish/BRIEF.md.
+P2's pattern: the views' ports in `src/ports/lang-screens/`, one legacy adapter `src/adapters/lang-legacy/` over the old
+runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by address in
+`src/ui/screens/languages/course-views.ts` (served before the old VIEWS); first moved: 🧩 sorting and 🔁 principal parts
+(engine/lang/35_drills.js deleted).
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and
