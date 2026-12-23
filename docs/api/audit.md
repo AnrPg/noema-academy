@@ -164,6 +164,7 @@ Output:
               "oversight",
               "platform",
               "audit",
+              "enrolment",
               "identity"
             ]
           },
@@ -212,6 +213,7 @@ Output:
           "oversight",
           "platform",
           "audit",
+          "enrolment",
           "identity"
         ]
       }

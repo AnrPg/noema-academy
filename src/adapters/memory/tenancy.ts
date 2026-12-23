@@ -15,6 +15,8 @@ import { currentConsents, type Consent, type DpaSignature, type GuardianRequest,
 import type { ConsentStore } from '../../ports/consent.ts';
 import { ERASURE_CONTEXTS, erasedId, type ErasureRequest, type ErasureStep, type RetentionPolicy } from '../../contracts/retention.ts';
 import type { RetentionStore, StepResult } from '../../ports/retention.ts';
+import { invitationState, type Enrolment, type Invitation } from '../../contracts/enrolment.ts';
+import type { AcceptResult, EnrolmentStore } from '../../ports/enrolment.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -37,6 +39,8 @@ interface Tables {
   retention: RetentionPolicy[];
   erasures: Map<string, ErasureRequest>;
   steps: ErasureStep[];
+  invitations: Map<string, Invitation>;
+  enrolments: Enrolment[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -56,6 +60,8 @@ const copy = (t: Tables): Tables => ({
   retention: [...t.retention],
   erasures: new Map(t.erasures),
   steps: [...t.steps],
+  invitations: new Map(t.invitations),
+  enrolments: [...t.enrolments],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -553,6 +559,24 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // the job store is not in this unit of work: count now, delete once it commits
         erased['jobs'] = opts.forgetJobs?.(t, who, false) ?? 0;
         onCommit(() => opts.forgetJobs?.(t, who, true));
+      } else if (context === 'enrolment') {
+        [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
+        let made = 0;
+        let revoked = 0;
+        for (const [k, i] of db.t.invitations) {
+          if (i.tenantId !== t) continue;
+          let next = i;
+          if (i.createdBy === who) {
+            next = { ...next, createdBy: anon };
+            made++;
+          }
+          if (i.revokedBy === who) {
+            next = { ...next, revokedBy: anon };
+            revoked++;
+          }
+          if (next !== i) db.t.invitations.set(k, next);
+        }
+        Object.assign(anonymised, { invitations_created_by: made, invitations_revoked_by: revoked });
       } else {
         retained.push('audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only');
       }
@@ -620,6 +644,118 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
   };
 }
 
+/** As cloud/sql/institutions/007_enrolment.sql: the policies' rules, and inst.accept_invitation (security definer). */
+function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
+  const f = factsFor(db, person);
+  const pi = policyOf('invitations');
+  const pe = policyOf('enrolments');
+  const row = (i: Invitation) => ({
+    tenant_id: i.tenantId,
+    created_by: i.createdBy,
+    status: i.status,
+    role: i.role,
+    revoked_by: i.revokedBy,
+  });
+  const byCode = (code: string): Invitation | undefined => [...db.t.invitations.values()].find(i => i.code === code);
+  return {
+    createInvitation(i) {
+      if (i.uses !== 0 || i.revokedAt !== null || !rowAllowed(pi.insert, row(i), f)) return refused('this invitation');
+      if (byCode(i.code)) return Promise.resolve(false);
+      if (db.t.invitations.has(i.id)) return Promise.reject(new Error(`invitation ${i.id} exists`));
+      db.t.invitations.set(i.id, i);
+      return Promise.resolve(true);
+    },
+    invitation(id) {
+      const i = db.t.invitations.get(id);
+      return Promise.resolve(i && rowAllowed(pi.select, row(i), f) ? i : null);
+    },
+    invitations(tenantId) {
+      return Promise.resolve(
+        [...db.t.invitations.values()]
+          .filter(i => i.tenantId === tenantId && rowAllowed(pi.select, row(i), f))
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+      );
+    },
+    revoke(id, at) {
+      const i = db.t.invitations.get(id);
+      if (!i || i.status !== 'active' || !pi.update || !rowAllowed(pi.update, row(i), f) || !rowAllowed(pi.select, row(i), f))
+        return Promise.resolve(false);
+      const next: Invitation = { ...i, status: 'revoked', revokedBy: person, revokedAt: at };
+      if (!rowAllowed(pi.updateCheck ?? pi.update, row(next), f)) return refused('this revocation');
+      db.t.invitations.set(id, next);
+      return Promise.resolve(true);
+    },
+    preview(code, now) {
+      const i = byCode(code);
+      const t = i ? db.t.tenants.get(i.tenantId) : undefined;
+      if (!i || !t) return Promise.resolve(null);
+      return Promise.resolve({
+        tenantId: t.id,
+        tenantName: t.name,
+        tenantKind: t.kind,
+        role: i.role,
+        classId: i.classId,
+        state: invitationState(i, now),
+        expiresAt: i.expiresAt,
+      });
+    },
+    accept(code, enrolmentId, at) {
+      const no = (status: Exclude<AcceptResult['status'], 'enrolled' | 'already'>): Promise<AcceptResult> => Promise.resolve({ status });
+      const i = byCode(code);
+      if (!i) return no('not_found');
+      const had = db.t.enrolments.find(e => e.invitationId === i.id && e.personId === person);
+      if (had)
+        return Promise.resolve({
+          status: 'already',
+          tenantId: i.tenantId,
+          invitationId: i.id,
+          enrolmentId: had.id,
+          role: had.role,
+          joined: false,
+        });
+      const state = invitationState(i, at);
+      if (state !== 'active') return no(state);
+      const t = db.t.tenants.get(i.tenantId);
+      if (!t || t.status !== 'active' || !t.enabled) return no('suspended');
+      if (i.role === 'learner' && !db.t.dpas.some(d => d.tenantId === t.id)) return no('no_dpa');
+      const k = key(t.id, person);
+      const m = db.t.members.get(k);
+      let joined = false;
+      if (!m) {
+        const count = [...db.t.members.values()].filter(x => x.tenantId === t.id && x.status !== 'ended').length;
+        if (count >= t.maxMembers) return no('full');
+        db.t.members.set(k, { tenantId: t.id, personId: person, roles: [i.role], status: 'active', createdAt: at, updatedAt: at });
+        joined = true;
+      } else if (m.status === 'suspended') return no('suspended');
+      else if (m.status === 'ended') {
+        db.t.members.set(k, { ...m, roles: [i.role], status: 'active', updatedAt: at });
+        joined = true;
+      } else if (!m.roles.includes(i.role)) db.t.members.set(k, { ...m, roles: [...m.roles, i.role], updatedAt: at });
+      db.t.invitations.set(i.id, { ...i, uses: i.uses + 1 });
+      const e: Enrolment = {
+        id: enrolmentId,
+        tenantId: t.id,
+        personId: person,
+        invitationId: i.id,
+        role: i.role,
+        classId: i.classId,
+        from: at,
+        until: null,
+      };
+      db.t.enrolments.push(e);
+      return Promise.resolve({ status: 'enrolled', tenantId: t.id, invitationId: i.id, enrolmentId: e.id, role: e.role, joined });
+    },
+    myEnrolments(tenantId) {
+      return Promise.resolve(
+        db.t.enrolments.filter(
+          e =>
+            e.tenantId === tenantId && e.personId === person && rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId }, f),
+        ),
+      );
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
@@ -648,6 +784,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     retention: [],
     erasures: new Map(),
     steps: [],
+    invitations: new Map(),
+    enrolments: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -675,6 +813,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             oversight: oversightFor(db, person),
             consent: consentFor(db, person),
             retention: retentionFor(db, person, opts, f => committed.push(f)),
+            enrolment: enrolmentFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

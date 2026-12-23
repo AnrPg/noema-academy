@@ -14,6 +14,7 @@ import { handleAccessOperations } from '../features/identity/application/access.
 import { handleAuditOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
+import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -70,6 +71,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'iam:write',
   'audit:read',
   'audit:write',
+  'enrol:read',
+  'enrol:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -166,6 +169,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleDpaOperations(own, { transact: tenancy, now, newId });
     // retention, erasure and export (M2-RET); the saga and the export job run in the worker
     handleRetentionOperations(own, { transact: tenancy, platform: transact, now, newId });
+    // invitations and enrolment (E1-INV): at most 10 unknown codes per person in 15 minutes
+    handleInvitationOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      random: n => crypto.getRandomValues(new Uint8Array(n)),
+      attempts: memoryRateLimiter({ name: 'invite_codes', limit: 10, windowSec: 900 }, now),
+    });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

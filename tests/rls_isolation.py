@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 006_retention.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 007_enrolment.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -215,21 +215,42 @@ try:
     first = psql("select inst.erase_step('er_l', 'identity', 5)", 'l')
     ok(first and '"memberships": 1' in first[0] and psql("select inst.erase_step('er_l', 'identity', 9)", 'l') == first, 'identity: the membership goes, once')
     ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
-    for c in ('consent', 'oversight', 'platform', 'audit'): psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l')
+    for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment'): psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
     ok(psql("select inst.erasure_finish('er_l', 7)", 'l') == ['t'] and psql("select status, subject_id, requested_by from inst.erasure_requests where id = 'er_l'", 'b') == ['done|erased:er_l|erased:er_l'], 'finished once every context ran; the receipt names the person no more')
-    ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['5'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')
+    ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['6'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')
     ok(psql("select inst.erase_step('er_l', 'identity', 8) is null", 'l') == ['t'], 'a closed request runs nothing')
     psql("insert into inst.consents (id, tenant_id, subject_id, purpose, text_version, basis, given_by, given_at, status, withdrawn_by, withdrawn_at) select 'cs_y', 'tn_b', 'k', 'media', 'media@2026-12-23', 'self', 'k', 1, 'withdrawn', 'k', (extract(epoch from now()) * 1000)::bigint - 86400000")
     psql("select inst.retention_sweep(9999999999999)", 'b')
     ok(psql("select count(*) from inst.consents where id = 'cs_y'") == ['1'], "a clock far ahead does not shorten a period (the database's clock caps it)")
 
+    # invitations: a manager or a teacher (learners only) invites; the use count moves only by acceptance, which runs in
+    # inst.accept_invitation and enrols a person once per invitation, also when two acceptances race
+    inv = "insert into inst.invitations (id, tenant_id, code, role, max_uses, created_by, created_at) values ('{id}', 'tn_b', '{code}', '{role}', {uses}, '{by}', 1)"
+    psql("insert into inst.dpa_signatures (tenant_id, text_version, signed_by, signer_name, signer_role, signed_at) values ('tn_b', 'dpa@2027-01-01', 'b', 'N', 'R', 2) on conflict do nothing", 'b')
+    ok(psql(inv.format(id='iv_t1', code='ABCDEFGH', role='teacher', uses=5, by='t'), 't', expect_error=True), 'a teacher cannot invite a teacher')
+    ok(psql(inv.format(id='iv_a1', code='ABCDEFGH', role='learner', uses=5, by='a'), 'a', expect_error=True), "A's owner cannot invite into B")
+    ok(psql("insert into inst.invitations (id, tenant_id, code, role, max_uses, uses, created_by, created_at) values ('iv_u', 'tn_b', 'ABCDEFGH', 'learner', 5, 4, 't', 1)", 't', expect_error=True), 'nobody sets the use count')
+    psql(inv.format(id='iv_1', code='ABCDEFGH', role='learner', uses=5, by='t'), 't')
+    ok(psql("update inst.invitations set uses = 0 returning 1", 'b', expect_error=True), 'nobody moves the use count by hand')
+    ok(psql("insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, from_ms) values ('en_x', 'tn_b', 'z', 'iv_1', 'learner', 1)", 'z', expect_error=True), 'nobody enrols by hand')
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        answers = list(pool.map(lambda n: psql(f"select inst.accept_invitation('ABCDEFGH', 'en_{n}', 10) ->> 'status'", 'z')[0], range(4)))
+    ok(sorted(answers) == ['already', 'already', 'already', 'enrolled'], 'four acceptances at once by the same person: one enrolment (' + ', '.join(sorted(answers)) + ')')
+    ok(psql("select count(*) from inst.enrolments where person_id = 'z'", 'b') == ['1'] and psql("select uses from inst.invitations where id = 'iv_1'", 'b') == ['1'], '… and one use')
+    ok(psql("select roles from inst.memberships where tenant_id = 'tn_b' and person_id = 'z'", 'z') == ['{learner}'], 'z is a learner of B')
+    ok(psql("select inst.invitation_preview('ABCDEFGH', 10) ->> 'tenantName'", 'y') != [] and psql("select count(*) from inst.invitations", 'y') == ['0'], 'someone outside sees what a code leads to, not the invitations')
+    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 'z', revoked_at = 11 returning 1", 'z') == [], 'a learner cannot revoke it')
+    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 't', revoked_at = 11 returning 1", 't') == ['1'], 'its maker revokes it')
+    ok(psql("select inst.accept_invitation('ABCDEFGH', 'en_9', 12) ->> 'status'", 'y') == ['revoked'], 'a revoked invitation lets nobody in')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 22 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore and RetentionStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 26 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore and EnrolmentStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

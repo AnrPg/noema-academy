@@ -162,3 +162,24 @@ drop policy if exists erasure_steps_remove on inst.erasure_steps;
 drop policy if exists erasure_steps_own on inst.erasure_steps;
 create policy erasure_steps_read on inst.erasure_steps for select using (requested_by = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy erasure_steps_create on inst.erasure_steps for insert with check (false);
+
+-- invitations
+alter table inst.invitations enable row level security;
+drop policy if exists invitations_read on inst.invitations;
+drop policy if exists invitations_create on inst.invitations;
+drop policy if exists invitations_change on inst.invitations;
+drop policy if exists invitations_remove on inst.invitations;
+drop policy if exists invitations_own on inst.invitations;
+create policy invitations_read on inst.invitations for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person()));
+create policy invitations_create on inst.invitations for insert with check (created_by = inst.current_person() and status = 'active' and (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id, array['teacher']) and role = 'learner')));
+create policy invitations_change on inst.invitations for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_holds(tenant_id) and created_by = inst.current_person())) with check (status = 'revoked' and revoked_by = inst.current_person());
+
+-- enrolments
+alter table inst.enrolments enable row level security;
+drop policy if exists enrolments_read on inst.enrolments;
+drop policy if exists enrolments_create on inst.enrolments;
+drop policy if exists enrolments_change on inst.enrolments;
+drop policy if exists enrolments_remove on inst.enrolments;
+drop policy if exists enrolments_own on inst.enrolments;
+create policy enrolments_read on inst.enrolments for select using (person_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy enrolments_create on inst.enrolments for insert with check (false);

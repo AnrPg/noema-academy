@@ -12,7 +12,9 @@ export function memoryOutbox(
   return {
     rows: () => rows,
     append(events: readonly CloudEvent[]) {
-      for (const event of events) rows.push({ seq: ++seq, event, at: now(), dispatched: false, queued: false });
+      // an event id is written once (as inst.outbox's unique event_id: a repeated event is the same event)
+      for (const event of events)
+        if (!rows.some(r => r.event.id === event.id)) rows.push({ seq: ++seq, event, at: now(), dispatched: false, queued: false });
       return Promise.resolve();
     },
     pending: limit => Promise.resolve(rows.filter(r => !r.dispatched).slice(0, limit)),

@@ -1,0 +1,16 @@
+/**
+ * Who may invite, and to what (plan E1-INV). Row-level security keeps the same rules (src/contracts/authz.ts,
+ * invitations): a manager invites to any role an invitation may give, a teacher invites learners; the tenant must be
+ * active and switched on.
+ */
+import type { InvitableRole } from '../../../contracts/enrolment.ts';
+import { holds, MANAGERS, type Membership, type Tenant } from '../../../contracts/tenancy.ts';
+
+export type InviteRefusal = 'not_member' | 'tenant_suspended' | 'not_allowed';
+
+export function mayInvite(asker: string, role: InvitableRole, tenant: Tenant | null, m: Membership | null): InviteRefusal | null {
+  if (!tenant || m?.personId !== asker || m.status !== 'active' || m.tenantId !== tenant.id) return 'not_member';
+  if (tenant.status !== 'active' || !tenant.enabled) return 'tenant_suspended';
+  if (holds(m, MANAGERS)) return null;
+  return role === 'learner' && holds(m, ['teacher']) ? null : 'not_allowed';
+}

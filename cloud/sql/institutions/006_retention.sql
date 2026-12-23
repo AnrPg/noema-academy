@@ -27,13 +27,17 @@ create table if not exists inst.erasure_steps (
   request_id   text not null references inst.erasure_requests (id) on delete cascade,
   tenant_id    text not null,
   requested_by text not null,
-  context      text not null check (context in ('identity', 'consent', 'oversight', 'platform', 'audit')),
+  context      text not null,
   erased       jsonb not null default '{}',
   anonymised   jsonb not null default '{}',
   retained     text[] not null default '{}',
   at_ms        bigint not null,
   primary key (request_id, context)
 );
+-- the contexts grow with the packages (a database made by an earlier version of this file gets the new list)
+alter table inst.erasure_steps drop constraint if exists erasure_steps_context_check;
+alter table inst.erasure_steps add constraint erasure_steps_context_check
+  check (context in ('identity', 'consent', 'oversight', 'platform', 'audit', 'enrolment'));
 
 -- an active owner of the tenant is not erased (they hand the tenant over first); answered only to a member of it
 create or replace function inst.is_active_owner(p_tenant text, p_person text) returns boolean
@@ -147,6 +151,18 @@ begin
     delete from inst.jobs where tenant_id = r.tenant_id
        and (owner = r.subject_id or (operation = 'audit.request_export' and input ->> 'subjectId' = r.subject_id));
     get diagnostics n = row_count; e := e || jsonb_build_object('jobs', n);
+  elsif p_context = 'enrolment' then
+    -- the enrolment context (007_enrolment.sql); a database without it has nothing to erase there
+    if to_regclass('inst.enrolments') is not null then
+      execute 'delete from inst.enrolments where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('enrolments', n);
+      execute 'update inst.invitations set created_by = $3 where tenant_id = $1 and created_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('invitations_created_by', n);
+      execute 'update inst.invitations set revoked_by = $3 where tenant_id = $1 and revoked_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('invitations_revoked_by', n);
+    end if;
   elsif p_context = 'audit' then
     k := k || 'audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only'::text;
   else
@@ -166,7 +182,8 @@ create or replace function inst.erasure_finish(p_request text, p_at bigint) retu
 declare
   v_anon text := 'erased:' || p_request;
 begin
-  if (select count(*) from inst.erasure_steps where request_id = p_request) < 5 then return false; end if;
+  -- every context of ERASURE_CONTEXTS (src/contracts/retention.ts) has its step
+  if (select count(*) from inst.erasure_steps where request_id = p_request) < 6 then return false; end if;
   update inst.erasure_steps s set requested_by = v_anon
     from inst.erasure_requests r
    where s.request_id = p_request and r.id = p_request and r.requested_by = r.subject_id
