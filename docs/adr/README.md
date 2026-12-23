@@ -53,3 +53,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [047](047-class-insight.md) | The class picture: four questions and a misconception map from shared answers, k-anonymous | accepted |
 | [048](048-content-quality-from-mistakes.md) | Content quality from mistakes: item statistics of shared answers, flags, and voided evidence | accepted |
 | [049](049-single-level-organisation.md) | A single-level organisation: a practice's settings and its setup, worked out live | accepted |
+| [050](050-compliance-gate.md) | The compliance gate before the first institution: a risk map, the DPIA, the DPA, records and instructions, checked | accepted |

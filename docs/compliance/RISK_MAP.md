@@ -1,0 +1,255 @@
+# Risk map of phase 2
+
+Status: **living document** (docs/adr/050). One section per task of phase 2 of docs/plan/INSTITUTIONS_PLAN.md: how the
+AI Act classifies it, whether it processes personal data, how high its risk to people is, who oversees it, and where the
+rest is written. `tests/compliance_file.py` checks that every task of phase 2 has its section, that a task with a
+high-risk code ([high_risk.json](high_risk.json)) says so, and that every task with personal data has its section in
+[DPIA.md](DPIA.md) §6 and a record in [RECORDS_OF_PROCESSING.md](RECORDS_OF_PROCESSING.md). A later phase adds its own
+tasks here in the same way before it closes.
+
+## Method
+
+- **AI Act** is one of: `high-risk` (Annex III point 3: (b) evaluates learning outcomes or steers the learning process
+  by them, (c) assesses the appropriate level; the technical file has a section per code), `not high-risk` (an AI
+  system or part of one, outside Annex III: transparency only, art. 50), `no AI system` (fixed rules a person wrote,
+  arithmetic, storage, transport: art. 3(1) does not apply). No task of phase 2 is a prohibited practice (art. 5): no
+  emotion recognition, no social scoring, no manipulation.
+- **Personal data** is `yes` when the task stores or moves data about a person on the server (ids count: they are
+  pseudonymous, not anonymous), `no` otherwise.
+- **Risk** to the rights and freedoms of the people concerned, before the measures: `low`, `medium` or `high`
+  (GDPR art. 35(1); children, evaluation, large scale and new technology raise it). The DPIA gives the residual risk.
+- **Oversight** names the person who decides, and the queue (`approve`, `review`) when an agent may act (ADR 024).
+- Every change and every refusal of a tenant's data is written to the audit log with a hash chain (X1-AUD); entries hold
+  ids and reason codes, never names or free text.
+
+## Summary
+
+| Task | AI Act | Personal data | Risk | Records |
+|---|---|---|---|---|
+| F3-OBS | no AI system | no | low | — |
+| F1-DSP | no AI system | yes | low | P15 |
+| P0-API | no AI system | yes | medium | C1, P1 |
+| I1-TEN | no AI system | yes | medium | P1 |
+| P0-HOOK | no AI system | yes | medium | P14 |
+| P0-WRK | no AI system | yes | low | P15 |
+| I1-AUTHZ | no AI system | yes | medium | P1 |
+| O1-ORG | no AI system | no | low | P1 |
+| P0-DEP | no AI system | yes | medium | C1, P1 |
+| X1-AUD | no AI system | yes | medium | P4 |
+| E1-INV | no AI system | yes | medium | P2 |
+| I1-CONS | no AI system | yes | high | P3 |
+| M2-RET | no AI system | yes | medium | P5 |
+| C4-SPACE | no AI system | yes | medium | P6 |
+| E1-SHARE | no AI system | yes | high | P7 |
+| TH1-NOT | no AI system | yes | low | P13 |
+| A1-ASG | not high-risk | yes | high | P8 |
+| LX-CLASS | high-risk | yes | high | P10 |
+| LX-QUAL | no AI system | yes | low | P11 |
+| T1-TUT | no AI system | yes | high | P12 |
+| A1-BOARD | no AI system | yes | low | P9 |
+| G1-BOOK | no AI system | yes | high | P9 |
+| G1-DASH | no AI system | yes | medium | P9 |
+| UI-2 | no AI system | no | medium | — |
+
+## Tasks
+
+### F3-OBS
+
+- **AI Act:** no AI system. Traces, metrics and logs of noema-api and noema-worker.
+- **Personal data:** no. ADR 022 keeps personal data out of attributes and logs: operation names, codes and durations
+  only; the exporter goes to Grafana Cloud (the owner's account).
+- **Risk:** low. A field added by mistake would leak ids to a third party; reviews and the telemetry tests guard it.
+- **Oversight:** the owner.
+
+### F1-DSP
+
+- **AI Act:** no AI system. The outbox, inbox and dispatcher of the server's events (pgmq).
+- **Personal data:** yes. Events carry the ids of tenants and people, never names or the content of work (ADR 013).
+- **Risk:** low. Events are kept until dispatched and then cleaned with the retention of their context.
+- **Oversight:** the owner.
+
+### P0-API
+
+- **AI Act:** no AI system. One HTTP API and one MCP endpoint from the operation registry (ADR 029).
+- **Personal data:** yes. Sign-in through Supabase Auth with Google (ADR 031): the person's e-mail address and name;
+  every call is authorised by `authorize()` and the database's row-level security.
+- **Risk:** medium. The API is the door to every tenant's data; a mistake in a policy exposes one tenant to another.
+- **Oversight:** the owner. Gates: `tests/rls_isolation.py`, `tests/authz_matrix.js`. Calls over MCP are an agent's
+  (ADR 024): operations that are a person's own act are not served there.
+
+### I1-TEN
+
+- **AI Act:** no AI system. Tenants, memberships, switching between them.
+- **Personal data:** yes. Who belongs to which institution, in which role.
+- **Risk:** medium. Wrong membership opens another institution's data.
+- **Oversight:** the tenant's owner and managers; every change is audited.
+
+### P0-HOOK
+
+- **AI Act:** no AI system. A tenant's events to its own systems, signed (ADR 034).
+- **Personal data:** yes. Ids only, and no event about a learner's learning; the tenant is the controller of what it
+  receives.
+- **Risk:** medium. The data leaves our systems; the tenant chooses the endpoint.
+- **Oversight:** the tenant's managers; every subscription, change and replay is audited.
+
+### P0-WRK
+
+- **AI Act:** no AI system. Jobs with leases and checkpoints, the dispatcher, scheduled work.
+- **Personal data:** yes. Jobs name the person who asked (an export, an erasure step).
+- **Risk:** low.
+- **Oversight:** the person who started the job may cancel it; the owner runs the worker.
+
+### I1-AUTHZ
+
+- **AI Act:** no AI system. Roles, relations (`teacher_of`, `guardian_of`, `co_teacher`) and attributes decide every
+  access (ADR 015); the row-level policies are generated from the same table.
+- **Personal data:** yes. Relations between people (a guardian and a child), service principals and their sponsors.
+- **Risk:** medium. A wrong relation shows a child's data to the wrong adult.
+- **Oversight:** the tenant's managers make relations and grants; every grant, refusal and service principal is audited.
+
+### O1-ORG
+
+- **AI Act:** no AI system. A tutor's or small centre's practice settings (time zone, default message language,
+  currency, usual lesson length, free-cancellation hours, week start, subjects taught) and its setup checklist
+  (`org.get_setup`: settings saved, DPA signed, invitation out, learners in). Units of an organisation stay in S1-HIER.
+- **Personal data:** no. One row of settings per tenant; who changed them is only in the audit log.
+- **Risk:** low.
+- **Oversight:** the tenant's owner and admins.
+
+### P0-DEP
+
+- **AI Act:** no AI system. Charts, secrets, network policies, backups with point-in-time recovery.
+- **Personal data:** yes. Backups hold the whole database.
+- **Risk:** medium. A backup outlives an erasure until it expires, and is a copy to protect.
+- **Oversight:** the owner. Backups must be encrypted, kept in the EU and expire
+  within 35 days (DPA Annex 2); the gate waits for this task.
+
+### X1-AUD
+
+- **AI Act:** no AI system. It is the record-keeping (art. 12) and human oversight (art. 14) of the agents: the audit log
+  with a hash chain and the queues `approve` and `review` (ADR 023, 024).
+- **Personal data:** yes. Who did what to which record, as ids and reason codes.
+- **Risk:** medium. The log is kept for years; it holds no names or free text, and an erasure leaves ids linked to
+  nobody.
+- **Oversight:** the tenant's managers read the log and decide the queues; only a person decides.
+
+### E1-INV
+
+- **AI Act:** no AI system. Invitations by link, code or QR; accepting gives a membership and an enrolment.
+- **Personal data:** yes. Who invited whom into which class.
+- **Risk:** medium. A leaked link admits a stranger to a class of children; a link may carry an expiry and a number of
+  uses, can be revoked, and admitting learners is refused while the tenant has signed no DPA.
+- **Oversight:** the class's teachers and the tenant's managers.
+
+### I1-CONS
+
+- **AI Act:** no AI system. Consent per purpose and text version, a guardian's consent for a learner under the age of
+  consent, the DPA's signature (ADR 023).
+- **Personal data:** yes. Children's status (under the age of consent, no birth date), guardians, consents.
+- **Risk:** high. Children's data; processing without a valid consent is unlawful.
+- **Oversight:** the learner and their guardians give and withdraw; the tenant's owner signs the DPA. Giving,
+  withdrawing and signing are a person's own acts, never an agent's.
+
+### M2-RET
+
+- **AI Act:** no AI system. Retention periods, the erasure saga, the data export (ADR 023).
+- **Personal data:** yes. It deletes and exports them; the receipt keeps ids and counts.
+- **Risk:** medium. An erasure that misses a context leaves data behind; one context per step, each recorded.
+- **Oversight:** the person, a guardian of a learner under age, or a manager asks; the receipt shows what was done.
+
+### C4-SPACE
+
+- **AI Act:** no AI system. A class's stream, material and Roadmaps.
+- **Personal data:** yes. Posts and who wrote them; a post's text may name people.
+- **Risk:** medium. A post stays, anonymised, after its author's erasure; its words may still name someone.
+- **Oversight:** the class's teachers and the tenant's managers.
+
+### E1-SHARE
+
+- **AI Act:** no AI system. The share contract decides which of a learner's events reach the institution (ADR 018).
+- **Personal data:** yes. A learner's learning events, filtered on the device and checked again on the server.
+- **Risk:** high. Learning data of children and their evaluation by an institution.
+- **Oversight:** the learner (or their guardian) accepts the terms and may end them; nothing outside them is sent.
+
+### TH1-NOT
+
+- **AI Act:** no AI system. Notifications in the app, by e-mail after the quiet hours, by Web Push (ADR 033).
+- **Personal data:** yes. The e-mail address read at sending time, push endpoints, what is due.
+- **Risk:** low. E-mails and pushes carry no names and no content.
+- **Oversight:** each person chooses their channels and quiet hours.
+
+### A1-ASG
+
+- **AI Act:** not high-risk. Assignments, submissions, rubrics, grades, comments, resubmission, groups, peer review
+  (ADR 035–041). A grade is a teacher's decision worked out from the rubric; Claude's draft of an assignment from a
+  lesson (`assign.draft_from_lesson`, `review`) is text a person publishes, and it evaluates nobody.
+- **Personal data:** yes. Learners' work (text, files, photos, audio), grades and comments.
+- **Risk:** high. Evaluation of learners, children among them; their work may show their faces or voices (consent
+  purpose `media`).
+- **Oversight:** the class's teachers grade and publish; Claude's draft reaches learners only when a person publishes it.
+
+### LX-CLASS
+
+- **AI Act:** high-risk (Annex III point 3(b)). The class picture (Ξ22) gathers the evidence and hypotheses of the
+  learners who share them into what the class has and has not mastered, its misconceptions and groups, and proposes a
+  feedback lesson: it evaluates learning outcomes and steers the teaching. A teacher's observation, counter-evidence,
+  a re-estimate and a learner's disagreement (Ξ23) feed the same evaluation.
+- **Personal data:** yes. Shared answers, the picture worked out from them each time and never stored (ADR 047),
+  teachers' observations about learners.
+- **Risk:** high. A wrong picture labels learners in front of their teacher; groups may stigmatise.
+- **Oversight:** the teacher decides what the class does; a learner sees and may disagree with what is said about them;
+  counter-evidence and a re-estimate correct a state. Sections Ξ22 and Ξ23 of the technical file.
+
+### LX-QUAL
+
+- **AI Act:** no AI system. Content quality from mistakes (Ξ27, ADR 048): the worker counts shared answers into
+  statistics per exercise and option and flags signs of a defect by fixed thresholds; it judges items, not learners,
+  and evidence resting on a defective item is voided in the learner's favour. Tagging a distractor by an agent waits
+  for approval (`library.tag_distractor`, `approve`).
+- **Personal data:** yes. It reads shared answers; it keeps counts per item, never per learner, and keeps no exercise
+  answered by fewer than five learners.
+- **Risk:** low.
+- **Oversight:** a person decides every change to the content; the author approves a tag.
+
+### T1-TUT
+
+- **AI Act:** no AI system. Private tutoring: clients, notes, availability, bookings, the ledger, progress reports
+  (ADR 042–044).
+- **Personal data:** yes. Clients (often children), a tutor's private notes, payments and balances.
+- **Risk:** high. A tutor's notes on a child and money records; financial records may have to outlive an erasure for
+  tax law (see the DPIA).
+- **Oversight:** the tutor; a report is always previewed before it is sent.
+
+### A1-BOARD
+
+- **AI Act:** no AI system. The pending-work board per role (ADR 046): what waits to be handed in, graded or reviewed,
+  read when asked from the assignments' tables; nothing stored.
+- **Personal data:** yes. Pending work of learners for the class's teachers and managers and the learner; for a guardian,
+  their ward's assignment titles, due times and states (handed in, late, missing), which a guardian did not read before.
+- **Risk:** low. A guardian learns whether their ward is late; never the work, its files, ids or grade.
+- **Oversight:** access only through the class and, for a guardian, the `guardian_of` relation in an active membership.
+
+### G1-BOOK
+
+- **AI Act:** no AI system. The gradebook (ADR 045): a teacher records every grade; the final grade and the progress per
+  outcome are weighted means worked out again each time; a later function that proposes grades would be high-risk and
+  gets its own code first (TECHNICAL_FILE.md §9).
+- **Personal data:** yes. Grades, scales, locked periods.
+- **Risk:** high. Official evaluation of learners, kept for years by schools.
+- **Oversight:** the class's teachers record and correct (a correction is a new entry with its reason); a locked period
+  is changed by nobody.
+
+### G1-DASH
+
+- **AI Act:** no AI system. Dashboards per role; every number says where it comes from.
+- **Personal data:** yes. Aggregates of grades, attendance and work per learner, class and school.
+- **Risk:** medium. A dashboard of a school could invite ranking: no ranking of learners by default, never of teachers.
+- **Oversight:** the readers are those who may already read the underlying records.
+
+### UI-2
+
+- **AI Act:** no AI system. The screens of phase 2; they add no processing of their own.
+- **Personal data:** no. They show what the operations above serve, to whom those operations allow.
+- **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
+  disagreement must be reachable there (GATE.md).
+- **Oversight:** the owner reviews the screens against this map.

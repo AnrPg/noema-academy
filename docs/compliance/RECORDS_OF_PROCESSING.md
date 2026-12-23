@@ -1,0 +1,166 @@
+# Records of processing activities (GDPR art. 30)
+
+Status: **living document** (docs/adr/050). Kept by the provider of Noema Academy (the owner of noema-lite): part A as a
+controller (art. 30(1)), for the people who use the app on their own; part B as a processor (art. 30(2)), for every
+institution (tenant) that signed the [DPA](DPA.md). The [risk map](RISK_MAP.md) names, for each task of phase 2, the
+records its processing belongs to; `tests/compliance_file.py` checks that each such record exists here, and that every
+retention category (`RETENTION_CATEGORIES`, src/contracts/retention.ts) and every consent purpose (`CONSENT_PURPOSES`,
+src/contracts/consent.ts) is named below. A change that adds either updates this file.
+
+## Common particulars
+
+- **Controller (part A) and processor (part B):** the provider of Noema Academy, a natural person established in
+  Greece, whose name, postal address and contact for data protection are on the copy of the DPA an institution signs
+  (kept out of this public repository). No representative (art. 27) is needed. No data protection officer is designated:
+  art. 37 does not require one (the owner's decision, 2026-12-23).
+- **Where the data are:** the provider's self-hosted Supabase (PostgreSQL, Auth, Storage) and noema-api / noema-worker
+  in the provider's Kubernetes cluster at Hetzner in Falkenstein, Germany (ADR 014, 017). Learners' study data of part A also stay on
+  their devices.
+- **Sub-processors and recipients:** [DPA.md](DPA.md) Annex 3. No transfer outside the EU/EEA is made by the provider;
+  Google sign-in (ADR 031) and the browsers' push services are chosen by the person.
+- **Security measures (art. 32):** [DPA.md](DPA.md) Annex 2.
+- **Erasure:** the saga of ADR 023 (one step per context, a receipt); the sweep deletes by the periods below.
+
+## A. As controller
+
+### C1 · Accounts and sign-in
+
+- **Purpose:** let a person sign in and keep their account. **Basis:** contract (art. 6(1)(b)).
+- **Subjects and data:** users; e-mail address, display name, Google account id, sign-in times, tokens.
+- **Recipients:** Google (sign-in, chosen by the person). **Retention:** while the account exists; deleted with it.
+
+### C2 · Self-study and its sync
+
+- **Purpose:** the learner's own subjects, packs, progress and settings on their devices, synced through their account
+  (docs/SYNC.md). **Basis:** contract.
+- **Subjects and data:** learners; study packs, the learning log (noema.events/v1), decision records of the agents,
+  settings. Decision records stay on the device (ADR 024).
+- **Recipients:** none. A tutor chat goes to the AI provider whose key the learner put in Settings (their own choice and
+  account, not the provider's sub-processor). **Retention:** while the account exists.
+
+### C3 · Social features, the vault and messages
+
+- **Purpose:** buddies, study groups, direct messages and the file vault (docs/SOCIAL.md, docs/VAULT.md). **Basis:**
+  contract.
+- **Subjects and data:** users; profiles they publish, messages (readable by the server), files they upload.
+- **Recipients:** the people the user shares with. **Retention:** while the account exists, or until deleted.
+
+### C4 · Operations and security
+
+- **Purpose:** keep the service running and secure (F3-OBS). **Basis:** legitimate interest (art. 6(1)(f)).
+- **Subjects and data:** none by design: telemetry holds no personal data (ADR 022); the access logs of the cluster's
+  ingress may hold IP addresses, for the period set in GATE.md item G8.
+- **Recipients:** Grafana Cloud (telemetry). **Retention:** the telemetry plan of the owner's account (G8).
+
+## B. As processor, for each institution
+
+The controller is the institution (the tenant) that signed the DPA; the categories of processing below are carried out
+on its behalf and only on its instructions (art. 28(3)(a)). Consents per purpose (`learning_data`, `ai_features`,
+`communications`, `media`, `research`) are collected for the institution where its lawful basis is consent; a public
+school relies on public task (art. 6(1)(e)) and uses consent where the law asks for it.
+
+### P1 · Tenancy, membership and access
+
+- **Tasks:** I1-TEN, I1-AUTHZ, O1-ORG, P0-API, P0-DEP.
+- **Subjects and data:** the institution's staff, learners, guardians; memberships, roles, relations
+  (`guardian_of`, `teacher_of`, `co_teacher`), grants, service principals.
+- **Retention:** while the membership lasts; relations and grants a manager made stay anonymised as proof after their
+  erasure.
+
+### P2 · Invitations and enrolment
+
+- **Tasks:** E1-INV.
+- **Subjects and data:** invited people; invitations (link, code, QR), who invited, enrolments in classes.
+- **Retention:** while the enrolment lasts; invitations stay anonymised after their maker's erasure.
+
+### P3 · Consent, age of consent and the DPA
+
+- **Tasks:** I1-CONS.
+- **Subjects and data:** learners, children among them, and guardians; consents per purpose and text version, under-age
+  marks (no birth date), guardian requests, the DPA's signature (signer's name and role).
+- **Retention:** `withdrawn_consents` (default 1825 days), `guardian_requests` (default 365 days); consents in force
+  while the membership lasts.
+
+### P4 · Audit log and human oversight
+
+- **Tasks:** X1-AUD.
+- **Subjects and data:** every member; actions as ids and reason codes, oversight items and their decisions.
+- **Retention:** `audit_log` (default 3650 days, at least 183: AI Act art. 19, 26(6)), `oversight_items` (default 730
+  days).
+
+### P5 · Retention, erasure and export
+
+- **Tasks:** M2-RET.
+- **Subjects and data:** the person whose data are erased or exported; requests, steps, receipts (ids and counts),
+  export files.
+- **Retention:** `erasure_receipts` (default 3650 days); an export file until it is downloaded or expires.
+
+### P6 · Class spaces
+
+- **Tasks:** C4-SPACE.
+- **Subjects and data:** class members; posts, material, attached Roadmaps.
+- **Retention:** while the class space exists; posts stay anonymised after their author's erasure.
+
+### P7 · Shared learning data
+
+- **Tasks:** E1-SHARE.
+- **Subjects and data:** learners who accepted a share contract; the kinds of learning events it names, raw or as daily
+  totals, for the subjects and days it names.
+- **Retention:** `shared_learning` (default 365 days after the contract ends).
+
+### P8 · Assignments, submissions and feedback
+
+- **Tasks:** A1-ASG.
+- **Subjects and data:** learners and teachers; assignments, variants and extensions (never their reason), submissions
+  with files (photos, audio, video under consent purpose `media`), rubrics, grades, comments, versions, groups, peer
+  reviews.
+- **Retention:** `submissions` (default 730 days); grades and comments go with their submission.
+
+### P9 · Gradebook, dashboards and the pending-work board
+
+- **Tasks:** G1-BOOK, G1-DASH, A1-BOARD.
+- **Subjects and data:** learners and teachers; grade entries, categories, scales, locked periods; aggregates derived
+  from them.
+- **Retention:** while the institution keeps its records (school law); deleted with the learner's erasure, which keeps
+  who recorded the rest, anonymised. A retention category for grades is to be added (GATE.md item G7).
+
+### P10 · Class picture, observations and disagreement
+
+- **Tasks:** LX-CLASS.
+- **Subjects and data:** learners who share; derived mastery states and hypotheses, teachers' observations,
+  counter-evidence, disagreements.
+- **Retention:** with the shared learning data (`shared_learning`).
+
+### P11 · Content quality
+
+- **Tasks:** LX-QUAL.
+- **Subjects and data:** answers of learners who share, read to count per item; the result is per item, not per person
+  (consent purpose `research` where the institution relies on consent).
+- **Retention:** counts are anonymous and kept with the content.
+
+### P12 · Private tutoring
+
+- **Tasks:** T1-TUT.
+- **Subjects and data:** tutors, clients (often children), paying guardians; notes, availability, bookings, charges,
+  packages, payments and refunds (no card or bank details), progress reports, reminders, calendar files.
+- **Retention:** while the client exists; financial records as the tutor's tax law asks (GATE.md item G7).
+
+### P13 · Notifications
+
+- **Tasks:** TH1-NOT.
+- **Subjects and data:** members; notification ids, preferences, quiet hours, push endpoints, the e-mail address read
+  at sending time.
+- **Recipients:** Brevo (e-mail), the person's browser push service. **Retention:** `notifications` (default 180 days).
+
+### P14 · Webhooks
+
+- **Tasks:** P0-HOOK.
+- **Subjects and data:** ids of members in the tenant's events.
+- **Recipients:** endpoints the institution chose (it is their controller). **Retention:** `webhook_deliveries`
+  (default 30 days).
+
+### P15 · Events and jobs
+
+- **Tasks:** F1-DSP, P0-WRK.
+- **Subjects and data:** ids in events, inbox entries and jobs.
+- **Retention:** until dispatched or finished, then with their context.
