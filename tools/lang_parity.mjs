@@ -33,11 +33,10 @@ const NEW = require(NEW_FILE);
 const PENDING = {
   exercises: 'generators of P4–P9 (GEN): only the calls whose generators include one; the core types must agree',
   lessonCheck: 'generators of P4–P9 (GEN), through exercises: only the lessons with such a function',
-  planSession: 'P6 polyPlan (the session step registered by lang-poly)',
 };
 /** The generator types the core builds itself (lang-exercises.ts); any other type comes from a later section (GEN). */
 const CORE_TYPES = new Set(['inflect', 'principal_parts', 'gender_article', 'measure_word', 'sentence_meaning', 'build_sentence', 'word_order', 'transform', 'quiz']);
-const GEN_PORTED = [];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
+const GEN_PORTED = ['parallel_translate', 'parallel_align', 'which_language', 'cognate_bridge', 'compare_rule'];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
 /** Does exercises(C, …, code, fid, {auto}) use a generator of a section not ported yet? */
 function genPending(C, code, fid, auto) {
   const g = C.lang[code].grammar[fid]; if (!g) return false;
@@ -292,6 +291,44 @@ for (const dir of COURSES) {
     }
     for (const nid of C0.order) check('applies', `${code} ${nid}`, () => [C0.nodes[nid], code, X.typology]);
   }
+  // P6 — the polyglot layer: parallel sentences, bridges, comparisons, polyglot items (the learner after its history)
+  check('parallelGroups', name, (R, w) => [C[w]]);
+  check('bridges', name, (R, w) => [C[w]]);
+  {   // through a facade (D19): the master's sentences are not shown, a note is in the facade's own translation
+    const fac2 = { locale: 'el', status: 'on', texts: { ...fac.texts } };
+    for (const code of langs) for (const f of Object.values(D.old.langs[code].lexicon)) for (const x of (f.lexemes || [])) (Array.isArray(x.profile?.notes) ? x.profile.notes : []).forEach((n, i) => { if (n && typeof n.text === 'string') fac2.texts[`x:${x.id}/profile/notes/${i}/text`] = '[el] ' + n.text; });
+    const CF = { old: OLD.course(OLD.applyFacade(D.old, fac2)), new: NEW.course(NEW.applyFacade(D.new, fac2)) };
+    check('bridges', name + ' facade', (R, w) => [CF[w]]);
+    check('polyItems', name + ' facade cognate_bridge', (R, w) => [CF[w], R.newLearner(CF[w], { knows: KNOWS[2] }), 'cognate_bridge', { rng: rngOf(5) }]);
+  }
+  const firstFn = Object.keys(C0.functions)[0];
+  for (const fid of Object.keys(C0.functions)) { check('compareFn', `${name} ${fid}`, (R, w) => [C[w], fid]); check('compareFn', `${name} ${fid} some`, (R, w) => [C[w], fid, langs.slice(1)]); }
+  for (const code of langs) {
+    const X = C0.lang[code], other = langs.find(c => c !== code) || code;
+    for (const s of sample(X.sentences, 40)) {
+      check('parallelOf', `${code} ${s.id}`, (R, w) => [C[w], code, s.id]);
+      check('equivalents', `${code} ${s.id} → ${other}`, (R, w) => [C[w], code, s.id, other]);
+    }
+    for (const id of sample(Object.keys(X.lex), 60)) {
+      check('bridgesOf', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('knownLinks', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('knownLinks', `${code} ${id} knows`, (R, w) => [C[w], code, id, KNOWS[2]]);
+      check('romanOf', `${code} ${id}`, (R, w) => [C[w], code, C[w].lang[code].lex[id]]);
+      const p = X.lex[id].profile;
+      for (const t of [p?.etymology?.text, ...(p?.pitfalls || []), ...((Array.isArray(p?.notes) ? p.notes : []).map(n => n && n.text))].filter(Boolean))
+        check('mentionsIn', `${code} ${id} ${show(t)}`, (R, w) => [C[w], t, code]);
+    }
+  }
+  for (const t of ['From Arabic كتاب (book), compare Hebrew כתב.', 'A false friend: German Gift (poison) and English gift.', 'Borrowed from French café via Russian кафе.', '']) for (const code of langs) check('mentionsIn', `${code} ${show(t)}`, (R, w) => [C[w], t, code]);
+  const POLY_OPTS = [{}, { max: 3 }, { fn: firstFn }, { from: langs[0], to: langs[1] }, { from: langs[1], to: [langs[0], langs[2]] }, { pivot: langs[0] }, { knows: KNOWS[2] }, { knows: [{ code: 'en', level: 'native' }] }, { focus: langs[1] }, { langs: langs.slice(0, 2), max: 10 }, { langs: [langs[0]] }];
+  // a learner who knows every word (reviewed for both tracks): the items that need known words are built
+  const wellKnown = (R, CC) => { const LL = R.newLearner(CC, { knows: KNOWS[2] }); for (const c of langs) for (const id of Object.keys(CC.lang[c].lex)) { R.introduce(CC, LL, c, id, 1); for (let d = 1; d < 4; d++) { R.review(CC, LL, c, id, 'r', 'good', d); R.review(CC, LL, c, id, 'p', 'good', d); } } return LL; };
+  const LK = { old: wellKnown(OLD, C.old), new: wellKnown(NEW, C.new) };
+  for (const type of [...OLD.POLY_TYPES, 'nope']) for (const [i, o] of POLY_OPTS.entries()) {
+    check('polyItems', `${name} ${type} ${show(o)}`, (R, w) => [C[w], L[w], type, { ...o, rng: rngOf(i * 13 + type.length) }]);
+    check('polyItems', `${name} ${type} ${show(o)} known`, (R, w) => [C[w], LK[w], type, { ...o, rng: rngOf(i * 7 + type.length) }]);
+  }
+  for (const day of [2, 3, 40]) for (const minutes of [4, 5, 30]) check('planSession', `${name} known d${day} ${minutes}'`, (R, w) => [C[w], LK[w], { day, minutes }]);
   check('nextLessons', name, (R, w) => [C[w], L[w], langs, Object.fromEntries(langs.map(c => [c, R.known(C[w], L[w], c)]))]);
   for (const day of [1, 20, 40, 90]) for (const minutes of [5, 30]) check('planSession', `${name} d${day} ${minutes}'`, (R, w) => [C[w], L[w], { day, minutes }]);
   check('planSession', `${name} no day`, (R, w) => [C[w], L[w]]);
@@ -301,6 +338,7 @@ for (const dir of COURSES) {
 }
 check('dayNumber', 'a date', () => [new Date(Date.UTC(2026, 11, 24, 12))]);
 for (const loc of ['el', null]) check('setExplainLocale', show(loc), () => [loc]);   // Node has no NoemaI18n: the English catalog either way
+for (const [a, b] of [['كتب', 'כתב'], ['سلم', 'שלם'], ['ك ت ب', 'כ־ת־ב'], ['xy', 'כת'], [null, 'כתב'], ['ab', null]]) check('rootsCorrespond', show([a, b]), () => [a, b]);
 for (const seed of [0, 1, 12345]) { check('seeded', String(seed), () => [seed], { post: f => [f(), f(), f()] }); check('shuffled', String(seed), () => [[1, 2, 3, 4, 5, 6], rngOf(seed)]); }
 
 /* the report */
