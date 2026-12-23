@@ -49,3 +49,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [043](043-tutoring-ledger-payments.md) | A tutor's ledger: charges, lesson packages, payments through a provider, refunds and the balance | accepted |
 | [044](044-tutoring-reports-reminders-calendar.md) | A tutor's progress reports, lesson reminders and calendar files | accepted |
 | [045](045-gradebook.md) | The gradebook: categories, scales as plugins, entries and locked periods | accepted |
+| [046](046-pending-work-board.md) | The pending-work board: a read model read when asked, one board per person | accepted |
