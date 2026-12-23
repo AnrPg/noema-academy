@@ -4,14 +4,16 @@
 
 The text an institution's owner signs in the app before its first learner is admitted (`audit.sign_dpa` with this
 version; `audit.get_dpa` shows every member whether it is signed; ADR 023). A new version gets a new date: the owner
-signs it again, and the old signature stays on record. The provider's particulars are filled in before the gate closes
-([GATE.md](GATE.md) item G9). The owner's lawyer reviewed and approved this text (2026-12-23).
+signs it again, and the old signature stays on record. The provider's particulars (a natural person's name and postal
+address) are kept out of this public repository: they appear on the copy the institution signs and in the app's text
+of the DPA. The owner's lawyer reviewed and approved this text (2026-12-23).
 
 ## Parties
 
 - **The controller:** the institution (school, university, tutoring business or tutor) named on its tenant in the app,
   represented by its owner who signs.
-- **The processor:** the provider of Noema Academy (G9).
+- **The processor:** the provider of Noema Academy, a natural person established in Greece (particulars on the signed
+  copy).
 
 ## 1. Subject matter, duration, nature and purpose
 
