@@ -102,7 +102,11 @@ export function learnerTiles(
 }
 
 /** One class, for its teachers and the managers: its learners, their mean final grade, who passes, each outcome. */
-export function classTiles(ref: { tenantId: string; classId: string }, learners: readonly LearnerFigures[], pending: PendingCounts | null): Tile[] {
+export function classTiles(
+  ref: { tenantId: string; classId: string },
+  learners: readonly LearnerFigures[],
+  pending: PendingCounts | null,
+): Tile[] {
   const book = { op: 'grade.get_gradebook', input: { tenantId: ref.tenantId, classId: ref.classId } };
   const progress = { op: 'report.get_outcome_progress', input: book.input };
   const graded = learners.filter(l => l.final !== null);
@@ -113,7 +117,10 @@ export function classTiles(ref: { tenantId: string; classId: string }, learners:
     count('learners', learners.length, book),
     count('graded', graded.length, book),
     aggregate('mean_final', mean(finals), graded.length, { ...book, formula: 'mean' }),
-    aggregate('passing', graded.length ? Math.round((passing / graded.length) * 10_000) : null, graded.length, { ...book, formula: 'share' }),
+    aggregate('passing', graded.length ? Math.round((passing / graded.length) * 10_000) : null, graded.length, {
+      ...book,
+      formula: 'share',
+    }),
     ...outcomes.map(o => {
       const with_ = learners.filter(l => l.outcomes.some(x => x.outcome === o));
       const m = with_.filter(l => l.outcomes.some(x => x.outcome === o && x.mastered)).length;

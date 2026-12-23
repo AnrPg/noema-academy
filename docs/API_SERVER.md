@@ -128,6 +128,8 @@ before `090_policies.sql`, with `006_retention.sql` again; the `grade.*` operati
 `023_pending.sql` (the pending-work board's read model: `inst.pending_work` as the caller, `inst.pending_ward_work` for a
 guardian; no table) runs after `022_gradebook.sql` and before `090_policies.sql`; `report.get_pending_work` needs the scope
 `report:read` (docs/adr/046).
+`report.get_dashboard` (the dashboards per role, worked out from the gradebook and the board when asked) needs no SQL of
+its own and the scope `report:read` (docs/adr/051).
 
 ## noema-worker
 

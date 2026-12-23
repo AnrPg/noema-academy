@@ -20,4 +20,7 @@ export interface GradebookStore {
   record(e: GradeEntry): Promise<void>;
   /** A class's entries the person may read (of one learner, or all), oldest first. */
   entries(classId: string, learnerId: string | null): Promise<readonly GradeEntry[]>;
+  /** A learner's entries in every class of the tenant that the person may read (the learner, their guardian, the
+   *  classes' teachers, a manager), by class, oldest first. */
+  entriesOf(tenantId: string, learnerId: string): Promise<readonly GradeEntry[]>;
 }

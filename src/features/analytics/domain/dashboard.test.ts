@@ -46,7 +46,10 @@ test('ungraded learners count as learners, not in the mean; outcomes per learner
     lf('b', 6000, [['fr', true]]),
     lf('c', 8000, [['fr', true]]),
     lf('d', 9000, [['fr', true]]),
-    lf('e', 7000, [['fr', false], ['ra', true]]),
+    lf('e', 7000, [
+      ['fr', false],
+      ['ra', true],
+    ]),
     lf('f', null),
   ];
   const ts = classTiles(ref, ls, null);
@@ -59,7 +62,14 @@ test('ungraded learners count as learners, not in the mean; outcomes per learner
 });
 
 test('a learner: their final grade with its entries, outcomes mastered of all, their work', () => {
-  const ts = learnerTiles({ ...ref, learnerId: 'a' }, lf('a', 8000, [['fr', true], ['ra', false]]), { toGrade: 0, open: 2, late: 1, missing: 0 });
+  const ts = learnerTiles(
+    { ...ref, learnerId: 'a' },
+    lf('a', 8000, [
+      ['fr', true],
+      ['ra', false],
+    ]),
+    { toGrade: 0, open: 2, late: 1, missing: 0 },
+  );
   assert.deepEqual(
     ts.map(t => [t.key, t.value]),
     [
