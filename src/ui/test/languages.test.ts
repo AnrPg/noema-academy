@@ -342,6 +342,9 @@ describe('⫴ parallel lanes', () => {
       stopRun: (n: string) => {
         log.push('stop ' + n);
       },
+      menu: (acts: readonly { label: string }[]) => {
+        log.push('menu ' + acts.map(a => a.label).join(','));
+      },
       fold: (x: string) => x.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
       aspect: (code: string, aspect: string): AspectPage | null =>
         aspect === 'nope'

@@ -133,6 +133,11 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = true ]; then cmd="npx playwright install-deps chromium"; else cmd="npx playwright install --with-deps chromium"; fi
           for i in 1 2 3; do $cmd && exit 0; echo "::warning::attempt $i failed: $cmd"; sleep $((i * 15)); done; exit 1
+      - name: the pinned Pyodide files (tools/fetch_pyodide.py keeps them in ~/.cache/noema-pyodide; activities_code --python and activities_app read them from there instead of ~200 MB from the CDN)
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/noema-pyodide
+          key: pyodide-${{ hashFiles('tools/pyodide_manifest.json', 'tools/pywheels_allow.json') }}
       - name: pgvector for the runner's PostgreSQL (tests/sql_policies.py loads cloud/supabase.sql, whose §20 needs it)
         run: |
           v=$(ls /usr/lib/postgresql | sort -n | tail -1)

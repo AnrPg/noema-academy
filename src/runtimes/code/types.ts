@@ -29,7 +29,8 @@ export interface CodeJob {
   /** sql: the tables and rows every run starts from */
   readonly sqlSetup: string;
   readonly tests: readonly CodeTest[];
-  /** the time the whole job may take (ms) */
+  /** the time budget (ms), docs/INTERACTIVE_CODE.md §6: Python, each run and each test (package imports not counted);
+   * JavaScript and TypeScript, the whole job (a run, or all its tests together, Worker start not counted); SQL, each run and each test */
   readonly timeMs: number;
 }
 
@@ -46,6 +47,26 @@ export interface CodeError {
 export interface CodeTable {
   readonly columns: readonly string[];
   readonly rows: readonly (readonly unknown[])[];
+  /** how many rows the statement returned (rows holds at most ROWS_MAX of them, grade.ts) */
+  readonly rowCount?: number;
+  /** rows were left out (more than ROWS_MAX, or over TABLE_CHARS_MAX) */
+  readonly cut?: boolean;
+}
+
+/** how the result of a rows test differs from what it expects (for the learner: shown under a visible failed test) */
+export interface RowsDiff {
+  /** the test names columns and the result has others */
+  readonly columns?: { readonly want: readonly string[]; readonly got: readonly string[] };
+  /** how many rows the test expects and how many the statement returned */
+  readonly count: { readonly want: number; readonly got: number };
+  /** rows the test expects that the result does not have (at most 5) */
+  readonly missing: readonly (readonly unknown[])[];
+  /** rows of the result the test does not expect (at most 5) */
+  readonly extra: readonly (readonly unknown[])[];
+  /** an ordered test whose rows all came, in another order: the first position (0-based) that holds the wrong row */
+  readonly order?: number;
+  /** the result was cut (too many rows, or too large), so it was not compared row by row */
+  readonly cut?: boolean;
 }
 
 export interface CodeTestResult {
@@ -53,6 +74,8 @@ export interface CodeTestResult {
   /** what failed (an error of the test's code, or what the program printed against what was expected) */
   readonly error?: CodeError;
   readonly got?: string;
+  /** sql: a rows test that failed, how its rows differ */
+  readonly diff?: RowsDiff;
 }
 
 /** what a runner answers */
@@ -71,10 +94,14 @@ export interface CodeRunResult {
   readonly timeout?: boolean;
   /** the runner could not run it at all: a code (offline, unavailable, build…) */
   readonly fail?: string;
+  /** stdout / stderr (or a Python reply) were cut to fit; the output ends with a mark */
+  readonly truncated?: boolean;
 }
 
 /** a language runner (an adapter of the port) */
 export interface CodeRunner {
   run(job: CodeJob): Promise<CodeRunResult>;
+  /** ends the job that runs now; that run() resolves with fail 'stopped' (the Stop button). With no job: nothing. */
+  stop?(): void;
   close(): void;
 }

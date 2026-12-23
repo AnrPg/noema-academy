@@ -12,17 +12,25 @@ export const CODE_LANGS: Readonly<Record<string, readonly string[]>> = Object.fr
   typescript: ['.ts', '.js', '.txt', '.csv', '.json'],
   sql: ['.sql'],
 });
-/** the engines a sql item may name (DuckDB and PGlite come with the code workshop, docs/INTERACTIVE_CODE.md §9) */
+/** the engines a sql item may name (DuckDB and PGlite come with the code workshop, docs/INTERACTIVE_CODE.md §1) */
 export const SQL_ENGINES: readonly string[] = ['sqlite'];
 export const CODE_FILE_RE = /^[A-Za-z][A-Za-z0-9_-]{0,40}\.[a-z]{1,5}$/;
 export const CODE_LIM = Object.freeze({
   files: 8,
   fileBytes: 32 * 1024,
-  totalBytes: 48 * 1024, // one job travels in one message of the activity protocol (64 KB)
+  totalBytes: 48 * 1024,
   tests: 40,
+  /** everything one run carries (files, setup, sql.setup, stdin, tests): a Python job travels in one py:step message of
+      py-module@1's runner, which takes at most 64 KB (docs/INTERACTIVE_CODE.md §2); the other languages keep the same limit */
   jobBytes: 56 * 1024,
   testCode: 8 * 1024,
+  /** the most an output test's expected "output" may hold, in bytes */
   output: 16 * 1024,
+  /** what a JavaScript, TypeScript or SQL run keeps of its output (stdout and stderr together), in characters (grade.ts OUT_MAX);
+   * a Python run's output is cut to fit the runner's reply (docs/INTERACTIVE_CODE.md §6). The runners cut and say so. */
+  outputChars: 16 * 1024,
+  /** an output test's regular expression ("match": "regex"), in characters */
+  regex: 500,
   stdin: 16 * 1024,
   rows: 500,
   time: [500, 10000] as const,
@@ -41,6 +49,32 @@ export const codeLanguage = (a: unknown): string | null =>
 
 /** the entry file's name: the last part of entry (activities/<id>/main.py → main.py) */
 export const codeEntry = (a: Obj): string => (typeof a.entry === 'string' ? a.entry.slice(a.entry.lastIndexOf('/') + 1) : '');
+
+/** why an output test's regular expression could take too long on the learner's output, or null when it is safe. The pattern
+    runs on the page against up to CODE_LIM.outputChars of output; a repeated group that repeats inside ("star height" above
+    one, such as (a+)+, (\w*)* or (\d+,)*) can take exponential time, and so can a back-reference. The rule is the usual safe-regex
+    one: it refuses some patterns that would be fast, never lets through a nested repetition. */
+export function riskyRegex(src: string): string | null {
+  if (src.length > CODE_LIM.regex) return `a regular expression of at most ${CODE_LIM.regex} characters`;
+  const groups: boolean[] = []; // per open group: does it repeat something inside?
+  let inner = false; // the last closed group repeated something inside
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    const quant = c === '*' || c === '+' || (c === '{' && /^\{\d+,\d*\}/.test(src.slice(i, i + 24)));
+    if (quant && inner) return 'a repeated group that repeats inside, such as (a+)+, can freeze the page: rewrite it without the nesting';
+    inner = false;
+    if (c === '\\') {
+      if (/[1-9k]/.test(src[i + 1] ?? '')) return 'no back-references (\\1, \\k<name>) in an output test';
+      i++;
+    } else if (c === '[') {
+      for (i++; i < src.length && src[i] !== ']'; i++) if (src[i] === '\\') i++;
+    } else if (c === '(') groups.push(false);
+    else if (c === ')') inner = groups.pop() === true;
+    else if (quant && groups.length) groups[groups.length - 1] = true;
+    if (c === ')' && inner && groups.length) groups[groups.length - 1] = true;
+  }
+  return null;
+}
 
 /** the problems of one test of a code@1 item */
 function checkTest(t: unknown, i: number, lang: string, tables: Obj, labels: Set<string>): string[] {
@@ -92,12 +126,19 @@ function checkTest(t: unknown, i: number, lang: string, tables: Obj, labels: Set
   small('stdin', CODE_LIM.stdin);
   if (t.output == null && (t.stdin != null || t.match != null)) E.push(`${w}: stdin and match go with output`);
   if (t.match != null && !(typeof t.match === 'string' && MATCHES.includes(t.match))) E.push(`${w}.match is one of ${MATCHES.join(', ')}`);
-  if (t.match === 'regex' && typeof t.output === 'string')
+  if (t.match === 'regex' && typeof t.output === 'string') {
+    let ok = true;
     try {
       new RegExp(t.output);
     } catch {
+      ok = false;
       E.push(`${w}.output is not a valid regular expression`);
     }
+    if (ok) {
+      const why = riskyRegex(t.output);
+      if (why) E.push(`${w}.output: ${why}`);
+    }
+  }
   return E;
 }
 
@@ -169,7 +210,9 @@ export function checkCodeItem(a: Obj): string[] {
     a.timeMs != null &&
     !(Number.isInteger(a.timeMs) && (a.timeMs as number) >= CODE_LIM.time[0] && (a.timeMs as number) <= CODE_LIM.time[1])
   )
-    E.push(`timeMs is a whole number ${CODE_LIM.time[0]}–${CODE_LIM.time[1]} (the time one run may take, in ms)`);
+    E.push(
+      `timeMs is a whole number ${CODE_LIM.time[0]}–${CODE_LIM.time[1]} (in ms: the time Run, and each Python test, may take; a JavaScript, TypeScript or SQL test run shares one budget)`,
+    );
   if (a.packages != null) {
     const allowed: readonly string[] = [...PY_BASE, ...PY_EXTRAS];
     if (lang !== 'python') E.push('packages: only for a python item');
@@ -192,11 +235,13 @@ export function checkCodeItem(a: Obj): string[] {
   }
   if (a.task == null) E.push('task is required: the key of the text that says what to write');
   try {
-    const job = JSON.stringify([a.files, a.setup, a.tests]);
+    const job = JSON.stringify([a.files, a.setup, isObj(a.sql) ? a.sql.setup : null, a.stdin, a.tests]);
     if (bytes(job) > CODE_LIM.jobBytes)
-      E.push(`the files, setup and tests together are over ${CODE_LIM.jobBytes / 1024} KB (one run travels in one message)`);
+      E.push(
+        `the files, setup, sql.setup, stdin and tests together are over ${CODE_LIM.jobBytes / 1024} KB (a Python run travels in one 64 KB message)`,
+      );
   } catch {
-    E.push('the files, setup and tests must be plain JSON values');
+    E.push('the files, setup, sql.setup, stdin and tests must be plain JSON values');
   }
   return E;
 }

@@ -82,6 +82,19 @@ export function gradebookFor(db: { t: GradebookTables }, f: RowFacts): Gradebook
       db.t.gradeEntries = [...db.t.gradeEntries, e];
       return Promise.resolve();
     },
+    entriesOf(tenantId, learnerId) {
+      return Promise.resolve(
+        db.t.gradeEntries
+          .filter(e => e.tenantId === tenantId && e.learnerId === learnerId && rowAllowed(pe.select, erow(e), f))
+          .sort(
+            (a, b) =>
+              (a.classId < b.classId ? -1 : a.classId > b.classId ? 1 : 0) ||
+              a.takenAt - b.takenAt ||
+              a.recordedAt - b.recordedAt ||
+              (a.id < b.id ? -1 : 1),
+          ),
+      );
+    },
     entries(classId, learnerId) {
       return Promise.resolve(
         db.t.gradeEntries
