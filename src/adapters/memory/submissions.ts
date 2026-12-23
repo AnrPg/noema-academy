@@ -5,7 +5,7 @@
  * live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { SUBMISSIONS_BUCKET, type Submission, type SubmissionPart } from '../../contracts/submissions.ts';
+import { SUBMISSIONS_BUCKET, type Submission, type SubmissionPart, type SubmissionVersion } from '../../contracts/submissions.ts';
 import type { Assignment } from '../../contracts/assignments.ts';
 import type { FileGarbage, SubmissionStore } from '../../ports/submissions.ts';
 
@@ -13,6 +13,7 @@ export interface SubmissionTables {
   assignments: Map<string, Assignment>;
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
+  versions: SubmissionVersion[];
   garbage: { id: number; bucket: string; path: string; at: number }[];
   garbageSeq: number;
 }
@@ -31,6 +32,13 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
   const ps = policyOf('submissions');
   const pp = policyOf('submission_parts');
   const pa = policyOf('assignments');
+  const pv = policyOf('submission_versions');
+  const vrow = (v: { tenantId: string; classId: string; learnerId: string; reopenedBy: string }) => ({
+    tenant_id: v.tenantId,
+    class_id: v.classId,
+    learner_id: v.learnerId,
+    reopened_by: v.reopenedBy,
+  });
   const row = (s: Submission) => ({ tenant_id: s.tenantId, class_id: s.classId, learner_id: s.learnerId, status: s.status });
   const prow = (p: SubmissionPart) => ({ tenant_id: p.tenantId, class_id: p.classId, learner_id: p.learnerId });
   const seen = (s: Submission | undefined): s is Submission => !!s && rowAllowed(ps.select, row(s), f);
@@ -77,13 +85,31 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
       if (!seen(was) || ps.update === undefined || !rowAllowed(ps.update, row(was), f)) return Promise.resolve(false);
       if (!rowAllowed(ps.updateCheck ?? ps.update, row(s), f)) return refused('this hand-in');
       if (was.status === 'submitted') return Promise.resolve(false);
-      db.t.submissions.set(s.id, { ...was, ...s, id: was.id, tenantId: was.tenantId, classId: was.classId, learnerId: was.learnerId });
+      // only the version that is open (the trigger: version and due time change only when a teacher asks again)
+      if (s.version !== was.version) return Promise.resolve(false);
+      db.t.submissions.set(s.id, {
+        ...was,
+        ...s,
+        id: was.id,
+        tenantId: was.tenantId,
+        classId: was.classId,
+        learnerId: was.learnerId,
+        version: was.version,
+        dueAt: was.dueAt,
+      });
       return Promise.resolve(true);
     },
     addPart(p) {
       if (!rowAllowed(pp.insert, prow(p), f)) return refused('this part');
       const s = db.t.submissions.get(p.submissionId);
-      if (!s || s.tenantId !== p.tenantId || s.classId !== p.classId || s.learnerId !== p.learnerId || s.status !== 'started')
+      if (
+        !s ||
+        s.tenantId !== p.tenantId ||
+        s.classId !== p.classId ||
+        s.learnerId !== p.learnerId ||
+        s.status !== 'started' ||
+        s.version !== p.version
+      )
         return refused('a part of this submission');
       if (db.t.parts.some(x => x.id === p.id || x.path === p.path)) return Promise.reject(new Error(`part ${p.id} exists`));
       db.t.parts.push(p);
@@ -102,6 +128,58 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
       if (!p || pp.update === undefined || !rowAllowed(pp.update, prow(p), f)) return refused('this part');
       db.t.parts[i] = { ...p, status: 'uploaded', uploadedAt: at };
       return Promise.resolve();
+    },
+    reopen(r) {
+      const s = r.submission;
+      const was = db.t.submissions.get(s.id);
+      // a submission the person does not see, or no longer at the version handed in, is not found
+      if (!seen(was) || was.status !== 'submitted' || was.version !== s.version) return Promise.resolve(null);
+      if (!rowAllowed(pv.insert, vrow({ ...was, reopenedBy: r.by }), f)) return refused('asking for this work again');
+      db.t.versions.push({
+        submissionId: was.id,
+        version: was.version,
+        clientKey: was.clientKey,
+        text: was.text,
+        results: was.results,
+        receivedAt: was.receivedAt,
+        deviceAt: was.deviceAt,
+        submittedAt: was.submittedAt,
+        timeSource: was.timeSource,
+        offline: was.offline,
+        late: was.late,
+        penalty: was.penalty,
+        dueAt: was.dueAt,
+        reopenedBy: r.by,
+        reopenedAt: r.at,
+        reason: r.reason,
+        nextDueAt: r.nextDueAt,
+      });
+      db.t.submissions.set(was.id, {
+        ...was,
+        status: 'started',
+        version: was.version + 1,
+        dueAt: r.nextDueAt,
+        clientKey: null,
+        text: '',
+        results: [],
+        receivedAt: null,
+        deviceAt: null,
+        submittedAt: null,
+        timeSource: null,
+        offline: false,
+        late: false,
+        penalty: 0,
+      });
+      return Promise.resolve(was.version + 1);
+    },
+    versions(submissionId) {
+      const s = db.t.submissions.get(submissionId);
+      if (!s) return Promise.resolve([]);
+      return Promise.resolve(
+        db.t.versions
+          .filter(v => v.submissionId === submissionId && rowAllowed(pv.select, vrow({ ...s, reopenedBy: v.reopenedBy }), f))
+          .sort((a, b) => a.version - b.version),
+      );
     },
   };
 }

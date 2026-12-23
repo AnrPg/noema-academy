@@ -334,6 +334,16 @@ create policy submission_parts_read on inst.submission_parts for select using (l
 create policy submission_parts_create on inst.submission_parts for insert with check (learner_id = inst.current_person() and inst.person_holds(tenant_id));
 create policy submission_parts_change on inst.submission_parts for update using (learner_id = inst.current_person()) with check (learner_id = inst.current_person());
 
+-- submission_versions
+alter table inst.submission_versions enable row level security;
+drop policy if exists submission_versions_read on inst.submission_versions;
+drop policy if exists submission_versions_create on inst.submission_versions;
+drop policy if exists submission_versions_change on inst.submission_versions;
+drop policy if exists submission_versions_remove on inst.submission_versions;
+drop policy if exists submission_versions_own on inst.submission_versions;
+create policy submission_versions_read on inst.submission_versions for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy submission_versions_create on inst.submission_versions for insert with check (reopened_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- assignment_rubrics
 alter table inst.assignment_rubrics enable row level security;
 drop policy if exists assignment_rubrics_read on inst.assignment_rubrics;

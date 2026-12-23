@@ -41,3 +41,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [035](035-assignments.md) | Assignments: drafts from a pack or a bank, published to a class or to learners, per-learner variants and extensions, late policies | accepted |
 | [036](036-submissions.md) | Submissions: parts sent straight to the file store, handed in once, offline with the device's time | accepted |
 | [037](037-rubrics-and-feedback.md) | Rubrics, grades worked out from them, and comments anchored in the work | accepted |
+| [038](038-resubmission-versions.md) | Asking for work again: every version kept, each graded on its own | accepted |

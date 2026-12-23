@@ -38,6 +38,7 @@ interface GradeRow {
   final: number | string;
   graded_by: string;
   graded_at: number | string;
+  version: number;
 }
 const gradeOf = (r: GradeRow): Grade => ({
   id: r.id,
@@ -54,9 +55,10 @@ const gradeOf = (r: GradeRow): Grade => ({
   final: Number(r.final),
   gradedBy: r.graded_by,
   gradedAt: Number(r.graded_at),
+  version: r.version,
 });
 const GRADE =
-  'id, tenant_id, class_id, assignment_id, submission_id, learner_id, choices, comment, points, max_points, penalty, final, graded_by, graded_at';
+  'id, tenant_id, class_id, assignment_id, submission_id, learner_id, choices, comment, points, max_points, penalty, final, graded_by, graded_at, version';
 
 interface CommentRow {
   id: string;
@@ -68,6 +70,7 @@ interface CommentRow {
   body: string;
   made_by: string;
   made_at: number | string;
+  version: number;
 }
 const commentOf = (r: CommentRow): InlineComment => ({
   id: r.id,
@@ -79,6 +82,7 @@ const commentOf = (r: CommentRow): InlineComment => ({
   body: r.body,
   by: r.made_by,
   at: Number(r.made_at),
+  version: r.version,
 });
 
 export function pgFeedbackStore(tx: SqlClient): FeedbackStore {
@@ -101,7 +105,7 @@ export function pgFeedbackStore(tx: SqlClient): FeedbackStore {
     async grade(g) {
       await tx.query(
         `insert into inst.submission_grades (${GRADE})
-         values ($1, $2, $3, $4, $5, $6, ($7::text)::jsonb, $8, $9, $10, $11, $12, $13, $14)`,
+         values ($1, $2, $3, $4, $5, $6, ($7::text)::jsonb, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [
           g.id,
           g.tenantId,
@@ -117,6 +121,7 @@ export function pgFeedbackStore(tx: SqlClient): FeedbackStore {
           g.final,
           g.gradedBy,
           g.gradedAt,
+          g.version,
         ],
       );
     },
@@ -137,14 +142,14 @@ export function pgFeedbackStore(tx: SqlClient): FeedbackStore {
     },
     async comment(c) {
       await tx.query(
-        `insert into inst.submission_comments (id, tenant_id, class_id, submission_id, learner_id, anchor, body, made_by, made_at)
-         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, $8, $9)`,
-        [c.id, c.tenantId, c.classId, c.submissionId, c.learnerId, JSON.stringify(c.anchor), c.body, c.by, c.at],
+        `insert into inst.submission_comments (id, tenant_id, class_id, submission_id, learner_id, anchor, body, made_by, made_at, version)
+         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, $7, $8, $9, $10)`,
+        [c.id, c.tenantId, c.classId, c.submissionId, c.learnerId, JSON.stringify(c.anchor), c.body, c.by, c.at, c.version],
       );
     },
     async comments(submissionId) {
       const rows = await tx.query<CommentRow>(
-        `select id, tenant_id, class_id, submission_id, learner_id, anchor, body, made_by, made_at
+        `select id, tenant_id, class_id, submission_id, learner_id, anchor, body, made_by, made_at, version
            from inst.submission_comments where submission_id = $1 order by made_at, id`,
         [submissionId],
       );

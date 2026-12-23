@@ -2,8 +2,10 @@
 -- owns no table, so row-level security applies (policies generated into 090_policies.sql): a learner starts and hands in
 -- their own submission to an assignment they can see; a class's teachers and the tenant's managers read those of the
 -- class. A part's bytes live in the file store (Supabase Storage, bucket `submissions`); when a part's row goes (an
--- erasure, the retention sweep) its path waits in inst.file_garbage until the worker removes the file. Idempotent: safe
--- to run again. Needs 002 to 013.
+-- erasure, the retention sweep) its path waits in inst.file_garbage until the worker removes the file. A teacher of the
+-- class or a manager may ask for handed-in work again (docs/adr/038): what was handed in is kept as a row of
+-- inst.submission_versions, and the submission opens as its next version, with its own parts. Idempotent: safe to run
+-- again. Needs 002 to 013.
 
 create table if not exists inst.submissions (
   id             text primary key check (id ~ '^sb_[A-Za-z0-9_-]{6,64}$'),
@@ -23,12 +25,17 @@ create table if not exists inst.submissions (
   offline        boolean not null default false,
   late           boolean not null default false,
   penalty        smallint not null default 0 check (penalty between 0 and 100),
+  version        smallint not null default 1 check (version between 1 and 20),
+  -- the due time of an asked-again version (null: the assignment's for version 1, none for a later one)
+  due_at         bigint,
   check ((status = 'submitted') = (received_at is not null and submitted_at is not null and time_source is not null)),
   unique (assignment_id, learner_id),
   unique (tenant_id, id),
   foreign key (tenant_id, class_id, assignment_id) references inst.assignments (tenant_id, class_id, id) on delete cascade
 );
 create index if not exists submissions_tenant on inst.submissions (tenant_id, started_at);
+alter table inst.submissions add column if not exists version smallint not null default 1 check (version between 1 and 20);
+alter table inst.submissions add column if not exists due_at bigint;
 
 create table if not exists inst.submission_parts (
   id             text primary key check (id ~ '^sp_[A-Za-z0-9_-]{6,64}$'),
@@ -44,9 +51,39 @@ create table if not exists inst.submission_parts (
   status         text not null default 'pending' check (status in ('pending', 'uploaded')),
   created_at     bigint not null,
   uploaded_at    bigint,
+  -- the submission's version it was sent with
+  version        smallint not null default 1,
   foreign key (tenant_id, submission_id) references inst.submissions (tenant_id, id) on delete cascade
 );
 create index if not exists submission_parts_submission on inst.submission_parts (submission_id, created_at);
+alter table inst.submission_parts add column if not exists version smallint not null default 1;
+
+-- what was handed in before a teacher asked for the work again: a copy taken by the trigger, never typed in
+create table if not exists inst.submission_versions (
+  submission_id  text not null,
+  version        smallint not null check (version between 1 and 19),
+  tenant_id      text not null,
+  class_id       text not null,
+  learner_id     text not null,
+  client_key     text,
+  text           text not null default '',
+  results        jsonb not null default '[]',
+  received_at    bigint,
+  device_at      bigint,
+  submitted_at   bigint,
+  time_source    text,
+  offline        boolean not null default false,
+  late           boolean not null default false,
+  penalty        smallint not null default 0,
+  due_at         bigint,
+  -- who asked again, when, why (a word to the learner), and the due time of the next version (null: none)
+  reopened_by    text not null,
+  reopened_at    bigint not null,
+  reason         text not null default '' check (char_length(reason) <= 2000),
+  next_due_at    bigint,
+  primary key (submission_id, version),
+  foreign key (tenant_id, submission_id) references inst.submissions (tenant_id, id) on delete cascade
+);
 
 -- files to remove from the file store, once their rows are gone
 create table if not exists inst.file_garbage (
@@ -71,12 +108,23 @@ end $$;
 drop trigger if exists submission_start_check on inst.submissions;
 create trigger submission_start_check before insert on inst.submissions for each row execute function inst.submission_start_check();
 
--- handed in once: a submitted one does not change (a resubmission is its own step, PR 14)
+-- handed in once: a submitted one does not change, unless a teacher asked for it again (inst.submission_reopen, as the
+-- tables' owner, opens the next version); version and due time change only that way
 create or replace function inst.submission_state() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
+declare reopening boolean := current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.submissions'::regclass);
 begin
+  if reopening then
+    if old.status <> 'submitted' or new.status <> 'started' or new.version <> old.version + 1 then
+      raise exception 'only handed-in work opens as its next version' using errcode = '23514';
+    end if;
+    return new;
+  end if;
   if old.status = 'submitted' then
     raise exception 'a submission handed in stays as handed in' using errcode = '23514';
+  end if;
+  if new.version <> old.version or new.due_at is distinct from old.due_at then
+    raise exception 'a version opens only when a teacher asks again' using errcode = '23514';
   end if;
   return new;
 end $$;
@@ -89,7 +137,7 @@ create or replace function inst.submission_part_check() returns trigger
 begin
   if not exists (select 1 from inst.submissions s
                   where s.id = new.submission_id and s.tenant_id = new.tenant_id and s.class_id = new.class_id
-                    and s.learner_id = new.learner_id and s.status = 'started') then
+                    and s.learner_id = new.learner_id and s.status = 'started' and s.version = new.version) then
     raise exception 'no open submission of this learner' using errcode = '42501';
   end if;
   return new;
@@ -108,6 +156,40 @@ end $$;
 revoke all on function inst.submission_part_gone() from public;
 drop trigger if exists submission_part_gone on inst.submission_parts;
 create trigger submission_part_gone after delete on inst.submission_parts for each row execute function inst.submission_part_gone();
+
+-- asking again: the row of the version handed in is copied from the submission (the caller names only the submission,
+-- its version, who asks, when, why and the next due time), and the submission then opens as the next version (as the
+-- tables' owner: the learner's row is not the teacher's to change otherwise)
+create or replace function inst.submission_version_copy() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+declare s inst.submissions;
+begin
+  select * into s from inst.submissions where id = new.submission_id;
+  if s.id is null or s.tenant_id <> new.tenant_id or s.class_id <> new.class_id or s.learner_id <> new.learner_id
+     or s.status <> 'submitted' or s.version <> new.version then
+    raise exception 'only the handed-in version is asked for again' using errcode = '42501';
+  end if;
+  new.client_key := s.client_key; new.text := s.text; new.results := s.results; new.received_at := s.received_at;
+  new.device_at := s.device_at; new.submitted_at := s.submitted_at; new.time_source := s.time_source;
+  new.offline := s.offline; new.late := s.late; new.penalty := s.penalty; new.due_at := s.due_at;
+  return new;
+end $$;
+drop trigger if exists submission_version_copy on inst.submission_versions;
+create trigger submission_version_copy before insert on inst.submission_versions for each row execute function inst.submission_version_copy();
+
+create or replace function inst.submission_reopen() returns trigger
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+begin
+  update inst.submissions
+     set status = 'started', version = new.version + 1, due_at = new.next_due_at, client_key = null, text = '',
+         results = '[]', received_at = null, device_at = null, submitted_at = null, time_source = null, offline = false,
+         late = false, penalty = 0
+   where id = new.submission_id;
+  return null;
+end $$;
+revoke all on function inst.submission_reopen() from public;
+drop trigger if exists submission_reopen on inst.submission_versions;
+create trigger submission_reopen after insert on inst.submission_versions for each row execute function inst.submission_reopen();
 
 -- the worker: files to remove, and done
 create or replace function inst.take_file_garbage(p_limit integer)
@@ -145,6 +227,7 @@ end $$;
 alter table inst.submissions enable row level security;
 alter table inst.submission_parts enable row level security;
 alter table inst.file_garbage enable row level security;
+alter table inst.submission_versions enable row level security;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
@@ -152,6 +235,7 @@ do $$ begin
     execute 'revoke update on inst.submissions, inst.submission_parts from noema_app';
     execute 'grant update (status, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty) on inst.submissions to noema_app';
     execute 'grant update (status, uploaded_at) on inst.submission_parts to noema_app';
+    execute 'grant select, insert on inst.submission_versions to noema_app';
     execute 'revoke all on inst.file_garbage from noema_app';
     execute 'grant execute on function inst.take_file_garbage(integer), inst.file_garbage_done(bigint[]) to noema_app';
   end if;

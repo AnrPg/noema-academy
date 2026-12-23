@@ -32,6 +32,8 @@ create table if not exists inst.submission_grades (
   final         numeric(8, 1) not null check (final >= 0 and final <= points),
   graded_by     text not null,
   graded_at     bigint not null,
+  -- the submission's version it grades (docs/adr/038)
+  version       smallint not null default 1,
   foreign key (tenant_id, submission_id) references inst.submissions (tenant_id, id) on delete cascade
 );
 create index if not exists submission_grades_submission on inst.submission_grades (submission_id, graded_at desc);
@@ -48,9 +50,13 @@ create table if not exists inst.submission_comments (
   body          text not null check (char_length(body) between 1 and 5000),
   made_by       text not null,
   made_at       bigint not null,
+  -- the submission's version it is on
+  version       smallint not null default 1,
   foreign key (tenant_id, submission_id) references inst.submissions (tenant_id, id) on delete cascade
 );
 create index if not exists submission_comments_submission on inst.submission_comments (submission_id, made_at);
+alter table inst.submission_grades add column if not exists version smallint not null default 1;
+alter table inst.submission_comments add column if not exists version smallint not null default 1;
 
 -- a rubric is fixed once a submission of its assignment was graded (definer: it only asks whether one exists)
 create or replace function inst.rubric_open() returns trigger
@@ -65,19 +71,21 @@ revoke all on function inst.rubric_open() from public;
 drop trigger if exists rubric_open on inst.assignment_rubrics;
 create trigger rubric_open before insert or update of criteria on inst.assignment_rubrics for each row execute function inst.rubric_open();
 
--- a grade or a comment names its submission truly: the same class, learner (and assignment); a grade only once handed in
+-- a grade or a comment names its submission truly: the same class, learner (and assignment); a grade only of the version
+-- handed in, a comment on that version or an earlier one
 create or replace function inst.feedback_target() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 begin
   if tg_table_name = 'submission_grades' then
     if not exists (select 1 from inst.submissions s
                     where s.id = new.submission_id and s.tenant_id = new.tenant_id and s.class_id = new.class_id
-                      and s.learner_id = new.learner_id and s.assignment_id = new.assignment_id and s.status = 'submitted') then
+                      and s.learner_id = new.learner_id and s.assignment_id = new.assignment_id and s.status = 'submitted'
+                      and s.version = new.version) then
       raise exception 'no handed-in submission to grade' using errcode = '42501';
     end if;
   elsif not exists (select 1 from inst.submissions s
                      where s.id = new.submission_id and s.tenant_id = new.tenant_id and s.class_id = new.class_id
-                       and s.learner_id = new.learner_id) then
+                       and s.learner_id = new.learner_id and new.version between 1 and s.version) then
     raise exception 'no such submission' using errcode = '42501';
   end if;
   return new;

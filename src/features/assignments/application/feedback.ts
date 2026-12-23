@@ -1,12 +1,15 @@
 /**
  * Feedback on the operation bus (plan A1-ASG, part 3, docs/adr/037): assign.set_rubric, assign.get_rubric,
- * assign.grade_with_rubric, assign.comment_inline and assign.get_feedback, in the caller's unit of work.
+ * assign.grade_with_rubric, assign.comment_inline and assign.get_feedback, and asking for work again
+ * (assign.request_resubmission, docs/adr/038), in the caller's unit of work.
  *
  *  · A class's teachers and the tenant's managers set an assignment's rubric (until a submission was graded with it),
  *    grade handed-in work with it, and comment in the work, in their own name. Row-level security keeps the same rules.
  *  · A grade's points are always worked out from the rubric, the levels picked and the late penalty
  *    (src/features/assignments/domain/grading.ts); grading again adds a grade, the newest counts. The learner is told
- *    once (kind assign.graded).
+ *    once for each version (kind assign.graded).
+ *  · Asking again keeps what was handed in as an earlier version (with its grades and comments) and opens the next one,
+ *    with a due time of its own or none; the learner is told (kind assign.resubmit). At most 20 versions.
  *  · A learner reads the rubric of what was published to them, and their own grade and comments.
  * Every change and refusal is audited; events carry ids only.
  */
@@ -16,7 +19,7 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import type { Assignment } from '../../../contracts/assignments.ts';
 import type { Anchor, Choice, Grade, InlineComment, Rubric, RubricCriterion } from '../../../contracts/feedback.ts';
 import { MAX_COMMENTS } from '../../../contracts/feedback.ts';
-import type { Submission } from '../../../contracts/submissions.ts';
+import { MAX_VERSIONS, type Submission } from '../../../contracts/submissions.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
@@ -68,8 +71,12 @@ const gradeView = (g: Grade, r: Rubric | null, a: Assignment): Record<string, un
     ...(out !== null ? { scaled: out, outOf: a.points } : {}),
     gradedBy: g.gradedBy,
     gradedAt: iso(g.gradedAt),
+    version: g.version,
   };
 };
+
+/** what a notification of a version is about: the submission for version 1 (as it always was), then each version */
+const versionSource = (s: Pick<Submission, 'id' | 'version'>): string => (s.version === 1 ? s.id : `${s.id}:v${String(s.version)}`);
 
 const commentView = (c: InlineComment): Record<string, unknown> => ({
   id: c.id,
@@ -78,6 +85,7 @@ const commentView = (c: InlineComment): Record<string, unknown> => ({
   body: c.body,
   by: c.by,
   at: iso(c.at),
+  version: c.version,
 });
 
 interface Ref {
@@ -214,16 +222,17 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         ...score,
         gradedBy: ctx.principal.id,
         gradedAt: now,
+        version: s.version,
       };
-      const before = (await tx.feedback.grades(s.id)).length;
+      const before = (await tx.feedback.grades(s.id)).filter(x => x.version === s.version);
       await tx.feedback.grade(g);
       await audited(tx, ctx, now, a.tenantId, 'assign.grade_with_rubric', s.id, [s.learnerId]);
-      // the learner hears of it once, however often it is graded again
+      // the learner hears of it once for each version, however often it is graded again
       await tell(tx, {
         tenantId: a.tenantId,
         kind: 'assign.graded',
         params: { assignmentId: a.id, classId: a.classId },
-        source: s.id,
+        source: versionSource(s),
         by: ctx.principal.id,
         at: now,
         to: [s.learnerId],
@@ -236,11 +245,11 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         tenantId: a.tenantId,
       });
       await tx.outbox.append([e]);
-      return ok({ data: { ...gradeView(g, r, a), regraded: before > 0 }, events: [e.id] });
+      return ok({ data: { ...gradeView(g, r, a), regraded: before.length > 0 }, events: [e.id] });
     });
   });
 
-  bus.handle('assign.comment_inline', async (input: Ref & { learnerId: string; anchor: Anchor; body: string }, ctx) => {
+  bus.handle('assign.comment_inline', async (input: Ref & { learnerId: string; anchor: Anchor; body: string; version?: number }, ctx) => {
     const now = d.now();
     return d.transact(ctx.principal.id, async tx => {
       const t = await teaching(tx, ctx, now, 'assign.comment_inline', input);
@@ -248,9 +257,14 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
       const a = t.assignment;
       const s = await tx.submit.of(a.id, input.learnerId);
       if (!s) return err(noSubmission());
-      const [parts, comments] = await Promise.all([tx.submit.parts(s.id), tx.feedback.comments(s.id)]);
+      // on the version handed in last (the current one while open is not handed in yet), or an earlier one named
+      const version = input.version ?? (s.status === 'submitted' ? s.version : s.version - 1);
+      const earlier = version < s.version ? (await tx.submit.versions(s.id)).find(v => v.version === version) : null;
+      if (version < 1 || version > s.version || earlier === undefined) return err(rule('version', 'no such version of this work'));
+      const [all, comments] = await Promise.all([tx.submit.parts(s.id), tx.feedback.comments(s.id)]);
+      const parts = all.filter(p => p.version === version);
       const anchor = normalAnchor(input.anchor);
-      if (anchorProblem(anchor, s.text, parts))
+      if (anchorProblem(anchor, earlier ? earlier.text : s.text, parts))
         return err(rule('anchor', 'the comment must sit inside the text, a photo or a recording of this work'));
       if (comments.length >= MAX_COMMENTS)
         return err(rule('too_many_comments', `at most ${String(MAX_COMMENTS)} comments on one piece of work`));
@@ -264,6 +278,7 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         body: input.body,
         by: ctx.principal.id,
         at: now,
+        version,
       };
       await tx.feedback.comment(c);
       await audited(tx, ctx, now, a.tenantId, 'assign.comment_inline', s.id, [s.learnerId]);
@@ -274,6 +289,54 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
       });
       await tx.outbox.append([e]);
       return ok({ data: commentView(c), events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.request_resubmission', async (input: Ref & { learnerId: string; reason?: string; dueAt?: string }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const t = await teaching(tx, ctx, now, 'assign.request_resubmission', input);
+      if ('error' in t) return err(t.error);
+      const a = t.assignment;
+      const s = await tx.submit.of(a.id, input.learnerId);
+      if (!s) return err(noSubmission());
+      if (s.status !== 'submitted') return err(rule('not_handed_in', 'the work has not been handed in'));
+      if (s.version >= MAX_VERSIONS)
+        return err(rule('too_many_versions', `a piece of work is asked for again at most ${String(MAX_VERSIONS - 1)} times`));
+      const due = input.dueAt !== undefined ? Date.parse(input.dueAt) : null;
+      if (due !== null && due <= now) return err(rule('due_in_past', 'the new due time must be later than now'));
+      const reason = input.reason ?? '';
+      const version = await tx.submit.reopen({ submission: s, by: ctx.principal.id, reason, nextDueAt: due, at: now });
+      if (version === null) return err(rule('not_handed_in', 'the work has not been handed in'));
+      await audited(tx, ctx, now, a.tenantId, 'assign.request_resubmission', s.id, [s.learnerId, `v${String(version)}`]);
+      await tell(tx, {
+        tenantId: a.tenantId,
+        kind: 'assign.resubmit',
+        params: { assignmentId: a.id, classId: a.classId },
+        source: versionSource({ id: s.id, version }),
+        by: ctx.principal.id,
+        at: now,
+        to: [s.learnerId],
+        newId: d.newId,
+      });
+      const e = event(ctx, 'noema.assign.ResubmissionRequested.v1', s.id, a.tenantId, {
+        submissionId: s.id,
+        assignmentId: a.id,
+        version,
+        tenantId: a.tenantId,
+      });
+      await tx.outbox.append([e]);
+      return ok({
+        data: {
+          assignmentId: a.id,
+          submissionId: s.id,
+          learnerId: s.learnerId,
+          version,
+          reason,
+          ...(due !== null ? { dueAt: iso(due) } : {}),
+        },
+        events: [e.id],
+      });
     });
   });
 

@@ -27,6 +27,8 @@ const submission = (id: string, assignmentId: string, learnerId: string, classId
   offline: false,
   late: false,
   penalty: 0,
+  version: 1,
+  dueAt: null,
 });
 const part = (id: string, s: Submission, name = 'page.jpg'): SubmissionPart => ({
   id,
@@ -42,6 +44,7 @@ const part = (id: string, s: Submission, name = 'page.jpg'): SubmissionPart => (
   status: 'pending',
   createdAt: T0 + 20,
   uploadedAt: null,
+  version: s.version,
 });
 
 export function submissionsContract(name: string, make: TenancyFactory): void {
@@ -134,6 +137,75 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
         run('l', tx => tx.submit.addPart(part('sp_late0001', s))),
         'no part after the hand-in',
       );
+    });
+
+    test('a teacher asks for handed-in work again: the hand-in is kept as a version, the next one opens with its own parts', async () => {
+      const run = await published();
+      const s = submission('sb_subm0005', 'as_subm0001', 'l');
+      await run('l', tx => tx.submit.start(s));
+      await run('l', tx => tx.submit.addPart(part('sp_vers0001', s)));
+      const ask = (by: string, x: Submission = s) => ({ submission: x, by, reason: 'units', nextDueAt: T0 + 500, at: T0 + 200 });
+      assert.equal(await run('t', tx => tx.submit.reopen(ask('t'))), null, 'not handed in yet');
+      const handed: Submission = {
+        ...s,
+        status: 'submitted',
+        clientKey: 'key-vers0001',
+        text: 'first',
+        receivedAt: T0 + 100,
+        submittedAt: T0 + 100,
+        timeSource: 'server',
+        late: true,
+        penalty: 10,
+      };
+      await run('l', tx => tx.submit.handIn(handed));
+      await assert.rejects(
+        run('l', tx => tx.submit.reopen(ask('l', handed))),
+        'not the learner',
+      );
+      assert.equal(await run('u', tx => tx.submit.reopen(ask('u', handed))), null, 'not another class’s teacher');
+      await assert.rejects(
+        run('t', tx => tx.submit.reopen(ask('o', handed))),
+        'only in their own name',
+      );
+      assert.equal(await run('t', tx => tx.submit.reopen(ask('t', handed))), 2);
+      assert.equal(await run('o', tx => tx.submit.reopen(ask('o', handed))), null, 'version 1 is no longer the one handed in');
+      const now = await run('l', tx => tx.submit.of('as_subm0001', 'l'));
+      assert.deepEqual(
+        [now?.status, now?.version, now?.dueAt, now?.text, now?.clientKey, now?.late, now?.penalty],
+        ['started', 2, T0 + 500, '', null, false, 0],
+      );
+      const vs = await run('l', tx => tx.submit.versions(s.id));
+      assert.deepEqual(
+        vs.map(v => [v.version, v.text, v.clientKey, v.late, v.penalty, v.reopenedBy, v.reason, v.nextDueAt]),
+        [[1, 'first', 'key-vers0001', true, 10, 't', 'units', T0 + 500]],
+      );
+      assert.equal((await run('t', tx => tx.submit.versions(s.id))).length, 1, 'the teacher reads them');
+      assert.deepEqual(await run('m', tx => tx.submit.versions(s.id)), [], 'nor another learner');
+      const opened = { ...s, version: 2 };
+      await assert.rejects(
+        run('l', tx => tx.submit.addPart(part('sp_vers0002', s))),
+        'a part of version 1 no longer',
+      );
+      await run('l', tx => tx.submit.addPart(part('sp_vers0003', opened)));
+      assert.deepEqual(
+        (await run('t', tx => tx.submit.parts(s.id))).map(p => [p.id, p.version]),
+        [
+          ['sp_vers0001', 1],
+          ['sp_vers0003', 2],
+        ],
+      );
+      assert.equal(await run('l', tx => tx.submit.handIn({ ...handed, version: 3 })), false, 'only the open version');
+      const again: Submission = {
+        ...handed,
+        version: 2,
+        dueAt: T0 + 500,
+        clientKey: 'key-vers0002',
+        text: 'second',
+        late: false,
+        penalty: 0,
+      };
+      assert.equal(await run('l', tx => tx.submit.handIn(again)), true);
+      assert.equal((await run('t', tx => tx.submit.get(s.id)))?.text, 'second');
     });
   });
 }

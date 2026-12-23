@@ -23,6 +23,8 @@ import {
   MAX_PART_BYTES,
   MAX_PART_NAME,
   MAX_PARTS,
+  MAX_REASON,
+  MAX_VERSIONS,
   MAX_TEXT,
   PART_ID_PATTERN,
   PART_KINDS,
@@ -145,7 +147,28 @@ const SUBMISSION_PROPS = {
   offline: bool(),
   late: bool(),
   penalty: int({ minimum: 0, maximum: 100 }),
+  version: int({ minimum: 1, maximum: MAX_VERSIONS }),
+  dueAt: WHEN,
 };
+const VERSION = int({ minimum: 1, maximum: MAX_VERSIONS });
+/** a version handed in before the work was asked for again */
+const earlierVersion = obj(
+  {
+    version: VERSION,
+    text: str({ maxLength: MAX_TEXT }),
+    results: arr(result),
+    parts: arr(part),
+    receivedAt: WHEN,
+    submittedAt: WHEN,
+    timeSource: oneOf(['device', 'server']),
+    offline: bool(),
+    late: bool(),
+    penalty: int({ minimum: 0, maximum: 100 }),
+    reopenedAt: WHEN,
+    reason: str({ maxLength: MAX_REASON }),
+  },
+  ['version', 'text', 'results', 'parts', 'offline', 'late', 'penalty', 'reopenedAt', 'reason'],
+);
 const SUBMISSION_REQUIRED = [
   'id',
   'tenantId',
@@ -160,8 +183,9 @@ const SUBMISSION_REQUIRED = [
   'offline',
   'late',
   'penalty',
+  'version',
 ];
-const submission = obj(SUBMISSION_PROPS, SUBMISSION_REQUIRED);
+const submission = obj({ ...SUBMISSION_PROPS, versions: arr(earlierVersion) }, [...SUBMISSION_REQUIRED, 'versions']);
 const submissionOnce = obj({ ...SUBMISSION_PROPS, already: bool() }, [...SUBMISSION_REQUIRED, 'already']);
 
 const KEY = str({ pattern: RUBRIC_KEY_PATTERN });
@@ -205,6 +229,7 @@ const GRADE_PROPS = {
   outOf: int({ minimum: 1, maximum: MAX_POINTS }),
   gradedBy: str(),
   gradedAt: WHEN,
+  version: VERSION,
 };
 const GRADE_REQUIRED = [
   'id',
@@ -218,6 +243,7 @@ const GRADE_REQUIRED = [
   'final',
   'gradedBy',
   'gradedAt',
+  'version',
 ];
 const grade = obj(GRADE_PROPS, GRADE_REQUIRED);
 const FRACTION = { type: 'number', minimum: 0, maximum: 1 } as const;
@@ -237,14 +263,10 @@ const anchor = obj(
   },
   ['kind'],
 );
-const comment = obj({ id: str({ pattern: COMMENT_ID_PATTERN }), submissionId: SUBMISSION_ID, anchor, body: str(), by: str(), at: WHEN }, [
-  'id',
-  'submissionId',
-  'anchor',
-  'body',
-  'by',
-  'at',
-]);
+const comment = obj(
+  { id: str({ pattern: COMMENT_ID_PATTERN }), submissionId: SUBMISSION_ID, anchor, body: str(), by: str(), at: WHEN, version: VERSION },
+  ['id', 'submissionId', 'anchor', 'body', 'by', 'at', 'version'],
+);
 
 export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -569,7 +591,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.get_submission',
     context: 'C7',
     summary:
-      'A submission with its parts and links to read the uploaded ones (valid for 10 minutes): your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).',
+      'A submission with its parts and links to read the uploaded ones (valid for 10 minutes), and the versions handed in before the work was asked for again: your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).',
     audiences: ['admin', 'teacher', 'learner'],
     input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, learnerId: PERSON }, ['tenantId', 'assignmentId']),
     output: submission,
@@ -596,6 +618,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
               status: oneOf(['none', 'started', 'submitted']),
               dueAt: WHEN,
               submissionId: SUBMISSION_ID,
+              version: VERSION,
               parts: int({ minimum: 0 }),
               submittedAt: WHEN,
               timeSource: oneOf(['device', 'server']),
@@ -603,7 +626,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
               late: bool(),
               penalty: int({ minimum: 0, maximum: 100 }),
             },
-            ['learnerId', 'status', 'dueAt'],
+            ['learnerId', 'status'],
           ),
         ),
       },
@@ -710,7 +733,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.comment_inline',
     context: 'C7',
     summary:
-      'A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording. A teacher of the class or a manager.',
+      'A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording; on the version handed in last, or an earlier one named. A teacher of the class or a manager.',
     audiences: ['admin', 'teacher'],
     input: obj(
       {
@@ -719,6 +742,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
         learnerId: PERSON,
         anchor,
         body: str({ minLength: 1, maxLength: MAX_COMMENT }),
+        version: VERSION,
       },
       ['tenantId', 'assignmentId', 'learnerId', 'anchor', 'body'],
     ),
@@ -735,6 +759,42 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
           learnerId: 'u_ana',
           anchor: { kind: 'region', partId: 'sp_abc123', page: null, x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
           body: 'The sign flips here.',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.request_resubmission',
+    context: 'C7',
+    summary: `Ask a learner to hand in their work again: what they handed in stays as an earlier version, with its grades and comments, and they work on the next one, with its own parts, due when you say (or with no due time: never late). The learner is told. At most ${String(MAX_VERSIONS)} versions. A teacher of the class or a manager.`,
+    audiences: ['admin', 'teacher'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        learnerId: PERSON,
+        reason: str({ maxLength: MAX_REASON }),
+        dueAt: WHEN,
+      },
+      ['tenantId', 'assignmentId', 'learnerId'],
+    ),
+    output: obj(
+      { assignmentId: ASSIGNMENT_ID, submissionId: SUBMISSION_ID, learnerId: PERSON, version: VERSION, reason: str(), dueAt: WHEN },
+      ['assignmentId', 'submissionId', 'learnerId', 'version', 'reason'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['ResubmissionRequested'],
+    examples: [
+      {
+        title: 'Units again, by Friday',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          learnerId: 'u_ana',
+          reason: 'Redo questions 2 and 3 with units.',
+          dueAt: '2026-03-06T16:00:00.000Z',
         },
       },
     ],

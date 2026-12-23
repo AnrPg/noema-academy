@@ -39,7 +39,7 @@ try:
         for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '090_policies.sql'): psql(sql(f))
     ok(True, '002_tenancy.sql to 015_feedback.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submissions', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -416,6 +416,18 @@ try:
     ok(psql(cm.format(id='cm_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner adds no comment')
     psql(cm.format(id='cm_rlsbyt01', by='t'), 't')
     ok(psql("select body from inst.submission_comments", 'z') == ['x'], 'the learner reads the comment')
+
+    # asking again: a class's teacher, in their own name; the trigger copies the hand-in and opens version 2
+    ver = "insert into inst.submission_versions (submission_id, version, tenant_id, class_id, learner_id, reopened_by, reopened_at, reason, next_due_at) values ('sb_rlswhole', {v}, 'tn_b', 'cl_bclass1', 'z', '{by}', 5, 'again', 900)"
+    ok(psql(ver.format(v=1, by='z'), 'z', expect_error=True), 'a learner opens no version of their own')
+    ok(psql(ver.format(v=1, by='t'), 'vi', expect_error=True), 'nor someone in a teacher’s name')
+    ok(psql(ver.format(v=2, by='t'), 't', expect_error=True), 'only the version handed in')
+    psql(ver.format(v=1, by='t'), 't')
+    ok(psql("select status || ' ' || version || ' ' || due_at || ' [' || text || ']' from inst.submissions", 'z') == ['started 2 900 []'], 'the submission opens as version 2, due when the teacher said')
+    ok(psql("select client_key || ' ' || reopened_by from inst.submission_versions", 'z') == ['key-0000001 t'] and psql("select count(*) from inst.submission_versions", 'vi') == ['0'], 'the hand-in is kept, read by the learner and not another learner')
+    ok(psql("update inst.submissions set version = 3 returning 1", 'z', expect_error=True), 'the learner opens no version')
+    ok(psql(gr.format(id='gr_rlsbyt02', by='t'), 't', expect_error=True), 'version 2 is graded once handed in')
+    ok(psql(cm.format(id='cm_rlsbyt02', by='t').replace("made_at)", "made_at, version)").replace("'t', 4)", "'t', 4, 3)"), 't', expect_error=True), 'a comment on no version that exists')
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

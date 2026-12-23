@@ -53,7 +53,8 @@ export function feedbackFor(db: { t: FeedbackTables }, f: RowFacts): FeedbackSto
     grade(g) {
       if (!rowAllowed(pg.insert, grow(g), f)) return refused('this grade');
       const s = db.t.submissions.get(g.submissionId);
-      if (!names(s, g) || s?.assignmentId !== g.assignmentId || s.status !== 'submitted') return refused('a grade of this submission');
+      if (!names(s, g) || s?.assignmentId !== g.assignmentId || s.status !== 'submitted' || s.version !== g.version)
+        return refused('a grade of this submission');
       if (db.t.grades.some(x => x.id === g.id)) return Promise.reject(new Error(`grade ${g.id} exists`));
       db.t.grades.push(g);
       return Promise.resolve();
@@ -76,7 +77,8 @@ export function feedbackFor(db: { t: FeedbackTables }, f: RowFacts): FeedbackSto
     },
     comment(c) {
       if (!rowAllowed(pc.insert, crow(c), f)) return refused('this comment');
-      if (!names(db.t.submissions.get(c.submissionId), c)) return refused('a comment on this submission');
+      const s = db.t.submissions.get(c.submissionId);
+      if (!names(s, c) || c.version < 1 || c.version > (s?.version ?? 0)) return refused('a comment on this submission');
       if (db.t.comments.some(x => x.id === c.id)) return Promise.reject(new Error(`comment ${c.id} exists`));
       db.t.comments.push(c);
       return Promise.resolve();

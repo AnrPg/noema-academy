@@ -4,7 +4,16 @@
  * src/contracts/authz.ts) decides what that person reads and writes: the learner their own, a class's teachers and the
  * tenant's managers those of the class.
  */
-import type { Submission, SubmissionPart } from '../contracts/submissions.ts';
+import type { Submission, SubmissionPart, SubmissionVersion } from '../contracts/submissions.ts';
+
+/** A teacher asking for handed-in work again: the version handed in, and the due time of the next (null: none). */
+export interface Reopening {
+  readonly submission: Submission;
+  readonly by: string;
+  readonly reason: string;
+  readonly nextDueAt: number | null;
+  readonly at: number;
+}
 
 export interface SubmissionStore {
   /** Start the person's submission (refused unless it is theirs); false when it exists already. */
@@ -20,6 +29,13 @@ export interface SubmissionStore {
   parts(submissionId: string): Promise<readonly SubmissionPart[]>;
   /** The upload is done (its size checked by the caller). */
   markUploaded(partId: string, at: number): Promise<void>;
+  /**
+   * Ask for handed-in work again (a teacher of its class or a manager): the hand-in is kept as a version, and the
+   * submission opens as the next version. The new version, or null when that version is no longer the one handed in.
+   */
+  reopen(r: Reopening): Promise<number | null>;
+  /** The earlier versions, the oldest first. */
+  versions(submissionId: string): Promise<readonly SubmissionVersion[]>;
 }
 
 /** The worker's side: files whose rows are gone (an erasure, the retention sweep) and must leave the file store. */

@@ -3,7 +3,7 @@
  * (row-level security and the triggers decide), and the worker's FileGarbage over its definer functions. Statements are
  * parameterised.
  */
-import type { ItemResult, PartKind, Submission, SubmissionPart } from '../../contracts/submissions.ts';
+import type { ItemResult, PartKind, Submission, SubmissionPart, SubmissionVersion } from '../../contracts/submissions.ts';
 import type { FileGarbage, SubmissionStore } from '../../ports/submissions.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -25,6 +25,8 @@ interface SubmissionRow {
   offline: boolean;
   late: boolean;
   penalty: number;
+  version: number;
+  due_at: number | string | null;
 }
 const n = (v: number | string | null): number | null => (v === null ? null : Number(v));
 const submissionOf = (r: SubmissionRow): Submission => ({
@@ -45,9 +47,52 @@ const submissionOf = (r: SubmissionRow): Submission => ({
   offline: r.offline,
   late: r.late,
   penalty: r.penalty,
+  version: r.version,
+  dueAt: n(r.due_at),
 });
 const SUBMISSION =
-  'id, tenant_id, class_id, assignment_id, learner_id, status, started_at, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty';
+  'id, tenant_id, class_id, assignment_id, learner_id, status, started_at, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty, version, due_at';
+
+interface VersionRow {
+  submission_id: string;
+  version: number;
+  client_key: string | null;
+  text: string;
+  results: ItemResult[];
+  received_at: number | string | null;
+  device_at: number | string | null;
+  submitted_at: number | string | null;
+  time_source: Submission['timeSource'];
+  offline: boolean;
+  late: boolean;
+  penalty: number;
+  due_at: number | string | null;
+  reopened_by: string;
+  reopened_at: number | string;
+  reason: string;
+  next_due_at: number | string | null;
+}
+const versionOf = (r: VersionRow): SubmissionVersion => ({
+  submissionId: r.submission_id,
+  version: r.version,
+  clientKey: r.client_key,
+  text: r.text,
+  results: r.results,
+  receivedAt: n(r.received_at),
+  deviceAt: n(r.device_at),
+  submittedAt: n(r.submitted_at),
+  timeSource: r.time_source,
+  offline: r.offline,
+  late: r.late,
+  penalty: r.penalty,
+  dueAt: n(r.due_at),
+  reopenedBy: r.reopened_by,
+  reopenedAt: Number(r.reopened_at),
+  reason: r.reason,
+  nextDueAt: n(r.next_due_at),
+});
+const VERSION =
+  'submission_id, version, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty, due_at, reopened_by, reopened_at, reason, next_due_at';
 
 interface PartRow {
   id: string;
@@ -63,6 +108,7 @@ interface PartRow {
   status: SubmissionPart['status'];
   created_at: number | string;
   uploaded_at: number | string | null;
+  version: number;
 }
 const partOf = (r: PartRow): SubmissionPart => ({
   id: r.id,
@@ -78,8 +124,9 @@ const partOf = (r: PartRow): SubmissionPart => ({
   status: r.status,
   createdAt: Number(r.created_at),
   uploadedAt: n(r.uploaded_at),
+  version: r.version,
 });
-const PART = 'id, tenant_id, class_id, submission_id, learner_id, kind, name, mime, size, path, status, created_at, uploaded_at';
+const PART = 'id, tenant_id, class_id, submission_id, learner_id, kind, name, mime, size, path, status, created_at, uploaded_at, version';
 
 export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
   return {
@@ -120,7 +167,7 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
         `update inst.submissions
             set status = 'submitted', client_key = $2, text = $3, results = ($4::text)::jsonb, received_at = $5, device_at = $6,
                 submitted_at = $7, time_source = $8, offline = $9, late = $10, penalty = $11
-          where id = $1 and status = 'started' returning id`,
+          where id = $1 and status = 'started' and version = $12 returning id`,
         [
           s.id,
           s.clientKey,
@@ -133,12 +180,13 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
           s.offline,
           s.late,
           s.penalty,
+          s.version,
         ],
       );
       return rows.length === 1;
     },
     async addPart(p) {
-      await tx.query(`insert into inst.submission_parts (${PART}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`, [
+      await tx.query(`insert into inst.submission_parts (${PART}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`, [
         p.id,
         p.tenantId,
         p.classId,
@@ -152,6 +200,7 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
         p.status,
         p.createdAt,
         p.uploadedAt,
+        p.version,
       ]);
     },
     async parts(submissionId) {
@@ -166,6 +215,27 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
         [partId, at],
       );
       if (rows.length !== 1) throw new Error(`part ${partId} not changed`);
+    },
+    async reopen(r) {
+      const s = r.submission;
+      // the trigger copies the version handed in and opens the next; a version no longer handed in is refused there,
+      // so it is looked for first (row-level security: the teacher reads the class's submissions)
+      const now = await tx.query<{ version: number }>("select version from inst.submissions where id = $1 and status = 'submitted'", [
+        s.id,
+      ]);
+      if (now[0]?.version !== s.version) return null;
+      await tx.query(
+        `insert into inst.submission_versions (submission_id, version, tenant_id, class_id, learner_id, reopened_by, reopened_at, reason, next_due_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [s.id, s.version, s.tenantId, s.classId, s.learnerId, r.by, r.at, r.reason, r.nextDueAt],
+      );
+      return s.version + 1;
+    },
+    async versions(submissionId) {
+      const rows = await tx.query<VersionRow>(`select ${VERSION} from inst.submission_versions where submission_id = $1 order by version`, [
+        submissionId,
+      ]);
+      return rows.map(versionOf);
     },
   };
 }

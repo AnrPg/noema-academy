@@ -87,7 +87,41 @@ export interface Submission {
   readonly late: boolean;
   /** what the grade loses for lateness, in percent */
   readonly penalty: number;
+  /** 1, and one more each time a teacher asks for the work again (the earlier ones are kept as SubmissionVersion) */
+  readonly version: number;
+  /**
+   * The due time of an asked-again version (version 2 on), set by the teacher who asked; null: the assignment's own
+   * for version 1, none for a later version (never late)
+   */
+  readonly dueAt: number | null;
 }
+
+/** A hand-in as it was before a teacher asked for the work again. */
+export interface SubmissionVersion {
+  readonly submissionId: string;
+  readonly version: number;
+  readonly clientKey: string | null;
+  readonly text: string;
+  readonly results: readonly ItemResult[];
+  readonly receivedAt: number | null;
+  readonly deviceAt: number | null;
+  readonly submittedAt: number | null;
+  readonly timeSource: TimeSource | null;
+  readonly offline: boolean;
+  readonly late: boolean;
+  readonly penalty: number;
+  readonly dueAt: number | null;
+  /** who asked for it again, when, and why (a word to the learner) */
+  readonly reopenedBy: string;
+  readonly reopenedAt: number;
+  readonly reason: string;
+  /** the due time given to the next version (null: none) */
+  readonly nextDueAt: number | null;
+}
+
+/** How often a piece of work may be asked for again. */
+export const MAX_VERSIONS = 20;
+export const MAX_REASON = 2_000;
 
 export interface SubmissionPart {
   readonly id: string;
@@ -105,6 +139,8 @@ export interface SubmissionPart {
   readonly status: 'pending' | 'uploaded';
   readonly createdAt: number;
   readonly uploadedAt: number | null;
+  /** the submission's version it was sent with */
+  readonly version: number;
 }
 
 /** The place of a part in the bucket: tenant / assignment / learner / part / a safe name. */

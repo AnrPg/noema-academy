@@ -37,6 +37,8 @@
   "email.notify.assign.published.body": "Un enseignant t’a donné un nouveau devoir. Ouvre l’application pour voir ce que c’est et pour quand.",
   "email.notify.assign.graded.subject": "Ton travail a été noté",
   "email.notify.assign.graded.body": "Un enseignant a noté un travail que tu as rendu. Ouvre l’application pour voir ta note et ses commentaires.",
+  "email.notify.assign.resubmit.subject": "On te redemande ton travail",
+  "email.notify.assign.resubmit.body": "Un enseignant te demande de rendre à nouveau un travail. Ouvre l’application pour voir pourquoi et pour quand.",
   "email.notify.common.open": "Ouvrir Noema Academy",
   "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
 }

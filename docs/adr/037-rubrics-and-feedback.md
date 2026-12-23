@@ -36,3 +36,5 @@ grade must stay a person's decision.
 - Resubmission with versions (PR 14, second part) builds on these grades: a new version is graded on its own.
 - Group work and peer review (PR 14, third part) reuse the rubric; the gradebook (PR 16) reads the grade that counts.
 - The screens come in UI-2 (PR 19).
+- Since ADR 038 grades and comments name the version of the work they are on, and the learner is told of a grade
+  once for each version.

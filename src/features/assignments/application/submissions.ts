@@ -10,6 +10,9 @@
  *    device's time, which counts when believable (src/features/assignments/domain/submission.ts); a hand-in sent again
  *    with the same key answers as the first time.
  *  · The late policy decides: late with a penalty, or refused once closed.
+ *  · A teacher may ask for handed-in work again (assign.request_resubmission, docs/adr/038): what was handed in stays as
+ *    an earlier version, and the learner works on the next one, with its own parts and the due time the teacher gave
+ *    (none: never late).
  * Every change and refusal is audited; events carry ids only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -24,13 +27,14 @@ import {
   type PartKind,
   type Submission,
   type SubmissionPart,
+  type SubmissionVersion,
 } from '../../../contracts/submissions.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { FileStore } from '../../../ports/files.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { addressedTo, effectiveDue, effectiveItems, lateness, mayReadAssignments, phaseOf } from '../domain/assignment.ts';
+import { addressedTo, effectiveDue, effectiveItems, lateness, mayReadAssignments, phaseOf, type Lateness } from '../domain/assignment.ts';
 import { countedTime, partProblem, resultsProblem, uploadMatches } from '../domain/submission.ts';
 
 export interface SubmissionDeps {
@@ -59,6 +63,25 @@ const partView = (p: SubmissionPart, url: string | null): Record<string, unknown
   ...(url ? { url } : {}),
 });
 
+const versionView = (v: SubmissionVersion, parts: readonly Record<string, unknown>[]): Record<string, unknown> => ({
+  version: v.version,
+  text: v.text,
+  results: v.results,
+  parts,
+  ...(v.receivedAt !== null ? { receivedAt: iso(v.receivedAt) } : {}),
+  ...(v.submittedAt !== null ? { submittedAt: iso(v.submittedAt) } : {}),
+  ...(v.timeSource !== null ? { timeSource: v.timeSource } : {}),
+  offline: v.offline,
+  late: v.late,
+  penalty: v.penalty,
+  reopenedAt: iso(v.reopenedAt),
+  reason: v.reason,
+});
+
+/** the event of a hand-in: one for each version (version 1 keeps the id it always had) */
+export const receivedId = (s: Pick<Submission, 'id' | 'version'>): string =>
+  s.version === 1 ? `ev_received_${s.id}` : `ev_received_${s.id}_v${String(s.version)}`;
+
 const submissionView = (s: Submission, parts: readonly Record<string, unknown>[]): Record<string, unknown> => ({
   id: s.id,
   tenantId: s.tenantId,
@@ -77,6 +100,8 @@ const submissionView = (s: Submission, parts: readonly Record<string, unknown>[]
   offline: s.offline,
   late: s.late,
   penalty: s.penalty,
+  version: s.version,
+  ...(s.dueAt !== null ? { dueAt: iso(s.dueAt) } : {}),
 });
 
 interface Ref {
@@ -117,6 +142,13 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
     const x: Extension | null = xs.find(y => y.learnerId === learner) ?? null;
     return { due: effectiveDue(a, v, x), items: effectiveItems(a, v) };
   };
+  /** whether a version takes work at `at`: version 1 by the assignment's due time, a later one by its own (none: always) */
+  const lateOf = (a: Assignment, due: number, s: Submission | null, at: number): Lateness =>
+    s && s.version > 1
+      ? s.dueAt === null
+        ? { late: false, days: 0, accepted: true, penalty: 0 }
+        : lateness(a.latePolicy, s.dueAt, at)
+      : lateness(a.latePolicy, due, at);
 
   /**
    * The learner working on their own submission: a member of an active, switched-on tenant, the assignment published
@@ -173,6 +205,8 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       offline: false,
       late: false,
       penalty: 0,
+      version: 1,
+      dueAt: null,
     };
     if (!(await tx.submit.start(s))) {
       const now2 = await tx.submit.of(a.id, person);
@@ -192,9 +226,9 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
     return { submission: s, event: e } as const;
   };
 
-  /** the parts as the person sees them: links to read the uploaded ones */
-  const partsOf = async (tx: TenancyTx, s: Submission, links: boolean) => {
-    const parts = await tx.submit.parts(s.id);
+  /** the parts of a version as the person sees them: links to read the uploaded ones */
+  const partsOf = async (tx: TenancyTx, s: Submission, links: boolean, version = s.version) => {
+    const parts = (await tx.submit.parts(s.id)).filter(p => p.version === version);
     return Promise.all(
       parts.map(async p =>
         partView(
@@ -236,13 +270,14 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       const problem = partProblem(input.kind, input.mime, input.size);
       if (problem)
         return err(rule(problem, problem === 'part_type' ? `a ${input.kind} cannot be of type ${input.mime}` : 'a part is at most 250 MB'));
-      if (phaseOf(a, me.due, now) === 'closed') {
+      const was = await tx.submit.of(a.id, ctx.principal.id);
+      if (was && was.version > 1 ? !lateOf(a, me.due, was, now).accepted : phaseOf(a, me.due, now) === 'closed') {
         await denied(tx, ctx, now, a.tenantId, 'assign.upload_part', a.id, 'closed');
         return err(rule('closed', 'the assignment no longer takes work'));
       }
       const s = await started(tx, ctx, a, now);
       if (s.submission.status !== 'started') return err(rule('handed_in', 'the work was handed in already'));
-      const parts = await tx.submit.parts(s.submission.id);
+      const parts = (await tx.submit.parts(s.submission.id)).filter(p => p.version === s.submission.version);
       if (parts.length >= MAX_PARTS) return err(rule('too_many_parts', `a submission has at most ${String(MAX_PARTS)} parts`));
       const id = safeId('sp_', d.newId());
       const base = { tenantId: a.tenantId, learnerId: ctx.principal.id, id, name: input.name };
@@ -257,6 +292,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
         status: 'pending',
         createdAt: now,
         uploadedAt: null,
+        version: s.submission.version,
       };
       await tx.submit.addPart(part);
       const upload = await d.files.signUpload(SUBMISSIONS_BUCKET, part.path, now);
@@ -302,23 +338,30 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
           if (was.clientKey === input.clientKey)
             return ok({
               data: { ...submissionView(was, await partsOf(tx, was, false)), already: true },
-              events: [`ev_received_${was.id}`],
+              events: [receivedId(was)],
             });
           return err(rule('handed_in', 'the work was handed in already'));
         }
+        // a hand-in of an earlier version sent again after the teacher asked for the work again: it arrived the first time
+        const earlier = was && was.version > 1 ? (await tx.submit.versions(was.id)).find(v => v.clientKey === input.clientKey) : undefined;
+        if (was && earlier)
+          return ok({
+            data: { ...submissionView(was, await partsOf(tx, was, false)), already: true },
+            events: [receivedId({ id: was.id, version: earlier.version })],
+          });
         const results = (input.results ?? []).map(r => ({ item: r.item, correct: r.correct }));
         const bad = resultsProblem(me.items, results);
         if (bad) return err(rule(bad, bad === 'unknown_item' ? 'a result names an item not in your work' : 'an item has two results'));
         const deviceAt = input.deviceAt !== undefined ? Date.parse(input.deviceAt) : null;
         const counted = countedTime(deviceAt, now, a.publishedAt);
-        const late = lateness(a.latePolicy, me.due, counted.at);
+        const late = lateOf(a, me.due, was, counted.at);
         if (!late.accepted) {
           await denied(tx, ctx, now, a.tenantId, 'assign.submit', a.id, 'closed');
           return err(rule('closed', 'the assignment no longer takes work'));
         }
         const s = await started(tx, ctx, a, now);
-        // the parts named must be this submission's, and their files must have arrived as announced
-        const parts = await tx.submit.parts(s.submission.id);
+        // the parts named must be this version's, and their files must have arrived as announced
+        const parts = (await tx.submit.parts(s.submission.id)).filter(p => p.version === s.submission.version);
         const named = [...new Set(input.partIds ?? [])];
         for (const id of named) {
           const p = parts.find(x => x.id === id);
@@ -346,6 +389,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
         if (!(await tx.submit.handIn(handed))) return err(rule('handed_in', 'the work was handed in already'));
         await audited(tx, ctx, now, a.tenantId, 'assign.submit', s.submission.id, [
           a.id,
+          ...(handed.version > 1 ? [`v${String(handed.version)}`] : []),
           counted.source,
           ...(counted.offline ? ['offline'] : []),
           ...(late.late ? ['late'] : []),
@@ -355,8 +399,8 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
           'noema.assign.SubmissionReceived.v1',
           s.submission.id,
           a.tenantId,
-          { submissionId: s.submission.id, assignmentId: a.id, tenantId: a.tenantId },
-          `ev_received_${s.submission.id}`,
+          { submissionId: s.submission.id, assignmentId: a.id, version: handed.version, tenantId: a.tenantId },
+          receivedId(handed),
         );
         await tx.outbox.append([e]);
         return ok({
@@ -386,6 +430,10 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
     return { assignment: a } as const;
   };
 
+  /** the earlier versions, the oldest first, each with its parts */
+  const versionsOf = async (tx: TenancyTx, s: Submission) =>
+    Promise.all((await tx.submit.versions(s.id)).map(async v => versionView(v, await partsOf(tx, s, true, v.version))));
+
   bus.handle('assign.get_submission', async (input: Ref & { learnerId?: string }, ctx) => {
     const now = d.now();
     const person = ctx.principal.id;
@@ -399,7 +447,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
         if (!a || a.tenantId !== input.tenantId) return err(noAssignment(input.assignmentId));
         const s = await tx.submit.of(a.id, person);
         if (!s) return err(noSubmission());
-        return ok({ data: submissionView(s, await partsOf(tx, s, true)) });
+        return ok({ data: { ...submissionView(s, await partsOf(tx, s, true)), versions: await versionsOf(tx, s) } });
       }
       const t = await asTeacher(tx, ctx, now, 'assign.get_submission', input);
       if ('error' in t) return err(t.error);
@@ -407,7 +455,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       if (!s) return err(noSubmission());
       // a teacher's look at a learner's files is on record
       await audited(tx, ctx, now, input.tenantId, 'assign.get_submission', s.id, [learner]);
-      return ok({ data: submissionView(s, await partsOf(tx, s, true)) });
+      return ok({ data: { ...submissionView(s, await partsOf(tx, s, true)), versions: await versionsOf(tx, s) } });
     });
   });
 
@@ -428,9 +476,11 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
           return {
             learnerId: l,
             status: s.status,
-            dueAt: iso(due),
+            // an asked-again version has the due time the teacher gave (none: left out)
+            ...(s.version === 1 ? { dueAt: iso(due) } : s.dueAt !== null ? { dueAt: iso(s.dueAt) } : {}),
             submissionId: s.id,
-            parts: (await tx.submit.parts(s.id)).length,
+            version: s.version,
+            parts: (await tx.submit.parts(s.id)).filter(p => p.version === s.version).length,
             ...(s.submittedAt !== null ? { submittedAt: iso(s.submittedAt) } : {}),
             ...(s.timeSource !== null ? { timeSource: s.timeSource } : {}),
             offline: s.offline,
