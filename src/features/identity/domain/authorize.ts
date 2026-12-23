@@ -16,7 +16,7 @@ export { ACTIONS, RELATIONS } from '../../../contracts/authz.ts';
 export type { Action, Relation } from '../../../contracts/authz.ts';
 
 /** Actions that change nothing (still allowed in a suspended tenant). */
-const READS: ReadonlySet<Action> = new Set(['tenant.read', 'member.list', 'role.list', 'learner.view']);
+const READS: ReadonlySet<Action> = new Set(['tenant.read', 'member.list', 'role.list', 'learner.view', 'audit.read']);
 /** Actions about one person of the tenant: they need a purpose (why look), and allow the person themselves to read. */
 const ABOUT_A_PERSON: ReadonlySet<Action> = new Set(['learner.view', 'learner.assess']);
 export const PURPOSES = ['teaching', 'assessment', 'care', 'support', 'self'] as const;

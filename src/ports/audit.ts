@@ -31,12 +31,16 @@ export interface AuditStore {
 
 export interface OversightStore {
   enqueue(item: OversightItem): Promise<void>;
-  /** The caller's own item for this call, newest first: an approved one not yet used, else a pending one, else null. */
+  /**
+   * The caller's own item for this call, newest first: an approved one not yet used, else a pending one, else null.
+   * It holds the call's fingerprint (tenant, caller, operation, input hash) until the unit of work ends, so two identical
+   * calls never queue two items.
+   */
   findOwn(tenantId: string, operation: string, inputHash: string): Promise<OversightItem | null>;
   /** Mark the caller's approved item used (it allows one run). False: not theirs, or not approved. */
   use(id: string): Promise<boolean>;
-  /** A manager approves or rejects a pending item (false: none they may decide). */
-  decide(id: string, status: 'approved' | 'rejected', at: number): Promise<boolean>;
+  /** A manager approves or rejects a pending item of this tenant (false: none they may decide). */
+  decide(tenantId: string, id: string, status: 'approved' | 'rejected', at: number): Promise<boolean>;
   /** The pending items of a tenant (its managers see all of them; anyone else only their own). */
   pending(tenantId: string): Promise<readonly OversightItem[]>;
 }

@@ -4,7 +4,7 @@ tenants apart for the API's role (noema_app, which does not own the tables). Eve
 tenants crossed: no query sees a row of another tenant, and nobody writes into one. Then the TenancyStore contract runs on
 the same database (src/adapters/postgres/tenancy.test.ts). Needs a local PostgreSQL (server binaries); skips itself
 otherwise. Usage: python3 tests/rls_isolation.py"""
-import os, sys, subprocess, tempfile, shutil, glob, re
+import json, os, sys, subprocess, tempfile, shutil, glob, re
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
@@ -132,12 +132,18 @@ try:
     ok(psql("insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, outcome, prev_hash, hash) values ('tn_b', 99, 1, 'b', 'person', 'x', 'ok', repeat('0', 64), repeat('0', 64))", 'b', expect_error=True), 'nobody inserts an entry directly')
     ok(psql("update inst.audit_log set action = 'x' returning 1", 'b', expect_error=True) or psql("update inst.audit_log set action = 'x' returning 1", 'b') == [], 'nobody updates an entry')
     ok(psql("delete from inst.audit_log returning 1", 'b', expect_error=True), 'nobody deletes an entry')
+    def field(v):
+        return '-' if v is None else f"{len(v.encode('utf-8'))}:{v}"
+    def canonical(r):
+        return (field(r['prev_hash']) + field(r['tenant_id']) + field(str(r['seq'])) + field(str(r['at_ms'])) + field(r['actor_id'])
+                + field(r['actor_kind']) + field(r['action']) + field(r['target']) + field(r['outcome'])
+                + f"{len(r['reasons'])}[" + ''.join(field(x) for x in r['reasons']) + ']' + field(r['correlation_id']))
     def chain_ok():
         prev, seq = '0' * 64, 0
-        for line in psql("select concat_ws('|', seq, prev_hash, hash, encode(convert_to(concat_ws(chr(31), prev_hash, tenant_id, seq::text, at_ms::text, actor_id, actor_kind, action, coalesce(target, ''), outcome, array_to_string(reasons, ','), coalesce(correlation_id, '')), 'UTF8'), 'hex')) from inst.audit_log where tenant_id = 'tn_b' order by seq"):
-            s_, p_, h_, text = line.split('|')
-            if int(s_) != seq + 1 or p_ != prev or hashlib.sha256(bytes.fromhex(text)).hexdigest() != h_: return int(s_)
-            prev, seq = h_, int(s_)
+        for line in psql("select row_to_json(l) from inst.audit_log l where tenant_id = 'tn_b' order by seq"):
+            r = json.loads(line)
+            if r['seq'] != seq + 1 or r['prev_hash'] != prev or hashlib.sha256(canonical(r).encode('utf-8')).hexdigest() != r['hash']: return r['seq']
+            prev, seq = r['hash'], r['seq']
         return 0
     ok(chain_ok() == 0, 'the chain holds, recomputed independently in Python (the SQL and canonicalEntry() agree)')
     psql("update inst.audit_log set action = 'org.get_tenant' where tenant_id = 'tn_b' and seq = 2")
@@ -150,6 +156,9 @@ try:
     # oversight: the requester queues, a manager decides, the requester uses an approval once
     psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by) values ('ov_1', 'tn_b', 'approve', 'grade.lock_period', repeat('a', 64), 't')", 't')
     ok(psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by) values ('ov_2', 'tn_b', 'approve', 'x', repeat('a', 64), 'a')", 'a', expect_error=True), 'an outsider cannot queue in B')
+    ok(psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by, status, decided_by) values ('ov_3', 'tn_b', 'approve', 'y', repeat('a', 64), 't', 'approved', 't')", 't', expect_error=True), 'nobody queues an item already approved')
+    ok(psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by) values ('ov_4', 'tn_b', 'approve', 'grade.lock_period', repeat('a', 64), 't')", 't', expect_error=True), 'one open item per call')
+    ok(psql("update inst.oversight_items set status = 'approved', decided_by = 'b' where id = 'ov_1' and tenant_id = 'tn_a' returning 1", 'b') == [], "an item is decided only in its own tenant")
     ok(psql("update inst.oversight_items set status = 'approved' where id = 'ov_1' returning 1", 't') == [], 'the requester cannot approve their own item')
     ok(psql("select inst.oversight_use('ov_1')", 't') == ['f'], '… nor use it before a manager approved it')
     ok(psql("update inst.oversight_items set status = 'approved', decided_by = 'b' where id = 'ov_1' returning 1", 'b') == ['1'], "B's owner approves it")

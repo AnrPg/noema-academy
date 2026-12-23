@@ -230,7 +230,13 @@ function auditFor(db: { t: Tables }, person: string): AuditStore {
 function oversightFor(db: { t: Tables }, person: string): OversightStore {
   const f = factsFor(db, person);
   const p = policyOf('oversight_items');
-  const row = (i: OversightItem) => ({ tenant_id: i.tenantId, requested_by: i.requestedBy });
+  const row = (i: OversightItem) => ({
+    tenant_id: i.tenantId,
+    requested_by: i.requestedBy,
+    status: i.status,
+    decided_by: i.decidedBy,
+    decided_at: i.decidedAt,
+  });
   const sees = (i: OversightItem): boolean => rowAllowed(p.select, row(i), f);
   return {
     enqueue(item) {
@@ -253,10 +259,12 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       db.t.oversight.set(id, { ...i, status: 'used' });
       return Promise.resolve(true);
     },
-    decide(id, status, at) {
+    decide(tenantId, id, status, at) {
       const i = db.t.oversight.get(id);
-      if (!i || i.status !== 'pending' || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);
-      db.t.oversight.set(id, { ...i, status, decidedBy: person, decidedAt: at });
+      if (!i || i.tenantId !== tenantId || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);
+      const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at };
+      if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
+      db.t.oversight.set(id, next);
       return Promise.resolve(true);
     },
     pending(tenantId) {

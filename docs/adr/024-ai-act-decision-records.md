@@ -29,10 +29,19 @@ data in education.
 
 ## Implementation of human oversight on the server (X1-AUD, phase 2)
 
-- `withOversight` (`src/features/compliance/application/audit.ts`) stands in front of noema-api's bus. When an agent or a
-  service principal calls an operation whose descriptor says `approve`, the call does not run: it waits in
-  `inst.oversight_items` and answers `human.approval_required` with the item's id. A manager of the tenant approves or
-  rejects it (`decideOversight`; the screens come with UI-2), and the next identical call (same operation, same input:
-  `inputHash`) then runs once. A person calling it is the human in the loop and is not queued. `review` runs, and leaves
-  an item for a person to see the result before a learner does. A call that names no tenant does not run for an agent or
-  a service (no one to ask). Queueing and deciding are audited.
+- `oversightGuard` (`src/features/compliance/application/audit.ts`) is the guard of noema-api's bus: it runs after the
+  bus checked the scopes and the input and answered a replayed idempotency key, so a retry of an approved call gets its
+  receipt and an invalid call queues nothing. When an agent calls an operation whose descriptor says `approve`, the call
+  does not run: it waits in `inst.oversight_items` and answers `human.approval_required` with the item's id. A manager of
+  the tenant approves or rejects it (`decideOversight`; the screens come with UI-2), and the next identical call (same
+  operation, same input: `inputHash`) then runs once. A person calling it is the human in the loop and is not queued.
+  `review` runs, and leaves an item that names its result (the receipt's correlation id) for a person to see before a
+  learner does; publishing such a result waits for that item, a gate that comes with the first `review` operation. A
+  call that names no tenant does not run for an agent or a service (no one to ask). Queueing and deciding are audited.
+- Who is an agent: every call over MCP (an AI client acting for the token's person); a call over HTTP is the person's own
+  app. A `service_role` token is a service. A service principal is not a member of the tenant, so it has no queue of its
+  own yet: its call to an `approve` or `review` operation waits, and a person makes it.
+- Only a person decides: `decideOversight` refuses an agent or a service, even one holding a manager's id, and decides
+  an item only in the tenant it was authorized for. An item starts pending and undecided (the generated policies and
+  the memory adapter refuse any other insert), only a manager moves it to approved or rejected and the decision names
+  them, and one call has at most one open approval (a lock on the call's fingerprint and a unique index).

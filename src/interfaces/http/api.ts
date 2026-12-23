@@ -165,7 +165,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
           url.pathname,
         );
 
-      const who = await principalOf(req.headers.get('authorization'), d);
+      const who = await principalOf(req.headers.get('authorization'), d, 'http');
       if (!who.ok) return problem(who.error, base, correlationId, url.pathname);
 
       let input: unknown;

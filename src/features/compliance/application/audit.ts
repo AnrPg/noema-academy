@@ -3,21 +3,20 @@
  *
  *  · `record` appends an entry in the caller's unit of work, so the entry commits with the change it records.
  *  · audit.search and audit.verify_chain read a tenant's log (its managers: authorize() action audit.read).
- *  · `withOversight` wraps the server's bus: an agent's or a service's call to an operation whose descriptor says
- *    `approve` waits in the queue (human.approval_required, with the item's id) until a manager approves that very call;
- *    the next identical call then runs once. `review` runs and leaves an item for a person to see the result first.
+ *  · `oversightGuard` is the server bus's guard: an agent's call to an operation whose descriptor says `approve` waits in
+ *    the queue (human.approval_required, with the item's id) until a manager approves that very call; the next
+ *    identical call then runs once. `review` runs and leaves an item for a person to see the result first.
  *  · `decideOversight` is how a manager approves or rejects (the screens come in UI-2).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
-import type { OperationRegistry } from '../../../contracts/operations/registry.ts';
-import type { OperationResult } from '../../../contracts/result/operation-result.ts';
 import type { AuditOutcome } from '../../../contracts/audit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { verifyChain, type AuditEntry } from '../domain/audit.ts';
 import { inputHash, oversightOf } from '../domain/oversight.ts';
 import { check } from '../../identity/application/access.ts';
-import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import type { CallContext, CallGuard, OperationBus } from '../../platform/application/operation-bus.ts';
+import type { OperationDescriptor } from '../../../contracts/operations/descriptor.ts';
 
 export interface RecordArgs {
   readonly tenantId: string;
@@ -107,7 +106,6 @@ export function handleAuditOperations(bus: OperationBus, d: AuditDeps): void {
 }
 
 export interface OversightDeps {
-  readonly registry: OperationRegistry;
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
   readonly newId: () => string;
@@ -122,70 +120,77 @@ const waiting = (operation: string, itemId: string | null, why: string): NoemaEr
     params: { operation, ...(itemId ? { itemId } : {}) },
   });
 
-/** The server's bus with human oversight in front of it (docs/adr/024). */
-export function withOversight(inner: OperationBus, d: OversightDeps): OperationBus {
+const AUTOMATED: ReadonlySet<string> = new Set(['agent', 'service']);
+
+/**
+ * Human oversight as the server bus's guard (docs/adr/024): it runs after the bus checked the scopes and the input and
+ * answered replays of an idempotency key, so a retry of an approved call gets its receipt and an invalid call queues
+ * nothing.
+ *
+ *  · approve: an agent's call waits in the queue until a manager approves that very call (operation + input hash);
+ *    the next identical call then runs once. One item per open call: the store takes a lock on the call's fingerprint.
+ *  · review: it runs, and an item that names its result (the receipt's correlation id) waits for a person; publishing
+ *    such a result to a learner waits for that item (the first review operation brings its gate).
+ *  · A service principal is not a member of the tenant, so it has no queue of its own yet: its call waits, and a
+ *    person makes it.
+ */
+export function oversightGuard(d: OversightDeps): CallGuard {
+  const newItem = (
+    tenantId: string,
+    kind: 'approve' | 'review',
+    desc: OperationDescriptor,
+    hash: string,
+    person: string,
+    resultRef: string | null,
+  ) => ({
+    id: `ov_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`,
+    tenantId,
+    kind,
+    operation: desc.name,
+    inputHash: hash,
+    requestedBy: person,
+    status: 'pending' as const,
+    decidedBy: null,
+    createdAt: d.now(),
+    decidedAt: null,
+    resultRef,
+  });
   return {
-    handle: (name, handler) => {
-      inner.handle(name, handler);
-    },
-    handled: () => inner.handled(),
-    async call<T = unknown>(name: string, input: unknown, ctx: CallContext): Promise<Result<OperationResult<T>>> {
-      const desc = d.registry.describe(name);
-      const kind = desc.ok ? oversightOf(desc.value, ctx.principal.kind) : null;
-      if (!kind) return inner.call<T>(name, input, ctx);
+    async before(desc, input, ctx) {
+      const kind = oversightOf(desc, ctx.principal.kind);
+      if (!kind) return ok(undefined);
       const tenantId = tenantOf(input);
       // a call that names no tenant has no one to approve it: it does not run for an agent or a service
-      if (!tenantId) return err(waiting(name, null, 'no tenant to ask'));
+      if (!tenantId) return err(waiting(desc.name, null, 'no tenant to ask'));
+      if (ctx.principal.kind === 'service') return err(waiting(desc.name, null, 'a service has no queue; a person makes this call'));
+      if (kind === 'review') return ok(undefined);
       const person = ctx.principal.id;
-      const hash = inputHash(name, input);
-      if (kind === 'approve') {
-        const decided = await d.transact(person, async tx => {
-          const own = await tx.oversight.findOwn(tenantId, name, hash);
-          if (own?.status === 'approved' && (await tx.oversight.use(own.id))) return { run: true as const, id: own.id };
-          if (own?.status === 'pending') return { run: false as const, id: own.id };
-          const id = `ov_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`;
-          await tx.oversight.enqueue({
-            id,
-            tenantId,
-            kind,
-            operation: name,
-            inputHash: hash,
-            requestedBy: person,
-            status: 'pending',
-            decidedBy: null,
-            createdAt: d.now(),
-            decidedAt: null,
-          });
-          await record(tx, ctx, d.now(), { tenantId, action: name, target: id, outcome: 'queued', reasons: ['approve'] });
-          return { run: false as const, id };
-        });
-        return decided.run ? inner.call<T>(name, input, ctx) : err(waiting(name, decided.id, 'approve'));
-      }
-      // review: it runs, and its result waits for a person before a learner sees it
-      const r = await inner.call<T>(name, input, ctx);
-      if (r.ok)
-        await d.transact(person, async tx => {
-          const id = `ov_${d.newId().replace(/[^A-Za-z0-9_-]/g, '')}`;
-          await tx.oversight.enqueue({
-            id,
-            tenantId,
-            kind,
-            operation: name,
-            inputHash: hash,
-            requestedBy: person,
-            status: 'pending',
-            decidedBy: null,
-            createdAt: d.now(),
-            decidedAt: null,
-          });
-          await record(tx, ctx, d.now(), { tenantId, action: name, target: id, outcome: 'queued', reasons: ['review'] });
-        });
-      return r;
+      const hash = inputHash(desc.name, input);
+      const decided = await d.transact(person, async tx => {
+        const own = await tx.oversight.findOwn(tenantId, desc.name, hash);
+        if (own?.status === 'approved' && (await tx.oversight.use(own.id))) return { run: true as const, id: own.id };
+        if (own?.status === 'pending') return { run: false as const, id: own.id };
+        const item = newItem(tenantId, 'approve', desc, hash, person, null);
+        await tx.oversight.enqueue(item);
+        await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['approve'] });
+        return { run: false as const, id: item.id };
+      });
+      return decided.run ? ok(undefined) : err(waiting(desc.name, decided.id, 'approve'));
+    },
+    async after(desc, input, ctx, result) {
+      const tenantId = tenantOf(input);
+      if (oversightOf(desc, ctx.principal.kind) !== 'review' || !tenantId) return;
+      const person = ctx.principal.id;
+      await d.transact(person, async tx => {
+        const item = newItem(tenantId, 'review', desc, inputHash(desc.name, input), person, result.receipt.correlationId);
+        await tx.oversight.enqueue(item);
+        await record(tx, ctx, d.now(), { tenantId, action: desc.name, target: item.id, outcome: 'queued', reasons: ['review'] });
+      });
     },
   };
 }
 
-/** A manager approves or rejects a waiting item; the decision is audited. */
+/** A manager approves or rejects a waiting item of their tenant; the decision is audited. Only a person decides. */
 export async function decideOversight(
   d: Pick<OversightDeps, 'transact' | 'now'>,
   ctx: CallContext,
@@ -193,11 +198,13 @@ export async function decideOversight(
   itemId: string,
   status: 'approved' | 'rejected',
 ): Promise<Result<true>> {
+  if (AUTOMATED.has(ctx.principal.kind))
+    return err(new NoemaError('auth.forbidden', 'only a person decides an oversight item', { params: { action: 'oversight.decide' } }));
   const person = ctx.principal.id;
   return d.transact(person, async tx => {
     const allowed = await check(tx, person, 'oversight.decide', { tenantId }, { now: d.now() }, 'oversight_item');
     if (!allowed.ok) return allowed;
-    const done = await tx.oversight.decide(itemId, status, d.now());
+    const done = await tx.oversight.decide(tenantId, itemId, status, d.now());
     if (!done)
       return err(new NoemaError('state.not_found', `no pending item ${itemId}`, { params: { entity: 'oversight_item', id: itemId } }));
     await record(tx, ctx, d.now(), { tenantId, action: 'oversight.decide', target: itemId, outcome: 'ok', reasons: [status] });

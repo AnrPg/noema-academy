@@ -30,6 +30,7 @@ const item = (id: string, tenantId: string, by: string): OversightItem => ({
   decidedBy: null,
   createdAt: T0,
   decidedAt: null,
+  resultRef: null,
 });
 
 export function auditContract(name: string, make: TenancyFactory): void {
@@ -67,6 +68,13 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.equal(e2.actorId, 't');
       const { hash, ...rest } = e2;
       assert.equal(hash, sha256Hex(canonicalEntry(rest)));
+      // the store's hash is canonicalEntry()'s, also for commas, non-Latin text and empty or missing fields
+      const e3 = await run('o', tx =>
+        tx.audit.append(entry('tn_audit01', 'org.update_tenant', { target: '', reasons: ['a,b', 'σχολή'], correlationId: 'κ-1' }), T0 + 2),
+      );
+      assert.ok(e3);
+      const { hash: h3, ...rest3 } = e3;
+      assert.equal(h3, sha256Hex(canonicalEntry(rest3)));
     });
 
     test('only managers read the log; an outsider’s refusal is kept, anything else of theirs is not', async () => {
@@ -112,6 +120,10 @@ export function auditContract(name: string, make: TenancyFactory): void {
       const run = await practice();
       await assert.rejects(run('x', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 'x'))));
       await assert.rejects(run('t', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 'o'))));
+      await assert.rejects(
+        run('t', tx => tx.oversight.enqueue({ ...item('ov_item0009', 'tn_audit01', 't'), status: 'approved', decidedBy: 't' })),
+      );
+      await assert.rejects(run('t', tx => tx.oversight.enqueue({ ...item('ov_item0009', 'tn_audit01', 't'), decidedAt: T0 })));
       await run('t', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 't')));
       assert.equal((await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))))?.status, 'pending');
       assert.equal(await run('o', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
@@ -119,10 +131,15 @@ export function auditContract(name: string, make: TenancyFactory): void {
         (await run('o', tx => tx.oversight.pending('tn_audit01'))).map(i => i.id),
         ['ov_item0001'],
       );
-      assert.equal(await run('t', tx => tx.oversight.decide('ov_item0001', 'approved', T0)), false);
+      assert.equal(
+        await run('o', tx => tx.oversight.decide('tn_other01', 'ov_item0001', 'approved', T0)),
+        false,
+        'decided only in its own tenant',
+      );
+      assert.equal(await run('t', tx => tx.oversight.decide('tn_audit01', 'ov_item0001', 'approved', T0)), false);
       assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), false);
-      assert.equal(await run('o', tx => tx.oversight.decide('ov_item0001', 'approved', T0 + 5)), true);
-      assert.equal(await run('o', tx => tx.oversight.decide('ov_item0001', 'rejected', T0 + 6)), false);
+      assert.equal(await run('o', tx => tx.oversight.decide('tn_audit01', 'ov_item0001', 'approved', T0 + 5)), true);
+      assert.equal(await run('o', tx => tx.oversight.decide('tn_audit01', 'ov_item0001', 'rejected', T0 + 6)), false);
       const approved = await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64)));
       assert.equal(approved?.status, 'approved');
       assert.equal(approved.decidedBy, 'o');

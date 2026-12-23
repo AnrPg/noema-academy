@@ -44,6 +44,8 @@ export type RowRule =
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the column is null */
   | { readonly isNull: string }
+  /** the column holds this plain value */
+  | { readonly is: { readonly column: string; readonly value: string } }
   | { readonly any: readonly RowRule[] }
   | { readonly all: readonly RowRule[] };
 
@@ -128,8 +130,25 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     // the requester sees their own items; the managers see and decide all of the tenant's
     table: 'oversight_items',
     select: { any: [{ all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id' } }] }, manager('tenant_id')] },
-    insert: { all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id' } }] },
-    update: manager('tenant_id'),
+    // an item starts pending and undecided (nobody queues an approval of their own)
+    insert: {
+      all: [
+        { self: 'requested_by' },
+        { member: { tenant: 'tenant_id' } },
+        { is: { column: 'status', value: 'pending' } },
+        { isNull: 'decided_by' },
+        { isNull: 'decided_at' },
+      ],
+    },
+    // a manager decides a pending item; the decision names them
+    update: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }] },
+    updateCheck: {
+      all: [
+        manager('tenant_id'),
+        { any: [{ is: { column: 'status', value: 'approved' } }, { is: { column: 'status', value: 'rejected' } }] },
+        { self: 'decided_by' },
+      ],
+    },
   },
 ];
 
@@ -153,6 +172,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('isNull' in r) return `${ident(r.isNull)} is null`;
+  if ('is' in r) return `${ident(r.is.column)} = ${literal(r.is.value)}`;
   const parts = 'any' in r ? r.any : r.all;
   if (!parts.length) return 'any' in r ? 'false' : 'true';
   if (parts.length === 1 && parts[0]) return ruleSql(parts[0], top);
@@ -218,6 +238,7 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     return Array.isArray(v) && v.includes(r.contains.value);
   }
   if ('isNull' in r) return row[r.isNull] === null || row[r.isNull] === undefined;
+  if ('is' in r) return row[r.is.column] === r.is.value;
   return 'any' in r ? r.any.some(x => rowAllowed(x, row, f)) : r.all.every(x => rowAllowed(x, row, f));
 }
 

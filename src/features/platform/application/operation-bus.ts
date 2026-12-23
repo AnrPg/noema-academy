@@ -15,6 +15,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
 import type { OperationRegistry } from '../../../contracts/operations/registry.ts';
+import type { OperationDescriptor } from '../../../contracts/operations/descriptor.ts';
 import { checkValue } from '../../../contracts/operations/schema-check.ts';
 import type { OperationResult, Reason, Warning } from '../../../contracts/result/operation-result.ts';
 import type { Clock } from '../../../ports/clock.ts';
@@ -49,10 +50,22 @@ export interface OperationBus {
 const holds = (scopes: readonly string[], need: string): boolean =>
   scopes.includes(need) || scopes.includes(`${need.split(':')[0] ?? ''}:*`) || scopes.includes('*');
 
+/**
+ * A check every call passes once it is known to be a valid, new call (scopes held, input valid, not a replay of a key
+ * already answered or running), right before its handler; and a step after it succeeded. Human oversight is one
+ * (src/features/compliance/application/audit.ts).
+ */
+export interface CallGuard {
+  /** An error stops the call with it (it is not kept as the key's answer). */
+  before(d: OperationDescriptor, input: unknown, ctx: CallContext): AsyncResult<void>;
+  after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult): Promise<void>;
+}
+
 export function createOperationBus(deps: {
   readonly registry: OperationRegistry;
   readonly clock: Pick<Clock, 'now'>;
   readonly newId: () => string;
+  readonly guard?: CallGuard;
 }): OperationBus {
   const handlers = new Map<string, OperationHandler>();
   const receipts = new Map<string, { readonly input: string; readonly result: OperationResult }>();
@@ -94,6 +107,10 @@ export function createOperationBus(deps: {
       const run = async (): AsyncResult<OperationResult> => {
         const handler = handlers.get(name);
         if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
+        if (deps.guard) {
+          const allowed = await deps.guard.before(d, input, ctx);
+          if (!allowed.ok) return allowed;
+        }
         const out: Result<HandlerOutput> = await handler(input as never, ctx);
         if (!out.ok) return out;
         const events = out.value.events ?? [];
@@ -115,6 +132,7 @@ export function createOperationBus(deps: {
           warnings: out.value.warnings ?? [],
           provenance: out.value.provenance ?? {},
         });
+        if (deps.guard) await deps.guard.after(d, input, ctx, result);
         return ok(result);
       };
       if (!key) return (await run()) as Result<OperationResult<T>>;

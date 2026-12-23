@@ -6,6 +6,8 @@
  * every field (canonical form below), so changing, removing or inserting an entry breaks the chain at that point.
  */
 
+import { utf8Length } from '../kernel/bytes.ts';
+
 export type AuditOutcome = 'ok' | 'failed' | 'denied' | 'queued';
 export const AUDIT_OUTCOMES: readonly AuditOutcome[] = ['ok', 'failed', 'denied', 'queued'];
 
@@ -38,23 +40,25 @@ export interface AuditEntry extends NewAuditEntry {
 export const GENESIS = '0'.repeat(64);
 
 /**
- * The canonical text an entry's hash covers: the fields joined with U+001F (unit separator), in this order. The SQL
- * function inst.audit_append (cloud/sql/institutions/004_audit.sql) builds the same text.
+ * The canonical text an entry's hash covers, unambiguous: every field in this order as `<UTF-8 byte length>:<text>`, a
+ * missing one as `-`, and the reasons as `<count>[` + each reason so + `]` (so ["a,b"] and ["a", "b"], or null and "",
+ * never give the same text). The SQL function inst.audit_canonical (cloud/sql/institutions/004_audit.sql) builds the same.
  */
 export function canonicalEntry(e: Omit<AuditEntry, 'hash'>): string {
+  const f = (v: string | null): string => (v === null ? '-' : `${String(utf8Length(v))}:${v}`);
   return [
-    e.prevHash,
-    e.tenantId,
-    String(e.seq),
-    String(e.at),
-    e.actorId,
-    e.actorKind,
-    e.action,
-    e.target ?? '',
-    e.outcome,
-    e.reasons.join(','),
-    e.correlationId ?? '',
-  ].join('\u001f');
+    f(e.prevHash),
+    f(e.tenantId),
+    f(String(e.seq)),
+    f(String(e.at)),
+    f(e.actorId),
+    f(e.actorKind),
+    f(e.action),
+    f(e.target),
+    f(e.outcome),
+    `${String(e.reasons.length)}[${e.reasons.map(f).join('')}]`,
+    f(e.correlationId),
+  ].join('');
 }
 
 /** An item waiting for a person (oversight `approve`: before it runs; `review`: before its result reaches a learner). */
@@ -67,6 +71,8 @@ export interface OversightItem {
   readonly inputHash: string;
   readonly requestedBy: string;
   readonly status: 'pending' | 'approved' | 'rejected' | 'used';
+  /** review: what the person is to look at before it reaches a learner (the run's correlation id and its events) */
+  readonly resultRef: string | null;
   readonly decidedBy: string | null;
   /** epoch ms */
   readonly createdAt: number;

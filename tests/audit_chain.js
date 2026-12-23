@@ -26,7 +26,7 @@ const ok = (cond, what) => {
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
   const { handleAccessOperations } = await src('features/identity/application/access.ts');
-  const { handleAuditOperations, withOversight, decideOversight } = await src('features/compliance/application/audit.ts');
+  const { handleAuditOperations, oversightGuard, decideOversight } = await src('features/compliance/application/audit.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { ok: okR } = await src('kernel/result.ts');
@@ -52,14 +52,14 @@ const ok = (cond, what) => {
       runs: 'server',
     }),
   );
-  const own = createOperationBus({ registry, clock: { now: () => now }, newId: () => `op${++n}` });
   const deps = { transact: store.transact, now: () => now, newId: () => `id${String(++n).padStart(6, '0')}` };
+  const own = createOperationBus({ registry, clock: { now: () => now }, newId: () => `op${++n}`, guard: oversightGuard(deps) });
   handleTenancyOperations(own, deps);
   handleAccessOperations(own, deps);
   handleAuditOperations(own, deps);
   let ran = 0;
   own.handle('org.lock_test', async () => (ran++, okR({ data: { locked: true }, events: ['ev-lock'] })));
-  const bus = withOversight(own, { registry, ...deps });
+  const bus = own;
   const SC = ['org:read', 'org:write', 'iam:read', 'iam:write', 'audit:read'];
   const who = (id, kind = 'teacher') => ({ principal: { id, kind, scopes: SC }, correlationId: 'corr-' + id });
   const code = r => (r.ok ? 'ok' : r.error.code);
@@ -146,6 +146,18 @@ const ok = (cond, what) => {
   ok(code(await bus.call('org.lock_test', { tenantId: id }, agent)) === 'ok' && ran === 1, 'the approved call runs');
   ok(code(await bus.call('org.lock_test', { tenantId: id }, agent)) === 'human.approval_required' && ran === 1, 'once: the next one waits again');
   ok(code(await bus.call('org.lock_test', { tenantId: id }, who('o'))) === 'ok' && ran === 2, 'a person calling it is the human in the loop: it runs');
+  ok(code(await bus.call('org.lock_test', { tenantId: 7 }, agent)) === 'input.invalid', 'an invalid call is refused before it queues anything');
+  const keyed = { ...agent, idempotencyKey: 'k-lock-1' };
+  const k1 = await bus.call('org.lock_test', { tenantId: id }, keyed);
+  ok(code(k1) === 'human.approval_required', 'a keyed call waits too');
+  await decideOversight(deps, who('o'), id, k1.error.params.itemId, 'approved');
+  const k2 = await bus.call('org.lock_test', { tenantId: id }, keyed);
+  const k3 = await bus.call('org.lock_test', { tenantId: id }, keyed);
+  ok(code(k2) === 'ok' && code(k3) === 'ok' && k3.value.receipt.replayed === true && ran === 3, 'a retry with the same key replays the receipt, it queues nothing');
+  ok(code(await decideOversight(deps, { principal: { id: 'o', kind: 'agent', scopes: SC } }, id, 'ov_x', 'approved')) === 'auth.forbidden', 'an agent never decides, even with a manager’s id');
+  const third = await bus.call('org.lock_test', { tenantId: id }, agent);
+  ok(code(await decideOversight(deps, who('o'), 'tn_elsewhere', third.error.params.itemId, 'approved')) !== 'ok', 'an item is decided only in its own tenant');
+  ok(code(await bus.call('org.lock_test', { tenantId: id }, { principal: { id: 'svc', kind: 'service', scopes: SC } })) === 'human.approval_required' && ran === 3, 'a service’s call waits, without a queue of its own');
   const log = (await bus.call('audit.search', { tenantId: id, limit: 500, afterSeq: v.checked }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);
   ok(log.includes('org.lock_test:queued') && log.includes('oversight.decide:ok') && log.includes('oversight.decide:denied'), 'queueing and deciding are audited: ' + log.join(' '));
   ok((await bus.call('audit.verify_chain', { tenantId: id }, who('o'))).value.data.ok, 'and the chain still holds');

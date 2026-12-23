@@ -22,7 +22,9 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
 - `inst.audit_log` (`cloud/sql/institutions/004_audit.sql`): one chain per tenant, numbered without gaps. The API's role
   only reads it (a tenant's managers, `audit.read`) and appends through `inst.audit_append`, which names the person
   asking as the actor, takes a per-tenant lock and hashes the canonical form of `canonicalEntry()` in
-  `src/contracts/audit.ts` (the fields joined with U+001F, SHA-256). Nobody updates or deletes an entry.
+  `src/contracts/audit.ts` (built the same by `inst.audit_canonical`: each field as its UTF-8 byte length, a colon and the
+  text, a missing one as `-`, the reasons as their count and each reason so, then SHA-256; no two entries give the same
+  text). Nobody updates or deletes an entry.
 - What is written: every successful change of the tenancy and authorisation operations, and every refusal of
   authorize(): an outsider's refused attempt too, so attempts show (nothing for a tenant that does not exist). Entries
   hold ids and reason codes, never names or free text, and commit with the change they record.

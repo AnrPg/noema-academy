@@ -47,6 +47,7 @@ interface ItemRow {
   decided_by: string | null;
   created_at: unknown;
   decided_at: unknown;
+  result_ref: string | null;
 }
 const ms = (t: unknown): number => (t instanceof Date ? t.getTime() : typeof t === 'string' ? Date.parse(t) : Number(t));
 const itemOf = (r: ItemRow): OversightItem => ({
@@ -60,8 +61,9 @@ const itemOf = (r: ItemRow): OversightItem => ({
   decidedBy: r.decided_by,
   createdAt: ms(r.created_at),
   decidedAt: r.decided_at === null || r.decided_at === undefined ? null : ms(r.decided_at),
+  resultRef: r.result_ref,
 });
-const ITEM_COLUMNS = 'id, tenant_id, kind, operation, input_hash, requested_by, status, decided_by, created_at, decided_at';
+const ITEM_COLUMNS = 'id, tenant_id, kind, operation, input_hash, requested_by, status, decided_by, created_at, decided_at, result_ref';
 
 export function pgAuditStore(tx: SqlClient): AuditStore {
   return {
@@ -93,7 +95,7 @@ export function pgAuditStore(tx: SqlClient): AuditStore {
 export function pgOversightStore(tx: SqlClient): OversightStore {
   return {
     async enqueue(i) {
-      await tx.query(`insert into inst.oversight_items (${ITEM_COLUMNS}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, [
+      await tx.query(`insert into inst.oversight_items (${ITEM_COLUMNS}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, [
         i.id,
         i.tenantId,
         i.kind,
@@ -104,9 +106,15 @@ export function pgOversightStore(tx: SqlClient): OversightStore {
         i.decidedBy,
         new Date(i.createdAt).toISOString(),
         i.decidedAt === null ? null : new Date(i.decidedAt).toISOString(),
+        i.resultRef,
       ]);
     },
     async findOwn(tenantId, operation, inputHash) {
+      // identical calls wait for each other here, so only the first queues an item (the unique index backs it up)
+      await tx.query(
+        `select pg_advisory_xact_lock(hashtextextended('inst.oversight:' || $1 || ':' || inst.current_person() || ':' || $2 || ':' || $3, 0))`,
+        [tenantId, operation, inputHash],
+      );
       const rows = await tx.query<ItemRow>(
         `select ${ITEM_COLUMNS} from inst.oversight_items
           where tenant_id = $1 and operation = $2 and input_hash = $3 and requested_by = inst.current_person()
@@ -120,11 +128,11 @@ export function pgOversightStore(tx: SqlClient): OversightStore {
       const rows = await tx.query<{ used: boolean }>('select inst.oversight_use($1) as used', [id]);
       return rows[0]?.used === true;
     },
-    async decide(id, status, at) {
+    async decide(tenantId, id, status, at) {
       const rows = await tx.query(
-        `update inst.oversight_items set status = $2, decided_by = inst.current_person(), decided_at = $3
-          where id = $1 and status = 'pending' returning id`,
-        [id, status, new Date(at).toISOString()],
+        `update inst.oversight_items set status = $3, decided_by = inst.current_person(), decided_at = $4
+          where id = $2 and tenant_id = $1 and status = 'pending' returning id`,
+        [tenantId, id, status, new Date(at).toISOString()],
       );
       return rows.length === 1;
     },

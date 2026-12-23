@@ -155,7 +155,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
         case 'ping':
           return version === MCP_STATELESS ? reply(200, rpcError(id, ERR.method, 'ping is not part of 2026-07-28'), base) : ok({});
         case 'tools/list': {
-          const who = await principalOf(req.headers.get('authorization'), d);
+          const who = await principalOf(req.headers.get('authorization'), d, 'mcp');
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
           return ok(version === MCP_STATELESS ? { tools, ttlMs: TOOLS_TTL_MS, cacheScope: 'public' } : { tools });
@@ -164,7 +164,7 @@ export function createMcpServer(d: ServerDeps, o: McpOptions): McpServer {
           const name = typeof params['name'] === 'string' ? params['name'] : '';
           const op = byTool.get(name);
           if (!op) return reply(200, rpcError(id, ERR.params, `unknown tool ${name}`), base);
-          const who = await principalOf(req.headers.get('authorization'), d);
+          const who = await principalOf(req.headers.get('authorization'), d, 'mcp');
           if (!who.ok)
             return reply(401, rpcError(id, ERR.invalid, who.error.message), { ...base, 'www-authenticate': 'Bearer realm="noema-api"' });
           const meta = (params['_meta'] && typeof params['_meta'] === 'object' ? params['_meta'] : {}) as { readonly [k: string]: unknown };

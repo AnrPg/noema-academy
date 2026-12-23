@@ -22,6 +22,21 @@ create table if not exists inst.audit_log (
 
 -- append one entry at the end of the tenant's chain; null when nothing is written (no such tenant, or the person is not
 -- an active member and the entry is not a refusal). The text hashed is the one of canonicalEntry() in src/contracts/audit.ts.
+-- the text an entry's hash covers, as canonicalEntry() in src/contracts/audit.ts: each field as <UTF-8 byte length>:<text>,
+-- a missing one as '-', the reasons as <count>[…] (so ['a,b'] and ['a','b'], or null and '', never give the same text)
+create or replace function inst.audit_field(p_v text) returns text
+  language sql immutable as $$ select case when p_v is null then '-' else octet_length(p_v)::text || ':' || p_v end $$;
+create or replace function inst.audit_canonical(p_prev text, p_tenant text, p_seq bigint, p_at bigint, p_actor text, p_kind text,
+                                                p_action text, p_target text, p_outcome text, p_reasons text[], p_correlation text)
+  returns text language sql immutable set search_path = inst, pg_temp as $$
+  select inst.audit_field(p_prev) || inst.audit_field(p_tenant) || inst.audit_field(p_seq::text) || inst.audit_field(p_at::text)
+      || inst.audit_field(p_actor) || inst.audit_field(p_kind) || inst.audit_field(p_action) || inst.audit_field(p_target)
+      || inst.audit_field(p_outcome)
+      || coalesce(cardinality(p_reasons), 0)::text || '[' || coalesce((select string_agg(inst.audit_field(r), '' order by o)
+                                                                         from unnest(p_reasons) with ordinality u(r, o)), '') || ']'
+      || inst.audit_field(p_correlation)
+$$;
+
 create or replace function inst.audit_append(p_tenant text, p_action text, p_target text, p_outcome text, p_reasons text[],
                                              p_correlation text, p_at bigint) returns setof inst.audit_log
   language plpgsql security definer set search_path = inst, pg_temp as $$
@@ -38,8 +53,8 @@ begin
   select l.seq, l.hash into v_seq, v_prev from inst.audit_log l where l.tenant_id = p_tenant order by l.seq desc limit 1;
   v_seq := coalesce(v_seq, 0) + 1;
   v_prev := coalesce(v_prev, repeat('0', 64));
-  v_hash := encode(sha256(convert_to(concat_ws(chr(31), v_prev, p_tenant, v_seq::text, p_at::text, v_person, 'person', p_action,
-              coalesce(p_target, ''), p_outcome, array_to_string(coalesce(p_reasons, '{}'), ','), coalesce(p_correlation, '')), 'UTF8')), 'hex');
+  v_hash := encode(sha256(convert_to(inst.audit_canonical(v_prev, p_tenant, v_seq, p_at, v_person, 'person', p_action, p_target,
+              p_outcome, coalesce(p_reasons, '{}'), p_correlation), 'UTF8')), 'hex');
   return query insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, target, outcome, reasons, correlation_id, prev_hash, hash)
     values (p_tenant, v_seq, p_at, v_person, 'person', p_action, p_target, p_outcome, coalesce(p_reasons, '{}'), p_correlation, v_prev, v_hash)
     returning *;
@@ -57,9 +72,14 @@ create table if not exists inst.oversight_items (
   status       text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'used')),
   decided_by   text,
   created_at   timestamptz not null default now(),
-  decided_at   timestamptz
+  decided_at   timestamptz,
+  -- review: the result a person looks at (the run's correlation id)
+  result_ref   text
 );
 create index if not exists oversight_items_open on inst.oversight_items (tenant_id, status, created_at);
+-- one open approval per call (tenant, requester, operation, input)
+create unique index if not exists oversight_items_one_open on inst.oversight_items (tenant_id, requested_by, operation, input_hash)
+  where kind = 'approve' and status in ('pending', 'approved');
 
 -- the requester uses their approved item once (managers decide through the generated policies)
 create or replace function inst.oversight_use(p_id text) returns boolean
