@@ -74,6 +74,14 @@ const allItems = (rj(regPath).items || []).map(a => {
     const entryPy = entry || path.join(dir, 'main.py'), py = fs.existsSync(entryPy) ? fs.readFileSync(entryPy, 'utf8') : '';
     return { ...a, python: py || null, sha256: py ? crypto.createHash('sha256').update(py).digest('hex') : null, bytes: Buffer.byteLength(py), spec, strings, _dir: dir };
   }
+  if (a.runtime === 'code@1') {   // code (docs/INTERACTIVE_CODE.md): the folders as make_pack.py puts them inline — code/* the starter files, solution/* the model answer, checks.json, setup.<ext>
+    const folder = n => { const d = path.join(dir, n); return fs.existsSync(d) ? Object.fromEntries(fs.readdirSync(d).filter(f => fs.statSync(path.join(d, f)).isFile()).sort().map(f => [f, fs.readFileSync(path.join(d, f), 'utf8')])) : null; };
+    const ext = { python: '.py', javascript: '.js', typescript: '.ts', sql: '.sql' }[a.language] || '', setupF = path.join(dir, 'setup' + ext);
+    const setup = ext && fs.existsSync(setupF) ? fs.readFileSync(setupF, 'utf8') : null;
+    let tests = a.tests; if (!tests && fs.existsSync(path.join(dir, 'checks.json'))) try { tests = rj(path.join(dir, 'checks.json')); } catch (e) { tests = null; }
+    return { ...a, files: a.files || folder('code') || {}, solution: a.solution || folder('solution') || undefined, tests,
+      ...(setup != null ? (ext === '.sql' ? { sql: { engine: 'sqlite', ...(a.sql || {}), setup } } : { setup: a.setup ?? setup }) : {}), strings, _dir: dir };
+  }
   if (a.runtime === 'h5p@1') {   // the package as the app gets it (inline here; the app reads it from beside the pack), its words per language
     const buf = entry && fs.existsSync(entry) ? fs.readFileSync(entry) : null, by = { ...(a.h5pByLocale || {}) };
     for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) { const m = f.match(/^(content|l10n)\.(.+)\.json$/); if (m) by[m[2]] = { ...(by[m[2]] || {}), [m[1]]: rj(path.join(dir, f)) }; }
@@ -113,7 +121,16 @@ const PYSW = [PYSITE && path.join(PYSITE, 'sw.js'), path.join(srcDir, '..', '..'
 const pySw = () => 'self.NOEMA_SW = {"version":"harness","shell":[]};\n' + fs.readFileSync(PYSW, 'utf8').replace(/^self\.NOEMA_SW = .*;$/m, '');
 // py-module@1 (P4): a typed runtime (src/runtimes/py-module) inside noema-core.js, like wasm-module@1
 const PYOK = WASMOK && !!PYSITE && !!PYSW;
-const NEEDHTTP = PYOK && items.some(a => a.runtime === 'py-module@1');
+const isPy = a => a.runtime === 'py-module@1' || (a.runtime === 'code@1' && a.language === 'python');
+const NEEDHTTP = PYOK && items.some(isPy);
+// code@1 sql items: the app's SQLite (sql.js) for the sandbox — the skill's activity_host/sqljs.json ({js, wasm: base64}) or the repository's engine/vendor/sqljs/
+const SQLJS = (() => {
+  if (!items.some(a => a.runtime === 'code@1' && a.language === 'sql')) return null;
+  const j = path.join(srcDir, 'sqljs.json'), v = path.join(srcDir, '..', 'vendor', 'sqljs', '1.13.0');
+  if (fs.existsSync(j)) return rj(j);
+  if (fs.existsSync(path.join(v, 'sql-wasm.wasm'))) return { js: fs.readFileSync(path.join(v, 'sql-wasm.js'), 'utf8'), wasm: fs.readFileSync(path.join(v, 'sql-wasm.wasm')).toString('base64') };
+  return null;
+})();
 // h5p@1: a typed runtime (src/runtimes/h5p) inside noema-core.js, like wasm-module@1, and the app's own H5P player (skill zip:
 // activity_host/h5p/player.js; repository: engine/vendor/h5p/<version>/player.js)
 const playerPath = [path.join(srcDir, 'h5p', 'player.js'), path.join(srcDir, '..', 'vendor', 'h5p', '3.8.2', 'player.js')].find(f => fs.existsSync(f));
@@ -153,6 +170,7 @@ var RT = {}, EN = { 'formula@1': { id: 'formula@1', check: function () { return 
 var ACT = { ITEMS: {}, PARTS: ${inl(JSON.stringify(PARTSLIB))}, registerRuntime: function (d) { RT[d.id] = d; }, runtime: function (id) { return RT[id] || null; }, loadedRuntime: function (id) { return RT[id] || null; }, registerEngine: function (d) { EN[d.id] = d; }, engine: function (id) { return EN[id] || (window.NoemaCore && NoemaCore.engines.engine(id)) || null; }, engines: function () { return Object.keys(EN).concat(window.NoemaCore ? NoemaCore.engines.ids() : []); }, enabled: function (id) { return !!RT[id] && (!RT[id].available || RT[id].available()); },
  };
 function nf(n) { return String(n); } function fmtBytes(n) { return n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n > 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B'; } function tip(t) { return document.createTextNode(''); }
+var SQLJS = ${SQLJS ? inl(JSON.stringify(SQLJS)) : 'null'};   // code@1 sql items: SQLite for the sandbox (asset)
 var WORDS = ${JSON.stringify(HOSTWORDS)};   // the language of each run replaces them (start: wordsFor)
 function tE(k, v) { return String(WORDS[k] || k).replace(/\\{(\\w+)\\}/g, function (_, n) { return v && v[n] != null ? v[n] : ''; }); }
 function h(tag, attrs, ...kids) { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') el.className = v; else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v); else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); } for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid))); return el; }
@@ -162,7 +180,7 @@ window.ACTP = ACTP;
 /* the typed runtimes (src/runtimes), made for this page as the app's ACT.runtime(id) makes them: what they get from their host — the words,
    the protocol, the engines and the content checks (as the app's ACT gives them) */
 var RTHOST = { t: tE, message: function (type, payload, extra) { return ACTP.out(type, payload, extra); }, check: function (raw) { return ACTP.check(raw); }, setting: function () { return undefined; }, setSetting: function () {},
-  flags: function () { return {}; }, warn: function () { console.warn.apply(console, arguments); }, now: function () { return Date.now(); }, asset: function (p) { return p; },
+  flags: function () { return {}; }, warn: function () { console.warn.apply(console, arguments); }, now: function () { return Date.now(); }, asset: function (p) { var f = String(p), w = f.slice(-13) === 'sql-wasm.wasm', j = f.slice(-11) === 'sql-wasm.js'; return SQLJS && (w || j) ? (j ? 'data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(SQLJS.js))) : 'data:application/wasm;base64,' + SQLJS.wasm) : p; },
   items: function () { return ACT.ITEMS; }, expr: function () { return window.NoemaCore ? NoemaCore.engines.expr : null; }, loadedRuntime: function (id) { return RT[id] || null; },
   config: function (k) { return (window.NOEMA_CONFIG || {})[k]; }, num: function (n) { return String(n); }, simView: function (box, c, o) { return RT['sim-spec@1'] ? RT['sim-spec@1'].view(box, c, o) : null; },
   compute: { engine: function (id) { return ACT.engine(id); }, engines: function () { return ACT.engines(); }, library: function () { return window.NoemaCore ? NoemaCore.engines.catalog.LIBRARY.slice() : []; },
@@ -211,7 +229,7 @@ function mount(act, init, modules) {
   const open = async (width = 800, theme = 'light') => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, colorScheme: theme });
     const p = await ctx.newPage(); const errs = [];
-    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Unrecognized feature/.test(m.text())) errs.push(m.text()); });
+    p.on('pageerror', e => { errs.push(e.message); if (process.env.NOEMA_HARNESS_DEBUG) console.log('pageerror', e.message.slice(0, 300)); }); p.on('console', m => { if (m.type() === 'error' && !/Unrecognized feature/.test(m.text())) errs.push(m.text()); });
     await p.goto(base); return { p, ctx, errs };
   };
   const start = async (p, a, o = {}) => {
@@ -219,9 +237,10 @@ function mount(act, init, modules) {
       theme: THEMES[o.theme || 'light'], state: o.state || null, stateVersion: a.stateVersion || 1, capabilities: a.capabilities || [], limits: { msgBytes: 65536, stateBytes: 262144, eventsPerSec: 50 } };
     await p.evaluate(([act, init, th, mods, w]) => { window.WORDS = w; window.setTheme(th); return window.run(act, init, mods); }, [a, init, THEMES[o.theme || 'light'], MODULES, wordsFor(o.locale)]);
     const t0 = Date.now(); while (Date.now() - t0 < 8000) { const L = await p.evaluate(() => window.LOG); if (L.some(m => m.type === 'ready' || m.type === 'fail')) break; await p.waitForTimeout(100); }
-    if (a.runtime === 'py-module@1') await pyValues(p);   // Python loads (first use: the whole runtime) and computes the first outputs
+    if (a.runtime === 'py-module@1') await pyValues(p);
+    if (a.runtime === 'code@1') await p.waitForFunction(() => { const b = document.querySelector('#box [data-code="run"]'); return (b && !b.disabled) || window.LOG.some(m => m.type === 'fail'); }, null, { timeout: 120000 }).catch(() => null);   // Python loads (first use: the whole runtime) and computes the first outputs
     await p.waitForTimeout(o.settle ?? 400);
-    const frame = a.runtime === 'sim-spec@1' || a.runtime === 'py-module@1' || a.runtime === 'wasm-module@1' ? p.mainFrame() : p.frames().find(f => f.parentFrame() && f.parentFrame() !== p.mainFrame());
+    const frame = a.runtime === 'sim-spec@1' || a.runtime === 'py-module@1' || a.runtime === 'wasm-module@1' || a.runtime === 'code@1' ? p.mainFrame() : p.frames().find(f => f.parentFrame() && f.parentFrame() !== p.mainFrame());
     return { frame, log: await p.evaluate(() => window.LOG) };
   };
   const visible = f => f.evaluate(() => document.body.innerText);
@@ -236,9 +255,13 @@ function mount(act, init, modules) {
     if (a.runtime === 'external-embed@1') { console.log('  (an outside page: not run here — it needs the network; check it with activity_lint.py, and look at it in the app)'); continue; }
     if (a.runtime === 'wasm-module@1' && !a.spec) { console.log('  (a module without its own spec: it runs through the sim-spec@1 activities whose spec names it in model.module)'); continue; }
     const PY = a.runtime === 'py-module@1', WA = a.runtime === 'wasm-module@1', SIM = a.runtime === 'sim-spec@1' || PY || WA;
-    const H5 = a.runtime === 'h5p@1';
+    const H5 = a.runtime === 'h5p@1', CODE = a.runtime === 'code@1';
+    if (CODE && a.language === 'python' && !PYOK) { skipped++; console.log(`  (skipped: a Python item — ${PYSITE ? 'the Python runtime (inside activity_host/noema-core.js) is missing from the toolkit' : 'the Python files are not here: set NOEMA_PYODIDE_SITE to a folder with vendor/pyodide/ (python3 tools/fetch_pyodide.py --site DIR)'})`); continue; }
+    if (CODE && a.language === 'sql' && !SQLJS) { say(false, 'a SQL item: SQLite (activity_host/sqljs.json) is missing from the toolkit'); continue; }
+    if (CODE && !WASMOK) { say(false, 'runtime code@1: this toolkit has no typed runtimes (noema-core.js)'); continue; }
+    if (CODE && !Object.keys(a.files || {}).length) { say(false, `activities/${a.id}/code/: no starter files`); continue; }
     if (PY && !PYOK) { skipped++; console.log(`  (skipped: ${PYSITE ? 'the Python runtime (inside activity_host/noema-core.js) is missing from the toolkit' : 'the Python files are not here — set NOEMA_PYODIDE_SITE to a folder with vendor/pyodide/ (python3 tools/fetch_pyodide.py --site DIR)'})`); continue; }
-    if (!((a.runtime === 'html-app@1' && SIMOK) || (SIM && !WA && SIMOK) || (WA && WASMOK) || (H5 && H5POK))) { say(false, `runtime ${a.runtime}: this toolkit runs ${SIMOK ? 'html-app@1, sim-spec@1, py-module@1' : 'no runtime without noema-core.js'}${WASMOK ? ', wasm-module@1' : ''}${H5POK ? ', h5p@1' : ''} only for now`); continue; }
+    if (!CODE && !((a.runtime === 'html-app@1' && SIMOK) || (SIM && !WA && SIMOK) || (WA && WASMOK) || (H5 && H5POK))) { say(false, `runtime ${a.runtime}: this toolkit runs ${SIMOK ? 'html-app@1, sim-spec@1, py-module@1' : 'no runtime without noema-core.js'}${WASMOK ? ', wasm-module@1' : ''}${H5POK ? ', h5p@1' : ''} only for now`); continue; }
     if (H5 && a._missing) { say(false, `${a.entry || 'item.h5p'}: not found`); continue; }
     if (SIM && !a.spec) { say(false, `${PY || WA ? 'activities/' + a.id + '/spec.json' : a.entry || 'spec.json'}: not found or not JSON`); continue; }
     if (PY && !a.python) { say(false, `${a.entry || 'activities/' + a.id + '/main.py'}: not found`); continue; }
@@ -278,13 +301,22 @@ function mount(act, init, modules) {
       await ctx.close();
     }
     // sandbox invariants (html-app@1: a frame; sim-spec@1 has none — no code of the pack runs)
-    if (!SIM) { const { p, ctx } = await open(); await start(p, a, { locale: locs[0] });
+    if (CODE) {   // the model answer passes every test; the starter files do not (else the activity asks nothing)
+      const grade = async files => { const { p, ctx, errs } = await open(); await start(p, { ...a, files: { ...a.files, ...files } }, { locale: a.strings.en ? 'en' : locs[0] });
+        await p.click('#box [data-code="tests"]');
+        await p.waitForFunction(() => window.LOG.some(m => m.type === 'result') || window.LOG.some(m => m.type === 'fail'), null, { timeout: 180000 }).catch(() => null);
+        const r = await p.evaluate(() => { const m = window.LOG.filter(x => x.type === 'result').pop(); return m ? m.payload : null; }); await ctx.close(); return { r, errs }; };
+      if (!a.solution) console.log('  (no solution/: add the model answer, so this check can show that every test can pass)');
+      else { const { r, errs } = await grade(a.solution); say(!!r && r.passed === true && !errs.length, `the model answer (solution/) passes every test${r ? ' — ' + r.detail : ' — no result'}${errs.length ? ' | ' + errs.slice(0, 2).join(' | ') : ''}`); }
+      const { r } = await grade({}); say(!!r && r.passed === false, `the starter files (code/) do not pass every test${r ? ' — ' + r.detail : ' — no result'}`);
+    }
+    if (!SIM && !CODE) { const { p, ctx } = await open(); await start(p, a, { locale: locs[0] });
       const fr = await p.$eval('#box iframe', f => ({ sandbox: f.getAttribute('sandbox'), csp: /http-equiv="Content-Security-Policy"/.test(f.srcdoc) }));
       say(fr.sandbox === 'allow-scripts' && fr.csp, 'sandbox allow-scripts and the CSP in place'); await ctx.close(); }
     // the cases
     const tf = path.join(a._dir, 'tests.json');
     const cases = fs.existsSync(tf) ? rj(tf).cases || [] : [];
-    if (!cases.length) console.log('  (no tests.json: add cases with the right solution and tempting wrong ones — docs/INTERACTIVE_AUTHORING.md)');
+    if (!cases.length && !CODE) console.log('  (no tests.json: add cases with the right solution and tempting wrong ones — docs/INTERACTIVE_AUTHORING.md)');
     for (const c of cases) {
       const ex = c.exercise ? exercises[c.exercise] : null;
       if (c.exercise && !ex) { say(false, `case "${c.name}": exercise ${c.exercise} is not in chapters/`); continue; }

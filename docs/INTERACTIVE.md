@@ -11,6 +11,8 @@ fault-finding bench: `docs/INTERACTIVE_CIRCUIT.md`. The heat, control-loop, radi
 engines): `docs/INTERACTIVE_LIBRARY.md`. Python (`py-module@1`): `docs/INTERACTIVE_PYTHON.md`. H5P packages (`h5p@1`):
 `docs/INTERACTIVE_H5P.md`. The game kits of minigames (2D/3D physics, three.js, Blender models): `docs/INTERACTIVE_GAMEKIT.md`. WebAssembly modules: `docs/INTERACTIVE_WASM.md`. Outside pages (PhET, GeoGebra, Desmos):
 `docs/INTERACTIVE_EMBED.md`. The learning record export: `docs/INTERACTIVE_XAPI.md`.
+Coding activities, where the learner writes real code and hidden tests grade it (`code@1`: Python, JavaScript, TypeScript, SQL):
+`docs/INTERACTIVE_CODE.md`.
 
 Activities are not optional: every chapter has a minigame (unless its `map.noGame` says why none would teach) and at least 2
 activities, one per 3 sections (rule `pack.games`, CONTENT_SPEC Q10), on a varied mix of engines (`pack.engines`, Q9). A chapter
@@ -24,6 +26,7 @@ learner try it.
 | `html-app@1` (tier A) | one self-contained HTML file (inline scripts and styles, pictures as `data:` URIs) in a sandboxed frame | **available** |
 | `sim-spec@1` (tier B) | a JSON spec (controls, formulas, readouts, plots) run by the app's own trusted engines — no code in the pack (§12) | **available** — engines `formula@1` (formulas), `circuit-mna@1` (circuits, transients and fault-finding benches: §12.6–12.7), `thermal@1` (lumped thermal networks), `pid@1` (control loops), `rf@1` (radio links) and `twin@1` (the digital twin of a battery-powered IoT node, with benches) — `docs/INTERACTIVE_ENGINES.md` |
 | `py-module@1` (tier C) | Python (`main.py`, Pyodide + numpy, scipy; allow-listed extras through micropip) in a sandboxed worker; the app draws a sim-spec@1 spec with Python's outputs (`docs/INTERACTIVE_PYTHON.md`) | **available** on the website, on by default (`NOEMA_CONFIG.activities['py-module@1'] = false` turns it off); 17 MB (numpy) / 37 MB (scipy) once, offline after the first use, never in the one-file bundle or on `file://` |
+| `code@1` | the learner's own code (Python on Pyodide with its scientific packages, JavaScript, TypeScript, SQL on SQLite) run in a sealed sandbox with no network; tests, some hidden, grade it and the activity reports the score (`docs/INTERACTIVE_CODE.md`) | **available** |
 | `h5p@1` (tier B) | an ordinary `.h5p` package (quiz, drag and drop, fill in the blanks, mark the words, dialog cards…) played by the app's own H5P player in the same sandbox, no network (docs/INTERACTIVE_H5P.md) | **available** — on by default; the file travels beside the pack |
 | `wasm-module@1` | a precompiled WebAssembly module (C, Rust, AssemblyScript) run in a worker with no network and no imports but a tiny host ABI; shown through a `sim-spec@1` spec with the engine `wasm@1` (`docs/INTERACTIVE_WASM.md`) | **available** (P6) — engine `wasm@1` |
 | `external-embed@1` | an allow-listed page of an outside provider (PhET, GeoGebra, Desmos) in a double sandboxed frame, after a consent card; **explore only**, needs the network (`docs/INTERACTIVE_EMBED.md`) | **opt-in** (P6): off unless `NOEMA_CONFIG.activities['external-embed@1']` is `true`; Falstad, CircuitJS and Wokwi stay refused (pending) |

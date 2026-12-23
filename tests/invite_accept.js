@@ -79,6 +79,8 @@ const ok = (cond, what) => {
 
   // the gate: no learner before the DPA; then the same invitation enrols once
   ok(rule(await accept('p', inv.code)) === 'no_dpa', 'no learner joins before the owner signs the DPA');
+  await store.transact('o', tx => tx.consent.signDpa({ tenantId, textVersion: 'dpa@2026-01-01', signedBy: 'o', signerName: 'O', signerRole: 'Owner', signedAt: now }));
+  ok(rule(await accept('p', inv.code)) === 'no_dpa', '… nor while only an older version is signed');
   await bus.call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, who('o'));
   const typed = `${inv.code.slice(0, 4).toLowerCase()}-${inv.code.slice(4)}`;
   const first = await accept('p', typed);

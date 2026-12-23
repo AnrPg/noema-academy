@@ -1,0 +1,23 @@
+{
+ "id": "sql-top-customers",
+ "runtime": "code@1",
+ "language": "sql",
+ "entry": "activities/sql-top-customers/code/query.sql",
+ "sql": {
+  "engine": "sqlite"
+ },
+ "task": "task",
+ "title": "title",
+ "stateVersion": 1,
+ "capabilities": [
+  "state",
+  "events"
+ ],
+ "fallback": {
+  "media": "sql-top-customers-still",
+  "text": "A query over two tables, customers and orders: JOIN them on the customer id, GROUP BY customer, COUNT the orders and SUM their totals, and ORDER BY the total spent, largest first. A customer without orders does not appear (an inner join)."
+ },
+ "origin": "own",
+ "credit": "noema-lite reference activity",
+ "license": "own"
+}

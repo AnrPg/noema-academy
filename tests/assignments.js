@@ -53,7 +53,7 @@ const ok = (cond, what) => {
   const tenantId = (await call('org.create_tenant', { kind: 'tutor', name: 'Lessons', country: 'GR' }, 'o')).value.data.id;
   for (const [p, r] of [['t', 'teacher'], ['u', 'teacher']])
     await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [r], status: 'active', createdAt: now, updatedAt: now }));
-  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-01-11', signerName: 'O', signerRole: 'Owner' }, 'o');
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
   const cls = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data;
   const other = (await call('class.create_space', { tenantId, title: 'Chemistry' }, 'u')).value.data;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId: cls.id }, 't')).value.data;

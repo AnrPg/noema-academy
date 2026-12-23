@@ -4,11 +4,13 @@
 import { fromBase64, sha256Hex, utf8Bytes, utf8Length } from '../../../../kernel/bytes.ts';
 import type { CheckEnv } from '../env.ts';
 import { has, isNum, isObj, isStr, list, LOCALE_RE, objs, qv, s, type Obj, type Report } from '../util.ts';
+import { checkCodeItem } from './code.ts';
 import { lintHtml, lintPython } from './lint.ts';
 import {
   APP_ENGINES_MAX,
   CAPS,
   CHECKS_RUNTIMES,
+  CODE_RT,
   DEFAULT_ENGINE,
   EMBED,
   ENGINES,
@@ -34,6 +36,7 @@ import {
   LATER,
   LIB,
   PART_KEYS,
+  PRACTICE_RUNTIMES,
   PY,
   PY_BASE,
   PY_EXTRAS,
@@ -298,6 +301,9 @@ function itemsById(v: unknown): Record<string, Obj> {
   } else if (isObj(v)) for (const [k, x] of Object.entries(v)) if (isObj(x)) out[typeof x.id === 'string' ? x.id : k] = x;
   return out;
 }
+/** an activity where the learner practises the real skill (code@1): not a model of an idea, so it counts neither in the mix of
+    engines nor in the minigames' share */
+const isPractice = (a: unknown): boolean => isObj(a) && typeof a.runtime === 'string' && PRACTICE_RUNTIMES.has(a.runtime);
 /** engineUses(pack) → {kind: uses}: every interactive block and every sim exercise is one use of each kind of engine its activity
     runs on (QUALITY.engines, pack.engines); activities nothing uses do not count */
 export function engineUses(p: unknown): Record<string, number> {
@@ -306,7 +312,7 @@ export function engineUses(p: unknown): Record<string, number> {
     parts = isObj(reg) && isObj(reg.parts) ? reg.parts : null;
   const out: Record<string, number> = {};
   const use = (id: unknown): void => {
-    if (typeof id !== 'string' || !has(items, id)) return;
+    if (typeof id !== 'string' || !has(items, id) || isPractice(items[id])) return;
     for (const k of kindsOf(items[id], parts)) out[k] = (out[k] ?? 0) + 1;
   };
   for (const c of objs(isObj(p) ? p.chapters : null)) {
@@ -342,7 +348,7 @@ export function gameUses(p: unknown): { total: number; games: number; chapters: 
   for (const c of objs(isObj(p) ? p.chapters : null)) {
     const ch = { id: s(c.id), total: 0, games: 0 };
     const use = (id: unknown): void => {
-      if (typeof id !== 'string' || !has(items, id)) return;
+      if (typeof id !== 'string' || !has(items, id) || isPractice(items[id])) return;
       ch.total++;
       if (isGame(items[id])) ch.games++;
     };
@@ -651,7 +657,9 @@ export function createActivityChecks(env: CheckEnv) {
               extras: readonly string[] = PY_EXTRAS;
             for (const x of names)
               if (!allowed.includes(x))
-                E.push(`${w}: package ${qv(x)} is not available (numpy, scipy and the allow-listed extras: ${PY_EXTRAS.join(', ')})`);
+                E.push(
+                  `${w}: package ${qv(x)} is not available (Pyodide's ${PY_BASE.join(', ')} and the allow-listed extras: ${PY_EXTRAS.join(', ')})`,
+                );
             if (new Set(names).size !== names.length) E.push(`${w}: packages lists a name twice`);
             if (names.some(x => extras.includes(x)) && a.requiresNetwork !== true)
               E.push(
@@ -692,6 +700,7 @@ export function createActivityChecks(env: CheckEnv) {
             W.push(...r.warnings.map(m => `${w}: ${m}`));
           }
         } else if (rt === H5P) E.push(...checkH5PItem(a, aid, locs, own).map(m => `${w}: ${m}`));
+        else if (rt === CODE_RT) E.push(...checkCodeItem(a).map(m => `${w}: ${m}`));
         const st = a.strings;
         if (rt === H5P && (st == null || (isObj(st) && !Object.keys(st).length))) {
           /* an H5P item keeps its words in content.json (h5pByLocale for the other languages) */

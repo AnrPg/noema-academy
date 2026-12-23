@@ -76,8 +76,9 @@ begin
   if i.uses >= i.max_uses then return jsonb_build_object('status', 'used_up'); end if;
   select * into t from inst.tenants where id = i.tenant_id;
   if t.status <> 'active' or not t.enabled then return jsonb_build_object('status', 'suspended'); end if;
-  -- no learner is admitted before the tenant's owner signed the DPA (GDPR art. 28; docs/adr/023)
-  if i.role = 'learner' and not exists (select 1 from inst.dpa_signatures d where d.tenant_id = t.id) then
+  -- no learner is admitted before the tenant's owner signed the DPA in force (GDPR art. 28; docs/adr/023)
+  if i.role = 'learner' and not exists (select 1 from inst.dpa_signatures d
+                                         where d.tenant_id = t.id and d.text_version = inst.dpa_version()) then
     return jsonb_build_object('status', 'no_dpa');
   end if;
   perform pg_advisory_xact_lock(hashtextextended('inst.memberships:' || t.id, 0));

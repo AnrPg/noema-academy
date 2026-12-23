@@ -1,7 +1,8 @@
-# Data protection impact assessment (template)
+# Data protection impact assessment
 
 For each function of [TECHNICAL_FILE.md](TECHNICAL_FILE.md) that processes personal data, and for each institution before it
-turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
+turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact). §1–5 are the template an institution
+fills in; §6 is the provider's assessment of phase 2, one section per task of [RISK_MAP.md](RISK_MAP.md) with personal data.
 
 ## 1. Description of the processing
 
@@ -59,7 +60,8 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   guardian read the client and its bookings; members see when a tutor is busy, never with whom. An erasure takes the
   person's clients with their notes and bookings.
   A tutor's ledger (ADR 043): charges, payments and refunds of a client are read by the tutor, the client's learner, the
-  paying guardian and the tenant's managers; they are never changed, and an erasure takes them with the client. No card
+  paying guardian and the tenant's managers; they are never changed. An erasure keeps a client with money on record,
+  anonymised, for the tax law's period (`tutor_ledger`), then the sweep deletes it with its books. No card
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
@@ -80,6 +82,8 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
   A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
   tenant's. An erasure has them worked out again without the person.
+  A practice's settings (ADR 049): one row per tenant with no person's data (its clock, language, currency, lesson,
+  notice, week and subjects); members read them, managers change them, and the audit log keeps who changed which fields.
   The dashboards (ADR 051): worked out when asked from the gradebook and the board, they store nothing and add no
   reader: a learner sees their own, a guardian their ward's, a class's teachers the class, a manager every class and
   the tenant. A number about fewer than five learners is left out, so a mean or a share never stands for one person.
@@ -95,3 +99,188 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
 ## 5. Fundamental-rights impact (AI Act art. 27, deployers)
 
 - Affected groups, the specific harms, human oversight in the institution, complaint routes, and the monitoring plan.
+
+## 6. The provider's assessment of phase 2
+
+The provider's own assessment of each task of phase 2 that processes personal data ([RISK_MAP.md](RISK_MAP.md),
+ADR 050), as a starting point for each institution's DPIA. Each section: the processing, the main risks, the measures,
+the residual risk and the decision (go, go with conditions, no go). `tests/compliance_file.py` checks that each such task
+has its section. A section of a task still in progress says what must hold before the gate closes
+([GATE.md](GATE.md)).
+
+**Overall:** go with conditions, the open items of GATE.md. The processing is necessary for teaching organised by the
+institution; consent per purpose, share contracts, minimisation (ids only outside the records, no birth dates),
+tenant isolation by row-level security, human oversight and the audit log bring the risks to medium or low. The owner
+approved it on 2026-12-23; the gate closes once its open items are done.
+
+### F1-DSP
+
+- **Processing:** events with ids between contexts, the worker's inbox (ADR 013, 030).
+- **Risks:** ids linking a person's acts across contexts. **Measures:** ids only, no names or content; per-tenant
+  queues; events cleaned with their context's retention; an erasure leaves ids linked to nobody.
+- **Residual:** low. **Decision:** go.
+
+### P0-API
+
+- **Processing:** sign-in (e-mail, name, Google id) and every call to a tenant's data.
+- **Risks:** a policy error exposing one tenant to another; a stolen token. **Measures:** `authorize()` plus generated
+  row-level security, proven by `tests/rls_isolation.py` and `tests/authz_matrix.js`; OAuth with PKCE; a person's own acts not served to agents over MCP.
+- **Residual:** low. **Decision:** go.
+
+### I1-TEN
+
+- **Processing:** tenants and memberships with roles.
+- **Risks:** a person kept in a tenant after leaving it. **Measures:** managers end memberships; erasure ends them; every
+  change audited.
+- **Residual:** low. **Decision:** go.
+
+### P0-HOOK
+
+- **Processing:** a tenant's events to its own endpoints, signed (ADR 034).
+- **Risks:** data leaving to a system the provider does not control. **Measures:** ids only, no event about learning;
+  only managers subscribe; deliveries kept 30 days by default, erased with the person; the tenant is the controller of
+  what it receives.
+- **Residual:** low. **Decision:** go.
+
+### P0-WRK
+
+- **Processing:** jobs naming who asked (exports, erasure steps, reminders).
+- **Risks:** an export file lying around. **Measures:** exports belong to the person, deleted with an erasure and when
+  they expire; jobs deleted by the platform step of an erasure.
+- **Residual:** low. **Decision:** go.
+
+### I1-AUTHZ
+
+- **Processing:** roles, relations between people (`guardian_of`, `teacher_of`), grants, service principals.
+- **Risks:** a wrong `guardian_of` shows a child's data to the wrong adult; a forgotten service principal keeps access.
+- **Measures:** only managers make relations and grants; every grant and refusal audited; service principals have a
+  sponsor and are disabled with the sponsor's erasure.
+- **Residual:** medium (a manager's mistake). **Decision:** go; the institution checks guardians' identity offline.
+
+### O1-ORG
+
+- **Processing:** the tenant's practice settings and setup checklist; no personal data.
+- **Risks:** none. **Measures:** members read, managers change from the revision they read; every change audited.
+- **Residual:** low. **Decision:** go.
+
+### P0-DEP
+
+- **Processing:** the whole database in backups.
+- **Risks:** a backup restoring erased data; a copy outside the controls. **Measures:** backups encrypted, in the EU,
+  expiring within 35 days; after a restore, the erasures done since the backup are
+  run again from their receipts.
+- **Residual:** low once in place. **Decision:** go with conditions (GATE.md G8).
+
+### X1-AUD
+
+- **Processing:** who did what, as ids and reason codes, for years; oversight items and decisions.
+- **Risks:** a long-lived record of a person's acts. **Measures:** no names or free text; read only by managers; after
+  an erasure its ids are linked to nobody; hash chain against tampering.
+- **Residual:** low. **Decision:** go.
+
+### E1-INV
+
+- **Processing:** invitations by link, code or QR; enrolment on acceptance.
+- **Risks:** a leaked link admits a stranger to a class of children. **Measures:** expiry and a number of uses,
+  revocation, a class's capacity, refusal while the tenant has signed no DPA; every acceptance audited.
+- **Residual:** medium. **Decision:** go: admitting learners requires the tenant's signature of the DPA version in
+  force (`DPA_VERSION`; G6 done).
+
+### I1-CONS
+
+- **Processing:** consents per purpose and text version; under-age marks (no birth date); guardians' consent; the DPA.
+- **Risks:** a child consenting alone; a wrong guardian; consent texts not understood. **Measures:** a learner marked
+  under age cannot consent, only a guardian in `guardian_of` can; withdrawal stops processing from the next event on
+  (`withConsent`); consents kept as proof, anonymised after erasure; the age per country (Greece 15).
+- **Residual:** medium (an unmarked child consents alone; the institution marks). **Decision:** go with conditions: the
+  five consent texts published in the learners' languages (GATE.md G4).
+
+### M2-RET
+
+- **Processing:** retention sweeps, erasure saga, export.
+- **Risks:** a context missed by the erasure; deleting what the law requires to keep. **Measures:** one step per context
+  with a receipt; minimum periods by law; new contexts must add their step (ADR 023).
+- **Residual:** low. **Decision:** go: grades, class posts and an erased tutor client's books have their periods
+  (`grades`, `class_posts`, `tutor_ledger`; G7 done).
+
+### C4-SPACE
+
+- **Processing:** a class's stream, material, Roadmaps; posts by members.
+- **Risks:** a post naming a learner stays after their erasure. **Measures:** only members read; posts anonymised by
+  author on erasure and deleted after `class_posts` (default 730 days).
+- **Residual:** medium (free text). **Decision:** go; the institution's rules for posts apply.
+
+### E1-SHARE
+
+- **Processing:** learning events a learner accepted to share, raw or as daily totals (ADR 018).
+- **Risks:** an institution profiling a learner beyond what they agreed. **Measures:** five-step contract the learner
+  accepts; filtering on the device and again on the server; never reflections, predictions or self-explanations; the
+  learner sees what the teacher sees; ending the contract stops the stream; `shared_learning` retention.
+- **Residual:** low. **Decision:** go once the task is done (GATE.md G1).
+
+### TH1-NOT
+
+- **Processing:** notifications, e-mail addresses at sending time, push endpoints.
+- **Risks:** a message revealing a learner's situation to someone reading the mailbox. **Measures:** no names or content
+  in e-mails or pushes; quiet hours; each person chooses channels; Brevo receives only the address.
+- **Residual:** low. **Decision:** go.
+
+### A1-ASG
+
+- **Processing:** assignments, submissions with files (photos, audio), rubrics, grades, comments, versions, groups,
+  peer review, Claude's draft from a lesson.
+- **Risks:** evaluation errors; a learner's face or voice in a file; peer reviews used to shame. **Measures:** grades
+  worked out from the rubric by a teacher, every grade kept; files in a private bucket with 10-minute links, consent
+  purpose `media`; peer review anonymous by default and never a grade; Claude's draft only through a person's publishing
+  (`review`); no reason for an accommodation stored.
+- **Residual:** medium. **Decision:** go.
+
+### LX-CLASS
+
+- **Processing:** the class picture from shared evidence; teachers' observations; counter-evidence; disagreement.
+- **Risks:** labelling learners in front of their teacher; groups that stigmatise; observations as hidden judgements.
+- **Measures:** only learners who share; the picture is never stored, a cell under 5 learners is never shown, each
+  share has its 95 % interval (ADR 047); groups are proposals; a learner sees observations about them
+  and may disagree; no ranking; high-risk sections Ξ22, Ξ23 of the technical file and the instructions for use.
+- **Residual:** medium. **Decision:** go with conditions: Ξ22 is built; Ξ23 (observations, counter-evidence,
+  disagreement) and its tests of what a learner sees are built before the gate closes (GATE.md G2).
+
+### LX-QUAL
+
+- **Processing:** counts per exercise and option from the answers learners share with their class (ADR 048).
+- **Risks:** small counts identifying a learner. **Measures:** no row names a learner; an exercise with fewer than five
+  learners is not kept; teachers read their class's, managers the tenant's; an erasure has the counts worked out again
+  without the person; an agent's tag waits for approval.
+- **Residual:** low. **Decision:** go.
+
+### T1-TUT
+
+- **Processing:** clients (often children), a tutor's private notes, bookings, charges, payments, refunds, reports.
+- **Risks:** notes about a child read by others; financial records erased that tax law requires; reports sent by mistake.
+- **Measures:** notes read by the tutor alone; members see only that a tutor is busy; no card or bank details; ledger
+  entries never changed; reports previewed and stale ones refused; reminders without names or times.
+- **Residual:** medium. **Decision:** go: an erasure keeps an erased client's books, anonymised, for the tax law's
+  period (`tutor_ledger`), and only the tutor and the managers read them (G7 done).
+
+### A1-BOARD
+
+- **Processing:** a view, read when asked from the assignments' tables, of pending work for the class's teachers and
+  managers and the learner; for a guardian, their ward's assignment titles, due times and states (ADR 046).
+- **Risks:** a guardian learns whether their ward is late. **Measures:** only through the `guardian_of` relation in an
+  active membership; never the work; nothing stored, no audit or event.
+- **Residual:** low. **Decision:** go.
+
+### G1-BOOK
+
+- **Processing:** grade entries, categories, scales, locked periods (ADR 045).
+- **Risks:** a wrong final grade; a grade changed silently. **Measures:** entries never changed, a correction is a new
+  entry with its reason; final grades worked out again each time, never stored; locked periods; read by the learner,
+  their guardians, the class's teachers and managers.
+- **Residual:** low. **Decision:** go.
+
+### G1-DASH
+
+- **Processing:** aggregates of grades and work per role.
+- **Risks:** dashboards inviting ranking of learners or teachers. **Measures:** no ranking by default, never of teachers;
+  every number shows where it comes from; readers only those who may read the records.
+- **Residual:** low. **Decision:** go.

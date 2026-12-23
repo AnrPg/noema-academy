@@ -1,0 +1,5 @@
+{
+ "title": "Les clients qui dépensent le plus",
+ "task": "Les tables customers et orders sont prêtes. Écris une requête qui liste chaque client ayant au moins une commande : le nom, le nombre de commandes et le total dépensé, du plus grand total au plus petit.",
+ "tRows": "Nom, nombre de commandes et total, du plus grand total au plus petit"
+}

@@ -1,0 +1,9 @@
+{
+ "title": "La médiane d'une liste",
+ "task": "Écris median(xs) : la valeur du milieu des nombres xs. Pour un nombre pair de valeurs, renvoie la moyenne des deux valeurs du milieu. Ne modifie pas la liste reçue et lève ValueError pour une liste vide. Exécuter lit des nombres dans la zone d'entrée.",
+ "tOdd": "Un nombre impair : median([3, 1, 2]) vaut 2",
+ "tEven": "Un nombre pair : median([4, 1, 3, 2]) vaut 2.5",
+ "tUnsorted": "Une liste non triée avec des répétitions, laissée intacte",
+ "tEmpty": "Une liste vide lève ValueError",
+ "tProgram": "Le programme affiche la médiane des nombres qu'il lit"
+}

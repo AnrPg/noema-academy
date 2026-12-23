@@ -6,6 +6,7 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { MEMBERSHIP_STATUSES, ROLES, TENANT_KINDS } from '../../tenancy.ts';
+import { ORG_LIMITS, ORG_LOCALES, SETUP_STEPS } from '../../org.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const COUNTRY = str({ pattern: '^[A-Za-z]{2}$' });
@@ -37,6 +38,38 @@ const membership = obj(
     active: bool(),
   },
   ['tenantId', 'roles', 'status', 'active'],
+);
+
+// a single-level organisation's settings (plan O1-ORG, docs/adr/049)
+const settingsFields = {
+  timeZone: str({ minLength: 1, maxLength: 64 }),
+  locale: oneOf([...ORG_LOCALES]),
+  currency: str({ pattern: '^[A-Za-z]{3}$' }),
+  lessonMinutes: int({ minimum: ORG_LIMITS.minLessonMinutes, maximum: ORG_LIMITS.maxLessonMinutes }),
+  freeCancelHours: int({ minimum: 0, maximum: ORG_LIMITS.maxCancelHours }),
+  weekStart: oneOf([1, 7]),
+  subjects: arr(str({ maxLength: 200 }), { maxItems: 50 }),
+};
+const settings = obj(
+  {
+    tenantId: TENANT_ID,
+    ...settingsFields,
+    saved: bool(),
+    revision: int({ minimum: 0 }),
+    updatedAt: str(),
+  },
+  ['tenantId', 'timeZone', 'locale', 'currency', 'lessonMinutes', 'freeCancelHours', 'weekStart', 'subjects', 'saved', 'revision'],
+);
+const setup = obj(
+  {
+    tenantId: TENANT_ID,
+    steps: arr(obj({ step: oneOf([...SETUP_STEPS]), done: bool() }, ['step', 'done'])),
+    next: oneOf([...SETUP_STEPS]),
+    done: bool(),
+    learners: int({ minimum: 0 }),
+    seatsLeft: int({ minimum: 0 }),
+  },
+  ['tenantId', 'steps', 'done', 'learners', 'seatsLeft'],
 );
 
 export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
@@ -127,6 +160,62 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['MembershipChanged'],
     idempotent: true,
     examples: [{ title: 'Switch to my school', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'org.get_settings',
+    context: 'C2',
+    summary:
+      'A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.',
+    audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: settings,
+    errors: ['state.not_found'],
+    examples: [{ title: 'Read my practice’s settings', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['org.update_settings', 'org.get_setup'],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'org.update_settings',
+    context: 'C2',
+    summary:
+      'Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.',
+    audiences: ['teacher', 'admin', 'service'],
+    input: obj({ tenantId: TENANT_ID, revision: int({ minimum: 0 }), ...settingsFields }, ['tenantId', 'revision']),
+    output: settings,
+    errors: ['state.not_found', 'state.stale_revision', 'input.constraint'],
+    emits: ['OrgSettingsChanged'],
+    expectedRevision: true,
+    examples: [
+      {
+        title: 'A tutor sets up their practice',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', revision: 0, lessonMinutes: 45, freeCancelHours: 12, subjects: ['Mathematics', 'Physics'] },
+      },
+      {
+        title: 'A time zone that does not exist',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', revision: 1, timeZone: 'Mars/Olympus' },
+        error: 'input.constraint',
+      },
+    ],
+    nextActions: ['org.get_setup'],
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'org.get_setup',
+    context: 'C2',
+    summary:
+      'How far a tenant is set up, step by step — settings saved, the DPA signed, an invitation out, learners in — with the next step, the learners and the seats left. Only its owner or an admin.',
+    audiences: ['teacher', 'admin', 'agent', 'service'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: setup,
+    errors: ['state.not_found'],
+    examples: [{ title: 'What is left to set up?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['org.update_settings', 'audit.sign_dpa', 'enrol.create_invitation'],
     runs: 'server',
     mcp: true,
   }),

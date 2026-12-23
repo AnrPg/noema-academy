@@ -55,7 +55,7 @@ const ok = (cond, what) => {
   for (const [p, role] of [['u', 'teacher'], ['l', 'learner'], ['m', 'learner'], ['g', 'guardian']])
     await store.transact('t', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }));
   await store.transact('t', tx => tx.access.addRelation({ tenantId, subjectId: 'g', relation: 'guardian_of', objectId: 'l', createdBy: 't', createdAt: now }));
-  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-03-15', signerName: 'T', signerRole: 'Owner' }, 't');
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'T', signerRole: 'Owner' }, 't');
   const cl = (await call('tutor.add_client', { tenantId, learnerId: 'l', name: 'Lena', guardianId: 'g' }, 't')).value.data;
   const cm = (await call('tutor.add_client', { tenantId, learnerId: 'm', name: 'Max' }, 't')).value.data;
   await call('tutor.set_availability', { tenantId, timeZone: 'Europe/Athens', rules: [{ day: 1, start: '09:00', end: '21:00' }], lessonMinutes: 60, freeCancelHours: 24, lateCancelPercent: 50 }, 't');
@@ -135,11 +135,22 @@ const ok = (cond, what) => {
   const acts = audit.filter(a => /^tutor\.(record|add_package|refund)/.test(a.action));
   ok(acts.some(a => a.outcome === 'denied') && acts.some(a => a.reasons?.includes('declined')), 'refusals and the declined payment are audited');
 
-  // 8 · erasure of the learner: the ledger and the package go with the client
+  // 8 · erasure of the learner: the client stays for its money, anonymised (tax law); its notes and the bookings no
+  // entry charges go; the sweep takes it once the retention category tutor_ledger has passed
   await store.transact('t', tx => tx.retention.requestErasure({ id: 'er_lena0001', tenantId, subjectId: 'l', requestedBy: 't', status: 'requested', createdAt: now, finishedAt: null }));
   const erased = await store.transact('t', tx => tx.retention.eraseStep('er_lena0001', 'enrolment', now));
-  ok(erased && erased.erased['tutor_ledger'] === 10 && erased.erased['tutor_packages'] === 1, `Lena’s ledger and package go (got ${JSON.stringify(erased?.erased)})`);
-  ok(store.db.t.tutorLedger.length === 0 && store.db.t.tutorPackages.length === 0, 'nothing of hers is left');
+  ok(erased && erased.anonymised['tutor_ledger'] === 10 && erased.anonymised['tutor_packages'] === 1 && erased.anonymised['tutor_clients'] === 1 && erased.retained.some(x => x.startsWith('tutor_ledger:')), `Lena’s ledger and package stay, anonymised (got ${JSON.stringify(erased)})`);
+  const kept = store.db.t.tutorClients.get(cl.id);
+  ok(kept && kept.name === 'erased' && kept.learnerId === 'erased:er_lena0001' && kept.guardianId === 'g', 'the client keeps no name and no learner');
+  ok(store.db.t.tutorLedger.length === 10 && store.db.t.tutorLedger.every(e => e.learnerId === 'erased:er_lena0001') && store.db.t.tutorPackages.every(p => p.learnerId === 'erased:er_lena0001'), 'every entry names nobody');
+  const charged = new Set(store.db.t.tutorLedger.map(e => e.bookingId).filter(Boolean));
+  ok([...store.db.t.tutorBookings.values()].filter(b => b.clientId === cl.id).every(b => charged.has(b.id) && b.learnerId === 'erased:er_lena0001'), 'only the charged bookings stay, naming nobody');
+  ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 'l')) === 'state.not_found', 'Lena reads nothing any more');
+  ok(code(await call('tutor.get_balance', { tenantId, clientId: cl.id }, 't')) === 'ok', 'the tutor still reads the books');
+  const early = await store.transact('t', tx => tx.retention.sweep(now + 2000 * 24 * H));
+  ok(early['tutor_ledger'] === 0 && store.db.t.tutorLedger.length === 10, 'kept while tax law asks (6 years by default)');
+  const lapsed = await store.transact('t', tx => tx.retention.sweep(now + 2200 * 24 * H));
+  ok(lapsed['tutor_ledger'] === 1 && store.db.t.tutorLedger.length === 0 && store.db.t.tutorPackages.length === 0 && !store.db.t.tutorClients.has(cl.id), 'then the client goes with its books');
 
   console.log(fails ? `${fails} FAILED, ${passes} passed` : `ALL PASSED (${passes} checks)`);
   process.exit(fails ? 1 : 0);

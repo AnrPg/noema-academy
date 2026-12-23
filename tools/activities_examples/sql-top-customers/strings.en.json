@@ -1,0 +1,5 @@
+{
+ "title": "The customers who spend most",
+ "task": "The tables customers and orders are ready. Write one query that lists each customer with at least one order: the name, the number of orders and the total spent, largest total first.",
+ "tRows": "Name, number of orders and total, largest total first"
+}

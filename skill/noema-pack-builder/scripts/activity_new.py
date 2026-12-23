@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Start a new activity from a reference one (docs/INTERACTIVE_AUTHORING.md):
-  python3 activity_new.py SUBJECT_DIR NEW_ID [--runtime html-app@1 | sim-spec@1 | py-module@1 | h5p@1 | wasm-module@1] [--from newton-cannon | balance-beam | block-tower | alias-lab | rc-lowpass | rc-transient | led-bench | heatsink | pid-tune | lora-link | sensor-node | wasm-oscillator | py-filter | planets-quiz | cheapest-route | a library engine's reference (LIB_REFS: satin-move, calendar-synchronism, …) | a spec with parts (PARTS_REFS: pk-ode, genetics-prob, ancient-voyage) | FILE.h5p]
+  python3 activity_new.py SUBJECT_DIR NEW_ID [--runtime html-app@1 | sim-spec@1 | py-module@1 | h5p@1 | wasm-module@1 | code@1] [--from newton-cannon | code-median | sql-top-customers | balance-beam | block-tower | alias-lab | rc-lowpass | rc-transient | led-bench | heatsink | pid-tune | lora-link | sensor-node | wasm-oscillator | py-filter | planets-quiz | cheapest-route | a library engine's reference (LIB_REFS: satin-move, calendar-synchronism, …) | a spec with parts (PARTS_REFS: pk-ode, genetics-prob, ancient-voyage) | FILE.h5p]
 html-app@1 (default) copies newton-cannon — THE reference minigame (rule pack.games: every new activity is an educational minigame;
 docs/INTERACTIVE_AUTHORING.md "Every activity is a minigame"): a canvas world on ode@1 (drag to aim and fire, the engine flies each
 shot), three levels, a "game" declaration, a number panel for the keyboard, app.html, strings.<locale>.json and its tests.json.
@@ -32,10 +32,11 @@ runtime = 'html-app@1'
 if '--runtime' in a:
     i = a.index('--runtime'); runtime = a[i + 1] if i + 1 < len(a) else ''; del a[i:i + 2]
 if len(a) < 2: print(__doc__); sys.exit(1)
-REF = {'html-app@1': 'newton-cannon', 'sim-spec@1': 'rc-lowpass', 'py-module@1': 'py-filter', 'h5p@1': 'planets-quiz', 'wasm-module@1': 'wasm-oscillator'}
+REF = {'html-app@1': 'newton-cannon', 'sim-spec@1': 'rc-lowpass', 'py-module@1': 'py-filter', 'h5p@1': 'planets-quiz', 'wasm-module@1': 'wasm-oscillator', 'code@1': 'code-median'}
 FROM = {'alias-lab': 'html-app@1', 'rc-lowpass': 'sim-spec@1', 'rc-transient': 'sim-spec@1', 'led-bench': 'sim-spec@1', 'heatsink': 'sim-spec@1',
         'pid-tune': 'sim-spec@1', 'lora-link': 'sim-spec@1', 'sensor-node': 'sim-spec@1', 'wasm-oscillator': 'wasm-module@1',
         'py-filter': 'py-module@1', 'planets-quiz': 'h5p@1',
+        'code-median': 'code@1', 'sql-top-customers': 'code@1',   # code (docs/INTERACTIVE_CODE.md): a Python function with hidden tests; a SQL query over two tables
         'cheapest-route': 'html-app@1',   # a mini-game on an engine of the library (graph@1, "engines" in its entry)
         'newton-cannon': 'html-app@1',    # THE reference minigame (rule pack.games): a world on ode@1, levels, "game" in its entry
         'balance-beam': 'html-app@1',     # a minigame on the game kits (docs/INTERACTIVE_GAMEKIT.md): NoemaGame + 2D physics (planck.js), "kits" in its entry
@@ -84,7 +85,12 @@ reg = json.load(open(rp, encoding='utf-8')) if os.path.exists(rp) else {'format'
 if any(x.get('id') == nid for x in reg['items']): sys.exit(f'✗ {nid} is in activities.json already')
 os.makedirs(dst)
 main = {'html-app@1': 'app.html', 'py-module@1': 'main.py', 'h5p@1': 'item.h5p', 'wasm-module@1': 'module.wasm'}.get(runtime, 'spec.json')
-for f in os.listdir(src):
+if runtime == 'code@1':   # the starter files (code/), the model answer (solution/), the tests (checks.json), setup.<ext>, the strings
+    for f in os.listdir(src):
+        if f in ('code', 'solution'): shutil.copytree(os.path.join(src, f), os.path.join(dst, f))
+        elif f == 'checks.json' or f.startswith('setup.') or f.startswith('strings.'): shutil.copy(os.path.join(src, f), dst)
+    main = 'code/' + sorted(os.listdir(os.path.join(src, 'code')))[0]
+for f in os.listdir(src) if runtime != 'code@1' else []:
     if (f == main and not h5p_file) or f.startswith('strings.') or (f.startswith('content.') and not h5p_file) or (runtime in ('py-module@1', 'wasm-module@1') and f == 'spec.json'): shutil.copy(os.path.join(src, f), dst)
 if h5p_file: shutil.copy(h5p_file, os.path.join(dst, 'item.h5p'))
 item = json.load(open(os.path.join(src, 'activity.json'), encoding='utf-8'))
@@ -123,6 +129,8 @@ elif ref in P6_REFS or ref in LIB_REFS or ref in PARTS_REFS:   # the reference's
     cases = [{**c, 'name': 'TODO ' + c['name'], 'exercise': 'chNN-eNNN'} for c in pick if c]
     if not cases and (ref in LIB_REFS or ref in PARTS_REFS):   # a library reference with value cases only (an explorer): its first two, to be made your own
         cases = [{**c, 'name': 'TODO ' + c['name']} for c in own[:2]]
+elif runtime == 'code@1':   # code: activity_test.py runs the model answer (every test passes) and the starter files (not all pass) by itself; add cases only for more
+    cases = []
 elif runtime == 'py-module@1':   # Python: "set" names a param of the spec; "values" are ranges of Python's scalar outputs
     cases = [{'name': 'TODO the right solution', 'exercise': 'chNN-eNNN', 'steps': [{'set': 'N', 'value': 8}], 'expect': {'passed': True, 'values': {'att1k': [-130, -60]}}},
              {'name': 'TODO a tempting wrong one', 'exercise': 'chNN-eNNN', 'steps': [{'set': 'N', 'value': 16}], 'expect': {'passed': False}}]
@@ -132,9 +140,9 @@ elif ref == 'rc-transient':
 else:   # sim-spec@1: "set" names a param of the spec; "values" are ranges of the computed values
     cases = [{'name': 'TODO the right solution', 'exercise': 'chNN-eNNN', 'steps': [{'set': 'R', 'value': 1600}], 'expect': {'passed': True, 'values': {'fc': [950, 1050]}}},
              {'name': 'TODO a tempting wrong one', 'exercise': 'chNN-eNNN', 'steps': [{'set': 'R', 'value': 4710}], 'expect': {'passed': False}}]
-json.dump({'cases': cases}, open(os.path.join(dst, 'tests.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+if cases or runtime != 'code@1': json.dump({'cases': cases}, open(os.path.join(dst, 'tests.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f'✓ activities/{nid}/ (from {ref}, {runtime}), its activities.json entry, media/{nid}-still.svg. Next: change {main} and the strings, '
-      f'replace every TODO, add the block / sim exercise' + (' (grade: {"mode": "checks", "checks": [...]})' if runtime in ('sim-spec@1', 'py-module@1', 'wasm-module@1') else '')
+      f'replace every TODO, add the block / sim exercise' + (' (grade: {"mode": "checks", "checks": [...]})' if runtime in ('sim-spec@1', 'py-module@1', 'wasm-module@1') else ' (grade: {"mode": "reported"}), the tests in checks.json and the model answer in solution/' if runtime == 'code@1' else '')
       + ', then activity_lint.py → activity_test.py → activity_preview.py')
 if h5p_file:   # the package rules at once (the same as make_pack.py and the app)
     sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '..', '..', '..', 'tools'))

@@ -1,12 +1,13 @@
 /**
  * The data processing agreement on the operation bus (plan I1-CONS, docs/adr/023; GDPR art. 28): audit.sign_dpa (the
- * tenant's owner signs a version, once) and audit.get_dpa (any member sees whether it is signed). The signer's name and
- * role stay in the signature; the event carries ids and the version only.
+ * tenant's owner signs the version in force, DPA_VERSION, once) and audit.get_dpa (any member sees whether that
+ * version is signed; the newest signature is shown either way). The signer's name and role stay in the signature; the
+ * event carries ids and the version only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import type { DpaSignature } from '../../../contracts/consent.ts';
+import { DPA_VERSION, type DpaSignature } from '../../../contracts/consent.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited, check } from '../../identity/application/access.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
@@ -21,14 +22,15 @@ const iso = (t: number): string => new Date(t).toISOString();
 const view = (s: DpaSignature | null): Record<string, unknown> =>
   s
     ? {
-        signed: true,
+        signed: s.textVersion === DPA_VERSION,
+        currentVersion: DPA_VERSION,
         textVersion: s.textVersion,
         signedBy: s.signedBy,
         signerName: s.signerName,
         signerRole: s.signerRole,
         signedAt: iso(s.signedAt),
       }
-    : { signed: false };
+    : { signed: false, currentVersion: DPA_VERSION };
 
 export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
   bus.handle('audit.sign_dpa', async (input: { tenantId: string; textVersion: string; signerName: string; signerRole: string }, ctx) => {
@@ -37,6 +39,12 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'dpa.sign', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
+      if (input.textVersion !== DPA_VERSION)
+        return err(
+          new NoemaError('input.constraint', `the DPA in force is ${DPA_VERSION}, not ${input.textVersion}`, {
+            params: { rule: 'not_current' },
+          }),
+        );
       const s: DpaSignature = {
         tenantId: input.tenantId,
         textVersion: input.textVersion,

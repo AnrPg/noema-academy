@@ -126,9 +126,10 @@ const ok = (cond, what) => {
   const signed = await sign('dpa@2026-12-23');
   ok(code(signed) === 'ok' && signed.value.receipt.events.length === 1, 'the owner signs it (DpaSigned)');
   ok(code(await sign('dpa@2026-12-23')) === 'input.constraint', 'a version is signed once');
-  ok(code(await sign('dpa@2027-01-05')) === 'ok' && code(await sign('dpa@2026-12-23')) === 'input.constraint', 'an older version too, after a newer one');
+  const other = await sign('dpa@2027-01-05');
+  ok(code(other) === 'input.constraint' && other.error.params?.rule === 'not_current', 'only the version in force is signed');
   const seen = await bus.call('audit.get_dpa', { tenantId }, who('l'));
-  ok(seen.value.data.signed && seen.value.data.textVersion === 'dpa@2027-01-05', 'every member sees that it is signed');
+  ok(seen.value.data.signed && seen.value.data.textVersion === 'dpa@2026-12-23' && seen.value.data.currentVersion === 'dpa@2026-12-23', 'every member sees that the version in force is signed');
   ok(code(await bus.call('audit.get_dpa', { tenantId }, who('x'))) === 'state.not_found', 'an outsider learns nothing');
 
   // all of it in the audit log, and the chain holds
