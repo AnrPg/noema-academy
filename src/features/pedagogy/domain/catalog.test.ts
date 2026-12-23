@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
+import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
+import { canonicalJson, compareVersions, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+
+const en = (s: string) => ({ en: s });
+const rich = (): PedagogyRelease => {
+  const r = sampleRelease();
+  return {
+    ...r,
+    dimensions: [
+      ...r.dimensions,
+      {
+        id: 'poe-phase',
+        name: en('POE phase'),
+        ordered: true,
+        values: [
+          { id: 'predict', name: en('Predict') },
+          { id: 'observe', name: en('Observe') },
+          { id: 'explain', name: en('Explain') },
+        ],
+      },
+    ],
+    terms: [
+      ...r.terms,
+      {
+        id: 'predict-observe-explain',
+        axis: 'technique',
+        name: { en: 'Predict–observe–explain', el: 'Πρόβλεψη–παρατήρηση–εξήγηση', ru: 'Предскажи–понаблюдай–объясни' },
+        aliases: ['POE'],
+        field: 'general',
+        itemDimensions: [{ dimension: 'poe-phase', required: true, coverage: { rule: 'each_value' } }],
+      },
+      {
+        id: 'bloom-low',
+        axis: 'technique',
+        name: en('Recall drill'),
+        aliases: [],
+        field: 'general',
+        itemDimensions: [{ dimension: 'bloom-process', required: false, values: ['remember'], coverage: { rule: 'any_item', min: 2 } }],
+      },
+    ],
+  };
+};
+
+test('the hash names the content: key order does not matter, a changed letter does', () => {
+  assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: undefined }] }), '{"a":[{"d":2}],"b":1}');
+  const r = sampleRelease();
+  const { bindings, ...rest } = r;
+  const shuffled = JSON.parse(JSON.stringify({ bindings, ...rest })) as PedagogyRelease;
+  assert.equal(releaseHash(shuffled), releaseHash(r));
+  assert.notEqual(releaseHash(sampleRelease('1.0.0', 'Revised Bloom!')), releaseHash(r));
+  assert.match(releaseHash(r), /^[0-9a-f]{64}$/);
+});
+
+test('versions order by number, not by text', () => {
+  assert.equal(compareVersions('1.10.0', '1.9.3'), 1);
+  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+  assert.equal(compareVersions('0.9.9', '1.0.0'), -1);
+});
+
+test('a sound release has no problem; the 20 axes, the sub-axis and every reference are checked', () => {
+  assert.deepEqual(releaseProblems(rich()), []);
+  const r = rich();
+  const bad: PedagogyRelease = {
+    ...r,
+    axes: [...r.axes, { ...(r.axes[0] as PedagogyRelease['axes'][number]), id: 'learning-theory', number: 21 }],
+    terms: r.terms.map(t =>
+      t.id === 'bloom-low'
+        ? {
+            ...t,
+            subAxis: 'objective-taxonomy',
+            itemDimensions: [{ dimension: 'difficulty', required: true, coverage: { rule: 'every_item' } }],
+          }
+        : t,
+    ),
+    templates: [
+      {
+        id: 'tpl',
+        name: en('T'),
+        aliases: [],
+        family: 'planning',
+        field: 'nowhere',
+        rules: [{ axis: 'myth', mode: 'locked', terms: ['bloom-low'] }],
+      },
+    ],
+    bindings: [{ term: 'nope', rules: ['x'], coverage: 'executable' }],
+  };
+  const p = releaseProblems(bad).join('\n');
+  for (const want of [
+    'exactly the 20 axes',
+    'sub-axis objective-taxonomy is not on technique',
+    'unknown dimension difficulty',
+    'unknown field nowhere',
+    'never chosen',
+    'myth',
+    'binding: unknown term nope',
+  ])
+    assert.ok(p.includes(want), want);
+  const moved = {
+    ...r,
+    axes: r.axes.map(a => ({
+      ...a,
+      subAxes: a.id === 'technique' ? [{ id: 'objective-taxonomy', name: en('x') }] : a.id === 'planning-model' ? [] : a.subAxes,
+    })),
+  };
+  assert.ok(releaseProblems(moved).some(x => x.includes('must be inside planning-model')));
+});
+
+test('search: any language, accents and case ignored, best first, filters', () => {
+  const i = indexRelease(rich());
+  assert.equal(searchKey('Ταξινομία ΑΝΑΘΕΩΡΗΜΈΝΗ'), 'ταξινομια αναθεωρημενη');
+  assert.equal(i.search('poe')[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('ΠΡΟΒΛΕΨΗ')[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('понаблюдай')[0]?.term.id, 'predict-observe-explain');
+  assert.equal(i.search('revised bloom')[0]?.score, 100);
+  assert.deepEqual(i.search('bloom', { axis: 'technique' }), []);
+  assert.deepEqual(i.search('   '), []);
+  assert.equal(i.termsOn('planning-model').length, 1);
+});
+
+test('the item schema comes from the chosen terms: required if any requires, values both allow, every coverage rule', () => {
+  const s = itemSchema(rich(), ['revised-bloom', 'bloom-low', 'predict-observe-explain']);
+  assert.deepEqual(s.conflicts, []);
+  const bloom = s.dimensions.find(d => d.dimension === 'bloom-process');
+  assert.ok(bloom);
+  assert.deepEqual(bloom.values, ['remember']);
+  assert.equal(bloom.required, true);
+  assert.deepEqual(
+    bloom.coverage.map(c => `${c.term}:${c.rule}:${String(c.min)}`),
+    ['bloom-low:any_item:2', 'revised-bloom:every_item:1'],
+  );
+  assert.deepEqual(s.dimensions.find(d => d.dimension === 'poe-phase')?.values, ['predict', 'observe', 'explain']);
+  assert.deepEqual(itemSchema(rich(), []).dimensions, [], 'no term, no facet');
+  assert.deepEqual(itemSchema(rich(), ['ghost']).conflicts, ['unknown term ghost']);
+});

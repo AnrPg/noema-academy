@@ -497,6 +497,17 @@ try:
     ok(psql("insert into inst.item_stats (tenant_id, class_id, subject, item, n, p, d, helped, computed_at) values ('tn_b', 'cl_bclass1', 'math', 'q2', 5, 1, 1, 0, 1)", 'b', expect_error=True) and psql("update inst.item_stats set flags = '{}' returning 1", 'b', expect_error=True), 'nobody writes the statistics by hand')
     ok(psql("insert into inst.item_stats (tenant_id, class_id, subject, item, n, p, d, helped, computed_at) values ('tn_b', 'cl_bclass1', 'math', 'q3', 4, 1, 1, 0, 1)", expect_error=True), 'fewer than five learners are never kept')
 
+    # the pedagogy catalogue (027_pedagogy.sql, docs/adr/055): platform tables; a release is written once and never changes
+    for _ in range(2): psql(sql('027_pedagogy.sql'))
+    ok(True, '027_pedagogy.sql runs, and runs again (idempotent)')
+    psql("insert into inst.pedagogy_releases (version, hash, body, counts, imported_at, imported_by) values ('1.0.0', repeat('a', 64), '{}', '{}', 1, 'svc')", 'svc')
+    ok(psql("update inst.pedagogy_releases set hash = repeat('b', 64) returning 1", 'svc', expect_error=True) and psql("delete from inst.pedagogy_releases returning 1", 'svc', expect_error=True) and psql("update inst.pedagogy_releases set imported_by = 'x' returning 1", expect_error=True), 'a release never changes, whoever asks')
+    ok(psql("insert into inst.pedagogy_corrections (id, release, target, target_id, field, proposed, reason, proposed_by, proposed_at) values ('pc_aaaaaa1', '2.0.0', 'term', 'x', 'name', 'p', 'r', 't', 1)", 't', expect_error=True), 'a proposal names a release that is kept')
+    psql("truncate inst.pedagogy_corrections, inst.pedagogy_releases")
+    env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
+    r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/pedagogy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
+    ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'the PedagogyCatalogStore contract passes on PostgreSQL as noema_app' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)

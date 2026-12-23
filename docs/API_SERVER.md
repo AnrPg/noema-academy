@@ -139,6 +139,12 @@ before it and before `090_policies.sql`, with `006_retention.sql` again; `librar
 is (docs/adr/049).
 `report.get_dashboard` (the dashboards per role, worked out from the gradebook and the board when asked) needs no SQL of
 its own and the scope `report:read` (docs/adr/051).
+`027_pedagogy.sql` (the pedagogy catalogue's releases, never changed, and proposed corrections; platform tables without a
+tenant) runs after `001_platform.sql`, in any order with the others; `pedagogy.get_axis`, `pedagogy.get_term` and
+`pedagogy.search_terms` need the scope `pedagogy:read`, `pedagogy.propose_correction` the scope `pedagogy:write`, and
+`pedagogy.import_release` the scope `pedagogy:import`, which only a service-role token holds: the platform operator posts
+a release written by `tools/pedagogy_import` (`POST /v1/pedagogy/import-release` with `{"release": <the file>}`;
+the same release again changes nothing) (docs/adr/055, docs/PEDAGOGY.md).
 
 ## noema-worker
 

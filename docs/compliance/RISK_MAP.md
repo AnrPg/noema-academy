@@ -50,6 +50,7 @@ tasks here in the same way before it closes.
 | G1-BOOK | no AI system | yes | high | P9 |
 | G1-DASH | no AI system | yes | medium | P9 |
 | UI-2 | no AI system | no | medium | — |
+| PD1-CAT | no AI system | yes | low | C5 |
 
 ## Tasks
 
@@ -253,3 +254,11 @@ tasks here in the same way before it closes.
 - **Risk:** medium. Screens decide what people actually see: the oversight queues, consent texts and the learner's
   disagreement must be reachable there (GATE.md).
 - **Oversight:** the owner reviews the screens against this map.
+
+### PD1-CAT
+
+- **AI Act:** no AI system. The pedagogy catalogue (ADR 055): axes, terms, templates and the dimensions each term asks of
+  an item, imported release by release from a fixed source through an anti-corruption layer; nothing about learners.
+- **Personal data:** yes, minimal. A proposed correction keeps who proposed it and their words, until it is decided.
+- **Risk:** low.
+- **Oversight:** a person approves every correction; nothing is applied by itself.

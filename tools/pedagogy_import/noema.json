@@ -1,0 +1,965 @@
+{
+ "$comment": "noema-lite's own part of the pedagogy catalogue (docs/adr/055, docs/PEDAGOGY.md): what the source does not have. The ACL (acl.mts) adds it to the mapped source. Ids are noema-lite's.",
+ "subAxes": {
+  "planning-model": [
+   {
+    "id": "objective-taxonomy",
+    "name": {
+     "en": "Objective taxonomy",
+     "el": "Ταξινομία στόχων",
+     "ru": "Таксономия целей",
+     "de": "Lernzieltaxonomie",
+     "fr": "Taxonomie des objectifs"
+    },
+    "question": {
+     "en": "Along which levels do I state and check what is learnt?"
+    }
+   }
+  ]
+ },
+ "dimensions": [
+  {
+   "id": "cognitive-process",
+   "name": {
+    "en": "Cognitive process (revised Bloom)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "remember",
+     "name": {
+      "en": "Remember"
+     }
+    },
+    {
+     "id": "understand",
+     "name": {
+      "en": "Understand"
+     }
+    },
+    {
+     "id": "apply",
+     "name": {
+      "en": "Apply"
+     }
+    },
+    {
+     "id": "analyse",
+     "name": {
+      "en": "Analyse"
+     }
+    },
+    {
+     "id": "evaluate",
+     "name": {
+      "en": "Evaluate"
+     }
+    },
+    {
+     "id": "create",
+     "name": {
+      "en": "Create"
+     }
+    }
+   ]
+  },
+  {
+   "id": "knowledge-type",
+   "name": {
+    "en": "Type of knowledge (revised Bloom)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "factual",
+     "name": {
+      "en": "Factual"
+     }
+    },
+    {
+     "id": "conceptual",
+     "name": {
+      "en": "Conceptual"
+     }
+    },
+    {
+     "id": "procedural",
+     "name": {
+      "en": "Procedural"
+     }
+    },
+    {
+     "id": "metacognitive",
+     "name": {
+      "en": "Metacognitive"
+     }
+    }
+   ]
+  },
+  {
+   "id": "solo-level",
+   "name": {
+    "en": "SOLO level"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "prestructural",
+     "name": {
+      "en": "Prestructural"
+     }
+    },
+    {
+     "id": "unistructural",
+     "name": {
+      "en": "Unistructural"
+     }
+    },
+    {
+     "id": "multistructural",
+     "name": {
+      "en": "Multistructural"
+     }
+    },
+    {
+     "id": "relational",
+     "name": {
+      "en": "Relational"
+     }
+    },
+    {
+     "id": "extended-abstract",
+     "name": {
+      "en": "Extended abstract"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dok-level",
+   "name": {
+    "en": "Depth of knowledge (Webb)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "recall",
+     "name": {
+      "en": "Recall and reproduction"
+     }
+    },
+    {
+     "id": "skills-concepts",
+     "name": {
+      "en": "Skills and concepts"
+     }
+    },
+    {
+     "id": "strategic-thinking",
+     "name": {
+      "en": "Strategic thinking"
+     }
+    },
+    {
+     "id": "extended-thinking",
+     "name": {
+      "en": "Extended thinking"
+     }
+    }
+   ]
+  },
+  {
+   "id": "significant-learning",
+   "name": {
+    "en": "Kind of significant learning (Fink)"
+   },
+   "ordered": false,
+   "values": [
+    {
+     "id": "foundational-knowledge",
+     "name": {
+      "en": "Foundational knowledge"
+     }
+    },
+    {
+     "id": "application",
+     "name": {
+      "en": "Application"
+     }
+    },
+    {
+     "id": "integration",
+     "name": {
+      "en": "Integration"
+     }
+    },
+    {
+     "id": "human-dimension",
+     "name": {
+      "en": "Human dimension"
+     }
+    },
+    {
+     "id": "caring",
+     "name": {
+      "en": "Caring"
+     }
+    },
+    {
+     "id": "learning-how-to-learn",
+     "name": {
+      "en": "Learning how to learn"
+     }
+    }
+   ]
+  },
+  {
+   "id": "marzano-level",
+   "name": {
+    "en": "Level of processing (Marzano and Kendall)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "retrieval",
+     "name": {
+      "en": "Retrieval"
+     }
+    },
+    {
+     "id": "comprehension",
+     "name": {
+      "en": "Comprehension"
+     }
+    },
+    {
+     "id": "analysis",
+     "name": {
+      "en": "Analysis"
+     }
+    },
+    {
+     "id": "knowledge-utilisation",
+     "name": {
+      "en": "Knowledge utilisation"
+     }
+    },
+    {
+     "id": "metacognition",
+     "name": {
+      "en": "Metacognitive system"
+     }
+    },
+    {
+     "id": "self-system",
+     "name": {
+      "en": "Self-system"
+     }
+    }
+   ]
+  },
+  {
+   "id": "task-elements",
+   "name": {
+    "en": "Number of elements (Robinson, resource-directing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "few",
+     "name": {
+      "en": "Few elements"
+     }
+    },
+    {
+     "id": "many",
+     "name": {
+      "en": "Many elements"
+     }
+    }
+   ]
+  },
+  {
+   "id": "displacement",
+   "name": {
+    "en": "Here and now (Robinson, resource-directing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "here-and-now",
+     "name": {
+      "en": "Here and now"
+     }
+    },
+    {
+     "id": "there-and-then",
+     "name": {
+      "en": "There and then"
+     }
+    }
+   ]
+  },
+  {
+   "id": "reasoning-demand",
+   "name": {
+    "en": "Reasoning demands (Robinson, resource-directing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "none",
+     "name": {
+      "en": "No reasoning"
+     }
+    },
+    {
+     "id": "spatial",
+     "name": {
+      "en": "Spatial reasoning"
+     }
+    },
+    {
+     "id": "causal",
+     "name": {
+      "en": "Causal reasoning"
+     }
+    },
+    {
+     "id": "intentional",
+     "name": {
+      "en": "Reasoning about intentions"
+     }
+    }
+   ]
+  },
+  {
+   "id": "planning-time",
+   "name": {
+    "en": "Planning time (Robinson, resource-dispersing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "given",
+     "name": {
+      "en": "Planning time given"
+     }
+    },
+    {
+     "id": "none",
+     "name": {
+      "en": "No planning time"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prior-knowledge",
+   "name": {
+    "en": "Prior knowledge (Robinson, resource-dispersing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "given",
+     "name": {
+      "en": "Prior knowledge given"
+     }
+    },
+    {
+     "id": "none",
+     "name": {
+      "en": "No prior knowledge"
+     }
+    }
+   ]
+  },
+  {
+   "id": "task-concurrency",
+   "name": {
+    "en": "Single or dual task (Robinson, resource-dispersing)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "single",
+     "name": {
+      "en": "Single task"
+     }
+    },
+    {
+     "id": "dual",
+     "name": {
+      "en": "Dual task"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fourcid-component",
+   "name": {
+    "en": "Component (4C/ID)"
+   },
+   "ordered": false,
+   "values": [
+    {
+     "id": "learning-task",
+     "name": {
+      "en": "Learning task"
+     }
+    },
+    {
+     "id": "supportive-information",
+     "name": {
+      "en": "Supportive information"
+     }
+    },
+    {
+     "id": "procedural-information",
+     "name": {
+      "en": "Procedural information"
+     }
+    },
+    {
+     "id": "part-task-practice",
+     "name": {
+      "en": "Part-task practice"
+     }
+    }
+   ]
+  },
+  {
+   "id": "task-support",
+   "name": {
+    "en": "Built-in support of a learning task (4C/ID)"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "worked-example",
+     "name": {
+      "en": "Worked example"
+     }
+    },
+    {
+     "id": "completion",
+     "name": {
+      "en": "Completion task"
+     }
+    },
+    {
+     "id": "conventional",
+     "name": {
+      "en": "Conventional task"
+     }
+    }
+   ]
+  },
+  {
+   "id": "representation-forms",
+   "name": {
+    "en": "Forms of representation (DeFT)"
+   },
+   "ordered": false,
+   "values": [
+    {
+     "id": "text",
+     "name": {
+      "en": "Text"
+     }
+    },
+    {
+     "id": "spoken",
+     "name": {
+      "en": "Spoken words"
+     }
+    },
+    {
+     "id": "picture",
+     "name": {
+      "en": "Picture"
+     }
+    },
+    {
+     "id": "diagram",
+     "name": {
+      "en": "Diagram"
+     }
+    },
+    {
+     "id": "graph",
+     "name": {
+      "en": "Graph"
+     }
+    },
+    {
+     "id": "table",
+     "name": {
+      "en": "Table"
+     }
+    },
+    {
+     "id": "equation",
+     "name": {
+      "en": "Equation or symbols"
+     }
+    },
+    {
+     "id": "animation",
+     "name": {
+      "en": "Animation or simulation"
+     }
+    }
+   ]
+  },
+  {
+   "id": "representation-function",
+   "name": {
+    "en": "Function of the representations (DeFT)"
+   },
+   "ordered": false,
+   "values": [
+    {
+     "id": "complement",
+     "name": {
+      "en": "Complement"
+     }
+    },
+    {
+     "id": "constrain",
+     "name": {
+      "en": "Constrain interpretation"
+     }
+    },
+    {
+     "id": "construct",
+     "name": {
+      "en": "Construct deeper understanding"
+     }
+    }
+   ]
+  },
+  {
+   "id": "conflict-step",
+   "name": {
+    "en": "Step of cognitive conflict"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "elicit",
+     "name": {
+      "en": "Elicit the learner's idea"
+     }
+    },
+    {
+     "id": "discrepant-event",
+     "name": {
+      "en": "Discrepant event"
+     }
+    },
+    {
+     "id": "resolve",
+     "name": {
+      "en": "Resolve and accommodate"
+     }
+    }
+   ]
+  },
+  {
+   "id": "poe-phase",
+   "name": {
+    "en": "Phase of predict–observe–explain"
+   },
+   "ordered": true,
+   "values": [
+    {
+     "id": "predict",
+     "name": {
+      "en": "Predict"
+     }
+    },
+    {
+     "id": "observe",
+     "name": {
+      "en": "Observe"
+     }
+    },
+    {
+     "id": "explain",
+     "name": {
+      "en": "Explain"
+     }
+    }
+   ]
+  }
+ ],
+ "terms": [
+  {
+   "id": "solo-taxonomy",
+   "axis": "planning-model",
+   "subAxis": "objective-taxonomy",
+   "name": {
+    "en": "SOLO taxonomy",
+    "el": "Ταξινομία SOLO",
+    "ru": "Таксономия SOLO",
+    "de": "SOLO-Taxonomie",
+    "fr": "Taxonomie SOLO"
+   },
+   "aliases": [
+    "Structure of the Observed Learning Outcome",
+    "Biggs",
+    "Collis"
+   ],
+   "field": "general",
+   "evidence": "moderate",
+   "summary": {
+    "en": "Biggs and Collis (1982): the quality of an answer rises from prestructural through uni- and multistructural to relational and extended abstract, so outcomes and items can be written for the level of understanding they show."
+   }
+  },
+  {
+   "id": "webb-depth-of-knowledge",
+   "axis": "planning-model",
+   "subAxis": "objective-taxonomy",
+   "name": {
+    "en": "Webb's depth of knowledge",
+    "el": "Βάθος γνώσης του Webb",
+    "ru": "Глубина знаний по Уэббу",
+    "de": "Webbs Wissenstiefe",
+    "fr": "Profondeur des connaissances de Webb"
+   },
+   "aliases": [
+    "DOK",
+    "Webb"
+   ],
+   "field": "general",
+   "evidence": "weak",
+   "summary": {
+    "en": "Webb (1997): four levels of the thinking a task demands (recall, skills and concepts, strategic thinking, extended thinking), used to align items with the outcomes they are meant to check."
+   }
+  },
+  {
+   "id": "fink-significant-learning",
+   "axis": "planning-model",
+   "subAxis": "objective-taxonomy",
+   "name": {
+    "en": "Fink's taxonomy of significant learning",
+    "el": "Ταξινομία σημαντικής μάθησης του Fink",
+    "ru": "Таксономия значимого обучения Финка",
+    "de": "Finks Taxonomie bedeutsamen Lernens",
+    "fr": "Taxonomie de l’apprentissage significatif de Fink"
+   },
+   "aliases": [
+    "Fink",
+    "significant learning"
+   ],
+   "field": "general",
+   "evidence": "weak",
+   "summary": {
+    "en": "Fink (2003): six interacting kinds of learning (foundational knowledge, application, integration, human dimension, caring, learning how to learn) instead of a ladder of levels."
+   }
+  },
+  {
+   "id": "marzano-new-taxonomy",
+   "axis": "planning-model",
+   "subAxis": "objective-taxonomy",
+   "name": {
+    "en": "Marzano's new taxonomy",
+    "el": "Νέα ταξινομία του Marzano",
+    "ru": "Новая таксономия Марзано",
+    "de": "Marzanos neue Taxonomie",
+    "fr": "Nouvelle taxonomie de Marzano"
+   },
+   "aliases": [
+    "Marzano",
+    "Kendall",
+    "new taxonomy of educational objectives"
+   ],
+   "field": "general",
+   "evidence": "weak",
+   "summary": {
+    "en": "Marzano and Kendall (2007): three systems (self, metacognitive, cognitive) and four cognitive levels (retrieval, comprehension, analysis, knowledge utilisation) acting on information, mental procedures and psychomotor procedures."
+   }
+  },
+  {
+   "id": "cognitive-conflict",
+   "axis": "instructional-strategy",
+   "name": {
+    "en": "Cognitive conflict",
+    "el": "Γνωστική σύγκρουση",
+    "ru": "Когнитивный конфликт",
+    "de": "Kognitiver Konflikt",
+    "fr": "Conflit cognitif"
+   },
+   "aliases": [
+    "conceptual change",
+    "Posner",
+    "discrepant event",
+    "conflit socio-cognitif"
+   ],
+   "field": "general",
+   "evidence": "moderate",
+   "summary": {
+    "en": "Conceptual change (Posner and colleagues, 1982): the learner first states what they believe, then meets evidence it cannot explain, and is helped to a better idea. It works when the learner trusts the evidence and is given the new idea, not when the conflict is left open."
+   }
+  },
+  {
+   "id": "predict-observe-explain",
+   "axis": "technique",
+   "name": {
+    "en": "Predict–observe–explain",
+    "el": "Πρόβλεψη–παρατήρηση–εξήγηση",
+    "ru": "Предскажи–понаблюдай–объясни",
+    "de": "Vorhersagen–beobachten–erklären",
+    "fr": "Prédire–observer–expliquer"
+   },
+   "aliases": [
+    "POE",
+    "White",
+    "Gunstone"
+   ],
+   "field": "general",
+   "evidence": "moderate",
+   "summary": {
+    "en": "White and Gunstone (1992): the learner predicts what will happen and why, observes it, then explains any difference between the prediction and what happened."
+   }
+  },
+  {
+   "id": "robinson-task-complexity",
+   "axis": "planning-model",
+   "name": {
+    "en": "Task complexity (Robinson)",
+    "el": "Πολυπλοκότητα εργασίας (Robinson)",
+    "ru": "Сложность задачи (Робинсон)",
+    "de": "Aufgabenkomplexität (Robinson)",
+    "fr": "Complexité de la tâche (Robinson)"
+   },
+   "aliases": [
+    "Triadic Componential Framework",
+    "cognition hypothesis",
+    "resource-directing",
+    "resource-dispersing",
+    "Robinson"
+   ],
+   "field": "general",
+   "evidence": "weak",
+   "summary": {
+    "en": "Robinson's Triadic Componential Framework (2001, 2011): tasks are designed and sequenced by their cognitive complexity, raising resource-directing demands (elements, displacement, reasoning) and resource-dispersing demands (planning time, prior knowledge, single or dual task). Complexity is a property of the design; how difficult a task is for a learner is measured, not declared."
+   }
+  },
+  {
+   "id": "four-component-instructional-design",
+   "axis": "planning-model",
+   "name": {
+    "en": "Four-component instructional design (4C/ID)",
+    "el": "Τετραμερής διδακτικός σχεδιασμός (4C/ID)",
+    "ru": "Четырёхкомпонентный дизайн обучения (4C/ID)",
+    "de": "Vier-Komponenten-Instruktionsdesign (4C/ID)",
+    "fr": "Conception pédagogique à quatre composantes (4C/ID)"
+   },
+   "aliases": [
+    "4C/ID",
+    "4CID",
+    "van Merriënboer",
+    "Ten Steps to Complex Learning"
+   ],
+   "field": "general",
+   "evidence": "strong",
+   "summary": {
+    "en": "Van Merriënboer (1997; with Kirschner, Ten Steps): complex skills are learnt through whole learning tasks in task classes from simple to complex, with support that fades, supportive information for the non-recurrent parts, procedural information just in time and part-task practice for what must become automatic."
+   }
+  },
+  {
+   "id": "deft-multiple-representations",
+   "axis": "planning-model",
+   "name": {
+    "en": "DeFT framework for multiple representations",
+    "el": "Πλαίσιο DeFT για πολλαπλές αναπαραστάσεις",
+    "ru": "Рамка DeFT для множественных представлений",
+    "de": "DeFT-Rahmen für multiple Repräsentationen",
+    "fr": "Cadre DeFT des représentations multiples"
+   },
+   "aliases": [
+    "DeFT",
+    "Design, Functions, Tasks",
+    "Ainsworth",
+    "multiple external representations"
+   ],
+   "field": "general",
+   "evidence": "moderate",
+   "summary": {
+    "en": "Ainsworth (2006): when an item uses several representations (text, diagram, graph, equation …), its design states what each one is for (to complement, to constrain interpretation, to construct deeper understanding) and the learner's task of relating them."
+   }
+  }
+ ],
+ "itemDimensions": {
+  "$comment": "keyed by the noema term id (after the ACL's id mapping)",
+  "revised-bloom-taxonomy": [
+   {
+    "dimension": "cognitive-process",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   },
+   {
+    "dimension": "knowledge-type",
+    "required": false,
+    "coverage": {
+     "rule": "any_item"
+    }
+   }
+  ],
+  "solo-taxonomy": [
+   {
+    "dimension": "solo-level",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   }
+  ],
+  "webb-depth-of-knowledge": [
+   {
+    "dimension": "dok-level",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   }
+  ],
+  "fink-significant-learning": [
+   {
+    "dimension": "significant-learning",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   }
+  ],
+  "marzano-new-taxonomy": [
+   {
+    "dimension": "marzano-level",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   }
+  ],
+  "robinson-task-complexity": [
+   {
+    "dimension": "task-elements",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   },
+   {
+    "dimension": "displacement",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   },
+   {
+    "dimension": "reasoning-demand",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   },
+   {
+    "dimension": "planning-time",
+    "required": false,
+    "coverage": {
+     "rule": "any_item"
+    }
+   },
+   {
+    "dimension": "prior-knowledge",
+    "required": false,
+    "coverage": {
+     "rule": "any_item"
+    }
+   },
+   {
+    "dimension": "task-concurrency",
+    "required": false,
+    "coverage": {
+     "rule": "any_item"
+    }
+   }
+  ],
+  "four-component-instructional-design": [
+   {
+    "dimension": "fourcid-component",
+    "required": true,
+    "coverage": {
+     "rule": "each_value"
+    }
+   },
+   {
+    "dimension": "task-support",
+    "required": false,
+    "coverage": {
+     "rule": "each_value"
+    }
+   }
+  ],
+  "deft-multiple-representations": [
+   {
+    "dimension": "representation-forms",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   },
+   {
+    "dimension": "representation-function",
+    "required": true,
+    "coverage": {
+     "rule": "every_item"
+    }
+   }
+  ],
+  "cognitive-conflict": [
+   {
+    "dimension": "conflict-step",
+    "required": true,
+    "coverage": {
+     "rule": "each_value"
+    }
+   }
+  ],
+  "predict-observe-explain": [
+   {
+    "dimension": "poe-phase",
+    "required": true,
+    "coverage": {
+     "rule": "each_value"
+    }
+   }
+  ]
+ },
+ "moveToSubAxis": {
+  "$comment": "noema term id → sub-axis (the term stays on its axis)",
+  "revised-bloom-taxonomy": "objective-taxonomy"
+ },
+ "names": {
+  "$comment": "noema-lite's own id for a source term whose English name gives a poor id",
+  "bloom-taxonomy": "revised-bloom-taxonomy"
+ },
+ "bindings": {
+  "$comment": "a term of the run-time policy (src/features/agents/domain/policy.ts, docs/adr/027) → the noema term id it binds; the rules and coverage are read from the policy",
+  "retrieval": "retrieval-based-learning",
+  "spacing": "spaced-repetition",
+  "interleaving": "interleaved-practice",
+  "metacognition": "metacognition",
+  "scaffolding": "scaffolding",
+  "cognitive_conflict": "cognitive-conflict",
+  "formative_assessment": "assessment-for-learning",
+  "self_explanation": "self-explanation",
+  "socratic": "socratic-questioning"
+ }
+}

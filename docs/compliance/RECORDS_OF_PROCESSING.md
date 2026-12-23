@@ -52,6 +52,13 @@ src/contracts/consent.ts) is named below. A change that adds either updates this
   ingress may hold IP addresses, for the period set in GATE.md item G8.
 - **Recipients:** Grafana Cloud (telemetry). **Retention:** the telemetry plan of the owner's account (G8).
 
+### C5 · Corrections to the pedagogy catalogue
+
+- **Purpose:** improve the pedagogy catalogue from its readers' proposals (PD1-CAT, ADR 055). **Basis:** legitimate
+  interest (art. 6(1)(f)).
+- **Subjects and data:** the person who proposes a correction: their id and the words of the proposal.
+- **Recipients:** none outside the provider. **Retention:** until the proposal is decided, then with the person's account.
+
 ## B. As processor, for each institution
 
 The controller is the institution (the tenant) that signed the DPA; the categories of processing below are carried out

@@ -1,0 +1,1 @@
+{ "$comment": "Approved corrections (docs/adr/055): a person approved each proposal (pedagogy.propose_correction) and copies it here; the importer applies them in order after the ACL, and the result is a new release version.", "corrections": [] }
