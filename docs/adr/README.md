@@ -55,3 +55,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [049](049-single-level-organisation.md) | A single-level organisation: a practice's settings and its setup, worked out live | accepted |
 | [050](050-compliance-gate.md) | The compliance gate before the first institution: a risk map, the DPIA, the DPA, records and instructions, checked | accepted |
 | [052](052-code-activities.md) | Coding activities (code@1): real code in the browser, graded by hidden tests | accepted |
+| [053](053-language-progress-learning-log.md) | A language course's progress on the learning log, scheduled by FSRS-6 | accepted |
