@@ -71,6 +71,15 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   teachers and the tenant's managers see the class's pending work, a learner their own. A guardian sees, for their
   ward only, each assignment's title, due time and whether it is handed in, late or missing; never the work, its files
   or its grade. Reading it is not audited and sends no event.
+  The class picture (ADR 047): worked out every time from the answers learners share with the class under their share
+  contract, never stored; read only by the class's teachers and the tenant's managers. A cell counted over fewer than 5
+  learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
+  tags of wrong options come from the teacher's device; the server reads no packs. Reteaching lessons name learners of
+  the class only; an erasure takes the person out of them and keeps who planned one, anonymised.
+  Content quality from mistakes (ADR 048): the worker counts the answers learners share with their class into
+  statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
+  A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
+  tenant's. An erasure has them worked out again without the person.
   The dashboards (ADR 051): worked out when asked from the gradebook and the board, they store nothing and add no
   reader: a learner sees their own, a guardian their ward's, a class's teachers the class, a manager every class and
   the tenant. A number about fewer than five learners is left out, so a mean or a share never stands for one person.

@@ -78,6 +78,10 @@ records every grade, the final grade and the progress on each outcome are weight
 grades every time, and the mastery threshold is the teacher's (0.75–0.95). It is kept here because a later function
 that proposes grades or levels from it would be one: such a function gets its own code and section before it is built.
 
+Content quality from mistakes (plan LX-QUAL, feature Ξ27, ADR 048) counts shared answers into statistics per exercise
+and flags signs of a defect by fixed thresholds; it evaluates content, not learners, and a person decides every change.
+It is no AI system and takes no decision about a person.
+
 ### Ξ1
 
 - **Status:** built (LX-EVD, phase 1). Evidence with its observation condition; mastery only from independent evidence
@@ -121,6 +125,16 @@ that proposes grades or levels from it would be one: such a function gets its ow
 
 - **Status:** built (LX-PROG, phase 1). Progress views and mastery criteria; a level test is proposed, never imposed
   (`learn.get_progress`; Progress tabs: skills, my mistakes, memory, the week, how I learn).
+
+### Ξ22
+
+- **Status:** built (LX-CLASS part 1, phase 2, ADR 047). The class picture (`report.get_class_insight`,
+  `report.get_class_misconception_map`, `plan.add_reteach`): what the class knows, where it gets stuck, who needs help, what
+  to teach again and the misconceptions it picks, worked out from the answers of the learners whose share contract lets
+  them through (`src/features/analytics/domain/insight.ts`). Counts and shares with fixed thresholds, no model.
+- **Oversight:** the teacher decides what the class does; every cell shows how many learners it rests on and its 95 %
+  interval, and is held back under 5 learners; groups are proposals the teacher plans or not; no ranking of learners.
+  Tests: tests/class_insight.js, src/features/analytics/domain/insight.test.ts.
 
 ### Ξ28
 

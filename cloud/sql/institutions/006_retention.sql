@@ -164,6 +164,12 @@ begin
       get diagnostics n = row_count; e := e || jsonb_build_object('shared_events', n);
       execute 'delete from inst.share_contracts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('share_contracts', n);
+      -- the quality statistics (025_quality.sql) hold no learner, only counts: the tenant's are worked out again
+      -- without the person's answers
+      if to_regclass('inst.item_stats_scopes') is not null then
+        execute 'update inst.item_stats_scopes set through = -1 where tenant_id = $1' using r.tenant_id;
+        get diagnostics n = row_count; a := a || jsonb_build_object('item_stats_recounted', n);
+      end if;
       execute 'update inst.share_contracts set proposed_by = $3 where tenant_id = $1 and proposed_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_proposed_by', n);
@@ -219,6 +225,15 @@ begin
       get diagnostics n = row_count; a := a || jsonb_build_object('peer_reviews_reviewer_id', n);
       execute 'update inst.peer_reviews set authors = array_remove(authors, $2) where tenant_id = $1 and $2 = any (authors)'
         using r.tenant_id, r.subject_id;
+    end if;
+    -- the class picture (024_class_insight.sql): the person leaves the groups of planned reteaching lessons; who planned
+    -- one stays, anonymised (the picture itself is never stored)
+    if to_regclass('inst.class_reteach') is not null then
+      execute 'update inst.class_reteach set learners = array_remove(learners, $2) where tenant_id = $1 and $2 = any (learners)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_learners', n);
+      execute 'update inst.class_reteach set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_made_by', n);
     end if;
     -- tutoring (019_tutoring.sql): the person's clients, as a learner or as a tutor, go with their notes and bookings, and
     -- their availability; who booked or cancelled someone else's lesson stays, anonymised

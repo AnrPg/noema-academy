@@ -33,6 +33,11 @@ import { ledgerFor } from './ledger.ts';
 import { gradebookFor } from './gradebook.ts';
 import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
+import { insightFor } from './insight.ts';
+import type { Reteach } from '../../contracts/insight.ts';
+import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
+import type { ItemStatsScope } from '../../contracts/quality.ts';
+import type { ItemStatsWork } from '../../ports/quality.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
@@ -83,6 +88,8 @@ interface Tables {
   postSeq: number;
   shareContracts: Map<string, ShareContract>;
   sharedEvents: SharedEvent[];
+  itemStatsScopes: ItemStatsScope[];
+  itemStats: StoredItemStat[];
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
@@ -103,6 +110,7 @@ interface Tables {
   gradebooks: Map<string, Gradebook>;
   gradeScales: Scale[];
   gradeEntries: GradeEntry[];
+  classReteach: Reteach[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -140,6 +148,8 @@ const copy = (t: Tables): Tables => ({
   postSeq: t.postSeq,
   shareContracts: new Map(t.shareContracts),
   sharedEvents: [...t.sharedEvents],
+  itemStatsScopes: [...t.itemStatsScopes],
+  itemStats: [...t.itemStats],
   notifyPrefs: new Map(t.notifyPrefs),
   notifications: [...t.notifications],
   deliveries: [...t.deliveries],
@@ -160,6 +170,7 @@ const copy = (t: Tables): Tables => ({
   gradebooks: new Map(t.gradebooks),
   gradeScales: [...t.gradeScales],
   gradeEntries: [...t.gradeEntries],
+  classReteach: [...t.classReteach],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -714,6 +725,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         }
         erased['share_contracts'] = gone;
         Object.assign(anonymised, { share_contracts_proposed_by: proposed, share_contracts_ended_by: ended });
+        // the quality statistics hold no learner, only counts: the tenant's are worked out again without the person's answers
+        let recounted = 0;
+        db.t.itemStatsScopes = db.t.itemStatsScopes.map(x => (x.tenantId === t ? (recounted++, { ...x, through: -1 }) : x));
+        anonymised['item_stats_recounted'] = recounted;
         // notifications: the person's own go (with their deliveries); those they sent stay, anonymised
         [db.t.notifications, erased['notifications']] = count(db.t.notifications, x => x.tenantId === t && x.personId === who);
         db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
@@ -775,6 +790,19 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        // the class picture: the person leaves the groups of planned reteaching lessons; who planned one stays, anonymised
+        let grouped = 0;
+        let planned = 0;
+        db.t.classReteach = db.t.classReteach.map(r =>
+          r.tenantId !== t
+            ? r
+            : {
+                ...r,
+                learners: r.learners.includes(who) ? (grouped++, r.learners.filter(x => x !== who)) : r.learners,
+                madeBy: r.madeBy === who ? (planned++, anon) : r.madeBy,
+              },
+        );
+        Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
         // tutoring: the person's clients, as a learner or as a tutor, go with their notes and bookings, and their
         // availability; who booked or cancelled someone else's lesson stays, anonymised
         const clients = new Set(
@@ -1775,6 +1803,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     postSeq: 0,
     shareContracts: new Map(),
     sharedEvents: [],
+    itemStatsScopes: [],
+    itemStats: [],
     notifyPrefs: new Map(),
     notifications: [],
     deliveries: [],
@@ -1796,6 +1826,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     gradebooks: new Map(),
     gradeScales: [],
     gradeEntries: [],
+    classReteach: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1846,6 +1877,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             ledger: ledgerFor(db, factsFor(db, person)),
             gradebook: gradebookFor(db, factsFor(db, person)),
             pending: pendingFor(db, factsFor(db, person)),
+            insight: insightFor(db, factsFor(db, person)),
+            quality: itemStatsFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
@@ -1901,3 +1934,8 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
     return due.length;
   },
 });
+
+/** The worker's quality statistics over a memory tenancy, as the functions of 025_quality.sql: a save and its events
+ *  commit together (in a unit of work run as the worker). */
+export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
+  itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));

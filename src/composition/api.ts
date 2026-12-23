@@ -27,6 +27,8 @@ import { handlePaymentOperations } from '../features/tutoring/application/paymen
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
+import { handleInsightOperations } from '../features/analytics/application/insight.ts';
+import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
@@ -125,6 +127,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  'plan:write',
+  'library:read',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -252,6 +256,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradebookOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
+    // the class picture and reteaching lessons (docs/adr/047)
+    handleInsightOperations(own, { transact: tenancy, now, newId });
+    // content quality from mistakes: the statistics the worker keeps (docs/adr/048)
+    handleQualityOperations(own, { transact: tenancy, now });
     // the dashboards per role (docs/adr/051)
     handleDashboardOperations(own, { transact: tenancy, now });
     // webhooks (P0-HOOK); the worker sends them
