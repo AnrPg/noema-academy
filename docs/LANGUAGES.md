@@ -1243,6 +1243,7 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 | `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `engine/app/languages.js` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
 | `library/languages/<id>/course.pack.js` (built) | the whole course as one script (`window.NOEMA_LANGPACKS[id]`); the registry lists it under `languages` |
 | `tools/validate_lang.py`, `tools/lang_refcheck.py`, `src/contracts/schemas/noema.lang.v1.schema.json` | validation |
+| `src/features/languages/domain/` (`validate.ts`, `validate-*.ts`, `script-check.ts`, `langlib.ts`, `package-plan.ts`), `src/composition/noema-tools-lang.ts` | the one source of the checks and helpers the Python tools run (2026-12-24): `validate_lang.py`, `langlib.py`, `lang_script.py check` and `lang_course.py plan` / `add_package` are shims that hand their arguments to this TypeScript through `tools/noema_core.py` and `build/noema-tools.cjs` (operations `lang.*`), with the same messages and exit codes; the lint of `tools/lang_facade.py` still runs in Python after it |
 | `tools/lang_course.py` (`package`, `unpack --package`), `tools/lang_readback.js`, `src/contracts/schemas/noema.langpack.v1.schema.json`, `skill/noema-language-builder/` | the language package and the skill that makes it (§10.2) |
 | `tools/build.py` | builds `core.pack.js` / `<code>.pack.js`, registry entries `kind: "language"` |
 | `library/languages/<course-id>/` | the pilot course |
