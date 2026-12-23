@@ -104,7 +104,7 @@ function setTranslit(on) {
     the plain text until it is drawn. */
 function word(code, text, { lex = null, cls = '', sub = true, marks = null, plain = false } = {}) {
   const e = document.createElement('noema-lang-word');
-  Object.assign(e, { port: COURSE_PORT, code, text: text == null ? '' : String(text), lex: lex ? lex.id || '' : '', cls: cls || '', sub: !!sub, marks: marks || '', plain: !!plain });
+  Object.assign(e, { port: coursePort(), code, text: text == null ? '' : String(text), lex: lex ? lex.id || '' : '', cls: cls || '', sub: !!sub, marks: marks || '', plain: !!plain });
   e.append(shownMarks(code, text, lex, marks) ?? '');
   return e;
 }
