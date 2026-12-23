@@ -24,6 +24,7 @@ import { peerContract } from '../../ports/contract/peer.contract.ts';
 import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
 import { gradebookContract } from '../../ports/contract/gradebook.contract.ts';
+import { pendingContract } from '../../ports/contract/pending.contract.ts';
 import { insightContract } from '../../ports/contract/insight.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 
@@ -59,6 +60,7 @@ if (!url) {
   tutoringContract('postgres', fresh);
   ledgerContract('postgres', fresh);
   gradebookContract('postgres', fresh);
+  pendingContract('postgres', fresh);
   insightContract('postgres', fresh);
   tutorReportsContract('postgres', fresh);
 }

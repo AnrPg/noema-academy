@@ -31,6 +31,7 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { ledgerFor } from './ledger.ts';
 import { gradebookFor } from './gradebook.ts';
+import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
 import type { Reteach } from '../../contracts/insight.ts';
@@ -1862,6 +1863,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             tutoring: tutoringFor(db, factsFor(db, person)),
             ledger: ledgerFor(db, factsFor(db, person)),
             gradebook: gradebookFor(db, factsFor(db, person)),
+            pending: pendingFor(db, factsFor(db, person)),
             insight: insightFor(db, factsFor(db, person)),
             outbox: buffered,
           });

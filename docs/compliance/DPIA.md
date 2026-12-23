@@ -67,6 +67,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
   and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
   learner's entries and keeps who recorded, set or made the rest, anonymised.
+  The pending-work board (ADR 046): read when asked from the assignments' own tables, it stores nothing. A class's
+  teachers and the tenant's managers see the class's pending work, a learner their own. A guardian sees, for their
+  ward only, each assignment's title, due time and whether it is handed in, late or missing; never the work, its files
+  or its grade. Reading it is not audited and sends no event.
   The class picture (ADR 047): worked out every time from the answers learners share with the class under their share
   contract, never stored; read only by the class's teachers and the tenant's managers. A cell counted over fewer than 5
   learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
