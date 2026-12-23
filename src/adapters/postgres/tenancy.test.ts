@@ -15,6 +15,7 @@ import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
+import { notifyContract } from '../../ports/contract/notify.contract.ts';
 
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
@@ -26,7 +27,7 @@ if (!url) {
   const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
     await admin.query(
-      'truncate inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+      'truncate inst.notification_deliveries, inst.notifications, inst.notify_prefs, inst.shared_events, inst.share_contracts, inst.class_roadmaps, inst.class_posts, inst.class_spaces, inst.enrolments, inst.invitations, inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
     );
     await admin.end();
     return pgTenancyTx(db);
@@ -39,4 +40,5 @@ if (!url) {
   enrolmentContract('postgres', fresh);
   classroomContract('postgres', fresh);
   shareContract('postgres', fresh);
+  notifyContract('postgres', fresh);
 }

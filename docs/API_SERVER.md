@@ -81,6 +81,9 @@ and `class.attach_roadmap` run a class: a learner sees only the classes they are
 `learn.get_shared_events` run the share contract of an enrolment: only what the learner accepted reaches the server, and
 the teacher and the learner read the same (docs/adr/018). `enrol.portability_preview` and `enrol.export_my_learning`
 show and hand over what the server holds of a person's learning.
+`010_notify.sql` (notifications, their deliveries and each person's choices) runs after `009_share.sql` and before
+`090_policies.sql`. `comm.get_notifications`, `comm.mark_read`, `comm.get_preferences` and `comm.set_preferences` give a
+person their notifications and choices (docs/adr/033).
 
 ## noema-worker
 
@@ -91,6 +94,10 @@ from `inst.outbox` to the pgmq queue of each subscriber, runs each subscriber's 
 migration that adds it (`pgmq.create` needs more rights than the API's role has; the worker uses a queue that exists):
 `compliance_erasure` (the erasure saga) by `006_retention.sql`. The worker also runs the export job
 (`audit.request_export`) and, every hour with the outbox purge, the retention sweep.
+After each tick it sends the notifications that are due (docs/adr/033): e-mail through Brevo with `NOEMA_BREVO_API_KEY`
+and `NOEMA_MAIL_FROM` (e.g. `Noema Academy <no-reply@example.org>`), linking to `NOEMA_SITE_URL`, in the texts of
+`i18n/email` (another folder with `NOEMA_EMAIL_I18N_DIR`). Without the key, e-mails are skipped; notifications still
+reach the app.
 
 ## Image and deploy
 

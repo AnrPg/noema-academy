@@ -29,6 +29,7 @@ import {
 import type { ShareTotals } from '../../../ports/share.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
+import { tell } from '../../communication/application/notify.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayEndShare, mayProposeShare, mayReadShares, type ShareRefusal } from '../domain/share.ts';
 
@@ -217,6 +218,16 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
           };
           await tx.share.propose(c);
           await audited(tx, ctx, now, c.tenantId, action, c.id, ['propose']);
+          await tell(tx, {
+            tenantId: c.tenantId,
+            kind: 'share.proposed',
+            params: { contractId: c.id, enrolmentId: c.enrolmentId },
+            source: c.id,
+            by: person,
+            at: now,
+            to: [c.personId],
+            newId: d.newId,
+          });
           const ev = changed(ctx, c, 'proposed');
           await tx.outbox.append([ev]);
           return ok({ data: view(c, 'proposed', null), events: [ev.id] });
@@ -265,6 +276,18 @@ export function handleShareOperations(bus: OperationBus, d: ShareDeps): void {
         if (!(await tx.share.setStatus(c.id, from, target, now))) return err(constraint('state', 'the contract changed meanwhile'));
         const next = (await tx.share.contract(c.id)) ?? c;
         await audited(tx, ctx, now, c.tenantId, action, c.id, [input.action]);
+        // ended by a teacher or a manager: the learner is told
+        if (target === 'ended' && !learner)
+          await tell(tx, {
+            tenantId: c.tenantId,
+            kind: 'share.ended',
+            params: { contractId: c.id, enrolmentId: c.enrolmentId },
+            source: c.id,
+            by: person,
+            at: now,
+            to: [c.personId],
+            newId: d.newId,
+          });
         const ev = changed(ctx, next, target);
         await tx.outbox.append([ev]);
         return ok({ data: view(next, await stateOf(tx, next, now), null), events: [ev.id] });

@@ -3,3 +3,4 @@
 !package-lock.json
 !src
 !docker/entrypoint.sh
+!i18n/email

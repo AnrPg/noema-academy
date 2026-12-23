@@ -170,6 +170,14 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_ended_by', n);
     end if;
+    -- notifications (010_notify.sql): the person's own go, with their deliveries; those they sent stay, anonymised
+    if to_regclass('inst.notifications') is not null then
+      execute 'delete from inst.notifications where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('notifications', n);
+      execute 'update inst.notifications set created_by = $3 where tenant_id = $1 and created_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('notifications_created_by', n);
+    end if;
     -- the enrolment context (007_enrolment.sql); a database without it has nothing to erase there
     if to_regclass('inst.enrolments') is not null then
       execute 'delete from inst.enrolments where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
@@ -267,6 +275,14 @@ begin
                                                                    where p.tenant_id = c.tenant_id and p.category = ''shared_learning''), 365)'
       using p_now;
     get diagnostics n = row_count; out := out || jsonb_build_object('shared_learning', n);
+  end if;
+  -- notifications (010_notify.sql), once old enough
+  if to_regclass('inst.notifications') is not null then
+    execute 'delete from inst.notifications x
+              where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''notifications''), 180)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('notifications', n);
   end if;
   return out;
 end $$;

@@ -24,5 +24,15 @@
   "email.reauth.heading": "Confirme que c’est bien toi",
   "email.reauth.intro": "Saisis ce code dans Noema Academy pour confirmer que c’est bien toi :",
   "email.common.linkFallback": "Si le bouton ne marche pas, copie cette adresse dans ton navigateur :",
-  "email.common.ignore": "Si tu n’as rien demandé, tu peux ignorer cet e-mail."
+  "email.common.ignore": "Si tu n’as rien demandé, tu peux ignorer cet e-mail.",
+  "email.notify.share.proposed.subject": "Un enseignant souhaite voir tes progrès",
+  "email.notify.share.proposed.body": "Un enseignant de ta classe souhaite voir une partie de ton apprentissage. Rien n’est partagé tant que tu n’as pas accepté. Ouvre l’application pour lire sa demande et répondre.",
+  "email.notify.share.ended.subject": "Le partage de tes progrès a pris fin",
+  "email.notify.share.ended.body": "Un enseignant ou ton école a mis fin au partage de ton apprentissage. Plus rien n’est envoyé désormais.",
+  "email.notify.class.posted.subject": "Nouvelle publication dans ta classe",
+  "email.notify.class.posted.body": "Il y a une nouvelle publication dans l’une de tes classes. Ouvre l’application pour la lire.",
+  "email.notify.enrol.joined.subject": "Quelqu’un a rejoint grâce à ton invitation",
+  "email.notify.enrol.joined.body": "Une personne a accepté ton invitation et a rejoint. Ouvre l’application pour voir qui.",
+  "email.notify.common.open": "Ouvrir Noema Academy",
+  "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
 }

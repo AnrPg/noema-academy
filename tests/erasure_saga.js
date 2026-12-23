@@ -148,7 +148,7 @@ const ok = (cond, what) => {
 
   // retention periods
   const periods = (await bus.call('audit.get_retention', { tenantId }, who('m'))).value.data.categories;
-  ok(periods.length === 6 && periods.every(c => c.days === c.defaultDays && c.basis), 'every member reads the periods (defaults, with the legal basis)');
+  ok(periods.length === 7 && periods.every(c => c.days === c.defaultDays && c.basis), 'every member reads the periods (defaults, with the legal basis)');
   const set = (category, days, asker) => bus.call('audit.set_retention', { tenantId, category, days }, who(asker));
   ok(code(await set('withdrawn_consents', 400, 't')) === 'auth.forbidden', 'a teacher does not set them');
   ok(code(await set('audit_log', 30, 'a')) === 'input.constraint', 'not below the legal minimum');

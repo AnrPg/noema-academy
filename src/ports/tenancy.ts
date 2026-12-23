@@ -8,6 +8,7 @@ import type { ConsentStore } from './consent.ts';
 import type { RetentionStore } from './retention.ts';
 import type { ClassroomStore } from './classroom.ts';
 import type { ShareStore } from './share.ts';
+import type { NotifyStore } from './notify.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -55,6 +56,8 @@ export interface TenancyTx {
   readonly classroom: ClassroomStore;
   /** share contracts and the events they let through (E1-SHARE), in the same transaction */
   readonly share: ShareStore;
+  /** notifications and the person's choices (TH1-NOT), in the same transaction */
+  readonly notify: NotifyStore;
   readonly outbox: ServerOutbox;
 }
 
