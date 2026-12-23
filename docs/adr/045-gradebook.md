@@ -1,0 +1,49 @@
+# ADR 045 · The gradebook: categories, scales as plugins, entries and locked periods
+
+* **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan G1-BOOK (PR 16, first part).
+* **See:** ADR 020 (plugins), 037 (rubric grades), 024 (the technical file), 033 (notifications)
+
+## Context
+
+Schools grade in different scales (0–20 in Greece, 0–10, percent, A–F, ECTS, words of their own) and weigh kinds of
+work differently. The plan asks for a gradebook whose final grade is always worked out, never stored, periods that
+lock, corrections that leave a trace, and progress on learning outcomes against the teacher's mastery threshold
+(decided 2026-12-22: 0.75–0.95, 0.85 unless set).
+
+## Decision
+
+- **Basis points.** Every grade is kept as basis points (0–10 000) with what the teacher wrote (`raw`). A scale only
+  reads and writes grades: numbers from a minimum to a maximum (written `17`, `17,5` or `17/20`), or bands of labels
+  from their lowest basis points, a label standing for the middle of its band. Converting goes through basis points
+  (`grade.convert`).
+- **Scales as plugins.** `gr20`, `gr10`, `percent`, `letter_af` and `ects` are built in
+  (src/features/gradebook/domain/scales.ts); a tenant's teachers and managers add their own (`grade.define_scale`,
+  ids `gs_…`, `inst.grade_scales`), read by every member. A new built-in scale is one entry in that list.
+- **A class's gradebook** (`grade.define_categories`, `inst.gradebooks`, `022_gradebook.sql`): categories with
+  relative whole-number weights, the scale and the mastery threshold, set by the class's teachers or the tenant's
+  managers, read by every member of the tenant. A category with grades cannot be dropped; changing the scale reads the
+  same entries in the new one.
+- **Entries** (`grade.record`, `inst.grade_entries`): written in the class's scale or taken from the learner's newest
+  rubric grade on an assignment of the class (final points over the rubric's most, ADR 037), tagged with learning
+  outcomes. Never changed (no update grant): a correction is a new entry that replaces one of the same learner, class
+  and category, once, with a reason. The audit names corrections and grades for locked periods by codes
+  (`correction`, `locked_period`), never the reason's words; the reason stays on the entry.
+- **Locking** (`grade.lock_period`): work dated before the lock is recorded only with a reason; a lock never moves back
+  (a trigger run as the caller, with the owner's bypass for the erasure).
+- **Worked out, never stored** (src/features/gradebook/domain/book.ts): the entries that count are those no later
+  entry replaced; a category's mean is the mean of its entries; the final grade is the weighted mean of the categories
+  that have entries (their weights rescaled), rounded to a basis point. `grade.get_gradebook` returns it per learner
+  with each category, in basis points and in the class's scale, and whether it passes.
+- **Outcomes** (`report.get_outcome_progress`): per learner and outcome, the mean of the entries tagged with it,
+  mastered at or above the class's threshold.
+- **Who reads:** a class's teachers and the tenant's managers everyone's; a learner their own; a guardian their
+  child's (the relation `guardian_of`). Row-level security keeps the same rules.
+- **Erasure:** the learner's entries go; who recorded others' entries, set a gradebook or made a scale stays,
+  anonymised. Events (`GradeCategoriesDefined`, `GradeScaleDefined`, `GradeRecorded`, `GradesLocked`) carry ids only.
+
+## Consequences
+
+- The gradebook evaluates learning outcomes (AI Act Annex III point 3(b)) but is no AI system: every number is the
+  teacher's or a mean of them. The technical file says so; a function that proposes grades would get its own section.
+- A tenant's scale is never changed or deleted once made, so old conversions stay true; a new one is made instead.
+- Screens come in UI-2 (PR 19); the pending-work board is the second part of PR 16.

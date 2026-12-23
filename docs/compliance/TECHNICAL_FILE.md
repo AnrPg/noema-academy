@@ -73,6 +73,11 @@ before it closes; `tests/compliance_file.py` checks it.
 Each section: **Status** (planned · built · in service), the task, the decision it takes, its inputs, the human oversight,
 the measures, the tests.
 
+The gradebook (plan G1-BOOK, ADR 045) evaluates learning outcomes (Annex III point 3(b)) but is no AI system: a teacher
+records every grade, the final grade and the progress on each outcome are weighted means worked out again from those
+grades every time, and the mastery threshold is the teacher's (0.75–0.95). It is kept here because a later function
+that proposes grades or levels from it would be one: such a function gets its own code and section before it is built.
+
 ### Ξ1
 
 - **Status:** built (LX-EVD, phase 1). Evidence with its observation condition; mastery only from independent evidence

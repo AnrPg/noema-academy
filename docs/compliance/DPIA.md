@@ -63,6 +63,14 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
+  The gradebook (ADR 045): a class's teachers and the tenant's managers record grades and read them all; a learner
+  reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
+  and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
+  learner's entries and keeps who recorded, set or made the rest, anonymised.
+  The pending-work board (ADR 046): read when asked from the assignments' own tables, it stores nothing. A class's
+  teachers and the tenant's managers see the class's pending work, a learner their own. A guardian sees, for their
+  ward only, each assignment's title, due time and whether it is handed in, late or missing; never the work, its files
+  or its grade. Reading it is not audited and sends no event.
   A practice's settings (ADR 049): one row per tenant with no person's data (its clock, language, currency, lesson,
   notice, week and subjects); members read them, managers change them, and the audit log keeps who changed which fields.
 
