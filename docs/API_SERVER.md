@@ -109,6 +109,9 @@ submission, of its parts, grades and comments; the erasure of who asked), and `0
 kind `assign.resubmit`. `assign.request_resubmission` lets a class's teachers ask for handed-in work again (docs/adr/038).
 `016_groups.sql` (group work) runs after `015_feedback.sql` and before `090_policies.sql`, with `014_submissions.sql` and
 `006_retention.sql` again; `assign.form_groups` lets a class's teachers form an assignment's groups (docs/adr/039).
+`017_peer.sql` (peer review) runs after `016_groups.sql` and before `090_policies.sql`, with `010_notify.sql` (kind
+`assign.peer_review`) and `006_retention.sql` again; `assign.assign_peer_reviews`, `assign.submit_peer_review` and
+`assign.get_peer_feedback` run peer review (docs/adr/040).
 
 ## noema-worker
 

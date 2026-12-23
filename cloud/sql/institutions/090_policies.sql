@@ -345,6 +345,17 @@ create policy assignment_groups_read on inst.assignment_groups for select using 
 create policy assignment_groups_create on inst.assignment_groups for insert with check (formed_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy assignment_groups_remove on inst.assignment_groups for delete using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
 
+-- peer_reviews
+alter table inst.peer_reviews enable row level security;
+drop policy if exists peer_reviews_read on inst.peer_reviews;
+drop policy if exists peer_reviews_create on inst.peer_reviews;
+drop policy if exists peer_reviews_change on inst.peer_reviews;
+drop policy if exists peer_reviews_remove on inst.peer_reviews;
+drop policy if exists peer_reviews_own on inst.peer_reviews;
+create policy peer_reviews_read on inst.peer_reviews for select using (reviewer_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.current_person() = any (authors) and status = 'submitted'));
+create policy peer_reviews_create on inst.peer_reviews for insert with check (assigned_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy peer_reviews_change on inst.peer_reviews for update using (reviewer_id = inst.current_person()) with check (reviewer_id = inst.current_person());
+
 -- submission_versions
 alter table inst.submission_versions enable row level security;
 drop policy if exists submission_versions_read on inst.submission_versions;

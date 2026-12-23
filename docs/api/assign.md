@@ -2,6 +2,93 @@
 
 Generated from the operation registry. Do not edit.
 
+## `assign.assign_peer_reviews`
+
+Ask the learners who handed in work to review each other's: 1 to 5 reviews of each piece of handed-in work, in a shuffled ring, never of their own or their group's. Anonymous to the authors unless you say otherwise (you always see who wrote them). The reviewers are told. Once per assignment. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/assign-peer-reviews` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `PeerReviewsAssigned` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "perWork": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "anonymous": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "perWork"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reviews": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "perWork": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "anonymous": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "assignmentId",
+    "reviews",
+    "perWork",
+    "anonymous"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Two reviews each, anonymous
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","perWork":2}
+```
+
 ## `assign.comment_inline`
 
 A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording; on the version handed in last, or an earlier one named. A teacher of the class or a manager.
@@ -1643,6 +1730,404 @@ Output:
 ```
 
 Example (learner): My feedback
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.get_peer_feedback`
+
+Peer review of an assignment: the reviews submitted on your work (without who wrote them when anonymous), and the work you were asked to review, with your reviews of it (links to its parts valid for 10 minutes). A teacher of the class or a manager reads a learner’s, every review with who wrote it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-peer-feedback` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "rubric": {
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "points": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "levels"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "maxPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "setBy": {
+          "type": "string"
+        },
+        "setAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "assignmentId",
+        "criteria",
+        "maxPoints",
+        "setBy",
+        "setAt"
+      ],
+      "additionalProperties": false
+    },
+    "received": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "submissionId": {
+            "type": "string",
+            "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "assigned",
+              "submitted"
+            ]
+          },
+          "anonymous": {
+            "type": "boolean"
+          },
+          "reviewerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "level": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "comment": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "criterion",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "submittedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "submissionId",
+          "status",
+          "anonymous",
+          "choices",
+          "comment"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "toReview": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "submissionId": {
+            "type": "string",
+            "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "assigned",
+              "submitted"
+            ]
+          },
+          "anonymous": {
+            "type": "boolean"
+          },
+          "reviewerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "level": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "comment": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "criterion",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "submittedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "work": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 50000
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:#/-]{1,200}$"
+                    },
+                    "correct": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "correct"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "kind": {
+                      "enum": [
+                        "file",
+                        "photo",
+                        "audio"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "mime",
+                    "size"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "text",
+              "results",
+              "parts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "submissionId",
+          "status",
+          "anonymous",
+          "choices",
+          "comment"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "assignmentId",
+    "learnerId",
+    "received",
+    "toReview"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What my classmates said
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123"}
@@ -4751,6 +5236,168 @@ Example (learner): Handed in on the train
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","clientKey":"k7Hq2mXr9pLw","deviceAt":"2027-01-15T17:40:00Z","results":[{"item":"e1","correct":true},{"item":"e2","correct":false}],"partIds":["sp_abc123"]}
+```
+
+## `assign.submit_peer_review`
+
+Submit your review of a classmate’s work you were asked to review: one level of the assignment’s rubric for every criterion (when it has one, with a comment on each if you like) and a comment on the whole. Once. It is your opinion, never a grade.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/submit-peer-review` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `PeerReviewSubmitted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reviewId": {
+      "type": "string",
+      "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "level": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "criterion",
+          "level"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 30
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 5000
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "reviewId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^pr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "assigned",
+        "submitted"
+      ]
+    },
+    "anonymous": {
+      "type": "boolean"
+    },
+    "reviewerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "level": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number"
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "level"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 5000
+    },
+    "submittedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "submissionId",
+    "status",
+    "anonymous",
+    "choices",
+    "comment"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Clear, units missing
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","reviewId":"pr_abc123","choices":[{"criterion":"reasoning","level":"full"},{"criterion":"units","level":"wrong"}],"comment":"Easy to follow; add the units."}
 ```
 
 ## `assign.upload_part`

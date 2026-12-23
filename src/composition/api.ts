@@ -229,7 +229,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     // rubrics, grades and comments (A1-ASG part 3)
-    handleFeedbackOperations(own, { transact: tenancy, now, newId });
+    handleFeedbackOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     handleGroupOperations(own, { transact: tenancy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });

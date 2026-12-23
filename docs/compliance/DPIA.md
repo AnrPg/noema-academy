@@ -50,6 +50,9 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   teacher's reason; it goes with its submission, and an erasure of a teacher keeps who asked, anonymised.
   Group work (ADR 039): a group's submission, its grade and comments are read by every member; an erasure takes the
   person out of the group, and the group's work stays with the others.
+  Peer review (ADR 040): a learner reads only the work they were asked to review, without its authors' names; the
+  authors read the reviews without who wrote them unless the teacher chose otherwise. A review is never a grade. An
+  erasure keeps a reviewer's reviews for the authors, anonymised.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

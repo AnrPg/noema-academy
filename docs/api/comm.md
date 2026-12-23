@@ -67,7 +67,8 @@ Output:
               "enrol.joined",
               "assign.published",
               "assign.graded",
-              "assign.resubmit"
+              "assign.resubmit",
+              "assign.peer_review"
             ]
           },
           "params": {
@@ -249,6 +250,16 @@ Output:
           "maxItems": 2
         },
         "assign.resubmit": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.peer_review": {
           "type": "array",
           "items": {
             "enum": [
@@ -519,6 +530,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "assign.peer_review": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -628,6 +649,16 @@ Output:
           "maxItems": 2
         },
         "assign.resubmit": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.peer_review": {
           "type": "array",
           "items": {
             "enum": [

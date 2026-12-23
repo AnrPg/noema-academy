@@ -10,6 +10,7 @@ import { pgClassroomStore } from './classroom.ts';
 import { pgAssignmentStore } from './assignments.ts';
 import { pgSubmissionStore } from './submissions.ts';
 import { pgFeedbackStore } from './feedback.ts';
+import { pgPeerStore } from './peer.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
 import { pgWebhookStore } from './webhooks.ts';
@@ -176,6 +177,7 @@ export const pgTenancyTx =
         assign: pgAssignmentStore(tx),
         submit: pgSubmissionStore(tx),
         feedback: pgFeedbackStore(tx),
+        peer: pgPeerStore(tx),
         outbox: pgOutbox(tx),
       });
     });
