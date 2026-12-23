@@ -33,7 +33,8 @@ real vendors come later (TD-15). Money must never be a float, and a record of mo
   writer); the tutor, the client's learner, the paying guardian and the tenant's managers read (`tutor.get_balance`:
   balances, packages with the lessons left, every entry). The client's learner is copied onto each row by the trigger,
   so the generated policies can name them.
-- **Erasure:** the ledger and the packages go with the client (the foreign keys' cascade), counted in the receipt.
+- **Erasure:** a client with ledger entries or packages is kept for tax law, anonymised, until the retention category
+  `tutor_ledger` has passed (ADR 023, changed 2026-12-23); a client without them goes with everything.
   This ledger is a record for the tutor and their client, not the tutor's bookkeeping; invoices the law makes them keep
   stay in their own accounts.
 - Every change and refusal is audited; `ChargeRecorded`, `PaymentRecorded`, `RefundRecorded` and `PaymentPending`

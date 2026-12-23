@@ -27,6 +27,13 @@ export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 
 /** A version of a consent or DPA text: its id and date, e.g. learning_data@2026-12-23. */
 export const TEXT_VERSION_PATTERN = '^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$';
+/**
+ * The version of the data processing agreement in force (docs/compliance/DPA.md, its **Version:** line). A tenant's
+ * owner signs this version; a learner is admitted only once it is signed (inst.dpa_version() in 005_consent.sql says the
+ * same; tests/compliance_file.py checks the three agree). A new text gets a new date here, in the SQL and in DPA.md.
+ */
+export const DPA_VERSION = 'dpa@2026-12-23';
+
 /** A calendar day, YYYY-MM-DD. */
 export const DAY_PATTERN = '^[0-9]{4}-[0-9]{2}-[0-9]{2}$';
 

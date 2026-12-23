@@ -71,7 +71,7 @@ const ACCEPT_REASONS: Readonly<Record<string, string>> = {
   used_up: 'the invitation has been used up',
   suspended: 'the tenant, or your membership in it, is suspended',
   full: 'the tenant has no room for more members',
-  no_dpa: 'the tenant has not signed the data processing agreement yet',
+  no_dpa: 'the tenant has not signed the data processing agreement in force yet',
 };
 
 export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps): void {

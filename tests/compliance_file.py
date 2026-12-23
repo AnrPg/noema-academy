@@ -9,7 +9,7 @@ The gate (X1-GATE): every task of phase 2, and every later task once it has star
 RISK_MAP.md and a section "### <task>" whose AI Act class, personal data and risk agree with the row; a task with a
 high-risk code is classed high-risk and only such a task is; a task with personal data names records that exist in
 RECORDS_OF_PROCESSING.md and has its section in DPIA.md §6; the records name every retention category and consent
-purpose; DPA.md carries a text version; INSTRUCTIONS_FOR_USE.md names every high-risk code; GATE.md is open, or closed
+purpose; DPA.md carries the version in force, the same as DPA_VERSION and inst.dpa_version(); INSTRUCTIONS_FOR_USE.md names every high-risk code; GATE.md is open, or closed
 with every item ticked and every task it depends on done."""
 import json, pathlib, re, sys
 
@@ -104,8 +104,16 @@ for name in purposes:
         errors.append(f'RECORDS_OF_PROCESSING.md: consent purpose `{name}` not named')
 if 'art. 30' not in records:
     errors.append('RECORDS_OF_PROCESSING.md: art. 30 not named')
-if not re.search(r'^\*\*Version:\*\* `dpa@\d{4}-\d{2}-\d{2}`$', dpa, re.M):
+m_dpa = re.search(r'^\*\*Version:\*\* `(dpa@\d{4}-\d{2}-\d{2})`$', dpa, re.M)
+if not m_dpa:
     errors.append('DPA.md: no **Version:** `dpa@YYYY-MM-DD` line')
+else:
+    # the version in force is the same in the text, the code (DPA_VERSION) and the database (inst.dpa_version())
+    ts = re.search(r"export const DPA_VERSION = '([^']+)'", src('src/contracts/consent.ts'))
+    sql = re.search(r"function inst\.dpa_version\(\).*?select '([^']+)'::text", src('cloud/sql/institutions/005_consent.sql'), re.S)
+    for where, found in (('DPA_VERSION in src/contracts/consent.ts', ts), ('inst.dpa_version() in 005_consent.sql', sql)):
+        if not found or found.group(1) != m_dpa.group(1):
+            errors.append(f'DPA.md is {m_dpa.group(1)}, but {where} is {found.group(1) if found else "missing"}')
 for code in hr:
     if f'| {code} |' not in instructions:
         errors.append(f'INSTRUCTIONS_FOR_USE.md: no row for {code}')

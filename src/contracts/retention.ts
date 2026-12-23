@@ -88,6 +88,29 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'Handed-in work and its files are kept while a grade may be questioned or a school must show it (GDPR art. 5(1)(e); the tenant sets its own period within the law of its country).',
   },
+  {
+    id: 'grades',
+    defaultDays: 3650,
+    minDays: 365,
+    maxDays: 18250,
+    basis:
+      'Grades are kept, counted from the day a grade was taken, as long as a school must show a learner’s record; schools often must keep them for many years (GDPR art. 5(1)(e), 6(1)(c); the tenant sets its period within the law of its country).',
+  },
+  {
+    id: 'class_posts',
+    defaultDays: 730,
+    minDays: 30,
+    maxDays: 3650,
+    basis: 'A class’s posts are kept while the class may still read them back (GDPR art. 5(1)(e)).',
+  },
+  {
+    id: 'tutor_ledger',
+    defaultDays: 2190,
+    minDays: 1825,
+    maxDays: 7300,
+    basis:
+      'An erased client’s charges, payments, refunds and packages are kept, anonymised, as tax law requires (in Greece at least five years from the end of the tax year), counted from the newest entry (GDPR art. 17(3)(b)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

@@ -50,7 +50,7 @@ const ok = (cond, what) => {
   for (const [p, role] of [['l', 'learner'], ['m', 'learner'], ['g', 'guardian']])
     await store.transact('t', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }));
   await store.transact('t', tx => tx.access.addRelation({ tenantId, subjectId: 'g', relation: 'guardian_of', objectId: 'l', createdBy: 't', createdAt: now }));
-  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-03-15', signerName: 'T', signerRole: 'Owner' }, 't');
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'T', signerRole: 'Owner' }, 't');
 
   // 1 · clients and notes
   ok(why(await call('tutor.add_client', { tenantId, learnerId: 'm', name: 'M' }, 'l')) === 'not_allowed', 'a learner keeps no clients');

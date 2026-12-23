@@ -43,10 +43,10 @@ and the rules for later phases are in docs/adr/050.
   `research`) and the DPA are published in the app in en, el, ru, de, fr, their version ids equal to what the app records.
 - [ ] **G5 · Screens for the people who oversee.** The oversight queue for managers, the consents and the DPA, a learner's
   disagreement and the share contract are reachable in the screens of UI-2.
-- [ ] **G6 · Current DPA.** Admitting learners requires the tenant's signature of the current DPA version, not any
-  version (today `inst.accept_invitation` checks for any signature).
-- [ ] **G7 · Retention of school and tutoring records.** Retention categories for grades and for class posts; an erasure
-  keeps, anonymised, the ledger entries the tutor's tax law requires.
+- [x] **G6 · Current DPA.** Admitting learners requires the tenant's signature of the DPA version in force
+  (`DPA_VERSION`, `inst.dpa_version()`), and only that version is signed.
+- [x] **G7 · Retention of school and tutoring records.** Retention categories `grades` and `class_posts`; an erasure
+  keeps an erased tutoring client's books, anonymised, for `tutor_ledger` (ADR 023).
 - [ ] **G8 · Infrastructure facts.** Recorded in DPA Annex 2 and 3 and the records: the Grafana Cloud zone, the period of
   the ingress's access logs; backups (P0-DEP) encrypted, in the EU, kept at most 35
   days, a restore tested, and erasures since a backup run again after a restore.

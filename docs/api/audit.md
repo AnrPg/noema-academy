@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `audit.get_dpa`
 
-Whether the tenant signed the data processing agreement: the newest version signed, by whom and when. Any member of the tenant.
+Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.
 
 | | |
 |---|---|
@@ -45,6 +45,10 @@ Output:
     "signed": {
       "type": "boolean"
     },
+    "currentVersion": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
     "textVersion": {
       "type": "string",
       "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -66,7 +70,8 @@ Output:
     }
   },
   "required": [
-    "signed"
+    "signed",
+    "currentVersion"
   ],
   "additionalProperties": false
 }
@@ -293,7 +298,10 @@ Output:
               "shared_learning",
               "notifications",
               "webhook_deliveries",
-              "submissions"
+              "submissions",
+              "grades",
+              "class_posts",
+              "tutor_ledger"
             ]
           },
           "days": {
@@ -681,7 +689,10 @@ Input:
         "shared_learning",
         "notifications",
         "webhook_deliveries",
-        "submissions"
+        "submissions",
+        "grades",
+        "class_posts",
+        "tutor_ledger"
       ]
     },
     "days": {
@@ -715,7 +726,10 @@ Output:
         "shared_learning",
         "notifications",
         "webhook_deliveries",
-        "submissions"
+        "submissions",
+        "grades",
+        "class_posts",
+        "tutor_ledger"
       ]
     },
     "days": {
@@ -745,7 +759,7 @@ Example (admin): Below the legal minimum
 
 ## `audit.sign_dpa`
 
-Sign one version of the data processing agreement for the tenant (GDPR art. 28), with the signer’s name and role. Only the tenant’s owner; a version is signed once.
+Sign the data processing agreement in force for the tenant (GDPR art. 28), with the signer’s name and role. Only the tenant’s owner; only the version in force (`currentVersion` of audit.get_dpa), once. No learner is admitted before it is signed.
 
 | | |
 |---|---|
@@ -805,6 +819,10 @@ Output:
     "signed": {
       "type": "boolean"
     },
+    "currentVersion": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
     "textVersion": {
       "type": "string",
       "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -826,7 +844,8 @@ Output:
     }
   },
   "required": [
-    "signed"
+    "signed",
+    "currentVersion"
   ],
   "additionalProperties": false
 }
