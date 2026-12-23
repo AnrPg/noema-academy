@@ -14,8 +14,10 @@ import {
   channelsFor,
   clockOf,
   isTimeZone,
+  MAX_PUSH_DEVICES,
   minutesOf,
   NOTIFY_KINDS,
+  pushEndpointProblem,
   type Notification,
   type NotifyChannel,
   type NotifyKind,
@@ -28,6 +30,8 @@ export interface NotifyDeps {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
   readonly newId: () => string;
+  /** the server's VAPID public key (base64url), or null when Web Push is not set up */
+  readonly vapidPublicKey?: string | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
@@ -178,4 +182,35 @@ export function handleNotifyOperations(bus: OperationBus, d: NotifyDeps): void {
       });
     },
   );
+
+  // Web Push: the server's key for the browser's subscribe(), and the person's devices
+  bus.handle('comm.get_push_key', () =>
+    Promise.resolve(ok({ data: d.vapidPublicKey ? { available: true, publicKey: d.vapidPublicKey } : { available: false } })),
+  );
+
+  bus.handle('comm.subscribe_push', async (input: { endpoint: string; keys: { p256dh: string; auth: string } }, ctx) => {
+    const person = ctx.principal.id;
+    if (pushEndpointProblem(input.endpoint))
+      return err(new NoemaError('input.invalid', 'not a browser’s push service', { params: { field: 'endpoint' } }));
+    return d.transact(person, async tx => {
+      const at = d.now();
+      await tx.notify.subscribePush(
+        { endpoint: input.endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, createdAt: at },
+        MAX_PUSH_DEVICES,
+      );
+      const ev = event(ctx, 'noema.comm.PushSubscribed.v1', person, { personId: person });
+      await tx.outbox.append([ev]);
+      return ok({ data: { devices: (await tx.notify.pushSubscriptions()).length }, events: [ev.id] });
+    });
+  });
+
+  bus.handle('comm.unsubscribe_push', async (input: { endpoint: string }, ctx) => {
+    const person = ctx.principal.id;
+    return d.transact(person, async tx => {
+      const removed = await tx.notify.unsubscribePush(input.endpoint);
+      const ev = event(ctx, 'noema.comm.PushUnsubscribed.v1', person, { personId: person, removed });
+      await tx.outbox.append([ev]);
+      return ok({ data: { removed, devices: (await tx.notify.pushSubscriptions()).length }, events: [ev.id] });
+    });
+  });
 }

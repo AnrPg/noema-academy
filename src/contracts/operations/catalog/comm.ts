@@ -5,7 +5,15 @@
 import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, open, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
-import { CLOCK_PATTERN, NOTIFICATION_ID_PATTERN, NOTIFY_CHANNELS, NOTIFY_KINDS } from '../../notify.ts';
+import {
+  CLOCK_PATTERN,
+  MAX_PUSH_DEVICES,
+  NOTIFICATION_ID_PATTERN,
+  NOTIFY_CHANNELS,
+  NOTIFY_KINDS,
+  P256DH_PATTERN,
+  PUSH_AUTH_PATTERN,
+} from '../../notify.ts';
 
 const NOTIFICATION_ID = str({ pattern: NOTIFICATION_ID_PATTERN });
 const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
@@ -107,6 +115,62 @@ export const COMM_OPERATIONS: readonly OperationDescriptor[] = [
         input: { quiet: { from: '22:00', to: '07:00' }, timeZone: 'Europe/Athens', channels: { 'class.posted': ['email'] } },
       },
     ],
+    runs: 'server',
+  }),
+  query({
+    name: 'comm.get_push_key',
+    context: 'C11',
+    summary:
+      "The server's Web Push key (VAPID, base64url), for the browser's pushManager.subscribe(); available is false when push is not set up.",
+    audiences: ['admin', 'teacher', 'learner', 'guardian'],
+    input: obj({}, []),
+    output: obj({ available: bool(), publicKey: str({ pattern: '^[A-Za-z0-9_-]{86,88}$' }) }, ['available']),
+    errors: [],
+    examples: [{ title: 'The key', audience: 'learner', input: {} }],
+    runs: 'server',
+  }),
+  command({
+    name: 'comm.subscribe_push',
+    context: 'C11',
+    summary: `Get your notifications as pushes on this device too (the browser's push subscription: its endpoint and keys). You keep your ${String(MAX_PUSH_DEVICES)} newest devices; push goes only where your choices name it.`,
+    audiences: ['admin', 'teacher', 'learner', 'guardian'],
+    input: obj(
+      {
+        endpoint: str({ minLength: 9, maxLength: 1000, pattern: '^https://' }),
+        keys: obj({ p256dh: str({ pattern: P256DH_PATTERN }), auth: str({ pattern: PUSH_AUTH_PATTERN }) }, ['p256dh', 'auth']),
+      },
+      ['endpoint', 'keys'],
+    ),
+    output: obj({ devices: int({ minimum: 0 }) }, ['devices']),
+    errors: ['input.invalid'],
+    emits: ['PushSubscribed'],
+    idempotent: true,
+    examples: [
+      {
+        title: 'This browser',
+        audience: 'learner',
+        input: {
+          endpoint: 'https://fcm.googleapis.com/fcm/send/abc123',
+          keys: {
+            p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+            auth: 'tBHItJI5svbpez7KI4CCXg',
+          },
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'comm.unsubscribe_push',
+    context: 'C11',
+    summary: 'Stop pushes to one of your devices (its endpoint).',
+    audiences: ['admin', 'teacher', 'learner', 'guardian'],
+    input: obj({ endpoint: str({ minLength: 9, maxLength: 1000 }) }, ['endpoint']),
+    output: obj({ removed: bool(), devices: int({ minimum: 0 }) }, ['removed', 'devices']),
+    errors: [],
+    emits: ['PushUnsubscribed'],
+    idempotent: true,
+    examples: [{ title: 'Not on this browser', audience: 'learner', input: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123' } }],
     runs: 'server',
   }),
 ];

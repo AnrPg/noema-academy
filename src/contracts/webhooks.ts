@@ -17,7 +17,13 @@ export const WEBHOOK_DELIVERY_ID_PATTERN = '^wd_[A-Za-z0-9_-]{6,80}$';
  *  (C21: consent records, erasure and export requests, which name the person exercising them): never by webhook */
 const CLOSED_CONTEXTS = new Set(['C13', 'C14', 'C15', 'C21']);
 /** a person's own business */
-const PERSONAL = new Set(['NotificationPreferencesSet', 'NotificationsRead', 'NotificationDispatched']);
+const PERSONAL = new Set([
+  'NotificationPreferencesSet',
+  'NotificationsRead',
+  'NotificationDispatched',
+  'PushSubscribed',
+  'PushUnsubscribed',
+]);
 /** The names of the events a webhook may subscribe to. */
 export const WEBHOOK_EVENTS: readonly string[] = Object.freeze(
   EVENT_CATALOG.filter(e => e.privacy === 'ids_only' && !CLOSED_CONTEXTS.has(e.context) && !PERSONAL.has(e.name))

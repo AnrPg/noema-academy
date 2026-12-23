@@ -9,6 +9,8 @@ import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
 import { pgDeliveryQueue } from '../adapters/postgres/notify.ts';
 import { brevoMailer } from '../adapters/brevo/mailer.ts';
+import { webPusher } from '../adapters/webpush/webpush.ts';
+import type { Pusher } from '../ports/pusher.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
 import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
@@ -80,7 +82,23 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const catalogs = loadEmailCatalogs(
     env['NOEMA_EMAIL_I18N_DIR'] ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'email'),
   );
-  const deliveries = { queue: pgDeliveryQueue(sql), mailer, catalogs, siteUrl, now: Date.now };
+  // Web Push to the person's devices when NOEMA_VAPID_PUBLIC_KEY, NOEMA_VAPID_PRIVATE_KEY and NOEMA_VAPID_SUBJECT (a
+  // mailto: or https: contact for the push services) are set; without them push deliveries are skipped
+  const vapid = {
+    publicKey: env['NOEMA_VAPID_PUBLIC_KEY'] ?? '',
+    privateKey: env['NOEMA_VAPID_PRIVATE_KEY'] ?? '',
+    subject: env['NOEMA_VAPID_SUBJECT'] ?? '',
+  };
+  const pusher = ((): Pusher | null => {
+    if (!vapid.publicKey || !vapid.privateKey || !/^(mailto:|https:\/\/)/.test(vapid.subject) || !/^https?:\/\//.test(siteUrl)) return null;
+    try {
+      return webPusher(vapid);
+    } catch {
+      return null; // keys that are not a P-256 pair
+    }
+  })();
+  if ((vapid.publicKey || vapid.privateKey) && !pusher) tracer.log('warn', 'worker.push', { 'error.type': 'push_settings_incomplete' });
+  const deliveries = { queue: pgDeliveryQueue(sql), mailer, pusher, catalogs, siteUrl, now: Date.now };
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;

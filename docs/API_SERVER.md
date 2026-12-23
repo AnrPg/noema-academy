@@ -87,6 +87,9 @@ person their notifications and choices (docs/adr/033).
 `011_webhooks.sql` (webhook subscriptions and their deliveries, and the worker's queue `integrations_webhooks`) runs
 after `010_notify.sql` and before `090_policies.sql`. `hooks.subscribe`, `hooks.unsubscribe`, `hooks.list` and
 `hooks.replay` let a tenant's managers send its events to their own systems (docs/adr/034).
+`012_push.sql` (each person's Web Push devices) runs after `011_webhooks.sql` and before `090_policies.sql`.
+`comm.get_push_key`, `comm.subscribe_push` and `comm.unsubscribe_push` let a person get their notifications as pushes on
+their devices; the API gives the VAPID public key from `NOEMA_VAPID_PUBLIC_KEY` (docs/adr/033).
 
 ## noema-worker
 
@@ -101,6 +104,10 @@ After each tick it sends the notifications that are due (docs/adr/033): e-mail t
 and `NOEMA_MAIL_FROM` (e.g. `Noema Academy <no-reply@example.org>`), linking to `NOEMA_SITE_URL`, in the texts of
 `i18n/email` (another folder with `NOEMA_EMAIL_I18N_DIR`). Without the key, e-mails are skipped; notifications still
 reach the app.
+Pushes go to the person's devices with `NOEMA_VAPID_PUBLIC_KEY`, `NOEMA_VAPID_PRIVATE_KEY` and `NOEMA_VAPID_SUBJECT` (a
+`mailto:` or `https:` contact the push services can reach) and `NOEMA_SITE_URL`; without them pushes are skipped.
+`noema vapid-keys` (or `node --experimental-strip-types src/composition/vapid-keys-node.ts`) prints a new key pair as
+two env lines: keep the private one in the worker's encrypted secret.
 It also sends the webhooks that are due (docs/adr/034), signed by Standard Webhooks; it needs no setting, and calls no
 endpoint whose name resolves to a private or cluster address.
 

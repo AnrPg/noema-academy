@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 011_webhooks.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 012_push.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -347,6 +347,18 @@ try:
     ok(psql(f"insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, replay, status, due_at, created_at) values ('wd_replay03', 'wh_rlstest1', 'tn_a', 'x', 'x', '{{}}', true, 'pending', 1, 1)", 'a', expect_error=True), 'nor for another tenant’s subscription')
     ok(psql("select inst.finish_webhook(id, 1, 'failed', 40, null, 410, 'http_410', true) from inst.claim_webhooks(40, 10)") == ['t'] and psql("select status || ' ' || disabled_reason from inst.webhook_subscriptions", 'b') == ['disabled gone'], 'an endpoint that answers 410 stops the subscription')
     ok(psql("update inst.webhook_subscriptions set status = 'active' returning 1", 'b', expect_error=True), 'and a stopped one does not start again')
+
+    # Web Push devices: each person's own; adding an endpoint takes it from whoever had it; only the worker reads them
+    ps = "select inst.add_push_subscription('https://fcm.googleapis.com/fcm/send/{e}', '" + 'B' * 87 + "', '" + 'a' * 22 + "', {at}, 2)"
+    for i in range(1, 4): psql(ps.format(e=f'd{i}', at=i), 'z')
+    ok(psql("select endpoint from inst.push_subscriptions order by endpoint", 'z') == ['https://fcm.googleapis.com/fcm/send/d2', 'https://fcm.googleapis.com/fcm/send/d3'], 'a person keeps their newest devices')
+    ok(psql("select count(*) from inst.push_subscriptions", 't') == ['0'], 'nobody else reads them')
+    psql(ps.format(e='d3', at=9), 't')
+    ok(psql("select count(*) from inst.push_subscriptions", 'z') == ['1'] and psql("select count(*) from inst.push_subscriptions", 't') == ['1'], 'the same browser signed in as another person moves to them')
+    ok(psql("insert into inst.push_subscriptions (endpoint, person_id, p256dh, auth, created_at) values ('https://x/', 'z', '" + 'B' * 87 + "', '" + 'a' * 22 + "', 1)", 't', expect_error=True), 'nobody adds a device in another’s name')
+    ok(psql("delete from inst.push_subscriptions returning 1", 't') == ['1'] and psql("select count(*) from inst.push_subscriptions", 'z') == ['1'], 'a person removes only their own')
+    ok(psql("select * from inst.push_targets('z')", 'z', expect_error=True) and psql("select inst.drop_push_subscription('x')", 'z', expect_error=True), 'the worker’s functions refuse inside a person’s unit of work')
+    ok(psql("select endpoint from inst.push_targets('z')") == ['https://fcm.googleapis.com/fcm/send/d2'] and psql("select inst.drop_push_subscription('https://fcm.googleapis.com/fcm/send/d2')") == ['t'], 'the worker reads a person’s devices and drops one that is gone')
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
