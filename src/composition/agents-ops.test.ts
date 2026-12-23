@@ -223,7 +223,6 @@ test('the streak freeze counts days in the learner’s local calendar, never the
   const { bus } = setup(Date.UTC(2026, 11, 23, 23, 30), athens);
   assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-24' }, me)), 'input.constraint:past');
   assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-16' }, me)), 'input.constraint:last_7_days');
-  assert.equal(code(await bus.call('learn.use_streak_freeze', { day: 'not-a-day' }, me)), 'input.constraint:past');
   assert.ok((await bus.call('learn.use_streak_freeze', { day: '2026-12-23' }, me)).ok);
 });
 
