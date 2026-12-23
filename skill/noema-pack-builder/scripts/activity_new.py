@@ -89,7 +89,9 @@ if runtime == 'code@1':   # the starter files (code/), the model answer (solutio
     for f in os.listdir(src):
         if f in ('code', 'solution'): shutil.copytree(os.path.join(src, f), os.path.join(dst, f))
         elif f == 'checks.json' or f.startswith('setup.') or f.startswith('strings.'): shutil.copy(os.path.join(src, f), dst)
-    main = 'code/' + sorted(os.listdir(os.path.join(src, 'code')))[0]
+    _ent = os.path.basename(json.load(open(os.path.join(src, 'activity.json'), encoding='utf-8')).get('entry') or '')   # the reference's declared entry, never the alphabetically first file (data.csv < main.py)
+    if not _ent or not os.path.isfile(os.path.join(src, 'code', _ent)): sys.exit(f'✗ the reference {ref} names no entry among its code/ files')
+    main = 'code/' + _ent
 for f in os.listdir(src) if runtime != 'code@1' else []:
     if (f == main and not h5p_file) or f.startswith('strings.') or (f.startswith('content.') and not h5p_file) or (runtime in ('py-module@1', 'wasm-module@1') and f == 'spec.json'): shutil.copy(os.path.join(src, f), dst)
 if h5p_file: shutil.copy(h5p_file, os.path.join(dst, 'item.h5p'))

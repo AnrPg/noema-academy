@@ -16,8 +16,74 @@
     "Chloé",
     2,
     105.5
+   ],
+   [
+    "Eli",
+    1,
+    105.5
    ]
   ],
   "ordered": true
+ },
+ {
+  "label": "tColumns",
+  "rows": [
+   [
+    "Boris",
+    1,
+    300.0
+   ],
+   [
+    "Ada",
+    3,
+    215.0
+   ],
+   [
+    "Chloé",
+    2,
+    105.5
+   ],
+   [
+    "Eli",
+    1,
+    105.5
+   ]
+  ],
+  "columns": [
+   "name",
+   "orders",
+   "spent"
+  ]
+ },
+ {
+  "label": "tWho",
+  "hidden": true,
+  "rows": [
+   [
+    "Boris",
+    1,
+    300.0
+   ],
+   [
+    "Ada",
+    3,
+    215.0
+   ],
+   [
+    "Chloé",
+    2,
+    105.5
+   ],
+   [
+    "Eli",
+    1,
+    105.5
+   ]
+  ]
+ },
+ {
+  "label": "tUnchanged",
+  "hidden": true,
+  "query": "SELECT (SELECT COUNT(*) FROM customers) = 5 AND (SELECT COUNT(*) FROM orders) = 7 AND (SELECT SUM(total) FROM orders) = 726"
  }
 ]

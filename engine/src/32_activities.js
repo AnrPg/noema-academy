@@ -185,8 +185,8 @@ const ACT = (() => {
     learnt('activity.attempted', sess.ex.id, { attempt: a });
   }
 
-  /* ---------- graders (Strategy): reported — the activity reports its result; checks — host-side rules (P2, the expression language) ---------- */
-  registerGrader({ id: 'reported', grade: sess => sess.result ? { ok: !!sess.result.passed, score: sess.result.score } : null });
+  /* ---------- graders (Strategy): reported — the activity reports its result (detail 'stale': code@1's code changed since its last test run, so Check waits); checks — host-side rules (P2, the expression language) ---------- */
+  registerGrader({ id: 'reported', grade: sess => sess.result && sess.result.detail !== 'stale' ? { ok: !!sess.result.passed, score: sess.result.score } : null });
   /** checks: { mode: 'checks', checks: [{ expr, label?, weight? }], pass? } — the app evaluates each expression on the activity's current
       values (params, derived, the engine's outputs; runtimes that expose them: sim-spec@1). score = the weighted share of checks met,
       × 0.85 per hint used (never below × 0.5); passed = share >= pass (default 1). Nothing done yet (no event) → null: Check waits. */
