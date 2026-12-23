@@ -37,6 +37,9 @@ import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
 import type { Reteach } from '../../contracts/insight.ts';
+import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
+import type { ItemStatsScope } from '../../contracts/quality.ts';
+import type { ItemStatsWork } from '../../ports/quality.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
@@ -87,6 +90,8 @@ interface Tables {
   postSeq: number;
   shareContracts: Map<string, ShareContract>;
   sharedEvents: SharedEvent[];
+  itemStatsScopes: ItemStatsScope[];
+  itemStats: StoredItemStat[];
   notifyPrefs: Map<string, NotifyPrefs>;
   notifications: Notification[];
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
@@ -146,6 +151,8 @@ const copy = (t: Tables): Tables => ({
   postSeq: t.postSeq,
   shareContracts: new Map(t.shareContracts),
   sharedEvents: [...t.sharedEvents],
+  itemStatsScopes: [...t.itemStatsScopes],
+  itemStats: [...t.itemStats],
   notifyPrefs: new Map(t.notifyPrefs),
   notifications: [...t.notifications],
   deliveries: [...t.deliveries],
@@ -722,6 +729,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         }
         erased['share_contracts'] = gone;
         Object.assign(anonymised, { share_contracts_proposed_by: proposed, share_contracts_ended_by: ended });
+        // the quality statistics hold no learner, only counts: the tenant's are worked out again without the person's answers
+        let recounted = 0;
+        db.t.itemStatsScopes = db.t.itemStatsScopes.map(x => (x.tenantId === t ? (recounted++, { ...x, through: -1 }) : x));
+        anonymised['item_stats_recounted'] = recounted;
         // notifications: the person's own go (with their deliveries); those they sent stay, anonymised
         [db.t.notifications, erased['notifications']] = count(db.t.notifications, x => x.tenantId === t && x.personId === who);
         db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
@@ -1796,6 +1807,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     postSeq: 0,
     shareContracts: new Map(),
     sharedEvents: [],
+    itemStatsScopes: [],
+    itemStats: [],
     notifyPrefs: new Map(),
     notifications: [],
     deliveries: [],
@@ -1870,6 +1883,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             gradebook: gradebookFor(db, factsFor(db, person)),
             pending: pendingFor(db, factsFor(db, person)),
             insight: insightFor(db, factsFor(db, person)),
+            quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             outbox: buffered,
           });
@@ -1926,3 +1940,8 @@ export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders =
     return due.length;
   },
 });
+
+/** The worker's quality statistics over a memory tenancy, as the functions of 025_quality.sql: a save and its events
+ *  commit together (in a unit of work run as the worker). */
+export const memoryItemStatsWork = (tenancy: MemoryTenancy, worker = 'service:worker'): ItemStatsWork =>
+  itemStatsWorkOver(tenancy.db, work => tenancy.transact(worker, tx => work(events => tx.outbox.append(events))));

@@ -799,6 +799,18 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   },
   // files waiting to leave the file store: the worker's alone (definer functions)
   { table: 'file_garbage', select: { any: [] }, insert: { any: [] } },
+  // content quality from mistakes (docs/adr/048): a read model only the worker writes (its functions in 025_quality.sql);
+  // a class's teachers read their class's, the tenant's managers every class's and the tenant's own (class_id null)
+  {
+    table: 'item_stats_scopes',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: { any: [] },
+  },
+  {
+    table: 'item_stats',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: { any: [] },
+  },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
   // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
   {
