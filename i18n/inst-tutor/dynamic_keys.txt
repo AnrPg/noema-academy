@@ -1,0 +1,13 @@
+inst.tutor.payer.*      # inst.tutor.payer.<learner|guardian>: who pays (src/features/tutoring/ui/inst-clients.ts, inst-client.ts)
+inst.tutor.entry.*      # inst.tutor.entry.<charge|payment|refund>: a ledger entry's kind (inst-ledger.ts)
+inst.tutor.category.*   # inst.tutor.category.<category>: what a charge is for, how a payment was made (inst-ledger.ts)
+inst.tutor.report.*     # inst.tutor.report.<draft|sent>: a report's status (inst-client.ts, inst-report.ts)
+inst.tutor.err.*        # inst.tutor.err.<rule>: the server's input.constraint rules of tutor.* (inst-kit.ts tutorError)
+inst.tutor.balance.*    # owed or credit (inst-client.ts, inst-ledger.ts, inst-report.ts)
+inst.tutor.cancel.*     # done or late (inst-bookings.ts)
+inst.tutor.booking.*    # cancelled or late (inst-bookings.ts)
+inst.tutor.hours.*      # first or replace (inst-hours.ts)
+inst.tutor.charge.*     # inst.tutor.<form>.title / .save of the ledger's forms (inst-ledger.ts #form)
+inst.tutor.payment.*
+inst.tutor.refund.*
+inst.tutor.package.*

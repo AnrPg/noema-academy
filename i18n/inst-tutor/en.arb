@@ -1,3 +1,751 @@
 {
-  "@@locale": "en"
+  "@@locale": "en",
+  "inst.tutor.nav": "Tutoring",
+  "@inst.tutor.nav": {
+    "description": "Nav entry of the tutor's section (their private clients)."
+  },
+  "inst.tutor.navSub": "Your clients, their lessons, money and reports",
+  "@inst.tutor.navSub": {
+    "description": "One line under the tutoring nav entry on the overview."
+  },
+  "inst.tutor.clients.title": "Your clients",
+  "@inst.tutor.clients.title": {
+    "description": "Title of the list of a tutor's clients."
+  },
+  "inst.tutor.clients.empty": "No clients yet. Add the first one below.",
+  "@inst.tutor.clients.empty": {
+    "description": "The list of clients when there is none yet."
+  },
+  "inst.tutor.clients.add": "Add a client",
+  "@inst.tutor.clients.add": {
+    "description": "Disclosure that opens the form to add a client."
+  },
+  "inst.tutor.clients.addGo": "Add",
+  "@inst.tutor.clients.addGo": {
+    "description": "Button: add the client."
+  },
+  "inst.tutor.clients.added": "Client added",
+  "@inst.tutor.clients.added": {
+    "description": "Short message after a client was added."
+  },
+  "inst.tutor.clients.learner": "Learner’s account",
+  "@inst.tutor.clients.learner": {
+    "description": "Field: the learner's account in the institution."
+  },
+  "inst.tutor.clients.learnerTip": "The learner must be a member of this institution. Learners of your classes are suggested as you type.",
+  "@inst.tutor.clients.learnerTip": {
+    "description": "Tooltip of the learner field."
+  },
+  "inst.tutor.clients.name": "Name you use",
+  "@inst.tutor.clients.name": {
+    "description": "Field: the name the tutor uses for the client."
+  },
+  "inst.tutor.clients.payer": "Who pays",
+  "@inst.tutor.clients.payer": {
+    "description": "Field: who pays for the lessons."
+  },
+  "inst.tutor.clients.guardian": "Guardian’s account",
+  "@inst.tutor.clients.guardian": {
+    "description": "Field: the paying guardian's account."
+  },
+  "inst.tutor.payer.learner": "Learner pays",
+  "@inst.tutor.payer.learner": {
+    "description": "Who pays: the learner themselves (option and pill)."
+  },
+  "inst.tutor.payer.guardian": "Guardian pays",
+  "@inst.tutor.payer.guardian": {
+    "description": "Who pays: a guardian (parent) of the learner (option and pill)."
+  },
+  "inst.tutor.client.title": "Client",
+  "@inst.tutor.client.title": {
+    "description": "Crumb of a client's page."
+  },
+  "inst.tutor.client.lessons": "Lessons",
+  "@inst.tutor.client.lessons": {
+    "description": "Heading: the client's lessons to come."
+  },
+  "inst.tutor.client.noLessons": "No lesson booked.",
+  "@inst.tutor.client.noLessons": {
+    "description": "No lesson is booked."
+  },
+  "inst.tutor.minutes": "{n, plural, one {# min} other {# min}}",
+  "@inst.tutor.minutes": {
+    "description": "A lesson's length in minutes."
+  },
+  "inst.tutor.booking.cancelled": "Cancelled",
+  "@inst.tutor.booking.cancelled": {
+    "description": "Pill of a cancelled lesson."
+  },
+  "inst.tutor.booking.late": "Cancelled late",
+  "@inst.tutor.booking.late": {
+    "description": "Pill of a lesson cancelled late (after the free time)."
+  },
+  "inst.tutor.book.go": "Book a lesson",
+  "@inst.tutor.book.go": {
+    "description": "Disclosure: book a lesson."
+  },
+  "inst.tutor.book.at": "Starts at",
+  "@inst.tutor.book.at": {
+    "description": "Field: when the lesson starts."
+  },
+  "inst.tutor.book.minutes": "Minutes",
+  "@inst.tutor.book.minutes": {
+    "description": "Field: the lesson's length in minutes (optional)."
+  },
+  "inst.tutor.book.minutesTip": "Leave it empty for the length set in your weekly hours.",
+  "@inst.tutor.book.minutesTip": {
+    "description": "Tooltip of the minutes field."
+  },
+  "inst.tutor.book.client": "Client",
+  "@inst.tutor.book.client": {
+    "description": "Field: which client the lesson is for."
+  },
+  "inst.tutor.book.save": "Book",
+  "@inst.tutor.book.save": {
+    "description": "Button: book the lesson."
+  },
+  "inst.tutor.book.done": "Lesson booked",
+  "@inst.tutor.book.done": {
+    "description": "Short message after a lesson was booked."
+  },
+  "inst.tutor.book.pick": "Pick a free time of your tutor:",
+  "@inst.tutor.book.pick": {
+    "description": "Above the free slots a learner or guardian can book."
+  },
+  "inst.tutor.book.noSlots": "No free time in the next two weeks.",
+  "@inst.tutor.book.noSlots": {
+    "description": "No free slot in the next two weeks."
+  },
+  "inst.tutor.cancel.go": "Cancel lesson",
+  "@inst.tutor.cancel.go": {
+    "description": "Button: cancel a lesson (asks first)."
+  },
+  "inst.tutor.cancel.ask": "Cancel this lesson?",
+  "@inst.tutor.cancel.ask": {
+    "description": "Question before a lesson is cancelled."
+  },
+  "inst.tutor.cancel.yes": "Yes, cancel",
+  "@inst.tutor.cancel.yes": {
+    "description": "Button: yes, cancel the lesson."
+  },
+  "inst.tutor.cancel.no": "Keep it",
+  "@inst.tutor.cancel.no": {
+    "description": "Button: keep the lesson."
+  },
+  "inst.tutor.cancel.done": "Lesson cancelled",
+  "@inst.tutor.cancel.done": {
+    "description": "Short message after a cancelling in time."
+  },
+  "inst.tutor.cancel.late": "Cancelled late: {percent}% of the lesson is charged",
+  "@inst.tutor.cancel.late": {
+    "description": "Short message after a late cancelling; {percent} is the share of the lesson charged."
+  },
+  "inst.tutor.move.go": "Move",
+  "@inst.tutor.move.go": {
+    "description": "Disclosure: move a lesson to another time."
+  },
+  "inst.tutor.move.to": "New start",
+  "@inst.tutor.move.to": {
+    "description": "Field: the new start of a moved lesson."
+  },
+  "inst.tutor.move.save": "Move lesson",
+  "@inst.tutor.move.save": {
+    "description": "Button: move the lesson."
+  },
+  "inst.tutor.move.done": "Lesson moved",
+  "@inst.tutor.move.done": {
+    "description": "Short message after a lesson was moved."
+  },
+  "inst.tutor.notes.title": "Notes",
+  "@inst.tutor.notes.title": {
+    "description": "Heading: the tutor's private notes on a client."
+  },
+  "inst.tutor.notes.private": "Only you read your notes.",
+  "@inst.tutor.notes.private": {
+    "description": "Under the notes heading."
+  },
+  "inst.tutor.notes.add": "New note",
+  "@inst.tutor.notes.add": {
+    "description": "Field: a new note."
+  },
+  "inst.tutor.notes.save": "Save note",
+  "@inst.tutor.notes.save": {
+    "description": "Button: save the note."
+  },
+  "inst.tutor.balance.title": "Balance",
+  "@inst.tutor.balance.title": {
+    "description": "Heading: what the client owes."
+  },
+  "inst.tutor.balance.none": "Nothing charged or paid yet.",
+  "@inst.tutor.balance.none": {
+    "description": "Nothing charged or paid yet."
+  },
+  "inst.tutor.balance.owed": "Owed",
+  "@inst.tutor.balance.owed": {
+    "description": "Label of the amount the client owes."
+  },
+  "inst.tutor.balance.credit": "In credit",
+  "@inst.tutor.balance.credit": {
+    "description": "Label of the amount the client has paid in advance (credit)."
+  },
+  "inst.tutor.package.left": "Lessons left",
+  "@inst.tutor.package.left": {
+    "description": "Label: lessons left in a package."
+  },
+  "inst.tutor.package.count": "{n} of {of}",
+  "@inst.tutor.package.count": {
+    "description": "Lessons left of a package: {n} left of {of}."
+  },
+  "inst.tutor.package.until": "until {date}",
+  "@inst.tutor.package.until": {
+    "description": "A package's expiry date."
+  },
+  "inst.tutor.package.title": "Package of lessons",
+  "@inst.tutor.package.title": {
+    "description": "Disclosure: sell a package of lessons."
+  },
+  "inst.tutor.package.lessons": "Lessons",
+  "@inst.tutor.package.lessons": {
+    "description": "Field: how many lessons the package holds."
+  },
+  "inst.tutor.package.expires": "Valid until",
+  "@inst.tutor.package.expires": {
+    "description": "Field: the last day of the package (optional)."
+  },
+  "inst.tutor.package.expiresTip": "Optional. After this day its lessons can no longer be used.",
+  "@inst.tutor.package.expiresTip": {
+    "description": "Tooltip of the expiry field."
+  },
+  "inst.tutor.package.save": "Sell package",
+  "@inst.tutor.package.save": {
+    "description": "Button: add the package (it is charged at once)."
+  },
+  "inst.tutor.ledger.title": "Ledger",
+  "@inst.tutor.ledger.title": {
+    "description": "Title of a client's ledger (charges, payments, refunds)."
+  },
+  "inst.tutor.ledger.lead": "Entries are never changed: a mistake is put right by a new payment or refund.",
+  "@inst.tutor.ledger.lead": {
+    "description": "Under the ledger's title."
+  },
+  "inst.tutor.ledger.sums": "Charged {charged} · paid {paid}",
+  "@inst.tutor.ledger.sums": {
+    "description": "Under the owed amount: charged and paid so far."
+  },
+  "inst.tutor.ledger.entries": "Entries",
+  "@inst.tutor.ledger.entries": {
+    "description": "Heading: the ledger's entries."
+  },
+  "inst.tutor.ledger.empty": "No entries yet.",
+  "@inst.tutor.ledger.empty": {
+    "description": "The ledger has no entry yet."
+  },
+  "inst.tutor.ledger.amount": "Amount",
+  "@inst.tutor.ledger.amount": {
+    "description": "Field: an amount of money."
+  },
+  "inst.tutor.ledger.amountTip": "Leave it empty for a lesson of a package, or for your policy’s share of a late cancelling.",
+  "@inst.tutor.ledger.amountTip": {
+    "description": "Tooltip of an optional amount of a charge."
+  },
+  "inst.tutor.ledger.currency": "Currency",
+  "@inst.tutor.ledger.currency": {
+    "description": "Field: the currency (three letters, e.g. EUR)."
+  },
+  "inst.tutor.ledger.description": "Description",
+  "@inst.tutor.ledger.description": {
+    "description": "Field: an optional short description."
+  },
+  "inst.tutor.ledger.saved": "Recorded",
+  "@inst.tutor.ledger.saved": {
+    "description": "Short message after an entry was recorded."
+  },
+  "inst.tutor.ledger.badAmount": "Check the amount: a number such as 25 or 25.50.",
+  "@inst.tutor.ledger.badAmount": {
+    "description": "A typed amount or number is not valid."
+  },
+  "inst.tutor.entry.charge": "Charge",
+  "@inst.tutor.entry.charge": {
+    "description": "Kind of a ledger entry."
+  },
+  "inst.tutor.entry.payment": "Payment",
+  "@inst.tutor.entry.payment": {
+    "description": "Kind of a ledger entry."
+  },
+  "inst.tutor.entry.refund": "Refund",
+  "@inst.tutor.entry.refund": {
+    "description": "Kind of a ledger entry."
+  },
+  "inst.tutor.category.lesson": "Lesson",
+  "@inst.tutor.category.lesson": {
+    "description": "What a charge is for: a lesson."
+  },
+  "inst.tutor.category.late_cancel": "Late cancelling",
+  "@inst.tutor.category.late_cancel": {
+    "description": "What a charge is for: a late cancelling."
+  },
+  "inst.tutor.category.package": "Package",
+  "@inst.tutor.category.package": {
+    "description": "What a charge is for: a package of lessons."
+  },
+  "inst.tutor.category.other": "Other",
+  "@inst.tutor.category.other": {
+    "description": "What a charge or payment is for: something else."
+  },
+  "inst.tutor.category.cash": "Cash",
+  "@inst.tutor.category.cash": {
+    "description": "How a payment was made: cash."
+  },
+  "inst.tutor.category.bank_transfer": "Bank transfer",
+  "@inst.tutor.category.bank_transfer": {
+    "description": "How a payment was made: bank transfer."
+  },
+  "inst.tutor.category.card": "Card",
+  "@inst.tutor.category.card": {
+    "description": "How a payment was made: a card on the tutor's own terminal."
+  },
+  "inst.tutor.category.online": "Online",
+  "@inst.tutor.category.online": {
+    "description": "How a payment was made: online."
+  },
+  "inst.tutor.charge.title": "Charge",
+  "@inst.tutor.charge.title": {
+    "description": "Disclosure: record a charge."
+  },
+  "inst.tutor.charge.for": "For",
+  "@inst.tutor.charge.for": {
+    "description": "Field: what the charge is for."
+  },
+  "inst.tutor.charge.booking": "Lesson",
+  "@inst.tutor.charge.booking": {
+    "description": "Field: which lesson the charge is for."
+  },
+  "inst.tutor.charge.price": "Lesson price",
+  "@inst.tutor.charge.price": {
+    "description": "Field: the lesson's price, for a late cancelling's share."
+  },
+  "inst.tutor.charge.priceTip": "Without an amount, your policy’s percent of this price is charged.",
+  "@inst.tutor.charge.priceTip": {
+    "description": "Tooltip of the lesson price field."
+  },
+  "inst.tutor.charge.save": "Record charge",
+  "@inst.tutor.charge.save": {
+    "description": "Button: record the charge."
+  },
+  "inst.tutor.payment.title": "Payment received",
+  "@inst.tutor.payment.title": {
+    "description": "Disclosure: record a payment received."
+  },
+  "inst.tutor.payment.method": "Paid by",
+  "@inst.tutor.payment.method": {
+    "description": "Field: how the money was paid."
+  },
+  "inst.tutor.payment.methodTip": "Money you received yourself is recorded at once.",
+  "@inst.tutor.payment.methodTip": {
+    "description": "Tooltip of the payment method."
+  },
+  "inst.tutor.payment.reference": "Reference",
+  "@inst.tutor.payment.reference": {
+    "description": "Field: an optional reference (receipt or transfer number)."
+  },
+  "inst.tutor.payment.save": "Record payment",
+  "@inst.tutor.payment.save": {
+    "description": "Button: record the payment."
+  },
+  "inst.tutor.refund.title": "Refund",
+  "@inst.tutor.refund.title": {
+    "description": "Disclosure: give back a payment."
+  },
+  "inst.tutor.refund.payment": "Payment",
+  "@inst.tutor.refund.payment": {
+    "description": "Field: which payment is given back."
+  },
+  "inst.tutor.refund.amountTip": "Leave it empty to give back all that is left of the payment.",
+  "@inst.tutor.refund.amountTip": {
+    "description": "Tooltip of the refund amount."
+  },
+  "inst.tutor.refund.save": "Refund",
+  "@inst.tutor.refund.save": {
+    "description": "Button: record the refund."
+  },
+  "inst.tutor.report.title": "Progress report",
+  "@inst.tutor.report.title": {
+    "description": "Title and crumb of a progress report."
+  },
+  "inst.tutor.report.list": "Progress reports",
+  "@inst.tutor.report.list": {
+    "description": "Heading of a client's progress reports."
+  },
+  "inst.tutor.report.none": "No reports yet.",
+  "@inst.tutor.report.none": {
+    "description": "No report yet."
+  },
+  "inst.tutor.report.new": "New report",
+  "@inst.tutor.report.new": {
+    "description": "Button: start a new progress report."
+  },
+  "inst.tutor.report.lead": "Choose the period and add a message. You see a preview before anything is sent.",
+  "@inst.tutor.report.lead": {
+    "description": "Above the form of a new report."
+  },
+  "inst.tutor.report.from": "From",
+  "@inst.tutor.report.from": {
+    "description": "Field: first day of the report's period."
+  },
+  "inst.tutor.report.to": "To",
+  "@inst.tutor.report.to": {
+    "description": "Field: last day of the report's period."
+  },
+  "inst.tutor.report.message": "Message",
+  "@inst.tutor.report.message": {
+    "description": "Field and label: the tutor's message in the report."
+  },
+  "inst.tutor.report.messageTip": "In your own words, for the learner and the guardian who pays.",
+  "@inst.tutor.report.messageTip": {
+    "description": "Tooltip of the report message."
+  },
+  "inst.tutor.report.preview": "Preview",
+  "@inst.tutor.report.preview": {
+    "description": "Button: preview the report."
+  },
+  "inst.tutor.report.draft": "Draft",
+  "@inst.tutor.report.draft": {
+    "description": "Status pill: a report not sent yet."
+  },
+  "inst.tutor.report.sent": "Sent",
+  "@inst.tutor.report.sent": {
+    "description": "Status pill: a report sent."
+  },
+  "inst.tutor.report.lessons": "Lessons held",
+  "@inst.tutor.report.lessons": {
+    "description": "Figure: lessons held in the period."
+  },
+  "inst.tutor.report.minutes": "Minutes",
+  "@inst.tutor.report.minutes": {
+    "description": "Figure: minutes of lessons in the period."
+  },
+  "inst.tutor.report.cancelled": "Cancelled",
+  "@inst.tutor.report.cancelled": {
+    "description": "Figure: lessons cancelled in the period."
+  },
+  "inst.tutor.report.late": "Cancelled late",
+  "@inst.tutor.report.late": {
+    "description": "Figure: lessons cancelled late in the period."
+  },
+  "inst.tutor.report.upcoming": "Still to come",
+  "@inst.tutor.report.upcoming": {
+    "description": "Figure: lessons still to come."
+  },
+  "inst.tutor.report.draftNote": "Only you see this draft. Sending it tells the learner and the guardian who pays.",
+  "@inst.tutor.report.draftNote": {
+    "description": "Under a draft report."
+  },
+  "inst.tutor.report.send": "Send report",
+  "@inst.tutor.report.send": {
+    "description": "Button: send the report."
+  },
+  "inst.tutor.report.sentDone": "Report sent",
+  "@inst.tutor.report.sentDone": {
+    "description": "Short message after a report was sent."
+  },
+  "inst.tutor.report.sentAt": "Sent on {date}",
+  "@inst.tutor.report.sentAt": {
+    "description": "When a report was sent."
+  },
+  "inst.tutor.report.again": "Preview again",
+  "@inst.tutor.report.again": {
+    "description": "Button: preview the report again with the same period and message."
+  },
+  "inst.tutor.ics.go": "Calendar file",
+  "@inst.tutor.ics.go": {
+    "description": "Button: download the lessons as a calendar file."
+  },
+  "inst.tutor.ics.tip": "An .ics file of these lessons, to import into your calendar app. Importing again updates them.",
+  "@inst.tutor.ics.tip": {
+    "description": "Tooltip of the calendar file button on a client's page."
+  },
+  "inst.tutor.ics.tipAll": "An .ics file of all your lessons, to import into your calendar app. Importing again updates them.",
+  "@inst.tutor.ics.tipAll": {
+    "description": "Tooltip of the calendar file button on the tutor's calendar."
+  },
+  "inst.tutor.ics.lesson": "Lesson",
+  "@inst.tutor.ics.lesson": {
+    "description": "Name of each event in a learner's calendar file."
+  },
+  "inst.tutor.ics.file": "lessons",
+  "@inst.tutor.ics.file": {
+    "description": "File name (without .ics) of the tutor's calendar file; no spaces."
+  },
+  "inst.tutor.calendar.title": "Calendar",
+  "@inst.tutor.calendar.title": {
+    "description": "Title of the tutor's week of lessons."
+  },
+  "inst.tutor.calendar.nav": "Lessons",
+  "@inst.tutor.calendar.nav": {
+    "description": "Nav entry of the tutor's calendar."
+  },
+  "inst.tutor.calendar.navSub": "Your week, free times and bookings",
+  "@inst.tutor.calendar.navSub": {
+    "description": "One line under the calendar nav entry on the overview."
+  },
+  "inst.tutor.calendar.weeks": "Weeks",
+  "@inst.tutor.calendar.weeks": {
+    "description": "Accessible name of the week navigation."
+  },
+  "inst.tutor.calendar.prev": "Earlier",
+  "@inst.tutor.calendar.prev": {
+    "description": "Link: the week before."
+  },
+  "inst.tutor.calendar.next": "Later",
+  "@inst.tutor.calendar.next": {
+    "description": "Link: the week after."
+  },
+  "inst.tutor.calendar.free": "Free times",
+  "@inst.tutor.calendar.free": {
+    "description": "Accessible name of a day's free slots (each a button that fills the booking form)."
+  },
+  "inst.tutor.calendar.nothing": "Nothing this day.",
+  "@inst.tutor.calendar.nothing": {
+    "description": "A day with no lesson and no free time."
+  },
+  "inst.tutor.calendar.noHours": "Set your weekly hours to see your free times here.",
+  "@inst.tutor.calendar.noHours": {
+    "description": "The tutor has not set weekly hours, so no free slots are shown."
+  },
+  "inst.tutor.hours.title": "Weekly hours",
+  "@inst.tutor.hours.title": {
+    "description": "Title of the weekly hours editor."
+  },
+  "inst.tutor.hours.first": "Set when learners may book you. Times are on your own clock.",
+  "@inst.tutor.hours.first": {
+    "description": "Lead when no hours are set yet."
+  },
+  "inst.tutor.hours.replace": "Saving replaces your current weekly hours as a whole.",
+  "@inst.tutor.hours.replace": {
+    "description": "Lead when hours exist: saving replaces them."
+  },
+  "inst.tutor.hours.zone": "Time zone",
+  "@inst.tutor.hours.zone": {
+    "description": "Field: the time zone."
+  },
+  "inst.tutor.hours.zoneTip": "For example Europe/Athens. A 17:00 lesson stays at 17:00 when summer time starts or ends.",
+  "@inst.tutor.hours.zoneTip": {
+    "description": "Tooltip of the time zone."
+  },
+  "inst.tutor.hours.off": "No hours",
+  "@inst.tutor.hours.off": {
+    "description": "A weekday without hours."
+  },
+  "inst.tutor.hours.from": "From",
+  "@inst.tutor.hours.from": {
+    "description": "Field: start of a window."
+  },
+  "inst.tutor.hours.to": "To",
+  "@inst.tutor.hours.to": {
+    "description": "Field: end of a window."
+  },
+  "inst.tutor.hours.add": "Add hours",
+  "@inst.tutor.hours.add": {
+    "description": "Button: add a window to a day."
+  },
+  "inst.tutor.hours.remove": "Remove hours on {day}",
+  "@inst.tutor.hours.remove": {
+    "description": "Accessible name of the button that removes a window of {day}."
+  },
+  "inst.tutor.hours.lesson": "Lesson (minutes)",
+  "@inst.tutor.hours.lesson": {
+    "description": "Field: a lesson's length in minutes."
+  },
+  "inst.tutor.hours.buffer": "Pause (minutes)",
+  "@inst.tutor.hours.buffer": {
+    "description": "Field: the pause after a lesson in minutes."
+  },
+  "inst.tutor.hours.bufferTip": "Time kept free after each lesson.",
+  "@inst.tutor.hours.bufferTip": {
+    "description": "Tooltip of the pause."
+  },
+  "inst.tutor.hours.notice": "Notice (hours)",
+  "@inst.tutor.hours.notice": {
+    "description": "Field: the least notice in hours."
+  },
+  "inst.tutor.hours.noticeTip": "Learners book at least this long before a lesson.",
+  "@inst.tutor.hours.noticeTip": {
+    "description": "Tooltip of the notice."
+  },
+  "inst.tutor.hours.horizon": "Book ahead (days)",
+  "@inst.tutor.hours.horizon": {
+    "description": "Field: how far ahead learners book, in days."
+  },
+  "inst.tutor.hours.horizonTip": "How far ahead learners may book.",
+  "@inst.tutor.hours.horizonTip": {
+    "description": "Tooltip of the horizon."
+  },
+  "inst.tutor.hours.freeCancel": "Free cancelling (hours)",
+  "@inst.tutor.hours.freeCancel": {
+    "description": "Field: free cancelling until so many hours before."
+  },
+  "inst.tutor.hours.freeCancelTip": "A learner who cancels at least this long before pays nothing.",
+  "@inst.tutor.hours.freeCancelTip": {
+    "description": "Tooltip of the free cancelling."
+  },
+  "inst.tutor.hours.late": "Late cancelling (%)",
+  "@inst.tutor.hours.late": {
+    "description": "Field: the percent of a lesson charged for a late cancelling."
+  },
+  "inst.tutor.hours.lateTip": "The share of the lesson charged when the learner cancels later.",
+  "@inst.tutor.hours.lateTip": {
+    "description": "Tooltip of the late cancelling percent."
+  },
+  "inst.tutor.hours.save": "Save hours",
+  "@inst.tutor.hours.save": {
+    "description": "Button: save the weekly hours."
+  },
+  "inst.tutor.hours.saved": "Hours saved",
+  "@inst.tutor.hours.saved": {
+    "description": "Short message after the hours were saved."
+  },
+  "inst.tutor.hours.freeNow": "{n, plural, =0 {No free times in the next 7 days.} one {# free time in the next 7 days.} other {# free times in the next 7 days.}}",
+  "@inst.tutor.hours.freeNow": {
+    "description": "After saving: free slots in the next seven days."
+  },
+  "inst.tutor.mine.title": "My private lessons",
+  "@inst.tutor.mine.title": {
+    "description": "Title of a learner's or guardian's private lessons."
+  },
+  "inst.tutor.mine.nav": "Private lessons",
+  "@inst.tutor.mine.nav": {
+    "description": "Nav entry of a learner's or guardian's private lessons."
+  },
+  "inst.tutor.mine.navSub": "Your lessons with a tutor, balance and reports",
+  "@inst.tutor.mine.navSub": {
+    "description": "One line under that nav entry on the overview."
+  },
+  "inst.tutor.mine.empty": "Your lessons show here after your tutor’s first reminder or report.",
+  "@inst.tutor.mine.empty": {
+    "description": "No private lessons found yet."
+  },
+  "inst.tutor.mine.next": "Next lesson: {date}",
+  "@inst.tutor.mine.next": {
+    "description": "The next lesson."
+  },
+  "inst.tutor.err.taken": "You have another lesson at that time. Pick another time.",
+  "@inst.tutor.err.taken": {
+    "description": "Booking refused: the tutor has another lesson then."
+  },
+  "inst.tutor.err.not_offered": "This time is not free any more. Pick another one.",
+  "@inst.tutor.err.not_offered": {
+    "description": "Booking refused: the time is no free slot of the tutor."
+  },
+  "inst.tutor.err.in_past": "This time is in the past.",
+  "@inst.tutor.err.in_past": {
+    "description": "Booking refused: the time has passed."
+  },
+  "inst.tutor.err.payer": "Name the guardian only when the guardian pays.",
+  "@inst.tutor.err.payer": {
+    "description": "Client refused: guardian named without guardian paying or vice versa."
+  },
+  "inst.tutor.err.self": "You cannot be your own client.",
+  "@inst.tutor.err.self": {
+    "description": "Client refused: the tutor named themselves."
+  },
+  "inst.tutor.err.client_exists": "This learner is your client already.",
+  "@inst.tutor.err.client_exists": {
+    "description": "Client refused: already a client."
+  },
+  "inst.tutor.err.not_learner": "The client must be a learner here, and the paying guardian their guardian.",
+  "@inst.tutor.err.not_learner": {
+    "description": "Client refused: not a learner of the tenant, or the guardian is not theirs."
+  },
+  "inst.tutor.err.time_zone": "This is not a time zone. Write it like Europe/Athens.",
+  "@inst.tutor.err.time_zone": {
+    "description": "Hours refused: unknown time zone."
+  },
+  "inst.tutor.err.overlap": "Two time windows of one day overlap.",
+  "@inst.tutor.err.overlap": {
+    "description": "Hours refused: two windows of a day overlap."
+  },
+  "inst.tutor.err.window": "Each window must end after it starts.",
+  "@inst.tutor.err.window": {
+    "description": "Hours refused: a window ends before it starts."
+  },
+  "inst.tutor.err.day": "A weekday is not valid.",
+  "@inst.tutor.err.day": {
+    "description": "Hours refused: a weekday is not valid."
+  },
+  "inst.tutor.err.span": "Choose a shorter period.",
+  "@inst.tutor.err.span": {
+    "description": "Slots refused: period too long."
+  },
+  "inst.tutor.err.period": "The period must start before it ends and last at most a year.",
+  "@inst.tutor.err.period": {
+    "description": "Report refused: period wrong or over a year."
+  },
+  "inst.tutor.err.sent": "This report was sent already. Preview a new one.",
+  "@inst.tutor.err.sent": {
+    "description": "Report refused: already sent."
+  },
+  "inst.tutor.err.stale": "Lessons or payments changed since this preview. Preview it again, then send.",
+  "@inst.tutor.err.stale": {
+    "description": "Report refused: lessons or money changed since the preview."
+  },
+  "inst.tutor.err.currency": "Give the currency with the amount.",
+  "@inst.tutor.err.currency": {
+    "description": "Charge refused: an amount without a currency."
+  },
+  "inst.tutor.err.amount": "Give an amount (or the lesson’s price for a late cancelling).",
+  "@inst.tutor.err.amount": {
+    "description": "Charge refused: the amount is missing or zero."
+  },
+  "inst.tutor.err.booking": "Choose the lesson.",
+  "@inst.tutor.err.booking": {
+    "description": "Charge refused: no lesson chosen."
+  },
+  "inst.tutor.err.not_confirmed": "This lesson was cancelled.",
+  "@inst.tutor.err.not_confirmed": {
+    "description": "Charge refused: the lesson was cancelled."
+  },
+  "inst.tutor.err.not_late": "Only a lesson cancelled late is charged for its cancelling.",
+  "@inst.tutor.err.not_late": {
+    "description": "Charge refused: the lesson was not cancelled late."
+  },
+  "inst.tutor.err.charged": "This lesson is charged already.",
+  "@inst.tutor.err.charged": {
+    "description": "Charge refused: the lesson is charged already."
+  },
+  "inst.tutor.err.no_package": "No package has a lesson left. Give an amount.",
+  "@inst.tutor.err.no_package": {
+    "description": "Charge refused: no package has lessons left."
+  },
+  "inst.tutor.err.expires": "The last day must be in the future.",
+  "@inst.tutor.err.expires": {
+    "description": "Package refused: expiry in the past."
+  },
+  "inst.tutor.err.declined": "The payment was declined.",
+  "@inst.tutor.err.declined": {
+    "description": "Payment refused by the provider."
+  },
+  "inst.tutor.err.provider": "This payment provider is not available.",
+  "@inst.tutor.err.provider": {
+    "description": "Payment refused: unknown provider."
+  },
+  "inst.tutor.err.method": "This way of paying is not possible here.",
+  "@inst.tutor.err.method": {
+    "description": "Payment refused: the provider does not take this method."
+  },
+  "inst.tutor.err.refunded": "This payment was given back already.",
+  "@inst.tutor.err.refunded": {
+    "description": "Refund refused: given back already."
+  },
+  "inst.tutor.err.too_much": "A refund cannot be more than what is left of the payment.",
+  "@inst.tutor.err.too_much": {
+    "description": "Refund refused: more than was paid."
+  },
+  "inst.tutor.err.erasing": "Your data in this institution is being erased.",
+  "@inst.tutor.err.erasing": {
+    "description": "Refused: the person's data here is being erased."
+  },
+  "inst.tutor.err.which": "Choose a report or a client.",
+  "@inst.tutor.err.which": {
+    "description": "Report refused: neither a report nor a client named."
+  }
 }

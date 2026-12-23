@@ -65,11 +65,10 @@ describe('the area', () => {
     // the home lists the role's pills and, with no area screens yet, what each role will find
     const pills = [...p.host.querySelectorAll('noema-inst-home .ia-role')].map(x => x.textContent);
     assert.ok(pills.length >= 1);
-    // the nav: the overview for every role
-    assert.deepEqual(
-      [...p.host.querySelectorAll('nav a')].map(a => a.getAttribute('href')),
-      ['#/inst'],
-    );
+    // the nav: the overview first for every role, then the areas' entries the role sees
+    const hrefs = [...p.host.querySelectorAll('nav a')].map(a => a.getAttribute('href') ?? '');
+    assert.equal(hrefs[0], '#/inst');
+    assert.ok(hrefs.every(h => h.startsWith('#/inst')));
   });
 
   test('a learner sees only their school; an address that is no screen says so', async () => {
