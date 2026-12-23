@@ -310,11 +310,15 @@ try:
     ok(psql("select count(*) from inst.notifications where id = 'nt_rls0004'") == ['0'], 'a notification to someone outside the tenant is dropped')
     ok(psql("update inst.notifications set kind = 'share.ended' returning 1", 'z', expect_error=True) and psql("update inst.notifications set read_at = 5 returning 1", 'z') == ['1'], 'its owner marks it read, nothing else')
     ok(psql("insert into inst.notification_deliveries (notification_id, channel, person_id, due_at) values ('nt_rls0001', 'push', 'z', 1)", 'z', expect_error=True), 'nobody plans a delivery by hand')
-    for (now, tz, want) in [(1806181200000, 'Europe/Athens', 1806206400000), (1824926400000, 'Europe/Athens', 1824958800000), (1805004900000, 'America/New_York', 1805022000000), (1825565400000, 'America/New_York', 1825588800000)]:
-        ok(psql(f"select inst.quiet_end({now}, 1320::smallint, 420::smallint, '{tz}')") == [str(want)], f'quiet hours end where quietEnd says ({tz}, {now})')
-    claimed = psql("select notification_id || ' ' || channel || ' ' || locale from inst.claim_deliveries(1798088400001, 10)")
-    ok(claimed == ['nt_rls0001 email en'], 'the worker claims what is due (' + ', '.join(claimed) + ')')
-    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
+    for (now, q, tz, want) in [(1806181200000, (1320, 420), 'Europe/Athens', 1806206400000), (1824926400000, (1320, 420), 'Europe/Athens', 1824958800000), (1805004900000, (1320, 420), 'America/New_York', 1805022000000), (1825565400000, (1320, 420), 'America/New_York', 1825588800000), (1825564500000, (0, 90), 'America/New_York', 1825569000000)]:
+        ok(psql(f"select inst.quiet_end({now}, {q[0]}::smallint, {q[1]}::smallint, '{tz}')") == [str(want)], f'quiet hours end where quietEnd says ({tz}, {now})')
+    ok(psql("select * from inst.claim_deliveries(1798088400001, 10)", 'z', expect_error=True) and psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'sent', 1, null, null)", 'z', expect_error=True), 'the worker’s functions refuse inside a person’s unit of work')
+    claimed = psql("select notification_id || ' ' || channel || ' ' || locale || ' ' || attempts from inst.claim_deliveries(1798088400001, 10)")
+    ok(claimed == ['nt_rls0001 email en 1'], 'the worker claims what is due (' + ', '.join(claimed) + ')')
+    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 0, 'pending', 1798088400002, 1798088400003, 'late')") == ['f'], 'a claim taken over: the late word of the first worker changes nothing')
+    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 1, 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
+    psql("update inst.notification_deliveries set status = 'pending', due_at = 1798145940000")
+    ok(psql("select count(*) from inst.claim_deliveries(1798146000000, 10)") == ['0'] and psql("select due_at from inst.notification_deliveries", 'z') == ['1798174800000'], 'a retry that comes due at 23:00 in Athens waits until 07:00')
 
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')

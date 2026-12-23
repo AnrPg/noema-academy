@@ -123,6 +123,20 @@ const ok = (cond, what) => {
   mode = 'ok';
   now += 60_000;
   ok((await pass()).sent === 2, 'a minute later both go');
+  now = Date.UTC(2026, 11, 24, 19, 59); // 21:59 in Athens
+  await call('class.post', { tenantId, classId: cls.id, body: 'Late' }, 't');
+  mode = 'busy';
+  await pass();
+  mode = 'ok';
+  now = Date.UTC(2026, 11, 24, 20, 0); // the retry falls at 22:00 in Athens
+  const late = await pass();
+  const lateA = (await inbox('a')).notifications.find(x => x.kind === 'class.posted' && x.deliveries[0]?.status === 'pending');
+  ok(late.sent === 1 && lateA?.deliveries[0]?.dueAt === '2026-12-25T05:00:00.000Z', 'a retry that falls in a’s quiet hours waits until 07:00; y’s goes');
+  now = Date.UTC(2026, 11, 25, 5, 0);
+  ok((await pass()).sent === 1, 'and goes at 07:00');
+  const stale = await queue.claim(now, 10);
+  ok(stale.length === 0, 'nothing left to claim');
+  now = Date.UTC(2026, 11, 25, 12, 0); // 14:00 in Athens, 07:00 in New York
   await call('class.post', { tenantId, classId: cls.id, body: 'Third' }, 't');
   mode = 'refused';
   const refused = await pass();
@@ -136,7 +150,7 @@ const ok = (cond, what) => {
   ok(nb.skipped >= 2, `b has no address and push is not there yet: skipped (${JSON.stringify(nb)})`);
 
   // 6 · share contracts: the learner is told of a proposal, and of an end by someone else
-  now = Date.UTC(2026, 11, 24, 13, 0);
+  now = Date.UTC(2026, 11, 25, 13, 0);
   await call('iam.record_consent', { tenantId, learnerId: 'a', purpose: 'learning_data', textVersion: 'learning_data@2026-12-23' }, 'a');
   const sc = (await call('learn.set_share_contract', { tenantId, action: 'propose', enrolmentId: enrol.a, terms: { subjects: ['phys'], types: ['answer.given'], detail: 'aggregate' } }, 't')).value.data;
   ok((await inbox('a')).notifications.some(x => x.kind === 'share.proposed' && x.params.contractId === sc.id), 'a is told of the proposal');

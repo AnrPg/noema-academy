@@ -11,6 +11,8 @@ export interface BrevoSettings {
   readonly from: string;
   readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
   readonly endpoint?: string;
+  /** how long one request may take before it is given up (and tried again later); default 10 s */
+  readonly timeoutMs?: number;
 }
 
 export function parseSender(from: string): { readonly email: string; readonly name?: string } {
@@ -27,6 +29,7 @@ export function brevoMailer(s: BrevoSettings): Mailer {
       try {
         res = await s.fetch(s.endpoint ?? 'https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
+          signal: AbortSignal.timeout(s.timeoutMs ?? 10_000),
           headers: { 'api-key': s.apiKey, 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({
             sender,

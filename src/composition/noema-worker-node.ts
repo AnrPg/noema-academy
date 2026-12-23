@@ -56,15 +56,19 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now }));
-  // TH1-NOT: notification deliveries (e-mail through Brevo when NOEMA_BREVO_API_KEY and NOEMA_MAIL_FROM are set; without
-  // them e-mail deliveries are skipped and the notifications stay in the app)
+  // TH1-NOT: notification deliveries (e-mail through Brevo when NOEMA_BREVO_API_KEY, NOEMA_MAIL_FROM and NOEMA_SITE_URL,
+  // the app's address the e-mail links to, are set; without them e-mail deliveries are skipped and the notifications
+  // stay in the app)
   const apiKey = env['NOEMA_BREVO_API_KEY'];
   const from = env['NOEMA_MAIL_FROM'];
-  const mailer = apiKey && from ? brevoMailer({ apiKey, from, fetch: (url, init) => fetch(url, init) }) : null;
+  const siteUrl = env['NOEMA_SITE_URL'] ?? '';
+  const mailer =
+    apiKey && from && /^https?:\/\//.test(siteUrl) ? brevoMailer({ apiKey, from, fetch: (url, init) => fetch(url, init) }) : null;
+  if (apiKey && !mailer) tracer.log('warn', 'worker.mail', { 'error.type': 'mail_settings_incomplete' });
   const catalogs = loadEmailCatalogs(
     env['NOEMA_EMAIL_I18N_DIR'] ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'email'),
   );
-  const deliveries = { queue: pgDeliveryQueue(sql), mailer, catalogs, siteUrl: env['NOEMA_SITE_URL'] ?? '', now: Date.now };
+  const deliveries = { queue: pgDeliveryQueue(sql), mailer, catalogs, siteUrl, now: Date.now };
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;

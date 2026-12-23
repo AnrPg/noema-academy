@@ -1077,10 +1077,14 @@ function notifyFor(db: { t: Tables }, person: string): NotifyStore {
       db.t.notifyPrefs.set(person, p);
       return Promise.resolve();
     },
-    deliveries(notificationId) {
+    deliveries(notificationIds) {
+      const ids = new Set(notificationIds);
       return Promise.resolve(
         db.t.deliveries
-          .filter(d => d.notificationId === notificationId && d.personId === person)
+          .filter(d => ids.has(d.notificationId) && d.personId === person)
+          .sort((x, y) =>
+            x.notificationId < y.notificationId ? -1 : x.notificationId > y.notificationId ? 1 : x.channel < y.channel ? -1 : 1,
+          )
           .map(d => {
             const out: Partial<typeof d> = { ...d };
             delete out.claimedAt;
@@ -1098,8 +1102,17 @@ export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: stri
   const db = tenancy.db;
   return {
     claim(now, limit) {
+      const stale = (d: (typeof db.t.deliveries)[number]): boolean =>
+        (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000);
+      // inside the person's quiet hours as they are now: wait for their end
+      db.t.deliveries.forEach((d, i) => {
+        const p = db.t.notifyPrefs.get(d.personId);
+        if (!p?.quiet || !stale(d)) return;
+        const until = quietEnd(now, p.quiet, p.timeZone);
+        if (until > now) db.t.deliveries[i] = { ...d, status: 'pending', dueAt: until, claimedAt: null };
+      });
       const due = db.t.deliveries
-        .filter(d => (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000))
+        .filter(stale)
         .sort((a, b) => a.dueAt - b.dueAt)
         .slice(0, Math.max(1, Math.min(limit, 100)));
       const out: DeliveryWork[] = [];
@@ -1123,8 +1136,10 @@ export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: stri
       }
       return Promise.resolve(out);
     },
-    finish(notificationId, channel, status, at, retryAt, error) {
-      const i = db.t.deliveries.findIndex(d => d.notificationId === notificationId && d.channel === channel && d.status === 'sending');
+    finish(notificationId, channel, attempt, status, at, retryAt, error) {
+      const i = db.t.deliveries.findIndex(
+        d => d.notificationId === notificationId && d.channel === channel && d.status === 'sending' && d.attempts === attempt,
+      );
       const d = db.t.deliveries[i];
       if (!d) return Promise.resolve(false);
       db.t.deliveries[i] = {

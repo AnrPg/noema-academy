@@ -119,7 +119,10 @@ drop trigger if exists notifications_plan on inst.notifications;
 create trigger notifications_plan after insert on inst.notifications for each row execute function inst.notification_plan();
 
 -- the worker: claim the deliveries that are due (and those a worker that stopped left half way), with what the e-mail
--- needs: the kind, its ids, the person's language and address (auth.users, when Supabase Auth is there)
+-- needs: the kind, its ids, the person's language and address (auth.users, when Supabase Auth is there). The worker's
+-- functions read and change every person's deliveries, so they refuse inside a person's unit of work (the API names
+-- the person in every transaction; the worker never does). A delivery that comes due (or is retried) inside the
+-- person's quiet hours as they are now waits for their end.
 create or replace function inst.claim_deliveries(p_now bigint, p_limit integer)
 returns table (notification_id text, channel text, person_id text, tenant_id text, kind text, params jsonb,
                attempts integer, locale text, email text)
@@ -127,6 +130,17 @@ language plpgsql security definer set search_path = pg_catalog, inst as $$
 declare
   has_auth boolean := to_regclass('auth.users') is not null;
 begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  update inst.notification_deliveries d
+     set due_at = q.until, status = 'pending', claimed_at = null
+    from (select d2.notification_id, d2.channel,
+                 inst.quiet_end(p_now, p.quiet_from, p.quiet_to, p.time_zone) as until
+            from inst.notification_deliveries d2 join inst.notify_prefs p on p.person_id = d2.person_id
+           where ((d2.status = 'pending' and d2.due_at <= p_now) or (d2.status = 'sending' and d2.claimed_at < p_now - 600000))
+             and p.quiet_from is not null) q
+   where d.notification_id = q.notification_id and d.channel = q.channel and q.until > p_now;
   return query
   with due as (
     select d.notification_id, d.channel from inst.notification_deliveries d
@@ -156,12 +170,17 @@ begin
 end $$;
 revoke all on function inst.person_email(text) from public;
 
--- the worker: what became of a delivery (sent, skipped, failed for good, or tried again at p_retry)
-create or replace function inst.finish_delivery(p_notification text, p_channel text, p_status text, p_at bigint,
-                                                p_retry bigint, p_error text) returns boolean
+-- the worker: what became of a delivery (sent, skipped, failed for good, or tried again at p_retry). p_attempt, the try
+-- the worker claimed, names its claim: once a stopped worker's claim is taken over, its late word changes nothing.
+drop function if exists inst.finish_delivery(text, text, text, bigint, bigint, text);
+create or replace function inst.finish_delivery(p_notification text, p_channel text, p_attempt integer, p_status text,
+                                                p_at bigint, p_retry bigint, p_error text) returns boolean
 language plpgsql security definer set search_path = pg_catalog, inst as $$
 declare n integer;
 begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
   if p_status not in ('sent', 'skipped', 'failed', 'pending') then raise exception 'unknown status %', p_status; end if;
   update inst.notification_deliveries
      set status = p_status,
@@ -169,12 +188,12 @@ begin
          due_at = case when p_status = 'pending' then coalesce(p_retry, p_at) else due_at end,
          claimed_at = null,
          last_error = left(p_error, 200)
-   where notification_id = p_notification and channel = p_channel and status = 'sending';
+   where notification_id = p_notification and channel = p_channel and status = 'sending' and attempts = p_attempt;
   get diagnostics n = row_count;
   return n = 1;
 end $$;
 revoke all on function inst.claim_deliveries(bigint, integer) from public;
-revoke all on function inst.finish_delivery(text, text, text, bigint, bigint, text) from public;
+revoke all on function inst.finish_delivery(text, text, integer, text, bigint, bigint, text) from public;
 
 alter table inst.notify_prefs enable row level security;
 alter table inst.notifications enable row level security;
@@ -190,6 +209,6 @@ do $$ begin
     -- a person marks theirs read; nothing else changes
     execute 'grant update (read_at) on inst.notifications to noema_app';
     execute 'grant select on inst.notification_deliveries to noema_app';
-    execute 'grant execute on function inst.claim_deliveries(bigint, integer), inst.finish_delivery(text, text, text, bigint, bigint, text), inst.quiet_end(bigint, smallint, smallint, text) to noema_app';
+    execute 'grant execute on function inst.claim_deliveries(bigint, integer), inst.finish_delivery(text, text, integer, text, bigint, bigint, text), inst.quiet_end(bigint, smallint, smallint, text) to noema_app';
   end if;
 end $$;

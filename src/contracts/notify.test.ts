@@ -28,6 +28,9 @@ test('quiet hours across a change of the clocks', () => {
   assert.equal(quietEnd(at('2027-10-30T20:00:00Z'), night, 'Europe/Athens'), at('2027-10-31T05:00:00Z'));
   // New York, 2027-03-14 (02:00 → 03:00): quiet 01:00–02:30 ends at 02:30, a minute that does not exist: 03:30 EDT
   assert.equal(quietEnd(at('2027-03-14T06:15:00Z'), { from: 60, to: 150 }, 'America/New_York'), at('2027-03-14T07:30:00Z'));
+  // and back on 2027-11-07 (02:00 → 01:00): quiet 00:00–01:30 ends at the later 01:30 (EST), in either 01:15
+  assert.equal(quietEnd(at('2027-11-07T06:15:00Z'), { from: 0, to: 90 }, 'America/New_York'), at('2027-11-07T06:30:00Z'));
+  assert.equal(quietEnd(at('2027-11-07T05:15:00Z'), { from: 0, to: 90 }, 'America/New_York'), at('2027-11-07T06:30:00Z'));
 });
 
 test('time zones, clock texts and default channels', () => {

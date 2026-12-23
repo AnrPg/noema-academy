@@ -62,7 +62,7 @@ export async function deliverDue(
   for (const w of work) {
     const at = d.now();
     const finish = (status: 'sent' | 'skipped' | 'failed' | 'pending', retryAt: number | null, error: string | null) =>
-      d.queue.finish(w.notificationId, w.channel, status, at, retryAt, error);
+      d.queue.finish(w.notificationId, w.channel, w.attempts, status, at, retryAt, error);
     if (w.channel === 'push') {
       // Web Push comes with the app's subscriptions (plan P0-HOOK, PR 12b)
       await finish('skipped', null, 'push_unavailable');

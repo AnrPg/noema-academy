@@ -21,6 +21,7 @@ test('Brevo: one POST with the key in its header, the sender parsed, the e-mail 
   assert.equal(call.url, 'https://api.brevo.com/v3/smtp/email');
   assert.equal((call.init.headers as Record<string, string>)['api-key'], 'k-123');
   assert.equal(typeof call.init.body, 'string');
+  assert.ok(call.init.signal instanceof AbortSignal, 'a bounded request');
   const body = JSON.parse(call.init.body as string) as Record<string, unknown>;
   assert.deepEqual(body['sender'], { email: 'no-reply@example.org', name: 'Noema Academy' });
   assert.deepEqual(body['to'], [{ email: 'a@example.org' }]);

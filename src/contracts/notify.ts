@@ -116,23 +116,22 @@ function wall(t: number, tz: string): Wall {
   const n = (type: string): number => Number(parts.find(p => p.type === type)?.value ?? 'NaN');
   return { y: n('year'), mo: n('month'), d: n('day'), min: n('hour') * 60 + n('minute') };
 }
-/** the instant a local date and minute names in a time zone; a minute that does not exist (the clocks put forward) is
- *  read with the offset after the change (02:30 → 03:30) */
+/** the instant a local date and minute names in a time zone. A minute that happens twice (the clocks put back) is read
+ *  as the later one, and a minute that does not exist (the clocks put forward) with the offset after the change
+ *  (02:30 → 03:30): both as PostgreSQL reads `timestamp at time zone` (inst.quiet_end). */
 function instant(y: number, mo: number, d: number, min: number, tz: string): number {
   const naive = Date.UTC(y, mo - 1, d, Math.floor(min / 60), min % 60);
   const offset = (t: number): number => {
     const w = wall(t, tz);
     return Date.UTC(w.y, w.mo - 1, w.d, Math.floor(w.min / 60), w.min % 60) - Math.floor(t / 60_000) * 60_000;
   };
-  let t = naive - offset(naive);
-  t = naive - offset(t);
-  const w = wall(t, tz);
-  // the clocks jumped over that minute: the gap's end is the first minute that exists
-  if (w.y !== y || w.mo !== mo || w.d !== d || w.min !== min) {
-    const later = naive - offset(naive + 3 * 3_600_000);
-    return Math.max(t, later);
-  }
-  return t;
+  // the offsets in force a day either side: each gives a reading; the ones that name that minute are real
+  const readings = [naive - offset(naive - 86_400_000), naive - offset(naive + 86_400_000)];
+  const real = readings.filter(t => {
+    const w = wall(t, tz);
+    return w.y === y && w.mo === mo && w.d === d && w.min === min;
+  });
+  return Math.max(...(real.length > 0 ? real : readings));
 }
 
 /** When something that happens at `now` may reach a person outside the app: `now`, or the end of their quiet hours. */

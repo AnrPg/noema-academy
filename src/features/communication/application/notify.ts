@@ -91,24 +91,28 @@ export function handleNotifyOperations(bus: OperationBus, d: NotifyDeps): void {
       const sep = input.cursor?.indexOf('~') ?? -1;
       const before =
         input.cursor !== undefined && sep > 0 ? { createdAt: Number(input.cursor.slice(0, sep)), id: input.cursor.slice(sep + 1) } : null;
-      const page = await tx.notify.mine(before && Number.isFinite(before.createdAt) ? before : null, limit + 1, input.unreadOnly === true);
+      if (input.cursor !== undefined && (!before || !Number.isSafeInteger(before.createdAt) || before.createdAt < 0)) {
+        return err(new NoemaError('input.invalid', 'unknown cursor', { params: { field: 'cursor' } }));
+      }
+      const page = await tx.notify.mine(before, limit + 1, input.unreadOnly === true);
       const shown = page.slice(0, limit);
-      const notifications = await Promise.all(
-        shown.map(async n => ({
-          id: n.id,
-          tenantId: n.tenantId,
-          kind: n.kind,
-          params: n.params,
-          createdAt: iso(n.createdAt),
-          ...(n.readAt !== null ? { readAt: iso(n.readAt) } : {}),
-          deliveries: (await tx.notify.deliveries(n.id)).map(x => ({
+      const all = await tx.notify.deliveries(shown.map(n => n.id));
+      const notifications = shown.map(n => ({
+        id: n.id,
+        tenantId: n.tenantId,
+        kind: n.kind,
+        params: n.params,
+        createdAt: iso(n.createdAt),
+        ...(n.readAt !== null ? { readAt: iso(n.readAt) } : {}),
+        deliveries: all
+          .filter(x => x.notificationId === n.id)
+          .map(x => ({
             channel: x.channel,
             status: x.status,
             dueAt: iso(x.dueAt),
             ...(x.sentAt !== null ? { sentAt: iso(x.sentAt) } : {}),
           })),
-        })),
-      );
+      }));
       const last = shown.at(-1);
       return ok({
         data: {

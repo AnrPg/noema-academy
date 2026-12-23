@@ -120,7 +120,7 @@ export function notifyContract(name: string, make: TenancyFactory): void {
         ]),
       );
       // l: e-mail and push, held until 07:00 in Athens (05:00Z on the 24th); m: none for a post, e-mail for a proposal now
-      const ld = await run('l', tx => tx.notify.deliveries('nt_del0001'));
+      const ld = await run('l', tx => tx.notify.deliveries(['nt_del0001']));
       assert.deepEqual(
         ld.map(d => [d.channel, d.status, d.dueAt]),
         [
@@ -128,12 +128,12 @@ export function notifyContract(name: string, make: TenancyFactory): void {
           ['push', 'pending', Date.UTC(2026, 11, 24, 5)],
         ],
       );
-      assert.deepEqual(await run('m', tx => tx.notify.deliveries('nt_del0002')), []);
+      assert.deepEqual(await run('m', tx => tx.notify.deliveries(['nt_del0002'])), []);
       assert.deepEqual(
-        (await run('m', tx => tx.notify.deliveries('nt_del0003'))).map(d => [d.channel, d.dueAt]),
+        (await run('m', tx => tx.notify.deliveries(['nt_del0003']))).map(d => [d.channel, d.dueAt]),
         [['email', T0]],
       );
-      assert.deepEqual(await run('m', tx => tx.notify.deliveries('nt_del0001')), []);
+      assert.deepEqual(await run('m', tx => tx.notify.deliveries(['nt_del0001'])), []);
     });
   });
 }

@@ -30,6 +30,11 @@ notification must not carry what the recipient's role may not read, nor words fi
   transactional API (key and sender in the worker's settings) that says what happened in the person's language, names
   no one and carries nothing of the content, with a link to the app. A busy or unreachable service is tried again
   (after 1 min, 5 min, 30 min, 2 h; 5 tries); a refusal fails; no service, no address or no push yet: skipped.
+- A delivery that comes due, or is tried again, inside the person's quiet hours as they are at that moment waits for
+  their end. A claim is named by its try's number: once a stopped worker's claim (10 minutes) is taken over, its late
+  word changes nothing. The worker's functions refuse inside a person's unit of work, so the API's requests cannot
+  reach other people's deliveries or addresses. One request to Brevo may take 10 seconds; then it is tried again later.
+  E-mail is sent only when the worker also knows the app's address (`NOEMA_SITE_URL`) to link to.
 - E-mail texts live in `i18n/email` (`email.notify.*`); only reviewed catalogues are used, so a language whose texts are
   still drafts gets English (as the account e-mails, docs/i18n.md §6.4).
 - Operations `comm.get_notifications`, `comm.mark_read`, `comm.get_preferences`, `comm.set_preferences` (the plan named

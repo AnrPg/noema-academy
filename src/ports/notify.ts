@@ -26,8 +26,8 @@ export interface NotifyStore {
   /** The person's own choices (the defaults when they have made none). */
   prefs(): Promise<NotifyPrefs>;
   setPrefs(p: NotifyPrefs): Promise<void>;
-  /** The deliveries of one of the person's own notifications. */
-  deliveries(notificationId: string): Promise<readonly Delivery[]>;
+  /** The deliveries of the person's own notifications among `notificationIds` (one statement for a whole page). */
+  deliveries(notificationIds: readonly string[]): Promise<readonly Delivery[]>;
 }
 
 /** A delivery the worker claimed, with what sending it needs. */
@@ -47,13 +47,15 @@ export interface DeliveryWork {
 }
 
 export interface DeliveryQueue {
-  /** Claim up to `limit` deliveries that are due (and those a stopped worker left claimed for 10 minutes). */
+  /** Claim up to `limit` deliveries that are due (and those a stopped worker left claimed for 10 minutes); one that falls
+   *  inside the person's quiet hours as they are now waits for their end instead. */
   claim(now: number, limit: number): Promise<readonly DeliveryWork[]>;
   /** Record what became of a claimed delivery: sent, skipped (nothing to send it with), failed for good, or pending again
-   *  at `retryAt`. False when it was not claimed. */
+   *  at `retryAt`. `attempt` (the claimed try's number) names the claim. False when it is not claimed (any more) by it. */
   finish(
     notificationId: string,
     channel: NotifyChannel,
+    attempt: number,
     status: Exclude<DeliveryStatus, 'sending'>,
     at: number,
     retryAt: number | null,

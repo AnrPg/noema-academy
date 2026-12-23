@@ -115,7 +115,8 @@ export function pgNotifyStore(tx: SqlClient): NotifyStore {
         [p.personId, JSON.stringify(p.channels), p.quiet?.from ?? null, p.quiet?.to ?? null, p.timeZone, p.locale, p.updatedAt],
       );
     },
-    async deliveries(notificationId) {
+    async deliveries(notificationIds) {
+      if (notificationIds.length === 0) return [];
       const rows = await tx.query<{
         notification_id: string;
         channel: NotifyChannel;
@@ -126,8 +127,8 @@ export function pgNotifyStore(tx: SqlClient): NotifyStore {
         sent_at: Num | null;
       }>(
         `select notification_id, channel, person_id, due_at, status, attempts, sent_at
-           from inst.notification_deliveries where notification_id = $1 order by channel`,
-        [notificationId],
+           from inst.notification_deliveries where notification_id = any($1::text[]) order by notification_id, channel`,
+        [notificationIds],
       );
       return rows.map((r): Delivery => ({
         notificationId: r.notification_id,
@@ -169,10 +170,11 @@ export function pgDeliveryQueue(sql: SqlClient): DeliveryQueue {
         email: r.email,
       }));
     },
-    async finish(notificationId, channel, status, at, retryAt, error) {
-      const rows = await sql.query<{ ok: boolean }>('select inst.finish_delivery($1, $2, $3, $4, $5, $6) as ok', [
+    async finish(notificationId, channel, attempt, status, at, retryAt, error) {
+      const rows = await sql.query<{ ok: boolean }>('select inst.finish_delivery($1, $2, $3, $4, $5, $6, $7) as ok', [
         notificationId,
         channel,
+        attempt,
         status,
         at,
         retryAt,
