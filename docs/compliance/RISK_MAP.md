@@ -219,10 +219,12 @@ tasks here in the same way before it closes.
 
 ### A1-BOARD
 
-- **AI Act:** no AI system. The pending-work board per role: what waits to be handed in, graded or reviewed.
-- **Personal data:** yes. It shows learners' and teachers' pending work to the people who already read it.
-- **Risk:** low. It adds no data, only a view of what each person may already read.
-- **Oversight:** none needed beyond the access of the underlying records.
+- **AI Act:** no AI system. The pending-work board per role (ADR 046): what waits to be handed in, graded or reviewed,
+  read when asked from the assignments' tables; nothing stored.
+- **Personal data:** yes. Pending work of learners for the class's teachers and managers and the learner; for a guardian,
+  their ward's assignment titles, due times and states (handed in, late, missing), which a guardian did not read before.
+- **Risk:** low. A guardian learns whether their ward is late; never the work, its files, ids or grade.
+- **Oversight:** access only through the class and, for a guardian, the `guardian_of` relation in an active membership.
 
 ### G1-BOOK
 

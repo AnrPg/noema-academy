@@ -243,8 +243,10 @@ by the owner (and the DPO once designated) closes the gate.
 
 ### A1-BOARD
 
-- **Processing:** a view of pending work for those who already read it.
-- **Risks:** none new. **Measures:** the access of the underlying records.
+- **Processing:** a view, read when asked from the assignments' tables, of pending work for the class's teachers and
+  managers and the learner; for a guardian, their ward's assignment titles, due times and states (ADR 046).
+- **Risks:** a guardian learns whether their ward is late. **Measures:** only through the `guardian_of` relation in an
+  active membership; never the work; nothing stored, no audit or event.
 - **Residual:** low. **Decision:** go.
 
 ### G1-BOOK
