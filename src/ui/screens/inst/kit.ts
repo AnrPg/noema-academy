@@ -1,5 +1,5 @@
 /**
- * The shared kit of the institutions area (docs/adr/053, docs/handoff/ui2-screens.md §Kit): what every screen of UI-2 uses
+ * The shared kit of the institutions area (docs/adr/054, docs/handoff/ui2-screens.md §Kit): what every screen of UI-2 uses
  * so they look and behave alike —
  *
  *   InstScreen            the base class of a screen: a NoemaScreen (light DOM) with `ctx` (registry.ts InstContext)

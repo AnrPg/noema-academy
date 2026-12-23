@@ -1,5 +1,5 @@
 /**
- * THE ROOT OF THE INSTITUTIONS AREA (build/inst.js, a lazy piece on build/ui.js's Lit and kit: docs/adr/053). It wires the
+ * THE ROOT OF THE INSTITUTIONS AREA (build/inst.js, a lazy piece on build/ui.js's Lit and kit: docs/adr/054). It wires the
  * typed client of noema-api (src/contracts/generated/ops-sdk.ts createClient) to the HTTP transport
  * (src/adapters/http-ops/transport.ts) with the page's fetch and the session's token, defines the area's elements and the
  * screens of every area (src/composition/inst-screens.ts), and hands the door (src/composition/inst-door.ts) its mount.

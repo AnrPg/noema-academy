@@ -1,4 +1,4 @@
-# ADR 053 · The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens
+# ADR 054 · The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens
 
 * **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan UI-2 (PR 19, part 1: the foundation).
 * **See:** ADR 017 (the API in the cluster), 029 (noema-api), 011 (the operation registry and its SDK), 014–016 (tenancy,

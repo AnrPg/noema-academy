@@ -1,4 +1,4 @@
-/* The class area of the institutions screens (docs/adr/018, 047, 053) in a DOM (happy-dom), over the fake server and the
+/* The class area of the institutions screens (docs/adr/018, 047, 054) in a DOM (happy-dom), over the fake server and the
    class demo (src/composition/inst-class-seed.ts): the view-model, the routes and nav per role, and each screen's main
    action once — a class made, a post, a Roadmap attached, an invitation made and withdrawn, an invitation accepted, a
    share agreement read and accepted, the class picture with the device's tags and a lesson planned. The layout at

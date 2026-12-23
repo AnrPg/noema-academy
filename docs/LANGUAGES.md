@@ -712,6 +712,13 @@ the earliest *seen* day is kept (the same for every letter / character of the sc
 (the fuller entry of a day), settings take every field of both. An open course folds in what another device changed
 (`noema:remote`), so its next save keeps both. Progress only grows.
 
+**On the learning log (ADR 053).** The same records are also the fold of the learning log's events of subject
+`lang:<course>` (`lang.introduced`, `lang.reviewed`, `lang.checked`, `lang.stepped`, `lang.practised`, `lang.imported`; the
+settings and prefs as `setting.changed` of the course; `src/features/languages/domain/progress.ts`): a one-time migration
+carries every key above into the log as it was (the keys stay as a backup), and the answers after it are scheduled by FSRS-6
+from the converted SM-2 state. Once the runtime records through `NoemaCore.languages` (phase P1), the log is the source and
+syncs by event id like every subject.
+
 ---
 
 ## 6. Exercise types (new, on top of the existing ones)
@@ -1243,6 +1250,7 @@ private storage; the app adds the language to the course by itself. D1–D29 app
 | `engine/lang/97_frame.css`, `engine/lang/99z_frame.js`, `engine/app/languages.js` (*language courses inside the frame*) | the course inside the new frame (§8): the Languages tab, `#/lang/<course>/…`, Today's card, the ⋮ |
 | `library/languages/<id>/course.pack.js` (built) | the whole course as one script (`window.NOEMA_LANGPACKS[id]`); the registry lists it under `languages` |
 | `tools/validate_lang.py`, `tools/lang_refcheck.py`, `src/contracts/schemas/noema.lang.v1.schema.json` | validation |
+| `src/features/languages/domain/` (`validate.ts`, `validate-*.ts`, `script-check.ts`, `langlib.ts`, `package-plan.ts`), `src/composition/noema-tools-lang.ts` | the one source of the checks and helpers the Python tools run (2026-12-24): `validate_lang.py`, `langlib.py`, `lang_script.py check` and `lang_course.py plan` / `add_package` are shims that hand their arguments to this TypeScript through `tools/noema_core.py` and `build/noema-tools.cjs` (operations `lang.*`), with the same messages and exit codes; the lint of `tools/lang_facade.py` still runs in Python after it |
 | `tools/lang_course.py` (`package`, `unpack --package`), `tools/lang_readback.js`, `src/contracts/schemas/noema.langpack.v1.schema.json`, `skill/noema-language-builder/` | the language package and the skill that makes it (§10.2) |
 | `tools/build.py` | builds `core.pack.js` / `<code>.pack.js`, registry entries `kind: "language"` |
 | `library/languages/<course-id>/` | the pilot course |

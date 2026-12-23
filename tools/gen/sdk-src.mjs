@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* noema-lite — the typed client of noema-api for the app's own code (docs/adr/053): the SDK of tools/gen/lib.mjs sdkTs() (one
+/* noema-lite — the typed client of noema-api for the app's own code (docs/adr/054): the SDK of tools/gen/lib.mjs sdkTs() (one
    typed method per operation of the registry, over a Transport) plus OPERATION_KINDS (query | command | job per operation,
    which the HTTP transport needs to pick GET or POST), written to src/contracts/generated/ops-sdk.ts — GENERATED, git-ignored
    like the rest of that folder. tools/contracts.mjs runs it after its own files (npm run contracts, and so before every

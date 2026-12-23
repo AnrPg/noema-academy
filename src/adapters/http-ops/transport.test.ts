@@ -1,4 +1,4 @@
-/* The HTTP transport of noema-api's SDK (docs/adr/053): queries by GET with their input and the ETag cache, commands by POST
+/* The HTTP transport of noema-api's SDK (docs/adr/054): queries by GET with their input and the ETag cache, commands by POST
    with one Idempotency-Key for every retry, Bearer, problems as NoemaError with the server's code, no answer as
    dependency.unavailable. */
 import assert from 'node:assert/strict';

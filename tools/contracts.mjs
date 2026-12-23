@@ -18,7 +18,7 @@
                                               opens): build/app.js holds these few, build/contracts.js all of them
                                               (src/contracts/page.ts)
      src/contracts/generated/ops-sdk.ts       the typed client of noema-api for the app (tools/gen/sdk-src.mjs, run last:
-                                              the SDK of the operation registry and each operation's kind; docs/adr/053)
+                                              the SDK of the operation registry and each operation's kind; docs/adr/054)
 
    Checks while it builds: every file is draft 2020-12 with a stable versioned $id
    (https://noema-lite.netlify.app/schemas/noema.<name>.v<N>.schema.json, the file's own name), every schema compiles in
@@ -262,7 +262,7 @@ async function main() {
   const startCode = standalone(startAjv, Object.fromEntries(start.map((e, i) => [`v${i}`, entryId(e)])));
   fs.writeFileSync(path.join(DIR, 'validate-start.ts'), validatorsModule(startSchemas, startCode, start));
   console.log(`contracts: wrote src/contracts/generated/ (${mods.length} modules), src/contracts/validate.ts, src/contracts/validate-start.ts`);
-  // the typed client of noema-api for the app (docs/adr/053): from the operation registry, which is TypeScript (type stripping)
+  // the typed client of noema-api for the app (docs/adr/054): from the operation registry, which is TypeScript (type stripping)
   execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools', 'gen', 'sdk-src.mjs')], { stdio: 'inherit' });
 }
 

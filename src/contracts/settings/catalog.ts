@@ -183,7 +183,7 @@ export const SETTINGS: readonly SettingDescriptor[] = [
     levels: [P, I],
     codes: ['Ξ34'],
   }),
-  // the institutions area of the app (docs/adr/053, Δ9): platform = the site's config.js `institutions` (noema-web's
+  // the institutions area of the app (docs/adr/054, Δ9): platform = the site's config.js `institutions` (noema-web's
   // NOEMA_INSTITUTIONS), read by the app's door (src/composition/inst-door.ts); tenant = the tenant's own `enabled` switch
   def('institutions.enabled', { schema: bool, default: false, levels: [P, T], codes: ['Δ9'] }),
   def('share.wellbeing_visible_to_teacher', { schema: bool, default: false, levels: [I], lockable: false, codes: ['Μ5'] }),

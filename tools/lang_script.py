@@ -16,11 +16,12 @@ Writes reference data (not course content):
                         medians (Make Me a Hanzi graphics.txt, for tracing and stroke order)
 Source of the Chinese data: https://github.com/skishore/makemeahanzi (dictionary.txt from Unihan / CJKlib, LGPL;
 graphics.txt from the Arphic PL fonts, Arphic Public License), cached in data/refcache/makemeahanzi/.
-`check` is what tools/validate_lang.py runs on every course language that has a script module.
+`check` is what tools/validate_lang.py runs on every course language that has a script module (its code is
+src/features/languages/domain/script-check.ts, through noema_core.py; the build stays here).
 """
 import json, os, sys, unicodedata, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from langlib import nfc, strip_marks, marks_of, is_han, pinyin_split, pinyin_tone, pinyin_syllable_errors
+from langlib import nfc, is_han, pinyin_split
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MMAH = os.path.join(ROOT, 'data', 'refcache', 'makemeahanzi')
@@ -294,100 +295,11 @@ def write(p, data):
 
 
 # ---------- checks (also run by tools/validate_lang.py) ----------
-def texts_of_lexicon(root, code):
-    """Every written form of the course in a language: lemmas, forms, spellings, bank sentences."""
-    out = []
-    for x in course_lexemes(root, code):
-        out += [x.get('lemma', '')] + list((x.get('forms') or {}).values()) + list(x.get('alts') or []) + list((x.get('plene') or {}).values())
-    d = os.path.join(root, 'lang', code, 'bank')
-    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if fn.endswith('.json'):
-            with open(os.path.join(d, fn), encoding='utf-8') as f: out += [s.get('text', '') for s in json.load(f).get('sentences', [])]
-    return [nfc(t) for t in out if isinstance(t, str)]
-
-
 def check(root, code, strict=True):
-    """→ (errors, warnings): lists of 'where: message'."""
-    E, W = [], []
-    if code in ('ar', 'he'):
-        rel = f'lang/{code}/script.json'; p = os.path.join(root, rel)
-        if not os.path.exists(p): W.append(f'{rel}: missing — the script module of the alphabet (docs/LANGUAGES.md §4.9; build it with tools/lang_script.py build)'); return E, W
-        with open(p, encoding='utf-8') as f: s = json.load(f)
-        if s.get('format') != 'noema.langscript/v1' or s.get('lang') != code: E.append(f'{rel}: format must be noema.langscript/v1 and lang “{code}”')
-        script_name = 'ARABIC' if code == 'ar' else 'HEBREW'
-        letters = s.get('letters') or []; marks = s.get('marks') or []; keys = [x.get('ch') for x in letters] + [m.get('ch') for m in marks]
-        if len(set(keys)) != len(keys): E.append(f'{rel}: a letter or mark is listed twice')
-        pf = presentation_forms() if code == 'ar' else {}
-        for x in letters:
-            w = f'{rel} · {x.get("ch")}'
-            for k in ('name', 'translit', 'sound', 'forms'):
-                if k not in x: E.append(f'{w}: “{k}” is required')
-            ch = x.get('ch') or ''
-            if not ch or not all(unicodedata.name(c, '').startswith(script_name) for c in ch): E.append(f'{w}: not {script_name.lower()} letters')
-            if code == 'ar' and not x.get('ligature'):
-                have = set(pf.get(ch, {})) - ({'initial', 'medial'} if ch in AR_FINAL_ONLY else set())
-                want = 'dual' if 'initial' in have else 'right' if 'final' in have else 'none'
-                if x.get('joins') != want: E.append(f'{w}: joins must be “{want}” (Unicode presentation forms)')
-                f = x.get('forms') or {}
-                exp = {'isolated': ch, **({'initial': ch + ZWJ, 'medial': ZWJ + ch + ZWJ, 'final': ZWJ + ch} if want == 'dual' else {'final': ZWJ + ch} if want == 'right' else {})}
-                if f != exp: E.append(f'{w}: positional forms do not match its joining ({", ".join(exp)})')
-            if code == 'he':
-                b = ch[:1]
-                if x.get('finalOf'):
-                    if HE_FINALS.get(x['finalOf']) != ch: E.append(f'{w}: not the final form of {x["finalOf"]}')
-                elif b in HE_FINALS and len(ch) == 1 and (x.get('forms') or {}).get('final') != HE_FINALS[b]: E.append(f'{w}: its final form is {HE_FINALS[b]}')
-        markset = marks_of(code)
-        for m in marks:
-            if len(m.get('ch', '')) != 1 or ord(m['ch']) not in markset: E.append(f'{rel} · mark {m.get("ch")!r}: not a {code} vowel mark')
-            if m.get('kind') not in ('vowel', 'shadda'): E.append(f'{rel} · mark {m.get("name")}: kind must be vowel or shadda')
-        grouped = [i for g in s.get('groups') or [] for i in g.get('items') or []]
-        for k in keys:
-            if grouped.count(k) != 1: E.append(f'{rel}: “{k}” must be in exactly one teaching group (found {grouped.count(k)})')
-        for k in grouped:
-            if k not in keys: E.append(f'{rel}: group item “{k}” is not a letter or mark of the module')
-        # complete for the alphabet: every letter and mark the course writes is in the module
-        base = {c for x in letters for c in (x.get('ch') or '') if unicodedata.category(c).startswith('L')} | {(x.get('forms') or {}).get('final', '')[-1:] for x in letters}
-        used_l, used_m = set(), set()
-        for t in texts_of_lexicon(root, code):
-            for c in t:
-                if unicodedata.category(c).startswith('L'): used_l.add(c)
-                elif ord(c) in markset: used_m.add(c)
-        for c in sorted(used_l - base): E.append(f'{rel}: the course writes the letter {c} ({unicodedata.name(c, "?")}), which the module lacks')
-        mk = {m.get('ch') for m in marks} | set(s.get('baseMarks') or [])
-        for c in sorted(used_m - mk): E.append(f'{rel}: the course writes the mark {unicodedata.name(c, "?")}, which the module lacks')
-    elif code == 'zh':
-        rel = 'lang/zh/chars.json'; p = os.path.join(root, rel)
-        if not os.path.exists(p): W.append(f'{rel}: missing — the characters of the course’s words (docs/LANGUAGES.md §4.9; build it with tools/lang_script.py build)'); return E, W
-        with open(p, encoding='utf-8') as f: s = json.load(f)
-        if s.get('format') != 'noema.langchars/v1': E.append(f'{rel}: format must be noema.langchars/v1')
-        by = {}
-        for e in s.get('chars') or []:
-            ch = e.get('ch', ''); w = f'{rel} · {ch}'
-            if len(ch) != 1 or not is_han(ch): E.append(f'{w}: not one Chinese character'); continue
-            if ch in by: E.append(f'{w}: listed twice')
-            by[ch] = e
-            for r in (e.get('readings') or []) + (e.get('wordReadings') or []):
-                er = pinyin_syllable_errors(r)
-                if er and not r.endswith('r'): E.append(f'{w}: reading {r}: {er[0]}')
-            if not e.get('readings') and not e.get('wordReadings'): E.append(f'{w}: no reading')
-            for t in e.get('trad') or []:
-                if len(t) != 1 or not is_han(t): E.append(f'{w}: traditional form “{t}” is not one character')
-            med = e.get('medians')
-            if med is not None:
-                if not (isinstance(med, list) and med and all(isinstance(st, list) and len(st) >= 2 and all(isinstance(pt, list) and len(pt) == 2 and -200 <= pt[0] <= 1224 and -300 <= pt[1] <= 1124 for pt in st) for st in med)):
-                    E.append(f'{w}: medians must be strokes of ≥ 2 points [x, y] in the 1024 box')
-            elif strict: W.append(f'{w}: no stroke data (it cannot be traced)')
-        for x in course_lexemes(root, 'zh'):
-            lem = nfc(x.get('lemma', '')); han = [c for c in lem if is_han(c)]; syl = pinyin_split(x.get('pinyin') or ''); trad = nfc(x.get('trad') or lem)
-            for i, c in enumerate(han):
-                if c not in by: (E if strict else W).append(f'{rel}: the character {c} of {x["id"]} is missing'); continue
-                e = by[c]
-                if len(syl) == len(han):
-                    rd = (e.get('readings') or []) + (e.get('wordReadings') or [])
-                    if syl[i] not in rd: E.append(f'{rel} · {c}: the reading {syl[i]} of {x["id"]} is not listed')
-            if len(trad) == len(lem):
-                for a, b in zip(lem, trad):
-                    if is_han(a) and a != b and a in by and b not in (by[a].get('trad') or []): E.append(f'{rel} · {a}: the traditional form {b} of {x["id"]} is not listed')
+    """→ (errors, warnings): lists of 'where: message'. The check is src/features/languages/domain/script-check.ts, run in
+    node through noema_core.py (build/noema-tools.cjs, operation lang.script)."""
+    import noema_core
+    E, W = noema_core.call('lang.script', root, code, bool(strict))
     return E, W
 
 

@@ -1,5 +1,5 @@
 /**
- * The view-model of the class area's screens (docs/adr/018, 047, 053): pure helpers the screens share, tested on their own
+ * The view-model of the class area's screens (docs/adr/018, 047, 054): pure helpers the screens share, tested on their own
  * (src/composition/inst-class.test.ts). Nothing here calls the server or reads the page.
  *
  *  · shares in basis points as the locale's percentages, with their 95 % range;

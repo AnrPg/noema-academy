@@ -1,5 +1,5 @@
 /**
- * THE INSTITUTIONS AREA'S SCREEN REGISTRY (docs/adr/053, docs/handoff/ui2-screens.md): what a screen module declares so the
+ * THE INSTITUTIONS AREA'S SCREEN REGISTRY (docs/adr/054, docs/handoff/ui2-screens.md): what a screen module declares so the
  * area (area.ts) can route to it, put it in the area's nav and show it only to the roles that may use it. A module of
  * screens (one per area, e.g. src/features/tutoring/ui/inst.ts) exports a list of InstScreenDef; the composition root of
  * the lazy piece (src/composition/inst-screens.ts) lists the modules once, so a new screen never edits shared code.

@@ -1,5 +1,5 @@
 /**
- * The app's Transport to noema-api over HTTP (docs/adr/053, docs/API_SERVER.md "HTTP"): the generated SDK
+ * The app's Transport to noema-api over HTTP (docs/adr/054, docs/API_SERVER.md "HTTP"): the generated SDK
  * (src/contracts/generated/ops-sdk.ts, createClient) calls `call(operation, input, { idempotencyKey })` and this adapter
  *
  *   · sends a query as GET /v1/<area>/<verb>?input=<JSON> and keeps its answer with its ETag (If-None-Match: a 304 answers

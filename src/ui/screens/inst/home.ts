@@ -1,5 +1,5 @@
 /**
- * #/inst — the area's home (docs/adr/053): the tenant now chosen, the person's roles in it, and what is there for those
+ * #/inst — the area's home (docs/adr/054): the tenant now chosen, the person's roles in it, and what is there for those
  * roles (the nav entries of the registry with their one line). Until an area has screens, a line per role says what
  * will be there.
  */

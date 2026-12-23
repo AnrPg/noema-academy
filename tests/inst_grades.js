@@ -1,4 +1,4 @@
-/* Gate of UI-2's grades area (docs/adr/045, 046, 048, 051, 053): its screens in a real browser over noema-api in memory
+/* Gate of UI-2's grades area (docs/adr/045, 046, 048, 051, 054): its screens in a real browser over noema-api in memory
    (tests/inst_harness.js: the demo school of src/composition/inst-fake.ts).
      1 · a teacher at 320 px: the dashboard (tiles), a tile's number opens its source (the class's gradebook, as cards),
          recording a grade lands on the learner's grades, a correction, the setup, a locked period, outcomes, the board

@@ -1,4 +1,4 @@
-/* Gate of the tutor's screens of UI-2 (docs/adr/042–044, 053): the institutions area in a real browser, over noema-api in
+/* Gate of the tutor's screens of UI-2 (docs/adr/042–044, 054): the institutions area in a real browser, over noema-api in
    memory (tests/inst_harness.js) with the demo of src/composition/inst-fake.ts and src/composition/inst-tutor-seed.ts,
    the server's clock at the real time.
      1 · the tutor (the teacher, in their practice), at 320 px: every screen — clients, a client's page, the ledger, a new

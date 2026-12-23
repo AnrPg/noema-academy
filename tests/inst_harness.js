@@ -1,4 +1,4 @@
-/* The institutions area in a real browser without a server (docs/adr/053, docs/handoff/ui2-screens.md §Tests): the app,
+/* The institutions area in a real browser without a server (docs/adr/054, docs/handoff/ui2-screens.md §Tests): the app,
    served as the browser suites serve it (tests/serve.js), with
      · /config.js answered with the area switched on (institutions: true, apiUrl: the fake's address, German on too);
      · every call to that address answered by noema-api itself, in this Node process, with the memory adapters

@@ -1,5 +1,5 @@
 /**
- * The institutions area's screens of "notify" (docs/adr/053, docs/handoff/ui2-screens.md): the person's notifications
+ * The institutions area's screens of "notify" (docs/adr/054, docs/handoff/ui2-screens.md): the person's notifications
  * from the server with their unread count on the nav, their notification settings with push on this device (docs/adr/033),
  * and the tenant's webhooks for its managers (docs/adr/034). Words: i18n/inst-notify (inst.notify.…). Paths start with
  * 'notify'; nav order 60–69.

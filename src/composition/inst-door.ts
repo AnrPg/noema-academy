@@ -1,5 +1,5 @@
 /**
- * NoemaShell's door to the institutions area (docs/adr/053): build/ui.js holds only this — the flag, the tab and the page
+ * NoemaShell's door to the institutions area (docs/adr/054): build/ui.js holds only this — the flag, the tab and the page
  * #/inst/… — and runs the lazy piece build/inst.js (src/composition/inst-piece.ts) the first time the page opens.
  *
  * The flag is the site's setting `institutions` in config.js (window.NOEMA_CONFIG; noema-web writes it from

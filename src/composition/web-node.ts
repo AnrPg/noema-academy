@@ -7,7 +7,7 @@
  *
  * NOEMA_SITE_URL (the address it is served at, e.g. https://noema-staging.anr.4kq.net) replaces the build's `siteUrl` in
  * /config.js and in the connector (src/composition/connector.ts), so one image serves staging and production.
- * NOEMA_API_URL (noema-api's address) and NOEMA_INSTITUTIONS (on | off: the institutions area, docs/adr/053) are added to
+ * NOEMA_API_URL (noema-api's address) and NOEMA_INSTITUTIONS (on | off: the institutions area, docs/adr/054) are added to
  * /config.js as `apiUrl` and `institutions`.
  * Self-contained (node: modules only): the image runs it with type stripping, without the rest of src/.
  */
@@ -82,7 +82,7 @@ const TYPES: Record<string, string> = {
 export const withSiteUrl = (configJs: string, siteUrl: string): string =>
   configJs.replace(/(siteUrl\s*:\s*)'[^']*'/, (_m, k: string) => `${k}'${siteUrl.replace(/'/g, '')}'`);
 
-/** /config.js with the institutions area's settings (docs/adr/053): `apiUrl` (noema-api's address) and `institutions` (the
+/** /config.js with the institutions area's settings (docs/adr/054): `apiUrl` (noema-api's address) and `institutions` (the
     flag: true shows the area), added after the build's object so one image serves staging and production. */
 export const withInstitutions = (configJs: string, o: { readonly apiUrl?: string; readonly institutions?: boolean }): string => {
   const lines: string[] = [];

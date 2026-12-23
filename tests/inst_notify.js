@@ -1,4 +1,4 @@
-/* Gate of UI-2's notify area (docs/adr/033, 034, 053): the person's notifications, their settings and the tenant's
+/* Gate of UI-2's notify area (docs/adr/033, 034, 054): the person's notifications, their settings and the tenant's
    webhooks, in a real browser over noema-api in memory (tests/inst_harness.js: the demo school).
      1 · a teacher at 320 px: the nav's unread badge, the inbox (mark one read, the badge follows), the settings (save),
          no webhooks entry; nothing scrolls sideways; axe finds no serious or critical violation (WCAG 2.2 AA);

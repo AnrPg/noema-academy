@@ -45,7 +45,7 @@ export const UI_SHARED: Readonly<Record<string, object>> = Object.freeze({
   'src/ui/core/styles.ts': styles,
   'src/ui/kit/dialog.ts': dialog,
   'src/ui/kit/icons.ts': icons,
-  // the rest of the kit, for the institutions area's screens (build/inst.js, docs/adr/053)
+  // the rest of the kit, for the institutions area's screens (build/inst.js, docs/adr/054)
   'src/ui/kit/button.ts': kitButton,
   'src/ui/kit/card.ts': kitCard,
   'src/ui/kit/chip.ts': kitChip,

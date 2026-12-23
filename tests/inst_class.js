@@ -1,4 +1,4 @@
-/* Gate of the class area of UI-2 (docs/adr/018, 047, 053; docs/handoff/ui2-screens.md): its screens in a real browser over
+/* Gate of the class area of UI-2 (docs/adr/018, 047, 054; docs/handoff/ui2-screens.md): its screens in a real browser over
    noema-api in memory (tests/inst_harness.js), on the class demo (src/composition/inst-class-seed.ts).
      1 · a teacher at 320 px: my classes, a new class, the class page (a post), invitations (one made), the class picture
          (a lesson planned for the group to teach again) — each fits (nothing scrolls sideways) and axe finds no serious

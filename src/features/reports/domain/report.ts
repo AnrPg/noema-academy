@@ -56,7 +56,7 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
   inuse: ['core'],
   pick: ['core'],
 };
-/** the institutions area (docs/adr/053): inst.<area>.… in the area's own component, the rest of inst.… in i18n/inst */
+/** the institutions area (docs/adr/054): inst.<area>.… in the area's own component, the rest of inst.… in i18n/inst */
 const INST_AREAS: ReadonlySet<string> = new Set(['tutor', 'class', 'assign', 'grades', 'admin', 'notify']);
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');

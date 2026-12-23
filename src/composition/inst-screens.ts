@@ -1,5 +1,5 @@
 /**
- * Every module of screens of the institutions area (docs/adr/053), in the order of their nav: the area's home, then one
+ * Every module of screens of the institutions area (docs/adr/054), in the order of their nav: the area's home, then one
  * module per area. Each area adds its screens in its own module (src/features/<feature>/ui/inst.ts), never here.
  */
 import { HOME_SCREENS, instRegistry, type InstRegistry } from '../ui/screens/inst/index.ts';

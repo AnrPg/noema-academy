@@ -22,7 +22,7 @@ test('config.js: siteUrl becomes the address the app is served at', () => {
   assert.match(out, /supabaseUrl: 'https:\/\/db\.example'/);
 });
 
-test('config.js: the institutions area’s server and flag are added after the build’s object (docs/adr/053)', () => {
+test('config.js: the institutions area’s server and flag are added after the build’s object (docs/adr/054)', () => {
   const js = "window.NOEMA_CONFIG = { siteUrl: 'https://x' };\n";
   assert.equal(withInstitutions(js, {}), js);
   const out = withInstitutions(js, { apiUrl: 'https://api.noema-staging.anr.4kq.net/', institutions: true });

@@ -1,4 +1,4 @@
-/* The institutions area (docs/adr/053) in a DOM (happy-dom), over the fake server (noema-api in memory through the app's HTTP
+/* The institutions area (docs/adr/054) in a DOM (happy-dom), over the fake server (noema-api in memory through the app's HTTP
    transport) and the demo school: the tenant switcher and its memory, the nav per role, the home per role, the states
    (signed out, no server, no membership, an address that is no screen), the crumbs, and the registry's rules. The layout
    at 320 px, axe and the five languages are checked in a real browser (tests/inst_shell.js). */

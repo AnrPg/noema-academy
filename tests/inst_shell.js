@@ -1,4 +1,4 @@
-/* Gate of UI-2's foundation (docs/adr/053): the institutions area of the app, in a real browser, over noema-api in memory
+/* Gate of UI-2's foundation (docs/adr/054): the institutions area of the app, in a real browser, over noema-api in memory
    (tests/inst_harness.js: the demo school of src/composition/inst-fake.ts).
      1 · the flag off (the default): no tab, #/inst opens Today, build/inst.js is never loaded — no trace of the area;
      2 · the flag on, a teacher in two tenants, at 320 px: the tab, the area's frame and home, nothing scrolls sideways,

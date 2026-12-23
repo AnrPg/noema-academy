@@ -1,6 +1,6 @@
 # UI-2 screens — how to add a screen to the institutions area
 
-The foundation is ADR 053 (read it first). This page is the exact recipe for the five areas built on it. Each area owns
+The foundation is ADR 054 (read it first). This page is the exact recipe for the five areas built on it. Each area owns
 **its own files only**; nothing here asks you to edit a shared file.
 
 | Area | Screens module (yours) | i18n component (yours) | Key prefix | Path prefix | Server ADRs |

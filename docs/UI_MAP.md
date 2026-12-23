@@ -212,7 +212,7 @@ when a message has versions (docs/CONVERSATIONS.md "Branches"); 📎 left of the
 the talk (the question worked on, 💡 Tell me, 🎓 Wrap up) folds to one thin line with ⌃ (kept on this device) and opens with ⌄;
 folded, it shows by itself for 4 s after each of the tutor's answers (longer while the pointer is on it).
 
-## Institutions area (`#/inst`, docs/adr/053)
+## Institutions area (`#/inst`, docs/adr/054)
 Only when the site switches it on (config.js `institutions: true`, with `apiUrl` the address of noema-api; noema-web sets
 both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it shows and its code is never loaded.
 | Place | What is there |

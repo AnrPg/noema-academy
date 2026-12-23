@@ -1,5 +1,5 @@
 /**
- * The class area's own sheet (docs/adr/053): every rule under `.ia-class`, on the area's tokens (kit.ts INST_CSS). Pale,
+ * The class area's own sheet (docs/adr/054): every rule under `.ia-class`, on the area's tokens (kit.ts INST_CSS). Pale,
  * wrapping, nothing wider than 320 px; native fields at 44 px with a visible focus ring.
  */
 import { css } from 'lit';

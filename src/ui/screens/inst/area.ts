@@ -1,5 +1,5 @@
 /**
- * <noema-inst-area> — the frame of the institutions area (docs/adr/053): #/inst/… in the shell's <main>. It reads the
+ * <noema-inst-area> — the frame of the institutions area (docs/adr/054): #/inst/… in the shell's <main>. It reads the
  * person's tenants (iam.list_my_memberships), picks one (the last this account chose on this device, else the server's
  * active one, else the first), shows the tenant switcher and the nav entries the person's roles see (the registry), and
  * mounts the screen of the address with its InstContext. Switching tenant remembers it, tells the server

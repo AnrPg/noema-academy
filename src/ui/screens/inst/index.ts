@@ -1,5 +1,5 @@
 /**
- * The institutions area (docs/adr/053): its frame, home, registry and shared kit. The lazy piece's root
+ * The institutions area (docs/adr/054): its frame, home, registry and shared kit. The lazy piece's root
  * (src/composition/inst-root.ts) defines the elements and lists the areas' screen modules (src/composition/inst-screens.ts).
  */
 import { NoemaInstArea } from './area.ts';
