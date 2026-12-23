@@ -1,0 +1,62 @@
+# Staging smoke test (P0-DEP, docs/API_SERVER.md "Image and deploy"): after every image built from main, wait until
+# staging runs that build (Flux takes a few minutes), then check the API, the app, file storage and sign-in errors from
+# outside, as a browser would. Every 30 minutes too, so a staging that breaks between merges is seen.
+# Rollback: proj-palee/gitops tools/noema-rollback.sh.
+name: staging-smoke
+
+on:
+  workflow_run:
+    workflows: [image]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-smoke
+  cancel-in-progress: false
+
+env:
+  API: https://api.noema-staging.anr.4kq.net
+  WEB: https://noema-staging.anr.4kq.net
+
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Wait for the new build on staging
+        if: github.event_name == 'workflow_run'
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          for i in $(seq 1 50); do
+            v=$(curl -fsS "$API/healthz" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)
+            case "$v" in *"+$SHA") echo "staging runs $v"; exit 0 ;; esac
+            echo "staging runs '${v}', waiting for +${SHA}"; sleep 30
+          done
+          echo "::error::staging did not move to ${SHA} in 25 minutes (Flux image automation, or the rollout)"; exit 1
+      - name: API
+        run: |
+          set -eu
+          curl -fsS "$API/healthz" | grep -q '"status":"ok"'
+          curl -fsS "$API/readyz" | grep -q '"status":"ready"'
+          # an operation that needs a signed-in caller answers 401 with Problem Details, not a crash
+          out=$(curl -sS -o - -w ' %{http_code}' "$API/v1/ops/search")
+          echo "$out" | grep -q 'auth.not_signed_in' && echo "$out" | grep -q ' 401$'
+          # the app's origin may call the API (CORS preflight)
+          curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $WEB" -H 'Access-Control-Request-Method: POST' \
+            "$API/v1/ops/search" | grep -q '^204$'
+      - name: File storage
+        run: curl -fsS -o /dev/null "$API/storage/v1/version"
+      - name: App
+        run: |
+          set -eu
+          curl -fsS "$WEB/" | grep -qi '<html'
+          curl -fsS "$WEB/config.js" | grep -q "siteUrl: '$WEB'"
+          curl -fsS "$WEB/.well-known/oauth-protected-resource/mcp" | grep -q "$WEB/mcp"

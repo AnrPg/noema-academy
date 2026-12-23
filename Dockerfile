@@ -6,7 +6,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 FROM node:22-bookworm-slim
-ENV NODE_ENV=production PORT=8787
+# the build's name, e.g. main-20261223135304+4484cfc (image.yml): shown in /healthz and the telemetry
+ARG NOEMA_API_VERSION=0.0.0
+ENV NODE_ENV=production PORT=8787 NOEMA_API_VERSION=${NOEMA_API_VERSION}
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
