@@ -19,17 +19,29 @@ code workshop with a debugger, then the tools (a Tool port, a server runner on t
   adapter behind one small interface (`CodeRunner.run(job)` in `src/runtimes/code/types.ts`): JavaScript and TypeScript (types
   removed by sucrase) in a Worker, SQL on SQLite (sql.js), Python on py-module@1's pinned Pyodide service. A new language is a new
   adapter, not a new runtime.
-- **In the browser, sealed.** A frame with `sandbox="allow-scripts"` and a CSP with `connect-src 'none'`; one Worker per run and per
-  test, terminated after `timeMs` (0.5–10 s). No server sees the learner's code. Go, Rust, Java and the heavy Python libraries
+- **In the browser, sealed.** A frame with `sandbox="allow-scripts"` and a CSP with `connect-src 'none'`. JavaScript, TypeScript
+  and SQL get one Worker per run and per test, terminated when its time runs out; Python runs in py-module@1's sandboxed runner, one
+  interpreter per page, restarted when its time runs out. No server sees the learner's code.
+- **One time rule, stated once** (docs/INTERACTIVE_CODE.md §6). `timeMs` (0.5–10 s) is the time of **Run** in every language. A
+  Python test gets its own `timeMs` (the first import of the listed packages is part of the start, not of a test); a JavaScript,
+  TypeScript or SQL test run has one budget for all its tests together, so a function that never returns cannot lock the page for
+  `timeMs` × the number of tests. A **Stop** button ends any run or test run at once.
+- **An output cap.** 16,384 characters of stdout and stderr together in JavaScript, TypeScript and SQL (`CODE_LIM.outputChars`); in
+  Python what fits the runner's reply (the error kept first); cut by the runner and marked as cut;
+  a SQL result at 500 rows. Go, Rust, Java and the heavy Python libraries
   (PyTorch, TensorFlow, JAX, PySpark) need the server runner (gVisor pods on the cluster, a later PR and its own ADR).
 - **Tests decide, the activity reports.** Tests are code, expected output (five match modes), SQL rows or a SQL query; each has a
   label, a weight and may be hidden (the learner sees only ✓ / ✗). The activity reports `{score: passed weight / total weight,
   passed: all pass, detail: "p/t"}` through the protocol; a sim exercise grades it with `{"mode": "reported"}`.
 - **One check, shared.** `checkCodeItem` (`src/features/content/domain/activities/code.ts`) is pure and runs in the app, the
   connector and the tools; the pack carries the files inline (make_pack.py reads `activities/<id>/code/`, `solution/`,
-  `checks.json`, `setup.<ext>`). Limits keep one run inside one 64 KB protocol message (files 48 KB, job 56 KB).
-- **The author's proof.** `activity_test.py` runs the model answer (every test must pass) and the starter files (they must not
-  all pass), in every language of the string tables.
+  `checks.json`, `setup.<ext>`). Limits keep one Python run inside one 64 KB `py:step` message of py-module@1's runner (files 48 KB;
+  the job, with `setup`, `sql.setup`, `stdin` and the tests, 56 KB); the other languages keep the same limits, so that no item
+  depends on its language. An output test's regular expression runs on the page, so the check refuses a pattern over 500
+  characters, a repeated group that repeats inside and a back-reference.
+- **The author's proof.** `activity_test.py` starts the activity in every language of the string tables, then runs the model
+  answer (every test must pass) and the starter files (they must not all pass) once, in English when the item has it: the tests do
+  not depend on the language.
 - **Practice is not a model.** code@1 counts neither in the engine mix (Q9) nor in the minigames' share (Q10): those rules are
   about how ideas are explored, and code@1 is the skill itself. The owner can reverse this in one line
   (`PRACTICE_RUNTIMES` in rules.ts).
@@ -43,3 +55,5 @@ code workshop with a debugger, then the tools (a Tool port, a server runner on t
 - The harness bundle grows by sucrase (budget 5984 → 6272 KB); the app's start path does not (the runtime is a lazy piece).
 - The author form (#/author) and the code workshop (#/playground, CodeMirror, the debugger, more SQL engines) are the next PR.
 - Hidden tests are hidden from the learner's view, not secret: they travel in the pack like every exercise's key.
+- The CI runs the Python path too (`tests/run_e2e.sh` runs `tests/activities_code.js --python`; the e2e job caches the pinned
+  Pyodide files in `~/.cache/noema-pyodide`, keyed on `tools/pyodide_manifest.json` and `tools/pywheels_allow.json`).

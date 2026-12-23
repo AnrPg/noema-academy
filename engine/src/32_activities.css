@@ -120,11 +120,40 @@
 .code-tab { border: 1px solid var(--line); background: var(--bg2); color: var(--ink2); border-radius: 8px 8px 0 0; padding: 4px 10px; min-height: 32px; font: 13px var(--mono, ui-monospace, monospace); cursor: pointer; }
 .code-tab.on { background: var(--card); color: var(--ink); border-bottom-color: var(--card); font-weight: 600; }
 .code-tab.code-answer { font-family: inherit; font-style: italic; }
-.code-ed { display: flex; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 0 8px 8px 8px; background: var(--bg2); overflow: hidden; }
+.code-ed { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 0 8px 8px 8px; background: var(--bg2); overflow: hidden; }
+/* the plain editor, until build/editor.js (CodeMirror) is in, or where it cannot load */
+.code-plain { display: flex; min-width: 0; }
 .code-gutter { margin: 0; padding: 8px 6px; min-width: 2.6em; text-align: right; color: var(--ink3); background: var(--bg); border-right: 1px solid var(--line); font: 13px/1.5 var(--mono, ui-monospace, monospace); user-select: none; overflow: hidden; white-space: pre; }
 .code-area { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 8px; border: 0; background: transparent; color: var(--ink); font: 13px/1.5 var(--mono, ui-monospace, monospace); resize: vertical; min-height: 12em; white-space: pre; overflow: auto; tab-size: 4; }
 .code-area:focus { outline: 2px solid var(--c); outline-offset: -2px; }
 .code-area[readonly] { color: var(--ink2); }
+.code-ed .cm-editor { max-height: 60vh; font: 13px/1.5 var(--mono, ui-monospace, monospace); color: var(--ink); background: transparent; }
+.code-ed .cm-editor.cm-focused { outline: 2px solid var(--c); outline-offset: -2px; }
+.code-ed .cm-scroller { font-family: inherit; line-height: 1.5; overflow: auto; min-height: 12em; }
+.code-ed .cm-content { caret-color: var(--ink); padding: 8px 0; }
+.code-ed .cm-cursor { border-left-color: var(--ink); }
+.code-ed .cm-gutters { background: var(--bg); color: var(--ink3); border-right: 1px solid var(--line); }
+.code-ed .cm-activeLine { background: color-mix(in srgb, var(--c) 7%, transparent); }
+.code-ed .cm-activeLineGutter { background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--ink2); }
+.code-ed .cm-selectionBackground, .code-ed .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--c) 25%, transparent) !important; }
+.code-ed .cm-matchingBracket { background: color-mix(in srgb, var(--ok) 25%, transparent); outline: none; }
+.code-ed .cm-searchMatch { background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.code-ed .cm-panels { background: var(--bg); color: var(--ink); border-color: var(--line); font-family: system-ui, sans-serif; }
+.code-ed .cm-panels input, .code-ed .cm-panels button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.code-ed .cm-tooltip { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.code-ed .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--c); color: var(--card); }
+.code-ed .code-mark-step { background: color-mix(in srgb, var(--warn) 22%, transparent); box-shadow: inset 3px 0 0 var(--warn); }
+.code-ed .code-mark-error { background: color-mix(in srgb, var(--bad) 18%, transparent); box-shadow: inset 3px 0 0 var(--bad); }
+/* the syntax colours (classHighlighter's tok-* classes), from the theme's tokens */
+.code-ed .tok-keyword, .code-ed .tok-operatorKeyword, .code-ed .tok-modifier { color: var(--c); font-weight: 600; }
+.code-ed .tok-string, .code-ed .tok-string2 { color: var(--ok); }
+.code-ed .tok-number, .code-ed .tok-bool, .code-ed .tok-atom { color: var(--warn); }
+.code-ed .tok-comment { color: var(--ink3); font-style: italic; }
+.code-ed .tok-variableName.tok-definition, .code-ed .tok-propertyName.tok-definition { color: var(--info, var(--c)); }
+.code-ed .tok-typeName, .code-ed .tok-className { color: var(--info, var(--c)); font-style: italic; }
+.code-ed .tok-invalid { color: var(--bad); }
+.code-ed .tok-meta { color: var(--ink2); }
+.code-in { flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 8px; border: 0; color: var(--ink); font: 13px/1.5 var(--mono, ui-monospace, monospace); resize: vertical; white-space: pre; overflow: auto; }
 .code-stdin summary { cursor: pointer; font-size: 13px; color: var(--ink2); min-height: 28px; }
 .code-stdin .code-in { min-height: 4em; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); margin-top: 4px; }
 .code-bar { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -133,7 +162,6 @@
 .code-out { display: grid; gap: 6px; min-width: 0; max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); }
 .code-stream { margin: 0; font: 13px/1.45 var(--mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-stream.e { color: var(--bad); }
-.code-stream.w { color: var(--warn); }
 .code-none { margin: 0; font-size: 13px; color: var(--ink3); }
 .code-table { max-width: 100%; overflow-x: auto; }
 .code-table table { border-collapse: collapse; font: 13px var(--mono, ui-monospace, monospace); }
@@ -149,3 +177,19 @@
 .code-tname { overflow-wrap: anywhere; }
 .code-why { grid-column: 2; margin: 2px 0 0; font: 12px/1.45 var(--mono, ui-monospace, monospace); color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-runner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.code-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.code-ro { margin-left: 6px; font: 11px system-ui, sans-serif; color: var(--ink3); font-weight: 400; }
+.code-tab:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
+.code-hint { display: none; margin: -6px 0 0; font-size: 12px; color: var(--ink3); }
+@media (pointer: fine) { .code-ed:focus-within + .code-hint { display: block; } }
+.code-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.code-act [hidden] { display: none !important; }
+.code-ask-q { margin: 0; flex: 1 1 100%; font-size: 14px; color: var(--ink2); }
+.code-ask .btn { min-height: 36px; }
+.code-tests.stale { opacity: .55; }
+.code-diff { grid-column: 2; margin-top: 4px; }
+.code-diff caption { text-align: left; font: 12px system-ui, sans-serif; color: var(--ink2); padding-bottom: 2px; }
+/* iOS zooms into a text field under 16px: on touch screens and narrow ones the editor and the Input box use 16px */
+@media (pointer: coarse), (max-width: 480px) {
+  .code-area, .code-gutter, .code-in, .code-ed .cm-editor { font-size: 16px; }
+}
