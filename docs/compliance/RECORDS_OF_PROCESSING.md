@@ -61,7 +61,7 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 ### P1 · Tenancy, membership and access
 
 - **Tasks:** I1-TEN, I1-AUTHZ, O1-ORG, P0-API, P0-DEP.
-- **Subjects and data:** the institution's staff, learners, guardians; memberships, roles, units, relations
+- **Subjects and data:** the institution's staff, learners, guardians; memberships, roles, relations
   (`guardian_of`, `teacher_of`, `co_teacher`), grants, service principals.
 - **Retention:** while the membership lasts; relations and grants a manager made stay anonymised as proof after their
   erasure.

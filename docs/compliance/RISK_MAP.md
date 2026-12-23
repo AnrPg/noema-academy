@@ -33,7 +33,7 @@ tasks here in the same way before it closes.
 | P0-HOOK | no AI system | yes | medium | P14 |
 | P0-WRK | no AI system | yes | low | P15 |
 | I1-AUTHZ | no AI system | yes | medium | P1 |
-| O1-ORG | no AI system | yes | low | P1 |
+| O1-ORG | no AI system | no | low | P1 |
 | P0-DEP | no AI system | yes | medium | C1, P1 |
 | X1-AUD | no AI system | yes | medium | P4 |
 | E1-INV | no AI system | yes | medium | P2 |
@@ -109,10 +109,12 @@ tasks here in the same way before it closes.
 
 ### O1-ORG
 
-- **AI Act:** no AI system. One level of organisation under a tenant (a tutoring school's units).
-- **Personal data:** yes. Which unit a member belongs to.
+- **AI Act:** no AI system. A tutor's or small centre's practice settings (time zone, default message language,
+  currency, usual lesson length, free-cancellation hours, week start, subjects taught) and its setup checklist
+  (`org.get_setup`: settings saved, DPA signed, invitation out, learners in). Units of an organisation stay in S1-HIER.
+- **Personal data:** no. One row of settings per tenant; who changed them is only in the audit log.
 - **Risk:** low.
-- **Oversight:** the tenant's managers.
+- **Oversight:** the tenant's owner and admins.
 
 ### P0-DEP
 

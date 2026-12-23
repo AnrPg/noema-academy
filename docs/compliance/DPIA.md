@@ -140,8 +140,8 @@ by the owner (and the DPO once designated) closes the gate.
 
 ### O1-ORG
 
-- **Processing:** which unit a member belongs to.
-- **Risks:** none beyond membership. **Measures:** the same policies as the tenant.
+- **Processing:** the tenant's practice settings and setup checklist; no personal data.
+- **Risks:** none. **Measures:** members read, managers change from the revision they read; every change audited.
 - **Residual:** low. **Decision:** go.
 
 ### P0-DEP
