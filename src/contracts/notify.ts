@@ -4,7 +4,7 @@
  * params, never words). Every kind reaches the app (`in_app`); a person chooses the other channels per kind, and quiet
  * hours in their own time zone hold e-mail and push until the quiet hours end.
  */
-export const NOTIFY_KINDS = ['share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published'] as const;
+export const NOTIFY_KINDS = ['share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded'] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
 
@@ -19,6 +19,7 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'class.posted': [],
   'enrol.joined': ['email'],
   'assign.published': ['email'],
+  'assign.graded': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

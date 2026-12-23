@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 014_submissions.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 015_feedback.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_parts', 'submissions', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submissions', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -400,12 +400,29 @@ try:
     ok(psql("select path from inst.take_file_garbage(10)") == ['tn_b/as_rlswhole/z/sp_rlspart1/p.jpg'], 'a part’s row gone, its file waits for the worker')
     ok(psql("select inst.file_garbage_done((select array_agg(id) from inst.file_garbage))") == ['1'] and psql("select count(*) from inst.file_garbage") == ['0'], 'and is struck off once removed')
 
+    # feedback: the class's teachers set the rubric, grade handed-in work and comment, in their own name; the learner
+    # reads their own; a rubric is fixed once used
+    rub = "insert into inst.assignment_rubrics (tenant_id, class_id, assignment_id, criteria, set_by, set_at) values ('tn_b', 'cl_bclass1', 'as_rlswhole', '[{{\"id\": \"a\", \"title\": \"A\", \"levels\": []}}]', '{by}', 1)"
+    ok(psql(rub.format(by='z'), 'z', expect_error=True), 'a learner sets no rubric')
+    psql(rub.format(by='t'), 't')
+    ok(psql("select count(*) from inst.assignment_rubrics", 'z') == ['1'] and psql("select count(*) from inst.assignment_rubrics", 'vi') == ['0'], 'the class reads its rubric; another class does not')
+    gr = "insert into inst.submission_grades (id, tenant_id, class_id, assignment_id, submission_id, learner_id, choices, points, max_points, final, graded_by, graded_at) values ('{id}', 'tn_b', 'cl_bclass1', 'as_rlswhole', 'sb_rlswhole', 'z', '[{{\"criterion\": \"a\", \"level\": \"x\"}}]', 1, 2, 1, '{by}', 3)"
+    ok(psql(gr.format(id='gr_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner grades not')
+    psql(gr.format(id='gr_rlsbyt01', by='t'), 't')
+    ok(psql("select final from inst.submission_grades", 'z') == ['1.0'] and psql("select count(*) from inst.submission_grades", 'vi') == ['0'], 'the learner reads their grade; another learner does not')
+    ok(psql("update inst.assignment_rubrics set criteria = '[]'", 't', expect_error=True), 'a rubric that graded work stays as it is')
+    ok(psql("update inst.submission_grades set final = 2 returning 1", 't', expect_error=True), 'a grade is never changed, only given again')
+    cm = "insert into inst.submission_comments (id, tenant_id, class_id, submission_id, learner_id, anchor, body, made_by, made_at) values ('{id}', 'tn_b', 'cl_bclass1', 'sb_rlswhole', 'z', '{{\"kind\": \"text\", \"start\": 0, \"end\": 1}}', 'x', '{by}', 4)"
+    ok(psql(cm.format(id='cm_rlsbyz01', by='z'), 'z', expect_error=True), 'a learner adds no comment')
+    psql(cm.format(id='cm_rlsbyt01', by='t'), 't')
+    ok(psql("select body from inst.submission_comments", 'z') == ['x'], 'the learner reads the comment')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore and SubmissionStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore and FeedbackStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

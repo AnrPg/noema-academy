@@ -1,0 +1,314 @@
+/**
+ * Feedback on the operation bus (plan A1-ASG, part 3, docs/adr/037): assign.set_rubric, assign.get_rubric,
+ * assign.grade_with_rubric, assign.comment_inline and assign.get_feedback, in the caller's unit of work.
+ *
+ *  · A class's teachers and the tenant's managers set an assignment's rubric (until a submission was graded with it),
+ *    grade handed-in work with it, and comment in the work, in their own name. Row-level security keeps the same rules.
+ *  · A grade's points are always worked out from the rubric, the levels picked and the late penalty
+ *    (src/features/assignments/domain/grading.ts); grading again adds a grade, the newest counts. The learner is told
+ *    once (kind assign.graded).
+ *  · A learner reads the rubric of what was published to them, and their own grade and comments.
+ * Every change and refusal is audited; events carry ids only.
+ */
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok } from '../../../kernel/result.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import type { Assignment } from '../../../contracts/assignments.ts';
+import type { Anchor, Choice, Grade, InlineComment, Rubric, RubricCriterion } from '../../../contracts/feedback.ts';
+import { MAX_COMMENTS } from '../../../contracts/feedback.ts';
+import type { Submission } from '../../../contracts/submissions.ts';
+import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
+import { audited } from '../../identity/application/access.ts';
+import { tell } from '../../communication/application/notify.ts';
+import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
+import { addressedTo, mayReadAssignments, mayRunAssignments, type AssignRefusal } from '../domain/assignment.ts';
+import { anchorProblem, maxPointsOf, rubricProblem, scaled, scoreOf } from '../domain/grading.ts';
+
+export interface FeedbackDeps {
+  readonly transact: TenancyUnitOfWork;
+  readonly now: () => number;
+  readonly newId: () => string;
+}
+
+const iso = (t: number): string => new Date(t).toISOString();
+const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
+
+const rubricView = (r: Rubric): Record<string, unknown> => ({
+  assignmentId: r.assignmentId,
+  criteria: r.criteria,
+  maxPoints: maxPointsOf(r.criteria),
+  setBy: r.setBy,
+  setAt: iso(r.setAt),
+});
+
+/** A grade with each criterion's level named, and the points on the assignment's own scale. */
+const gradeView = (g: Grade, r: Rubric | null, a: Assignment): Record<string, unknown> => {
+  const out = scaled(g.final, g.maxPoints, a.points);
+  return {
+    id: g.id,
+    submissionId: g.submissionId,
+    learnerId: g.learnerId,
+    choices: g.choices.map(ch => {
+      const c = r?.criteria.find(x => x.id === ch.criterion);
+      const l = c?.levels.find(x => x.id === ch.level);
+      return {
+        criterion: ch.criterion,
+        level: ch.level,
+        ...(c ? { title: c.title } : {}),
+        ...(l ? { label: l.label, points: l.points } : {}),
+        ...(ch.comment ? { comment: ch.comment } : {}),
+      };
+    }),
+    comment: g.comment,
+    points: g.points,
+    maxPoints: g.maxPoints,
+    penalty: g.penalty,
+    final: g.final,
+    ...(out !== null ? { scaled: out, outOf: a.points } : {}),
+    gradedBy: g.gradedBy,
+    gradedAt: iso(g.gradedAt),
+  };
+};
+
+const commentView = (c: InlineComment): Record<string, unknown> => ({
+  id: c.id,
+  submissionId: c.submissionId,
+  anchor: c.anchor,
+  body: c.body,
+  by: c.by,
+  at: iso(c.at),
+});
+
+interface Ref {
+  readonly tenantId: string;
+  readonly assignmentId: string;
+}
+
+export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): void {
+  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown, id = d.newId()): CloudEvent => ({
+    specversion: '1.0',
+    id,
+    source: '/noema/assign',
+    type,
+    subject,
+    time: iso(d.now()),
+    datacontenttype: 'application/json',
+    tenantid: tenant,
+    ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+    data,
+  });
+  const denied = (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string, action: string, target: string | null, reason: string) =>
+    tx.audit.append({ tenantId, action, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, now);
+  const noTenant = (): NoemaError => new NoemaError('state.not_found', 'no tenant', { params: { entity: 'tenant' } });
+  const noAssignment = (id: string): NoemaError =>
+    new NoemaError('state.not_found', `no assignment ${id}`, { params: { entity: 'assignment' } });
+  const noSubmission = (): NoemaError => new NoemaError('state.not_found', 'no submission', { params: { entity: 'submission' } });
+  const noRubric = (): NoemaError => new NoemaError('state.not_found', 'no rubric', { params: { entity: 'rubric' } });
+  const refusal = (action: string, no: AssignRefusal): NoemaError =>
+    no === 'not_member' ? noTenant() : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
+  const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
+
+  /** a change by a teacher of the assignment's class or a manager, in an active tenant, while their data is not erased */
+  const teaching = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, input: Ref) => {
+    const writable = await tx.classroom.writable(input.tenantId);
+    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
+    if (!m || !tenant) return { error: noTenant() } as const;
+    const a = await tx.assign.get(input.assignmentId);
+    if (!a || a.tenantId !== input.tenantId) {
+      await denied(tx, ctx, now, input.tenantId, action, input.assignmentId, 'not_found');
+      return { error: noAssignment(input.assignmentId) } as const;
+    }
+    const no = mayRunAssignments(ctx.principal.id, tenant, m, await tx.classroom.standing(input.tenantId, a.classId));
+    if (no) {
+      await denied(tx, ctx, now, input.tenantId, action, a.id, no);
+      return { error: refusal(action, no) } as const;
+    }
+    if (!writable) {
+      await denied(tx, ctx, now, input.tenantId, action, a.id, 'erasing');
+      return { error: rule('erasing', 'your data in this tenant is being erased') } as const;
+    }
+    return { assignment: a } as const;
+  };
+
+  /** who reads: a teacher of the class or a manager (all of it), or a learner it was published to (their own) */
+  const reading = async (tx: TenancyTx, person: string, input: Ref) => {
+    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
+    const no = mayReadAssignments(person, tenant, m);
+    if (no) return { error: refusal('assign.read', no) } as const;
+    const a = await tx.assign.get(input.assignmentId);
+    if (!a || a.tenantId !== input.tenantId) return { error: noAssignment(input.assignmentId) } as const;
+    const teacher = (!!m && holds(m, MANAGERS)) || (await tx.classroom.standing(input.tenantId, a.classId)).teacher;
+    if (teacher) return { assignment: a, teacher: true } as const;
+    const inClass = (await tx.classroom.members(a.classId)).some(e => e.personId === person && e.role === 'learner' && e.until === null);
+    if (a.status !== 'published' || !addressedTo(a, person) || !inClass) return { error: noAssignment(a.id) } as const;
+    return { assignment: a, teacher: false } as const;
+  };
+
+  bus.handle('assign.set_rubric', async (input: Ref & { criteria: readonly RubricCriterion[] }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const t = await teaching(tx, ctx, now, 'assign.set_rubric', input);
+      if ('error' in t) return err(t.error);
+      const a = t.assignment;
+      const criteria: RubricCriterion[] = input.criteria.map(c => ({
+        id: c.id,
+        title: c.title,
+        levels: c.levels.map(l => ({
+          id: l.id,
+          label: l.label,
+          points: l.points,
+          description: (l as { description?: string }).description ?? '',
+        })),
+      }));
+      const bad = rubricProblem(criteria);
+      if (bad)
+        return err(
+          rule(`rubric_${bad}`, 'a rubric: unique ids, 2 to 10 levels a criterion, points in halves, each criterion worth something'),
+        );
+      if ((await tx.feedback.latestGrades(a.id)).length)
+        return err(rule('graded_already', 'work was graded with this rubric: it stays as it is'));
+      const r: Rubric = { tenantId: a.tenantId, classId: a.classId, assignmentId: a.id, criteria, setBy: ctx.principal.id, setAt: now };
+      await tx.feedback.setRubric(r);
+      await audited(tx, ctx, now, a.tenantId, 'assign.set_rubric', a.id, [String(criteria.length)]);
+      const e = event(ctx, 'noema.assign.RubricSet.v1', a.id, a.tenantId, { assignmentId: a.id, tenantId: a.tenantId });
+      await tx.outbox.append([e]);
+      return ok({ data: rubricView(r), events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.get_rubric', async (input: Ref, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const who = await reading(tx, ctx.principal.id, input);
+      if ('error' in who) return err(who.error);
+      const r = await tx.feedback.rubric(who.assignment.id);
+      return r ? ok({ data: rubricView(r) }) : err(noRubric());
+    }),
+  );
+
+  bus.handle('assign.grade_with_rubric', async (input: Ref & { learnerId: string; choices: readonly Choice[]; comment?: string }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const t = await teaching(tx, ctx, now, 'assign.grade_with_rubric', input);
+      if ('error' in t) return err(t.error);
+      const a = t.assignment;
+      const r = await tx.feedback.rubric(a.id);
+      if (!r) return err(rule('no_rubric', 'set the assignment’s rubric first'));
+      const s = await tx.submit.of(a.id, input.learnerId);
+      if (!s) return err(noSubmission());
+      if (s.status !== 'submitted') return err(rule('not_handed_in', 'the work has not been handed in'));
+      const score = scoreOf(r.criteria, input.choices, s.penalty);
+      if (score === 'choices') return err(rule('choices', 'pick one level of the rubric for every criterion'));
+      const g: Grade = {
+        id: safeId('gr_', d.newId()),
+        tenantId: a.tenantId,
+        classId: a.classId,
+        assignmentId: a.id,
+        submissionId: s.id,
+        learnerId: s.learnerId,
+        choices: r.criteria.map(c => {
+          const ch = input.choices.find(x => x.criterion === c.id) as Choice;
+          return { criterion: c.id, level: ch.level, comment: (ch as { comment?: string }).comment ?? '' };
+        }),
+        comment: input.comment ?? '',
+        ...score,
+        gradedBy: ctx.principal.id,
+        gradedAt: now,
+      };
+      const before = (await tx.feedback.grades(s.id)).length;
+      await tx.feedback.grade(g);
+      await audited(tx, ctx, now, a.tenantId, 'assign.grade_with_rubric', s.id, [s.learnerId]);
+      // the learner hears of it once, however often it is graded again
+      await tell(tx, {
+        tenantId: a.tenantId,
+        kind: 'assign.graded',
+        params: { assignmentId: a.id, classId: a.classId },
+        source: s.id,
+        by: ctx.principal.id,
+        at: now,
+        to: [s.learnerId],
+        newId: d.newId,
+      });
+      const e = event(ctx, 'noema.assign.SubmissionGraded.v1', s.id, a.tenantId, {
+        submissionId: s.id,
+        assignmentId: a.id,
+        gradeId: g.id,
+        tenantId: a.tenantId,
+      });
+      await tx.outbox.append([e]);
+      return ok({ data: { ...gradeView(g, r, a), regraded: before > 0 }, events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.comment_inline', async (input: Ref & { learnerId: string; anchor: Anchor; body: string }, ctx) => {
+    const now = d.now();
+    return d.transact(ctx.principal.id, async tx => {
+      const t = await teaching(tx, ctx, now, 'assign.comment_inline', input);
+      if ('error' in t) return err(t.error);
+      const a = t.assignment;
+      const s = await tx.submit.of(a.id, input.learnerId);
+      if (!s) return err(noSubmission());
+      const [parts, comments] = await Promise.all([tx.submit.parts(s.id), tx.feedback.comments(s.id)]);
+      const anchor = normalAnchor(input.anchor);
+      if (anchorProblem(anchor, s.text, parts))
+        return err(rule('anchor', 'the comment must sit inside the text, a photo or a recording of this work'));
+      if (comments.length >= MAX_COMMENTS)
+        return err(rule('too_many_comments', `at most ${String(MAX_COMMENTS)} comments on one piece of work`));
+      const c: InlineComment = {
+        id: safeId('cm_', d.newId()),
+        tenantId: a.tenantId,
+        classId: a.classId,
+        submissionId: s.id,
+        learnerId: s.learnerId,
+        anchor,
+        body: input.body,
+        by: ctx.principal.id,
+        at: now,
+      };
+      await tx.feedback.comment(c);
+      await audited(tx, ctx, now, a.tenantId, 'assign.comment_inline', s.id, [s.learnerId]);
+      const e = event(ctx, 'noema.assign.InlineCommentAdded.v1', c.id, a.tenantId, {
+        commentId: c.id,
+        submissionId: s.id,
+        tenantId: a.tenantId,
+      });
+      await tx.outbox.append([e]);
+      return ok({ data: commentView(c), events: [e.id] });
+    });
+  });
+
+  bus.handle('assign.get_feedback', async (input: Ref & { learnerId?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const person = ctx.principal.id;
+      const who = await reading(tx, person, input);
+      if ('error' in who) return err(who.error);
+      const a = who.assignment;
+      const learner = input.learnerId ?? person;
+      // someone else's feedback: only for the class's teachers and the tenant's managers
+      if (learner !== person && !who.teacher) return err(noSubmission());
+      const s: Submission | null = await tx.submit.of(a.id, learner);
+      if (!s) return err(noSubmission());
+      const [r, grades, comments] = await Promise.all([tx.feedback.rubric(a.id), tx.feedback.grades(s.id), tx.feedback.comments(s.id)]);
+      const latest = grades[0];
+      return ok({
+        data: {
+          assignmentId: a.id,
+          submissionId: s.id,
+          learnerId: s.learnerId,
+          ...(r ? { rubric: rubricView(r) } : {}),
+          ...(latest ? { grade: gradeView(latest, r, a) } : {}),
+          // the teachers see every grade given; the learner the one that counts
+          ...(who.teacher ? { history: grades.slice(1).map(g => gradeView(g, r, a)) } : {}),
+          comments: comments.map(commentView),
+        },
+      });
+    }),
+  );
+}
+
+/** Only the anchor's own fields, page and end set to null when not given. */
+function normalAnchor(a: Anchor): Anchor {
+  if (a.kind === 'text') return { kind: 'text', start: a.start, end: a.end };
+  if (a.kind === 'time') return { kind: 'time', partId: a.partId, startMs: a.startMs, endMs: a.endMs ?? null };
+  return { kind: 'region', partId: a.partId, page: a.page ?? null, x: a.x, y: a.y, w: a.w, h: a.h };
+}

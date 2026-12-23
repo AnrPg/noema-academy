@@ -2423,6 +2423,18 @@
       }
     },
     {
+      "name": "RubricSet",
+      "type": "noema.assign.RubricSet.v1",
+      "context": "C7",
+      "from": ["assign.set_rubric"],
+      "process": false,
+      "codes": ["Ε6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "RuleVersionPublished",
       "type": "noema.cred.RuleVersionPublished.v1",
       "context": "C10",

@@ -20,6 +20,7 @@ import { handleShareOperations } from '../features/enrolment/application/share.t
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
+import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
 import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
@@ -226,6 +227,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
     // submissions (A1-ASG part 2): parts go straight to the file store
     handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
+    // rubrics, grades and comments (A1-ASG part 3)
+    handleFeedbackOperations(own, { transact: tenancy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

@@ -35,6 +35,8 @@
   "email.notify.enrol.joined.body": "有人接受了你的邀请并已加入。打开应用查看是谁。",
   "email.notify.assign.published.subject": "你有新作业",
   "email.notify.assign.published.body": "老师给你布置了新作业。打开应用查看内容和截止时间。",
+  "email.notify.assign.graded.subject": "你的作业已评分",
+  "email.notify.assign.graded.body": "老师给你提交的作业评了分。打开应用查看分数和评语。",
   "email.notify.common.open": "打开 Noema Academy",
   "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

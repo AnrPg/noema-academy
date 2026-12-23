@@ -194,6 +194,19 @@ begin
       execute 'delete from inst.submissions where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('submissions', n);
     end if;
+    -- feedback (015_feedback.sql): the learner's grades and comments went with their submissions; what the person gave
+    -- stays with the class, anonymised
+    if to_regclass('inst.submission_grades') is not null then
+      execute 'update inst.submission_grades set graded_by = $3 where tenant_id = $1 and graded_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('submission_grades_graded_by', n);
+      execute 'update inst.submission_comments set made_by = $3 where tenant_id = $1 and made_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('submission_comments_made_by', n);
+      execute 'update inst.assignment_rubrics set set_by = $3 where tenant_id = $1 and set_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignment_rubrics_set_by', n);
+    end if;
     -- assignments (013_assignments.sql): the person's own variants and extensions go; what they made or set for others
     -- stays for the class, anonymised; an assignment that named them names the erased id instead
     if to_regclass('inst.assignments') is not null then

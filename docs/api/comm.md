@@ -65,7 +65,8 @@ Output:
               "share.ended",
               "class.posted",
               "enrol.joined",
-              "assign.published"
+              "assign.published",
+              "assign.graded"
             ]
           },
           "params": {
@@ -227,6 +228,16 @@ Output:
           "maxItems": 2
         },
         "assign.published": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.graded": {
           "type": "array",
           "items": {
             "enum": [
@@ -477,6 +488,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "assign.graded": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -566,6 +587,16 @@ Output:
           "maxItems": 2
         },
         "assign.published": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.graded": {
           "type": "array",
           "items": {
             "enum": [

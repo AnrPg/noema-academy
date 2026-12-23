@@ -311,6 +311,7 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
     (list['tools'] as Json[]).map(t => t['name']),
     [
       'noema_assign_get_due_for',
+      'noema_assign_get_rubric',
       'noema_assign_list_for_class',
       'noema_assign_list_submissions',
       'noema_audit_get_dpa',

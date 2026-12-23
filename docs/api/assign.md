@@ -2,6 +2,233 @@
 
 Generated from the operation registry. Do not edit.
 
+## `assign.comment_inline`
+
+A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/comment-inline` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `InlineCommentAdded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "anchor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "text",
+            "region",
+            "time"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "partId": {
+          "type": "string",
+          "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "learnerId",
+    "anchor",
+    "body"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^cm_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "anchor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "text",
+            "region",
+            "time"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "partId": {
+          "type": "string",
+          "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "body": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "submissionId",
+    "anchor",
+    "body",
+    "by",
+    "at"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): On the second line of a photo
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana","anchor":{"kind":"region","partId":"sp_abc123","page":null,"x":0.1,"y":0.2,"w":0.6,"h":0.08},"body":"The sign flips here."}
+```
+
 ## `assign.create_from_bank`
 
 A draft assignment for a class from items of a bank, to the whole class or some of its learners, due at a time. A teacher of the class or a manager; publish it with assign.publish.
@@ -780,6 +1007,618 @@ Example (learner): What is due
 {"tenantId":"tn_abc123"}
 ```
 
+## `assign.get_feedback`
+
+The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades).
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-feedback` |
+| MCP | — |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "rubric": {
+      "type": "object",
+      "properties": {
+        "assignmentId": {
+          "type": "string",
+          "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "points": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1000
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 2,
+                "maxItems": 10
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "levels"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "maxPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "setBy": {
+          "type": "string"
+        },
+        "setAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "assignmentId",
+        "criteria",
+        "maxPoints",
+        "setBy",
+        "setAt"
+      ],
+      "additionalProperties": false
+    },
+    "grade": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+        },
+        "submissionId": {
+          "type": "string",
+          "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+        },
+        "learnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "criterion": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              "level": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "points": {
+                "type": "number"
+              },
+              "comment": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "criterion",
+              "level"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "points": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "final": {
+          "type": "number",
+          "minimum": 0
+        },
+        "scaled": {
+          "type": "number",
+          "minimum": 0
+        },
+        "outOf": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "gradedBy": {
+          "type": "string"
+        },
+        "gradedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "submissionId",
+        "learnerId",
+        "choices",
+        "comment",
+        "points",
+        "maxPoints",
+        "penalty",
+        "final",
+        "gradedBy",
+        "gradedAt"
+      ],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "submissionId": {
+            "type": "string",
+            "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "level": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "number"
+                },
+                "comment": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "criterion",
+                "level"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxPoints": {
+            "type": "number",
+            "minimum": 0
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "final": {
+            "type": "number",
+            "minimum": 0
+          },
+          "scaled": {
+            "type": "number",
+            "minimum": 0
+          },
+          "outOf": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "gradedBy": {
+            "type": "string"
+          },
+          "gradedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "submissionId",
+          "learnerId",
+          "choices",
+          "comment",
+          "points",
+          "maxPoints",
+          "penalty",
+          "final",
+          "gradedBy",
+          "gradedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cm_[A-Za-z0-9_-]{6,64}$"
+          },
+          "submissionId": {
+            "type": "string",
+            "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "text",
+                  "region",
+                  "time"
+                ]
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "partId": {
+                "type": "string",
+                "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "startMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "endMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "submissionId",
+          "anchor",
+          "body",
+          "by",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "assignmentId",
+    "submissionId",
+    "learnerId",
+    "comments"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My feedback
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.get_rubric`
+
+An assignment’s rubric, so a learner sees how their work will be graded: for a learner it was published to, a teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/assign/get-rubric` |
+| MCP | `noema_assign_get_rubric` |
+| Scopes | `assign:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "points": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "maxPoints": {
+      "type": "number",
+      "minimum": 0
+    },
+    "setBy": {
+      "type": "string"
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "assignmentId",
+    "criteria",
+    "maxPoints",
+    "setBy",
+    "setAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): How it is graded
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
 ## `assign.get_submission`
 
 A submission with its parts and links to read the uploaded ones (valid for 10 minutes): your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).
@@ -997,6 +1836,200 @@ Example (teacher): Ana’s work
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana"}
+```
+
+## `assign.grade_with_rubric`
+
+Grade a learner’s handed-in work with the assignment’s rubric: one level for every criterion, a comment on each if you like, and one on the whole. The points, the late penalty and what is left are worked out from the rubric, never typed in. Grading again adds a grade; the newest counts. The learner is told once. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/grade-with-rubric` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `SubmissionGraded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "level": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "criterion",
+          "level"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 10000
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "learnerId",
+    "choices"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^gr_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "level": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number"
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "level"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 10000
+    },
+    "points": {
+      "type": "number",
+      "minimum": 0
+    },
+    "maxPoints": {
+      "type": "number",
+      "minimum": 0
+    },
+    "penalty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "final": {
+      "type": "number",
+      "minimum": 0
+    },
+    "scaled": {
+      "type": "number",
+      "minimum": 0
+    },
+    "outOf": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "gradedBy": {
+      "type": "string"
+    },
+    "gradedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "regraded": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "submissionId",
+    "learnerId",
+    "choices",
+    "comment",
+    "points",
+    "maxPoints",
+    "penalty",
+    "final",
+    "gradedBy",
+    "gradedAt",
+    "regraded"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Good reasoning, units missing
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana","choices":[{"criterion":"reasoning","level":"full"},{"criterion":"units","level":"wrong","comment":"Newtons, not kilograms."}],"comment":"Clear steps throughout."}
 ```
 
 ## `assign.grant_extension`
@@ -2317,6 +3350,203 @@ Example (teacher): 10% a day, at most 30%
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123","policy":{"kind":"penalty","perDay":10,"max":30}}
+```
+
+## `assign.set_rubric`
+
+An assignment’s rubric: up to 30 criteria, each with 2 to 10 levels worth points (in halves). It may be set again until work is graded with it; then it stays as it is. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/set-rubric` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `RubricSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "points": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "criteria"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "points": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "points"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "maxPoints": {
+      "type": "number",
+      "minimum": 0
+    },
+    "setBy": {
+      "type": "string"
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "assignmentId",
+    "criteria",
+    "maxPoints",
+    "setBy",
+    "setAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Two criteria
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","criteria":[{"id":"reasoning","title":"Reasoning","levels":[{"id":"missing","label":"Missing","points":0},{"id":"partial","label":"Partial","points":2},{"id":"full","label":"Full","points":4}]},{"id":"units","title":"Units","levels":[{"id":"wrong","label":"Wrong","points":0},{"id":"right","label":"Right","points":1}]}]}
 ```
 
 ## `assign.set_variant_for`

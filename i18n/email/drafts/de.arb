@@ -35,6 +35,8 @@
   "email.notify.enrol.joined.body": "Eine Person hat deine Einladung angenommen und ist beigetreten. Öffne die App, um zu sehen, wer.",
   "email.notify.assign.published.subject": "Neue Aufgabe für dich",
   "email.notify.assign.published.body": "Eine Lehrkraft hat dir eine neue Aufgabe gegeben. Öffne die App, um zu sehen, worum es geht und bis wann.",
+  "email.notify.assign.graded.subject": "Deine Arbeit wurde bewertet",
+  "email.notify.assign.graded.body": "Eine Lehrkraft hat eine Arbeit bewertet, die du abgegeben hast. Öffne die App, um deine Note und die Kommentare zu sehen.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }

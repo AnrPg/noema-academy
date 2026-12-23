@@ -98,6 +98,7 @@ suites() {
   run webhooks node --experimental-strip-types --no-warnings "$ROOT/tests/webhooks.js"   # P0-HOOK gate: Standard Webhooks signatures, retries, replay with the same id
   run assignments node --experimental-strip-types --no-warnings "$ROOT/tests/assignments.js"   # A1-ASG gate, part 1: drafts, publishing, variants, extensions, the late policy
   run submission_offline node --experimental-strip-types --no-warnings "$ROOT/tests/submission_offline.js"   # A1-ASG gate, part 2: parts by signed upload, handed in once, offline with the device's time
+  run rubric_feedback node --experimental-strip-types --no-warnings "$ROOT/tests/rubric_feedback.js"   # A1-ASG gate, part 3: a rubric's grade works out the same again; comments anchored; feedback only for its learner
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

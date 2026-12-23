@@ -99,6 +99,11 @@ assignments). `assign.*` let a class's teachers give work and its learners see w
 `assign.get_submission` and `assign.list_submissions` let a learner hand in work, files included, and a class's teachers
 read it (docs/adr/036). Parts go straight to Supabase Storage with `NOEMA_STORAGE_URL`, `NOEMA_STORAGE_PUBLIC_URL` and
 `NOEMA_STORAGE_SERVICE_KEY`; without them, parts cannot be sent.
+`015_feedback.sql` (rubrics, grades and comments) runs after `014_submissions.sql` and before `090_policies.sql`;
+`010_notify.sql` and `006_retention.sql` run again with it (the notification kind `assign.graded`, the erasure of what a
+person graded). `assign.set_rubric`, `assign.get_rubric`, `assign.grade_with_rubric`, `assign.comment_inline` and
+`assign.get_feedback` let a class's teachers grade with a rubric and comment, and a learner read their feedback
+(docs/adr/037).
 
 ## noema-worker
 
