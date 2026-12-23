@@ -631,6 +631,30 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
+  // a tutor's progress reports (docs/adr/044): the client's tutor writes and sends, in their own name; once sent, the
+  // client's learner, a guardian of theirs and the tenant's managers read them; drafts are the tutor's alone
+  {
+    table: 'tutor_reports',
+    select: {
+      any: [
+        { self: 'tutor_id' },
+        {
+          all: [
+            { is: { column: 'status', value: 'sent' } },
+            {
+              any: [
+                { self: 'learner_id' },
+                { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+                manager('tenant_id'),
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { self: 'tutor_id' },
+  },
   // a tutor's ledger and lesson packages (docs/adr/043): the client's tutor records, in their own name (the triggers keep
   // it to their own client); the tutor, the client's learner, the paying guardian and the tenant's managers read; never
   // changed or deleted

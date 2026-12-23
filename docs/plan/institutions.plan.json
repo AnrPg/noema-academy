@@ -2709,7 +2709,9 @@
     "tutor.cancel",
     "tutor.find_slots",
     "tutor.get_balance",
+    "tutor.get_calendar",
     "tutor.get_client",
+    "tutor.get_report",
     "tutor.note",
     "tutor.preview_progress_report",
     "tutor.record_charge",
@@ -2727,6 +2729,7 @@
     "PaymentPending",
     "PaymentRecorded",
     "RefundRecorded",
+    "ReportPreviewed",
     "ReportSent",
     "TutorAvailabilitySet"
    ],
@@ -2734,7 +2737,7 @@
    "gate_fixture": "tests/booking_conflict.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "A1-BOARD",

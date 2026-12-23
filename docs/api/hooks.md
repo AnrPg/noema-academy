@@ -476,6 +476,7 @@ Input:
           "RehearsalCompleted",
           "RehearsalStarted",
           "RemediationStarted",
+          "ReportPreviewed",
           "ReportRefreshed",
           "ReportSent",
           "ResourceAdded",
@@ -532,7 +533,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 205
     },
     "description": {
       "type": "string",

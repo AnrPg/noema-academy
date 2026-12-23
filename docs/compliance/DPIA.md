@@ -61,6 +61,8 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   A tutor's ledger (ADR 043): charges, payments and refunds of a client are read by the tutor, the client's learner, the
   paying guardian and the tenant's managers; they are never changed, and an erasure takes them with the client. No card
   or bank details are kept: the `manual` provider records what the tutor received.
+  Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
+  guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

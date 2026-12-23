@@ -4,9 +4,18 @@
  * constraint refuses an overlapping booking, which `book` answers with false: nothing is inserted). Statements are parameterised; lists
  * travel as JSON.
  */
-import type { Availability, Booking, Client, ClientNote, Payer, WeeklyRule } from '../../contracts/tutoring.ts';
+import type {
+  Availability,
+  Booking,
+  Client,
+  ClientNote,
+  Payer,
+  ProgressReport,
+  ReportFigures,
+  WeeklyRule,
+} from '../../contracts/tutoring.ts';
 import type { SqlClient } from '../../ports/sql.ts';
-import type { TutoringStore } from '../../ports/tutoring.ts';
+import type { LessonReminders, TutoringStore } from '../../ports/tutoring.ts';
 
 interface ClientRow {
   id: string;
@@ -229,6 +238,89 @@ export function pgTutoringStore(tx: SqlClient): TutoringStore {
         [id, at, late, reason],
       );
       return rows.length === 1;
+    },
+    async addReport(r) {
+      await tx.query(
+        `insert into inst.tutor_reports (id, tenant_id, tutor_id, client_id, period_from, period_to, figures, message, created_at,
+                                         status, sent_at, recipients)
+         values ($1, $2, $3, $4, $5, $6, ($7::text)::jsonb, $8, $9, $10, $11, $12::text[])`,
+        [
+          r.id,
+          r.tenantId,
+          r.tutorId,
+          r.clientId,
+          r.from,
+          r.to,
+          JSON.stringify(r.figures),
+          r.message,
+          r.createdAt,
+          r.status,
+          r.sentAt,
+          [...r.recipients],
+        ],
+      );
+    },
+    async report(id) {
+      const rows = await tx.query<ReportRow>(`select ${REPORT} from inst.tutor_reports where id = $1`, [id]);
+      return rows[0] ? reportOf(rows[0]) : null;
+    },
+    async reports(clientId) {
+      const rows = await tx.query<ReportRow>(
+        `select ${REPORT} from inst.tutor_reports where client_id = $1 order by created_at desc, id desc`,
+        [clientId],
+      );
+      return rows.map(reportOf);
+    },
+    async sendReport(id, at, recipients) {
+      const rows = await tx.query<{ id: string }>(
+        `update inst.tutor_reports set status = 'sent', sent_at = $2, recipients = $3::text[]
+          where id = $1 and status = 'draft' returning id`,
+        [id, at, [...recipients]],
+      );
+      return rows.length === 1;
+    },
+  };
+}
+
+interface ReportRow {
+  id: string;
+  tenant_id: string;
+  tutor_id: string;
+  client_id: string;
+  learner_id: string;
+  period_from: number | string;
+  period_to: number | string;
+  figures: ReportFigures;
+  message: string;
+  status: ProgressReport['status'];
+  recipients: string[];
+  created_at: number | string;
+  sent_at: number | string | null;
+}
+const reportOf = (r: ReportRow): ProgressReport => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  tutorId: r.tutor_id,
+  clientId: r.client_id,
+  learnerId: r.learner_id,
+  from: Number(r.period_from),
+  to: Number(r.period_to),
+  figures: r.figures,
+  message: r.message,
+  status: r.status,
+  recipients: r.recipients,
+  createdAt: Number(r.created_at),
+  sentAt: r.sent_at === null ? null : Number(r.sent_at),
+});
+const REPORT =
+  'id, tenant_id, tutor_id, client_id, learner_id, period_from, period_to, figures, message, status, recipients, created_at, sent_at';
+
+/** The worker's lesson reminders (inst.tutor_remind, 021_reports.sql), outside any person's unit of work. */
+export function pgLessonReminders(sql: SqlClient): LessonReminders {
+  return {
+    async remind(now, ahead, limit) {
+      const rows = await sql.query<{ n: number | string }>('select inst.tutor_remind($1, $2, $3) as n', [now, ahead, limit]);
+      return Number(rows[0]?.n ?? 0);
     },
   };
 }

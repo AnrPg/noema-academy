@@ -97,3 +97,42 @@ export interface Booking {
   readonly late: boolean;
   readonly reason: string;
 }
+
+/**
+ * A progress report of a tutor to a client (docs/adr/044): previewed first, a draft with its figures; then sent, once,
+ * to the client's learner and a paying guardian. A sent report is never changed.
+ */
+export const REPORT_ID_PATTERN = '^rp_[A-Za-z0-9_-]{6,64}$';
+export const MAX_REPORT_MESSAGE = 4000;
+/** the longest period a report covers */
+export const MAX_REPORT_DAYS = 366;
+export const REPORT_STATUSES = ['draft', 'sent'] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+/** A period's figures: lessons held, their minutes, cancellings (late ones among them), and balances per currency. */
+export interface ReportFigures {
+  readonly lessons: number;
+  readonly minutes: number;
+  readonly cancelled: number;
+  readonly lateCancelled: number;
+  readonly upcoming: number;
+  readonly balances: readonly { readonly currency: string; readonly owed: number }[];
+}
+
+export interface ProgressReport {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly tutorId: string;
+  readonly clientId: string;
+  readonly learnerId: string;
+  /** epoch ms; the period is [from, to) */
+  readonly from: number;
+  readonly to: number;
+  readonly figures: ReportFigures;
+  readonly message: string;
+  readonly status: ReportStatus;
+  /** who it was sent to */
+  readonly recipients: readonly string[];
+  readonly createdAt: number;
+  readonly sentAt: number | null;
+}

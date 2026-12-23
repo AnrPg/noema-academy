@@ -7,7 +7,7 @@
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
-import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
+import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { RelationTuple } from '../../ports/access.ts';
 import type { TutoringStore } from '../../ports/tutoring.ts';
@@ -23,6 +23,9 @@ export interface TutoringTables {
   tutorBookings: Map<string, Booking>;
   tutorPackages: LessonPackage[];
   tutorLedger: LedgerEntry[];
+  tutorReports: ProgressReport[];
+  /** bookings the worker reminded of (021_reports.sql: reminded_at) */
+  tutorReminded: Set<string>;
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
@@ -36,6 +39,7 @@ export function dropClients(t: TutoringTables, gone: ReadonlySet<string>): void 
   for (const [k, b] of t.tutorBookings) if (gone.has(b.clientId)) t.tutorBookings.delete(k);
   t.tutorPackages = t.tutorPackages.filter(p => !gone.has(p.clientId));
   t.tutorLedger = t.tutorLedger.filter(e => !gone.has(e.clientId));
+  t.tutorReports = t.tutorReports.filter(r => !gone.has(r.clientId));
 }
 
 export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringStore {
@@ -43,6 +47,8 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
   const pn = policyOf('tutor_client_notes');
   const pa = policyOf('tutor_availability');
   const pb = policyOf('tutor_bookings');
+  const pr = policyOf('tutor_reports');
+  const rrow = (r: ProgressReport) => ({ tenant_id: r.tenantId, tutor_id: r.tutorId, learner_id: r.learnerId, status: r.status });
   const crow = (c: Client) => ({ tenant_id: c.tenantId, tutor_id: c.tutorId, learner_id: c.learnerId });
   const nrow = (n: ClientNote) => ({ tenant_id: n.tenantId, tutor_id: n.tutorId });
   const arow = (a: Availability) => ({ tenant_id: a.tenantId, tutor_id: a.tutorId });
@@ -158,6 +164,35 @@ export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringSto
       const next: Booking = { ...b, status: 'cancelled', cancelledBy: f.person, cancelledAt: at, late, reason };
       if (!rowAllowed(pb.updateCheck ?? pb.update, brow(next), f)) return Promise.resolve(false);
       db.t.tutorBookings.set(id, next);
+      return Promise.resolve(true);
+    },
+    addReport(raw) {
+      const c = db.t.tutorClients.get(raw.clientId);
+      if (!c || c.tenantId !== raw.tenantId || c.tutorId !== raw.tutorId) return refused("a report of another tutor's client");
+      const r: ProgressReport = { ...raw, learnerId: c.learnerId };
+      if (!rowAllowed(pr.insert, rrow(r), f)) return refused('this report');
+      if (r.status !== 'draft' || r.sentAt !== null || r.recipients.length) return Promise.reject(new Error('a report is made a draft'));
+      if (db.t.tutorReports.some(x => x.id === r.id)) return Promise.reject(new Error(`report ${r.id} exists`));
+      db.t.tutorReports = [...db.t.tutorReports, r];
+      return Promise.resolve();
+    },
+    report(id) {
+      const r = db.t.tutorReports.find(x => x.id === id);
+      return Promise.resolve(r && rowAllowed(pr.select, rrow(r), f) ? r : null);
+    },
+    reports(clientId) {
+      return Promise.resolve(
+        db.t.tutorReports
+          .filter(r => r.clientId === clientId && rowAllowed(pr.select, rrow(r), f))
+          .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1)),
+      );
+    },
+    sendReport(id, at, recipients) {
+      const r = db.t.tutorReports.find(x => x.id === id);
+      if (!r || !pr.update || !rowAllowed(pr.select, rrow(r), f) || !rowAllowed(pr.update, rrow(r), f) || r.status !== 'draft')
+        return Promise.resolve(false);
+      const next: ProgressReport = { ...r, status: 'sent', sentAt: at, recipients: [...recipients] };
+      db.t.tutorReports = db.t.tutorReports.map(x => (x.id === id ? next : x));
       return Promise.resolve(true);
     },
   };

@@ -41,6 +41,10 @@
   "email.notify.assign.resubmit.body": "老师请你重新提交一份作业。打开应用查看原因和截止时间。",
   "email.notify.assign.peer_review.subject": "有作业需要你互评",
   "email.notify.assign.peer_review.body": "老师请你评阅同学的作业。打开应用阅读并给出你的反馈。",
+  "email.notify.tutor.report.subject": "老师发来了学习进度报告",
+  "email.notify.tutor.report.body": "你的老师发来了一份课程进度报告。打开应用阅读。",
+  "email.notify.tutor.reminder.subject": "课程即将开始",
+  "email.notify.tutor.reminder.body": "未来一天内有一节已预约的课。打开应用查看时间。",
   "email.notify.common.open": "打开 Noema Academy",
   "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

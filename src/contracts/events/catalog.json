@@ -2302,6 +2302,18 @@
       }
     },
     {
+      "name": "ReportPreviewed",
+      "type": "noema.tutor.ReportPreviewed.v1",
+      "context": "C12",
+      "from": ["tutor.preview_progress_report"],
+      "process": false,
+      "codes": ["Ι4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ReportRefreshed",
       "type": "noema.report.ReportRefreshed.v1",
       "context": "C19",

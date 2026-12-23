@@ -231,6 +231,12 @@ begin
                 where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
       e := e || jsonb_build_object('tutor_packages', n);
     end if;
+    if to_regclass('inst.tutor_reports') is not null then
+      -- the reports go with the clients too
+      execute 'select count(*) from inst.tutor_reports p join inst.tutor_clients c on c.id = p.client_id
+                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
+      e := e || jsonb_build_object('tutor_reports', n);
+    end if;
     if to_regclass('inst.tutor_clients') is not null then
       execute 'delete from inst.tutor_clients where tenant_id = $1 and (learner_id = $2 or tutor_id = $2)' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tutor_clients', n);

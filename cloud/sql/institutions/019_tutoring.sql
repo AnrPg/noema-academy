@@ -122,34 +122,43 @@ revoke all on function inst.tutor_note_check() from public;
 drop trigger if exists tutor_note_check on inst.tutor_client_notes;
 create trigger tutor_note_check before insert on inst.tutor_client_notes for each row execute function inst.tutor_note_check();
 
--- a booking is of the client's tutor and learner, confirmed when made; afterwards only cancelling, once
+-- when the worker reminded of a booking (null: not yet)
+alter table inst.tutor_bookings add column if not exists reminded_at bigint;
+create index if not exists tutor_bookings_due on inst.tutor_bookings (starts_at) where status = 'confirmed' and reminded_at is null;
+
+-- a booking is of the client's tutor and learner, confirmed when made (docs/adr/044: the update check is its own
+-- trigger, run as the caller)
+create or replace function inst.tutor_booking_update_check() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if current_user = (select pg_get_userbyid(r.relowner) from pg_class r where r.oid = 'inst.tutor_bookings'::regclass) then
+    return new;
+  end if;
+  if old.status <> 'confirmed' or new.status <> 'cancelled' or new.reminded_at is distinct from old.reminded_at then
+    raise exception 'a booking is cancelled once' using errcode = '23514';
+  end if;
+  return new;
+end $$;
 create or replace function inst.tutor_booking_check() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 declare c inst.tutor_clients;
 begin
-  if tg_op = 'INSERT' then
-    select * into c from inst.tutor_clients where id = new.client_id and tenant_id = new.tenant_id;
-    if c.id is null or c.tutor_id <> new.tutor_id or c.learner_id <> new.learner_id then
-      raise exception 'a booking is of the client''s tutor and learner' using errcode = '42501';
-    end if;
-    if new.status <> 'confirmed' or new.cancelled_at is not null or new.late then
-      raise exception 'a booking is made confirmed' using errcode = '23514';
-    end if;
-    return new;
+  select * into c from inst.tutor_clients where id = new.client_id and tenant_id = new.tenant_id;
+  if c.id is null or c.tutor_id <> new.tutor_id or c.learner_id <> new.learner_id then
+    raise exception 'a booking is of the client''s tutor and learner' using errcode = '42501';
   end if;
-  -- the owner (erasure, 006_retention.sql) may anonymise who booked or cancelled
-  if current_user = (select pg_get_userbyid(r.relowner) from pg_class r where r.oid = 'inst.tutor_bookings'::regclass) then
-    return new;
-  end if;
-  if old.status <> 'confirmed' or new.status <> 'cancelled' then
-    raise exception 'a booking is cancelled once' using errcode = '23514';
+  if new.status <> 'confirmed' or new.cancelled_at is not null or new.late or new.reminded_at is not null then
+    raise exception 'a booking is made confirmed' using errcode = '23514';
   end if;
   return new;
 end $$;
 revoke all on function inst.tutor_booking_check() from public;
 drop trigger if exists tutor_booking_check on inst.tutor_bookings;
-create trigger tutor_booking_check before insert or update on inst.tutor_bookings
+create trigger tutor_booking_check before insert on inst.tutor_bookings
   for each row execute function inst.tutor_booking_check();
+drop trigger if exists tutor_booking_update_check on inst.tutor_bookings;
+create trigger tutor_booking_update_check before update on inst.tutor_bookings
+  for each row execute function inst.tutor_booking_update_check();
 
 -- a tutor's busy spans in [from, to), for any member of the tenant: when, never whose
 create or replace function inst.tutor_busy(p_tenant text, p_tutor text, p_from bigint, p_to bigint)
