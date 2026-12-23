@@ -47,16 +47,17 @@ and the rules for later phases are in docs/adr/050.
   version (today `inst.accept_invitation` checks for any signature).
 - [ ] **G7 · Retention of school and tutoring records.** Retention categories for grades and for class posts; an erasure
   keeps, anonymised, the ledger entries the tutor's tax law requires.
-- [ ] **G8 · Infrastructure facts.** Recorded in DPA Annex 2 and 3 and the records: the data centre of the cluster, the
-  Grafana Cloud zone, the period of the ingress's access logs; backups (P0-DEP) encrypted, in the EU, kept at most 35
+- [ ] **G8 · Infrastructure facts.** Recorded in DPA Annex 2 and 3 and the records: the Grafana Cloud zone, the period of
+  the ingress's access logs; backups (P0-DEP) encrypted, in the EU, kept at most 35
   days, a restore tested, and erasures since a backup run again after a restore.
 - [ ] **G9 · The provider's particulars.** Name, address and contact for data protection filled into DPA.md and the
-  records; whether a DPO is designated (GDPR art. 37) decided; DPA.md reviewed by a lawyer.
-- [ ] **G10 · Sign-off.** The owner (and the DPO, once designated) reads DPIA.md §6 and records the decision below.
+  records. Done: no DPO is designated (GDPR art. 37; the owner, 2026-12-23); the owner's lawyer approved DPA.md.
+- [x] **G10 · Sign-off.** The owner reads DPIA.md §6 and records the decision below.
 
 ## Sign-off
 
-Decision, date and who signed: none yet.
+Approved by the owner on 2026-12-23: go with the conditions of DPIA.md §6. The gate closes once the items above are
+done.
 
 ## After the gate
 

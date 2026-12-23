@@ -5,7 +5,7 @@
 The text an institution's owner signs in the app before its first learner is admitted (`audit.sign_dpa` with this
 version; `audit.get_dpa` shows every member whether it is signed; ADR 023). A new version gets a new date: the owner
 signs it again, and the old signature stays on record. The provider's particulars are filled in before the gate closes
-([GATE.md](GATE.md) item G9). This is a working text for the owner's lawyer to review, not legal advice.
+([GATE.md](GATE.md) item G9). The owner's lawyer reviewed and approved this text (2026-12-23).
 
 ## Parties
 
@@ -100,7 +100,7 @@ ranges the law allows (`audit.set_retention`).
 
 | Sub-processor | What | Where |
 |---|---|---|
-| Hetzner Online GmbH | servers of the cluster that runs the database, file storage, noema-api and noema-worker | EU (Germany or Finland; G8) |
+| Hetzner Online GmbH | servers of the cluster that runs the database, file storage, noema-api and noema-worker | Falkenstein, Germany |
 | Brevo (Sendinblue SAS) | sending e-mail notifications (address, no content) | EU |
 | Grafana Labs (Grafana Cloud) | telemetry without personal data (ADR 022) | an EU zone (G8) |
 

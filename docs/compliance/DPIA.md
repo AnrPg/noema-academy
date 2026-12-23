@@ -104,8 +104,8 @@ has its section. A section of a task still in progress says what must hold befor
 
 **Overall:** go with conditions, the open items of GATE.md. The processing is necessary for teaching organised by the
 institution; consent per purpose, share contracts, minimisation (ids only outside the records, no birth dates),
-tenant isolation by row-level security, human oversight and the audit log bring the risks to medium or low. Sign-off
-by the owner (and the DPO once designated) closes the gate.
+tenant isolation by row-level security, human oversight and the audit log bring the risks to medium or low. The owner
+approved it on 2026-12-23; the gate closes once its open items are done.
 
 ### F1-DSP
 
