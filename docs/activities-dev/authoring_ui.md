@@ -82,9 +82,9 @@ a route, `#/author`; it works with any subject open (the activity is not added t
 
 ## Integration (done, P6 — docs/adr/001 §14)
 
-1. **Loading**: `src/composition/shell/author-page.ts` on the first visit: `activity_author_schemas.js` from `NOEMA_ENGINE_BASE`
-   (the bundle has it inline), every library engine with the schema kernel and the content checks, then the lazy piece
-   `build/author.js` (the bundle inlines it as `noema-lazy:author`). `tools/build.py` copies the schemas file into the site.
+1. **Loading**: `src/composition/shell/author-page.ts` on the first visit: `activity_author_schemas.js` from `NOEMA_ENGINE_BASE`,
+   every library engine with the schema kernel and the content checks, then the lazy piece
+   `build/author.js`. `tools/build.py` copies the schemas file into the site.
 2. **Router**: `#/author` is a page of the frame (`NoemaShell.registerPage('author')`, with `subjectChrome({ sub: true, crumbs:
    [[tE('engine.author.title')]] })`; not an `ENGINE_ROUTES` entry) and, in the classic screens (`shell: false`), `route()` in
    `engine/src/40_views.js` calls `Noema.app.author(main, back)`. Leaving the route removes `noema-author`, which ends its keys
