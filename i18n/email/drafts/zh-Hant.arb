@@ -33,6 +33,8 @@
   "email.notify.class.posted.body": "你的某個班級有一則新貼文。打開應用程式即可閱讀。",
   "email.notify.enrol.joined.subject": "有人透過你的邀請加入了",
   "email.notify.enrol.joined.body": "有人接受了你的邀請並已加入。打開應用程式查看是誰。",
+  "email.notify.assign.published.subject": "你有新作業",
+  "email.notify.assign.published.body": "老師給你出了新作業。打開應用程式查看內容和截止時間。",
   "email.notify.common.open": "打開 Noema Academy",
   "email.notify.common.why": "你收到這封郵件，是因為你為這類通知選擇了電子郵件。你可以在「設定 › 通知」中更改。"
 }

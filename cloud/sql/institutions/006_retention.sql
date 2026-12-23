@@ -187,6 +187,26 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('webhook_subscriptions_created_by', n);
     end if;
+    -- assignments (013_assignments.sql): the person's own variants and extensions go; what they made or set for others
+    -- stays for the class, anonymised; an assignment that named them names the erased id instead
+    if to_regclass('inst.assignments') is not null then
+      execute 'delete from inst.assignment_variants where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('assignment_variants', n);
+      execute 'delete from inst.assignment_extensions where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('assignment_extensions', n);
+      execute 'update inst.assignments set learners = array_replace(learners, $2, $3) where tenant_id = $1 and $2 = any (learners)'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignments_learners', n);
+      execute 'update inst.assignments set created_by = $3 where tenant_id = $1 and created_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignments_created_by', n);
+      execute 'update inst.assignment_variants set set_by = $3 where tenant_id = $1 and set_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignment_variants_set_by', n);
+      execute 'update inst.assignment_extensions set granted_by = $3 where tenant_id = $1 and granted_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignment_extensions_granted_by', n);
+    end if;
     -- the enrolment context (007_enrolment.sql); a database without it has nothing to erase there
     if to_regclass('inst.enrolments') is not null then
       execute 'delete from inst.enrolments where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;

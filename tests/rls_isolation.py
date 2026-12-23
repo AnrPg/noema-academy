@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 012_push.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 013_assignments.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -360,12 +360,32 @@ try:
     ok(psql("select * from inst.push_targets('z')", 'z', expect_error=True) and psql("select inst.drop_push_subscription('x')", 'z', expect_error=True), 'the worker’s functions refuse inside a person’s unit of work')
     ok(psql("select endpoint from inst.push_targets('z')") == ['https://fcm.googleapis.com/fcm/send/d2'] and psql("select inst.drop_push_subscription('https://fcm.googleapis.com/fcm/send/d2')") == ['t'], 'the worker reads a person’s devices and drops one that is gone')
 
+    # assignments: a class's teacher makes drafts in their own name; a learner of the class reads one once published to
+    # the class or to them; published stays published; variants and extensions are the learner's and the teachers'
+    asg = "insert into inst.assignments (id, tenant_id, class_id, title, source, learners, due_at, created_by, created_at) values ('{id}', 'tn_b', 'cl_bclass1', 'Set', '{{\"kind\": \"bank\", \"items\": [\"q1\"]}}', {learners}, 100, '{by}', 1)"
+    psql(asg.format(id='as_rlswhole', learners='null', by='t'), 't')
+    psql(asg.format(id='as_rlsnamed', learners="'{vi}'", by='t'), 't')
+    ok(psql(asg.format(id='as_rlsbyz01', learners='null', by='z'), 'z', expect_error=True) and psql(asg.format(id='as_rlsbya01', learners='null', by='a'), 'a', expect_error=True), 'a learner, or someone of another tenant, makes none')
+    ok(psql(asg.format(id='as_rlsinname', learners='null', by='b'), 't', expect_error=True), 'nobody makes one in another’s name')
+    ok(psql("select count(*) from inst.assignments", 'z') == ['0'], 'a draft stays with the teachers')
+    ok(psql("update inst.assignments set status = 'published', published_at = 5 where id in ('as_rlswhole', 'as_rlsnamed') returning 1", 'z') == [] and psql("update inst.assignments set status = 'published', published_at = 5 returning 1", 't') == ['1', '1'], 'its teacher publishes, a learner cannot')
+    ok(psql("select id from inst.assignments", 'z') == ['as_rlswhole'], 'a learner of the class reads what goes to the whole class, not what names someone else')
+    ok(psql("update inst.assignments set status = 'draft', published_at = null returning 1", 't', expect_error=True), 'published stays published')
+    ok(psql("update inst.assignments set title = 'Other' returning 1", 't', expect_error=True) and psql("update inst.assignments set late_policy = '{\"kind\": \"closed\"}' where id = 'as_rlswhole' returning 1", 't') == ['1'], 'once made, only its state and late policy change')
+    var = "insert into inst.assignment_variants (tenant_id, class_id, assignment_id, learner_id, extra_days, set_by, set_at) values ('tn_b', '{cls}', 'as_rlswhole', 'z', 2, '{by}', 1)"
+    ok(psql(var.format(cls='cl_bclass1', by='z'), 'z', expect_error=True) and psql(var.format(cls='cl_bclass1', by='b'), 't', expect_error=True), 'a learner sets no variant; a teacher only in their own name')
+    ok(psql(var.format(cls='cl_bclass2', by='t'), 't', expect_error=True), 'a variant names its assignment’s own class')
+    psql(var.format(cls='cl_bclass1', by='t'), 't')
+    ok(psql("select extra_days from inst.assignment_variants", 'z') == ['2'] and psql("select count(*) from inst.assignment_variants", 'vi') == ['0'], 'the learner reads their variant; another learner does not')
+    psql("insert into inst.assignment_extensions (tenant_id, class_id, assignment_id, learner_id, due_at, granted_by, granted_at) values ('tn_b', 'cl_bclass1', 'as_rlswhole', 'z', 500, 't', 1)", 't')
+    ok(psql("update inst.assignment_extensions set due_at = 600 returning 1", 'z') == [] and psql("select due_at from inst.assignment_extensions", 'z') == ['500'], 'and their extension, which they cannot change')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore and NotifyStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore NotifyStore and AssignmentStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

@@ -33,6 +33,8 @@
   "email.notify.class.posted.body": "Υπάρχει νέα ανάρτηση σε μία από τις τάξεις σου. Άνοιξε την εφαρμογή για να τη διαβάσεις.",
   "email.notify.enrol.joined.subject": "Κάποιος μπήκε με την πρόσκλησή σου",
   "email.notify.enrol.joined.body": "Ένα άτομο αποδέχτηκε την πρόσκλησή σου και μπήκε. Άνοιξε την εφαρμογή για να δεις ποιος.",
+  "email.notify.assign.published.subject": "Νέα εργασία για σένα",
+  "email.notify.assign.published.body": "Ένας καθηγητής σού έδωσε νέα εργασία. Άνοιξε την εφαρμογή για να δεις τι είναι και πότε λήγει.",
   "email.notify.common.open": "Άνοιξε το Noema Academy",
   "email.notify.common.why": "Λαμβάνεις αυτό το e-mail επειδή διάλεξες e-mail για αυτό το είδος ειδοποίησης. Μπορείς να το αλλάξεις στις Ρυθμίσεις › Ειδοποιήσεις."
 }

@@ -51,6 +51,8 @@ export type RowRule =
   | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
+  /** the text[] column contains the person who asks */
+  | { readonly listsSelf: string }
   /** the column is null */
   | { readonly isNull: string }
   /** the column holds this plain value */
@@ -439,6 +441,66 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { self: 'person_id' },
     delete: { self: 'person_id' },
   },
+  // assignments (A1-ASG): a class's teachers and the tenant's managers make and run them, in their own name, as drafts;
+  // a learner of the class reads one once it is published to the whole class or to them
+  {
+    table: 'assignments',
+    select: {
+      any: [
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        {
+          all: [
+            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+            { is: { column: 'status', value: 'published' } },
+            { any: [{ isNull: 'learners' }, { listsSelf: 'learners' }] },
+          ],
+        },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'created_by' },
+        { is: { column: 'status', value: 'draft' } },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+  },
+  // a learner's variant and extension: set by a teacher of the class or a manager, in their own name; read by them and
+  // by the learner
+  {
+    table: 'assignment_variants',
+    select: {
+      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+    },
+    insert: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'assignment_extensions',
+    select: {
+      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+    },
+    insert: {
+      all: [
+        { self: 'granted_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [
+        { self: 'granted_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
   // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
   {
@@ -477,6 +539,7 @@ export function ruleSql(r: RowRule, top = false): string {
     return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
+  if ('listsSelf' in r) return `inst.current_person() = any (${ident(r.listsSelf)})`;
   if ('isNull' in r) return `${ident(r.isNull)} is null`;
   if ('is' in r) return `${ident(r.is.column)} = ${literal(r.is.value)}`;
   const parts = 'any' in r ? r.any : r.all;
@@ -556,6 +619,10 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
   if ('contains' in r) {
     const v = row[r.contains.column];
     return Array.isArray(v) && v.includes(r.contains.value);
+  }
+  if ('listsSelf' in r) {
+    const v = row[r.listsSelf];
+    return f.person !== null && Array.isArray(v) && v.includes(f.person);
   }
   if ('isNull' in r) return row[r.isNull] === null || row[r.isNull] === undefined;
   if ('is' in r) return row[r.is.column] === r.is.value;

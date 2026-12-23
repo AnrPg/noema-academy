@@ -1,0 +1,94 @@
+/**
+ * Assignments (plan A1-ASG, docs/adr/035), context C7: shared by the operations' schemas, the AssignmentStore port and
+ * its adapters, and the assignments feature.
+ *
+ *  · An assignment belongs to one class of one tenant. A teacher of the class (or a manager of the tenant) makes it from
+ *    a study pack (a chapter, a section, chosen exercises) or from items of a bank; it is a draft until it is published.
+ *  · It goes to the whole class or to some of its learners. A learner reads it once it is published and addressed to
+ *    them, while they are in the class.
+ *  · Per learner, a teacher may set a variant (other items, extra days) and grant an extension (a later due time). A
+ *    variant names only what changes, never why (no accommodation's reason is stored).
+ *  · Its late policy decides what a submission after the (learner's) due time gets: accepted, accepted with a penalty
+ *    per day, or refused.
+ */
+
+export const ASSIGNMENT_ID_PATTERN = '^as_[A-Za-z0-9_-]{6,64}$';
+/** a study pack's id (a subject id of the library or of the person's account) */
+export const PACK_ID_PATTERN = '^[A-Za-z0-9_.:-]{1,120}$';
+/** an exercise of a pack, or an item of a bank */
+export const ITEM_ID_PATTERN = '^[A-Za-z0-9_.:#/-]{1,200}$';
+export const MAX_ASSIGNMENT_TITLE = 200;
+export const MAX_INSTRUCTIONS = 10_000;
+export const MAX_ITEMS = 200;
+export const MAX_RECIPIENTS = 500;
+export const MAX_EXTRA_DAYS = 60;
+export const MAX_POINTS = 1000;
+export const DAY_MS = 86_400_000;
+
+/** Where its work comes from. */
+export type AssignmentSource =
+  | {
+      readonly kind: 'pack';
+      readonly packId: string;
+      /** a chapter of the pack (1-based), a section of it, chosen exercises; none: the whole pack */
+      readonly chapter: number | null;
+      readonly section: string | null;
+      readonly items: readonly string[];
+    }
+  | { readonly kind: 'bank'; readonly items: readonly string[] };
+
+/** What a submission after the due time gets (Strategy: src/features/assignments/domain/assignment.ts lateness). */
+export type LatePolicy =
+  | { readonly kind: 'accept' }
+  /** accepted; the grade loses `perDay` percent for each day (or part of one) late, at most `max` percent */
+  | { readonly kind: 'penalty'; readonly perDay: number; readonly max: number }
+  | { readonly kind: 'closed' };
+export const LATE_POLICY_KINDS = ['accept', 'penalty', 'closed'] as const;
+export const DEFAULT_LATE_POLICY: LatePolicy = Object.freeze({ kind: 'accept' });
+
+/** State machine: draft → published (→ closed, derived from the time and the late policy). */
+export const ASSIGNMENT_STATUSES = ['draft', 'published'] as const;
+export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
+
+export interface Assignment {
+  readonly id: string;
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly title: string;
+  readonly instructions: string;
+  readonly source: AssignmentSource;
+  /** null: every learner of the class; otherwise these learners of it */
+  readonly learners: readonly string[] | null;
+  readonly dueAt: number;
+  readonly latePolicy: LatePolicy;
+  /** what a full grade is worth (null: no points, feedback only) */
+  readonly points: number | null;
+  readonly status: AssignmentStatus;
+  readonly createdBy: string;
+  readonly createdAt: number;
+  readonly publishedAt: number | null;
+}
+
+/** A learner's own version: other items, extra days. Only what changes; never a reason. */
+export interface AssignmentVariant {
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly assignmentId: string;
+  readonly learnerId: string;
+  /** replaces the assignment's items for this learner (null: the same items) */
+  readonly items: readonly string[] | null;
+  readonly extraDays: number;
+  readonly setBy: string;
+  readonly setAt: number;
+}
+
+/** A later due time for one learner (the newest replaces an earlier one). */
+export interface Extension {
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly assignmentId: string;
+  readonly learnerId: string;
+  readonly dueAt: number;
+  readonly grantedBy: string;
+  readonly grantedAt: number;
+}

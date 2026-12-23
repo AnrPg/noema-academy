@@ -33,6 +33,8 @@
   "email.notify.class.posted.body": "Il y a une nouvelle publication dans l’une de tes classes. Ouvre l’application pour la lire.",
   "email.notify.enrol.joined.subject": "Quelqu’un a rejoint grâce à ton invitation",
   "email.notify.enrol.joined.body": "Une personne a accepté ton invitation et a rejoint. Ouvre l’application pour voir qui.",
+  "email.notify.assign.published.subject": "Nouveau devoir pour toi",
+  "email.notify.assign.published.body": "Un enseignant t’a donné un nouveau devoir. Ouvre l’application pour voir ce que c’est et pour quand.",
   "email.notify.common.open": "Ouvrir Noema Academy",
   "email.notify.common.why": "Tu reçois cet e-mail parce que tu as choisi l’e-mail pour ce type de notification. Tu peux le modifier dans Paramètres › Notifications."
 }

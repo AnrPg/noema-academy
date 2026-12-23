@@ -19,6 +19,8 @@ import { invitationState, type Enrolment, type Invitation } from '../../contract
 import type { AcceptResult, EnrolmentStore } from '../../ports/enrolment.ts';
 import type { ClassPost, ClassRoadmap, ClassSpace } from '../../contracts/classroom.ts';
 import type { ClassroomStore } from '../../ports/classroom.ts';
+import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
+import { assignmentsFor } from './assignments.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import {
@@ -70,6 +72,9 @@ interface Tables {
   deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
   webhooks: Map<string, WebhookSubscription & { secret: string }>;
   pushSubs: PushSubscription[];
+  assignments: Map<string, Assignment>;
+  variants: AssignmentVariant[];
+  extensions: Extension[];
   webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
 }
 
@@ -103,6 +108,9 @@ const copy = (t: Tables): Tables => ({
   deliveries: [...t.deliveries],
   webhooks: new Map(t.webhooks),
   pushSubs: [...t.pushSubs],
+  assignments: new Map(t.assignments),
+  variants: [...t.variants],
+  extensions: [...t.extensions],
   webhookDeliveries: [...t.webhookDeliveries],
 });
 
@@ -669,6 +677,36 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             hooked++;
           }
         anonymised['webhook_subscriptions_created_by'] = hooked;
+        // assignments: the person's own variants and extensions go; what they made or set stays, anonymised
+        [db.t.variants, erased['assignment_variants']] = count(db.t.variants, x => x.tenantId === t && x.learnerId === who);
+        [db.t.extensions, erased['assignment_extensions']] = count(db.t.extensions, x => x.tenantId === t && x.learnerId === who);
+        let named = 0;
+        let assigned = 0;
+        for (const [k, x] of db.t.assignments) {
+          if (x.tenantId !== t) continue;
+          let next = x;
+          if (x.learners?.includes(who)) {
+            next = { ...next, learners: x.learners.map(l => (l === who ? anon : l)) };
+            named++;
+          }
+          if (x.createdBy === who) {
+            next = { ...next, createdBy: anon };
+            assigned++;
+          }
+          if (next !== x) db.t.assignments.set(k, next);
+        }
+        let setBy = 0;
+        db.t.variants = db.t.variants.map(v => (v.tenantId === t && v.setBy === who ? (setBy++, { ...v, setBy: anon }) : v));
+        let grantedBy = 0;
+        db.t.extensions = db.t.extensions.map(v =>
+          v.tenantId === t && v.grantedBy === who ? (grantedBy++, { ...v, grantedBy: anon }) : v,
+        );
+        Object.assign(anonymised, {
+          assignments_learners: named,
+          assignments_created_by: assigned,
+          assignment_variants_set_by: setBy,
+          assignment_extensions_granted_by: grantedBy,
+        });
         [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
         let made = 0;
         let revoked = 0;
@@ -1562,6 +1600,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     webhooks: new Map(),
     webhookDeliveries: [],
     pushSubs: [],
+    assignments: new Map(),
+    variants: [],
+    extensions: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -1595,6 +1636,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             share: shareFor(db, person),
             notify: notifyFor(db, person),
             hooks: hooksFor(db, person),
+            assign: assignmentsFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
