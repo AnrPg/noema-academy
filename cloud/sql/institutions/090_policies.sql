@@ -97,7 +97,7 @@ drop policy if exists consents_change on inst.consents;
 drop policy if exists consents_remove on inst.consents;
 drop policy if exists consents_own on inst.consents;
 create policy consents_read on inst.consents for select using ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy consents_create on inst.consents for insert with check (given_by = inst.current_person() and status = 'given' and withdrawn_at is null and ((subject_id = inst.current_person() and inst.person_holds(tenant_id) and basis = 'self') or (inst.person_related(tenant_id, 'guardian_of', subject_id) and basis = 'guardian')));
+create policy consents_create on inst.consents for insert with check (given_by = inst.current_person() and status = 'given' and withdrawn_at is null and ((subject_id = inst.current_person() and inst.person_holds(tenant_id) and basis = 'self') or (inst.person_related(tenant_id, 'guardian_of', subject_id) and inst.person_marked(tenant_id, subject_id) and basis = 'guardian')));
 create policy consents_change on inst.consents for update using (status = 'given' and ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id))) with check (status = 'withdrawn' and withdrawn_by = inst.current_person() and ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id)));
 
 -- under_age
@@ -108,7 +108,7 @@ drop policy if exists under_age_change on inst.under_age;
 drop policy if exists under_age_remove on inst.under_age;
 drop policy if exists under_age_own on inst.under_age;
 create policy under_age_read on inst.under_age for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
-create policy under_age_create on inst.under_age for insert with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id)));
+create policy under_age_create on inst.under_age for insert with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id) or (person_id = inst.current_person() and inst.person_holds(tenant_id))));
 create policy under_age_change on inst.under_age for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id)) with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id)));
 create policy under_age_remove on inst.under_age for delete using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
 

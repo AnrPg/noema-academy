@@ -153,11 +153,12 @@ export function pgConsentStore(tx: SqlClient): ConsentStore {
       return rows.map(requestOf);
     },
     async signDpa(s) {
-      await tx.query(
+      const rows = await tx.query(
         `insert into inst.dpa_signatures (tenant_id, text_version, signed_by, signer_name, signer_role, signed_at)
-           values ($1, $2, $3, $4, $5, $6)`,
+           values ($1, $2, $3, $4, $5, $6) on conflict (tenant_id, text_version) do nothing returning 1`,
         [s.tenantId, s.textVersion, s.signedBy, s.signerName, s.signerRole, s.signedAt],
       );
+      return rows.length === 1;
     },
     async dpa(tenantId) {
       const rows = await tx.query<DpaRow>(

@@ -60,6 +60,14 @@ create or replace function inst.consent_in_force(p_tenant text, p_subject text, 
 $$;
 revoke all on function inst.consent_in_force(text, text, text) from public;
 
+-- is the person marked under the age of consent in the tenant? (the rule `marked` of the generated policies: a guardian
+-- consents only for a marked learner; the day the mark lifts is checked by the API)
+create or replace function inst.person_marked(p_tenant text, p_person text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select exists (select 1 from inst.under_age u where u.tenant_id = p_tenant and u.person_id = p_person)
+$$;
+revoke all on function inst.person_marked(text, text) from public;
+
 alter table inst.consents enable row level security;
 alter table inst.under_age enable row level security;
 alter table inst.guardian_requests enable row level security;
@@ -67,9 +75,14 @@ alter table inst.dpa_signatures enable row level security;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
-    execute 'grant select, insert, update on inst.consents to noema_app';
-    execute 'grant select, insert, update, delete on inst.under_age to noema_app';
+    -- a withdrawal changes only the withdrawal columns: the consent's evidence (purpose, text, who, when) stays as given
+    execute 'revoke update on inst.consents from noema_app';
+    execute 'grant select, insert on inst.consents to noema_app';
+    execute 'grant update (status, withdrawn_by, withdrawn_at) on inst.consents to noema_app';
+    execute 'revoke update on inst.under_age from noema_app';
+    execute 'grant select, insert, delete on inst.under_age to noema_app';
+    execute 'grant update (adult_on, marked_by, marked_at) on inst.under_age to noema_app';
     execute 'grant select, insert on inst.guardian_requests, inst.dpa_signatures to noema_app';
-    execute 'grant execute on function inst.consent_in_force(text, text, text) to noema_app';
+    execute 'grant execute on function inst.consent_in_force(text, text, text), inst.person_marked(text, text) to noema_app';
   end if;
 end $$;

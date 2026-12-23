@@ -64,6 +64,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     },
     founds: (tenant: string) =>
       db.t.tenants.get(tenant)?.createdBy === person && ![...db.t.members.values()].some(m => m.tenantId === tenant),
+    marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
     related: (tenant: string, relation: Relation, object: string) =>
       !!active(tenant) &&
       db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object),
@@ -371,15 +372,14 @@ function consentFor(db: { t: Tables }, person: string): ConsentStore {
       );
     },
     signDpa(s) {
-      if (db.t.dpas.some(x => x.tenantId === s.tenantId && x.textVersion === s.textVersion))
-        return Promise.reject(new Error(`the DPA ${s.textVersion} is signed already`));
       if (!rowAllowed(pd.insert, dpaRow(s), f)) return refused('this DPA signature');
+      if (db.t.dpas.some(x => x.tenantId === s.tenantId && x.textVersion === s.textVersion)) return Promise.resolve(false);
       db.t.dpas.push(s);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     dpa(tenantId) {
       const mine = db.t.dpas.filter(s => s.tenantId === tenantId && rowAllowed(pd.select, dpaRow(s), f));
-      return Promise.resolve(mine.sort((a, b) => b.signedAt - a.signedAt)[0] ?? null);
+      return Promise.resolve(mine.sort((a, b) => b.signedAt - a.signedAt || b.textVersion.localeCompare(a.textVersion))[0] ?? null);
     },
   };
 }

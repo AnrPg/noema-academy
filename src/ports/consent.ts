@@ -25,7 +25,8 @@ export interface ConsentStore {
   request(r: GuardianRequest): Promise<void>;
   /** Requests about the learner the person may see, oldest first. */
   requests(tenantId: string, subjectId: string): Promise<readonly GuardianRequest[]>;
-  signDpa(s: DpaSignature): Promise<void>;
+  /** Sign a version (the owner); false: this version is signed already (also when another signing got there first). */
+  signDpa(s: DpaSignature): Promise<boolean>;
   /** The tenant's newest DPA signature (any member sees it). */
   dpa(tenantId: string): Promise<DpaSignature | null>;
 }

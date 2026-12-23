@@ -42,6 +42,8 @@ export type RowRule =
   | { readonly founder: string }
   /** the person (with an active membership) stands in `relation` to the person in column `object`, in that tenant */
   | { readonly related: { readonly tenant: string; readonly relation: Relation; readonly object: string } }
+  /** the person in column `person` is marked under the age of consent in the tenant (I1-CONS; the day is checked by the domain) */
+  | { readonly marked: { readonly tenant: string; readonly person: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the column is null */
@@ -174,6 +176,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             {
               all: [
                 { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+                { marked: { tenant: 'tenant_id', person: 'subject_id' } },
                 { is: { column: 'basis', value: 'guardian' } },
               ],
             },
@@ -216,10 +219,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         manager('tenant_id'),
       ],
     },
+    // (a learner may mark themselves, which only restricts them; lifting or moving a mark is a manager's or guardian's)
     insert: {
       all: [
         { self: 'marked_by' },
-        { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+        {
+          any: [
+            manager('tenant_id'),
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+            { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+          ],
+        },
       ],
     },
     update: { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
@@ -274,6 +284,7 @@ export function ruleSql(r: RowRule, top = false): string {
       ? `inst.person_holds(${ident(r.member.tenant)}, array[${r.member.roles.map(literal).join(', ')}])`
       : `inst.person_holds(${ident(r.member.tenant)})`;
   if ('founder' in r) return `inst.person_founds(${ident(r.founder)})`;
+  if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('isNull' in r) return `${ident(r.isNull)} is null`;
@@ -316,6 +327,8 @@ export interface RowFacts {
   holds(tenant: string, roles?: readonly Role[]): boolean;
   founds(tenant: string): boolean;
   related(tenant: string, relation: Relation, object: string): boolean;
+  /** the person is marked under the age of consent in the tenant (inst.person_marked) */
+  marked(tenant: string, person: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -337,6 +350,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.related.tenant);
     const o = text(r.related.object);
     return t !== null && o !== null && f.related(t, r.related.relation, o);
+  }
+  if ('marked' in r) {
+    const t = text(r.marked.tenant);
+    const p = text(r.marked.person);
+    return t !== null && p !== null && f.marked(t, p);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

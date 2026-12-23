@@ -4,7 +4,7 @@
  * security, which keeps the same rules (src/contracts/authz.ts, tables consents and under_age).
  *
  *  · The learner gives their own consent, unless they are marked under the age of consent; then a guardian does
- *    (a person in a guardian_of relation to them).
+ *    (a person in a guardian_of relation to them), and only then.
  *  · The learner and their guardians withdraw it, always (also in a suspended tenant: withdrawing is never blocked).
  *  · The learner, their guardians and the tenant's managers read them.
  */
@@ -21,7 +21,7 @@ export interface ConsentFacts {
   readonly today: string;
 }
 
-export type ConsentRefusal = 'not_member' | 'tenant_suspended' | 'under_age' | 'not_guardian';
+export type ConsentRefusal = 'not_member' | 'tenant_suspended' | 'under_age' | 'of_age' | 'not_guardian';
 export type ConsentAnswer =
   { readonly ok: true; readonly basis: 'self' | 'guardian' } | { readonly ok: false; readonly reason: ConsentRefusal };
 
@@ -35,8 +35,11 @@ const guardianOf = (asker: string, learner: string, f: ConsentFacts): boolean =>
 export function mayGive(asker: string, learner: string, f: ConsentFacts): ConsentAnswer {
   if (!active(asker, f)) return no('not_member');
   if (f.tenant?.status === 'suspended') return no('tenant_suspended');
-  if (asker === learner) return underAgeOn(f.underAge, f.today) ? no('under_age') : { ok: true, basis: 'self' };
-  return guardianOf(asker, learner, f) ? { ok: true, basis: 'guardian' } : no('not_guardian');
+  const under = underAgeOn(f.underAge, f.today);
+  if (asker === learner) return under ? no('under_age') : { ok: true, basis: 'self' };
+  if (!guardianOf(asker, learner, f)) return no('not_guardian');
+  // a guardian consents only while the learner is under the age of consent: an adult consents for themselves
+  return under ? { ok: true, basis: 'guardian' } : no('of_age');
 }
 
 /** May `asker` withdraw `learner`'s consents? (The learner, also while under age, and their guardians.) */

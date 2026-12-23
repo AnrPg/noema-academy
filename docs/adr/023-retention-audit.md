@@ -38,12 +38,15 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
 
 - A consent (`cloud/sql/institutions/005_consent.sql`, `src/contracts/consent.ts`) is for one purpose (`learning_data`,
   `ai_features`, `communications`, `media`, `research`) and one version of its text (`<text id>@<date>`). The learner
-  gives it for themselves; while they are under the age of consent a guardian (a person in `guardian_of` to them) does.
-  The learner and their guardians withdraw it at any time; a withdrawal is never undone, a new consent is given instead.
+  gives it for themselves; while they are under the age of consent a guardian (a person in `guardian_of` to them) does,
+  and only then (the policies also refuse a guardian's consent for a learner with no under-age mark).
+  The learner and their guardians withdraw it at any time; a withdrawal is never undone, a new consent is given instead,
+  and it changes only the withdrawal columns (the API's role may update no others: the consent's evidence stays).
   The learner, their guardians and the tenant's managers read them (`iam.get_consents`); nobody else does.
 - Who is under the age of consent is marked by a manager or a guardian (`iam.request_guardian_consent`, which also asks a
   guardian to consent), with an optional day the learner comes of age, from which they consent for themselves. No birth
-  date is stored (data minimisation; chosen 2026-12-23, easy to change). The age per country is `CONSENT_AGE` (Greece 15).
+  date is stored (data minimisation; chosen 2026-12-23, easy to change). A learner may mark themselves (it only
+  restricts them); moving or lifting a mark is a manager's or a guardian's. The age per country is `CONSENT_AGE` (Greece 15).
 - Withdrawal stops the processing from the next event on: a consumer of events about a learner wraps its handler in
   `withConsent` (`src/features/identity/application/consent.ts`), which asks `inst.consent_in_force` (a yes or no for any
   member of the tenant, nothing more) before every event and skips the event without consent.

@@ -37,11 +37,6 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
     return d.transact(person, async tx => {
       const allowed = await check(tx, person, 'dpa.sign', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
-      const last = await tx.consent.dpa(input.tenantId);
-      if (last?.textVersion === input.textVersion)
-        return err(
-          new NoemaError('input.constraint', `the DPA ${input.textVersion} is signed already`, { params: { rule: 'already_signed' } }),
-        );
       const s: DpaSignature = {
         tenantId: input.tenantId,
         textVersion: input.textVersion,
@@ -50,7 +45,11 @@ export function handleDpaOperations(bus: OperationBus, d: DpaDeps): void {
         signerRole: input.signerRole.trim(),
         signedAt: now,
       };
-      await tx.consent.signDpa(s);
+      // a version is signed once (an earlier one, or a signing that got there first, answers the same)
+      if (!(await tx.consent.signDpa(s)))
+        return err(
+          new NoemaError('input.constraint', `the DPA ${input.textVersion} is signed already`, { params: { rule: 'already_signed' } }),
+        );
       await audited(tx, ctx, now, s.tenantId, 'audit.sign_dpa', s.tenantId, [s.textVersion]);
       const e: CloudEvent = {
         specversion: '1.0',

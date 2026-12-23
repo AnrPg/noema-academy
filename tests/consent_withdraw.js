@@ -97,6 +97,11 @@ const ok = (cond, what) => {
   ok(code(await bus.call('iam.record_consent', { tenantId, learnerId: 'l', purpose: 'media', textVersion: 'media@2026-12-23' }, who('x'))) === 'state.not_found', 'an outsider learns nothing');
   ok(code(await bus.call('iam.withdraw_consent', { tenantId, learnerId: 'l', purpose: 'learning_data' }, who('o'))) === 'auth.forbidden', 'a manager cannot withdraw a learner’s consent');
   ok(code(await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'm', guardianId: 't', purposes: ['learning_data'] }, who('o'))) === 'input.constraint', 'the guardian asked must be a guardian of the learner');
+  const ofAge = await bus.call('iam.record_consent', { tenantId, learnerId: 'l', purpose: 'media', textVersion: 'media@2026-12-23' }, who('g'));
+  ok(code(ofAge) === 'auth.forbidden' && reason(ofAge) === 'of_age', 'a guardian does not consent for a learner who is not under age');
+  ok(code(await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'm', guardianId: 'g', purposes: ['media'], adultOn: '2027-02-30' }, who('o'))) === 'input.invalid', 'adultOn must be a real day');
+  const own = await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'l', guardianId: 'g', purposes: ['media'] }, who('l'));
+  ok(code(own) === 'ok', 'a learner asks their guardian themselves (and marks themselves under age)');
   ok(code(await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'm', guardianId: 'g', purposes: ['learning_data'] }, who('t'))) === 'auth.forbidden', 'a teacher cannot ask a guardian');
   const req = await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'm', guardianId: 'g', purposes: ['learning_data', 'media'], adultOn: '2027-01-10' }, who('o'));
   ok(code(req) === 'ok' && /^gq_/.test(req.value.data.requestId), 'a manager marks m under age (until 2027-01-10) and asks the guardian (GuardianConsentRequested)');
@@ -121,8 +126,9 @@ const ok = (cond, what) => {
   const signed = await sign('dpa@2026-12-23');
   ok(code(signed) === 'ok' && signed.value.receipt.events.length === 1, 'the owner signs it (DpaSigned)');
   ok(code(await sign('dpa@2026-12-23')) === 'input.constraint', 'a version is signed once');
+  ok(code(await sign('dpa@2027-01-05')) === 'ok' && code(await sign('dpa@2026-12-23')) === 'input.constraint', 'an older version too, after a newer one');
   const seen = await bus.call('audit.get_dpa', { tenantId }, who('l'));
-  ok(seen.value.data.signed && seen.value.data.textVersion === 'dpa@2026-12-23', 'every member sees that it is signed');
+  ok(seen.value.data.signed && seen.value.data.textVersion === 'dpa@2027-01-05', 'every member sees that it is signed');
   ok(code(await bus.call('audit.get_dpa', { tenantId }, who('x'))) === 'state.not_found', 'an outsider learns nothing');
 
   // all of it in the audit log, and the chain holds

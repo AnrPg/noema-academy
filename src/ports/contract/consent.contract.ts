@@ -53,6 +53,12 @@ const dpa = (by: string, version = 'dpa@2026-12-23'): DpaSignature => ({
 
 export function consentContract(name: string, make: TenancyFactory): void {
   describe(`ConsentStore contract: ${name}`, () => {
+    test('a learner may mark themselves under age (it only restricts them)', async () => {
+      const run = await practice();
+      await run('l', tx => tx.consent.markUnderAge(mark('l')));
+      assert.equal((await run('o', tx => tx.consent.underAge(TN, 'l')))?.markedBy, 'l');
+    });
+
     // o owns the tenant, a is an admin, l a learner, g l's guardian, t a teacher, x an outsider
     async function practice() {
       const run = await make();
@@ -77,6 +83,11 @@ export function consentContract(name: string, make: TenancyFactory): void {
     test('the learner consents for themselves, a guardian for the learner; nobody else, and only as given', async () => {
       const run = await practice();
       await run('l', tx => tx.consent.record(consent('cs_000001')));
+      await assert.rejects(
+        run('g', tx => tx.consent.record(consent('cs_000002', { purpose: 'media', basis: 'guardian', givenBy: 'g', givenAt: T0 + 1 }))),
+        'a guardian consents only for a learner marked under age',
+      );
+      await run('o', tx => tx.consent.markUnderAge(mark('o')));
       await run('g', tx => tx.consent.record(consent('cs_000002', { purpose: 'media', basis: 'guardian', givenBy: 'g', givenAt: T0 + 1 })));
       await assert.rejects(run('t', tx => tx.consent.record(consent('cs_000003', { givenBy: 't', basis: 'guardian' }))));
       await assert.rejects(run('o', tx => tx.consent.record(consent('cs_000003', { givenBy: 'o', basis: 'guardian' }))));
@@ -119,7 +130,7 @@ export function consentContract(name: string, make: TenancyFactory): void {
     test('a manager or a guardian marks a learner under age; the learner sees it, a teacher does not', async () => {
       const run = await practice();
       await assert.rejects(run('t', tx => tx.consent.markUnderAge(mark('t'))));
-      await assert.rejects(run('l', tx => tx.consent.markUnderAge(mark('l'))));
+      await assert.rejects(run('x', tx => tx.consent.markUnderAge(mark('x'))));
       await assert.rejects(
         run('o', tx => tx.consent.markUnderAge(mark('a'))),
         'the mark names who made it',
@@ -127,6 +138,10 @@ export function consentContract(name: string, make: TenancyFactory): void {
       await run('o', tx => tx.consent.markUnderAge(mark('o')));
       assert.equal((await run('l', tx => tx.consent.underAge(TN, 'l')))?.adultOn, '2029-09-01');
       assert.equal(await run('t', tx => tx.consent.underAge(TN, 'l')), null);
+      await assert.rejects(
+        run('l', tx => tx.consent.markUnderAge(mark('l', { adultOn: '2026-12-24' }))),
+        'a learner does not move their own mark',
+      );
       await run('g', tx => tx.consent.markUnderAge(mark('g', { adultOn: null })));
       const now = await run('o', tx => tx.consent.underAge(TN, 'l'));
       assert.equal(now?.adultOn, null);
@@ -160,12 +175,10 @@ export function consentContract(name: string, make: TenancyFactory): void {
         run('o', tx => tx.consent.signDpa(dpa('a'))),
         'the signature names the signer',
       );
-      await run('o', tx => tx.consent.signDpa(dpa('o')));
-      await assert.rejects(
-        run('o', tx => tx.consent.signDpa(dpa('o'))),
-        'a version is signed once',
-      );
-      await run('o', tx => tx.consent.signDpa({ ...dpa('o', 'dpa@2027-01-10'), signedAt: T0 + 9 }));
+      assert.equal(await run('o', tx => tx.consent.signDpa(dpa('o'))), true);
+      assert.equal(await run('o', tx => tx.consent.signDpa(dpa('o'))), false, 'a version is signed once');
+      assert.equal(await run('o', tx => tx.consent.signDpa({ ...dpa('o', 'dpa@2027-01-10'), signedAt: T0 + 9 })), true);
+      assert.equal(await run('o', tx => tx.consent.signDpa({ ...dpa('o'), signedAt: T0 + 10 })), false, 'an older version too');
       for (const who of ['t', 'l', 'g', 'a']) assert.equal((await run(who, tx => tx.consent.dpa(TN)))?.textVersion, 'dpa@2027-01-10');
       assert.equal(await run('x', tx => tx.consent.dpa(TN)), null);
     });

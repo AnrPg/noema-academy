@@ -24,6 +24,11 @@ export interface ConsentDeps {
 
 const iso = (t: number): string => new Date(t).toISOString();
 const day = (t: number): string => iso(t).slice(0, 10);
+/** A real calendar day (2027-02-30 matches the pattern but is no day). */
+const isDay = (s: string): boolean => {
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return Number.isFinite(t) && day(t) === s;
+};
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 
 async function factsOf(tx: TenancyTx, tenantId: string, learnerId: string, now: number): Promise<ConsentFacts> {
@@ -86,6 +91,10 @@ export function handleConsentOperations(bus: OperationBus, d: ConsentDeps): void
     async (input: { tenantId: string; learnerId: string; guardianId: string; purposes: ConsentPurpose[]; adultOn?: string }, ctx) => {
       const person = ctx.principal.id;
       const now = d.now();
+      if (input.adultOn !== undefined && !isDay(input.adultOn))
+        return err(
+          new NoemaError('input.invalid', `adultOn is not a day: ${input.adultOn}`, { params: { path: '/adultOn', rule: 'day' } }),
+        );
       if (input.guardianId === input.learnerId)
         return err(new NoemaError('input.constraint', 'a learner is not their own guardian', { params: { rule: 'guardian_is_learner' } }));
       return d.transact(person, async tx => {
@@ -100,13 +109,15 @@ export function handleConsentOperations(bus: OperationBus, d: ConsentDeps): void
             }),
           );
         const purposes = [...new Set(input.purposes)];
-        await tx.consent.markUnderAge({
-          tenantId: input.tenantId,
-          personId: input.learnerId,
-          adultOn: input.adultOn ?? null,
-          markedBy: person,
-          markedAt: now,
-        });
+        // a learner asking for themselves marks themselves only if no mark exists (moving a mark is a manager's or guardian's)
+        if (person !== input.learnerId || !f.underAge)
+          await tx.consent.markUnderAge({
+            tenantId: input.tenantId,
+            personId: input.learnerId,
+            adultOn: input.adultOn ?? null,
+            markedBy: person,
+            markedAt: now,
+          });
         const id = safeId('gq_', d.newId());
         await tx.consent.request({
           id,
