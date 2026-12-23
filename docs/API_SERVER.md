@@ -79,7 +79,7 @@ from `inst.outbox` to the pgmq queue of each subscriber, runs each subscriber's 
 ## Image and deploy
 
 One image serves both (`Dockerfile`): `noema api` (default) or `noema worker`. `.github/workflows/image.yml` builds it on
-GitHub Actions, checks `/healthz`, and pushes `ghcr.io/anrpg/noema-api:main-<UTC timestamp>` on every push to main and
+GitHub Actions, checks `/healthz`, and pushes (up to five tries, since ghcr.io now and then answers "unknown blob") `ghcr.io/anrpg/noema-api:main-<UTC timestamp>` on every push to main and
 `release-<UTC timestamp>` on a `v*` tag. Flux image automation in the gitops repo (proj-palee/gitops, folder
 `noema-lite/`) picks the newest tag: `main-…` to staging (`api.noema-staging.anr.4kq.net`), `release-…` to production
 (`api.noema.anr.4kq.net`). To release: `git tag v<version> && git push origin v<version>`.
