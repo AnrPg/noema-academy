@@ -478,28 +478,22 @@ export class NoemaRoadmapImport extends RoadmapDialog {
                   ${a.targets.map(
                     t =>
                       html`<span class="cm-tchip"
-                        ><button
-                          class="linklike"
-                          @click=${() => {
-                            this.sel = t.id;
-                            this.querySelector(`.cm-miniscroll [data-id="${CSS.escape(t.id)}"]`)?.scrollIntoView({
-                              block: 'nearest',
-                              inline: 'center',
-                            });
-                          }}
-                        >
-                          ${this.#T(t.id)}</button
-                        >${this.#rangeInput(f, t)}<button
-                          class="btn small ghost"
-                          aria-label=${this.t('roadmap.map.imp.removeFrom', { name: f.name, title: this.#T(t.id) })}
-                          @click=${() => {
+                        >${this.textButton('linklike', this.#T(t.id), () => {
+                          this.sel = t.id;
+                          this.querySelector(`.cm-miniscroll [data-id="${CSS.escape(t.id)}"]`)?.scrollIntoView({
+                            block: 'nearest',
+                            inline: 'center',
+                          });
+                        })}${this.#rangeInput(f, t)}${this.textButton(
+                          'btn small ghost',
+                          '✕',
+                          () => {
                             a.targets = a.targets.filter(x => x !== t);
                             a.manual = true;
                             this.#redraw();
-                          }}
-                        >
-                          ✕
-                        </button></span
+                          },
+                          this.t('roadmap.map.imp.removeFrom', { name: f.name, title: this.#T(t.id) }),
+                        )}</span
                       >`,
                   )}
                 </div>
@@ -508,16 +502,11 @@ export class NoemaRoadmapImport extends RoadmapDialog {
                     ? html`<div class="tiny">
                         ${this.t('roadmap.map.imp.or') + ' '}${a.alts.map(
                           (id, k) =>
-                            html`${k ? ', ' : ''}<button
-                                class="linklike"
-                                @click=${() => {
-                                  a.targets = [{ id, range: null }];
-                                  a.manual = true;
-                                  this.#redraw();
-                                }}
-                              >
-                                ${this.#T(id)}
-                              </button>`,
+                            html`${k ? ', ' : ''}${this.textButton('linklike', this.#T(id), () => {
+                              a.targets = [{ id, range: null }];
+                              a.manual = true;
+                              this.#redraw();
+                            })}`,
                         )}
                       </div>`
                     : nothing

@@ -94,6 +94,11 @@ export abstract class RoadmapDialog extends NoemaElement {
   }
 
   /** the footer's Close / Cancel */
+  /** A button whose text is exactly `text` (no whitespace around it: code reads its textContent). */
+  protected textButton(cls: string, text: string, onClick: () => void, label?: string): TemplateResult {
+    return html`<button class=${cls} aria-label=${label ?? nothing} @click=${onClick}>${text}</button>`;
+  }
+
   protected closeButton(key = 'roadmap.map.close'): TemplateResult {
     return html`<button
       class="btn small"
