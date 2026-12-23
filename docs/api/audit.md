@@ -292,7 +292,8 @@ Output:
               "erasure_receipts",
               "shared_learning",
               "notifications",
-              "webhook_deliveries"
+              "webhook_deliveries",
+              "submissions"
             ]
           },
           "days": {
@@ -679,7 +680,8 @@ Input:
         "erasure_receipts",
         "shared_learning",
         "notifications",
-        "webhook_deliveries"
+        "webhook_deliveries",
+        "submissions"
       ]
     },
     "days": {
@@ -712,7 +714,8 @@ Output:
         "erasure_receipts",
         "shared_learning",
         "notifications",
-        "webhook_deliveries"
+        "webhook_deliveries",
+        "submissions"
       ]
     },
     "days": {

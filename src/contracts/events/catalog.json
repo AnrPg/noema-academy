@@ -2750,7 +2750,7 @@
       "name": "SubmissionStarted",
       "type": "noema.assign.SubmissionStarted.v1",
       "context": "C7",
-      "from": ["assign.start_submission"],
+      "from": ["assign.start_submission", "assign.upload_part", "assign.submit"],
       "process": false,
       "codes": ["Ε4"],
       "privacy": "ids_only",

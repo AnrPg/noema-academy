@@ -18,6 +18,16 @@ import {
   MAX_RECIPIENTS,
   PACK_ID_PATTERN,
 } from '../../assignments.ts';
+import {
+  CLIENT_KEY_PATTERN,
+  MAX_PART_BYTES,
+  MAX_PART_NAME,
+  MAX_PARTS,
+  MAX_TEXT,
+  PART_ID_PATTERN,
+  PART_KINDS,
+  SUBMISSION_ID_PATTERN,
+} from '../../submissions.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const CLASS_ID = str({ pattern: CLASS_ID_PATTERN });
@@ -85,6 +95,60 @@ const common = {
 };
 const ref = obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID }, ['tenantId', 'assignmentId']);
 const forLearner = obj({ learnerId: PERSON, ...ASSIGNMENT_PROPS }, ['learnerId', ...ASSIGNMENT_REQUIRED]);
+
+const SUBMISSION_ID = str({ pattern: SUBMISSION_ID_PATTERN });
+const PART_ID = str({ pattern: PART_ID_PATTERN });
+const part = obj(
+  {
+    id: PART_ID,
+    kind: oneOf(PART_KINDS),
+    name: str({ minLength: 1, maxLength: MAX_PART_NAME }),
+    mime: str(),
+    size: int({ minimum: 1, maximum: MAX_PART_BYTES }),
+    status: oneOf(['pending', 'uploaded']),
+    createdAt: WHEN,
+    uploadedAt: WHEN,
+    url: str(),
+  },
+  ['id', 'kind', 'name', 'mime', 'size', 'status', 'createdAt'],
+);
+const result = obj({ item: str({ pattern: ITEM_ID_PATTERN }), correct: bool() }, ['item', 'correct']);
+const SUBMISSION_PROPS = {
+  id: SUBMISSION_ID,
+  tenantId: TENANT_ID,
+  classId: CLASS_ID,
+  assignmentId: ASSIGNMENT_ID,
+  learnerId: PERSON,
+  status: oneOf(['started', 'submitted']),
+  startedAt: WHEN,
+  text: str({ maxLength: MAX_TEXT }),
+  results: arr(result),
+  parts: arr(part),
+  receivedAt: WHEN,
+  deviceAt: WHEN,
+  submittedAt: WHEN,
+  timeSource: oneOf(['device', 'server']),
+  offline: bool(),
+  late: bool(),
+  penalty: int({ minimum: 0, maximum: 100 }),
+};
+const SUBMISSION_REQUIRED = [
+  'id',
+  'tenantId',
+  'classId',
+  'assignmentId',
+  'learnerId',
+  'status',
+  'startedAt',
+  'text',
+  'results',
+  'parts',
+  'offline',
+  'late',
+  'penalty',
+];
+const submission = obj(SUBMISSION_PROPS, SUBMISSION_REQUIRED);
+const submissionOnce = obj({ ...SUBMISSION_PROPS, already: bool() }, [...SUBMISSION_REQUIRED, 'already']);
 
 export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -300,6 +364,157 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     output: obj({ learnerId: PERSON, assignments: arr(assignment) }, ['learnerId', 'assignments']),
     errors: ['state.not_found'],
     examples: [{ title: 'What is due', audience: 'learner', input: { tenantId: 'tn_abc123' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'assign.start_submission',
+    context: 'C7',
+    summary:
+      'Start your work on an assignment published to you (sending a part or handing in starts it too). Starting again answers with the work as it is. Refused once the assignment no longer takes work.',
+    audiences: ['learner'],
+    input: ref,
+    output: submissionOnce,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['SubmissionStarted'],
+    idempotent: true,
+    nextActions: ['assign.upload_part', 'assign.submit'],
+    examples: [{ title: 'Start', audience: 'learner', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.upload_part',
+    context: 'C7',
+    summary: `Announce a part of your work (a file, a photo or a recording, up to 250 MB, at most ${String(MAX_PARTS)}) and get a signed, resumable (TUS) upload to send it straight to the file store within two hours: chunks of chunkSize bytes to endpoint, with the token in the x-signature header. Name the part in assign.submit once it is sent.`,
+    audiences: ['learner'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        kind: oneOf(PART_KINDS),
+        name: str({ minLength: 1, maxLength: MAX_PART_NAME }),
+        mime: str({ pattern: '^[a-z0-9.+-]+/[a-z0-9.+-]+$', maxLength: 120 }),
+        size: int({ minimum: 1, maximum: MAX_PART_BYTES }),
+      },
+      ['tenantId', 'assignmentId', 'kind', 'name', 'mime', 'size'],
+    ),
+    output: obj(
+      {
+        submissionId: SUBMISSION_ID,
+        part,
+        upload: obj(
+          {
+            endpoint: str(),
+            bucket: str(),
+            path: str(),
+            token: str(),
+            expiresAt: WHEN,
+            chunkSize: int({ minimum: 1 }),
+          },
+          ['endpoint', 'bucket', 'path', 'token', 'expiresAt', 'chunkSize'],
+        ),
+      },
+      ['submissionId', 'part', 'upload'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['PartUploaded'],
+    nextActions: ['assign.submit'],
+    examples: [
+      {
+        title: 'A photo of the worksheet',
+        audience: 'learner',
+        input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123', kind: 'photo', name: 'page1.jpg', mime: 'image/jpeg', size: 2400000 },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.submit',
+    context: 'C7',
+    summary:
+      'Hand in your work, once: text, the results of the items scored on your device, and the parts you sent (each must have arrived, no larger than announced). Work done offline is handed in when back online with deviceAt, the time you pressed hand in; it counts when believable (not after the arrival, at most 72 hours before it, not before the assignment was published), otherwise the arrival counts. Sending it again with the same clientKey answers as the first time. The late policy decides: late with a penalty, or refused once closed.',
+    audiences: ['learner'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        clientKey: str({ pattern: CLIENT_KEY_PATTERN }),
+        deviceAt: WHEN,
+        text: str({ maxLength: MAX_TEXT }),
+        results: arr(result, { maxItems: MAX_ITEMS }),
+        partIds: arr(PART_ID, { maxItems: MAX_PARTS }),
+      },
+      ['tenantId', 'assignmentId', 'clientKey'],
+    ),
+    output: submissionOnce,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['SubmissionStarted', 'SubmissionReceived'],
+    idempotent: true,
+    examples: [
+      {
+        title: 'Handed in on the train',
+        audience: 'learner',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          clientKey: 'k7Hq2mXr9pLw',
+          deviceAt: '2027-01-15T17:40:00Z',
+          results: [
+            { item: 'e1', correct: true },
+            { item: 'e2', correct: false },
+          ],
+          partIds: ['sp_abc123'],
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'assign.get_submission',
+    context: 'C7',
+    summary:
+      'A submission with its parts and links to read the uploaded ones (valid for 10 minutes): your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).',
+    audiences: ['admin', 'teacher', 'learner'],
+    input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, learnerId: PERSON }, ['tenantId', 'assignmentId']),
+    output: submission,
+    errors: ['state.not_found'],
+    examples: [
+      { title: 'Ana’s work', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123', learnerId: 'u_ana' } },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'assign.list_submissions',
+    context: 'C7',
+    summary:
+      'Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager.',
+    audiences: ['admin', 'teacher', 'agent'],
+    input: ref,
+    output: obj(
+      {
+        assignmentId: ASSIGNMENT_ID,
+        submissions: arr(
+          obj(
+            {
+              learnerId: PERSON,
+              status: oneOf(['none', 'started', 'submitted']),
+              dueAt: WHEN,
+              submissionId: SUBMISSION_ID,
+              parts: int({ minimum: 0 }),
+              submittedAt: WHEN,
+              timeSource: oneOf(['device', 'server']),
+              offline: bool(),
+              late: bool(),
+              penalty: int({ minimum: 0, maximum: 100 }),
+            },
+            ['learnerId', 'status', 'dueAt'],
+          ),
+        ),
+      },
+      ['assignmentId', 'submissions'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Who handed in', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
     runs: 'server',
     mcp: true,
   }),

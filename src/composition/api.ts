@@ -19,6 +19,9 @@ import { handleClassroomOperations } from '../features/classroom/application/spa
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleAssignmentOperations } from '../features/assignments/application/assignments.ts';
+import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
+import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
+import type { FileStore } from '../ports/files.ts';
 import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
 import { newWebhookSecret } from '../adapters/webhooks/standard.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
@@ -63,6 +66,25 @@ export interface ApiEnv {
   readonly NOEMA_DATABASE_URL?: string;
   /** the Web Push (VAPID) public key, base64url; unset: comm.get_push_key answers that push is not available */
   readonly NOEMA_VAPID_PUBLIC_KEY?: string;
+  /** Supabase Storage as the server reaches it (inside the cluster); unset: no parts can be sent with a submission */
+  readonly NOEMA_STORAGE_URL?: string;
+  /** Supabase Storage as devices reach it (default: NOEMA_STORAGE_URL) */
+  readonly NOEMA_STORAGE_PUBLIC_URL?: string;
+  /** the Supabase service key Storage takes (never sent to a device) */
+  readonly NOEMA_STORAGE_SERVICE_KEY?: string;
+}
+
+/** The file store from the environment, or none. */
+export function filesFrom(
+  env: Pick<ApiEnv, 'NOEMA_STORAGE_URL' | 'NOEMA_STORAGE_PUBLIC_URL' | 'NOEMA_STORAGE_SERVICE_KEY'>,
+): FileStore | null {
+  if (!env.NOEMA_STORAGE_URL || !env.NOEMA_STORAGE_SERVICE_KEY) return null;
+  return supabaseFiles({
+    url: env.NOEMA_STORAGE_URL,
+    ...(env.NOEMA_STORAGE_PUBLIC_URL ? { publicUrl: env.NOEMA_STORAGE_PUBLIC_URL } : {}),
+    serviceKey: env.NOEMA_STORAGE_SERVICE_KEY,
+    fetch: (input, init) => fetch(input, init),
+  });
 }
 
 /** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
@@ -127,6 +149,8 @@ export interface ApiParts {
   readonly jobs?: JobStore;
   readonly outbox?: ServerOutbox;
   readonly tenancy?: TenancyUnitOfWork;
+  /** the file store of submissions' parts (default: from the environment) */
+  readonly files?: FileStore | null;
 }
 
 export interface Api {
@@ -200,6 +224,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // notifications and their choices (TH1-NOT)
     handleNotifyOperations(own, { transact: tenancy, now, newId, vapidPublicKey: env.NOEMA_VAPID_PUBLIC_KEY ?? null });
     handleAssignmentOperations(own, { transact: tenancy, now, newId });
+    // submissions (A1-ASG part 2): parts go straight to the file store
+    handleSubmissionOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

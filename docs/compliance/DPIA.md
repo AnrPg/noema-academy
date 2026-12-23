@@ -37,6 +37,11 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
 - Assignments (ADR 035, A1-ASG): what a teacher gives a class, to whom, by when; a learner's own variant (other items,
   extra days) and extension name what changes, never why (no reason for an accommodation is stored). A learner never
   sees who else got the work. An erasure deletes the person's variants and extensions and their name on an assignment.
+  Submissions (ADR 036): the learner's text, results and files (up to 250 MB each) in a private bucket of the owner's
+  own Supabase Storage, read only through links signed for 10 minutes; the learner, the class's teachers and the
+  tenant's managers see them, and a teacher's look is audited. The device's time of a hand-in is kept beside the
+  arrival. Kept for `submissions` (default 730 days); an erasure deletes the learner's submissions, and the worker then
+  removes their files.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

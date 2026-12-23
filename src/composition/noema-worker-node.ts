@@ -3,7 +3,9 @@ import { pgClient } from '../adapters/postgres/client.ts';
 import { pgInbox, pgJobStore, pgOutbox, pgQueue } from '../adapters/postgres/dispatch.ts';
 import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
-import { otlpHeaders } from './api.ts';
+import { filesFrom, otlpHeaders } from './api.ts';
+import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
+import { collectFiles } from '../features/assignments/application/file-garbage.ts';
 import { createWorker } from './noema-worker.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
@@ -134,6 +136,15 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       if (!ran && !stopped()) await sleep(1000);
     }
   });
+  // A1-ASG: the files of parts that are gone leave the file store (NOEMA_STORAGE_URL and NOEMA_STORAGE_SERVICE_KEY)
+  const files = filesFrom({
+    ...(env['NOEMA_STORAGE_URL'] ? { NOEMA_STORAGE_URL: env['NOEMA_STORAGE_URL'] } : {}),
+    ...(env['NOEMA_STORAGE_SERVICE_KEY'] ? { NOEMA_STORAGE_SERVICE_KEY: env['NOEMA_STORAGE_SERVICE_KEY'] } : {}),
+  });
+  const garbage = pgFileGarbage(sql);
+  const sweepFiles = setInterval(() => {
+    if (files) void collectFiles({ garbage, files }).catch(failed('noema.worker.files'));
+  }, 60_000);
   const purge = setInterval(() => {
     void worker.purge().catch(() => 0);
     void sweepRetention(tenancy, Date.now(), name).catch(failed('noema.worker.retention'));
@@ -141,7 +152,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const flush = setInterval(() => void tracer.flush(), 10_000);
   const stop = async (): Promise<void> => {
     run.stopping = true;
-    for (const t of [purge, flush]) clearInterval(t);
+    for (const t of [purge, flush, sweepFiles]) clearInterval(t);
     await Promise.all([events, webhooks, ...lanes]);
     await tracer.flush();
     await sql.end();

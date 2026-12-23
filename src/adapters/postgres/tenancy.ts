@@ -8,6 +8,7 @@ import { pgRetentionStore } from './retention.ts';
 import { pgEnrolmentStore } from './enrolment.ts';
 import { pgClassroomStore } from './classroom.ts';
 import { pgAssignmentStore } from './assignments.ts';
+import { pgSubmissionStore } from './submissions.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
 import { pgWebhookStore } from './webhooks.ts';
@@ -172,6 +173,7 @@ export const pgTenancyTx =
         notify: pgNotifyStore(tx),
         hooks: pgWebhookStore(tx),
         assign: pgAssignmentStore(tx),
+        submit: pgSubmissionStore(tx),
         outbox: pgOutbox(tx),
       });
     });

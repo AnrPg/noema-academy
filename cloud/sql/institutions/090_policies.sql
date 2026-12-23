@@ -312,6 +312,38 @@ create policy assignment_extensions_read on inst.assignment_extensions for selec
 create policy assignment_extensions_create on inst.assignment_extensions for insert with check (granted_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy assignment_extensions_change on inst.assignment_extensions for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (granted_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
+-- submissions
+alter table inst.submissions enable row level security;
+drop policy if exists submissions_read on inst.submissions;
+drop policy if exists submissions_create on inst.submissions;
+drop policy if exists submissions_change on inst.submissions;
+drop policy if exists submissions_remove on inst.submissions;
+drop policy if exists submissions_own on inst.submissions;
+create policy submissions_read on inst.submissions for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy submissions_create on inst.submissions for insert with check (learner_id = inst.current_person() and status = 'started' and inst.person_in_class(tenant_id, class_id, false));
+create policy submissions_change on inst.submissions for update using (learner_id = inst.current_person()) with check (learner_id = inst.current_person() and inst.person_in_class(tenant_id, class_id, false));
+
+-- submission_parts
+alter table inst.submission_parts enable row level security;
+drop policy if exists submission_parts_read on inst.submission_parts;
+drop policy if exists submission_parts_create on inst.submission_parts;
+drop policy if exists submission_parts_change on inst.submission_parts;
+drop policy if exists submission_parts_remove on inst.submission_parts;
+drop policy if exists submission_parts_own on inst.submission_parts;
+create policy submission_parts_read on inst.submission_parts for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy submission_parts_create on inst.submission_parts for insert with check (learner_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy submission_parts_change on inst.submission_parts for update using (learner_id = inst.current_person()) with check (learner_id = inst.current_person());
+
+-- file_garbage
+alter table inst.file_garbage enable row level security;
+drop policy if exists file_garbage_read on inst.file_garbage;
+drop policy if exists file_garbage_create on inst.file_garbage;
+drop policy if exists file_garbage_change on inst.file_garbage;
+drop policy if exists file_garbage_remove on inst.file_garbage;
+drop policy if exists file_garbage_own on inst.file_garbage;
+create policy file_garbage_read on inst.file_garbage for select using (false);
+create policy file_garbage_create on inst.file_garbage for insert with check (false);
+
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
 drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;

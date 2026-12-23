@@ -93,6 +93,12 @@ their devices; the API gives the VAPID public key from `NOEMA_VAPID_PUBLIC_KEY` 
 `013_assignments.sql` (assignments, each learner's variant and extension) runs after `012_push.sql` and before
 `090_policies.sql`; `010_notify.sql` and `006_retention.sql` run again with it (a new notification kind, the erasure of
 assignments). `assign.*` let a class's teachers give work and its learners see what is due (docs/adr/035).
+`014_submissions.sql` (submissions, their parts, the files waiting to be removed, and the private Storage bucket
+`submissions`) runs after `013_assignments.sql` and before `090_policies.sql`; `006_retention.sql` runs again with it
+(the retention and erasure of submissions). `assign.start_submission`, `assign.upload_part`, `assign.submit`,
+`assign.get_submission` and `assign.list_submissions` let a learner hand in work, files included, and a class's teachers
+read it (docs/adr/036). Parts go straight to Supabase Storage with `NOEMA_STORAGE_URL`, `NOEMA_STORAGE_PUBLIC_URL` and
+`NOEMA_STORAGE_SERVICE_KEY`; without them, parts cannot be sent.
 
 ## noema-worker
 
@@ -111,6 +117,8 @@ Pushes go to the person's devices with `NOEMA_VAPID_PUBLIC_KEY`, `NOEMA_VAPID_PR
 `mailto:` or `https:` contact the push services can reach) and `NOEMA_SITE_URL`; without them pushes are skipped.
 `noema vapid-keys` (or `node --experimental-strip-types src/composition/vapid-keys-node.ts`) prints a new key pair as
 two env lines: keep the private one in the worker's encrypted secret.
+Every minute it removes from Storage the files of parts that are gone (an erasure, the retention sweep), with the same
+`NOEMA_STORAGE_URL` and `NOEMA_STORAGE_SERVICE_KEY` (docs/adr/036).
 It also sends the webhooks that are due (docs/adr/034), signed by Standard Webhooks; it needs no setting, and calls no
 endpoint whose name resolves to a private or cluster address.
 
