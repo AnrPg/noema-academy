@@ -257,3 +257,26 @@ test('errorKind: the type and message of an uncaught error (R12: Chromium says "
   assert.deepEqual(errorKind('Uncaught 5'), { type: 'Error', message: '5' });
   assert.deepEqual(errorKind('Uncaught AssertionError: expected 1, got 2'), { type: 'AssertionError', message: 'expected 1, got 2' });
 });
+
+test('rowsMatch: ordered and unordered tests compare numbers the same way (review 2, S14)', () => {
+  const t = (rows: unknown[][]) => ({ columns: ['v'], rows, rowCount: rows.length });
+  const cases: [unknown, unknown, boolean][] = [
+    [1e-13, 0, true], // an AVG of values that cancel
+    [-1e-12, 0, true],
+    [0.1 + 0.2, 0.3, true],
+    [1e-6, 0, false],
+    [100.0000000001, 100, true],
+    [100.001, 100, false],
+    ['1', 1, false],
+  ];
+  for (const [got, want, same] of cases)
+    for (const ordered of [true, false])
+      assert.equal(
+        rowsMatch(t([[got], ['x']]), [[want], ['x']], undefined, ordered),
+        same,
+        `${String(got)} vs ${String(want)}, ordered ${ordered}`,
+      );
+  // and rowsDiff agrees with rowsMatch: no missing or extra row for a match
+  const d = rowsDiff(t([[1e-13]]), [[0]], undefined, false);
+  assert.deepEqual([d.missing, d.extra], [[], []]);
+});

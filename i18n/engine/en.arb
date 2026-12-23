@@ -6382,6 +6382,46 @@
   "@engine.act.code.rowsOrder": {
     "description": "Under a failed SQL test that checks the order: the first row (counted from 1) that is in the wrong place."
   },
+  "engine.act.code.timeoutTests": "The tests used up their time ({s} s in all). Does your code ever finish?",
+  "@engine.act.code.timeoutTests": {
+    "description": "A coding activity stopped its tests because together they ran too long (JavaScript, TypeScript and SQL tests share one time budget); {s} = the seconds all the tests had together."
+  },
+  "engine.act.code.outputTooBig": "The output was too large to send back. Print less and try again.",
+  "@engine.act.code.outputTooBig": {
+    "description": "Error of a coding activity: what the program printed was too large for the app to receive."
+  },
+  "engine.act.code.pythonCrashed": "Python stopped unexpectedly. Try again.",
+  "@engine.act.code.pythonCrashed": {
+    "description": "Error of a Python coding activity: the Python runner itself failed (not the learner's code)."
+  },
+  "engine.act.code.checkError": "The test could not check the database. Did your code remove or rename a table?",
+  "@engine.act.code.checkError": {
+    "description": "Under a failed SQL test: the test's own query on the database failed, usually because the learner's statements dropped or renamed a table."
+  },
+  "engine.act.code.setupError": "This activity's starting data has an error. Tell its author.",
+  "@engine.act.code.setupError": {
+    "description": "Error of a SQL coding activity: the tables and rows the activity starts from could not be created (a fault of the activity, not of the learner)."
+  },
+  "engine.act.code.moduleNotFound": "There is no module {name} among this activity's files or packages.",
+  "@engine.act.code.moduleNotFound": {
+    "description": "Error of a Python coding activity: the learner's code imports a module that is neither one of the activity's files nor a package it offers (often a misspelled name); {name} = the module."
+  },
+  "engine.act.code.didYouMean": "Did you mean {file}?",
+  "@engine.act.code.didYouMean": {
+    "description": "Added after a 'module not found' error when one of the activity's files has a similar name; {file} = that file, e.g. helper.py."
+  },
+  "engine.act.code.assertEqual": "Expected {expected}, got {got}.",
+  "@engine.act.code.assertEqual": {
+    "description": "A test's comparison failed and the test gave no message of its own; {expected} = the value the test wanted, {got} = the value the learner's code produced (both as code)."
+  },
+  "engine.act.code.assertFailed": "An assertion failed.",
+  "@engine.act.code.assertFailed": {
+    "description": "A test's check (an assert) failed and the test gave no message of its own."
+  },
+  "engine.act.code.stoppedEarly": "The program stopped before it finished.",
+  "@engine.act.code.stoppedEarly": {
+    "description": "Error of a coding activity: the program ended early without an error the language reports."
+  },
   "engine.py.title": "Python for activities",
   "@engine.py.title": {
     "description": "Title of the Settings section that downloads Python (for interactive activities) ahead, for offline use."

@@ -38,13 +38,23 @@ code workshop with a debugger, then the tools (a Tool port, a server runner on t
   `checks.json`, `setup.<ext>`). Limits keep one Python run inside one 64 KB `py:step` message of py-module@1's runner (files 48 KB;
   the job, with `setup`, `sql.setup`, `stdin` and the tests, 56 KB); the other languages keep the same limits, so that no item
   depends on its language. An output test's regular expression runs on the page, so the check refuses a pattern over 500
-  characters, a repeated group that repeats inside and a back-reference.
+  characters, a repeated group that repeats inside and a back-reference. Since the second review of phase 1 the pattern runs off
+  the page instead: JavaScript and TypeScript match it in the sandboxed frame, in a Worker of its own, on what is left of the test
+  run's budget (a slow pattern is a timeout), and the runner's `matchRegex` does the same for Python's output tests. The check
+  stays as a lint, and also refuses a group repeated a fixed number of times (`(.*a){12}`) and a repeated alternation whose
+  branches can match the same text (`(a|a)*`). The check also refuses a Python import of a package of the scientific set that
+  `packages` does not list, in the starter files, the model answer, `setup` and the tests' code.
 - **The author's proof.** `activity_test.py` starts the activity in every language of the string tables, then runs the model
   answer (every test must pass) and the starter files (they must not all pass) once, in English when the item has it: the tests do
   not depend on the language.
 - **Practice is not a model.** code@1 counts neither in the engine mix (Q9) nor in the minigames' share (Q10): those rules are
   about how ideas are explored, and code@1 is the skill itself. The owner can reverse this in one line
   (`PRACTICE_RUNTIMES` in rules.ts).
+- **Data files and test messages (second review of phase 1).** A JavaScript or TypeScript program reads the item's data files
+  (`.txt`, `.csv`, `.json`) with `readFile(name)` / `readJson(name)`, locked like `assert`; Python reads them with `open()`. A
+  failed `assertEqual` without its own message sends the two values (`CodeError.expected`, `got`), and the activity words them in
+  the learner's language. `timeMs` is clamped once (`clampTime`, `src/runtimes/code/types.ts`); a unit test
+  (`src/composition/code-limits.test.ts`) keeps the constants the runtime copies from `CODE_LIM` and `PY_IMPORTS` equal to them.
 - **Pyodide's scientific set.** Activities may list 29 Pyodide packages (data, AI/ML, biology, physics, maths, data
   engineering: `PY_BASE`), each pinned and loaded only when listed; matplotlib draws with Agg and the figures (at most two
   small PNGs) are shown under the output.

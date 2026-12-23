@@ -1,7 +1,10 @@
 /* The door to the code editor (editor.ts). CodeMirror is its own lazy piece, build/editor.js (about 550 KB), so the other
    activities never download it: an editor starts as a plain text area with line numbers, usable at once, and becomes the
-   CodeMirror editor when the piece has loaded (the text, the read-only state, the label and the marked line carry over). Where
-   the piece cannot load (offline before its first use, a page without it) the plain editor stays. */
+   CodeMirror editor when the piece has loaded (the text, the read-only state, the label, the marked line, the selection and the
+   scroll position carry over). While the learner is typing in the plain editor the swap waits until they pause (PAUSE_MS) or leave
+   it, so no keystroke lands in the middle of the swap. The plain editor's undo history does not carry over (a text area's undo
+   stack cannot be read): CodeMirror starts with an empty history, so the swap itself is never a step Ctrl+Z undoes. Where the
+   piece cannot load (offline before its first use, a page without it) the plain editor stays. */
 
 export interface EditorOptions {
   readonly lang: string;
@@ -11,10 +14,18 @@ export interface EditorOptions {
   onChange(text: string): void;
   onRun(): void;
 }
+/** where the caret is (UTF-16 offsets: anchor where the selection started, head where it ends) and how far the text is scrolled */
+export interface EditorCaret {
+  readonly anchor: number;
+  readonly head: number;
+  readonly top?: number;
+  readonly left?: number;
+}
 export interface CodeEditor {
   get(): string;
-  /** puts in a text (a file, the model answer), read-only or not; the undo history starts again */
-  set(text: string, readOnly: boolean): void;
+  /** puts in a text (a file, the model answer), read-only or not; the undo history starts again. at: the caret and the scroll
+      position to keep (the swap from the plain editor); without it the caret is at the start */
+  set(text: string, readOnly: boolean, at?: EditorCaret): void;
   /** replaces the whole text as an edit the learner made (undo, onChange): the tests and the workshop's examples */
   replace(text: string): void;
   label(text: string): void;
@@ -27,6 +38,8 @@ export interface CodeEditor {
 export interface EditorPiece {
   createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEditor;
 }
+/** how long (ms) the learner's last keystroke in the plain editor holds back the swap to CodeMirror */
+export const PAUSE_MS = 1000;
 const KEY = '__noemaEditorPiece';
 const piece = (): EditorPiece | undefined => (globalThis as Record<string, unknown>)[KEY] as EditorPiece | undefined;
 
@@ -63,7 +76,15 @@ export function loadEditor(): Promise<EditorPiece | null> {
 /** the plain editor: line numbers beside a text area. Tab indents, Shift+Tab unindents; the way out is CodeMirror's, so both editors
     behave the same: Escape, then Tab (or Shift+Tab) within 2 s leaves; Ctrl+M (Shift+Alt+M on macOS) makes Tab move focus until
     pressed again */
-function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
+interface PlainEditor extends CodeEditor {
+  /** the caret and the scroll position now */
+  caret(): EditorCaret;
+  /** when the learner last typed (Date.now()), 0 if never; true while an input method composes */
+  typedAt(): number;
+  composing(): boolean;
+  hasFocus(): boolean;
+}
+function plainEditor(parent: HTMLElement, o: EditorOptions): PlainEditor {
   const gutter = document.createElement('pre');
   gutter.className = 'code-gutter';
   gutter.setAttribute('aria-hidden', 'true');
@@ -85,7 +106,9 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
   parent.append(wrap);
   const ind = o.lang === 'python' ? '    ' : '  ';
   // -1: Tab indents; 0: Tab moves focus (Ctrl+M); > 0: Tab moves focus until this time (Escape, then Tab)
-  let tabFocus = -1;
+  let tabFocus = -1,
+    typed = 0,
+    composing = false;
   const mac = /mac|iphone|ipad/i.test(typeof navigator === 'undefined' ? '' : navigator.platform);
   const lines = (): void => {
     const n = area.value.split('\n').length;
@@ -95,7 +118,15 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
   area.addEventListener('scroll', () => {
     gutter.scrollTop = area.scrollTop;
   });
+  area.addEventListener('compositionstart', () => {
+    composing = true;
+  });
+  area.addEventListener('compositionend', () => {
+    composing = false;
+    typed = Date.now();
+  });
   area.addEventListener('input', () => {
+    typed = Date.now();
     lines();
     o.onChange(area.value);
   });
@@ -103,6 +134,7 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
     if (tabFocus > 0) tabFocus = -1;
   });
   area.addEventListener('keydown', e => {
+    typed = Date.now();
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       o.onRun();
@@ -140,10 +172,15 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
   lines();
   return {
     get: () => area.value,
-    set(text, readOnly) {
+    set(text, readOnly, at) {
       area.value = text;
       area.readOnly = readOnly;
       lines();
+      if (at) {
+        area.setSelectionRange(Math.min(at.anchor, at.head), Math.max(at.anchor, at.head), at.head < at.anchor ? 'backward' : 'forward');
+        area.scrollTop = at.top ?? 0;
+        area.scrollLeft = at.left ?? 0;
+      }
     },
     replace(text) {
       area.value = text;
@@ -161,23 +198,38 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
     destroy: () => {
       wrap.remove();
     },
+    caret: () => {
+      const back = area.selectionDirection === 'backward';
+      return {
+        anchor: back ? area.selectionEnd : area.selectionStart,
+        head: back ? area.selectionStart : area.selectionEnd,
+        top: area.scrollTop,
+        left: area.scrollLeft,
+      };
+    },
+    typedAt: () => typed,
+    composing: () => composing,
+    hasFocus: () => document.activeElement === area,
   };
 }
 
 /** an editor in `parent` (it gets .noemaEditor, which the tests use): plain at once, CodeMirror as soon as build/editor.js is in */
 export function createEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
-  let impl = piece()?.createCmEditor(parent, o) ?? plainEditor(parent, o);
+  const cm = piece()?.createCmEditor(parent, o);
+  const plain = cm ? null : plainEditor(parent, o);
+  let impl: CodeEditor = cm ?? (plain as PlainEditor);
   let text = impl.get(),
     readOnly = false,
     label = o.label,
     marked: [number | null, 'step' | 'error'] = [null, 'step'],
-    gone = false;
+    gone = false,
+    wait: ReturnType<typeof setTimeout> | undefined;
   const api: CodeEditor = {
     get: () => impl.get(),
-    set(t, ro) {
+    set(t, ro, at) {
       text = t;
       readOnly = ro;
-      impl.set(t, ro);
+      impl.set(t, ro, at);
     },
     replace: t => {
       impl.replace(t);
@@ -195,20 +247,39 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): CodeEditor 
     },
     destroy() {
       gone = true;
+      clearTimeout(wait);
       impl.destroy();
     },
   };
-  if (!piece())
+  /** the plain editor becomes CodeMirror: the text, the caret, the scroll position and the focus kept; while the learner types,
+      later (S2: a swap in mid-keystroke put the caret back on line 1) */
+  const swap = (p: EditorPiece, old: PlainEditor): void => {
+    wait = undefined;
+    if (gone || !parent.isConnected) return;
+    const focused = old.hasFocus();
+    const idle = Date.now() - old.typedAt();
+    if (focused && (old.composing() || idle < PAUSE_MS)) {
+      wait = setTimeout(
+        () => {
+          swap(p, old);
+        },
+        PAUSE_MS - Math.min(idle, PAUSE_MS) + 50,
+      );
+      return;
+    }
+    const now = old.get(),
+      at = old.caret(),
+      inside = focused || parent.contains(document.activeElement);
+    old.destroy();
+    impl = p.createCmEditor(parent, { ...o, label });
+    impl.set(now, readOnly, at);
+    if (now !== text) o.onChange(now);
+    if (marked[0] != null) impl.mark(marked[0], marked[1]);
+    if (inside) impl.focus();
+  };
+  if (plain)
     void loadEditor().then(p => {
-      if (!p || gone || !parent.isConnected) return;
-      const now = impl.get(),
-        focused = parent.contains(document.activeElement);
-      impl.destroy();
-      impl = p.createCmEditor(parent, { ...o, label });
-      impl.set(now, readOnly);
-      if (now !== text) o.onChange(now);
-      if (marked[0] != null) impl.mark(marked[0], marked[1]);
-      if (focused) impl.focus();
+      if (p) swap(p, plain);
     });
   (parent as HTMLElement & { noemaEditor?: CodeEditor }).noemaEditor = api;
   return api;

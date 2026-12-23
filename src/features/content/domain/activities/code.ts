@@ -2,7 +2,7 @@
    in a language, runs it, and hidden tests grade it. One pure check of an item in its pack form (make_pack.py puts the files inline),
    shared by the app, the connector and the tools. No user-visible text: these are messages for the author. */
 import { has, isNum, isObj, isStr, qv, type Obj } from '../util.ts';
-import { KEY_RE, PY_BASE, PY_EXTRAS, PY_PACKAGES_MAX } from './rules.ts';
+import { KEY_RE, PY_BASE, PY_EXTRAS, PY_IMPORTS, PY_PACKAGES_MAX } from './rules.ts';
 
 export const CODE = 'code@1';
 /** the languages of code@1 and the file extensions each takes (the entry's first) */
@@ -50,30 +50,144 @@ export const codeLanguage = (a: unknown): string | null =>
 /** the entry file's name: the last part of entry (activities/<id>/main.py → main.py) */
 export const codeEntry = (a: Obj): string => (typeof a.entry === 'string' ? a.entry.slice(a.entry.lastIndexOf('/') + 1) : '');
 
-/** why an output test's regular expression could take too long on the learner's output, or null when it is safe. The pattern
-    runs on the page against up to CODE_LIM.outputChars of output; a repeated group that repeats inside ("star height" above
-    one, such as (a+)+, (\w*)* or (\d+,)*) can take exponential time, and so can a back-reference. The rule is the usual safe-regex
-    one: it refuses some patterns that would be fast, never lets through a nested repetition. */
+/** why an output test's regular expression could take too long on the learner's output, or null when it looks safe. The runners
+    match the pattern off the page under the job's time budget (a slow pattern is a timeout, docs/INTERACTIVE_CODE.md §3), so this
+    is a lint, not the guard: it refuses the patterns that are slow by construction. A group repeated more than once (*, +, {n,},
+    {n,m} with m ≥ 2, {n} with n ≥ 2) that holds a variable repetition (*, +, ?, {n,}, {n,m}), such as (a+)+, (\w*)*, (.*a){12} or
+    (\d+,)*, is refused, and so is one that holds an alternation whose branches are not plain texts with different first letters,
+    such as (a|a)* or (\d|x)+ ((ab|cd)+ is fine). A back-reference is refused too. The rule refuses some patterns that would be fast. */
 export function riskyRegex(src: string): string | null {
   if (src.length > CODE_LIM.regex) return `a regular expression of at most ${CODE_LIM.regex} characters`;
-  const groups: boolean[] = []; // per open group: does it repeat something inside?
-  let inner = false; // the last closed group repeated something inside
+  const NEST = 'a repeated group that repeats inside, such as (a+)+ or (.*a){12}, can take very long: rewrite it without the nesting';
+  const ALT = 'a repeated group with alternatives that can match the same text, such as (a|a)* or (\\d|x)+, can take very long: rewrite it';
+  /** an open group: where its text starts, whether something inside repeats a variable number of times, whether it holds an
+      alternation that is risky when repeated, and where its own | are */
+  interface G {
+    start: number;
+    vary: boolean;
+    alt: boolean;
+    bars: number[];
+  }
+  const groups: G[] = [];
+  let closed: G | null = null; // the group that closed just before i
+  /** the quantifier at i: its length, whether it varies (matches a variable number of times) and whether it repeats (more than once) */
+  const quant = (i: number): { len: number; vary: boolean; rep: boolean } | null => {
+    const c = src[i];
+    if (c === '*' || c === '+') return { len: 1, vary: true, rep: true };
+    if (c === '?') return { len: 1, vary: true, rep: false };
+    if (c !== '{') return null;
+    const m = /^\{(\d+)(,(\d*))?\}/.exec(src.slice(i, i + 24));
+    if (!m) return null;
+    const lo = Number(m[1]),
+      hi = m[2] == null ? lo : m[3] === '' ? Infinity : Number(m[3]);
+    return { len: m[0].length, vary: hi !== lo, rep: hi >= 2 };
+  };
+  /** the alternation of a group's text is safe to repeat: every branch a plain text, their first letters all different */
+  const plainAlt = (g: G, end: number): boolean => {
+    const cuts = [g.start, ...g.bars.map(b => b + 1)];
+    const branches = cuts.map((c, k) => src.slice(c, k < g.bars.length ? g.bars[k] : end));
+    const firsts = new Set<string>();
+    for (const b of branches) {
+      if (!b || /[\\[\](){}.*+?|^$]/.test(b)) return false;
+      const f = b[0] as string;
+      if (firsts.has(f)) return false;
+      firsts.add(f);
+    }
+    return true;
+  };
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
-    const quant = c === '*' || c === '+' || (c === '{' && /^\{\d+,\d*\}/.test(src.slice(i, i + 24)));
-    if (quant && inner) return 'a repeated group that repeats inside, such as (a+)+, can freeze the page: rewrite it without the nesting';
-    inner = false;
+    const q = quant(i);
+    if (q) {
+      if (closed && q.rep) {
+        if (closed.vary) return NEST;
+        if (closed.alt) return ALT;
+      }
+      if (q.vary && groups.length) (groups[groups.length - 1] as G).vary = true;
+      i += q.len - 1;
+      if (src[i + 1] === '?') i++; // a lazy quantifier (*?, +?, {n,m}?)
+      closed = null;
+      continue;
+    }
+    closed = null;
     if (c === '\\') {
       if (/[1-9k]/.test(src[i + 1] ?? '')) return 'no back-references (\\1, \\k<name>) in an output test';
       i++;
     } else if (c === '[') {
       for (i++; i < src.length && src[i] !== ']'; i++) if (src[i] === '\\') i++;
-    } else if (c === '(') groups.push(false);
-    else if (c === ')') inner = groups.pop() === true;
-    else if (quant && groups.length) groups[groups.length - 1] = true;
-    if (c === ')' && inner && groups.length) groups[groups.length - 1] = true;
+    } else if (c === '(') {
+      let start = i + 1;
+      if (src[i + 1] === '?') {
+        // (?: (?= (?! (?<= (?<! (?<name>
+        const m = /^\(\?(?::|=|!|<=|<!|<[A-Za-z_$][\w$]*>)/.exec(src.slice(i, i + 40));
+        start = i + (m ? m[0].length : 2);
+      }
+      groups.push({ start, vary: false, alt: false, bars: [] });
+      i = start - 1;
+    } else if (c === '|') {
+      const g = groups[groups.length - 1];
+      if (g) g.bars.push(i);
+    } else if (c === ')') {
+      const g = groups.pop();
+      if (!g) continue;
+      if (g.bars.length && !plainAlt(g, i)) g.alt = true;
+      const outer = groups[groups.length - 1];
+      if (outer) {
+        // what repeats inside a group repeats inside every group around it
+        if (g.vary) outer.vary = true;
+        if (g.alt) outer.alt = true;
+      }
+      closed = g;
+    }
   }
   return null;
+}
+
+/** the top-level modules a Python text imports (import a.b, c as d · from a.b import c; relative imports left out) */
+export function pyImports(src: string): string[] {
+  const out = new Set<string>();
+  for (const m of src.matchAll(/^[ \t]*(?:from[ \t]+([A-Za-z_][\w.]*)[ \t]+import\b|import[ \t]+([^\n#;]+))/gm)) {
+    if (m[1]) out.add(m[1].split('.')[0] as string);
+    else
+      for (const part of (m[2] ?? '').replace(/[()\\]/g, ' ').split(','))
+        if (/^\s*[A-Za-z_]/.test(part)) out.add(part.trim().split(/[\s.]/)[0] as string);
+  }
+  return [...out].filter(Boolean);
+}
+
+/** the package of the scientific set (PY_BASE, PY_EXTRAS) a top-level module belongs to, or null (the standard library, the item's
+    own modules) */
+const PY_MODULE_PACKAGE: ReadonlyMap<string, string> = new Map(
+  [...PY_BASE, ...PY_EXTRAS].flatMap(p => (PY_IMPORTS[p] ?? [p.replace(/-/g, '_')]).map(m => [m.split('.')[0] as string, p] as const)),
+);
+
+/** the imports of a Python item's code (starter files, model answer, setup, test code) that need a package "packages" does not list */
+function checkPyImports(a: Obj, files: Obj | null): string[] {
+  const E: string[] = [];
+  const listed = new Set(Array.isArray(a.packages) ? a.packages.filter(isStr) : []);
+  const own = new Set(
+    Object.keys(files ?? {})
+      .filter(n => n.endsWith('.py'))
+      .map(n => n.slice(0, -3)),
+  );
+  const seen = new Set<string>();
+  const look = (where: string, src: unknown): void => {
+    if (typeof src !== 'string') return;
+    for (const mod of pyImports(src)) {
+      const pkg = PY_MODULE_PACKAGE.get(mod);
+      if (!pkg || listed.has(pkg) || own.has(mod) || seen.has(where + '\0' + mod)) continue;
+      seen.add(where + '\0' + mod);
+      E.push(`${where} imports ${mod}: list ${pkg} in "packages"`);
+    }
+  };
+  for (const [n, v] of Object.entries(files ?? {})) if (n.endsWith('.py')) look(`files: ${n}`, v);
+  if (isObj(a.solution)) for (const [n, v] of Object.entries(a.solution)) if (n.endsWith('.py')) look(`solution: ${n}`, v);
+  look('setup', a.setup);
+  if (Array.isArray(a.tests))
+    a.tests.forEach((t, i) => {
+      look(`tests[${i}].code`, isObj(t) ? t.code : null);
+    });
+  return E;
 }
 
 /** the problems of one test of a code@1 item */
@@ -225,6 +339,7 @@ export function checkCodeItem(a: Obj): string[] {
     else if (a.packages.some(x => (PY_EXTRAS as readonly string[]).includes(x as string)) && a.requiresNetwork !== true)
       E.push('an extra package is downloaded the first time: set "requiresNetwork": true');
   }
+  if (lang === 'python') E.push(...checkPyImports(a, files));
   for (const k of ['title', 'task']) {
     const v = a[k];
     if (v != null && !(typeof v === 'string' && KEY_RE.test(v))) E.push(`${k} must be a key of the activity's string tables`);

@@ -7,25 +7,18 @@
 import { createPyService } from '../py-module/runner.ts';
 import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModule, RuntimePort } from '../types.ts';
 import { createEditor } from './editor-door.ts';
-import { createPythonRunner } from './python.ts';
+import { createPythonRunner, type RegexMatcher } from './python.ts';
 import { createSandboxRunner } from './sandbox.ts';
-import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTable, CodeTest } from './types.ts';
+import { type CodeError, type CodeJob, type CodeRunner, type CodeRunResult, type CodeTest, type RowsDiff, clampTime } from './types.ts';
 
-/** a runner that can stop the job it is running (the job's run() then resolves; the runner takes the next job). Optional: where a
-    runner has no stop(), Stop closes it and the next job starts a fresh one */
-type Stoppable = CodeRunner & { stop?(): void };
-/** the rows a SQL rows test missed and the rows it should not have had (the sandbox sends them for a failed rows test) */
-type Rows = readonly (readonly unknown[])[];
-type RowsDiff = {
-  readonly columns?: { readonly want: readonly string[]; readonly got: readonly string[] };
-  readonly count?: { readonly want: number; readonly got: number };
-  readonly missing?: Rows;
-  readonly extra?: Rows;
-  readonly order?: number;
-  readonly cut?: boolean;
+type Rows = RowsDiff['missing'];
+/** the errors the runners make up (not the language's): each has its own sentence for the learner; the raw text goes to host.warn */
+const MADE_UP: Readonly<Record<string, string>> = {
+  OutputError: 'engine.act.code.outputTooBig',
+  PythonError: 'engine.act.code.pythonCrashed',
+  CheckError: 'engine.act.code.checkError',
+  SetupError: 'engine.act.code.setupError',
 };
-/** what the runners may add to the port's result: output cut at the limit (R4), a table's full row count */
-type Result = CodeRunResult & { readonly truncated?: boolean; readonly tables?: readonly (CodeTable & { readonly rowCount?: number })[] };
 const ANSWER = '\u0000answer';
 const isMac = (): boolean => {
   const n = typeof navigator === 'undefined' ? null : (navigator as Navigator & { userAgentData?: { platform?: string } });
@@ -38,6 +31,18 @@ const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !A
 const strMap = (v: unknown): Record<string, string> =>
   isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
 const COMMENT: Readonly<Record<string, string>> = { python: '#', javascript: '//', typescript: '//', sql: '--' };
+/** the edit distance of two short names (a misspelled import) */
+function dist(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
 
 interface Test extends CodeTest {
   readonly label: string;
@@ -76,7 +81,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       ...(typeof t.ordered === 'boolean' ? { ordered: t.ordered } : {}),
       ...(typeof t.query === 'string' ? { query: t.query } : {}),
     }));
-    const timeMs = Math.max(500, Math.min(Number(act.timeMs) || 5000, 10000));
+    const timeMs = clampTime(act.timeMs);
     const sqlSetup = isObj(act.sql) && typeof act.sql.setup === 'string' ? act.sql.setup : '';
 
     // the learner's files: the saved state, else the starter files
@@ -89,9 +94,11 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       busy = false,
       mode: 'run' | 'test' = 'run',
       job = 0,
-      runner: Stoppable | null = null,
+      runner: CodeRunner | null = null,
       saveT: ReturnType<typeof setTimeout> | undefined,
-      fresh = false,
+      // the test result the engine holds for this activity: 'fresh' (this mount's test run, for the code on screen), 'unknown' (a
+      // result from before this mount may exist: the engine keeps it when the activity is parked and started again), 'none'
+      reported: 'fresh' | 'unknown' | 'none' = 'unknown',
       revealed = false;
 
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -166,6 +173,8 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     const tabbed = (): void => {
       ed.setAttribute('role', 'tabpanel');
       root.insertBefore(tabs, ed);
+      const on = tabOf[current];
+      if (on) ed.setAttribute('aria-labelledby', on.id);
     };
 
     // the editor (editor.ts: CodeMirror with the language's syntax; Ctrl/Cmd+Enter runs); under it, how to leave it with the keyboard
@@ -204,8 +213,10 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         b.setAttribute('aria-selected', String(k === n));
         b.tabIndex = k === n ? 0 : -1;
         b.classList.toggle('on', k === n);
-        if (k === n) ed.setAttribute('aria-labelledby', b.id);
+        if (k === n && tabs.isConnected) ed.setAttribute('aria-labelledby', b.id);
       }
+      // one file and no model answer: no tab list on the page, the editor's own label names it
+      if (!tabs.isConnected) ed.removeAttribute('aria-labelledby');
     }
 
     // the input Run gives the program
@@ -303,7 +314,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           else if (t.rows) why.textContent = host.t('engine.act.code.rowsDiffer');
           else if (t.query != null) why.textContent = host.t('engine.act.code.checkFalse');
           if (why.textContent) li.append(why);
-          const diff = (r as { diff?: RowsDiff }).diff;
+          const diff = r.diff;
           if (t.rows && diff && !r.error) {
             const note = (text: string): void => {
               li.append(el('div', 'code-why', text));
@@ -311,13 +322,12 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
             const list = (c: readonly string[]): string => c.join(', ');
             if (diff.cut) note(host.t('engine.act.code.rowsCut'));
             if (diff.columns) note(host.t('engine.act.code.rowsColumns', { want: list(diff.columns.want), got: list(diff.columns.got) }));
-            if (diff.count && diff.count.want !== diff.count.got)
+            if (diff.count.want !== diff.count.got)
               note(host.t('engine.act.code.rowsCount', { want: host.num(diff.count.want), got: host.num(diff.count.got) }));
             if (typeof diff.order === 'number') note(host.t('engine.act.code.rowsOrder', { n: host.num(diff.order + 1) }));
-            if (Array.isArray(diff.missing) && diff.missing.length)
+            if (diff.missing.length)
               li.append(rowsTable(host.t('engine.act.code.rowsMissing'), diff.missing, diff.columns?.want ?? t.columns));
-            if (Array.isArray(diff.extra) && diff.extra.length)
-              li.append(rowsTable(host.t('engine.act.code.rowsExtra'), diff.extra, diff.columns?.got ?? t.columns));
+            if (diff.extra.length) li.append(rowsTable(host.t('engine.act.code.rowsExtra'), diff.extra, diff.columns?.got ?? t.columns));
           }
         }
         testsBox.append(li);
@@ -345,26 +355,57 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     const cell = (v: unknown): HTMLElement =>
       el('td', v == null ? 'null' : '', v == null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v as string | number));
     function errText(e: CodeError): string {
-      if (e.type === 'Timeout') return host.t('engine.act.code.timeout', { s: host.num(timeMs / 1000) });
+      if (e.type === 'Timeout')
+        // JavaScript, TypeScript and SQL tests share one budget: the test that ran out did not get all of it
+        return host.t(mode === 'test' && lang !== 'python' ? 'engine.act.code.timeoutTests' : 'engine.act.code.timeout', {
+          s: host.num(timeMs / 1000),
+        });
       if (e.type === 'NotRun') return host.t('engine.act.code.notRun');
       if (e.type === 'Tampered') return host.t('engine.act.code.tampered');
       if (e.type === 'Ended') return host.t('engine.act.code.ended');
-      // Python: a module the activity does not offer (not in its "packages"): say so, not Pyodide's advice about micropip
-      const mod = e.type === 'ModuleNotFoundError' ? /No module named '([^']+)'/.exec(e.message) : null;
-      if (mod?.[1]) return host.t('engine.act.code.noModule', { name: mod[1] });
+      const made = MADE_UP[e.type];
+      if (made) {
+        if (e.message) host.warn('[noema] code@1', act.id, e.type, e.message);
+        return host.t(made);
+      }
       const where =
         e.file && e.line
           ? host.t('engine.act.code.at', { file: e.file, line: host.num(e.line) })
-          : (e as CodeError & { inTest?: boolean }).inTest
+          : e.inTest
             ? host.t('engine.act.code.inTest')
             : '';
-      return `${e.type}: ${e.message}${where ? ' · ' + where : ''}`;
+      const tail = where ? ' · ' + where : '';
+      // Python: a module that is not there. A package the app knows but this activity does not list: say so, not Pyodide's advice
+      // about micropip. Anything else (a misspelled module, one of the item's own files): not among the activity's files or packages
+      const mod = e.type === 'ModuleNotFoundError' ? /No module named '([^']+)'/.exec(e.message)?.[1] : undefined;
+      if (mod) {
+        if (e.known === true) return host.t('engine.act.code.noModule', { name: mod });
+        const near = nearFile(mod);
+        return (
+          host.t('engine.act.code.moduleNotFound', { name: mod }) +
+          (near ? ' ' + host.t('engine.act.code.didYouMean', { file: near }) : '') +
+          tail
+        );
+      }
+      // an assertion with no message of its own: the app's words. assertEqual's two values come apart (expected, got); a bare
+      // assert (Python's, JavaScript's) has an empty message
+      if (e.type === 'AssertionError' && typeof e.expected === 'string' && typeof e.got === 'string')
+        return host.t('engine.act.code.assertEqual', { expected: e.expected, got: e.got }) + tail;
+      if (e.type === 'AssertionError' && !e.message.trim()) return host.t('engine.act.code.assertFailed') + tail;
+      if (!e.message.trim()) return (e.type === 'RuntimeError' ? host.t('engine.act.code.stoppedEarly') : e.type) + tail;
+      return `${e.type}: ${e.message}${tail}`;
+    }
+    /** one of the item's Python files whose name is close to a module that was not found (helpers → helper.py), or '' */
+    function nearFile(mod: string): string {
+      const top = mod.split('.')[0]?.toLowerCase() ?? '';
+      const own = Object.keys(starter).filter(f => f.endsWith('.py') && f !== entry);
+      return own.find(f => dist(f.slice(0, -3).toLowerCase(), top) <= (top.length > 4 ? 2 : 1)) ?? '';
     }
     function say(text: string): void {
       status.textContent = text;
       status.hidden = !text;
     }
-    function paintRun(r: Result): void {
+    function paintRun(r: CodeRunResult): void {
       outBox.replaceChildren();
       outBox.hidden = false;
       const add = (cls: string, text: string): void => {
@@ -403,7 +444,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         outBox.append(img);
       }
       if (r.truncated) outBox.append(el('p', 'code-none', host.t('engine.act.code.outputCut')));
-      if (r.timeout) add('e', host.t('engine.act.code.timeout', { s: host.num(timeMs / 1000) }));
+      if (r.timeout) add('e', errText({ type: 'Timeout', message: '' }));
       if (r.error) add('e', errText(r.error));
       if (!outBox.childElementCount) outBox.append(el('p', 'code-none', host.t('engine.act.code.noOutput')));
     }
@@ -415,14 +456,32 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           ctx.onFail('unavailable');
           return null;
         }
-        runner = createPythonRunner(P, act, holder, p => {
-          if (p.phase === 'loading' && p.totalBytes)
-            say(host.t('engine.act.py.loading', { done: mb(Number(p.bytes) || 0), total: mb(Number(p.totalBytes)) }));
-          else if (p.phase === 'starting' || p.phase === 'loading') say(host.t('engine.act.py.starting'));
-          else if (p.phase === 'ready') say(busy ? host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing') : '');
-        });
+        runner = createPythonRunner(
+          P,
+          act,
+          holder,
+          p => {
+            if (p.phase === 'loading' && p.totalBytes)
+              say(host.t('engine.act.py.loading', { done: mb(Number(p.bytes) || 0), total: mb(Number(p.totalBytes)) }));
+            else if (p.phase === 'starting' || p.phase === 'loading') say(host.t('engine.act.py.starting'));
+            else if (p.phase === 'ready') say(busy ? host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing') : '');
+          },
+          regexMatcher(),
+        );
       } else runner = createSandboxRunner(host, holder);
       return runner;
+    }
+    /** Python output tests with match "regex" are matched in the sandbox's Worker (made only when the first such test runs) */
+    function regexMatcher(): RegexMatcher | undefined {
+      if (!tests.some(t => t.match === 'regex')) return undefined;
+      let sb: ReturnType<typeof createSandboxRunner> | null = null;
+      return {
+        match: (pattern, text, ms) => (sb ??= createSandboxRunner(host, holder)).matchRegex(pattern, text, ms),
+        close: () => {
+          sb?.close();
+          sb = null;
+        },
+      };
     }
     const mb = (n: number): string => host.t('engine.common.sizeMB', { size: host.num(n / 1e6, { maximumFractionDigits: 1 }) });
 
@@ -430,6 +489,13 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       busy = on;
       runB.disabled = testB.disabled = on;
       stopB.hidden = !on;
+    }
+    /** the button a keyboard run started from: focus waits on Stop while the job runs and comes back to it after (S7) */
+    let from: HTMLButtonElement | null = null;
+    function focusBack(): void {
+      const b = from;
+      from = null;
+      if (b && !closed && (document.activeElement === stopB || !root.contains(document.activeElement))) b.focus();
     }
     /** Stop: the job is dropped (its answer, if one comes, is not shown); the runner stops it, or is closed and made again */
     function stop(): void {
@@ -443,7 +509,8 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       }
       setBusy(false);
       say(host.t('engine.act.code.stopped'));
-      runB.focus();
+      if (!from) from = runB;
+      focusBack();
     }
 
     async function go(m: 'run' | 'test'): Promise<void> {
@@ -452,7 +519,10 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       if (!R) return;
       mode = m;
       const mine = ++job;
+      const fb = document.activeElement;
+      from = fb === runB ? runB : fb === testB ? testB : null;
       setBusy(true);
+      if (from) stopB.focus();
       say(host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing'));
       const sent: CodeJob = {
         mode,
@@ -466,7 +536,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         timeMs,
       };
       const code = { ...files };
-      let r: Result;
+      let r: CodeRunResult;
       try {
         r = await R.run(sent);
       } catch (e) {
@@ -475,6 +545,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       }
       if (isClosed() || mine !== job) return; // closed, or stopped: this answer is not wanted
       setBusy(false);
+      focusBack();
       say('');
       if (r.fail) {
         say(host.t(r.fail === 'offline' || r.fail === 'fetch' ? 'engine.act.code.offline' : 'engine.act.code.cannotRun'));
@@ -508,7 +579,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       // the code changed while the tests ran: the result is already stale
       const same = Object.keys(code).every(k => code[k] === files[k]);
       out('result', same ? { score, passed: all, detail: `${String(pass)}/${String(tests.length)}` } : STALE);
-      fresh = same;
+      reported = same ? 'fresh' : 'none';
       testsBox.classList.toggle('stale', !same);
       if (!same) say(host.t('engine.act.code.stale'));
     }
@@ -516,9 +587,12 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         the tests run again, and the status says why */
     const STALE = { score: 0, passed: false, detail: 'stale' } as const;
     function stale(): void {
-      if (!fresh || closed) return;
-      fresh = false;
+      if (reported === 'none' || closed) return;
+      const shown = reported === 'fresh';
+      reported = 'none';
       out('result', STALE);
+      // a result from before this mount is not on screen: it is withdrawn without a word (S3)
+      if (!shown) return;
       testsBox.classList.add('stale');
       say(host.t('engine.act.code.stale'));
     }

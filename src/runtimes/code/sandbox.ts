@@ -7,7 +7,7 @@
    run and each test starts from a fresh database with sql.setup. JavaScript files share one scope, joined in the order of the item's
    files with the entry last (no import or export). The comparisons are in grade.ts.
 
-   Time: timeMs is ONE budget for the whole job (a run, or all the tests of a test run together). It counts the time the learner's
+   Time: timeMs (clamped by grade.ts clampTime) is ONE budget for the whole job (a run, or all the tests of a test run together). It counts the time the learner's
    code runs; starting a fresh Worker for each test is not counted. A test that runs past what is left of the budget is a Timeout,
    and the tests after it are not run (error type NotRun). stop() ends the job at once.
 
@@ -30,49 +30,59 @@
    fired, so the output of setTimeout and of promises it did not await is kept. A timer still pending when the budget runs out is a
    timeout (the output so far is kept). A code test does not wait: its assertions have run.
 
+   Files (JavaScript, TypeScript): the item's files that are not code (.txt, .csv, .json) are readable by name: readFile(name) gives
+   the text (FileNotFoundError when there is no such file), readJson(name) its JSON value. Both are locked like assert.
+
+   Output tests with "match": "regex" are matched in the frame, in a Worker of their own, on what is left of the job's budget (a slow
+   pattern is that test's timeout, never a frozen page); matchRegex() offers the same to python.ts.
+
+   A failed assertEqual without a message carries expected and got (the two values as text, at most 2,000 characters each) on its
+   error (CodeError.expected / got), so the page words it in the learner's language; message keeps the English text for logs.
+
    SQL: a rows test compares the result of the LAST statement (a statement that returns no rows, such as UPDATE, gives an empty
    result); a result set keeps at most ROWS_MAX rows and counts the rest, and a cut result never matches. */
 import type { RuntimeHost } from '../types.ts';
-import { CELL_MAX, OUT_MAX, ROWS_MAX, TABLE_CHARS_MAX, capText, errorKind, outputMatches, rowsDiff, rowsMatch, truthy } from './grade.ts';
-import type { RowsDiff, SandboxTable } from './grade.ts';
+import {
+  CELL_MAX,
+  OUT_MAX,
+  ROWS_MAX,
+  TABLE_CHARS_MAX,
+  capText,
+  clampTime,
+  errorKind,
+  outputMatches,
+  rowsDiff,
+  rowsMatch,
+  truthy,
+} from './grade.ts';
+import type { SandboxTable } from './grade.ts';
 import { joinProgram, toJs, whereIs } from './program.ts';
 import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTestResult } from './types.ts';
-
-// python.ts and older callers import these from here
-export { outputMatches, rowsMatch, OUT_MAX } from './grade.ts';
-export { joinProgram, toJs, whereIs } from './program.ts';
 
 type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
 export const SQLJS = 'vendor/sqljs/1.13.0/';
 
-/** a test's result from this runner: a rows test that failed also says how its rows differ */
-export interface SandboxTestResult extends CodeTestResult {
-  readonly diff?: RowsDiff;
-}
-/** what this runner answers: the port's result, the tables with their row counts, and whether the output was cut */
-export interface SandboxRunResult extends CodeRunResult {
-  readonly tables?: readonly SandboxTable[];
-  readonly tests?: readonly SandboxTestResult[];
-  /** stdout / stderr were cut at OUT_MAX characters */
-  readonly truncated?: boolean;
-}
-/** the browser runner: the port, and a way to stop the job that runs */
+/** the browser runner: the port, a way to stop the job that runs, and a regular expression matched off the page */
 export interface SandboxRunner extends CodeRunner {
-  run(job: CodeJob): Promise<SandboxRunResult>;
   /** ends the job that runs now (its Worker is stopped at once); that run() resolves with fail 'stopped'. With no job: nothing. */
   stop(): void;
+  /** an output test's regular expression ("match": "regex", flag m) against text, in a Worker of the sandboxed frame stopped after
+      timeMs (clamped as clampTime): a slow pattern is 'timeout', never a frozen page. 'unavailable' when the frame cannot start.
+      JavaScript and TypeScript tests use it inside run(); python.ts can call it for its output tests. */
+  matchRegex(pattern: string, text: string, timeMs: number): Promise<boolean | 'timeout' | 'unavailable'>;
 }
 
 /* ---------- the code that runs inside the Worker ---------- */
 /** the JavaScript harness (see the head of this file). @@H@@ (a random name), @@K@@ (the token), @@MODE@@ (run · code · output),
-    @@BUDGET@@ (ms) and @@STDIN@@ (the lines) are filled in by the frame for each Worker; the learner's program follows it */
+    @@BUDGET@@ (ms), @@STDIN@@ (the lines) and @@FILES@@ (the item's data files as one JSON text) are filled in by the frame for each
+    Worker, in one pass (a value that holds "@@…@@" is never filled in again); the learner's program follows it */
 const JS_HARNESS = String.raw`"use strict";
 const __noemaOnce = 0;
 { const @@H@@ = (() => {
   const G = self, R = Reflect, apply = R.apply, defP = Object.defineProperty, gd = Object.getOwnPropertyDescriptor, P = Promise, then = P.prototype.then, Err = Error, Str = String, Num = Number;
-  const K = @@K@@, MODE = @@MODE@@, BUDGET = @@BUDGET@@, LIM = ${String(OUT_MAX)}, IN = @@STDIN@@;
+  const K = @@K@@, MODE = @@MODE@@, BUDGET = @@BUDGET@@, LIM = ${String(OUT_MAX)}, IN = @@STDIN@@, FILES = JSON.parse(@@FILES@@), parse = JSON.parse;
   const post = G.postMessage, oST = G.setTimeout, oCT = G.clearTimeout, oSI = G.setInterval, perf = G.performance, pnow = perf.now;
   const now = () => apply(pnow, perf, []);
   const SPr = Str.prototype, slice = SPr.slice, indexOf = SPr.indexOf, split = SPr.split, rx = RegExp.prototype.exec, lineRe = /^:(\d+):/, href = Str(G.location.href);
@@ -89,7 +99,10 @@ const __noemaOnce = 0;
   con.log = con.info = con.debug = o; con.warn = con.error = e2;
   const input = p => { if (p != null) put(Str(p), false); return li < IN.length ? IN[li++] : null; };
   const readLine = () => (li < IN.length ? IN[li++] : null);
-  class AssertionError extends Err { constructor(m) { super(m); defP(this, 'name', { value: 'AssertionError', writable: true, configurable: true }); } }
+  class AssertionError extends Err { constructor(m, x) { super(m); defP(this, 'name', { value: 'AssertionError', writable: true, configurable: true }); if (x) { defP(this, 'expected', { value: x[0] }); defP(this, 'got', { value: x[1] }); } } }
+  class FileNotFoundError extends Err { constructor(m) { super(m); defP(this, 'name', { value: 'FileNotFoundError', writable: true, configurable: true }); } }
+  const readFile = name => { let k = Str(name); if (apply(slice, k, [0, 2]) === './') k = apply(slice, k, [2]); if (!apply(own, FILES, [k])) throw new FileNotFoundError('no file ' + stringify(k) + ' (the files: ' + stringify(keys(FILES)) + ')'); return FILES[k]; };
+  const readJson = name => parse(readFile(name));
   const eq = (a, b) => {
     if (is(a, b)) return true;
     if (typeof a === 'number' && typeof b === 'number') return abs(a - b) <= 1e-9 * mx(1, abs(a), abs(b));
@@ -106,17 +119,17 @@ const __noemaOnce = 0;
     for (let i = 0; i < ka.length; i++) { const k = ka[i]; if (!apply(own, b, [k]) || !eq(a[k], b[k])) return false; }
     return true;
   };
-  const assert = (c, m) => { if (!c) throw new AssertionError(m ? Str(m) : 'assertion failed'); };
-  const assertEqual = (a, b, m) => { if (!eq(a, b)) throw new AssertionError(m ? Str(m) : 'expected ' + fmt(b) + ', got ' + fmt(a)); };
+  const assert = (c, m) => { if (!c) throw new AssertionError(m ? Str(m) : ''); };
+  const assertEqual = (a, b, m) => { if (eq(a, b)) return; if (m) throw new AssertionError(Str(m)); const x = apply(slice, fmt(b), [0, 2000]), y = apply(slice, fmt(a), [0, 2000]); throw new AssertionError('expected ' + x + ', got ' + y, [x, y]); };
   const lock = (k, v) => defP(G, k, { value: v, writable: false, enumerable: false, configurable: false });
-  lock('assert', assert); lock('assertEqual', assertEqual); lock('AssertionError', AssertionError); lock('input', input); lock('readLine', readLine); lock('isMain', MODE !== 'code');
+  lock('assert', assert); lock('assertEqual', assertEqual); lock('AssertionError', AssertionError); lock('input', input); lock('readLine', readLine); lock('readFile', readFile); lock('readJson', readJson); lock('isMain', MODE !== 'code');
   const pend = Object.create(null); let pn = 0;
   const drop = id => { if (pend[id] === 1) { pend[id] = 0; pn--; } };
   G.setTimeout = (fn, ms, ...a) => { const id = apply(oST, G, [() => { drop(id); if (typeof fn === 'function') apply(fn, G, a); }, ms]); pend[id] = 1; pn++; return id; };
   G.setInterval = (fn, ms, ...a) => { const id = apply(oSI, G, [() => { if (typeof fn === 'function') apply(fn, G, a); }, ms]); pend[id] = 1; pn++; return id; };
   G.clearTimeout = G.clearInterval = id => { drop(id); apply(oCT, G, [id]); };
   const atOf = st => { const r = [], L = apply(split, st, ['\n']); for (let i = 0; i < L.length && r.length < 20; i++) { const l = L[i], j = apply(indexOf, l, [href]); if (j < 0) continue; const m = apply(rx, lineRe, [apply(slice, l, [j + href.length])]); if (m) r[r.length] = Num(m[1]); } return r; };
-  const errOf = e => { try { if (e !== null && (typeof e === 'object' || typeof e === 'function')) { const nm = e.name, msg = e.message, st = e.stack; return { type: typeof nm === 'string' && nm ? apply(slice, nm, [0, 100]) : 'Error', message: apply(slice, msg === undefined ? Str(e) : Str(msg), [0, 2000]), at: typeof st === 'string' ? atOf(st) : [] }; } return { type: 'Error', message: apply(slice, Str(e), [0, 2000]), at: [] }; } catch (x) { return { type: 'Error', message: '', at: [] }; } };
+  const errOf = e => { try { if (e !== null && (typeof e === 'object' || typeof e === 'function')) { const nm = e.name, msg = e.message, st = e.stack, ex = e.expected, gt = e.got; const r = { type: typeof nm === 'string' && nm ? apply(slice, nm, [0, 100]) : 'Error', message: apply(slice, msg === undefined ? Str(e) : Str(msg), [0, 2000]), at: typeof st === 'string' ? atOf(st) : [] }; if (typeof ex === 'string' && typeof gt === 'string') { r.expected = apply(slice, ex, [0, 2000]); r.got = apply(slice, gt, [0, 2000]); } return r; } return { type: 'Error', message: apply(slice, Str(e), [0, 2000]), at: [] }; } catch (x) { return { type: 'Error', message: '', at: [] }; } };
   G.addEventListener('unhandledrejection', ev => { if (!floating) floating = errOf(ev.reason); ev.preventDefault(); });
   const done = (error, late) => { if (sent) return; sent = true; apply(post, G, [{ k: K, t: 'done', stdout: out, stderr: err, error: error || null, timeout: late === true, cut }]); };
   apply(post, G, [{ k: K, t: 'go' }]);
@@ -234,8 +247,11 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
       if (init !== undefined) w.postMessage(init);
     });
   }
+  /** the Worker that matches an output test's regular expression (flag m) against the output, off the page and under the budget */
+  const RXW =
+    "postMessage({ k: 'go' }); onmessage = function (e) { var r = false; try { r = new RegExp(e.data.w, 'm').test(e.data.g); } catch (x) { r = false; } postMessage({ k: 'rx', m: r === true }); };";
   async function job(j: M, h: Handle): Promise<M> {
-    let left = Math.max(200, Math.min(Number(j.timeMs) || 5000, 10000));
+    let left = Number(j.timeMs) > 0 ? Number(j.timeMs) : 0; // clamped on the page (grade.ts clampTime)
     const step = async (src: string, init: unknown, token: string | null): Promise<M> => {
       const { r, used } = await once(src, init, left, token, h);
       left -= used;
@@ -265,16 +281,15 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
     const build = (stdin: string, test: string, mode: string): { src: string; at: readonly [number, number]; token: string } => {
       const H = '__h' + rnd(),
         token = rnd();
-      const harness = JSH.split('@@H@@')
-        .join(H)
-        .split('@@K@@')
-        .join(JSON.stringify(token))
-        .split('@@MODE@@')
-        .join(JSON.stringify(mode))
-        .split('@@BUDGET@@')
-        .join(String(Math.max(0, Math.floor(left))))
-        .split('@@STDIN@@')
-        .join(JSON.stringify(stdin.split('\n')));
+      const fill: Record<string, string> = {
+        H,
+        K: JSON.stringify(token),
+        MODE: JSON.stringify(mode),
+        BUDGET: String(Math.max(0, Math.floor(left))),
+        STDIN: JSON.stringify(stdin.split('\n')),
+        FILES: JSON.stringify(JSON.stringify(j.files && typeof j.files === 'object' ? j.files : {})),
+      };
+      const harness = JSH.replace(/@@(H|K|MODE|BUDGET|STDIN|FILES)@@/g, (_m: string, k: string) => fill[k] ?? '');
       const pre = harness + '\n' + H + '.start((async () => {\n';
       const a0 = pre.split('\n').length - 1; // the line before the first of the program
       const body = tx(j.program);
@@ -298,7 +313,8 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
         const lines = Array.isArray(e.at) ? (e.at as unknown[]).map(Number) : [Number(e.at) || 0];
         const n = lines.find(x => x > at[0]) ?? 0; // the first place that is not the harness
         const where = n > at[1] ? { inTest: true } : n > at[0] ? { line: n - at[0] } : {};
-        return { ...res, error: { type: cap(e.type), message: cap(e.message), ...where }, crash: undefined };
+        const values = typeof e.expected === 'string' && typeof e.got === 'string' ? { expected: cap(e.expected), got: cap(e.got) } : {};
+        return { ...res, error: { type: cap(e.type), message: cap(e.message), ...where, ...values }, crash: undefined };
       }
       return res;
     };
@@ -316,6 +332,15 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
       if (left <= 0) break;
       const r = await one(tx(t.stdin), t.output != null ? '' : tx(t.code), t.output != null ? 'output' : 'code');
       if (r.stopped) return { fail: 'stopped' };
+      if (t.output != null && t.match === 'regex' && !r.timeout && !r.error) {
+        // the pattern runs here, in its own Worker, on what is left of the budget: a slow pattern is this test's timeout
+        const m = await step(RXW, { w: tx(t.output), g: tx(r.stdout) }, null);
+        if (m.stopped) return { fail: 'stopped' };
+        const x: M = m.timeout ? { ...r, timeout: true } : { ...r, rx: m.m === true };
+        out.push(x);
+        if (x.timeout) break;
+        continue;
+      }
       out.push(r);
       if (r.timeout) break;
     }
@@ -340,6 +365,17 @@ function frameMain(N: string, JSH: string, SQLH: string, OUT: number, EK: (m: st
         h.aborted = true;
         h.kill?.();
       }
+      return;
+    }
+    if (d.k === 'rx') {
+      const id = d.id;
+      const h: Handle = { aborted: false, kill: null };
+      once(RXW, { w: tx(d.w), g: tx(d.g) }, Number(d.ms) || 0, null, h).then(
+        ({ r }) => {
+          port?.postMessage({ k: 'done', id, r: r.timeout ? { timeout: true } : { rx: r.m === true } });
+        },
+        (x: unknown) => port?.postMessage({ k: 'done', id, r: { fail: 'build', message: String(x) } }),
+      );
       return;
     }
     if (d.k === 'job') {
@@ -402,8 +438,15 @@ async function frameDoc(nonce: string): Promise<string> {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${tag}${js}</script></head><body></body></html>`;
 }
 
-const NOT_RUN: SandboxTestResult = { ok: false, error: { type: 'NotRun', message: '' } };
-const TIMEOUT: SandboxTestResult = { ok: false, error: { type: 'Timeout', message: '' } };
+/** the files of a JavaScript or TypeScript job that are not code (.txt, .csv, .json): what readFile(name) reads */
+const dataFiles = (files: Readonly<Record<string, string>>): Record<string, string> => {
+  const r: Record<string, string> = {};
+  for (const [n, v] of Object.entries(files)) if (!/\.(js|ts)$/.test(n) && typeof v === 'string') r[n] = v;
+  return r;
+};
+
+const NOT_RUN: CodeTestResult = { ok: false, error: { type: 'NotRun', message: '' } };
+const TIMEOUT: CodeTestResult = { ok: false, error: { type: 'Timeout', message: '' } };
 
 /** the browser runner for one host (mounted in box: a hidden frame). A frame that does not start (or cannot be built) is dropped,
     and the next run builds a new one. */
@@ -415,7 +458,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     live: MessagePort | null = null,
     frame: HTMLIFrameElement | null = null,
     unlisten: (() => void) | null = null,
-    cur: { id: string; stopped: boolean; halt: (r: SandboxRunResult) => void } | null = null;
+    cur: { id: string; stopped: boolean; halt: (r: CodeRunResult) => void } | null = null;
   const waits = new Map<string, (r: Obj) => void>();
 
   /** builds the sandboxed frame and resolves with its port (null: it did not start in 15 s, or cannot be built here) */
@@ -532,7 +575,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
         return v;
       }));
 
-  async function work(job: CodeJob, id: string, alive: () => boolean): Promise<SandboxRunResult> {
+  async function work(job: CodeJob, id: string, alive: () => boolean): Promise<CodeRunResult> {
     if (job.language === 'sql') {
       const s = await sql();
       if (!alive()) return { stdout: '', stderr: '', fail: 'stopped' };
@@ -545,7 +588,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
           job: {
             mode: job.mode,
             language: 'sql',
-            timeMs: job.timeMs,
+            timeMs: clampTime(job.timeMs),
             sqlSetup: job.sqlSetup,
             sql: sqlText,
             tests: job.tests.map(t => ({ query: t.query ?? null })),
@@ -579,7 +622,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
       return {
         stdout: '',
         stderr: '',
-        tests: job.tests.map((t, i): SandboxTestResult => {
+        tests: job.tests.map((t, i): CodeTestResult => {
           const x = list[i];
           if (!x) return NOT_RUN;
           const o = one(x);
@@ -623,9 +666,10 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
         job: {
           mode: job.mode,
           language: job.language,
-          timeMs: job.timeMs,
+          timeMs: clampTime(job.timeMs),
           program: (job.setup && 'js' in setup ? setup.js + '\n' : '') + joined.program,
           stdin: job.stdin,
+          files: dataFiles(job.files),
           tests,
         },
       },
@@ -634,7 +678,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     );
     if (typeof r.fail === 'string') return { stdout: '', stderr: '', fail: r.fail };
     const setupLines = 'js' in setup && job.setup ? setup.js.split('\n').length : 0;
-    const errOf = (x: Obj): (CodeError & { inTest?: boolean }) | undefined => {
+    const errOf = (x: Obj): CodeError | undefined => {
       if (!isObj(x.error)) return undefined;
       const e = x.error,
         line = typeof e.line === 'number' ? e.line - setupLines : 0;
@@ -642,6 +686,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
         type: str(e.type, 'Error'),
         message: str(e.message),
         ...(e.inTest === true ? { inTest: true } : {}),
+        ...(typeof e.expected === 'string' && typeof e.got === 'string' ? { expected: e.expected, got: e.got } : {}),
         ...(line > 0 ? whereIs(joined.starts, line) : {}),
       };
     };
@@ -661,7 +706,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     return {
       stdout: '',
       stderr: '',
-      tests: job.tests.map((t, i): SandboxTestResult => {
+      tests: job.tests.map((t, i): CodeTestResult => {
         const x = list[i];
         if (!x) return NOT_RUN;
         if (x.timeout === true) return TIMEOUT;
@@ -669,7 +714,8 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
         if (e) return { ok: false, error: e };
         if (t.output != null) {
           const got = capText(x.stdout).text;
-          const ok = outputMatches(got, t.output, t.match);
+          // a regular expression was matched in the frame (off the page, under the budget): its answer is rx
+          const ok = t.match === 'regex' ? x.rx === true : outputMatches(got, t.output, t.match);
           return ok ? { ok } : { ok, got: got.slice(0, 2000) };
         }
         return { ok: true };
@@ -677,11 +723,11 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     };
   }
 
-  async function run(job: CodeJob): Promise<SandboxRunResult> {
+  async function run(job: CodeJob): Promise<CodeRunResult> {
     if (closed) return { stdout: '', stderr: '', fail: 'closed' };
     const id = 'c' + String(++seq);
-    let halt: (r: SandboxRunResult) => void = () => undefined;
-    const halted = new Promise<SandboxRunResult>(res => {
+    let halt: (r: CodeRunResult) => void = () => undefined;
+    const halted = new Promise<CodeRunResult>(res => {
       halt = res;
     });
     const me = { id, stopped: false, halt };
@@ -702,9 +748,18 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     c.halt({ stdout: '', stderr: '', fail: 'stopped' });
   }
 
+  async function matchRegex(pattern: string, text: string, timeMs: number): Promise<boolean | 'timeout' | 'unavailable'> {
+    if (closed) return 'unavailable';
+    const id = 'x' + String(++seq);
+    const r = await ask({ k: 'rx', id, w: pattern, g: text, ms: clampTime(timeMs) }, id);
+    if (typeof r.fail === 'string') return 'unavailable';
+    return r.timeout === true ? 'timeout' : r.rx === true;
+  }
+
   return {
     run,
     stop,
+    matchRegex,
     close() {
       stop();
       closed = true;
