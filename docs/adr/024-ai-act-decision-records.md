@@ -26,3 +26,13 @@ data in education.
 
 - On the device the records stay in the learner's storage; `agents.get_decision_record` and `agents.explain_decision` read
   them.
+
+## Implementation of human oversight on the server (X1-AUD, phase 2)
+
+- `withOversight` (`src/features/compliance/application/audit.ts`) stands in front of noema-api's bus. When an agent or a
+  service principal calls an operation whose descriptor says `approve`, the call does not run: it waits in
+  `inst.oversight_items` and answers `human.approval_required` with the item's id. A manager of the tenant approves or
+  rejects it (`decideOversight`; the screens come with UI-2), and the next identical call (same operation, same input:
+  `inputHash`) then runs once. A person calling it is the human in the loop and is not queued. `review` runs, and leaves
+  an item for a person to see the result before a learner does. A call that names no tenant does not run for an agent or
+  a service (no one to ask). Queueing and deciding are audited.

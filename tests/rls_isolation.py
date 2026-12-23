@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql, 003_authz.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql, 003_authz.sql, 004_audit.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['grants', 'memberships', 'person_state', 'relations', 'service_principals', 'tenants'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'grants', 'memberships', 'oversight_items', 'person_state', 'relations', 'service_principals', 'tenants'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -122,12 +122,45 @@ try:
     ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'a') == [], "a foreign owner cannot disable B's principal")
     ok(psql("update inst.service_principals set status = 'disabled' where id = 'sp_report01' returning 1", 'b') == ['1'], "B's owner disables it")
 
+    # the audit log: appended only through inst.audit_append, chained, read by managers; tampering shows
+    import hashlib
+    for who, action, outcome in (('b', 'org.update_tenant', 'ok'), ('t', 'tenant.update', 'denied'), ('a', 'tenant.read', 'denied'), ('b', 'iam.issue_grant', 'ok')):
+        psql(f"select seq from inst.audit_append('tn_b', '{action}', null, '{outcome}', '{{r1,r2}}', 'corr-1', 1766000000000)", who)
+    ok(psql("select count(*) from inst.audit_log", 'b') == ['4'], "B's owner reads B's four entries (one an outsider's refused attempt)")
+    ok(psql("select count(*) from inst.audit_log", 't') == ['0'] and psql("select count(*) from inst.audit_log", 'a') == ['0'], 'a teacher and an outsider read none')
+    ok(psql("select count(*) from inst.audit_append('tn_b', 'tenant.update', null, 'ok', '{}', null, 1)", 'a') == ['0'], "an outsider's non-refusal is not written")
+    ok(psql("insert into inst.audit_log (tenant_id, seq, at_ms, actor_id, actor_kind, action, outcome, prev_hash, hash) values ('tn_b', 99, 1, 'b', 'person', 'x', 'ok', repeat('0', 64), repeat('0', 64))", 'b', expect_error=True), 'nobody inserts an entry directly')
+    ok(psql("update inst.audit_log set action = 'x' returning 1", 'b', expect_error=True) or psql("update inst.audit_log set action = 'x' returning 1", 'b') == [], 'nobody updates an entry')
+    ok(psql("delete from inst.audit_log returning 1", 'b', expect_error=True), 'nobody deletes an entry')
+    def chain_ok():
+        prev, seq = '0' * 64, 0
+        for line in psql("select concat_ws('|', seq, prev_hash, hash, encode(convert_to(concat_ws(chr(31), prev_hash, tenant_id, seq::text, at_ms::text, actor_id, actor_kind, action, coalesce(target, ''), outcome, array_to_string(reasons, ','), coalesce(correlation_id, '')), 'UTF8'), 'hex')) from inst.audit_log where tenant_id = 'tn_b' order by seq"):
+            s_, p_, h_, text = line.split('|')
+            if int(s_) != seq + 1 or p_ != prev or hashlib.sha256(bytes.fromhex(text)).hexdigest() != h_: return int(s_)
+            prev, seq = h_, int(s_)
+        return 0
+    ok(chain_ok() == 0, 'the chain holds, recomputed independently in Python (the SQL and canonicalEntry() agree)')
+    psql("update inst.audit_log set action = 'org.get_tenant' where tenant_id = 'tn_b' and seq = 2")
+    ok(chain_ok() == 2, "the database's owner changes entry 2: the chain breaks at 2")
+    psql("update inst.audit_log set action = 'tenant.update' where tenant_id = 'tn_b' and seq = 2")
+    psql("delete from inst.audit_log where tenant_id = 'tn_b' and seq = 3")
+    ok(chain_ok() == 4, 'an entry removed: the chain breaks at the next one')
+    psql("truncate inst.audit_log")
+
+    # oversight: the requester queues, a manager decides, the requester uses an approval once
+    psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by) values ('ov_1', 'tn_b', 'approve', 'grade.lock_period', repeat('a', 64), 't')", 't')
+    ok(psql("insert into inst.oversight_items (id, tenant_id, kind, operation, input_hash, requested_by) values ('ov_2', 'tn_b', 'approve', 'x', repeat('a', 64), 'a')", 'a', expect_error=True), 'an outsider cannot queue in B')
+    ok(psql("update inst.oversight_items set status = 'approved' where id = 'ov_1' returning 1", 't') == [], 'the requester cannot approve their own item')
+    ok(psql("select inst.oversight_use('ov_1')", 't') == ['f'], '… nor use it before a manager approved it')
+    ok(psql("update inst.oversight_items set status = 'approved', decided_by = 'b' where id = 'ov_1' returning 1", 'b') == ['1'], "B's owner approves it")
+    ok(psql("select inst.oversight_use('ov_1')", 'b') == ['f'] and psql("select inst.oversight_use('ov_1')", 't') == ['t'] and psql("select inst.oversight_use('ov_1')", 't') == ['f'], 'only the requester uses the approval, once')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 9 and failed and failed.group(1) == '0',
-       f'the TenancyStore and AccessStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 13 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore and AuditStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

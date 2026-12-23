@@ -7,6 +7,7 @@ import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 import { pgAccessStore } from './access.ts';
+import { pgAuditStore, pgOversightStore } from './audit.ts';
 import { pgOutbox } from './dispatch.ts';
 
 const ms = (t: unknown): number => (t instanceof Date ? t.getTime() : typeof t === 'string' ? Date.parse(t) : Number(t));
@@ -150,5 +151,11 @@ export const pgTenancyTx =
   (person, work) =>
     sql.transaction(async tx => {
       await tx.query("select set_config('noema.person', $1, true)", [person]);
-      return work({ tenancy: pgTenancyStore(tx), access: pgAccessStore(tx), outbox: pgOutbox(tx) });
+      return work({
+        tenancy: pgTenancyStore(tx),
+        access: pgAccessStore(tx),
+        audit: pgAuditStore(tx),
+        oversight: pgOversightStore(tx),
+        outbox: pgOutbox(tx),
+      });
     });

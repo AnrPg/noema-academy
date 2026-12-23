@@ -22,6 +22,8 @@ export const ACTIONS = [
   'grant.issue',
   'learner.view',
   'learner.assess',
+  'audit.read',
+  'oversight.decide',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -114,6 +116,19 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'grants',
     select: manager('tenant_id'),
     insert: { all: [manager('tenant_id'), { self: 'issued_by' }] },
+    update: manager('tenant_id'),
+  },
+  {
+    // append-only: rows come only through inst.audit_append (security definer); a tenant's managers read them
+    table: 'audit_log',
+    select: manager('tenant_id'),
+    insert: { any: [] },
+  },
+  {
+    // the requester sees their own items; the managers see and decide all of the tenant's
+    table: 'oversight_items',
+    select: { any: [{ all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id' } }] }, manager('tenant_id')] },
+    insert: { all: [{ self: 'requested_by' }, { member: { tenant: 'tenant_id' } }] },
     update: manager('tenant_id'),
   },
 ];

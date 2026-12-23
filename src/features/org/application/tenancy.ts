@@ -23,7 +23,7 @@ import {
   type TenantPatch,
 } from '../domain/tenant.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { check } from '../../identity/application/access.ts';
+import { audited, check } from '../../identity/application/access.ts';
 
 export interface TenancyDeps {
   readonly transact: TenancyUnitOfWork;
@@ -75,6 +75,7 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
     const e = event(ctx, '/noema/org', 'noema.org.TenantCreated.v1', tenant.id, tenant.id, { tenantId: tenant.id, kind: tenant.kind });
     await d.transact(person, async tx => {
       await tx.tenancy.createTenant(tenant, owner);
+      await audited(tx, ctx, d.now(), tenant.id, 'org.create_tenant', tenant.id);
       await tx.outbox.append([e]);
     });
     return ok({ data: view(tenant), events: [e.id] });
@@ -115,6 +116,7 @@ export function handleTenancyOperations(bus: OperationBus, d: TenancyDeps): void
         revision: next.revision,
         changed: Object.keys(patch).sort(),
       });
+      await audited(tx, ctx, d.now(), t.id, 'org.update_tenant', t.id, Object.keys(patch).sort());
       await tx.outbox.append([e]);
       return ok({ data: view(next), events: [e.id] });
     });

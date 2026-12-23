@@ -88,6 +88,7 @@ suites() {
   run sql_policies python3 "$ROOT/tests/sql_policies.py"   # skips itself when no PostgreSQL is installed
   run rls_isolation python3 "$ROOT/tests/rls_isolation.py"   # I1-TEN gate: tenants kept apart by row-level security (skips without PostgreSQL)
   run authz_matrix node --experimental-strip-types --no-warnings "$ROOT/tests/authz_matrix.js"   # I1-AUTHZ gate: role × action × relation
+  run audit_chain node --experimental-strip-types --no-warnings "$ROOT/tests/audit_chain.js"   # X1-AUD gate: tampering with the audit log is found
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

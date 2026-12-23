@@ -1,0 +1,135 @@
+/// <reference types="node" />
+/**
+ * The AuditStore and OversightStore contract (plan X1-AUD): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/004_audit.sql and the generated policies. `make()` gives a fresh, empty unit of work.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { canonicalEntry, GENESIS, type NewAuditEntry, type OversightItem } from '../../contracts/audit.ts';
+import { sha256Hex } from '../../kernel/bytes.ts';
+import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+
+const T0 = Date.UTC(2026, 11, 23, 10);
+const entry = (tenantId: string, action: string, over: Partial<NewAuditEntry> = {}): NewAuditEntry => ({
+  tenantId,
+  action,
+  target: null,
+  outcome: 'ok',
+  reasons: [],
+  correlationId: null,
+  ...over,
+});
+const item = (id: string, tenantId: string, by: string): OversightItem => ({
+  id,
+  tenantId,
+  kind: 'approve',
+  operation: 'grade.lock_period',
+  inputHash: 'a'.repeat(64),
+  requestedBy: by,
+  status: 'pending',
+  decidedBy: null,
+  createdAt: T0,
+  decidedAt: null,
+});
+
+export function auditContract(name: string, make: TenancyFactory): void {
+  describe(`AuditStore and OversightStore contract: ${name}`, () => {
+    async function practice() {
+      const run = await make();
+      const a = sampleTenant('tn_audit01', 'o');
+      await run('o', tx => tx.tenancy.createTenant(a.tenant, a.owner));
+      await run('o', tx =>
+        tx.tenancy.addMembership({
+          tenantId: 'tn_audit01',
+          personId: 't',
+          roles: ['teacher'],
+          status: 'active',
+          createdAt: T0,
+          updatedAt: T0,
+        }),
+      );
+      return run;
+    }
+
+    test('entries are numbered and chained per tenant, with the person as actor; the hash covers the canonical form', async () => {
+      const run = await practice();
+      const e1 = await run('o', tx =>
+        tx.audit.append(entry('tn_audit01', 'org.update_tenant', { target: 'tn_audit01', reasons: ['name'] }), T0),
+      );
+      const e2 = await run('t', tx =>
+        tx.audit.append(entry('tn_audit01', 'tenant.update', { outcome: 'denied', reasons: ['no_permission'] }), T0 + 1),
+      );
+      assert.ok(e1 && e2);
+      assert.deepEqual([e1.seq, e2.seq], [1, 2]);
+      assert.equal(e1.prevHash, GENESIS);
+      assert.equal(e2.prevHash, e1.hash);
+      assert.equal(e1.actorId, 'o');
+      assert.equal(e2.actorId, 't');
+      const { hash, ...rest } = e2;
+      assert.equal(hash, sha256Hex(canonicalEntry(rest)));
+    });
+
+    test('only managers read the log; an outsider’s refusal is kept, anything else of theirs is not', async () => {
+      const run = await practice();
+      await run('o', tx => tx.audit.append(entry('tn_audit01', 'org.create_tenant'), T0));
+      assert.equal(await run('x', tx => tx.audit.append(entry('tn_audit01', 'org.update_tenant'), T0)), null);
+      const denied = await run('x', tx =>
+        tx.audit.append(entry('tn_audit01', 'tenant.read', { outcome: 'denied', reasons: ['not_member'] }), T0),
+      );
+      assert.equal(denied?.actorId, 'x');
+      assert.equal(await run('o', tx => tx.audit.append(entry('tn_nowhere1', 'tenant.read', { outcome: 'denied' }), T0)), null);
+      assert.deepEqual(
+        (await run('o', tx => tx.audit.search('tn_audit01', { limit: 10 }))).map(e => [e.seq, e.actorId, e.outcome]),
+        [
+          [1, 'o', 'ok'],
+          [2, 'x', 'denied'],
+        ],
+      );
+      assert.deepEqual(await run('t', tx => tx.audit.search('tn_audit01', { limit: 10 })), []);
+      assert.deepEqual(await run('x', tx => tx.audit.search('tn_audit01', { limit: 10 })), []);
+      assert.deepEqual(
+        (await run('o', tx => tx.audit.search('tn_audit01', { limit: 10, outcome: 'denied' }))).map(e => e.seq),
+        [2],
+      );
+      assert.deepEqual(
+        (await run('o', tx => tx.audit.search('tn_audit01', { limit: 1, afterSeq: 1 }))).map(e => e.seq),
+        [2],
+      );
+    });
+
+    test('a unit of work that fails leaves no entry behind', async () => {
+      const run = await practice();
+      await assert.rejects(
+        run('o', async tx => {
+          await tx.audit.append(entry('tn_audit01', 'org.update_tenant'), T0);
+          throw new Error('boom');
+        }),
+      );
+      assert.deepEqual(await run('o', tx => tx.audit.search('tn_audit01', { limit: 10 })), []);
+    });
+
+    test('oversight: the requester waits, a manager decides, an approval is used once', async () => {
+      const run = await practice();
+      await assert.rejects(run('x', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 'x'))));
+      await assert.rejects(run('t', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 'o'))));
+      await run('t', tx => tx.oversight.enqueue(item('ov_item0001', 'tn_audit01', 't')));
+      assert.equal((await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))))?.status, 'pending');
+      assert.equal(await run('o', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+      assert.deepEqual(
+        (await run('o', tx => tx.oversight.pending('tn_audit01'))).map(i => i.id),
+        ['ov_item0001'],
+      );
+      assert.equal(await run('t', tx => tx.oversight.decide('ov_item0001', 'approved', T0)), false);
+      assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), false);
+      assert.equal(await run('o', tx => tx.oversight.decide('ov_item0001', 'approved', T0 + 5)), true);
+      assert.equal(await run('o', tx => tx.oversight.decide('ov_item0001', 'rejected', T0 + 6)), false);
+      const approved = await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64)));
+      assert.equal(approved?.status, 'approved');
+      assert.equal(approved.decidedBy, 'o');
+      assert.equal(await run('o', tx => tx.oversight.use('ov_item0001')), false);
+      assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), true);
+      assert.equal(await run('t', tx => tx.oversight.use('ov_item0001')), false);
+      assert.equal(await run('t', tx => tx.oversight.findOwn('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
+    });
+  });
+}

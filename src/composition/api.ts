@@ -11,6 +11,7 @@ import { handleRegistryOperations } from '../features/platform/application/regis
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
+import { handleAuditOperations, withOversight } from '../features/compliance/application/audit.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import type { TenancyUnitOfWork } from '../ports/tenancy.ts';
@@ -64,6 +65,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'org:write',
   'iam:read',
   'iam:write',
+  'audit:read',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -145,7 +147,10 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleTenancyOperations(own, { transact: tenancy, now, newId });
     // roles, service principals and grants (I1-AUTHZ), in the same units of work
     handleAccessOperations(own, { transact: tenancy, now, newId });
+    // the audit log (X1-AUD); every call passes human oversight first (approve: agents and services wait for a person)
+    handleAuditOperations(own, { transact: tenancy, now });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
+    bus = withOversight(own, { registry, transact: tenancy, now, newId });
   }
   const verifier =
     parts.verifier !== undefined

@@ -245,11 +245,13 @@ Input:
           "service_principal.manage",
           "grant.issue",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "audit.read",
+          "oversight.decide"
         ]
       },
       "minItems": 1,
-      "maxItems": 10
+      "maxItems": 12
     },
     "expiresAt": {
       "type": "string",
@@ -291,7 +293,9 @@ Output:
           "service_principal.manage",
           "grant.issue",
           "learner.view",
-          "learner.assess"
+          "learner.assess",
+          "audit.read",
+          "oversight.decide"
         ]
       }
     },
@@ -490,7 +494,9 @@ Output:
                     "service_principal.manage",
                     "grant.issue",
                     "learner.view",
-                    "learner.assess"
+                    "learner.assess",
+                    "audit.read",
+                    "oversight.decide"
                   ]
                 },
                 "via": {

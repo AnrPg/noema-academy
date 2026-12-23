@@ -204,8 +204,8 @@ export function explainAccess(
 }
 
 /**
- * Which action each tenant-scoped operation needs (the gate tests/authz_matrix.js checks that every org.* and iam.*
- * operation is listed here or in SELF_OPERATIONS).
+ * Which action each tenant-scoped operation needs (the gate tests/authz_matrix.js checks that every org.*, iam.* and
+ * audit.* operation is listed here or in SELF_OPERATIONS).
  */
 export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Object.freeze({
   'org.get_tenant': 'tenant.read',
@@ -213,6 +213,8 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',
+  'audit.search': 'audit.read',
+  'audit.verify_chain': 'audit.read',
 });
 /** Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the role list). */
 export const SELF_OPERATIONS: readonly string[] = Object.freeze([
