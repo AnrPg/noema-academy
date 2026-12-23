@@ -46,6 +46,8 @@ export type RowRule =
   | { readonly related: { readonly tenant: string; readonly relation: Relation; readonly object: string } }
   /** the person in column `person` is marked under the age of consent in the tenant (I1-CONS; the day is checked by the domain) */
   | { readonly marked: { readonly tenant: string; readonly person: string } }
+  /** the person is a member of the class in column `class` of that tenant (`teacher`: one of its teachers; inst.person_in_class) */
+  | { readonly inClass: { readonly tenant: string; readonly class: string; readonly teacher?: boolean } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the column is null */
@@ -329,10 +331,37 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     updateCheck: { all: [{ is: { column: 'status', value: 'revoked' } }, { self: 'revoked_by' }] },
   },
   {
-    // enrolments: the person sees their own, a manager every one; written only by inst.accept_invitation
+    // enrolments: the person sees their own, a class's teachers its enrolments, a manager every one; written only by
+    // inst.accept_invitation
     table: 'enrolments',
-    select: { any: [{ self: 'person_id' }, manager('tenant_id')] },
+    select: { any: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
     insert: { any: [] },
+  },
+  {
+    // class spaces (C4-SPACE): a manager or a teacher of the tenant makes one, as its first teacher; its members and the
+    // tenant's managers see it
+    table: 'class_spaces',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'id' } }, manager('tenant_id')] },
+    insert: { all: [{ self: 'created_by' }, { any: [manager('tenant_id'), { member: { tenant: 'tenant_id', roles: ['teacher'] } }] }] },
+  },
+  {
+    // a class's stream: its teachers and the tenant's managers post, its members read
+    table: 'class_posts',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'author_id' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    // the Roadmaps attached to a class: as its stream
+    table: 'class_roadmaps',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [
+        { self: 'attached_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
   },
 ];
 
@@ -354,6 +383,8 @@ export function ruleSql(r: RowRule, top = false): string {
       : `inst.person_holds(${ident(r.member.tenant)})`;
   if ('founder' in r) return `inst.person_founds(${ident(r.founder)})`;
   if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
+  if ('inClass' in r)
+    return `inst.person_in_class(${ident(r.inClass.tenant)}, ${ident(r.inClass.class)}, ${r.inClass.teacher ? 'true' : 'false'})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('isNull' in r) return `${ident(r.isNull)} is null`;
@@ -398,6 +429,8 @@ export interface RowFacts {
   related(tenant: string, relation: Relation, object: string): boolean;
   /** the person is marked under the age of consent in the tenant (inst.person_marked) */
   marked(tenant: string, person: string): boolean;
+  /** the person is a member (`teacher`: a teacher) of the class in the tenant (inst.person_in_class) */
+  inClass(tenant: string, classId: string, teacher: boolean): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -424,6 +457,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.marked.tenant);
     const p = text(r.marked.person);
     return t !== null && p !== null && f.marked(t, p);
+  }
+  if ('inClass' in r) {
+    const t = text(r.inClass.tenant);
+    const c = text(r.inClass.class);
+    return t !== null && c !== null && f.inClass(t, c, r.inClass.teacher ?? false);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

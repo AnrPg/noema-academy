@@ -167,6 +167,19 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('invitations_revoked_by', n);
     end if;
+    -- the classes (008_classroom.sql): what the person made in them stays for the class, anonymised
+    if to_regclass('inst.class_spaces') is not null then
+      execute 'update inst.class_spaces set created_by = $3 where tenant_id = $1 and created_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_spaces_created_by', n);
+      execute 'update inst.class_posts set author_id = $3 where tenant_id = $1 and author_id = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_posts_author', n);
+      execute 'update inst.class_roadmaps set attached_by = $3 where tenant_id = $1 and attached_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_roadmaps_attached_by', n);
+      k := k || 'class_posts: a class keeps its stream and material, anonymised (the other members still learn from it)'::text;
+    end if;
   elsif p_context = 'audit' then
     k := k || 'audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only'::text;
   else

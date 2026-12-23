@@ -6,6 +6,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 |---|---|
 | [Agents](agents.md) | 13 |
 | [audit](audit.md) | 9 |
+| [class](class.md) | 6 |
 | [enrol](enrol.md) | 4 |
 | [Identity and access](iam.md) | 10 |
 | [Jobs](jobs.md) | 3 |

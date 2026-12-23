@@ -86,7 +86,7 @@ export const ERASURE_CONTEXTS = [
   'platform',
   // C21: the audit log, kept as the law requires (nothing deleted; recorded as retained)
   'audit',
-  // C3: the person's enrolments (gone) and the invitations they made (kept, anonymised: others joined through them)
+  // C3, C4: the person's enrolments (gone); the invitations they made and what they made in classes (kept, anonymised)
   'enrolment',
   // C1: memberships, the active tenant, relations (and what the person did as a manager, anonymised)
   'identity',

@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 007_enrolment.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 008_classroom.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -255,12 +255,34 @@ try:
     ok(psql("update inst.invitations set status = 'revoked', revoked_by = 't', revoked_at = 11 where id = 'iv_1' returning 1", 't') == ['1'], 'its maker revokes it')
     ok(psql("select inst.accept_invitation('ABCDEFGH', 'en_9', 12) ->> 'status'", 'y') == ['revoked'], 'a revoked invitation lets nobody in')
 
+    # class spaces: a learner reads only the classes they are enrolled in; their teachers post; nothing is changed by hand
+    psql("insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ('cl_bclass1', 'tn_b', 'B class', 't', 1)", 't')
+    ok(psql("insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ('cl_zclass1', 'tn_b', 'Z class', 'z', 1)", 'z', expect_error=True), 'a learner makes no class')
+    ok(psql("insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ('cl_aclass1', 'tn_b', 'A class', 'a', 1)", 'a', expect_error=True), "A's owner makes no class in B")
+    psql(inv.format(id='iv_3', code='CDEFGHJK', role='learner', uses=50, by='t'), 't')
+    psql("update inst.invitations set class_id = 'cl_bclass1' where id = 'iv_3'")
+    ok(psql("select count(*) from inst.class_spaces", 'z') == ['0'], 'a learner of B not in the class does not see it')
+    ok(psql("select inst.accept_invitation('CDEFGHJK', 'en_zc', 20) ->> 'status'", 'z') == ['enrolled'] and psql("select id from inst.class_spaces", 'z') == ['cl_bclass1'], '… and sees it once enrolled in it')
+    psql("insert into inst.class_posts (id, tenant_id, class_id, author_id, body, created_at) values ('cp_1', 'tn_b', 'cl_bclass1', 't', 'Hello', 21)", 't')
+    ok(psql("insert into inst.class_posts (id, tenant_id, class_id, author_id, body, created_at) values ('cp_2', 'tn_b', 'cl_bclass1', 'z', 'Hi', 22)", 'z', expect_error=True), 'a learner does not post')
+    ok(psql("insert into inst.class_posts (id, tenant_id, class_id, author_id, body, created_at, seq) values ('cp_3', 'tn_b', 'cl_bclass1', 't', 'Hi', 22, 1)", 't', expect_error=True), 'nobody sets a post’s place')
+    ok(psql("update inst.class_posts set body = 'changed' returning 1", 't', expect_error=True), 'nobody changes a post')
+    ok(psql("select body from inst.class_posts", 'z') == ['Hello'] and psql("select count(*) from inst.class_posts", 'vi') == ['0'], 'its members read the stream, other members of B do not')
+    psql("insert into inst.class_roadmaps (tenant_id, class_id, roadmap_id, title, attached_by, attached_at) values ('tn_b', 'cl_bclass1', 'cphys2', 'Mechanics', 't', 23)", 't')
+    ok(psql("select roadmap_id from inst.class_roadmaps", 'z') == ['cphys2'], 'an attached Roadmap reaches the class’s learner')
+    ok(psql("select count(*) from inst.enrolments where class_id = 'cl_bclass1'", 't') == ['1'] and psql("select count(*) from inst.enrolments", 'z') == ['2'], 'its teacher sees the class’s enrolments; a learner only their own')
+
+    ok(psql("insert into inst.class_roadmaps (tenant_id, class_id, roadmap_id, title, attached_by, attached_at) values ('tn_a', 'cl_bclass1', 'cphys3', 'X', 'a', 24)", 'a', expect_error=True) and psql("insert into inst.class_posts (id, tenant_id, class_id, author_id, body, created_at) values ('cp_9', 'tn_a', 'cl_bclass1', 'a', 'X', 24)", expect_error=True), "a post or an attachment names a class of its own tenant only (even A's owner, even as the database's owner)")
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_t', 'tn_b', 't', 'b', 25)")
+    ok(psql("select inst.class_write_allowed('tn_b')", 't') == ['f'] and psql("select inst.class_write_allowed('tn_b')", 'z') == ['t'], 'nobody writes in classes while their erasure is open')
+    psql("delete from inst.erasure_requests where id = 'er_t'")
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 26 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore and EnrolmentStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 34 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore and ClassroomStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)
