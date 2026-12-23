@@ -1,0 +1,639 @@
+{
+  "@@locale": "en",
+  "inst.assign.nav": "Assignments",
+  "@inst.assign.nav": {
+    "description": "Nav entry of the teacher’s assignments section (one or two words)."
+  },
+  "inst.assign.navSub": "Give work, see hand-ins, grade",
+  "@inst.assign.navSub": {
+    "description": "One line under the teacher’s nav entry."
+  },
+  "inst.assign.navMine": "My assignments",
+  "@inst.assign.navMine": {
+    "description": "Nav entry of the learner’s assignments."
+  },
+  "inst.assign.navMineSub": "What is due, hand in, feedback",
+  "@inst.assign.navMineSub": {
+    "description": "One line under the learner’s nav entry."
+  },
+  "inst.assign.classes.title": "Assignments",
+  "@inst.assign.classes.title": {
+    "description": "Title of the teacher’s list of a class’s assignments."
+  },
+  "inst.assign.classes.class": "Class",
+  "@inst.assign.classes.class": {
+    "description": "Label of the class picker."
+  },
+  "inst.assign.classes.new": "New assignment",
+  "@inst.assign.classes.new": {
+    "description": "Button: make a new assignment for the chosen class."
+  },
+  "inst.assign.classes.empty": "No assignments in this class yet.",
+  "@inst.assign.classes.empty": {
+    "description": "The class has no assignment."
+  },
+  "inst.assign.classes.noClass": "You teach no class here yet.",
+  "@inst.assign.classes.noClass": {
+    "description": "The teacher has no class in this institution."
+  },
+  "inst.assign.due": "Due {when}",
+  "@inst.assign.due": {
+    "description": "When the work is due; {when} is a formatted date and time."
+  },
+  "inst.assign.points": "{n, plural, one {# point} other {# points}}",
+  "@inst.assign.points": {
+    "description": "A number of points (may be a half, e.g. 2.5)."
+  },
+  "inst.assign.phase.draft": "Draft",
+  "@inst.assign.phase.draft": {
+    "description": "Pill: not published yet."
+  },
+  "inst.assign.phase.open": "Open",
+  "@inst.assign.phase.open": {
+    "description": "Pill: can be handed in, on time."
+  },
+  "inst.assign.phase.late": "Late",
+  "@inst.assign.phase.late": {
+    "description": "Pill: past the due time, still taken."
+  },
+  "inst.assign.phase.closed": "Closed",
+  "@inst.assign.phase.closed": {
+    "description": "Pill: no more hand-ins."
+  },
+  "inst.assign.ai.pill": "Claude’s draft",
+  "@inst.assign.ai.pill": {
+    "description": "Pill: Claude drafted this and no person has approved it yet."
+  },
+  "inst.assign.ai.title": "Claude drafted this from a lesson",
+  "@inst.assign.ai.title": {
+    "description": "Heading of the notice on an assignment Claude drafted."
+  },
+  "inst.assign.ai.lead": "Check it first. Learners see it only when you publish it, and publishing it is your approval.",
+  "@inst.assign.ai.lead": {
+    "description": "Explains that a person’s publish approves an AI draft (human oversight)."
+  },
+  "inst.assign.ai.approve": "Approve and publish",
+  "@inst.assign.ai.approve": {
+    "description": "Button: publish Claude’s draft (the person approves it)."
+  },
+  "inst.assign.new.title": "New assignment",
+  "@inst.assign.new.title": {
+    "description": "Title of the form for a new assignment."
+  },
+  "inst.assign.new.lead": "It stays a draft until you publish it.",
+  "@inst.assign.new.lead": {
+    "description": "Under the title: a new assignment starts as a draft."
+  },
+  "inst.assign.new.name": "Title",
+  "@inst.assign.new.name": {
+    "description": "Label: the assignment’s title."
+  },
+  "inst.assign.new.instructions": "Instructions",
+  "@inst.assign.new.instructions": {
+    "description": "Label: what learners should do."
+  },
+  "inst.assign.new.due": "Due",
+  "@inst.assign.new.due": {
+    "description": "Label: due date and time."
+  },
+  "inst.assign.new.points": "Points",
+  "@inst.assign.new.points": {
+    "description": "Label: the assignment’s points (optional)."
+  },
+  "inst.assign.new.pointsTip": "Optional. Grades are also shown on this scale.",
+  "@inst.assign.new.pointsTip": {
+    "description": "Tooltip of the points field."
+  },
+  "inst.assign.new.source": "Exercises from",
+  "@inst.assign.new.source": {
+    "description": "Label of the choice where the exercises come from."
+  },
+  "inst.assign.new.bank": "A bank of items",
+  "@inst.assign.new.bank": {
+    "description": "Option: items of a bank."
+  },
+  "inst.assign.new.pack": "A study pack",
+  "@inst.assign.new.pack": {
+    "description": "Option: a study pack (a lesson)."
+  },
+  "inst.assign.new.items": "Item ids",
+  "@inst.assign.new.items": {
+    "description": "Label: the ids of the bank’s items."
+  },
+  "inst.assign.new.itemsTip": "Separate them with commas or spaces.",
+  "@inst.assign.new.itemsTip": {
+    "description": "Tooltip of the item ids field."
+  },
+  "inst.assign.new.packId": "Study pack id",
+  "@inst.assign.new.packId": {
+    "description": "Label: the study pack’s id."
+  },
+  "inst.assign.new.chapter": "Chapter",
+  "@inst.assign.new.chapter": {
+    "description": "Label: chapter number (optional)."
+  },
+  "inst.assign.new.section": "Section",
+  "@inst.assign.new.section": {
+    "description": "Label: section of the chapter (optional)."
+  },
+  "inst.assign.new.save": "Save draft",
+  "@inst.assign.new.save": {
+    "description": "Button: save the new assignment as a draft."
+  },
+  "inst.assign.new.missing": "Give it a title and a due time.",
+  "@inst.assign.new.missing": {
+    "description": "Error: title or due time missing."
+  },
+  "inst.assign.item.title": "Assignment",
+  "@inst.assign.item.title": {
+    "description": "Crumb of one assignment’s page."
+  },
+  "inst.assign.item.items": "{n, plural, one {# exercise} other {# exercises}}",
+  "@inst.assign.item.items": {
+    "description": "How many exercises the assignment has."
+  },
+  "inst.assign.item.publish": "Publish",
+  "@inst.assign.item.publish": {
+    "description": "Button: publish the assignment to the class."
+  },
+  "inst.assign.item.published": "Published. The class is told.",
+  "@inst.assign.item.published": {
+    "description": "Toast after publishing."
+  },
+  "inst.assign.item.work": "Hand-ins",
+  "@inst.assign.item.work": {
+    "description": "Button: open the list of hand-ins."
+  },
+  "inst.assign.save": "Save",
+  "@inst.assign.save": {
+    "description": "Button: save a setting."
+  },
+  "inst.assign.saved": "Saved.",
+  "@inst.assign.saved": {
+    "description": "Toast after saving."
+  },
+  "inst.assign.cancel": "Cancel",
+  "@inst.assign.cancel": {
+    "description": "Button: stop editing without saving."
+  },
+  "inst.assign.rubric.title": "Rubric",
+  "@inst.assign.rubric.title": {
+    "description": "Heading of the rubric section."
+  },
+  "inst.assign.rubric.add": "Add a rubric",
+  "@inst.assign.rubric.add": {
+    "description": "Button: make a rubric."
+  },
+  "inst.assign.rubric.edit": "Edit",
+  "@inst.assign.rubric.edit": {
+    "description": "Button: edit the rubric."
+  },
+  "inst.assign.rubric.none": "No rubric yet. Grading needs one.",
+  "@inst.assign.rubric.none": {
+    "description": "The assignment has no rubric."
+  },
+  "inst.assign.rubric.max": "Up to {n} points",
+  "@inst.assign.rubric.max": {
+    "description": "The most points the rubric gives."
+  },
+  "inst.assign.rubric.criterion": "Criterion {n}",
+  "@inst.assign.rubric.criterion": {
+    "description": "Legend of the n-th criterion in the editor."
+  },
+  "inst.assign.rubric.critTitle": "What is judged",
+  "@inst.assign.rubric.critTitle": {
+    "description": "Label: the criterion’s title."
+  },
+  "inst.assign.rubric.level": "Level {n}",
+  "@inst.assign.rubric.level": {
+    "description": "Label of the n-th level."
+  },
+  "inst.assign.rubric.levelPoints": "Points",
+  "@inst.assign.rubric.levelPoints": {
+    "description": "Label: the points of a level."
+  },
+  "inst.assign.rubric.addLevel": "Add level",
+  "@inst.assign.rubric.addLevel": {
+    "description": "Button: add a level to a criterion."
+  },
+  "inst.assign.rubric.removeLevel": "Remove level",
+  "@inst.assign.rubric.removeLevel": {
+    "description": "Button: remove the last level."
+  },
+  "inst.assign.rubric.removeCriterion": "Remove criterion",
+  "@inst.assign.rubric.removeCriterion": {
+    "description": "Button: remove the criterion."
+  },
+  "inst.assign.rubric.addCriterion": "Add criterion",
+  "@inst.assign.rubric.addCriterion": {
+    "description": "Button: add a criterion."
+  },
+  "inst.assign.rubric.save": "Save rubric",
+  "@inst.assign.rubric.save": {
+    "description": "Button: save the rubric."
+  },
+  "inst.assign.late.title": "Late work",
+  "@inst.assign.late.title": {
+    "description": "Heading of the late policy section."
+  },
+  "inst.assign.late.label": "Late policy",
+  "@inst.assign.late.label": {
+    "description": "Label of the late policy choice."
+  },
+  "inst.assign.late.tip": "What happens to work handed in after the due time. You can change it at any time.",
+  "@inst.assign.late.tip": {
+    "description": "Tooltip of the late policy."
+  },
+  "inst.assign.late.accept": "Late work is accepted",
+  "@inst.assign.late.accept": {
+    "description": "Late policy: accepted as is."
+  },
+  "inst.assign.late.penalty": "Late work loses points",
+  "@inst.assign.late.penalty": {
+    "description": "Late policy: a penalty per day."
+  },
+  "inst.assign.late.closed": "Closed at the due time",
+  "@inst.assign.late.closed": {
+    "description": "Late policy: refused after the due time."
+  },
+  "inst.assign.late.perDay": "Percent per day",
+  "@inst.assign.late.perDay": {
+    "description": "Label: penalty percent per day late."
+  },
+  "inst.assign.late.max": "At most, percent",
+  "@inst.assign.late.max": {
+    "description": "Label: the most percent taken."
+  },
+  "inst.assign.late.penaltyText": "Late work loses {perDay}% a day, at most {max}%.",
+  "@inst.assign.late.penaltyText": {
+    "description": "The penalty policy in words."
+  },
+  "inst.assign.late.pill": "Late",
+  "@inst.assign.late.pill": {
+    "description": "Pill: the work came late."
+  },
+  "inst.assign.groups.title": "Groups",
+  "@inst.assign.groups.title": {
+    "description": "Heading of the group work section."
+  },
+  "inst.assign.groups.tip": "A group hands in one piece of work and every member gets its grade. Groups stay fixed once work has started.",
+  "@inst.assign.groups.tip": {
+    "description": "Tooltip about group work."
+  },
+  "inst.assign.groups.size": "Learners per group",
+  "@inst.assign.groups.size": {
+    "description": "Label: about how many learners per group."
+  },
+  "inst.assign.groups.form": "Form groups at random",
+  "@inst.assign.groups.form": {
+    "description": "Button: form random groups."
+  },
+  "inst.assign.groups.end": "Everyone on their own",
+  "@inst.assign.groups.end": {
+    "description": "Button: end group work."
+  },
+  "inst.assign.groups.n": "Group {n}",
+  "@inst.assign.groups.n": {
+    "description": "A group without a name."
+  },
+  "inst.assign.groups.member": "Group",
+  "@inst.assign.groups.member": {
+    "description": "Pill: the work is a group’s."
+  },
+  "inst.assign.peer.title": "Peer review",
+  "@inst.assign.peer.title": {
+    "description": "Heading of the peer review section (teacher)."
+  },
+  "inst.assign.peer.tip": "Each hand-in is reviewed by classmates, never by its authors. Reviews never change a grade.",
+  "@inst.assign.peer.tip": {
+    "description": "Tooltip about peer review."
+  },
+  "inst.assign.peer.perWork": "Reviews per hand-in",
+  "@inst.assign.peer.perWork": {
+    "description": "Label: how many reviews each work gets."
+  },
+  "inst.assign.peer.anonymous": "Anonymous to the authors",
+  "@inst.assign.peer.anonymous": {
+    "description": "Checkbox: authors do not learn who reviewed."
+  },
+  "inst.assign.peer.assign": "Ask for reviews",
+  "@inst.assign.peer.assign": {
+    "description": "Button: assign the peer reviews."
+  },
+  "inst.assign.peer.done": "{n, plural, one {# review assigned.} other {# reviews assigned.}}",
+  "@inst.assign.peer.done": {
+    "description": "After assigning: how many reviews were given out."
+  },
+  "inst.assign.peer.toWrite": "Reviews to write",
+  "@inst.assign.peer.toWrite": {
+    "description": "Heading: peer reviews the learner should write."
+  },
+  "inst.assign.peer.write": "Review a classmate’s work",
+  "@inst.assign.peer.write": {
+    "description": "Link to a review to write."
+  },
+  "inst.assign.peer.reviewTitle": "Peer review",
+  "@inst.assign.peer.reviewTitle": {
+    "description": "Title of the screen where a learner reviews a classmate’s work."
+  },
+  "inst.assign.peer.lead": "Be kind and specific. Your review helps; it never changes a grade.",
+  "@inst.assign.peer.lead": {
+    "description": "Under the title of the review screen."
+  },
+  "inst.assign.peer.work": "The work",
+  "@inst.assign.peer.work": {
+    "description": "Heading above the classmate’s work."
+  },
+  "inst.assign.peer.comment": "Comment on the whole (optional)",
+  "@inst.assign.peer.comment": {
+    "description": "Label: overall comment when there is a rubric."
+  },
+  "inst.assign.peer.commentNeeded": "Your review",
+  "@inst.assign.peer.commentNeeded": {
+    "description": "Label: the review’s text when there is no rubric (required)."
+  },
+  "inst.assign.peer.send": "Send review",
+  "@inst.assign.peer.send": {
+    "description": "Button: submit the peer review (once)."
+  },
+  "inst.assign.peer.sent": "Review sent. Thank you.",
+  "@inst.assign.peer.sent": {
+    "description": "Toast after a review was sent."
+  },
+  "inst.assign.peer.assigned": "Waiting for you",
+  "@inst.assign.peer.assigned": {
+    "description": "Status of a review not written yet."
+  },
+  "inst.assign.peer.submitted": "Sent",
+  "@inst.assign.peer.submitted": {
+    "description": "Status of a review already sent."
+  },
+  "inst.assign.peer.received": "Reviews from classmates",
+  "@inst.assign.peer.received": {
+    "description": "Heading: reviews of the learner’s work."
+  },
+  "inst.assign.peer.never": "These are for learning: they never change your grade.",
+  "@inst.assign.peer.never": {
+    "description": "Tooltip: peer reviews are not a grade."
+  },
+  "inst.assign.peer.noneYet": "No reviews of your work yet.",
+  "@inst.assign.peer.noneYet": {
+    "description": "No peer review received yet."
+  },
+  "inst.assign.peer.classmate": "A classmate",
+  "@inst.assign.peer.classmate": {
+    "description": "Who wrote an anonymous review."
+  },
+  "inst.assign.work.title": "Hand-ins",
+  "@inst.assign.work.title": {
+    "description": "Title of the list of hand-ins."
+  },
+  "inst.assign.work.count": "{n, plural, one {# of {all} handed in} other {# of {all} handed in}}",
+  "@inst.assign.work.count": {
+    "description": "How many learners handed in, of all; {all} is the total."
+  },
+  "inst.assign.work.empty": "Nobody is given this assignment.",
+  "@inst.assign.work.empty": {
+    "description": "The assignment has no learners."
+  },
+  "inst.assign.state.none": "Not started",
+  "@inst.assign.state.none": {
+    "description": "Hand-in state: nothing yet."
+  },
+  "inst.assign.state.started": "Started",
+  "@inst.assign.state.started": {
+    "description": "Hand-in state: started, not handed in."
+  },
+  "inst.assign.state.submitted": "Handed in",
+  "@inst.assign.state.submitted": {
+    "description": "Hand-in state: handed in."
+  },
+  "inst.assign.version": "{n, plural, one {Version #} other {Version #}}",
+  "@inst.assign.version": {
+    "description": "The version of a piece of work (after being asked again)."
+  },
+  "inst.assign.offline": "Sent later",
+  "@inst.assign.offline": {
+    "description": "Pill: handed in offline, arrived later."
+  },
+  "inst.assign.clockTip": "Handed in offline. The {clock} counted for being on time.",
+  "@inst.assign.clockTip": {
+    "description": "Tooltip: which clock decided lateness; {clock} is one of the clock.* words."
+  },
+  "inst.assign.clock.device": "time on the learner’s device",
+  "@inst.assign.clock.device": {
+    "description": "The device’s clock counted."
+  },
+  "inst.assign.clock.server": "time it arrived",
+  "@inst.assign.clock.server": {
+    "description": "The arrival time counted."
+  },
+  "inst.assign.handedAt": "Handed in {when}",
+  "@inst.assign.handedAt": {
+    "description": "When the work was handed in."
+  },
+  "inst.assign.grade.title": "Grading",
+  "@inst.assign.grade.title": {
+    "description": "Title of the grading screen."
+  },
+  "inst.assign.grade.nothing": "Nothing handed in yet.",
+  "@inst.assign.grade.nothing": {
+    "description": "The learner has no work yet."
+  },
+  "inst.assign.grade.results": "{right} of {all} exercises right",
+  "@inst.assign.grade.results": {
+    "description": "Exercises scored on the device."
+  },
+  "inst.assign.grade.text": "The learner’s text",
+  "@inst.assign.grade.text": {
+    "description": "Accessible name of the work’s text."
+  },
+  "inst.assign.grade.selectTip": "Select words in the text to comment on them.",
+  "@inst.assign.grade.selectTip": {
+    "description": "Hint above the work’s text."
+  },
+  "inst.assign.grade.heading": "Grade",
+  "@inst.assign.grade.heading": {
+    "description": "Heading of the grade section."
+  },
+  "inst.assign.grade.final": "{n} of {max} points",
+  "@inst.assign.grade.final": {
+    "description": "The grade that counts."
+  },
+  "inst.assign.grade.penalty": "{n} points off for lateness",
+  "@inst.assign.grade.penalty": {
+    "description": "The late penalty in points."
+  },
+  "inst.assign.grade.notHanded": "Work can be graded once it is handed in.",
+  "@inst.assign.grade.notHanded": {
+    "description": "The work is not handed in."
+  },
+  "inst.assign.grade.noRubric": "Add a rubric to grade this work.",
+  "@inst.assign.grade.noRubric": {
+    "description": "Grading needs a rubric."
+  },
+  "inst.assign.grade.critComment": "Comment (optional)",
+  "@inst.assign.grade.critComment": {
+    "description": "Label: comment on one criterion."
+  },
+  "inst.assign.grade.comment": "Comment on the whole",
+  "@inst.assign.grade.comment": {
+    "description": "Label: the grade’s overall comment."
+  },
+  "inst.assign.grade.save": "Save grade",
+  "@inst.assign.grade.save": {
+    "description": "Button: save the grade (the learner is told)."
+  },
+  "inst.assign.grade.saved": "Grade saved. The learner is told.",
+  "@inst.assign.grade.saved": {
+    "description": "Toast after grading."
+  },
+  "inst.assign.comments.title": "Comments",
+  "@inst.assign.comments.title": {
+    "description": "Heading of the inline comments."
+  },
+  "inst.assign.comments.on": "On:",
+  "@inst.assign.comments.on": {
+    "description": "Before the selected stretch of text."
+  },
+  "inst.assign.comments.whole": "Your comment goes on the whole text.",
+  "@inst.assign.comments.whole": {
+    "description": "No text selected: the comment covers it all."
+  },
+  "inst.assign.comments.add": "Comment",
+  "@inst.assign.comments.add": {
+    "description": "Label of the new comment."
+  },
+  "inst.assign.comments.send": "Add comment",
+  "@inst.assign.comments.send": {
+    "description": "Button: add the inline comment."
+  },
+  "inst.assign.again.title": "Ask for it again",
+  "@inst.assign.again.title": {
+    "description": "Heading: ask the learner for a new version."
+  },
+  "inst.assign.again.reason": "A word to the learner",
+  "@inst.assign.again.reason": {
+    "description": "Label: the reason for asking again."
+  },
+  "inst.assign.again.due": "New due time",
+  "@inst.assign.again.due": {
+    "description": "Label: due time of the next version."
+  },
+  "inst.assign.again.send": "Ask again",
+  "@inst.assign.again.send": {
+    "description": "Button: ask for the work again."
+  },
+  "inst.assign.again.done": "Asked again. The learner is told.",
+  "@inst.assign.again.done": {
+    "description": "Toast after asking again."
+  },
+  "inst.assign.again.asked": "Your teacher asked for this work again.",
+  "@inst.assign.again.asked": {
+    "description": "Learner: a new version is asked for."
+  },
+  "inst.assign.ext.title": "Extension",
+  "@inst.assign.ext.title": {
+    "description": "Heading: a later due time for this learner."
+  },
+  "inst.assign.ext.due": "New due time",
+  "@inst.assign.ext.due": {
+    "description": "Label: the extended due time."
+  },
+  "inst.assign.ext.tip": "Only for this learner, and only later than now.",
+  "@inst.assign.ext.tip": {
+    "description": "Tooltip of the extension."
+  },
+  "inst.assign.ext.grant": "Give extension",
+  "@inst.assign.ext.grant": {
+    "description": "Button: grant the extension."
+  },
+  "inst.assign.versions.title": "Earlier versions",
+  "@inst.assign.versions.title": {
+    "description": "Heading of the earlier versions."
+  },
+  "inst.assign.versions.reason": "Asked again: {reason}",
+  "@inst.assign.versions.reason": {
+    "description": "Why a version was asked for again."
+  },
+  "inst.assign.mine.title": "My assignments",
+  "@inst.assign.mine.title": {
+    "description": "Title of the learner’s list."
+  },
+  "inst.assign.mine.empty": "Nothing to do right now.",
+  "@inst.assign.mine.empty": {
+    "description": "The learner has no assignment."
+  },
+  "inst.assign.do.title": "Assignment",
+  "@inst.assign.do.title": {
+    "description": "Crumb of the learner’s assignment page."
+  },
+  "inst.assign.hand.title": "Your work",
+  "@inst.assign.hand.title": {
+    "description": "Heading of the hand-in."
+  },
+  "inst.assign.hand.text": "Your answer",
+  "@inst.assign.hand.text": {
+    "description": "Label of the answer text."
+  },
+  "inst.assign.hand.add": "Add files",
+  "@inst.assign.hand.add": {
+    "description": "Button: pick files, photos or recordings."
+  },
+  "inst.assign.hand.progress": "Sending {name}",
+  "@inst.assign.hand.progress": {
+    "description": "Accessible name of a file’s upload progress."
+  },
+  "inst.assign.hand.resume": "Try again",
+  "@inst.assign.hand.resume": {
+    "description": "Button: resume a stopped upload."
+  },
+  "inst.assign.hand.send": "Hand in",
+  "@inst.assign.hand.send": {
+    "description": "Button: hand the work in (once)."
+  },
+  "inst.assign.hand.tip": "You hand in once. Without a connection it waits on this device and goes when you are back online.",
+  "@inst.assign.hand.tip": {
+    "description": "Under the hand-in button."
+  },
+  "inst.assign.hand.done": "Handed in.",
+  "@inst.assign.hand.done": {
+    "description": "Toast after handing in."
+  },
+  "inst.assign.hand.closed": "This assignment is closed.",
+  "@inst.assign.hand.closed": {
+    "description": "The learner can no longer hand in."
+  },
+  "inst.assign.outbox.kept": "No connection: your work is kept on this device and sent when you are back online.",
+  "@inst.assign.outbox.kept": {
+    "description": "Toast: the hand-in went to the device’s outbox."
+  },
+  "inst.assign.outbox.waiting": "{n, plural, one {# hand-in waits to be sent} other {# hand-ins wait to be sent}}",
+  "@inst.assign.outbox.waiting": {
+    "description": "How many hand-ins wait on this device."
+  },
+  "inst.assign.outbox.sent": "{n, plural, one {# waiting hand-in sent.} other {# waiting hand-ins sent.}}",
+  "@inst.assign.outbox.sent": {
+    "description": "Toast: how many waiting hand-ins were sent."
+  },
+  "inst.assign.outbox.send": "Send now",
+  "@inst.assign.outbox.send": {
+    "description": "Button: send the waiting hand-ins."
+  },
+  "inst.assign.outbox.this": "Handed in on this device, waiting for a connection.",
+  "@inst.assign.outbox.this": {
+    "description": "The hand-in waits in the outbox."
+  },
+  "inst.assign.outbox.at": "You pressed hand in {when}.",
+  "@inst.assign.outbox.at": {
+    "description": "When the learner pressed hand in (the device’s time)."
+  },
+  "inst.assign.outbox.discard": "Remove from this device",
+  "@inst.assign.outbox.discard": {
+    "description": "Button: drop a hand-in the server refused."
+  },
+  "inst.assign.feedback.title": "Feedback",
+  "@inst.assign.feedback.title": {
+    "description": "Heading of the learner’s grade and comments."
+  }
+}

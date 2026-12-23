@@ -246,8 +246,18 @@ export function createHost(core: HostCore) {
     t.push({ key: 'vault', href: '#/vault', icon: 'vault', label: L('vault'), title: L('vaultSub') });
     if (social())
       t.push({ key: 'people', href: '#/people', icon: 'community', label: L('people'), title: L('peopleSub'), badge: peopleWaiting });
+    for (const f of EXTRA_TABS) {
+      const x = f();
+      if (x) t.push(x);
+    }
     t.push({ key: 'progress', href: '#/progress', icon: 'star', label: L('progress'), title: L('progress') });
     return t;
+  }
+  /** tabs an area adds before Progress (the institutions area when it is on: src/composition/inst-door.ts); null hides it */
+  const EXTRA_TABS: (() => FrameTab | null)[] = [];
+  function registerTab(f: () => FrameTab | null): void {
+    EXTRA_TABS.push(f);
+    if (mounted) drawTabs();
   }
   function drawTabs(): void {
     setModel({ tabs: tabsList() });
@@ -818,6 +828,7 @@ export function createHost(core: HostCore) {
     page,
     screen,
     registerPage,
+    registerTab,
     isSubjectPage,
     /** the frame as the study area sees it (src/features/study/ui/host.ts FramePort) */
     studyFrame: (pageParts: StudyFramePage) =>

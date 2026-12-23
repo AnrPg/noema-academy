@@ -39,3 +39,6 @@ and branding belong to schools and universities (S1-HIER), not here.
 - The settings are the practice's defaults: features that ask for a time zone, a currency or a lesson length (tutoring
   availability, ledger, calendars, the screens of UI-2) may prefill from them; what a feature stores stays its own.
 - The setup checklist's screen and texts come with UI-2 (PR 19).
+- The checklist is the admin area's first screen, `#/inst/admin` (src/features/org/ui/inst-setup.ts): the four steps from
+  `org.get_setup`, each a link to the screen that does it (settings, consent & DPA, people), with the learners in and
+  the seats left; the settings are `#/inst/admin/settings`, checked with `settingsProblem` before the server checks them.

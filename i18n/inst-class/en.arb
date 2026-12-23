@@ -1,0 +1,751 @@
+{
+  "@@locale": "en",
+  "inst.class.nav": "Classes",
+  "@inst.class.nav": {
+    "description": "Nav entry of the class area (one or two words)."
+  },
+  "inst.class.navSub": "Your classes, their stream and material",
+  "@inst.class.navSub": {
+    "description": "One line under the nav entry on the area home."
+  },
+  "inst.class.list.title": "My classes",
+  "@inst.class.list.title": {
+    "description": "Title of the list of the person’s classes."
+  },
+  "inst.class.list.teach": "You teach",
+  "@inst.class.list.teach": {
+    "description": "Pill on a class the person teaches."
+  },
+  "inst.class.list.since": "Since {date}",
+  "@inst.class.list.since": {
+    "description": "When the class was made. {date}: a date."
+  },
+  "inst.class.list.empty": "You are in no class here yet. Have an invitation code? Type it below.",
+  "@inst.class.list.empty": {
+    "description": "Empty list of classes for a learner."
+  },
+  "inst.class.list.emptyTeacher": "No class yet. Make one, then invite your learners.",
+  "@inst.class.list.emptyTeacher": {
+    "description": "Empty list of classes for a teacher or manager."
+  },
+  "inst.class.new.title": "New class",
+  "@inst.class.new.title": {
+    "description": "Title of the screen and the button that makes a class."
+  },
+  "inst.class.new.name": "Name of the class",
+  "@inst.class.new.name": {
+    "description": "Label of the class name field."
+  },
+  "inst.class.new.hint": "You become its first teacher. Learners join through an invitation.",
+  "@inst.class.new.hint": {
+    "description": "Hint under the class name field."
+  },
+  "inst.class.new.make": "Make the class",
+  "@inst.class.new.make": {
+    "description": "Button that makes the class."
+  },
+  "inst.class.new.done": "“{title}” is ready.",
+  "@inst.class.new.done": {
+    "description": "Toast after a class is made. {title}: its name."
+  },
+  "inst.class.join.title": "Join",
+  "@inst.class.join.title": {
+    "description": "Title of the page that opens an invitation (crumb)."
+  },
+  "inst.class.join.code": "Invitation code",
+  "@inst.class.join.code": {
+    "description": "Label of the field where a code is typed."
+  },
+  "inst.class.join.open": "Open",
+  "@inst.class.join.open": {
+    "description": "Button that opens a typed invitation code."
+  },
+  "inst.class.join.someone": "an institution",
+  "@inst.class.join.someone": {
+    "description": "Stands for the institution when the invitation gives no name."
+  },
+  "inst.class.join.lead": "You are invited to {where} as {role}.",
+  "@inst.class.join.lead": {
+    "description": "Invitation to a tenant. {where}: its name; {role}: a role word (learner, teacher…)."
+  },
+  "inst.class.join.leadClass": "You are invited to a class of {where} as {role}.",
+  "@inst.class.join.leadClass": {
+    "description": "Invitation to a class. {where}: the institution; {role}: a role word."
+  },
+  "inst.class.join.until": "Open until {date}.",
+  "@inst.class.join.until": {
+    "description": "Until when the invitation can be used."
+  },
+  "inst.class.join.share": "Joining shares nothing of your learning by itself: your teachers may ask you to share some of it, and you decide.",
+  "@inst.class.join.share": {
+    "description": "What joining as a learner means for their data."
+  },
+  "inst.class.join.underAge": "I am under the age of digital consent",
+  "@inst.class.join.underAge": {
+    "description": "Checkbox a learner ticks when under the age of consent (GDPR art. 8)."
+  },
+  "inst.class.join.underAgeTip": "In most countries of Europe it is 13 to 16. If you tick it, a guardian is asked to agree before anything is shared.",
+  "@inst.class.join.underAgeTip": {
+    "description": "Tooltip of the under-age checkbox."
+  },
+  "inst.class.join.accept": "Join",
+  "@inst.class.join.accept": {
+    "description": "Button that accepts the invitation."
+  },
+  "inst.class.join.joined": "You joined {where} as {role}.",
+  "@inst.class.join.joined": {
+    "description": "After joining. {where}: the institution; {role}: a role word."
+  },
+  "inst.class.join.already": "You are already in {where} as {role}.",
+  "@inst.class.join.already": {
+    "description": "Joining again with the same invitation. {where}: the institution; {role}: a role word."
+  },
+  "inst.class.join.guardian": "A guardian will be asked to agree to what is shared about you.",
+  "@inst.class.join.guardian": {
+    "description": "After joining when the learner said they are under age."
+  },
+  "inst.class.join.toClass": "Open the class",
+  "@inst.class.join.toClass": {
+    "description": "Button to the class just joined."
+  },
+  "inst.class.join.switch": "Choose {where} in the institution switcher above (reload the page if it is not there yet).",
+  "@inst.class.join.switch": {
+    "description": "After joining another institution than the one shown."
+  },
+  "inst.class.join.state.used_up": "This invitation has been used up. Ask for a new one.",
+  "@inst.class.join.state.used_up": {
+    "description": "Invitation that has no uses left."
+  },
+  "inst.class.join.state.expired": "This invitation has expired. Ask for a new one.",
+  "@inst.class.join.state.expired": {
+    "description": "Invitation past its time."
+  },
+  "inst.class.join.state.revoked": "This invitation was withdrawn. Ask for a new one.",
+  "@inst.class.join.state.revoked": {
+    "description": "Invitation revoked by who made it."
+  },
+  "inst.class.space.title": "Class",
+  "@inst.class.space.title": {
+    "description": "Crumb of a class page."
+  },
+  "inst.class.space.stream": "Stream",
+  "@inst.class.space.stream": {
+    "description": "Heading of the class’s posts."
+  },
+  "inst.class.space.write": "Write to the class",
+  "@inst.class.space.write": {
+    "description": "Label of the field for a new post."
+  },
+  "inst.class.space.pin": "Pin to the top",
+  "@inst.class.space.pin": {
+    "description": "Checkbox: the post stays first."
+  },
+  "inst.class.space.post": "Post",
+  "@inst.class.space.post": {
+    "description": "Button that posts to the stream."
+  },
+  "inst.class.space.posted": "Posted.",
+  "@inst.class.space.posted": {
+    "description": "Toast after a post."
+  },
+  "inst.class.space.pinned": "Pinned",
+  "@inst.class.space.pinned": {
+    "description": "Pill of a pinned post."
+  },
+  "inst.class.space.you": "you",
+  "@inst.class.space.you": {
+    "description": "Marks the person’s own post or row (lower case, after a dot)."
+  },
+  "inst.class.space.noPosts": "Nothing posted yet.",
+  "@inst.class.space.noPosts": {
+    "description": "Empty stream."
+  },
+  "inst.class.space.more": "Older posts",
+  "@inst.class.space.more": {
+    "description": "Button that loads the next page of posts."
+  },
+  "inst.class.space.material": "Material",
+  "@inst.class.space.material": {
+    "description": "Heading of the Roadmaps attached to the class."
+  },
+  "inst.class.space.materialTip": "Shared Roadmaps of the class: every member’s app adds them to its library.",
+  "@inst.class.space.materialTip": {
+    "description": "Tooltip of the material heading."
+  },
+  "inst.class.space.noMaterial": "No Roadmap attached yet.",
+  "@inst.class.space.noMaterial": {
+    "description": "Empty material."
+  },
+  "inst.class.space.attached": "Added {date}",
+  "@inst.class.space.attached": {
+    "description": "When a Roadmap was attached."
+  },
+  "inst.class.space.roadmapId": "Code of a shared Roadmap",
+  "@inst.class.space.roadmapId": {
+    "description": "Label of the field for a shared Roadmap’s id."
+  },
+  "inst.class.space.roadmapTitle": "Its title for the class",
+  "@inst.class.space.roadmapTitle": {
+    "description": "Label of the field for the Roadmap’s title."
+  },
+  "inst.class.space.roadmapHint": "The code is in the Roadmap’s share link; it starts with “c”.",
+  "@inst.class.space.roadmapHint": {
+    "description": "Hint where to find a Roadmap’s code."
+  },
+  "inst.class.space.attach": "Attach",
+  "@inst.class.space.attach": {
+    "description": "Button that attaches a Roadmap."
+  },
+  "inst.class.space.people": "People ({n, plural, one {#} other {#}})",
+  "@inst.class.space.people": {
+    "description": "Heading of the class’s members. {n}: how many."
+  },
+  "inst.class.space.since": "Since {date}",
+  "@inst.class.space.since": {
+    "description": "When a member joined."
+  },
+  "inst.class.invite.title": "Invite people",
+  "@inst.class.invite.title": {
+    "description": "Button and crumb of the invitations screen."
+  },
+  "inst.class.invite.lead": "Invite people to {title}",
+  "@inst.class.invite.lead": {
+    "description": "Title of the invitations screen. {title}: the class."
+  },
+  "inst.class.invite.role": "Joins as",
+  "@inst.class.invite.role": {
+    "description": "Label of the role the invitation gives."
+  },
+  "inst.class.invite.maxUses": "Up to how many people",
+  "@inst.class.invite.maxUses": {
+    "description": "Label of how many times the invitation can be used (1–500)."
+  },
+  "inst.class.invite.days": "For how many days",
+  "@inst.class.invite.days": {
+    "description": "Label of how many days the invitation lasts (1–90)."
+  },
+  "inst.class.invite.hint": "Share the link or the code. Whoever uses it joins this class.",
+  "@inst.class.invite.hint": {
+    "description": "Hint under the invitation form."
+  },
+  "inst.class.invite.make": "Make an invitation",
+  "@inst.class.invite.make": {
+    "description": "Button that makes an invitation."
+  },
+  "inst.class.invite.ready": "Your invitation is ready",
+  "@inst.class.invite.ready": {
+    "description": "Heading of the invitation just made."
+  },
+  "inst.class.invite.copy": "Copy link",
+  "@inst.class.invite.copy": {
+    "description": "Button that copies the invitation link."
+  },
+  "inst.class.invite.copied": "Link copied.",
+  "@inst.class.invite.copied": {
+    "description": "Toast after copying."
+  },
+  "inst.class.invite.noCopy": "This browser could not copy: select the link and copy it yourself.",
+  "@inst.class.invite.noCopy": {
+    "description": "Toast when copying fails."
+  },
+  "inst.class.invite.open": "Open invitations",
+  "@inst.class.invite.open": {
+    "description": "Heading of the invitations still usable."
+  },
+  "inst.class.invite.openTip": "The invitations made on this device for this class that can still be used.",
+  "@inst.class.invite.openTip": {
+    "description": "Tooltip of the open invitations heading."
+  },
+  "inst.class.invite.none": "No open invitation.",
+  "@inst.class.invite.none": {
+    "description": "Empty list of open invitations."
+  },
+  "inst.class.invite.uses": "{used} of {max} used",
+  "@inst.class.invite.uses": {
+    "description": "How many times an invitation was used."
+  },
+  "inst.class.invite.until": "until {date}",
+  "@inst.class.invite.until": {
+    "description": "Until when an invitation works (after a dot, lower case)."
+  },
+  "inst.class.invite.revoke": "Withdraw",
+  "@inst.class.invite.revoke": {
+    "description": "Button that revokes an invitation."
+  },
+  "inst.class.invite.revoked": "Invitation withdrawn.",
+  "@inst.class.invite.revoked": {
+    "description": "Toast after revoking."
+  },
+  "inst.class.share.nav": "What I share",
+  "@inst.class.share.nav": {
+    "description": "Nav entry of the learner’s sharing page."
+  },
+  "inst.class.share.navSub": "What your classes see of your learning",
+  "@inst.class.share.navSub": {
+    "description": "Line under the nav entry."
+  },
+  "inst.class.share.title": "What I share",
+  "@inst.class.share.title": {
+    "description": "Title of the learner’s sharing page."
+  },
+  "inst.class.share.one": "Sharing",
+  "@inst.class.share.one": {
+    "description": "Crumb of one share agreement."
+  },
+  "inst.class.share.lead": "Your learning log stays on your device. A class sees only what you agree to share, and you can stop any time.",
+  "@inst.class.share.lead": {
+    "description": "Lead of the sharing page."
+  },
+  "inst.class.share.group.waiting": "Waiting for your answer",
+  "@inst.class.share.group.waiting": {
+    "description": "Heading of proposals not answered yet."
+  },
+  "inst.class.share.group.sharing": "Shared now",
+  "@inst.class.share.group.sharing": {
+    "description": "Heading of agreements that share now."
+  },
+  "inst.class.share.group.over": "Over",
+  "@inst.class.share.group.over": {
+    "description": "Heading of declined or ended agreements."
+  },
+  "inst.class.share.summary": "{kinds, plural, one {# kind of activity} other {# kinds of activity}} from {date}",
+  "@inst.class.share.summary": {
+    "description": "One line of an agreement. {kinds}: how many kinds of events; {date}: from when."
+  },
+  "inst.class.share.none": "No class has asked you to share anything.",
+  "@inst.class.share.none": {
+    "description": "Empty list of agreements."
+  },
+  "inst.class.share.theInstitution": "the institution",
+  "@inst.class.share.theInstitution": {
+    "description": "Stands for the reader when an agreement names no class."
+  },
+  "inst.class.share.held": "Your data here",
+  "@inst.class.share.held": {
+    "description": "Heading of what the server holds of the person in this tenant."
+  },
+  "inst.class.share.heldCounts": "{enrolments, plural, one {# enrolment} other {# enrolments}}, {contracts, plural, one {# sharing agreement} other {# sharing agreements}}, {events, plural, one {# shared event} other {# shared events}}.",
+  "@inst.class.share.heldCounts": {
+    "description": "What the server holds. Three counts."
+  },
+  "inst.class.share.onDevice": "Your full learning log is not here: it stays on your device.",
+  "@inst.class.share.onDevice": {
+    "description": "Note that the log stays on the device."
+  },
+  "inst.class.share.export": "Download my data",
+  "@inst.class.share.export": {
+    "description": "Button that downloads everything the server holds of the person here (JSON)."
+  },
+  "inst.class.share.contractTitle": "Sharing with {where}",
+  "@inst.class.share.contractTitle": {
+    "description": "Title of one agreement. {where}: the class."
+  },
+  "inst.class.share.ask": "{where} asks to see part of your learning. Read what it covers, then decide.",
+  "@inst.class.share.ask": {
+    "description": "Lead of a proposal waiting for the learner."
+  },
+  "inst.class.share.paused": "Paused: your consent to sharing learning data is withdrawn. Nothing is sent until you give it again.",
+  "@inst.class.share.paused": {
+    "description": "Note on a paused agreement."
+  },
+  "inst.class.share.with": "Shared with",
+  "@inst.class.share.with": {
+    "description": "Term of an agreement: who reads."
+  },
+  "inst.class.share.subjects": "Courses and Roadmaps",
+  "@inst.class.share.subjects": {
+    "description": "Term of an agreement: which subjects."
+  },
+  "inst.class.share.kinds": "What is shared",
+  "@inst.class.share.kinds": {
+    "description": "Term of an agreement: kinds of events."
+  },
+  "inst.class.share.detail": "How much detail",
+  "@inst.class.share.detail": {
+    "description": "Term of an agreement: raw or daily totals."
+  },
+  "inst.class.share.detail.raw": "Each activity as it happens (for answers, the option you picked)",
+  "@inst.class.share.detail.raw": {
+    "description": "Detail raw."
+  },
+  "inst.class.share.detail.aggregate": "Only daily totals, never single answers",
+  "@inst.class.share.detail.aggregate": {
+    "description": "Detail aggregate."
+  },
+  "inst.class.share.when": "When",
+  "@inst.class.share.when": {
+    "description": "Term of an agreement: its time."
+  },
+  "inst.class.share.from": "From {from} until you stop it",
+  "@inst.class.share.from": {
+    "description": "Time without end. {from}: a date."
+  },
+  "inst.class.share.between": "From {from} to {until}",
+  "@inst.class.share.between": {
+    "description": "Time with an end."
+  },
+  "inst.class.share.never": "Never shared, whatever an agreement says: your reflections, predictions, own explanations, how you study, your settings and anything you imported.",
+  "@inst.class.share.never": {
+    "description": "What never leaves the device."
+  },
+  "inst.class.share.same": "What your teachers see, you see here too.",
+  "@inst.class.share.same": {
+    "description": "Promise that the learner sees the same as teachers."
+  },
+  "inst.class.share.accept": "Agree and share",
+  "@inst.class.share.accept": {
+    "description": "Button that accepts an agreement."
+  },
+  "inst.class.share.decline": "Decline",
+  "@inst.class.share.decline": {
+    "description": "Button that declines an agreement."
+  },
+  "inst.class.share.stop": "Stop sharing",
+  "@inst.class.share.stop": {
+    "description": "Button that ends an agreement."
+  },
+  "inst.class.share.stopAsk": "Stop sharing with {where}? What it has seen stays there for the retention period; nothing new is sent.",
+  "@inst.class.share.stopAsk": {
+    "description": "Confirmation before ending."
+  },
+  "inst.class.share.keep": "Keep sharing",
+  "@inst.class.share.keep": {
+    "description": "Button that cancels ending."
+  },
+  "inst.class.share.seen": "What the class has seen",
+  "@inst.class.share.seen": {
+    "description": "Heading of the totals the class read."
+  },
+  "inst.class.share.seenLine": "{n, plural, one {# time} other {# times}}, last on {date}",
+  "@inst.class.share.seenLine": {
+    "description": "A total per kind. {n}: how many; {date}: last time."
+  },
+  "inst.class.share.nothingYet": "Nothing has been shared yet.",
+  "@inst.class.share.nothingYet": {
+    "description": "No totals yet."
+  },
+  "inst.class.share.recent": "The latest shared activities",
+  "@inst.class.share.recent": {
+    "description": "Summary of the list of shared events."
+  },
+  "inst.class.share.gone": "This sharing agreement does not exist.",
+  "@inst.class.share.gone": {
+    "description": "A contract that is not found."
+  },
+  "inst.class.share.state.proposed": "Waiting",
+  "@inst.class.share.state.proposed": {
+    "description": "State pill."
+  },
+  "inst.class.share.state.active": "Sharing",
+  "@inst.class.share.state.active": {
+    "description": "State pill."
+  },
+  "inst.class.share.state.paused": "Paused",
+  "@inst.class.share.state.paused": {
+    "description": "State pill."
+  },
+  "inst.class.share.state.declined": "Declined",
+  "@inst.class.share.state.declined": {
+    "description": "State pill."
+  },
+  "inst.class.share.state.ended": "Ended",
+  "@inst.class.share.state.ended": {
+    "description": "State pill."
+  },
+  "inst.class.share.done.accept": "You share now.",
+  "@inst.class.share.done.accept": {
+    "description": "Toast after accepting."
+  },
+  "inst.class.share.done.decline": "Declined: nothing is shared.",
+  "@inst.class.share.done.decline": {
+    "description": "Toast after declining."
+  },
+  "inst.class.share.done.end": "Sharing stopped.",
+  "@inst.class.share.done.end": {
+    "description": "Toast after ending."
+  },
+  "inst.class.share.refused.no_consent": "To agree, your consent to sharing learning data with this institution must be in force first. Ask the institution, or your guardian if you are under age.",
+  "@inst.class.share.refused.no_consent": {
+    "description": "Accept refused: no consent to learning_data."
+  },
+  "inst.class.share.refused.erasing": "Your data in this institution is being erased: nothing can change now.",
+  "@inst.class.share.refused.erasing": {
+    "description": "Refused while an erasure runs."
+  },
+  "inst.class.share.refused.state": "This agreement changed meanwhile. Reload to see where it stands.",
+  "@inst.class.share.refused.state": {
+    "description": "Refused because the state changed."
+  },
+  "inst.class.type.activity.attempted": "Activities tried",
+  "@inst.class.type.activity.attempted": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.answer.given": "Answers",
+  "@inst.class.type.answer.given": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.boss.won": "Final challenges won",
+  "@inst.class.type.boss.won": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.card.reviewed": "Flashcards reviewed",
+  "@inst.class.type.card.reviewed": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.chapter.finished": "Chapters finished",
+  "@inst.class.type.chapter.finished": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.chapter.opened": "Chapters opened",
+  "@inst.class.type.chapter.opened": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.day.active": "Days you studied",
+  "@inst.class.type.day.active": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.drill.scored": "Drill scores",
+  "@inst.class.type.drill.scored": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.exercise.flagged": "Exercises you reported",
+  "@inst.class.type.exercise.flagged": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.exercise.unflagged": "Reports you withdrew",
+  "@inst.class.type.exercise.unflagged": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.external.studied": "Study outside the app",
+  "@inst.class.type.external.studied": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.hint.used": "Hints used",
+  "@inst.class.type.hint.used": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.playbook.reviewed": "Playbooks reviewed",
+  "@inst.class.type.playbook.reviewed": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.roadmap.level.reached": "Roadmap levels reached",
+  "@inst.class.type.roadmap.level.reached": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.roadmap.level.tested": "Roadmap level tests",
+  "@inst.class.type.roadmap.level.tested": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.roadmap.restructured": "Roadmap changes",
+  "@inst.class.type.roadmap.restructured": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.section.opened": "Sections opened",
+  "@inst.class.type.section.opened": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.section.read": "Sections read",
+  "@inst.class.type.section.read": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.source.seen": "Sources looked at",
+  "@inst.class.type.source.seen": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.streak.frozen": "Streak pauses",
+  "@inst.class.type.streak.frozen": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.subject.finished": "Courses finished",
+  "@inst.class.type.subject.finished": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.subject.reset": "Courses started over",
+  "@inst.class.type.subject.reset": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.tutor.exercise_graded": "Tutor’s exercises graded",
+  "@inst.class.type.tutor.exercise_graded": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.type.xp.earned": "Points earned",
+  "@inst.class.type.xp.earned": {
+    "description": "A kind of learning event a class may see (share agreement). Short noun phrase."
+  },
+  "inst.class.pic.title": "Class picture",
+  "@inst.class.pic.title": {
+    "description": "Button and crumb of the class picture."
+  },
+  "inst.class.pic.lead": "Picture of {title}",
+  "@inst.class.pic.lead": {
+    "description": "Title of the class picture. {title}: the class."
+  },
+  "inst.class.pic.filterSubject": "Course or Roadmap code (optional)",
+  "@inst.class.pic.filterSubject": {
+    "description": "Label of the subject filter."
+  },
+  "inst.class.pic.filterFrom": "Answers from (optional)",
+  "@inst.class.pic.filterFrom": {
+    "description": "Label of the date filter."
+  },
+  "inst.class.pic.apply": "Show",
+  "@inst.class.pic.apply": {
+    "description": "Button that applies the filter."
+  },
+  "inst.class.pic.sharing": "{sharing} of {learners, plural, one {# learner} other {# learners}} share their answers with the class.",
+  "@inst.class.pic.sharing": {
+    "description": "How many learners share. {sharing}: a number."
+  },
+  "inst.class.pic.privacy": "Privacy",
+  "@inst.class.pic.privacy": {
+    "description": "Topic of the privacy tooltip."
+  },
+  "inst.class.pic.privacyTip": "Only answers learners chose to share. Anything counted over fewer than 5 learners is never shown. Each share has its likely range: few answers, a wide range.",
+  "@inst.class.pic.privacyTip": {
+    "description": "Tooltip on how the picture protects learners."
+  },
+  "inst.class.pic.hidden": "{n, plural, one {# small group is not shown} other {# small groups are not shown}} (fewer than 5 learners).",
+  "@inst.class.pic.hidden": {
+    "description": "How many cells were held back."
+  },
+  "inst.class.pic.cut": "Only the newest answers are counted: older ones were left out.",
+  "@inst.class.pic.cut": {
+    "description": "When the server cut the oldest answers."
+  },
+  "inst.class.pic.knows": "What the class knows",
+  "@inst.class.pic.knows": {
+    "description": "Heading: items and subjects mostly right."
+  },
+  "inst.class.pic.knowsTip": "Exercises at least 80 % of their learners got right last time, and per course the share of right answers.",
+  "@inst.class.pic.knowsTip": {
+    "description": "Tooltip of the knows heading."
+  },
+  "inst.class.pic.stuck": "Where it gets stuck",
+  "@inst.class.pic.stuck": {
+    "description": "Heading: items mostly wrong."
+  },
+  "inst.class.pic.stuckTip": "Exercises at most 60 % got right last time, with the wrong option most of them gave.",
+  "@inst.class.pic.stuckTip": {
+    "description": "Tooltip of the stuck heading."
+  },
+  "inst.class.pic.help": "Who may need help",
+  "@inst.class.pic.help": {
+    "description": "Heading: learners with few right answers. Never a ranking."
+  },
+  "inst.class.pic.helpTip": "Learners with at most half right over 5 exercises or more, listed by id, never ranked.",
+  "@inst.class.pic.helpTip": {
+    "description": "Tooltip of the help heading."
+  },
+  "inst.class.pic.helpLine.items": "{share} right over {n} exercises",
+  "@inst.class.pic.helpLine.items": {
+    "description": "A learner’s line. {share}: a percentage; {n}: how many exercises."
+  },
+  "inst.class.pic.helpLine.answers": "{share} right over {n} answers (daily totals)",
+  "@inst.class.pic.helpLine.answers": {
+    "description": "A learner’s line from daily totals."
+  },
+  "inst.class.pic.again": "What to teach again",
+  "@inst.class.pic.again": {
+    "description": "Heading: wrong options a group still gives."
+  },
+  "inst.class.pic.againTip": "A wrong option that 5 learners or more still give, with that group.",
+  "@inst.class.pic.againTip": {
+    "description": "Tooltip of the teach-again heading."
+  },
+  "inst.class.pic.againLine": "Option {choice}: {n, plural, one {# learner} other {# learners}}",
+  "@inst.class.pic.againLine": {
+    "description": "A group to teach again."
+  },
+  "inst.class.pic.map": "Wrong answers and misconceptions",
+  "@inst.class.pic.map": {
+    "description": "Heading of the misconception map."
+  },
+  "inst.class.pic.mapTip": "Per exercise, the wrong options and how many learners ever gave each; with the tags of the packs on this device, per misconception and kind of mistake.",
+  "@inst.class.pic.mapTip": {
+    "description": "Tooltip of the map with tags."
+  },
+  "inst.class.pic.mapNoTags": "Per exercise, the wrong options and how many learners ever gave each. Open the course on this device to see the misconceptions behind them.",
+  "@inst.class.pic.mapNoTags": {
+    "description": "Tooltip of the map without tags."
+  },
+  "inst.class.pic.byMisconception": "By misconception",
+  "@inst.class.pic.byMisconception": {
+    "description": "Subheading of the map."
+  },
+  "inst.class.pic.byFailure": "By kind of mistake",
+  "@inst.class.pic.byFailure": {
+    "description": "Subheading of the map."
+  },
+  "inst.class.pic.option": "Option {choice}",
+  "@inst.class.pic.option": {
+    "description": "A wrong option. {choice}: its number or id as the course keeps it."
+  },
+  "inst.class.pic.share": "{share} (likely {low}–{high})",
+  "@inst.class.pic.share": {
+    "description": "A share with its 95 % range. All three are percentages."
+  },
+  "inst.class.pic.answers": "{n, plural, one {# answer} other {# answers}} by {learners, plural, one {# learner} other {# learners}}",
+  "@inst.class.pic.answers": {
+    "description": "How many answers and learners."
+  },
+  "inst.class.pic.learners": "{n, plural, one {# learner} other {# learners}}",
+  "@inst.class.pic.learners": {
+    "description": "How many learners."
+  },
+  "inst.class.pic.commonWrong": "most wrong answers: option {choice} ({n, plural, one {# learner} other {# learners}})",
+  "@inst.class.pic.commonWrong": {
+    "description": "The wrong option most gave (after a dot, lower case)."
+  },
+  "inst.class.pic.nothing": "Nothing to show yet.",
+  "@inst.class.pic.nothing": {
+    "description": "Empty section of the picture."
+  },
+  "inst.class.pic.plan": "Plan a lesson",
+  "@inst.class.pic.plan": {
+    "description": "Button that opens the reteaching form."
+  },
+  "inst.class.pic.planTitle": "A lesson to teach it again",
+  "@inst.class.pic.planTitle": {
+    "description": "Heading of the reteaching form."
+  },
+  "inst.class.pic.forGroup": "For {n, plural, one {# learner} other {# learners}}",
+  "@inst.class.pic.forGroup": {
+    "description": "Who a planned lesson is for."
+  },
+  "inst.class.pic.forClass": "For the whole class",
+  "@inst.class.pic.forClass": {
+    "description": "A planned lesson for everyone."
+  },
+  "inst.class.pic.lessonName": "Name of the lesson",
+  "@inst.class.pic.lessonName": {
+    "description": "Label of the lesson title field."
+  },
+  "inst.class.pic.when": "Planned for (optional)",
+  "@inst.class.pic.when": {
+    "description": "Label of the lesson date."
+  },
+  "inst.class.pic.save": "Plan it",
+  "@inst.class.pic.save": {
+    "description": "Button that saves the planned lesson."
+  },
+  "inst.class.pic.cancel": "Cancel",
+  "@inst.class.pic.cancel": {
+    "description": "Button that closes the form."
+  },
+  "inst.class.pic.planned": "Lesson planned.",
+  "@inst.class.pic.planned": {
+    "description": "Toast after planning."
+  },
+  "inst.class.pic.plannedTitle": "Lessons planned to teach again",
+  "@inst.class.pic.plannedTitle": {
+    "description": "Heading of planned lessons."
+  },
+  "inst.class.pic.noPlanned": "No lesson planned yet.",
+  "@inst.class.pic.noPlanned": {
+    "description": "Empty planned lessons."
+  },
+  "inst.class.pic.defaultTitle": "Again: {item}",
+  "@inst.class.pic.defaultTitle": {
+    "description": "Default title of a reteaching lesson. {item}: an exercise id."
+  }
+}

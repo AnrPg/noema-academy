@@ -64,4 +64,4 @@ choose is flagged and the evidence is worked out again.
   packs): a screen that shows a pack can add them.
 - On the device, voided exercises are not yet fed back into a learner's own evidence (⚑ does that today); a later task
   can pull the voided list into the device's fold.
-- No AI system: thresholds on counts; a person decides what to change. Screens come in UI-2 (PR 19).
+- No AI system: thresholds on counts; a person decides what to change. Screens come in UI-2 (PR 19). The screen is #/inst/grades/quality (src/features/gradebook/ui/inst-quality.ts): a teacher chooses one of their classes, a manager sees the whole tenant too, then a subject's flagged exercises with their options.

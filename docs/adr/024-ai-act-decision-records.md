@@ -38,6 +38,10 @@ data in education.
   `review` runs, and leaves an item that names its result (the receipt's correlation id) for a person to see before a
   learner does; publishing such a result waits for that item, a gate that comes with the first `review` operation. A
   call that names no tenant does not run for an agent or a service (no one to ask). Queueing and deciding are audited.
+- The queue is served to the screens of UI-2 by two operations (C21, `audit.ts` of the catalog): `audit.list_oversight`
+  lists what waits in a tenant (its managers see every item, anyone else only their own; `oversight_items.pending`) and
+  `audit.decide_oversight` approves or rejects one item through `decideOversight`, a person only, and tells the event
+  `OversightDecided` with the audit entry. The screen is `#/inst/admin/oversight` (src/features/org/ui/inst-oversight.ts).
 - Who is an agent: every call over MCP (an AI client acting for the token's person); a call over HTTP is the person's own
   app. A `service_role` token is a service. A service principal is not a member of the tenant, so it has no queue of its
   own yet: its call to an `approve` or `review` operation waits, and a person makes it.

@@ -49,3 +49,6 @@ cell counted over fewer than 5 learners be shown.
 - A filter narrow enough to isolate one learner still meets the rule: every cell needs 5 learners whatever the filter.
 - Observations of the teacher, counter-evidence, re-estimation and disagreement (the rest of LX-CLASS, Ξ23) come in the
   second part, with tests/counter_evidence.js. Screens come in UI-2 (PR 19).
+- The screen (UI-2, `src/features/classroom/ui/inst-picture.ts`, `#/inst/class/<class>/picture`) shows only what the
+  server returns, lists who needs help by id, and asks the page's root for the options' tags with the event
+  `noema-inst-option-tags` (`src/features/classroom/ui/inst-tags.ts`); with no answer the map has no tags.

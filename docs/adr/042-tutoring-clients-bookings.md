@@ -41,3 +41,8 @@ summer, so fixed UTC offsets are wrong twice a year.
 - Lesson packages, charges and the balance (through the payments port), reminders, `.ics` files and the parent's
   progress report come in PR 15's next parts; the screens in UI-2 (PR 19).
 - `019_tutoring.sql` installs `btree_gist` (in the `extensions` schema where Supabase keeps extensions).
+- The screens (UI-2, `src/features/tutoring/ui/`): a tutor's clients, a client's page, the week's calendar with the free
+  slots and the weekly hours (no operation reads the hours back, so the editor starts from the zone and the lesson's
+  length that `tutor.find_slots` returns and saving replaces them whole); moving a lesson books the new time first and
+  then cancels the old one, so a refused time leaves it where it was; a learner or a guardian finds their clients
+  through their `tutor.*` notifications (no operation lists them) and books one of the tutor's free slots.

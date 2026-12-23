@@ -187,6 +187,10 @@ and `/terms`, and the functions of dist/functions at their paths (the Claude con
 connector's OAuth metadata. The connector's secrets come from the environment as on Netlify (`NOEMA_GEMINI_API_KEY`,
 `NOEMA_EMBED_MODEL`, `NOEMA_TUTOR_PAYWALL`). `.github/workflows/image.yml` builds `ghcr.io/anrpg/noema-web` with the same
 `main-…` / `release-…` tags as noema-api. Locally: `python3 tools/build.py site && node --experimental-strip-types src/composition/web-node.ts`.
+The app itself calls noema-api for the institutions area (docs/adr/054): the typed client generated from the registry
+(`src/contracts/generated/ops-sdk.ts`) over `src/adapters/http-ops/transport.ts`, at the `apiUrl` noema-web writes into
+/config.js from `NOEMA_API_URL`, signed with the learner's Supabase session; `NOEMA_INSTITUTIONS=on` shows the area. The
+app's origin must be in the API's `NOEMA_API_ORIGINS`.
 
 ### Sign in with Google
 

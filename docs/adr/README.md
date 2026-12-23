@@ -57,3 +57,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [051](051-dashboards.md) | The dashboards per role: tiles that name their source, no number under five learners | accepted |
 | [052](052-code-activities.md) | Coding activities (code@1): real code in the browser, graded by hidden tests | accepted |
 | [053](053-language-progress-learning-log.md) | A language course's progress on the learning log, scheduled by FSRS-6 | accepted |
+| [054](054-institution-screens.md) | The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens | accepted |

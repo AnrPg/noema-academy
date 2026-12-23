@@ -38,3 +38,5 @@ teacher's decision (ADR 037).
 
 - The class's insight (PR 17) may later use how reviews agree with the teacher's grade.
 - The screens come in UI-2 (PR 19).
+- Since UI-2 the teacher asks for reviews on the assignment's page, and learners write theirs on
+  #/inst/assign/mine/<assignment>/review/<review> and read those received, without who wrote an anonymous one.

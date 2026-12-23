@@ -222,6 +222,9 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.issue_grant': 'grant.issue',
   'audit.search': 'audit.read',
   'audit.verify_chain': 'audit.read',
+  // the oversight queue: any member lists (managers all, anyone else their own); a manager decides
+  'audit.list_oversight': 'tenant.read',
+  'audit.decide_oversight': 'oversight.decide',
   // a manager asks a guardian (a learner may ask for themselves: the consent rules below)
   'iam.request_guardian_consent': 'consent.manage',
   'audit.get_dpa': 'tenant.read',

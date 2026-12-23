@@ -115,5 +115,8 @@ The learning log belongs to the learner. An institution needs to see the learnin
 - Events: `ShareContractChanged` once per change of status (its id names the contract and the status, so answering the
   same request again is the same event) and `LearningEventsShared` for a batch that kept something (its id is a hash of
   the batch). Both carry ids and counts only.
+- The learner's screens (UI-2, `src/features/classroom/ui/inst-share.ts`): what they share, and each contract's terms
+  shown in full before Accept or Decline, then what the class has seen. A class's invitations are joined at
+  `#/inst/class/join/<code>`.
 - The gate `tests/share_contract.js` runs 20 events of a log through the filter and the server: only the 7 the contract
   covers leave, and the server refuses each of the others; `tests/rls_isolation.py` proves the policies on PostgreSQL.

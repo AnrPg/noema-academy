@@ -1,0 +1,124 @@
+/* The HTTP transport of noema-api's SDK (docs/adr/054): queries by GET with their input and the ETag cache, commands by POST
+   with one Idempotency-Key for every retry, Bearer, problems as NoemaError with the server's code, no answer as
+   dependency.unavailable. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { NoemaError } from '../../kernel/errors.ts';
+import { httpOpsTransport, opPath, type HttpOpsSettings } from './transport.ts';
+
+const KINDS: Record<string, 'query' | 'command' | 'job'> = {
+  'report.get_x': 'query',
+  'assign.publish': 'command',
+  'audit.request_export': 'job',
+};
+const envelope = (data: unknown): Response =>
+  new Response(JSON.stringify({ data, receipt: { operation: 'x' }, reasons: [], nextActions: ['n.a'], warnings: [], provenance: {} }), {
+    status: 200,
+    headers: { 'content-type': 'application/json', etag: 'W/"e1"' },
+  });
+
+function setup(answers: ((req: Request) => Response | Promise<Response>)[], o: Partial<HttpOpsSettings> = {}) {
+  const seen: Request[] = [];
+  let k = 0;
+  const t = httpOpsTransport({
+    baseUrl: 'https://api.test/',
+    fetch: async req => {
+      seen.push(req.clone());
+      const a = answers.shift();
+      if (!a) throw new TypeError('no answer');
+      return a(req);
+    },
+    token: () => Promise.resolve('tok'),
+    kindOf: op => KINDS[op],
+    newKey: () => `k${String(++k)}`,
+    sleep: () => Promise.resolve(),
+    locale: () => 'el',
+    ...o,
+  });
+  return { t, seen };
+}
+
+test('the path of an operation is the server’s', () => {
+  assert.equal(opPath('report.get_dashboard'), '/v1/report/get-dashboard');
+});
+
+test('a query: GET with ?input, Bearer and the language; its data and its envelope', async () => {
+  const { t, seen } = setup([() => envelope({ n: 1 })]);
+  assert.deepEqual(await t.call('report.get_x', { tenantId: 'tn_1' }), { n: 1 });
+  const r = seen[0];
+  assert.equal(r?.method, 'GET');
+  assert.equal(r.url, 'https://api.test/v1/report/get-x?input=' + encodeURIComponent('{"tenantId":"tn_1"}'));
+  assert.equal(r.headers.get('authorization'), 'Bearer tok');
+  assert.equal(r.headers.get('accept-language'), 'el');
+  assert.equal(r.headers.get('idempotency-key'), null);
+  assert.deepEqual(t.lastEnvelope()?.nextActions, ['n.a']);
+});
+
+test('a query asked again sends its ETag; a 304 answers from the copy kept; clear() forgets it', async () => {
+  const { t, seen } = setup([() => envelope({ n: 1 }), () => new Response(null, { status: 304 }), () => envelope({ n: 2 })]);
+  await t.call('report.get_x', {});
+  assert.deepEqual(await t.call('report.get_x', {}), { n: 1 });
+  assert.equal(seen[1]?.headers.get('if-none-match'), 'W/"e1"');
+  t.clear();
+  assert.deepEqual(await t.call('report.get_x', {}), { n: 2 });
+  assert.equal(seen[2]?.headers.get('if-none-match'), null);
+});
+
+test('a command: POST with its body and one Idempotency-Key kept for its retries', async () => {
+  const { t, seen } = setup([
+    () => new Response(null, { status: 503, headers: { 'retry-after': '1' } }),
+    () => {
+      throw new TypeError('offline');
+    },
+    () => envelope({ ok: true }),
+  ]);
+  assert.deepEqual(await t.call('assign.publish', { a: 1 }), { ok: true });
+  assert.equal(seen.length, 3);
+  assert.deepEqual(
+    seen.map(r => r.headers.get('idempotency-key')),
+    ['k1', 'k1', 'k1'],
+  );
+  assert.equal(seen[0]?.method, 'POST');
+  assert.equal(await seen[0].text(), '{"a":1}');
+});
+
+test('the caller’s Idempotency-Key is used as given (a retry by the person keeps it)', async () => {
+  const { t, seen } = setup([() => envelope({})]);
+  await t.call('assign.publish', {}, { idempotencyKey: 'mine' });
+  assert.equal(seen[0]?.headers.get('idempotency-key'), 'mine');
+});
+
+test('a problem becomes a NoemaError with the server’s code and params', async () => {
+  const problem = {
+    type: 'x',
+    title: 'auth.forbidden',
+    status: 403,
+    code: 'auth.forbidden',
+    params: { action: 'grade.write' },
+    failureClass: 'x',
+    retryable: false,
+    detail: 'no',
+  };
+  const { t } = setup([
+    () => new Response(JSON.stringify(problem), { status: 403, headers: { 'content-type': 'application/problem+json' } }),
+  ]);
+  await assert.rejects(
+    t.call('report.get_x', {}),
+    (e: unknown) => e instanceof NoemaError && e.code === 'auth.forbidden' && e.params['action'] === 'grade.write',
+  );
+});
+
+test('no answer after the retries is dependency.unavailable; an unknown operation ops.unknown', async () => {
+  const { t } = setup([]);
+  await assert.rejects(
+    t.call('report.get_x', {}),
+    (e: unknown) => e instanceof NoemaError && e.code === 'dependency.unavailable' && e.retryable,
+  );
+  await assert.rejects(t.call('nope.op', {}), (e: unknown) => e instanceof NoemaError && e.code === 'ops.unknown');
+});
+
+test('signed out: no Authorization; a 401 without a problem body is auth.not_signed_in', async () => {
+  const { t, seen } = setup([() => new Response('', { status: 401 })], { token: () => Promise.resolve(null) });
+  await assert.rejects(t.call('report.get_x', {}), (e: unknown) => e instanceof NoemaError && e.code === 'auth.not_signed_in');
+  assert.equal(seen[0]?.headers.get('authorization'), null);
+});

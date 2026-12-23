@@ -1,0 +1,171 @@
+{
+  "@@locale": "en",
+  "inst.tab": "Institutions",
+  "@inst.tab": {
+    "description": "The frame's tab (and crumb) of the institutions area: schools, centres and tutoring practices the person belongs to. One or two words."
+  },
+  "inst.tabSub": "Your schools, classes and tutoring",
+  "@inst.tabSub": {
+    "description": "Tooltip of the institutions tab."
+  },
+  "inst.nav.label": "Sections",
+  "@inst.nav.label": {
+    "description": "Accessible name of the institutions area's navigation (the row of its sections)."
+  },
+  "inst.nav.home": "Overview",
+  "@inst.nav.home": {
+    "description": "Nav entry and crumb of the area's home page."
+  },
+  "inst.tenant.label": "Institution",
+  "@inst.tenant.label": {
+    "description": "Label of the switcher between the institutions the person belongs to."
+  },
+  "inst.home.lead": "What you can do here",
+  "@inst.home.lead": {
+    "description": "Heading above the list of the sections the person can open."
+  },
+  "inst.home.soon": "The pages for your role arrive here soon.",
+  "@inst.home.soon": {
+    "description": "Home of the area when no section is there yet for the person's roles."
+  },
+  "inst.home.role.owner": "As the owner you will manage the institution, its people and its settings.",
+  "@inst.home.role.owner": {
+    "description": "Home: what an owner will find here. One sentence."
+  },
+  "inst.home.role.admin": "As an administrator you will manage members, invitations and settings.",
+  "@inst.home.role.admin": {
+    "description": "Home: what an administrator will find here. One sentence."
+  },
+  "inst.home.role.teacher": "As a teacher you will find your classes, assignments, gradebook and tutoring.",
+  "@inst.home.role.teacher": {
+    "description": "Home: what a teacher will find here. One sentence."
+  },
+  "inst.home.role.staff": "As staff you will find the work the institution gives you.",
+  "@inst.home.role.staff": {
+    "description": "Home: what a staff member will find here. One sentence."
+  },
+  "inst.home.role.learner": "As a learner you will find your classes, what is due and your feedback.",
+  "@inst.home.role.learner": {
+    "description": "Home: what a learner will find here. One sentence."
+  },
+  "inst.home.role.guardian": "As a guardian you will see how your child is doing.",
+  "@inst.home.role.guardian": {
+    "description": "Home: what a guardian (parent) will find here. One sentence."
+  },
+  "inst.role.owner": "Owner",
+  "@inst.role.owner": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.admin": "Administrator",
+  "@inst.role.admin": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.teacher": "Teacher",
+  "@inst.role.teacher": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.staff": "Staff",
+  "@inst.role.staff": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.learner": "Learner",
+  "@inst.role.learner": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.role.guardian": "Guardian",
+  "@inst.role.guardian": {
+    "description": "A role in an institution, on a small pill."
+  },
+  "inst.kind.tutor": "Tutoring",
+  "@inst.kind.tutor": {
+    "description": "The kind of an institution, on a small pill: a private tutor's practice."
+  },
+  "inst.kind.centre": "Learning centre",
+  "@inst.kind.centre": {
+    "description": "The kind of an institution, on a small pill: a learning centre (frontistirio)."
+  },
+  "inst.kind.school": "School",
+  "@inst.kind.school": {
+    "description": "The kind of an institution, on a small pill."
+  },
+  "inst.kind.university": "University",
+  "@inst.kind.university": {
+    "description": "The kind of an institution, on a small pill."
+  },
+  "inst.state.loading": "Loading…",
+  "@inst.state.loading": {
+    "description": "Shown while a page of the institutions area loads."
+  },
+  "inst.state.retry": "Try again",
+  "@inst.state.retry": {
+    "description": "Button under an error: load again."
+  },
+  "inst.state.signedOut": "Sign in with your cloud account to see your schools and classes.",
+  "@inst.state.signedOut": {
+    "description": "The institutions area when the person is not signed in to a cloud account."
+  },
+  "inst.state.signIn": "Sign in",
+  "@inst.state.signIn": {
+    "description": "Button: open the sign-in."
+  },
+  "inst.state.none": "You are not in a school or tutoring practice yet. An invitation from your teacher brings you in.",
+  "@inst.state.none": {
+    "description": "The institutions area when the person belongs to no institution yet."
+  },
+  "inst.state.noApi": "This website is not connected to the institutions’ server yet.",
+  "@inst.state.noApi": {
+    "description": "The institutions area when this website has no server set for it."
+  },
+  "inst.state.notFound": "This page does not exist or is not for your role.",
+  "@inst.state.notFound": {
+    "description": "An address of the institutions area that is no page, or not one for the person's role."
+  },
+  "inst.state.home": "Back to the overview",
+  "@inst.state.home": {
+    "description": "Button: back to the area's overview."
+  },
+  "inst.err.other": "Something went wrong. Try again in a moment.",
+  "@inst.err.other": {
+    "description": "A general error in the institutions area (no better text for the server's code)."
+  },
+  "inst.err.auth.forbidden": "Your role may not do this here.",
+  "@inst.err.auth.forbidden": {
+    "description": "Server error auth.forbidden: the person's role may not do this."
+  },
+  "inst.err.auth.missing_scope": "Your sign-in does not allow this. Sign in again.",
+  "@inst.err.auth.missing_scope": {
+    "description": "Server error auth.missing_scope: the sign-in does not allow this."
+  },
+  "inst.err.state.not_found": "This was not found. It may have been removed.",
+  "@inst.err.state.not_found": {
+    "description": "Server error state.not_found."
+  },
+  "inst.err.state.stale_revision": "Someone changed this meanwhile. Load it again and retry.",
+  "@inst.err.state.stale_revision": {
+    "description": "Server error state.stale_revision: someone else changed it first."
+  },
+  "inst.err.dependency.unavailable": "The server cannot be reached. Check your connection and try again.",
+  "@inst.err.dependency.unavailable": {
+    "description": "Server cannot be reached (network or server down)."
+  },
+  "inst.err.rate.limited": "Too many requests. Wait a moment and try again.",
+  "@inst.err.rate.limited": {
+    "description": "Server error rate.limited."
+  },
+  "inst.err.input.invalid": "Something in the form is not valid. Check it and try again.",
+  "@inst.err.input.invalid": {
+    "description": "Server error input.invalid: what was sent is not valid."
+  },
+  "inst.err.input.constraint": "This goes against a rule here. Change it and try again.",
+  "@inst.err.input.constraint": {
+    "description": "Server error input.constraint: a rule of the institution forbids this value."
+  },
+  "inst.err.human.approval_required": "A manager has to approve this first.",
+  "@inst.err.human.approval_required": {
+    "description": "Server error human.approval_required: a manager must approve first."
+  },
+  "inst.err.idempotency.key_conflict": "This was already sent with other content. Load the page again.",
+  "@inst.err.idempotency.key_conflict": {
+    "description": "Server error idempotency.key_conflict: the same request was sent with other content."
+  }
+}

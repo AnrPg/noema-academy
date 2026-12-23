@@ -10,6 +10,7 @@
  */
 import { area5Door, type Area5Door } from './area5.ts';
 import { lessonUpdatesDoor } from './lesson-updates-door.ts';
+import { instDoor } from './inst-door.ts';
 import { pageBridgeUi } from './bridges-ui.ts';
 import { pageTranslationUi } from './translation-ui.ts';
 import type { BridgeUi } from '../features/bridges/ui/help.ts';
@@ -61,6 +62,7 @@ export function createApp(win: Window = window): App {
   const core = phase2((win as unknown as { NoemaCore: NoemaCoreBridge }).NoemaCore);
   guardDom();
   // 🌐 the translation of shared texts and 文A language help: their screens over NoemaCore.mt / NoemaCore.bridges (NoemaShell.mt, .bridge)
+  const uiScript = (document.currentScript as HTMLScriptElement | null)?.src;
   const mt = pageTranslationUi(win as never),
     bridge = pageBridgeUi(win as never),
     // 💬→📖 a chat with the tutor used to improve a lesson (docs/LESSON_UPDATES.md)
@@ -829,6 +831,8 @@ export function createApp(win: Window = window): App {
   });
   // #/author: the activity author (its code loads on the first visit: build/author.js)
   registerAuthorPage(shell, N);
+  // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
+  instDoor(win, { document }, uiScript, shell);
   // the 5-minute try's bar, above the top bar
   const bar = document.createElement('noema-preview-bar');
   shell.preview.append(bar);

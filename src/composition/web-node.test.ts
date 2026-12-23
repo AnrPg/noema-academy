@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
+import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
-import { createWeb, headersFor, parseHeaders, withSiteUrl } from './web-node.ts';
+import { createWeb, headersFor, parseHeaders, withInstitutions, withSiteUrl } from './web-node.ts';
 
 test('_headers: rules in order, a later value replacing an earlier one', () => {
   const rules = parseHeaders('/*\n  X-Content-Type-Options: nosniff\n/engine/*\n  Cache-Control: public, max-age=300\n');
@@ -19,6 +20,19 @@ test('config.js: siteUrl becomes the address the app is served at', () => {
   const out = withSiteUrl(js, 'https://noema-staging.anr.4kq.net');
   assert.match(out, /siteUrl: 'https:\/\/noema-staging\.anr\.4kq\.net'/);
   assert.match(out, /supabaseUrl: 'https:\/\/db\.example'/);
+});
+
+test('config.js: the institutions area’s server and flag are added after the build’s object (docs/adr/054)', () => {
+  const js = "window.NOEMA_CONFIG = { siteUrl: 'https://x' };\n";
+  assert.equal(withInstitutions(js, {}), js);
+  const out = withInstitutions(js, { apiUrl: 'https://api.noema-staging.anr.4kq.net/', institutions: true });
+  const w: { NOEMA_CONFIG?: Record<string, unknown> } = {};
+  runInNewContext(out, { window: w });
+  assert.deepEqual(JSON.parse(JSON.stringify(w.NOEMA_CONFIG)), {
+    siteUrl: 'https://x',
+    apiUrl: 'https://api.noema-staging.anr.4kq.net',
+    institutions: true,
+  });
 });
 
 test('the server: files, aliases, functions, config.js, 404 and no way out of the site folder', async () => {

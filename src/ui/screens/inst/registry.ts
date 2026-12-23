@@ -1,0 +1,144 @@
+/**
+ * THE INSTITUTIONS AREA'S SCREEN REGISTRY (docs/adr/054, docs/handoff/ui2-screens.md): what a screen module declares so the
+ * area (area.ts) can route to it, put it in the area's nav and show it only to the roles that may use it. A module of
+ * screens (one per area, e.g. src/features/tutoring/ui/inst.ts) exports a list of InstScreenDef; the composition root of
+ * the lazy piece (src/composition/inst-screens.ts) lists the modules once, so a new screen never edits shared code.
+ *
+ *   export const TUTOR_SCREENS: readonly InstScreenDef[] = [
+ *     { id: 'tutor.clients', area: 'tutor', path: 'tutor', tag: 'noema-inst-tutor-clients', element: TutorClients,
+ *       title: 'inst.tutor.clients.title', roles: ['owner', 'teacher'], nav: { label: 'inst.tutor.nav', icon: 'user', order: 10 } },
+ *     { id: 'tutor.client', area: 'tutor', path: 'tutor/client/:clientId', tag: 'noema-inst-tutor-client', element: TutorClient,
+ *       title: 'inst.tutor.client.title', roles: ['owner', 'teacher'], parent: 'tutor.clients' },
+ *   ];
+ *
+ * Paths are under #/inst/ (the shell's page "inst"): 'tutor' is #/inst/tutor, ':name' one segment, ':name?' an optional
+ * last one, '*rest' the rest (src/ui/router/routes.ts). The first matching screen in the registry's order wins.
+ */
+import type { Role } from '../../../contracts/tenancy.ts';
+import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
+import { defineRoutes, splitHash, type Query } from '../../router/routes.ts';
+import type { IconName } from '../../kit/icons.ts';
+
+/** The areas of UI-2 and the area's own home. Each area has its i18n component (i18n/inst-<area>/). */
+export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify'] as const;
+export type InstArea = (typeof INST_AREAS)[number];
+
+/** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
+export interface InstTenant {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'tutor' | 'centre' | 'school' | 'university' | null;
+  readonly roles: readonly Role[];
+}
+
+/** What every screen gets from the area when it is mounted (its `ctx` property). */
+export interface InstContext {
+  /** the typed client of noema-api (one method per operation: ops.reportGetDashboard({ tenantId }) …) */
+  readonly ops: NoemaOpsClient;
+  /** the tenant now chosen in the switcher */
+  readonly tenant: InstTenant;
+  /** the signed-in person's id (the token's subject) */
+  readonly person: string;
+  /** the route's parameters (':clientId' → params.clientId) and the address's query (after ?) */
+  readonly params: Readonly<Record<string, string>>;
+  readonly query: Query;
+  /** true when the person has one of these roles in the tenant */
+  can(...roles: readonly Role[]): boolean;
+  /** the address of a screen of the registry, e.g. href('tutor.client', { clientId }) */
+  href(screenId: string, params?: Readonly<Record<string, string>>, query?: Query): string;
+  /** goes to an address of the app (#/…) */
+  go(hash: string): void;
+  /** a short message at the foot of the screen (Noema.toast) — words already translated */
+  toast(text: string): void;
+}
+
+/** A screen of the area. The element is a NoemaScreen (light DOM) with a `ctx` property: src/ui/screens/inst/screen.ts InstScreen. */
+export interface InstScreenDef {
+  /** unique, '<area>.<name>' */
+  readonly id: string;
+  readonly area: InstArea;
+  /** the path under #/inst/ ('' is the area's home, #/inst) */
+  readonly path: string;
+  /** the custom element's tag ('noema-inst-…'), defined by the area once */
+  readonly tag: string;
+  readonly element: CustomElementConstructor;
+  /** the i18n key of its title (the crumb) */
+  readonly title: string;
+  /** who sees it: a person with any of these roles in the tenant (the server still checks every operation) */
+  readonly roles: readonly Role[];
+  /** an entry of the area's nav (screens without one are reached from another screen) */
+  readonly nav?: {
+    readonly label: string;
+    readonly icon: IconName;
+    readonly order: number;
+    readonly sub?: string;
+    readonly badge?: InstNavBadge;
+  };
+  /** the screen above it in the crumbs (a list above its item) */
+  readonly parent?: string;
+}
+
+/**
+ * A number beside a nav entry (e.g. the unread notifications): read when the tenant is chosen and again when a screen
+ * asks for it (it dispatches INST_BADGES_EVENT); hidden when 0. `label` is an i18n key with {n} for screen readers.
+ */
+export interface InstNavBadge {
+  count(ctx: InstContext): Promise<number>;
+  readonly label: string;
+}
+
+/** a screen dispatches this (bubbling) after a change that moves a nav badge, so the area reads the badges again */
+export const INST_BADGES_EVENT = 'noema-inst-badges';
+
+export interface InstMatch {
+  readonly screen: InstScreenDef;
+  readonly params: Readonly<Record<string, string>>;
+  readonly query: Query;
+}
+
+export interface InstRegistry {
+  readonly screens: readonly InstScreenDef[];
+  /** the screen of an address (#/inst/…), or null */
+  match(hash: string): InstMatch | null;
+  href(screenId: string, params?: Readonly<Record<string, string>>, query?: Query): string;
+  /** the nav entries a person with these roles sees, in order */
+  nav(roles: readonly Role[]): readonly InstScreenDef[];
+  get(screenId: string): InstScreenDef | undefined;
+}
+
+export const sees = (s: Pick<InstScreenDef, 'roles'>, roles: readonly Role[]): boolean => s.roles.some(r => roles.includes(r));
+
+/** The registry over every module's screens; refuses two screens with one id or one tag. */
+export function instRegistry(modules: readonly (readonly InstScreenDef[])[]): InstRegistry {
+  const screens = modules.flat();
+  const ids = new Set<string>(),
+    tags = new Set<string>();
+  for (const s of screens) {
+    if (ids.has(s.id)) throw new Error(`two institution screens are named ${s.id}`);
+    if (tags.has(s.tag)) throw new Error(`two institution screens use the tag ${s.tag}`);
+    if (!s.id.startsWith(s.area + '.')) throw new Error(`the screen ${s.id} must start with its area (${s.area}.)`);
+    if (!/^noema-inst-[a-z0-9-]+$/.test(s.tag)) throw new Error(`the screen ${s.id}: its tag must be noema-inst-…`);
+    ids.add(s.id);
+    tags.add(s.tag);
+  }
+  const routes = defineRoutes(Object.fromEntries(screens.map(s => [s.id, ('/inst/' + s.path).replace(/\/+$/, '')])));
+  const byId = new Map(screens.map(s => [s.id, s]));
+  return {
+    screens,
+    match(hash) {
+      const m = routes.match(hash);
+      const screen = m ? byId.get(m.name) : undefined;
+      return m && screen ? { screen, params: m.params, query: m.query } : null;
+    },
+    href(screenId, params = {}, query) {
+      return routes.href(screenId, params, query);
+    },
+    nav(roles) {
+      return screens.filter(s => s.nav && sees(s, roles)).sort((a, b) => (a.nav?.order ?? 0) - (b.nav?.order ?? 0));
+    },
+    get: id => byId.get(id),
+  };
+}
+
+/** '#/inst/…' → true (the shell's page "inst") */
+export const isInstHash = (hash: string): boolean => splitHash(hash).path[0] === 'inst';

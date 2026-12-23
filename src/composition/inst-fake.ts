@@ -1,0 +1,227 @@
+/**
+ * The institutions area without a server (docs/adr/054, docs/handoff/ui2-screens.md): noema-api itself (createApi, the
+ * real operation bus, every handler, the memory adapters) answering in this process, reached through the app's real HTTP
+ * transport (src/adapters/http-ops/transport.ts) — so a screen's test calls exactly what the app calls, and the server's
+ * rules (roles, row-level rules, validation) answer as they do in the cluster. Node only (it bundles the server):
+ * the browser tests route the page's calls to `fake.api.fetch` (tests/inst_harness.js).
+ *
+ *   const fake = fakeInstitutions();                 // an empty server, its clock at fake.now()
+ *   const demo = await seedDemoSchool(fake);         // a demo school and a tutoring practice (DEMO below)
+ *   const ops = fake.client(demo.people.teacher);    // the typed client as that person: ops.classListSpaces({ tenantId })
+ *   const ctx = fake.context(demo.people.teacher, demo.school.id)  // an InstContext for mounting one screen
+ *
+ * Tokens are "fake:<person id>": the fake's verifier takes them as that person, with a signed-in person's scopes.
+ */
+import { createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { ok } from '../kernel/result.ts';
+import type { Role } from '../contracts/tenancy.ts';
+import { DPA_VERSION } from '../contracts/consent.ts';
+import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
+import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
+import { memoryTenancy, type MemoryTenancy } from '../adapters/memory/tenancy.ts';
+import { memoryFiles, type MemoryFiles } from '../adapters/storage/memory-files.ts';
+import type { InstContext, InstTenant } from '../ui/screens/inst/registry.ts';
+import { createApi, forgetOf, type Api } from './api.ts';
+import { instScreens } from './inst-screens.ts';
+
+export const FAKE_API_URL = 'https://api.inst.test';
+export const fakeToken = (person: string): string => 'fake:' + person;
+
+export interface FakeInstitutions {
+  readonly api: Api;
+  /** the memory store behind the server (memberships and relations a seed adds directly, as the tests of the handlers do) */
+  readonly store: MemoryTenancy;
+  /** the file store behind the server: files.put(token, bytes, mime, now) stands for a device's upload of a part */
+  readonly files: MemoryFiles;
+  now(): number;
+  /** moves the server's clock (ms since the epoch) */
+  setNow(t: number): void;
+  /** the app's HTTP transport, as this person (service: the platform's service acting for them), to the fake API */
+  transport(person: string, service?: boolean): HttpOpsTransport;
+  client(person: string, service?: boolean): NoemaOpsClient;
+  /** what a screen gets from the area: as this person, in this tenant (their roles read from the server) */
+  context(
+    person: string,
+    tenantId: string,
+    route?: { params?: Readonly<Record<string, string>>; query?: Readonly<Record<string, string>> },
+  ): Promise<InstContext>;
+}
+
+export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitutions {
+  let now = o.now ?? Date.UTC(2027, 1, 1, 9);
+  let n = 0;
+  const clock = (): number => now;
+  const newId = (): string => `fk${String(++n).padStart(6, '0')}`;
+  const outbox = memoryOutbox(clock);
+  const jobs = memoryJobStore();
+  const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
+  const files = memoryFiles();
+  const api = createApi(
+    { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*' },
+    {
+      now: clock,
+      newId,
+      jobs,
+      outbox,
+      tenancy: store.transact,
+      files,
+      verifier: {
+        // "fake:<id>" is that person; "fake-service:<id>" the platform's service acting for them (what creates a school)
+        verify: token =>
+          Promise.resolve(
+            ok({
+              subject: token.replace(/^fake(-service)?:/, ''),
+              role: token.startsWith('fake-service:') ? 'service_role' : 'authenticated',
+              scopes: [],
+              expiresAt: now + 3_600_000,
+            }),
+          ),
+      },
+    },
+  );
+  const transport = (person: string, service = false): HttpOpsTransport =>
+    httpOpsTransport({
+      baseUrl: FAKE_API_URL,
+      fetch: req => api.fetch(req),
+      token: () => Promise.resolve(service ? 'fake-service:' + person : fakeToken(person)),
+      kindOf: op => OPERATION_KINDS[op],
+      newKey: () => `key-${newId()}`,
+      sleep: () => Promise.resolve(),
+    });
+  const client = (person: string, service = false): NoemaOpsClient => createClient(transport(person, service));
+  const registry = instScreens();
+  return {
+    api,
+    store,
+    files,
+    now: clock,
+    setNow: t => {
+      now = t;
+    },
+    transport,
+    client,
+    async context(person, tenantId, route = {}) {
+      const ops = client(person);
+      const m = (await ops.iamListMyMemberships({})).memberships.find(x => x.tenantId === tenantId);
+      if (!m) throw new Error(`${person} is not a member of ${tenantId}`);
+      const tenant: InstTenant = { id: m.tenantId, name: m.tenantName ?? m.tenantId, kind: m.tenantKind ?? null, roles: m.roles };
+      return {
+        ops,
+        tenant,
+        person,
+        params: route.params ?? {},
+        query: route.query ?? {},
+        can: (...roles) => roles.some(r => tenant.roles.includes(r)),
+        href: (id, params, query) => registry.href(id, params, query),
+        go: () => undefined,
+        toast: () => undefined,
+      };
+    },
+  };
+}
+
+/** The people of the demo (ids are what the fake's tokens name). */
+export const DEMO = Object.freeze({
+  owner: 'p_owner',
+  teacher: 'p_teacher',
+  guardian: 'p_guardian',
+  learners: Object.freeze(['p_ana', 'p_ben', 'p_chloe', 'p_dan', 'p_eva', 'p_fay']),
+  outsider: 'p_outsider',
+});
+
+export interface DemoSchool {
+  readonly people: typeof DEMO;
+  /** a school: owner, a teacher, six learners in one class, a guardian of the first learner */
+  readonly school: { readonly id: string; readonly name: string };
+  readonly classId: string;
+  /** an assignment of the class (20 points, due in two days, published), handed in by the first two learners */
+  readonly assignmentId: string;
+  /** the class's gradebook: categories homework (30) and tests (70), a test grade for every learner */
+  readonly categories: readonly string[];
+  /** the teacher's own tutoring practice: the first learner as a client, with a booking tomorrow */
+  readonly practice: { readonly id: string; readonly name: string };
+  readonly clientId: string;
+  readonly bookingId: string;
+}
+
+const iso = (t: number): string => new Date(t).toISOString();
+const DAY = 86_400_000;
+
+/**
+ * Builds the demo every screen test starts from (the same each time: the fake's ids and clock are deterministic).
+ * The teacher belongs to two tenants (the school and their practice), so the tenant switcher has something to switch.
+ */
+export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool> {
+  const as = (p: string): NoemaOpsClient => fake.client(p);
+  const member = async (tenantId: string, personId: string, role: Role, by: string = DEMO.owner): Promise<void> => {
+    const t = fake.now();
+    await fake.store.transact(by, tx =>
+      tx.tenancy.addMembership({ tenantId, personId, roles: [role], status: 'active', createdAt: t, updatedAt: t }),
+    );
+  };
+  const owner = as(DEMO.owner),
+    teacher = as(DEMO.teacher);
+  // a school is created by the platform's service, for its owner
+  const school = await fake.client(DEMO.owner, true).orgCreateTenant({ kind: 'school', name: 'Demo School', country: 'GR' });
+  await member(school.id, DEMO.teacher, 'teacher');
+  await member(school.id, DEMO.guardian, 'guardian');
+  const first = DEMO.learners[0] ?? 'p_ana';
+  await fake.store.transact(DEMO.owner, tx =>
+    tx.access.addRelation({
+      tenantId: school.id,
+      subjectId: DEMO.guardian,
+      relation: 'guardian_of',
+      objectId: first,
+      createdBy: DEMO.owner,
+      createdAt: fake.now(),
+    }),
+  );
+  await owner.auditSignDpa({ tenantId: school.id, textVersion: DPA_VERSION, signerName: 'Demo Owner', signerRole: 'Owner' });
+  const space = await teacher.classCreateSpace({ tenantId: school.id, title: 'Maths B' });
+  const inv = await teacher.enrolCreateInvitation({ tenantId: school.id, role: 'learner', classId: space.id });
+  for (const p of DEMO.learners) await as(p).enrolAcceptInvitation({ code: inv.code });
+  const assignment = await teacher.assignCreateFromBank({
+    tenantId: school.id,
+    classId: space.id,
+    title: 'Fractions',
+    dueAt: iso(fake.now() + 2 * DAY),
+    items: ['q1', 'q2'],
+    points: 20,
+    latePolicy: { kind: 'accept' },
+  });
+  await teacher.assignPublish({ tenantId: school.id, assignmentId: assignment.id });
+  for (const p of DEMO.learners.slice(0, 2)) {
+    const ops = as(p);
+    await ops.assignStartSubmission({ tenantId: school.id, assignmentId: assignment.id });
+    await ops.assignSubmit({ tenantId: school.id, assignmentId: assignment.id, clientKey: 'demo-' + p, text: 'My answers' });
+  }
+  const categories = [
+    { key: 'homework', name: 'Homework', weight: 30 },
+    { key: 'tests', name: 'Tests', weight: 70 },
+  ];
+  await teacher.gradeDefineCategories({ tenantId: school.id, classId: space.id, categories });
+  for (const [i, p] of DEMO.learners.entries())
+    await teacher.gradeRecord({ tenantId: school.id, classId: space.id, learnerId: p, category: 'tests', value: String(12 + i) });
+  // the teacher's own practice, with the first learner as a client and a lesson tomorrow
+  const practice = await teacher.orgCreateTenant({ kind: 'tutor', name: 'Demo Tutoring', country: 'GR' });
+  await member(practice.id, first, 'learner', DEMO.teacher);
+  await teacher.auditSignDpa({ tenantId: practice.id, textVersion: DPA_VERSION, signerName: 'Demo Teacher', signerRole: 'Owner' });
+  const client = await teacher.tutorAddClient({ tenantId: practice.id, learnerId: first, name: 'Ana' });
+  await teacher.tutorSetAvailability({
+    tenantId: practice.id,
+    timeZone: 'Europe/Athens',
+    rules: [1, 2, 3, 4, 5, 6, 7].map(day => ({ day, start: '08:00', end: '21:00' })),
+    lessonMinutes: 60,
+  });
+  const booking = await teacher.tutorBook({ tenantId: practice.id, clientId: client.id, startsAt: iso(fake.now() + DAY + 2 * 3_600_000) });
+  return {
+    people: DEMO,
+    school: { id: school.id, name: school.name },
+    classId: space.id,
+    assignmentId: assignment.id,
+    categories: categories.map(c => c.key),
+    practice: { id: practice.id, name: practice.name },
+    clientId: client.id,
+    bookingId: booking.id,
+  };
+}

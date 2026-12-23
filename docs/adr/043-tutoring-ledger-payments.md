@@ -46,3 +46,6 @@ real vendors come later (TD-15). Money must never be a float, and a record of mo
   provider is called inside the unit of work today, which suits `manual`; a vendor that redirects the payer answers
   pending and settles by its notification.
 - The screens come in UI-2 (PR 19); reminders, `.ics` files and the parent's progress report in PR 15's next part.
+- The screens (UI-2): the client's ledger with its balance per currency, packages and entries, and the forms of a
+  charge, a payment received (`manual`), a refund and a package; amounts are typed in the currency's units and sent in
+  minor units (Intl's digits of the currency).

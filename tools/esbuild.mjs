@@ -28,6 +28,9 @@
                    on build/ui.js's Lit: NoemaShell.lessonUpdates loads it the first time one is opened.
      learner.js    src/composition/learner-piece.ts — the learning loop and the learning helpers' operations (learn.*, agents.*,
                    src/composition/learner-loop.ts), kind "lazy": NoemaCore.learner loads it the first time Today or Progress asks.
+     inst.js       src/composition/inst-piece.ts — the institutions area (#/inst, docs/adr/054), kind "lazy" on build/ui.js's Lit
+                   and kit: the door in build/ui.js (src/composition/inst-door.ts) runs it the first time the page opens, only
+                   when the site's config switches the area on.
      viewer.js     src/composition/viewer.ts — 👁 the file viewer (src/features/viewer: its readers, libraries' loader and screen),
                    kind "lazy" on build/ui.js's Lit: NoemaCore.viewer loads it the first time a file is opened or read.
      roadmaps-node.cjs  src/composition/roadmaps-node.ts — the Roadmaps domain and the bridges' lookup, CommonJS, for the node
@@ -82,7 +85,7 @@ const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4'];   // Base
 /** kind: page = a script of the site and the one-file bundle; worker = a Worker of the app; sw = the service worker;
     harness = a browser script for pages other than the app (not in the site); dev = a browser script the development pages load
     on demand (not in the site or the one-file bundle); node = a bundle for Node (format esm | cjs)
-    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui', defaultExport?: true }} Entry */
+    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui', templates?: 'collapse', defaultExport?: true }} Entry */
 /** defaultExport (a cjs node bundle): module.exports is the entry's default export itself (require(…) gives that object, as the older
     CommonJS files did), not a namespace with a `default` field */
 /** lazy = a script of the site and the one-file bundle the page runs only when it needs it (the one-file bundle keeps it as
@@ -111,6 +114,7 @@ export const ENTRIES = [
   { name: 'lang-activities', in: 'src/composition/lang-activities.ts', kind: 'lazy', shared: 'ui', out: 'lang-activities.js', budgetKB: 256 },   // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'viewer', in: 'src/composition/viewer.ts', kind: 'lazy', shared: 'ui', out: 'viewer.js', budgetKB: 64 },
   { name: 'lesson-updates', in: 'src/composition/lesson-updates-piece.ts', kind: 'lazy', shared: 'ui', out: 'lesson-updates.js', budgetKB: 96 },   // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 256 },   // the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's screens (src/features/*/ui/inst.ts) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6080 },   // (6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 560 },   // the runtimes' checks and code for the node suites (560: code@1's sandbox, grading and Python harness, ADR 052)
@@ -287,6 +291,47 @@ export function uiShared(root = ROOT) {
   };
 }
 
+/** The whitespace of Lit templates (an entry with `templates: 'collapse'`): in the static parts of every html``, svg`` and
+    css`` tagged template of src/, a run of spaces and tabs becomes one space, and a run with line breaks keeps only its line
+    breaks (the source map's lines stay where they were). HTML and CSS read any run of white space as one, so nothing
+    rendered changes; a template that holds <pre> or <textarea> is left as written, and so is a run after a backslash (a
+    line continuation). esbuild's minifier never touches a template's text: the indentation of the screens' templates
+    was about a tenth of build/inst.js. */
+export function collapseTemplates(root = ROOT) {
+  const SRC = path.join(root, 'src') + path.sep;
+  const TAGS = new Set(['html', 'svg', 'css']);
+  const squeeze = text => text.replace(/(\\?)([ \t\r\n]+)/g, (m, bs, ws) => (bs ? m : ws.includes('\n') ? '\n'.repeat(ws.split('\n').length - 1) : ' '));
+  return {
+    name: 'noema-collapse-templates',
+    async setup(b) {
+      const ts = (await import('typescript')).default;
+      b.onLoad({ filter: /\.ts$/ }, a => {
+        if (!a.path.startsWith(SRC) || a.path.includes(`${path.sep}node_modules${path.sep}`)) return undefined;
+        const text = readFileSync(a.path, 'utf8');
+        if (!/\b(html|svg|css)`/.test(text)) return undefined;
+        const file = ts.createSourceFile(a.path, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+        const edits = [];   // [start, end) of a template's static text
+        const visit = node => {
+          if (ts.isTaggedTemplateExpression(node) && ts.isIdentifier(node.tag) && TAGS.has(node.tag.text)) {
+            const t = node.template;
+            const parts = ts.isNoSubstitutionTemplateLiteral(t)
+              ? [[t.getStart(file) + 1, t.end - 1]]
+              : [[t.head.getStart(file) + 1, t.head.end - 2], ...t.templateSpans.map(sp => [sp.literal.getStart(file) + 1, sp.literal.end - (ts.isTemplateTail(sp.literal) ? 1 : 2)])];
+            if (!parts.some(([s, e]) => /<(pre|textarea)\b/i.test(text.slice(s, e)))) edits.push(...parts);
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(file);
+        if (!edits.length) return undefined;
+        edits.sort((x, y) => x[0] - y[0]);
+        let out = '', at = 0;
+        for (const [s, e] of edits) { out += text.slice(at, s) + squeeze(text.slice(s, e)); at = e; }
+        return { contents: out + text.slice(at), loader: 'ts' };
+      });
+    },
+  };
+}
+
 /** esbuild options of one entry */
 function options(e, workers) {
   const common = {
@@ -300,7 +345,8 @@ function options(e, workers) {
       ...(e.defaultExport ? { footer: { js: 'module.exports = module.exports.default;' } } : {}) };
   }
   return { ...common, platform: 'browser', format: 'iife', target: BROWSERS,
-    ...(e.kind === 'page' ? { plugins: [...common.plugins, pageContracts()] } : e.shared === 'ui' ? { plugins: [...common.plugins, uiShared()] } : {}) };
+    ...(e.kind === 'page' ? { plugins: [...common.plugins, pageContracts()] }
+      : e.shared === 'ui' ? { plugins: [...common.plugins, uiShared(), ...(e.templates === 'collapse' ? [collapseTemplates()] : [])] } : {}) };
 }
 
 const kb = n => Math.round(n / 102.4) / 10;

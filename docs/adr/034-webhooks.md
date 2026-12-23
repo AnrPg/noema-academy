@@ -49,3 +49,6 @@ able to tell our messages from forgeries, and to ask for what it missed.
 - The tenant's own systems are its business (it is the controller); the DPIA records that events with ids leave to
   endpoints the tenant chose.
 - The screens (Settings › Webhooks) come with UI-2 (PR 19).
+- UI-2 (PR 19) brings them as `#/inst/notify/hooks`, for owners and administrators. A new secret is a new subscription
+  with the same endpoint, events and note (its secret shown once), after which the old one is stopped; there is no
+  operation of its own for it. Send failed again replays the failed events since the subscription was made.
