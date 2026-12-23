@@ -66,6 +66,8 @@ KEEP = {
 # Tokens that may stay anywhere (verify removes them from a line before it looks for an old name): the protected device
 # data above, and the legacy readers patched below.
 LEGACY = PROTECT + ["'noema-lite-backup'", "then noema-lite (renamed Noema Academy", "the earlier name `noema-lite`"]
+# (file, line) pairs kept whole: a protected token above that spans two lines
+KEEP_LINES = {('src/adapters/browser/storage.ts', "  name: 'noema-lite',")}
 OLD = ['noema-lite', 'NoemaLite', '4kq.net']
 
 # ── the legacy readers: after the rename, the old backup format is an old format like learning-quest's ────────────
@@ -233,6 +235,7 @@ def leftovers():
         if any(f.startswith(k) or f.endswith(k) for k in KEEP): continue
         if f.startswith(('docs/audits/directives.json', 'docs/audits/toc.md', 'docs/audits/risky.md')): continue   # generated from the docs
         rest = line.split(':', 2)[2]
+        if (f, rest) in KEEP_LINES: continue
         for tok in LEGACY: rest = rest.replace(tok, '')
         if any(o in rest for o in OLD): bad.append(line[:220])
     return bad

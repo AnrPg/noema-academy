@@ -133,5 +133,7 @@ refreshes the register, then `verify` fails on any old name outside its allow-li
 the name as merged, and `verify` found no old name outside the allow-list. Passed: typecheck, lint, prettier, unit
 tests, generator goldens, build, `build.py site bundle skill plugins`, `doc_directives.py --check`,
 plan_institutions, compliance_file, i18n check, i18n tests, weblate_tools. `tests/adr_index.py` failed only on a gap
-that main already has (ADR 051 missing), which another thread is expected to fill. Re-run `plan` on release day: the
+that main already has (ADR 051 missing), which another thread is expected to fill. The browser suites connector,
+shell, e2e and sharing passed after one fix: the first run kept the connector's server name `noema-lite` by
+mistake (a protected token was too broad); the third run renames it. Re-run `plan` on release day: the
 counts grow with whatever main gains until then, and the rules cover new text of the same kinds.
