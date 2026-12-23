@@ -5,6 +5,7 @@
  * and run its assignments; a learner reads those published to them, with their own variant and extension.
  */
 import type { Assignment, AssignmentVariant, Extension, LatePolicy } from '../contracts/assignments.ts';
+import type { Group } from '../contracts/groups.ts';
 
 export interface AssignmentStore {
   /** A draft, made by the person as a teacher of its class or a manager (refused otherwise). */
@@ -25,4 +26,11 @@ export interface AssignmentStore {
   /** The variants and extensions of an assignment the person may see (a teacher: all; a learner: their own). */
   variants(assignmentId: string): Promise<readonly AssignmentVariant[]>;
   extensions(assignmentId: string): Promise<readonly Extension[]>;
+  /**
+   * Replace an assignment's groups (a teacher of its class or a manager, in their own name): refused once work on it
+   * has started, or when a learner would be in two groups. An empty list leaves it as each learner's own work.
+   */
+  setGroups(assignmentId: string, groups: readonly Group[]): Promise<void>;
+  /** The groups of an assignment the person may see (its class's members, the tenant's managers), by number. */
+  groups(assignmentId: string): Promise<readonly Group[]>;
 }

@@ -27,6 +27,8 @@ interface SubmissionRow {
   penalty: number;
   version: number;
   due_at: number | string | null;
+  group_id: string | null;
+  members: string[] | null;
 }
 const n = (v: number | string | null): number | null => (v === null ? null : Number(v));
 const submissionOf = (r: SubmissionRow): Submission => ({
@@ -49,9 +51,11 @@ const submissionOf = (r: SubmissionRow): Submission => ({
   penalty: r.penalty,
   version: r.version,
   dueAt: n(r.due_at),
+  groupId: r.group_id,
+  members: r.members,
 });
 const SUBMISSION =
-  'id, tenant_id, class_id, assignment_id, learner_id, status, started_at, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty, version, due_at';
+  'id, tenant_id, class_id, assignment_id, learner_id, status, started_at, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty, version, due_at, group_id, members';
 
 interface VersionRow {
   submission_id: string;
@@ -132,21 +136,31 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
   return {
     async start(s) {
       // the learner may not see a submission someone else made, so a second start is told apart by the unique key
-      const was = await tx.query<{ id: string }>('select id from inst.submissions where assignment_id = $1 and learner_id = $2', [
-        s.assignmentId,
-        s.learnerId,
-      ]);
+      // (a group's: by the group, which every member sees)
+      const was = await tx.query<{ id: string }>(
+        'select id from inst.submissions where assignment_id = $1 and (learner_id = $2 or $2 = any (members) or group_id = $3)',
+        [s.assignmentId, s.learnerId, s.groupId],
+      );
       if (was.length) return false;
       await tx.query(
-        `insert into inst.submissions (id, tenant_id, class_id, assignment_id, learner_id, status, started_at)
-         values ($1, $2, $3, $4, $5, 'started', $6)`,
-        [s.id, s.tenantId, s.classId, s.assignmentId, s.learnerId, s.startedAt],
+        `insert into inst.submissions (id, tenant_id, class_id, assignment_id, learner_id, status, started_at, group_id, members)
+         values ($1, $2, $3, $4, $5, 'started', $6, $7, (select array_agg(v) from jsonb_array_elements_text(($8::text)::jsonb) v))`,
+        [
+          s.id,
+          s.tenantId,
+          s.classId,
+          s.assignmentId,
+          s.learnerId,
+          s.startedAt,
+          s.groupId,
+          s.members === null ? null : JSON.stringify(s.members),
+        ],
       );
       return true;
     },
     async of(assignmentId, learnerId) {
       const rows = await tx.query<SubmissionRow>(
-        `select ${SUBMISSION} from inst.submissions where assignment_id = $1 and learner_id = $2`,
+        `select ${SUBMISSION} from inst.submissions where assignment_id = $1 and (learner_id = $2 or $2 = any (members))`,
         [assignmentId, learnerId],
       );
       return rows[0] ? submissionOf(rows[0]) : null;

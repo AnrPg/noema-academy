@@ -45,5 +45,6 @@ large files, and whether the work was on time must be fair to the learner withou
 - Grading, rubrics, comments and peer review come in PR 14 over these submissions; the penalty is applied there.
 - Since ADR 038 a teacher may ask for handed-in work again: the hand-in is kept as an earlier version and the
   submission opens as its next one.
+- Since ADR 039 a group hands in one submission, which every member reads.
 - A device whose clock is wrong by more than the window is judged by the arrival; a learner who stays offline for more
   than 72 hours needs an extension from the teacher.

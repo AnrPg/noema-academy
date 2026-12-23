@@ -7,12 +7,14 @@
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import { SUBMISSIONS_BUCKET, type Submission, type SubmissionPart, type SubmissionVersion } from '../../contracts/submissions.ts';
 import type { Assignment } from '../../contracts/assignments.ts';
+import type { Group } from '../../contracts/groups.ts';
 import type { FileGarbage, SubmissionStore } from '../../ports/submissions.ts';
 
 export interface SubmissionTables {
   assignments: Map<string, Assignment>;
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
+  groups: Group[];
   versions: SubmissionVersion[];
   garbage: { id: number; bucket: string; path: string; at: number }[];
   garbageSeq: number;
@@ -33,14 +35,29 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
   const pp = policyOf('submission_parts');
   const pa = policyOf('assignments');
   const pv = policyOf('submission_versions');
-  const vrow = (v: { tenantId: string; classId: string; learnerId: string; reopenedBy: string }) => ({
+  /** the members of a submission's group (null: a learner's own), as the triggers copy them onto its rows */
+  const membersOf = (submissionId: string) => db.t.submissions.get(submissionId)?.members ?? null;
+  const vrow = (v: { tenantId: string; classId: string; learnerId: string; reopenedBy: string; members: readonly string[] | null }) => ({
     tenant_id: v.tenantId,
     class_id: v.classId,
     learner_id: v.learnerId,
     reopened_by: v.reopenedBy,
+    members: v.members,
   });
-  const row = (s: Submission) => ({ tenant_id: s.tenantId, class_id: s.classId, learner_id: s.learnerId, status: s.status });
-  const prow = (p: SubmissionPart) => ({ tenant_id: p.tenantId, class_id: p.classId, learner_id: p.learnerId });
+  const row = (s: Submission) => ({
+    tenant_id: s.tenantId,
+    class_id: s.classId,
+    learner_id: s.learnerId,
+    status: s.status,
+    members: s.members,
+  });
+  const prow = (p: SubmissionPart) => ({
+    tenant_id: p.tenantId,
+    class_id: p.classId,
+    learner_id: p.learnerId,
+    members: membersOf(p.submissionId),
+  });
+  const isOf = (x: Submission, learnerId: string) => x.learnerId === learnerId || (x.members?.includes(learnerId) ?? false);
   const seen = (s: Submission | undefined): s is Submission => !!s && rowAllowed(ps.select, row(s), f);
   return {
     start(s) {
@@ -58,14 +75,24 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
           f,
         );
       if (!visible) return refused('a submission to this assignment');
-      if ([...db.t.submissions.values()].some(x => x.assignmentId === s.assignmentId && x.learnerId === s.learnerId))
+      // the trigger: in a group of the assignment, only as the group's
+      const g = db.t.groups.find(x => x.assignmentId === s.assignmentId && x.members.includes(s.learnerId));
+      const asGroup = g
+        ? s.groupId === g.id && JSON.stringify(s.members) === JSON.stringify(g.members)
+        : s.groupId === null && s.members === null;
+      if (!asGroup) return refused('a submission outside its group');
+      if (
+        [...db.t.submissions.values()].some(
+          x => x.assignmentId === s.assignmentId && (isOf(x, s.learnerId) || (s.groupId !== null && x.groupId === s.groupId)),
+        )
+      )
         return Promise.resolve(false);
       if (db.t.submissions.has(s.id)) return Promise.reject(new Error(`submission ${s.id} exists`));
       db.t.submissions.set(s.id, s);
       return Promise.resolve(true);
     },
     of(assignmentId, learnerId) {
-      const s = [...db.t.submissions.values()].find(x => x.assignmentId === assignmentId && x.learnerId === learnerId);
+      const s = [...db.t.submissions.values()].find(x => x.assignmentId === assignmentId && isOf(x, learnerId));
       return Promise.resolve(seen(s) ? s : null);
     },
     get(id) {
@@ -106,7 +133,7 @@ export function submissionsFor(db: { t: SubmissionTables }, f: RowFacts): Submis
         !s ||
         s.tenantId !== p.tenantId ||
         s.classId !== p.classId ||
-        s.learnerId !== p.learnerId ||
+        !isOf(s, p.learnerId) ||
         s.status !== 'started' ||
         s.version !== p.version
       )

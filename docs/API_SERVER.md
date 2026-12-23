@@ -107,6 +107,8 @@ person graded). `assign.set_rubric`, `assign.get_rubric`, `assign.grade_with_rub
 `014_submissions.sql`, `015_feedback.sql` and `006_retention.sql` run again for asking for work again (versions of a
 submission, of its parts, grades and comments; the erasure of who asked), and `010_notify.sql` for the notification
 kind `assign.resubmit`. `assign.request_resubmission` lets a class's teachers ask for handed-in work again (docs/adr/038).
+`016_groups.sql` (group work) runs after `015_feedback.sql` and before `090_policies.sql`, with `014_submissions.sql` and
+`006_retention.sql` again; `assign.form_groups` lets a class's teachers form an assignment's groups (docs/adr/039).
 
 ## noema-worker
 

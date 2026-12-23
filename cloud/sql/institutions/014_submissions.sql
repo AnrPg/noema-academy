@@ -109,12 +109,17 @@ drop trigger if exists submission_start_check on inst.submissions;
 create trigger submission_start_check before insert on inst.submissions for each row execute function inst.submission_start_check();
 
 -- handed in once: a submitted one does not change, unless a teacher asked for it again (inst.submission_reopen, as the
--- tables' owner, opens the next version); version and due time change only that way
+-- tables' owner, opens the next version, or an erasure passes group work to another member); version and due time
+-- change only that way. 016_groups.sql replaces the start and part checks below with group-aware ones.
 create or replace function inst.submission_state() returns trigger
   language plpgsql set search_path = inst, pg_temp as $$
 declare reopening boolean := current_user = (select pg_get_userbyid(c.relowner) from pg_class c where c.oid = 'inst.submissions'::regclass);
 begin
   if reopening then
+    -- an erasure: whose it is (group work, 016_groups.sql), the version as it is
+    if new.version = old.version and new.status = old.status then
+      return new;
+    end if;
     if old.status <> 'submitted' or new.status <> 'started' or new.version <> old.version + 1 then
       raise exception 'only handed-in work opens as its next version' using errcode = '23514';
     end if;

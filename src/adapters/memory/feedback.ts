@@ -29,8 +29,21 @@ export function feedbackFor(db: { t: FeedbackTables }, f: RowFacts): FeedbackSto
   const pg = policyOf('submission_grades');
   const pc = policyOf('submission_comments');
   const rrow = (r: Rubric) => ({ tenant_id: r.tenantId, class_id: r.classId, set_by: r.setBy });
-  const grow = (g: Grade) => ({ tenant_id: g.tenantId, class_id: g.classId, learner_id: g.learnerId, graded_by: g.gradedBy });
-  const crow = (c: InlineComment) => ({ tenant_id: c.tenantId, class_id: c.classId, learner_id: c.learnerId, made_by: c.by });
+  const members = (submissionId: string) => db.t.submissions.get(submissionId)?.members ?? null;
+  const grow = (g: Grade) => ({
+    tenant_id: g.tenantId,
+    class_id: g.classId,
+    learner_id: g.learnerId,
+    graded_by: g.gradedBy,
+    members: members(g.submissionId),
+  });
+  const crow = (c: InlineComment) => ({
+    tenant_id: c.tenantId,
+    class_id: c.classId,
+    learner_id: c.learnerId,
+    made_by: c.by,
+    members: members(c.submissionId),
+  });
   const names = (s: Submission | undefined, x: { tenantId: string; classId: string; learnerId: string }) =>
     !!s && s.tenantId === x.tenantId && s.classId === x.classId && s.learnerId === x.learnerId;
   return {
