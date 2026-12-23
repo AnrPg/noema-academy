@@ -51,7 +51,7 @@ IDS = [
 # Tokens protected everywhere: the browser databases already on learners' devices (renaming them = copying every
 # device's data at release, for no reader) and the backup format of files people already keep (read as an old format).
 PROTECT = ["'noema-lite-search'", '`noema-lite-search`', 'noema-lite-search)', '"noema-lite-search"',
-           "name: 'noema-lite',", 'IndexedDB ("noema-lite"', 'IndexedDB "noema-lite"', 'IndexedDB `noema-lite`', '("noema-lite", src/adapters', '(default: the app\'s own, "noema-lite"']
+           "APP_DB = Object.freeze({\n  name: 'noema-lite',", 'IndexedDB ("noema-lite"', 'IndexedDB "noema-lite"', 'IndexedDB `noema-lite`', '("noema-lite", src/adapters', '(default: the app\'s own, "noema-lite"']
 # Files never rewritten: the decision's own history (updated by hand in the release PR) and this tool.
 SKIP_FILES = {'docs/adr/032-name-noema-academy.md'}
 SKIP_PREFIX = (SELF, 'docs/rename/', 'docs/audits/directives.json', 'docs/audits/toc.md', 'docs/audits/risky.md')
