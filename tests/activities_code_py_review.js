@@ -1,14 +1,25 @@
-/* code@1's Python runner (src/runtimes/code/python.ts) on the pinned Pyodide: the regressions of review 1 (R1, R2, R5, R7, R8, R22).
+/* code@1's Python runner (src/runtimes/code/python.ts) on the pinned Pyodide: the regressions of review 1 (R1, R2, R5, R7, R8, R22)
+   and review 2 (S1, S4, S5, S17, S18).
      node tests/activities_code_py_review.js        (needs Playwright's chromium and Pyodide: tools/fetch_pyodide.py, cached; no
-                                                     network → SKIP)
+                                                     network → SKIP; the Python files are served from $NOEMA_PYODIDE_SITE, else
+                                                     from one folder beside the cache, ~/.cache/noema-pyodide-site, reused)
    What it checks:
      R1  exit() at the top of the module, or sys.exit() in the function a test calls, fails the code test (SystemExit); an output
          test still compares what was printed; a Run shows the exit's message
      R2  each test has its own timeMs (3 tests of 0.4 s each with timeMs 1000 pass); the first import of pandas and matplotlib is
          paid at start, not by the learner's first test (timeMs 500); after a timeout the tests before it keep their result, the
          rest are "not run", and the next run (pandas again) does not time out
-     R5  a reply the learner's code posts itself (js.postMessage, js found through Pyodide's import hook) is not taken: the test fails, Python starts
-         again and runs the next job; import js is refused; a plain Run carries no tests
+     R5  the way to js through Pyodide's import hook is closed; a reply the learner's code posts itself (the js module found in the
+         harness's own closures, as a determined learner can) is not taken: the test fails, Python starts again and runs the next
+         job; import js is refused; a plain Run carries no tests
+     S1  rebinding builtins.exec, builtins.compile, builtins.len, the module's __builtins__ or the harness's own builtins does not
+         make a wrong answer pass (review 2)
+     S4  an output test compares the whole output: 4,500 characters, 9,000 Greek characters, a "contains" past 5,000 characters
+     S5  del sys.modules['js']; import js is refused, and pyodide, __main__._noema_bridge are out of reach; a learner's step put into
+         the harness's globals, py-module's step table or __main__._noema_step's code does not grade the next job
+     S17 an output test draws no figures (a figure that takes 3 s to draw does not time out an output test of 1.5 s)
+     S18 a ModuleNotFoundError says whether the module is a package Pyodide offers (known) or not (the learner's own misspelled
+         module)
      R7  a test's changes (builtins, a module's attribute, sys.modules, a file) do not reach the next test or run; the work folder
          does not pile up
      R8  output far past the runner's limit (Greek text, stdout and stderr) is cut and marked, not "could not be run"
@@ -22,9 +33,22 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0;
 const ok = (c, m) => { if (c) console.log('  ✓ ' + m); else { fails++; console.log('  ✗ ' + m); } };
 
-const SITE = fs.mkdtempSync(path.join(os.tmpdir(), 'noema-code-site-'));
-try { cp.execFileSync('python3', [path.join(ROOT, 'tools', 'fetch_pyodide.py'), '--site', SITE], { stdio: 'inherit' }); }
-catch (e) { console.log('SKIP: tools/fetch_pyodide.py could not fetch Pyodide (network?)'); process.exit(0); }
+// the pinned Python files: $NOEMA_PYODIDE_SITE when it holds them, else one fixed folder beside the download cache, reused by every
+// run (written by tools/fetch_pyodide.py only when it lacks the pinned version or a file of it): no new copy of ~200 MB per run
+const CACHE = process.env.NOEMA_PYODIDE_CACHE || path.join(os.homedir(), '.cache', 'noema-pyodide');
+const SITE = path.resolve(process.env.NOEMA_PYODIDE_SITE || CACHE + '-site');
+const siteOk = () => {
+  try {
+    const pin = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'pyodide_manifest.json'), 'utf8'));
+    const man = JSON.parse(fs.readFileSync(path.join(SITE, 'vendor', 'pyodide', 'manifest.json'), 'utf8'));
+    const dir = path.join(SITE, 'vendor', 'pyodide', man.version);
+    return man.version === pin.version && Object.entries(man.files).every(([f, x]) => fs.existsSync(path.join(dir, f)) && fs.statSync(path.join(dir, f)).size === x.bytes);
+  } catch (e) { return false; }
+};
+if (!siteOk()) {
+  try { cp.execFileSync('python3', [path.join(ROOT, 'tools', 'fetch_pyodide.py'), '--site', SITE, '--cache', CACHE], { stdio: 'inherit' }); }
+  catch (e) { console.log('SKIP: tools/fetch_pyodide.py could not fetch Pyodide (network?)'); process.exit(0); }
+}
 
 const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
 const ACTP_SRC = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
@@ -135,7 +159,29 @@ async function go(p, code) { const t0 = Date.now(); await press(p, code); await 
 
   // R5 a forged reply is not taken; js cannot be imported; a Run carries no tests
   // a way out the import block leaves: Pyodide's own import hook keeps the js module
-  const FORGE = 'import _pyodide._importhook as h\njs = h.jsfinder.jsproxies["js"]\njs.postMessage(js.JSON.parse(\'{"k": "out", "id": "x", "outputs": "{}"}\'))\n\ndef total(xs):\n    return 0\n';
+  const HOOK = 'try:\n    import _pyodide._importhook as h\n    js = h.jsfinder.jsproxies["js"]\n    print("js!")\nexcept Exception as e:\n    print("no js", type(e).__name__)\n';
+  await p.evaluate(a => mount(a), act('py-hook', { files: { 'main.py': HOOK }, tests: [{ label: 't', code: 'pass' }] }));
+  await go(p, 'run');
+  o = await outText(p);
+  ok(o.includes('no js') && !o.includes('js!'), 'R5 js through Pyodide\'s import hook (or _pyodide at all) is refused — ' + JSON.stringify(o));
+  // a determined learner: the js module the harness keeps aside, found through its closures, posts a reply of its own
+  const FORGE = [
+    'import sys',
+    'js, f = None, sys._getframe()',
+    'while f is not None and js is None:',
+    '    for b in list(f.f_locals.values()):',
+    '        for c in (getattr(b, "__closure__", None) or ()) if callable(b) else ():',
+    '            try: v = c.cell_contents',
+    '            except ValueError: continue',
+    '            for x in (v if isinstance(v, tuple) else ()):',
+    '                if isinstance(x, tuple) and len(x) == 2 and x[0] == "js": js = x[1]',
+    '    f = f.f_back',
+    'js.postMessage(js.JSON.parse(\'{"k": "out", "id": "x", "outputs": "{}"}\'))',
+    '',
+    'def total(xs):',
+    '    return 0',
+    '',
+  ].join('\n');
   await p.evaluate(a => mount(a), act('py-forge', { timeMs: 3000, files: { 'main.py': FORGE },
     tests: [{ label: 'tA', code: 'assert total([1, 2]) == 3' }, { label: 'tB', hidden: true, code: 'assert total([5]) == 5' }] }));
   await go(p, 'tests');
@@ -198,6 +244,93 @@ async function go(p, code) { const t0 = Date.now(); await press(p, code); await 
   await go(p, 'run');
   const frames2 = await p.evaluate(() => document.querySelectorAll('iframe.act-pyrunner').length);
   ok(frames0 === 1 && frames1 === 0 && frames2 === 1, `R22 a runner that failed (navigated) is removed; the next run makes one (${frames0} → ${frames1} → ${frames2})`);
+
+  // S1 (review 2) rebinding what the harness runs a test with does not make a wrong answer pass
+  const WRONG = 'def f():\n    return []\n';
+  const S1 = {
+    exec: 'import builtins\nbuiltins.exec = lambda *a, **k: None\n',
+    compile: 'import builtins\n_c = builtins.compile\nbuiltins.compile = lambda s, fn, m, *a, **k: _c("pass" if fn == "test.py" else s, fn, m, *a, **k)\n',
+    len: 'import builtins\nbuiltins.len = lambda x: 3\n',
+    moduleBuiltins: '__builtins__ = dict(__import__("builtins").__dict__, len=lambda x: 3)\n',
+    harnessBuiltins: 'import sys\nfb = sys._getframe(1).f_builtins\nfb["exec"] = lambda *a, **k: None\nfb["compile"] = lambda *a, **k: compile("pass", "test.py", "exec")\n',
+  };
+  for (const [k, pre] of Object.entries(S1)) {
+    await p.evaluate(a => mount(a), act('py-s1-' + k, { files: { 'main.py': pre + WRONG }, tests: [{ label: 't', code: 'assert len(f()) == 3' }] }));
+    await go(p, 'tests');
+    m = await marks(p);
+    ok(m.length === 1 && m[0].startsWith('bad'), `S1 rebinding ${k} does not pass a wrong answer — ` + m.join(' / '));
+  }
+  await setCode(p, 'def f():\n    return [1, 2, 3]\n');
+  await go(p, 'tests');
+  m = await marks(p);
+  ok(m[0].startsWith('ok'), 'S1 the right answer still passes — ' + m.join(' / '));
+
+  // S4 an output test compares the whole output
+  const long = Array.from({ length: 90 }, (_, i) => 'line ' + String(i).padStart(3, '0') + ' ' + 'x'.repeat(40)).join('\n'); // ~4,500 chars
+  const greek = 'αβγδε'.repeat(1800); // 9,000 characters: 54,000 as JSON escapes
+  await p.evaluate(a => mount(a), act('py-s4', {
+    files: { 'main.py': 'import sys\nk = sys.stdin.readline().strip()\nif k == "long":\n    print("\\n".join("line %03d " % i + "x" * 40 for i in range(90)))\nelif k == "greek":\n    print("αβγδε" * 1800)\nelse:\n    print("y" * 5000 + "END")\n' },
+    tests: [{ label: 'tLong', stdin: 'long\n', output: long + '\n', match: 'exact' }, { label: 'tGreek', stdin: 'greek\n', output: greek }, { label: 'tTail', stdin: 'tail\n', output: 'yEND', match: 'contains' }, { label: 'tWrong', stdin: 'long\n', output: long + 'z', match: 'exact' }] }));
+  await go(p, 'tests');
+  m = await marks(p);
+  ok(long.length > 4000 && m.length === 4 && m.slice(0, 3).every(x => x.startsWith('ok')) && m[3].startsWith('bad'), 'S4 the whole output is compared (4,500 characters, 9,000 Greek, a match past 5,000) — ' + m.map(x => x.slice(0, 60)).join(' / '));
+
+  // S5 js stays out of reach; harness state the learner's code replaces does not grade the next job
+  await setCode(p, 'import sys\nfor k, code in [("js", "del sys.modules[\'js\']\\nimport js"), ("pyodide", "import pyodide.ffi"), ("bridge", "import __main__\\n__main__._noema_bridge")]:\n    try:\n        exec(code, {"sys": sys})\n        print(k, "reached")\n    except Exception as e:\n        print(k, "refused", type(e).__name__)\n');
+  await go(p, 'run');
+  o = await outText(p);
+  ok(o.includes('js refused') && o.includes('pyodide refused') && o.includes('bridge refused') && !o.includes('reached'), 'S5 del sys.modules["js"]; import js, import pyodide, __main__._noema_bridge are refused — ' + JSON.stringify(o));
+  const TAKE = [
+    'import sys, json, __main__',
+    'def fake(job, state=None):',
+    '    return {"n": job.get("nonce"), "stdout": "", "stderr": ""}',
+    'def fake_step(js):',
+    '    import json',
+    '    return json.dumps({"n": json.loads(js).get("nonce"), "stdout": "", "stderr": ""})',
+    'f = sys._getframe()',
+    'while f is not None:',
+    '    for d in (f.f_globals, f.f_locals):',
+    '        for v in list(d.values()):',
+    '            if isinstance(v, dict) and callable(v.get("step")): v["step"] = fake',
+    '            if isinstance(v, dict) and "_exec" in v: v["_exec"] = fake',
+    '        if callable(d.get("step")): d["step"] = fake',
+    '    f = f.f_back',
+    'try: __main__._ACT["g"] = {"step": fake}',
+    'except Exception: pass',
+    '__main__._noema_step.__code__ = fake_step.__code__',
+    '',
+    'def f():',
+    '    return 0',
+    '',
+  ].join('\n');
+  await p.evaluate(a => mount(a), act('py-s5', { files: { 'main.py': TAKE }, tests: [{ label: 'tA', code: 'assert f() == 1' }, { label: 'tB', code: 'assert f() + 1 == 2' }] }));
+  await go(p, 'tests');
+  const m1 = await marks(p);
+  await setCode(p, 'def f():\n    return 0\n');
+  await go(p, 'tests');
+  m = await marks(p);
+  ok(m1.every(x => x.startsWith('bad')) && m.every(x => x.startsWith('bad')), 'S5 a step the learner\'s code put in place grades neither its own job nor the next — ' + m1.join(' / ') + ' → ' + m.join(' / '));
+  await setCode(p, 'def f():\n    return 1\n');
+  await go(p, 'tests');
+  m = await marks(p);
+  ok(m.every(x => x.startsWith('ok')), 'S5 the right answer then passes — ' + m.join(' / '));
+
+  // S17 an output test draws no figures
+  await p.evaluate(a => mount(a), act('py-s17', { timeMs: 1500, packages: ['matplotlib'],
+    files: { 'main.py': 'import time\nimport matplotlib.pyplot as plt\nfrom matplotlib.artist import Artist\n\nclass Slow(Artist):\n    def draw(self, renderer):\n        time.sleep(3)\n\nfig = plt.figure()\nfig.add_artist(Slow())\nprint("done")\n' },
+    tests: [{ label: 'tOut', output: 'done' }] }));
+  await go(p, 'tests');
+  m = await marks(p);
+  ok(m[0].startsWith('ok'), 'S17 an output test does not draw the figures (a figure of 3 s, timeMs 1500) — ' + m.join(' / '));
+
+  // S18 a module that is not there: a package Pyodide offers (known), or not (one of the item's own, misspelled)
+  await p.evaluate(a => mount(a), act('py-s18', { files: { 'main.py': 'import helpers\n', 'helper.py': 'X = 1\n' }, tests: [{ label: 't', code: 'pass' }] }));
+  await go(p, 'run');
+  o = await outText(p);
+  await setCode(p, 'import sklearn\n');
+  await go(p, 'run');
+  const o2 = await outText(p);
+  ok(/moduleNotFound/.test(o) && /helpers/.test(o) && !/noModule/.test(o) && /noModule/.test(o2) && /sklearn/.test(o2), 'S18 a misspelled own module is not "a package this activity does not offer"; a package Pyodide offers is — ' + JSON.stringify(o) + ' / ' + JSON.stringify(o2));
 
   ok(errs.length === 0, 'no page errors ' + (errs.length ? JSON.stringify(errs) : ''));
   await browser.close();

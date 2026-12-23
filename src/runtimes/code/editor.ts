@@ -10,7 +10,7 @@ import { python } from '@codemirror/lang-python';
 import { SQLite, sql } from '@codemirror/lang-sql';
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { Compartment, EditorState, type Extension, StateEffect, StateField } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, type Extension, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -23,7 +23,7 @@ import {
 } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
-import type { CodeEditor, EditorOptions } from './editor-door.ts';
+import type { CodeEditor, EditorCaret, EditorOptions } from './editor-door.ts';
 
 const LANGS: Readonly<Record<string, () => Extension>> = {
   python: () => python(),
@@ -65,9 +65,14 @@ export function createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEdito
     },
   ]);
   let quiet = false;
-  const state = (doc: string, readOnly: boolean): EditorState =>
+  const state = (doc: string, readOnly: boolean, at?: EditorCaret): EditorState =>
     EditorState.create({
       doc,
+      ...(at
+        ? {
+            selection: EditorSelection.single(Math.max(0, Math.min(at.anchor, doc.length)), Math.max(0, Math.min(at.head, doc.length))),
+          }
+        : {}),
       extensions: [
         lineNumbers(),
         highlightActiveLineGutter(),
@@ -103,11 +108,18 @@ export function createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEdito
   let label = o.label;
   const api: CodeEditor = {
     get: () => view.state.doc.toString(),
-    set(text, readOnly) {
+    set(text, readOnly, at) {
+      // a new state: a fresh undo history, so putting a text in is never a step Ctrl+Z undoes
       quiet = true;
-      view.setState(state(text, readOnly));
+      view.setState(state(text, readOnly, at));
       view.dispatch({ effects: aria.reconfigure(EditorView.contentAttributes.of({ 'aria-label': label })) });
       quiet = false;
+      if (at) {
+        view.scrollDOM.scrollTop = at.top ?? 0;
+        view.scrollDOM.scrollLeft = at.left ?? 0;
+        // the caret stays in view (the heights CodeMirror measures may differ from the text area's)
+        if (at.top == null) view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'nearest' }) });
+      }
     },
     replace(text) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });

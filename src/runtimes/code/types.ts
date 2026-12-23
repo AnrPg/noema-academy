@@ -29,10 +29,15 @@ export interface CodeJob {
   /** sql: the tables and rows every run starts from */
   readonly sqlSetup: string;
   readonly tests: readonly CodeTest[];
-  /** the time budget (ms), docs/INTERACTIVE_CODE.md §6: Python, each run and each test (package imports not counted);
-   * JavaScript and TypeScript, the whole job (a run, or all its tests together, Worker start not counted); SQL, each run and each test */
+  /** the time budget (ms, clampTime), docs/INTERACTIVE_CODE.md §6: Python, each run and each test (package imports not counted);
+   * JavaScript, TypeScript and SQL, the whole job (a run, or all its tests together, Worker start not counted) */
   readonly timeMs: number;
 }
+
+/** the bounds of an item's timeMs (ms): the one clamp the activity and every runner use */
+export const TIME_MS = { min: 500, max: 10_000, default: 5000 } as const;
+/** an item's timeMs within TIME_MS (missing or not a number: the default) */
+export const clampTime = (ms: unknown): number => Math.max(TIME_MS.min, Math.min(Number(ms) || TIME_MS.default, TIME_MS.max));
 
 /** where a problem in the learner's code is */
 export interface CodeError {
@@ -41,6 +46,14 @@ export interface CodeError {
   readonly message: string;
   readonly file?: string;
   readonly line?: number;
+  /** the error came from the test's own code, not from the learner's files */
+  readonly inTest?: boolean;
+  /** an assertion that compared two values and has no message of its own: the two values as text (the activity words it) */
+  readonly expected?: string;
+  readonly got?: string;
+  /** python, ModuleNotFoundError: true when the module is a package the app knows (one this item does not list), false when it
+      is not (a misspelled module, one of the item's own files) */
+  readonly known?: boolean;
 }
 
 /** a result set of a SQL statement */

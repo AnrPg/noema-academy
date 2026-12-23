@@ -13,6 +13,8 @@ export const ROWS_MAX = 500;
 export const CELL_MAX = 2000;
 /** the characters all the tables of one SQL run keep together (the rest of the rows are only counted) */
 export const TABLE_CHARS_MAX = 1_000_000;
+/** the one clamp of an item's timeMs lives with the port (types.ts); here for the runners that take their limits from grade.ts */
+export { TIME_MS, clampTime } from './types.ts';
 
 /** a result set as the browser runner returns it (the port's CodeTable: the kept rows, rowCount, cut) */
 export type SandboxTable = CodeTable;
@@ -60,10 +62,11 @@ export function outputMatches(got: string, want: string, match: string | undefin
 }
 
 type Row = readonly unknown[];
-const same = (a: unknown, b: unknown): boolean =>
-  typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) : a === b;
-const rowEq = (a: Row, b: Row): boolean => a.length === b.length && a.every((v, i) => same(v, b[i]));
-const rowKey = (r: Row): string => JSON.stringify(r.map(v => (typeof v === 'number' ? Number(v.toPrecision(12)) : v)));
+/** one cell as rows tests compare it: a number rounded to 12 significant digits, and |x| < 1e-9 taken as 0 (an AVG of values that
+    cancel); anything else as it is. Ordered and unordered tests, and rowsDiff, compare cells only through this. */
+const cell = (v: unknown): unknown => (typeof v === 'number' ? (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(12))) : v);
+const rowKey = (r: Row): string => JSON.stringify(r.map(cell));
+const rowEq = (a: Row, b: Row): boolean => a.length === b.length && rowKey(a) === rowKey(b);
 const colsDiffer = (want: readonly string[] | undefined, got: readonly string[]): boolean =>
   !!want && (want.length !== got.length || want.some((c, i) => c.toLowerCase() !== String(got[i]).toLowerCase()));
 /** how many rows the statement really returned (not only the ones kept) */
@@ -100,7 +103,7 @@ export function rowsDiff(
     ...(colsDiffer(columns, g.columns) && columns ? { columns: { want: columns, got: g.columns } } : {}),
     ...(g.cut === true ? { cut: true } : {}),
   };
-  // the rows as a multiset, numbers compared to 12 significant digits (as rowsMatch does for unordered tests)
+  // the rows as a multiset, cells compared as rowsMatch compares them (cell)
   const left = new Map<string, number>();
   for (const r of g.rows) left.set(rowKey(r), (left.get(rowKey(r)) ?? 0) + 1);
   const missing: Row[] = [];

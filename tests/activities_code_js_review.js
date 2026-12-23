@@ -9,7 +9,10 @@
    R14 the output of timers and of promises the program did not await is kept; a timer that never ends is a timeout, output kept
    R15 isMain: true in Run and output tests, false in code tests
    R16 a rows test compares the last statement; a result over 500 rows never matches; R17 a failed rows test says how rows differ
-   R23 the frame is rebuilt after it could not be built; a failed sql.js start is not cached and is not called offline */
+   R23 the frame is rebuilt after it could not be built; a failed sql.js start is not cached and is not called offline
+   and for review 2: S6 an output test's regex runs in the frame under the budget (a slow one is a timeout, the page keeps running;
+   matchRegex() for Python), S8 readFile / readJson over the item's data files, S11 assertEqual's {expected, got}, S14 numbers near
+   zero in ordered and unordered rows tests */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), cp = require('child_process');
 let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('SKIP: Playwright is not installed'); process.exit(0); }
 const ROOT = path.resolve(__dirname, '..');
@@ -162,6 +165,11 @@ const marks = r => (r.tests || []).map(t => (t.ok ? 'ok' : 'bad:' + (t.error ? t
     r = await SQLJ({ mode: 'test', files: { 'q.sql': 'SELECT name, pop FROM city;' }, tests: rowsT });
     const d = r.tests[0].diff || {};
     ok(d.extra && d.extra.length === 1 && d.extra[0][0] === 'Larissa' && d.missing.length === 0 && d.count.got === 3, 'R17 a failed rows test says which rows differ — ' + JSON.stringify(d));
+    // review 2 · S14: an ordered and an unordered rows test compare numbers near zero the same way
+    for (const ordered of [true, false]) {
+      r = await SQLJ({ mode: 'test', files: { 'q.sql': "SELECT name, (pop - pop) * 0.1 + 1e-13 AS v FROM city WHERE pop > 200 ORDER BY pop DESC;" }, tests: [{ rows: [['Athens', 0], ['Patras', 0]], ordered }] });
+      ok(marks(r) === 'ok', `S14 1e-13 equals 0 in an ${ordered ? 'ordered' : 'unordered'} rows test — ` + marks(r));
+    }
     t = await p.evaluate(() => timed(R.run(job({ language: 'sql', entry: 'q.sql', files: { 'q.sql': 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT count(*) FROM n;' }, mode: 'test', timeMs: 1000, tests: [{ rows: [[1]] }, { rows: [[1]] }, { rows: [[1]] }] }))));
     ok(marks(t.r) === 'bad:Timeout bad:NotRun bad:NotRun' && t.ms < 3000, `R3 SQL: one budget, the rest not run (${t.ms} ms) — ${marks(t.r)}`);
 
@@ -186,6 +194,35 @@ const marks = r => (r.tests || []).map(t => (t.ok ? 'ok' : 'bad:' + (t.error ? t
     ok(r.stdout === '2\n', 'R23 the frame is built again on the next run');
     ok(await p3.evaluate(() => document.querySelectorAll('iframe').length === 1), 'R23 one frame, the failed one removed');
     await p3.close();
+
+    // review 2 · S6: an output test's regular expression runs in the frame, under the budget: a slow pattern is a timeout, never a frozen page
+    r = await T('console.log("4.0 items");', [{ output: '^\\d\\.\\d items?$', match: 'regex' }, { output: '^5', match: 'regex' }]);
+    ok(marks(r) === 'ok bad:got', 'S6 a regex test passes and fails as before — ' + marks(r));
+    t = await p.evaluate(async () => {
+      let ticks = 0; const iv = setInterval(() => ticks++, 50);
+      const x = await timed(js('function f() { return 1; }\nconsole.log("a".repeat(30) + "!");', { mode: 'test', timeMs: 1500, tests: [{ output: '^(a|a)*$', match: 'regex' }, { code: 'assertEqual(f(), 1)' }] }));
+      clearInterval(iv); x.ticks = ticks; return x;
+    });
+    ok(marks(t.r) === 'bad:Timeout bad:NotRun' && t.ms < 3500 && t.ticks >= 10, `S6 (a|a)*$ on 31 characters: a timeout, the page kept running (${t.ms} ms, ${t.ticks} ticks) — ${marks(t.r)}`);
+    t = await p.evaluate(() => timed(R.matchRegex('(.*a){12}$', 'a'.repeat(40) + '!', 800)));
+    ok(t.r === 'timeout' && t.ms < 2500, `S6 matchRegex (for Python): a slow pattern is 'timeout' (${t.ms} ms)`);
+    r = await p.evaluate(() => Promise.all([R.matchRegex('^4\\.0$', 'x\n4.0\n', 1000), R.matchRegex('^5$', '4', 1000), R.matchRegex('(', 'x', 1000)]));
+    ok(JSON.stringify(r) === '[true,false,false]', 'S6 matchRegex: a match, no match, a bad pattern — ' + JSON.stringify(r));
+
+    // review 2 · S8: a JavaScript / TypeScript program reads the item's data files
+    const DATA = { 'main.js': 'const rows = readFile("data.csv").trim().split("\\n").slice(1);\nconsole.log(rows.length, readJson("./conf.json").k);\ntry { readFile("nope.txt"); } catch (e) { console.log(e.name); }\n', 'data.csv': 'a,b\n1,2\n3,4\n', 'conf.json': '{"k": 7}' };
+    r = await RUN('', { files: DATA });
+    ok(r.stdout === '2 7\nFileNotFoundError\n', 'S8 readFile / readJson read the data files; a missing file is FileNotFoundError — ' + JSON.stringify(r.stdout) + JSON.stringify(r.error || ''));
+    r = await p.evaluate(f => R.run(job({ language: 'typescript', entry: 'main.ts', files: f })), { 'main.ts': 'const n: number = readFile("d.txt").length;\nconsole.log(n);', 'd.txt': 'hello' });
+    ok(r.stdout === '5\n', 'S8 TypeScript reads them too — ' + JSON.stringify(r));
+    r = await RUN('try { self.readFile = () => "forged"; } catch (e) {}\nconsole.log(readFile("d.txt"));', { files: { 'main.js': 'try { self.readFile = () => "forged"; } catch (e) {}\nconsole.log(readFile("d.txt"));', 'd.txt': '@@STDIN@@ @@K@@' } });
+    ok(r.stdout === '@@STDIN@@ @@K@@\n', 'S8 readFile is locked, and a file that holds the harness\'s placeholders is read as it is — ' + JSON.stringify(r.stdout));
+
+    // review 2 · S11: a failed assertEqual without a message sends the two values, so the page words it in the learner's language
+    r = await T(SUM, [{ code: 'assertEqual(total([1, 2]), 3);' }, { code: 'assertEqual(total([1]), 1, "one");' }]);
+    const e0 = r.tests[0].error || {}, e1 = r.tests[1].error || {};
+    ok(e0.expected === '3' && e0.got === '0' && e0.inTest === true, 'S11 assertEqual sends {expected, got} — ' + JSON.stringify(e0));
+    ok(e1.message === 'one' && e1.expected === undefined, 'S11 an author\'s message is kept, with no values — ' + JSON.stringify(e1));
 
     ok(errs.length === 0, 'no page errors ' + (errs.length ? JSON.stringify(errs) : ''));
     await browser.close();

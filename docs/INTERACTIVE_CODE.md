@@ -21,6 +21,11 @@ Everything runs **in the learner's browser**, sealed off: no server sees the cod
 | `typescript` | the same, after the types are removed (sucrase) | `.ts`, `.js`, `.txt`, `.csv`, `.json` | types are not checked (the code runs as JavaScript); line numbers stay those of the file |
 | `sql` | SQLite (sql.js 1.13.0, `engine/vendor/sqljs/`) | `.sql` | a fresh database per run, built from `sql.setup` |
 
+**Data files (JavaScript, TypeScript).** The item's files that are not code (`.txt`, `.csv`, `.json`) are there for the program to
+read: `readFile(name)` returns a file's text (`readFile("data.csv")`, also `"./data.csv"`), `readJson(name)` its JSON value, and a
+name the item does not have throws a `FileNotFoundError`. The program reads the files as the learner has them now (an editable data
+file too); like `assert`, both names are locked. Python reads the same files with `open()` from its work folder.
+
 Go, Rust, Java, C/C++ and Bash come with the code workshop and the server runner (PR 2 and PR 4 of the plan); DuckDB and PGlite
 as more `sql.engine`s with the workshop.
 
@@ -46,6 +51,38 @@ browser: they come with the server runner.
   button ends a run or a test run at once, in every language.
 * Python runs in py-module@1's runner (its own sandboxed frame and Worker, the step budget), with the item's files written to a
   fresh folder each time.
+* Every Python run and every test starts from a clean slate on the shared interpreter: the work folder is emptied, and builtins,
+  `sys.modules` (the learner's own modules are removed), `sys.path`, the standard streams, the recursion limit, `os.environ`,
+  warnings, the random seeds and matplotlib are put back (`src/runtimes/code/python.ts`). The state inside a library the code
+  imported (numpy's print options, pandas' options) is not put back. An `exit()` or `sys.exit()` before a code test's own code ends
+  fails that test.
+* Output: JavaScript, TypeScript and SQL keep 16,384 characters of stdout and stderr together (`CODE_LIM.outputChars`); Python cuts
+  its output to fit the runner's reply, keeping the error first. Either way the output then says that it was cut. A SQL result keeps
+  500 rows. 16 KB (`CODE_LIM.output`) is also the most an output test's expected `output` may hold.
+* JavaScript and TypeScript run in strict mode. `isMain` is true in Run and in output tests and false in code tests, like Python's
+  `__name__ == "__main__"`: code that reads input at the top level belongs under `if (isMain) { … }`. After the main part ends, Run
+  and output tests wait, within the budget, for the timers the program set.
+* What the tests grade cannot be forged by accident: each run carries a secret the harness keeps out of the learner's reach
+  (JavaScript also locks `assert`, `assertEqual` and `input`), and a Run of Python carries no tests. A determined learner who
+  rewrites other built-ins, or reads the harness's frames in Python, may still fool a test; tests compare with `assert` /
+  `assertEqual`.
+* Python's harness keeps its own `exec`, `compile` and builtins, and puts back the builtins and the modules it relies on before
+  each test. A code test counts only when its own last line ran, and any exit during a code test fails it. `js`, `pyodide`,
+  `pyodide_js` and `_noema_bridge` cannot be imported while the learner's code runs. An output test compares the whole output up to
+  16,384 characters and draws no figures; its regular expression (`"match": "regex"`) is matched in the sandbox's Worker, like
+  JavaScript's. Still possible for a determined learner: walking frames, closures or the garbage collector to the harness's secret,
+  rewriting closure cells, skipping test lines with a trace function, shadowing a builtin with a module-level name, or an object
+  whose `__eq__` is always true. Write tests that check types as well as values where it matters (`assert type(x) is int`).
+
+### Earlier wording (a record)
+
+The lines in this part are what the doc said before the reviews of the coding activities, kept word for word; where they differ
+from the text above, the text above holds.
+
+**Before the phase 1 review.** The first two lines below described the sandbox before the phase 1 review of the coding activities; the two after them are the
+corrections made then ("the line above" is the second line, "the line before it" the first). They are kept word for word as a
+record; the bullets above say how the runners work now.
+
 * The folder is fresh, the interpreter is not: modules the learner's code changes, and the state of the libraries it imported,
   can outlive a run. Tests must not depend on a clean interpreter.
 * Output is cut at 16 KB per stream; a SQL result at 500 rows.
@@ -57,13 +94,16 @@ browser: they come with the server runner.
   shared interpreter. The work folder is emptied, and builtins, `sys.modules` (the learner's own modules are removed), `sys.path`,
   the standard streams, the recursion limit, `os.environ`, warnings, the random seeds and matplotlib are put back
   (`src/runtimes/code/python.ts`). An `exit()` or `sys.exit()` before a code test's own code ends fails that test.
-* JavaScript and TypeScript run in strict mode. `isMain` is true in Run and in output tests and false in code tests, like Python's
-  `__name__ == "__main__"`: code that reads input at the top level belongs under `if (isMain) { … }`. After the main part ends, Run
-  and output tests wait, within the budget, for the timers the program set.
-* What the tests grade cannot be forged by accident: each run carries a secret the harness keeps out of the learner's reach
-  (JavaScript also locks `assert`, `assertEqual` and `input`), and a Run of Python carries no tests. A determined learner who
-  rewrites other built-ins, or reads the harness's frames in Python, may still fool a test; tests compare with `assert` /
-  `assertEqual`.
+
+**Before the second review.** An output test's regular expression ran on the page; §3 and §6 said so in these words (§3 now says
+where it runs):
+
+An output test with `"match": "regex"` has a pattern of at most 500
+characters, with no repeated group that repeats inside (such as `(a+)+` or `(\d+,)*`) and no back-reference: the pattern runs on the
+page, and such a pattern could freeze it (`riskyRegex` in `code.ts`).
+
+* What a run sends back is data: the activity compares it with the tests (output modes, rows, check queries) on the page, and an
+  output test's regular expression is kept safe by the check (§3).
 
 ## 3. In a pack
 
@@ -104,6 +144,9 @@ Every test has a `label` (a key of the string tables), and may have `weight` (de
 the learner only "Hidden test n" and ✓ / ✗, never its code or its expected output; a visible failure says why (the assertion's
 message, expected / printed, the rows that differ).
 
+A failed `assertEqual` without a message of its own sends the two values (`expected`, `got` on the error), and the activity words
+them in the learner's language; an author's message is shown as it is.
+
 A rows test compares the **last result set** the learner's statements return: a statement that returns no rows (an UPDATE after the
 SELECT) does not replace it. The result is cut at 500 rows before it is compared, so an expected result has at most 500 rows.
 
@@ -115,9 +158,14 @@ activity protocol); test code 8 KB; `stdin` 16 KB.
 
 The 56 KB cover everything one run carries: the files, `setup`, `sql.setup`, `stdin` and the tests. Only a Python run travels in one
 message (py-module@1's `py:step`, at most 64 KB); JavaScript, TypeScript and SQL reach the sandbox over a private channel, and keep
-the same limit so that no item depends on its language. An output test with `"match": "regex"` has a pattern of at most 500
-characters, with no repeated group that repeats inside (such as `(a+)+` or `(\d+,)*`) and no back-reference: the pattern runs on the
-page, and such a pattern could freeze it (`riskyRegex` in `code.ts`).
+the same limit so that no item depends on its language.
+
+An output test with `"match": "regex"` (a JavaScript regular expression, flag `m`) has a pattern of at most 500 characters. In
+JavaScript and TypeScript the pattern is matched in the sandboxed frame, in a Worker of its own, on what is left of the test run's
+budget: a slow pattern makes that test a timeout and never freezes the page (`matchRegex` of the runner in `sandbox.ts` offers the
+same to Python). The check refuses the patterns that are slow by construction: a group repeated more than once that holds a
+repetition of variable length (`(a+)+`, `(\d+,)*`, `(.*a){12}`), a repeated group whose alternatives can match the same text
+(`(a|a)*`, `(\d|x)+`; `(ab|cd)+` is fine) and a back-reference (`riskyRegex` in `code.ts`).
 
 **Practice, not a model.** code@1 is practice of a real skill, not a simulation: it counts neither in the mix of engines
 (`pack.engines`, Q9) nor in the share of minigames (`pack.games`, Q10). A chapter about programming still needs its explorations and
@@ -170,5 +218,8 @@ once for every adapter:
   at most two small figures (PNG) per Python run.
 * Size: one run's job at most 56 KB (`CODE_LIM.jobBytes`, §3 "Limits"), because a Python job travels in one 64 KB `py:step`
   message.
-* What a run sends back is data: the activity compares it with the tests (output modes, rows, check queries) on the page, and an
-  output test's regular expression is kept safe by the check (§3).
+* What a run sends back is data: the activity compares it with the tests (output modes, rows, check queries). A regular expression
+  of an output test is matched off the page, under the budget (§3).
+* `timeMs` is clamped once, by `clampTime` (`src/runtimes/code/types.ts`, also exported by `grade.ts`), for the activity and every
+  runner; the limits the runtime copies from `CODE_LIM` (`OUT_MAX`, `ROWS_MAX`, the time bounds, the Python imports of
+  `PY_IMPORTS`) are checked against it by `src/composition/code-limits.test.ts`.
