@@ -117,6 +117,22 @@ the measures, the tests.
 - **Status:** built (LX-PROG, phase 1). Progress views and mastery criteria; a level test is proposed, never imposed
   (`learn.get_progress`; Progress tabs: skills, my mistakes, memory, the week, how I learn).
 
+### Ξ22
+
+- **Status:** planned (LX-CLASS, phase 2). The class picture (`report.get_class_insight`,
+  `report.get_class_misconception_map`, `plan.add_reteach`): what the class has mastered, its misconceptions, groups and
+  a feedback lesson, from the evidence of the learners whose share contract lets it through.
+- **Oversight:** the teacher decides what the class does; the picture shows how many learners it rests on and its
+  uncertainty; groups are proposals; no ranking of learners. Classified in docs/compliance/RISK_MAP.md (ADR 050).
+
+### Ξ23
+
+- **Status:** planned (LX-CLASS, phase 2). A teacher's observation in two taps, counter-evidence, a re-estimate and a
+  learner's disagreement (`learn.record_teacher_observation`, `learn.add_counter_evidence`, `learn.request_reestimate`,
+  `learn.disagree`) enter the evaluation of Ξ1 and Ξ5 with their own observation condition.
+- **Oversight:** a learner sees what a teacher recorded about them and may disagree; the disagreement is shown beside the
+  state and kept on the record.
+
 ### Ξ28
 
 - **Status:** built (L2-EVAL, LX-OUT, phase 1). Pre-declared outcome measures and guard measures; no experiments between
