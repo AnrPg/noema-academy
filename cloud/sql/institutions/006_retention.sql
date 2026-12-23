@@ -164,6 +164,12 @@ begin
       get diagnostics n = row_count; e := e || jsonb_build_object('shared_events', n);
       execute 'delete from inst.share_contracts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('share_contracts', n);
+      -- the quality statistics (025_quality.sql) hold no learner, only counts: the tenant's are worked out again
+      -- without the person's answers
+      if to_regclass('inst.item_stats_scopes') is not null then
+        execute 'update inst.item_stats_scopes set through = -1 where tenant_id = $1' using r.tenant_id;
+        get diagnostics n = row_count; a := a || jsonb_build_object('item_stats_recounted', n);
+      end if;
       execute 'update inst.share_contracts set proposed_by = $3 where tenant_id = $1 and proposed_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('share_contracts_proposed_by', n);

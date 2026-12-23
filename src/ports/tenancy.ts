@@ -16,6 +16,7 @@ import type { FeedbackStore } from './feedback.ts';
 import type { PeerStore } from './peer.ts';
 import type { TutoringStore } from './tutoring.ts';
 import type { LedgerStore } from './payments.ts';
+import type { ItemStatsStore } from './quality.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -75,6 +76,8 @@ export interface TenancyTx {
   readonly peer: PeerStore;
   readonly tutoring: TutoringStore;
   readonly ledger: LedgerStore;
+  /** the quality statistics of exercises (LX-QUAL), read only */
+  readonly quality: ItemStatsStore;
   readonly outbox: ServerOutbox;
 }
 

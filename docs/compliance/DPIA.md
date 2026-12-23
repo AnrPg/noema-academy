@@ -16,12 +16,12 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
 
 ## 3. Risks to rights and freedoms
 
-| Risk | Likelihood | Severity | Measures |
-|---|---|---|---|
-| Profiling a learner wrongly | | | support levels, "needs a check", learner disagreement, override |
-| Data reaching a third party | | | device-only records, share contract, presenters per audience |
-| Discouragement, dark patterns | | | no guilt texts, no default leaderboard, intervention budget |
-| Children's data | | | picture or QR login, no messaging with strangers |
+| Risk                          | Likelihood | Severity | Measures                                                        |
+| ----------------------------- | ---------- | -------- | --------------------------------------------------------------- |
+| Profiling a learner wrongly   |            |          | support levels, "needs a check", learner disagreement, override |
+| Data reaching a third party   |            |          | device-only records, share contract, presenters per audience    |
+| Discouragement, dark patterns |            |          | no guilt texts, no default leaderboard, intervention budget     |
+| Children's data               |            |          | picture or QR login, no messaging with strangers                |
 
 - Shared learning data (ADR 018, E1-SHARE): only kinds of events the learner accepted, for the subjects and days named,
   raw or as daily totals, filtered on the device and checked again by the server; never reflections, predictions,
@@ -63,6 +63,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
+  Content quality from mistakes (ADR 048): the worker counts the answers learners share with their class into
+  statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
+  A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
+  tenant's. An erasure has them worked out again without the person.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

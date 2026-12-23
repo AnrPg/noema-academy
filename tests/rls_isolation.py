@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 021_reports.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '025_quality.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 021_reports.sql, 025_quality.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_scopes', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -451,12 +451,28 @@ try:
     ok(psql("select message from inst.tutor_reports", 'tl') == ['m'], 'the learner reads it once sent')
     ok(psql("update inst.tutor_reports set status = 'sent', sent_at = 5 where id = 'rp_rls00001'", 't', expect_error=True), 'sent once')
 
+    # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and
+    # the managers read them, a learner does not; the whole tenant's only the managers
+    psql("insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', 'ev_qual01', 'answer.given', 'math', 'q1', '2026-12-23', '000000000000040-00000-d', 'raw', '{\"ok\": true, \"choice\": 0}', 40)", 'z')
+    ok(psql("select count(*) from inst.item_stats_due(10)", 't', expect_error=True) and psql("select count(*) from inst.item_stats_answers('tn_b', null, 'math')", 'b', expect_error=True), 'a person never calls the worker’s functions')
+    ok(sorted(psql("select coalesce(class_id, '*') || '|' || subject from inst.item_stats_due(10)")) == ['*|math', 'cl_bclass1|math'], 'the worker finds the class and the whole tenant due')
+    ok(psql("select person_id || ':' || item || ':' || (data ->> 'choice') from inst.item_stats_answers('tn_b', 'cl_bclass1', 'math')") == ['z:q1:0'], 'and reads their answers with an item')
+    items = '[{"item": "q1", "n": 5, "p": 6000, "d": -2000, "median_ms": 8000, "helped": 0, "options": [], "flags": ["negative_discrimination"], "voided": false}]'
+    for cls in ("'cl_bclass1'", 'null'):
+        psql(f"select inst.item_stats_save('tn_b', {cls}, 'math', '{{\"learners\": 5, \"answers\": 5, \"hidden\": 0, \"rounds\": 1, \"through\": 40, \"computed_at\": 50}}', '{items}')")
+    ok(psql("select count(*) from inst.item_stats_due(10)") == ['0'], 'once saved, nothing is due')
+    ok(psql("select flags[1] from inst.item_stats where class_id = 'cl_bclass1'", 't') == ['negative_discrimination'], 'the class’s teacher reads the class’s statistics')
+    ok(psql("select count(*) from inst.item_stats", 'z') == ['0'] and psql("select count(*) from inst.item_stats_scopes", 'z') == ['0'] and psql("select count(*) from inst.item_stats", 'a') == ['0'], 'a learner and the other tenant read none')
+    ok(psql("select count(*) from inst.item_stats where class_id is null", 't') == ['0'] and psql("select count(*) from inst.item_stats where class_id is null", 'b') == ['1'], 'the whole tenant’s only the managers')
+    ok(psql("insert into inst.item_stats (tenant_id, class_id, subject, item, n, p, d, helped, computed_at) values ('tn_b', 'cl_bclass1', 'math', 'q2', 5, 1, 1, 0, 1)", 'b', expect_error=True) and psql("update inst.item_stats set flags = '{}' returning 1", 'b', expect_error=True), 'nobody writes the statistics by hand')
+    ok(psql("insert into inst.item_stats (tenant_id, class_id, subject, item, n, p, d, helped, computed_at) values ('tn_b', 'cl_bclass1', 'math', 'q3', 4, 1, 1, 0, 1)", expect_error=True), 'fewer than five learners are never kept')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports) and LedgerStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports), LedgerStore and ItemStatsStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

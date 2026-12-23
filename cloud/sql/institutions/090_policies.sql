@@ -480,6 +480,26 @@ drop policy if exists file_garbage_own on inst.file_garbage;
 create policy file_garbage_read on inst.file_garbage for select using (false);
 create policy file_garbage_create on inst.file_garbage for insert with check (false);
 
+-- item_stats_scopes
+alter table inst.item_stats_scopes enable row level security;
+drop policy if exists item_stats_scopes_read on inst.item_stats_scopes;
+drop policy if exists item_stats_scopes_create on inst.item_stats_scopes;
+drop policy if exists item_stats_scopes_change on inst.item_stats_scopes;
+drop policy if exists item_stats_scopes_remove on inst.item_stats_scopes;
+drop policy if exists item_stats_scopes_own on inst.item_stats_scopes;
+create policy item_stats_scopes_read on inst.item_stats_scopes for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy item_stats_scopes_create on inst.item_stats_scopes for insert with check (false);
+
+-- item_stats
+alter table inst.item_stats enable row level security;
+drop policy if exists item_stats_read on inst.item_stats;
+drop policy if exists item_stats_create on inst.item_stats;
+drop policy if exists item_stats_change on inst.item_stats;
+drop policy if exists item_stats_remove on inst.item_stats;
+drop policy if exists item_stats_own on inst.item_stats;
+create policy item_stats_read on inst.item_stats for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy item_stats_create on inst.item_stats for insert with check (false);
+
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
 drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;

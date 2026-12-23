@@ -17,10 +17,11 @@ import { feedbackContract } from '../../ports/contract/feedback.contract.ts';
 import { peerContract } from '../../ports/contract/peer.contract.ts';
 import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
+import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
-import { memoryTenancy } from './tenancy.ts';
+import { memoryItemStatsWork, memoryTenancy } from './tenancy.ts';
 
 const T0 = Date.UTC(2026, 11, 22);
 tenancyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
@@ -92,3 +93,7 @@ peerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutoringContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 ledgerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+qualityContract('memory', () => {
+  const t = memoryTenancy(memoryOutbox(() => T0));
+  return Promise.resolve({ transact: t.transact, work: memoryItemStatsWork(t) });
+});
