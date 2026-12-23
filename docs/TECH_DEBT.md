@@ -189,3 +189,6 @@ only" adapter that is used until a vendor exists; tutoring (PR 15) charges throu
 adapters (Stripe, Viva Wallet, PayPal or others), their account onboarding for B2B clients (connected accounts), tax
 invoices (myDATA in Greece), and the vendor's PCI and SCA duties. Start an adapter only when the owner subscribes to its
 vendor.
+Built in PR 15 (ADR 043): the port (`src/ports/payments.ts`, with `notification` for a vendor's signed messages), the
+registry, the `manual` adapter, the tutor's append-only ledger and refunds. The HTTP route that takes a vendor's
+notifications comes with the first vendor's adapter, since its signature scheme decides it.

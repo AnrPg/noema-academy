@@ -123,6 +123,225 @@ Example (teacher): Ana, paid by her mother
 {"tenantId":"tn_abc123","learnerId":"u_ana","name":"Ana","payer":"guardian","guardianId":"u_maria"}
 ```
 
+## `tutor.add_package`
+
+Sell a client of yours a package of lessons at one price (charged now), with an optional expiry. Each lesson charged without an amount then uses up one of them.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/add-package` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `ChargeRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessons": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "expiresAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId",
+    "lessons",
+    "amount",
+    "currency"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+        },
+        "lessons": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "boughtAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "expiresAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "lessons",
+        "left",
+        "amount",
+        "currency",
+        "boughtAt"
+      ],
+      "additionalProperties": false
+    },
+    "charge": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "charge",
+            "payment",
+            "refund"
+          ]
+        },
+        "category": {
+          "enum": [
+            "lesson",
+            "late_cancel",
+            "package",
+            "other",
+            "cash",
+            "bank_transfer",
+            "card",
+            "online",
+            "other"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "bookingId": {
+          "type": "string",
+          "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "packageId": {
+          "type": "string",
+          "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "paymentId": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "providerRef": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "kind",
+        "category",
+        "amount",
+        "currency",
+        "provider",
+        "recordedBy",
+        "recordedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "package",
+    "charge"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Ten lessons for 220 euros
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","lessons":10,"amount":22000,"currency":"EUR"}
+```
+
 ## `tutor.book`
 
 Book a lesson of a client: its tutor at any time, the client’s learner or their guardian at a free slot. Two bookings of the same tutor never overlap: the second is refused, however close together they come.
@@ -515,6 +734,248 @@ Example (learner): Next week
 {"tenantId":"tn_abc123","tutorId":"u_tutor","from":"2027-01-11T00:00:00Z","to":"2027-01-18T00:00:00Z"}
 ```
 
+## `tutor.get_balance`
+
+A client’s balance with their tutor, per currency (charged, paid, refunded and owed; owed below zero is credit), their lesson packages with the lessons left, and every entry of the ledger, oldest first. The tutor, the client’s learner, a paying guardian and the tenant’s managers read it.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/get-balance` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "balances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "charged": {
+            "type": "integer"
+          },
+          "paid": {
+            "type": "integer"
+          },
+          "refunded": {
+            "type": "integer"
+          },
+          "owed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "charged",
+          "paid",
+          "refunded",
+          "owed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+          },
+          "lessons": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "boughtAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "lessons",
+          "left",
+          "amount",
+          "currency",
+          "boughtAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+          },
+          "kind": {
+            "enum": [
+              "charge",
+              "payment",
+              "refund"
+            ]
+          },
+          "category": {
+            "enum": [
+              "lesson",
+              "late_cancel",
+              "package",
+              "other",
+              "cash",
+              "bank_transfer",
+              "card",
+              "online",
+              "other"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "bookingId": {
+            "type": "string",
+            "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+          },
+          "packageId": {
+            "type": "string",
+            "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+          },
+          "paymentId": {
+            "type": "string",
+            "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "providerRef": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "recordedBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "recordedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "kind",
+          "category",
+          "amount",
+          "currency",
+          "provider",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "clientId",
+    "balances",
+    "packages",
+    "entries"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): What Ana owes
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123"}
+```
+
 ## `tutor.get_client`
 
 A client, with its coming bookings, and your notes when you are its tutor; without a client, your clients as a tutor. The client’s learner and their guardian read it too, never the notes.
@@ -877,6 +1338,547 @@ Example (teacher): After the lesson
 
 ```json
 {"tenantId":"tn_abc123","clientId":"ct_abc123","text":"Fractions next."}
+```
+
+## `tutor.record_charge`
+
+Charge a client of yours, as their tutor: a lesson (its booking; with no amount, the package that expires first covers it), a late cancelling (its booking cancelled late; with no amount, your policy’s share of the lesson’s price), or something else. Amounts are whole minor units (cents) with the currency. A booking is charged once; nothing is changed later, a mistake is put right by a payment or a refund.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/record-charge` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `ChargeRecorded` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "for": {
+      "enum": [
+        "lesson",
+        "late_cancel",
+        "other"
+      ]
+    },
+    "bookingId": {
+      "type": "string",
+      "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "lessonPrice": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId",
+    "for"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "kind": {
+      "enum": [
+        "charge",
+        "payment",
+        "refund"
+      ]
+    },
+    "category": {
+      "enum": [
+        "lesson",
+        "late_cancel",
+        "package",
+        "other",
+        "cash",
+        "bank_transfer",
+        "card",
+        "online",
+        "other"
+      ]
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "bookingId": {
+      "type": "string",
+      "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+    },
+    "packageId": {
+      "type": "string",
+      "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+    },
+    "paymentId": {
+      "type": "string",
+      "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "providerRef": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "recordedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "recordedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "packageLeft": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+    }
+  },
+  "required": [
+    "id",
+    "clientId",
+    "kind",
+    "category",
+    "amount",
+    "currency",
+    "provider",
+    "recordedBy",
+    "recordedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Monday’s lesson, 25 euros
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","for":"lesson","bookingId":"bk_abc123","amount":2500,"currency":"EUR"}
+```
+
+Example (teacher): A lesson of the package
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","for":"lesson","bookingId":"bk_abc123"}
+```
+
+## `tutor.record_payment`
+
+A payment from a client of yours, through a payment provider: `manual` (the default) records money you received yourself, in cash, by bank transfer or on your own card terminal. Settled, it is in the ledger; pending, the provider will confirm it later.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/record-payment` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `PaymentRecorded`, `PaymentPending` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "method": {
+      "enum": [
+        "cash",
+        "bank_transfer",
+        "card",
+        "online",
+        "other"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "reference": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId",
+    "amount",
+    "currency",
+    "method"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "settled",
+        "pending"
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "charge",
+            "payment",
+            "refund"
+          ]
+        },
+        "category": {
+          "enum": [
+            "lesson",
+            "late_cancel",
+            "package",
+            "other",
+            "cash",
+            "bank_transfer",
+            "card",
+            "online",
+            "other"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "bookingId": {
+          "type": "string",
+          "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "packageId": {
+          "type": "string",
+          "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "paymentId": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "providerRef": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "kind",
+        "category",
+        "amount",
+        "currency",
+        "provider",
+        "recordedBy",
+        "recordedAt"
+      ],
+      "additionalProperties": false
+    },
+    "providerRef": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): 50 euros in cash
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","amount":5000,"currency":"EUR","method":"cash"}
+```
+
+## `tutor.refund`
+
+Give back a payment of a client of yours, all that is left of it or a part, through the provider that took it. Never more than was paid.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/refund` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `RefundRecorded`, `PaymentPending` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "paymentId": {
+      "type": "string",
+      "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId",
+    "paymentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "enum": [
+        "settled",
+        "pending"
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+        },
+        "kind": {
+          "enum": [
+            "charge",
+            "payment",
+            "refund"
+          ]
+        },
+        "category": {
+          "enum": [
+            "lesson",
+            "late_cancel",
+            "package",
+            "other",
+            "cash",
+            "bank_transfer",
+            "card",
+            "online",
+            "other"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "bookingId": {
+          "type": "string",
+          "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "packageId": {
+          "type": "string",
+          "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+        },
+        "paymentId": {
+          "type": "string",
+          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "providerRef": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "recordedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recordedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "kind",
+        "category",
+        "amount",
+        "currency",
+        "provider",
+        "recordedBy",
+        "recordedAt"
+      ],
+      "additionalProperties": false
+    },
+    "providerRef": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): 20 euros back
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","paymentId":"le_abc123","amount":2000}
 ```
 
 ## `tutor.set_availability`

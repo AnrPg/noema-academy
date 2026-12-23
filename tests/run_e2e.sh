@@ -103,6 +103,7 @@ suites() {
   run group_work node --experimental-strip-types --no-warnings "$ROOT/tests/group_work.js"   # A1-ASG gate, part 5: a group hands in once, every member reads it and gets the grade; groups stay once work started
   run rubric_peer node --experimental-strip-types --no-warnings "$ROOT/tests/rubric_peer.js"   # A1-ASG gate of PR 14: a rubric's grade works out the same again; nobody reviews their own work
   run booking_conflict node --experimental-strip-types --no-warnings "$ROOT/tests/booking_conflict.js"   # T1-TUT gate of PR 15: a second booking of the same hour is refused; summer time changes keep the wall time
+  run tutor_ledger node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_ledger.js"   # T1-TUT gate of PR 15 part 2: a booking charged once, packages cover lessons, refunds never pass their payment
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"

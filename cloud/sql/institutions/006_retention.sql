@@ -222,6 +222,15 @@ begin
     end if;
     -- tutoring (019_tutoring.sql): the person's clients, as a learner or as a tutor, go with their notes and bookings, and
     -- their availability; who booked or cancelled someone else's lesson stays, anonymised
+    if to_regclass('inst.tutor_ledger') is not null then
+      -- the ledger and packages go with the clients (the foreign keys' cascade); counted first
+      execute 'select count(*) from inst.tutor_ledger l join inst.tutor_clients c on c.id = l.client_id
+                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
+      e := e || jsonb_build_object('tutor_ledger', n);
+      execute 'select count(*) from inst.tutor_packages p join inst.tutor_clients c on c.id = p.client_id
+                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
+      e := e || jsonb_build_object('tutor_packages', n);
+    end if;
     if to_regclass('inst.tutor_clients') is not null then
       execute 'delete from inst.tutor_clients where tenant_id = $1 and (learner_id = $2 or tutor_id = $2)' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tutor_clients', n);

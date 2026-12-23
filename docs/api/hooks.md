@@ -450,6 +450,8 @@ Input:
           "OutcomeMapped",
           "OutcomeMeasured",
           "PartUploaded",
+          "PaymentPending",
+          "PaymentRecorded",
           "PedagogyBindingSaved",
           "PedagogyCatalogReleased",
           "PedagogyPolicyPublished",
@@ -470,6 +472,7 @@ Input:
           "ProposalRaised",
           "QaPackExportRequested",
           "ReflectionRecorded",
+          "RefundRecorded",
           "RehearsalCompleted",
           "RehearsalStarted",
           "RemediationStarted",
@@ -529,7 +532,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 201
+      "maxItems": 204
     },
     "description": {
       "type": "string",

@@ -17,6 +17,18 @@ import {
   PAYERS,
   WALL_TIME_PATTERN,
 } from '../../tutoring.ts';
+import {
+  CHARGE_FOR,
+  CURRENCY_PATTERN,
+  ENTRY_KINDS,
+  LEDGER_ID_PATTERN,
+  MAX_AMOUNT,
+  MAX_DESCRIPTION,
+  MAX_PACKAGE_LESSONS,
+  MAX_REFERENCE,
+  PACKAGE_ID_PATTERN,
+  PAYMENT_METHODS,
+} from '../../payments.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const PERSON = str({ minLength: 1, maxLength: 200 });
@@ -87,6 +99,52 @@ const BOOKING_REQUIRED = [
   'late',
 ];
 const booking = obj(BOOKING_PROPS, BOOKING_REQUIRED);
+
+const AMOUNT = int({ minimum: 0, maximum: MAX_AMOUNT });
+const PAID = int({ minimum: 1, maximum: MAX_AMOUNT });
+const CURRENCY = str({ pattern: CURRENCY_PATTERN });
+const DESCRIPTION = str({ maxLength: MAX_DESCRIPTION });
+const ENTRY_ID = str({ pattern: LEDGER_ID_PATTERN });
+const PACKAGE_ID = str({ pattern: PACKAGE_ID_PATTERN });
+const ENTRY_PROPS = {
+  id: ENTRY_ID,
+  clientId: CLIENT_ID,
+  kind: oneOf(ENTRY_KINDS),
+  category: oneOf([...CHARGE_FOR, ...PAYMENT_METHODS]),
+  amount: AMOUNT,
+  currency: CURRENCY,
+  bookingId: BOOKING_ID,
+  packageId: PACKAGE_ID,
+  paymentId: ENTRY_ID,
+  provider: str({ minLength: 1, maxLength: 40 }),
+  providerRef: str({ maxLength: MAX_REFERENCE }),
+  description: DESCRIPTION,
+  recordedBy: PERSON,
+  recordedAt: WHEN,
+};
+const ENTRY_REQUIRED = ['id', 'clientId', 'kind', 'category', 'amount', 'currency', 'provider', 'recordedBy', 'recordedAt'];
+const entry = obj(ENTRY_PROPS, ENTRY_REQUIRED);
+const lessonPackage = obj(
+  {
+    id: PACKAGE_ID,
+    clientId: CLIENT_ID,
+    lessons: int({ minimum: 1, maximum: MAX_PACKAGE_LESSONS }),
+    left: int({ minimum: 0, maximum: MAX_PACKAGE_LESSONS }),
+    amount: AMOUNT,
+    currency: CURRENCY,
+    boughtAt: WHEN,
+    expiresAt: WHEN,
+  },
+  ['id', 'clientId', 'lessons', 'left', 'amount', 'currency', 'boughtAt'],
+);
+const balance = obj({ currency: CURRENCY, charged: int(), paid: int(), refunded: int(), owed: int() }, [
+  'currency',
+  'charged',
+  'paid',
+  'refunded',
+  'owed',
+]);
+const moved = obj({ status: oneOf(['settled', 'pending']), entry, providerRef: str({ maxLength: MAX_REFERENCE }) }, ['status']);
 
 export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -249,6 +307,146 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['BookingCancelled'],
     idempotent: true,
     examples: [{ title: 'Ill today', audience: 'learner', input: { tenantId: 'tn_abc123', bookingId: 'bk_abc123', reason: 'Ill' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.record_charge',
+    context: 'C12',
+    summary:
+      'Charge a client of yours, as their tutor: a lesson (its booking; with no amount, the package that expires first covers it), a late cancelling (its booking cancelled late; with no amount, your policy’s share of the lesson’s price), or something else. Amounts are whole minor units (cents) with the currency. A booking is charged once; nothing is changed later, a mistake is put right by a payment or a refund.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        clientId: CLIENT_ID,
+        for: oneOf(['lesson', 'late_cancel', 'other']),
+        bookingId: BOOKING_ID,
+        amount: AMOUNT,
+        currency: CURRENCY,
+        lessonPrice: AMOUNT,
+        description: DESCRIPTION,
+      },
+      ['tenantId', 'clientId', 'for'],
+    ),
+    output: obj({ ...ENTRY_PROPS, packageLeft: int({ minimum: 0, maximum: MAX_PACKAGE_LESSONS }) }, ENTRY_REQUIRED),
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['ChargeRecorded'],
+    nextActions: ['tutor.get_balance', 'tutor.record_payment'],
+    examples: [
+      {
+        title: 'Monday’s lesson, 25 euros',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', clientId: 'ct_abc123', for: 'lesson', bookingId: 'bk_abc123', amount: 2500, currency: 'EUR' },
+      },
+      {
+        title: 'A lesson of the package',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', clientId: 'ct_abc123', for: 'lesson', bookingId: 'bk_abc123' },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.add_package',
+    context: 'C12',
+    summary:
+      'Sell a client of yours a package of lessons at one price (charged now), with an optional expiry. Each lesson charged without an amount then uses up one of them.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        clientId: CLIENT_ID,
+        lessons: int({ minimum: 1, maximum: MAX_PACKAGE_LESSONS }),
+        amount: AMOUNT,
+        currency: CURRENCY,
+        expiresAt: WHEN,
+      },
+      ['tenantId', 'clientId', 'lessons', 'amount', 'currency'],
+    ),
+    output: obj({ package: lessonPackage, charge: entry }, ['package', 'charge']),
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['ChargeRecorded'],
+    nextActions: ['tutor.record_payment'],
+    examples: [
+      {
+        title: 'Ten lessons for 220 euros',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', clientId: 'ct_abc123', lessons: 10, amount: 22000, currency: 'EUR' },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.record_payment',
+    context: 'C12',
+    summary:
+      'A payment from a client of yours, through a payment provider: `manual` (the default) records money you received yourself, in cash, by bank transfer or on your own card terminal. Settled, it is in the ledger; pending, the provider will confirm it later.',
+    audiences: ['teacher', 'admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        clientId: CLIENT_ID,
+        amount: PAID,
+        currency: CURRENCY,
+        method: oneOf(PAYMENT_METHODS),
+        provider: str({ minLength: 1, maxLength: 40 }),
+        reference: str({ maxLength: MAX_REFERENCE }),
+        description: DESCRIPTION,
+      },
+      ['tenantId', 'clientId', 'amount', 'currency', 'method'],
+    ),
+    output: moved,
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['PaymentRecorded', 'PaymentPending'],
+    nextActions: ['tutor.get_balance', 'tutor.refund'],
+    examples: [
+      {
+        title: '50 euros in cash',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', clientId: 'ct_abc123', amount: 5000, currency: 'EUR', method: 'cash' },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.refund',
+    context: 'C12',
+    summary:
+      'Give back a payment of a client of yours, all that is left of it or a part, through the provider that took it. Never more than was paid.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, clientId: CLIENT_ID, paymentId: ENTRY_ID, amount: PAID, description: DESCRIPTION }, [
+      'tenantId',
+      'clientId',
+      'paymentId',
+    ]),
+    output: moved,
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['RefundRecorded', 'PaymentPending'],
+    nextActions: ['tutor.get_balance'],
+    examples: [
+      {
+        title: '20 euros back',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', clientId: 'ct_abc123', paymentId: 'le_abc123', amount: 2000 },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'tutor.get_balance',
+    context: 'C12',
+    summary:
+      'A client’s balance with their tutor, per currency (charged, paid, refunded and owed; owed below zero is credit), their lesson packages with the lessons left, and every entry of the ledger, oldest first. The tutor, the client’s learner, a paying guardian and the tenant’s managers read it.',
+    audiences: ['teacher', 'admin', 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, clientId: CLIENT_ID }, ['tenantId', 'clientId']),
+    output: obj({ clientId: CLIENT_ID, balances: arr(balance), packages: arr(lessonPackage), entries: arr(entry) }, [
+      'clientId',
+      'balances',
+      'packages',
+      'entries',
+    ]),
+    errors: ['state.not_found'],
+    examples: [{ title: 'What Ana owes', audience: 'guardian', input: { tenantId: 'tn_abc123', clientId: 'ct_abc123' } }],
     runs: 'server',
   }),
 ];

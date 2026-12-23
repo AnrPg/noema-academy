@@ -18835,6 +18835,8 @@
                         "OutcomeMapped",
                         "OutcomeMeasured",
                         "PartUploaded",
+                        "PaymentPending",
+                        "PaymentRecorded",
                         "PedagogyBindingSaved",
                         "PedagogyCatalogReleased",
                         "PedagogyPolicyPublished",
@@ -18855,6 +18857,7 @@
                         "ProposalRaised",
                         "QaPackExportRequested",
                         "ReflectionRecorded",
+                        "RefundRecorded",
                         "RehearsalCompleted",
                         "RehearsalStarted",
                         "RemediationStarted",
@@ -18914,7 +18917,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 201
+                    "maxItems": 204
                   },
                   "description": {
                     "type": "string",
@@ -30620,6 +30623,346 @@
         }
       }
     },
+    "/v1/tutor/add-package": {
+      "post": {
+        "operationId": "tutor.add_package",
+        "summary": "Sell a client of yours a package of lessons at one price (charged now), with an optional expiry. Each lesson charged without an amount then uses up one of them.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ChargeRecorded"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "lessons": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "clientId",
+                  "lessons",
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "package": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "clientId": {
+                              "type": "string",
+                              "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "lessons": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 200
+                            },
+                            "left": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 200
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "boughtAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "clientId",
+                            "lessons",
+                            "left",
+                            "amount",
+                            "currency",
+                            "boughtAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "charge": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "clientId": {
+                              "type": "string",
+                              "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "kind": {
+                              "enum": [
+                                "charge",
+                                "payment",
+                                "refund"
+                              ]
+                            },
+                            "category": {
+                              "enum": [
+                                "lesson",
+                                "late_cancel",
+                                "package",
+                                "other",
+                                "cash",
+                                "bank_transfer",
+                                "card",
+                                "online",
+                                "other"
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "bookingId": {
+                              "type": "string",
+                              "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "packageId": {
+                              "type": "string",
+                              "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "paymentId": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "provider": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "providerRef": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "recordedBy": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "recordedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "clientId",
+                            "kind",
+                            "category",
+                            "amount",
+                            "currency",
+                            "provider",
+                            "recordedBy",
+                            "recordedAt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "package",
+                        "charge"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tutor/book": {
       "post": {
         "operationId": "tutor.book",
@@ -31357,6 +31700,351 @@
         }
       }
     },
+    "/v1/tutor/get-balance": {
+      "get": {
+        "operationId": "tutor.get_balance",
+        "summary": "A client’s balance with their tutor, per currency (charged, paid, refunded and owed; owed below zero is credit), their lesson packages with the lessons left, and every entry of the ledger, oldest first. The tutor, the client’s learner, a paying guardian and the tenant’s managers read it.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "clientId": {
+                      "type": "string",
+                      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "clientId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "clientId": {
+                          "type": "string",
+                          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "balances": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "charged": {
+                                "type": "integer"
+                              },
+                              "paid": {
+                                "type": "integer"
+                              },
+                              "refunded": {
+                                "type": "integer"
+                              },
+                              "owed": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "currency",
+                              "charged",
+                              "paid",
+                              "refunded",
+                              "owed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "packages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "lessons": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 200
+                              },
+                              "left": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 200
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "boughtAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "clientId",
+                              "lessons",
+                              "left",
+                              "amount",
+                              "currency",
+                              "boughtAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "charge",
+                                  "payment",
+                                  "refund"
+                                ]
+                              },
+                              "category": {
+                                "enum": [
+                                  "lesson",
+                                  "late_cancel",
+                                  "package",
+                                  "other",
+                                  "cash",
+                                  "bank_transfer",
+                                  "card",
+                                  "online",
+                                  "other"
+                                ]
+                              },
+                              "amount": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "bookingId": {
+                                "type": "string",
+                                "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "packageId": {
+                                "type": "string",
+                                "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "paymentId": {
+                                "type": "string",
+                                "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "provider": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              },
+                              "providerRef": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "description": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "recordedBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "recordedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "clientId",
+                              "kind",
+                              "category",
+                              "amount",
+                              "currency",
+                              "provider",
+                              "recordedBy",
+                              "recordedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "clientId",
+                        "balances",
+                        "packages",
+                        "entries"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tutor/get-client": {
       "get": {
         "operationId": "tutor.get_client",
@@ -31924,6 +32612,906 @@
           },
           "404": {
             "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/record-charge": {
+      "post": {
+        "operationId": "tutor.record_charge",
+        "summary": "Charge a client of yours, as their tutor: a lesson (its booking; with no amount, the package that expires first covers it), a late cancelling (its booking cancelled late; with no amount, your policy’s share of the lesson’s price), or something else. Amounts are whole minor units (cents) with the currency. A booking is charged once; nothing is changed later, a mistake is put right by a payment or a refund.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ChargeRecorded"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "for": {
+                    "enum": [
+                      "lesson",
+                      "late_cancel",
+                      "other"
+                    ]
+                  },
+                  "bookingId": {
+                    "type": "string",
+                    "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "lessonPrice": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "clientId",
+                  "for"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "clientId": {
+                          "type": "string",
+                          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "kind": {
+                          "enum": [
+                            "charge",
+                            "payment",
+                            "refund"
+                          ]
+                        },
+                        "category": {
+                          "enum": [
+                            "lesson",
+                            "late_cancel",
+                            "package",
+                            "other",
+                            "cash",
+                            "bank_transfer",
+                            "card",
+                            "online",
+                            "other"
+                          ]
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        "bookingId": {
+                          "type": "string",
+                          "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "packageId": {
+                          "type": "string",
+                          "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "paymentId": {
+                          "type": "string",
+                          "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "provider": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "providerRef": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "recordedBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "recordedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "packageLeft": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 200
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "clientId",
+                        "kind",
+                        "category",
+                        "amount",
+                        "currency",
+                        "provider",
+                        "recordedBy",
+                        "recordedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/record-payment": {
+      "post": {
+        "operationId": "tutor.record_payment",
+        "summary": "A payment from a client of yours, through a payment provider: `manual` (the default) records money you received yourself, in cash, by bank transfer or on your own card terminal. Settled, it is in the ledger; pending, the provider will confirm it later.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "PaymentRecorded",
+          "PaymentPending"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "method": {
+                    "enum": [
+                      "cash",
+                      "bank_transfer",
+                      "card",
+                      "online",
+                      "other"
+                    ]
+                  },
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "reference": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "clientId",
+                  "amount",
+                  "currency",
+                  "method"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "settled",
+                            "pending"
+                          ]
+                        },
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "clientId": {
+                              "type": "string",
+                              "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "kind": {
+                              "enum": [
+                                "charge",
+                                "payment",
+                                "refund"
+                              ]
+                            },
+                            "category": {
+                              "enum": [
+                                "lesson",
+                                "late_cancel",
+                                "package",
+                                "other",
+                                "cash",
+                                "bank_transfer",
+                                "card",
+                                "online",
+                                "other"
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "bookingId": {
+                              "type": "string",
+                              "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "packageId": {
+                              "type": "string",
+                              "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "paymentId": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "provider": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "providerRef": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "recordedBy": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "recordedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "clientId",
+                            "kind",
+                            "category",
+                            "amount",
+                            "currency",
+                            "provider",
+                            "recordedBy",
+                            "recordedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "providerRef": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tutor/refund": {
+      "post": {
+        "operationId": "tutor.refund",
+        "summary": "Give back a payment of a client of yours, all that is left of it or a part, through the provider that took it. Never more than was paid.",
+        "tags": [
+          "tutor"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C12",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "RefundRecorded",
+          "PaymentPending"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tutor:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "paymentId": {
+                    "type": "string",
+                    "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "clientId",
+                  "paymentId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "settled",
+                            "pending"
+                          ]
+                        },
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "clientId": {
+                              "type": "string",
+                              "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "kind": {
+                              "enum": [
+                                "charge",
+                                "payment",
+                                "refund"
+                              ]
+                            },
+                            "category": {
+                              "enum": [
+                                "lesson",
+                                "late_cancel",
+                                "package",
+                                "other",
+                                "cash",
+                                "bank_transfer",
+                                "card",
+                                "online",
+                                "other"
+                              ]
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "bookingId": {
+                              "type": "string",
+                              "pattern": "^bk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "packageId": {
+                              "type": "string",
+                              "pattern": "^pk_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "paymentId": {
+                              "type": "string",
+                              "pattern": "^le_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "provider": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "providerRef": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "description": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "recordedBy": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "recordedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "clientId",
+                            "kind",
+                            "category",
+                            "amount",
+                            "currency",
+                            "provider",
+                            "recordedBy",
+                            "recordedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "providerRef": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {

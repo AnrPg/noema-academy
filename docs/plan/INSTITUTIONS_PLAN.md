@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 348 λειτουργίες API/MCP, 206 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 351 λειτουργίες API/MCP, 209 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1175,8 +1175,8 @@ flowchart TB
 - Προαπαιτεί: `E1-INV`, `TH1-NOT`.
 - Contexts: C12, C19. ADR: 010. Μοτίβα: Aggregate, Policy (ακύρωση).
 - Αρχεία: `src/features/tutoring`.
-- Λειτουργίες (11): `tutor.add_client`, `tutor.book`, `tutor.cancel`, `tutor.find_slots`, `tutor.get_balance`, `tutor.get_client`, `tutor.note`, `tutor.preview_progress_report`, `tutor.record_charge`, `tutor.send_progress_report`, `tutor.set_availability`.
-- Γεγονότα (7): `BookingCancelled`, `BookingConfirmed`, `ChargeRecorded`, `ClientAdded`, `ClientNoteAdded`, `ReportSent`, `TutorAvailabilitySet`.
+- Λειτουργίες (14): `tutor.add_client`, `tutor.add_package`, `tutor.book`, `tutor.cancel`, `tutor.find_slots`, `tutor.get_balance`, `tutor.get_client`, `tutor.note`, `tutor.preview_progress_report`, `tutor.record_charge`, `tutor.record_payment`, `tutor.refund`, `tutor.send_progress_report`, `tutor.set_availability`.
+- Γεγονότα (10): `BookingCancelled`, `BookingConfirmed`, `ChargeRecorded`, `ClientAdded`, `ClientNoteAdded`, `PaymentPending`, `PaymentRecorded`, `RefundRecorded`, `ReportSent`, `TutorAvailabilitySet`.
 - Παραδοτέα: Client, ClientNote; Availability, Booking, CancellationPolicy; LessonPackage, Charge (καταγραφή); Αναφορά γονέα.
 - Αποδοχή: Διπλή κράτηση της ίδιας ώρας απορρίπτεται.
 - Πύλη: tests/booking_conflict.js
