@@ -976,6 +976,85 @@ Example (guardian): What Ana owes
 {"tenantId":"tn_abc123","clientId":"ct_abc123"}
 ```
 
+## `tutor.get_calendar`
+
+An iCalendar (.ics) file of lessons, to import into a calendar: with a client, that client’s lessons (its tutor, its learner, a guardian, a manager); without, your own lessons as a tutor, each named by its client. Each event is named by `title` when given (in your own words). From 30 days back to 180 ahead unless given, at most 366 days.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/get-calendar` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "events": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ics": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "events",
+    "ics"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): My lessons
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `tutor.get_client`
 
 A client, with its coming bookings, and your notes when you are its tutor; without a client, your clients as a tutor. The client’s learner and their guardian read it too, never the notes.
@@ -1255,6 +1334,312 @@ Example (teacher): My clients
 {"tenantId":"tn_abc123"}
 ```
 
+## `tutor.get_report`
+
+A progress report, or a client’s reports, newest first. The tutor reads their drafts too; the client’s learner, their guardian and the tenant’s managers read the sent ones.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tutor/get-report` |
+| MCP | — |
+| Scopes | `tutor:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reportId": {
+      "type": "string",
+      "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "report": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        },
+        "tutorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "clientId": {
+          "type": "string",
+          "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "figures": {
+          "type": "object",
+          "properties": {
+            "lessons": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cancelled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lateCancelled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "upcoming": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "balances": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "owed": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "owed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "lessons",
+            "minutes",
+            "cancelled",
+            "lateCancelled",
+            "upcoming",
+            "balances"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "sent"
+          ]
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "sentAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "tutorId",
+        "clientId",
+        "from",
+        "to",
+        "figures",
+        "status",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tutorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "figures": {
+            "type": "object",
+            "properties": {
+              "lessons": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lateCancelled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "upcoming": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "balances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    "owed": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "currency",
+                    "owed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "lessons",
+              "minutes",
+              "cancelled",
+              "lateCancelled",
+              "upcoming",
+              "balances"
+            ],
+            "additionalProperties": false
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent"
+            ]
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "sentAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "tutorId",
+          "clientId",
+          "from",
+          "to",
+          "figures",
+          "status",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Example (guardian): The reports on Ana
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123"}
+```
+
 ## `tutor.note`
 
 A note on a client of yours. Only you read your notes.
@@ -1338,6 +1723,192 @@ Example (teacher): After the lesson
 
 ```json
 {"tenantId":"tn_abc123","clientId":"ct_abc123","text":"Fractions next."}
+```
+
+## `tutor.preview_progress_report`
+
+Preview a progress report to a client of yours, as their tutor: the period’s lessons held and their minutes, cancellings (late ones among them), lessons still to come and what is owed, with your message. It is kept as a draft that only you read; send it with tutor.send_progress_report.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/preview-progress-report` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `ReportPreviewed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 4000
+    }
+  },
+  "required": [
+    "tenantId",
+    "clientId",
+    "from",
+    "to"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tutorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "figures": {
+      "type": "object",
+      "properties": {
+        "lessons": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lateCancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upcoming": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "balances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "owed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "currency",
+              "owed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "lessons",
+        "minutes",
+        "cancelled",
+        "lateCancelled",
+        "upcoming",
+        "balances"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "sent"
+      ]
+    },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "sentAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "tutorId",
+    "clientId",
+    "from",
+    "to",
+    "figures",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): December, with a word to the parents
+
+```json
+{"tenantId":"tn_abc123","clientId":"ct_abc123","from":"2027-12-01T00:00:00Z","to":"2028-01-01T00:00:00Z","message":"Fractions are much better now."}
 ```
 
 ## `tutor.record_charge`
@@ -1879,6 +2450,178 @@ Example (teacher): 20 euros back
 
 ```json
 {"tenantId":"tn_abc123","clientId":"ct_abc123","paymentId":"le_abc123","amount":2000}
+```
+
+## `tutor.send_progress_report`
+
+Send a report you previewed, as it is, to the client’s learner and the guardian who pays: they are notified and read it in the app. Sent once and never changed. Refused when the lessons or the money it describes changed since the preview: preview it again.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C12 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/tutor/send-progress-report` |
+| MCP | — |
+| Scopes | `tutor:write` |
+| Emits | `ReportSent` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "reportId": {
+      "type": "string",
+      "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "reportId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^rp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tutorId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "clientId": {
+      "type": "string",
+      "pattern": "^ct_[A-Za-z0-9_-]{6,64}$"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "figures": {
+      "type": "object",
+      "properties": {
+        "lessons": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lateCancelled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upcoming": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "balances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "owed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "currency",
+              "owed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "lessons",
+        "minutes",
+        "cancelled",
+        "lateCancelled",
+        "upcoming",
+        "balances"
+      ],
+      "additionalProperties": false
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "sent"
+      ]
+    },
+    "recipients": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "sentAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "tutorId",
+    "clientId",
+    "from",
+    "to",
+    "figures",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Send it
+
+```json
+{"tenantId":"tn_abc123","reportId":"rp_abc123"}
 ```
 
 ## `tutor.set_availability`

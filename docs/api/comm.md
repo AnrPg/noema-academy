@@ -68,7 +68,9 @@ Output:
               "assign.published",
               "assign.graded",
               "assign.resubmit",
-              "assign.peer_review"
+              "assign.peer_review",
+              "tutor.report",
+              "tutor.reminder"
             ]
           },
           "params": {
@@ -260,6 +262,26 @@ Output:
           "maxItems": 2
         },
         "assign.peer_review": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tutor.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tutor.reminder": {
           "type": "array",
           "items": {
             "enum": [
@@ -540,6 +562,26 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "tutor.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tutor.reminder": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -659,6 +701,26 @@ Output:
           "maxItems": 2
         },
         "assign.peer_review": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tutor.report": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "tutor.reminder": {
           "type": "array",
           "items": {
             "enum": [

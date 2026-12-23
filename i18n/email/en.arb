@@ -198,6 +198,22 @@
   "@email.notify.assign.peer_review.body": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names: the app shows them."
   },
+  "email.notify.tutor.report.subject": "Your tutor sent a progress report",
+  "@email.notify.tutor.report.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a tutor sends the reader (a learner or the parent who pays) a progress report on the lessons. Short."
+  },
+  "email.notify.tutor.report.body": "Your tutor sent a progress report on the lessons. Open the app to read it.",
+  "@email.notify.tutor.report.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. The report itself is not in the e-mail."
+  },
+  "email.notify.tutor.reminder.subject": "A lesson is coming up",
+  "@email.notify.tutor.reminder.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject of the reminder a day before a booked private lesson (to the learner, the parent who pays and the tutor). Short."
+  },
+  "email.notify.tutor.reminder.body": "A lesson is booked within the next day. Open the app to see when.",
+  "@email.notify.tutor.reminder.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No time and no names: the app shows them."
+  },
   "email.notify.common.open": "Open Noema Academy",
   "@email.notify.common.open": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The button (and, in the plain-text e-mail, the label before the link). Short."

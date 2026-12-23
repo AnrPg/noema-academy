@@ -47,3 +47,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [041](041-ai-draft-from-lesson.md) | Claude's draft of an assignment from a lesson, approved by publishing it; grades in the learner's log | accepted |
 | [042](042-tutoring-clients-bookings.md) | Private tutoring: clients, availability on the tutor's own clock, bookings that never overlap | accepted |
 | [043](043-tutoring-ledger-payments.md) | A tutor's ledger: charges, lesson packages, payments through a provider, refunds and the balance | accepted |
+| [044](044-tutoring-reports-reminders-calendar.md) | A tutor's progress reports, lesson reminders and calendar files | accepted |

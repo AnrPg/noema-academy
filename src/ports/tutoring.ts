@@ -5,7 +5,7 @@
  * writes: a tutor their own clients, notes, availability and bookings; a client's learner and their guardian the
  * client and its bookings, never the notes; the tenant's managers everything but the notes.
  */
-import type { Availability, Booking, Client, ClientNote } from '../contracts/tutoring.ts';
+import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../contracts/tutoring.ts';
 
 export interface TutoringStore {
   /** A client of the tutor in the unit of work's name (refused otherwise; one per tutor and learner). */
@@ -29,4 +29,17 @@ export interface TutoringStore {
   bookings(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly Booking[]>;
   /** Confirmed → cancelled, by the person (false: it was not confirmed, or they may not). */
   cancel(id: string, at: number, late: boolean, reason: string): Promise<boolean>;
+  /** A draft report of the tutor's own client (docs/adr/044; cloud/sql/institutions/021_reports.sql). */
+  addReport(r: ProgressReport): Promise<void>;
+  report(id: string): Promise<ProgressReport | null>;
+  /** A client's reports the person may read (drafts: the tutor's alone), newest first. */
+  reports(clientId: string): Promise<readonly ProgressReport[]>;
+  /** Draft → sent, by the tutor (false: it was sent already, or they may not). */
+  sendReport(id: string, at: number, recipients: readonly string[]): Promise<boolean>;
+}
+
+/** The worker's reminders of lessons (docs/adr/044): those starting within `ahead` ms of `now`, once per booking, at
+ *  most `limit`; the number of bookings reminded of. */
+export interface LessonReminders {
+  remind(now: number, ahead: number, limit: number): Promise<number>;
 }

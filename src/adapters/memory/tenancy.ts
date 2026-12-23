@@ -31,8 +31,9 @@ import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { ledgerFor } from './ledger.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
-import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
+import type { Availability, Booking, Client, ClientNote, ProgressReport } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
+import type { LessonReminders } from '../../ports/tutoring.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import {
@@ -94,6 +95,8 @@ interface Tables {
   tutorBookings: Map<string, Booking>;
   tutorPackages: LessonPackage[];
   tutorLedger: LedgerEntry[];
+  tutorReports: ProgressReport[];
+  tutorReminded: Set<string>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -146,6 +149,8 @@ const copy = (t: Tables): Tables => ({
   tutorBookings: new Map(t.tutorBookings),
   tutorPackages: [...t.tutorPackages],
   tutorLedger: [...t.tutorLedger],
+  tutorReports: [...t.tutorReports],
+  tutorReminded: new Set(t.tutorReminded),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -768,6 +773,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         );
         erased['tutor_ledger'] = db.t.tutorLedger.filter(e => clients.has(e.clientId)).length;
         erased['tutor_packages'] = db.t.tutorPackages.filter(p => clients.has(p.clientId)).length;
+        erased['tutor_reports'] = db.t.tutorReports.filter(r => clients.has(r.clientId)).length;
         dropClients(db.t, clients);
         erased['tutor_clients'] = clients.size;
         erased['tutor_availability'] = db.t.tutorAvailability.delete(`${t}|${who}`) ? 1 : 0;
@@ -1754,6 +1760,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tutorBookings: new Map(),
     tutorPackages: [],
     tutorLedger: [],
+    tutorReports: [],
+    tutorReminded: new Set(),
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1824,3 +1832,36 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
 
 /** The worker's file garbage over a memory tenancy (inst.take_file_garbage, inst.file_garbage_done). */
 export const memoryGarbage = (tenancy: MemoryTenancy): FileGarbage => memoryFileGarbage(tenancy.db);
+
+/** The worker's lesson reminders, as inst.tutor_remind (021_reports.sql): each due booking's learner, a paying guardian
+ *  and the tutor are told, the tutor as the teller, once per booking. */
+export const memoryLessonReminders = (tenancy: MemoryTenancy): LessonReminders => ({
+  async remind(now, ahead, limit) {
+    const t = tenancy.db.t;
+    const due = [...t.tutorBookings.values()]
+      .filter(b => b.status === 'confirmed' && !t.tutorReminded.has(b.id) && b.startsAt > now && b.startsAt <= now + ahead)
+      .sort((a, b) => a.startsAt - b.startsAt)
+      .slice(0, Math.max(1, limit));
+    for (const b of due) {
+      const c = t.tutorClients.get(b.clientId);
+      const to = [b.learnerId, ...(c?.payer === 'guardian' && c.guardianId ? [c.guardianId] : []), b.tutorId];
+      await tenancy.transact(b.tutorId, tx =>
+        tx.notify.tell(
+          to.map(personId => ({
+            id: `nt_rm_${b.id}_${personId}`.replace(/[^A-Za-z0-9_-]/g, ''),
+            personId,
+            tenantId: b.tenantId,
+            kind: 'tutor.reminder' as const,
+            params: { bookingId: b.id, clientId: b.clientId },
+            source: b.id,
+            createdBy: b.tutorId,
+            createdAt: now,
+            readAt: null,
+          })),
+        ),
+      );
+      tenancy.db.t.tutorReminded.add(b.id);
+    }
+    return due.length;
+  },
+});

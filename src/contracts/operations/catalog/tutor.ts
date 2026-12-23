@@ -16,6 +16,9 @@ import {
   NOTE_ID_PATTERN,
   PAYERS,
   WALL_TIME_PATTERN,
+  MAX_REPORT_MESSAGE,
+  REPORT_ID_PATTERN,
+  REPORT_STATUSES,
 } from '../../tutoring.ts';
 import {
   CHARGE_FOR,
@@ -144,6 +147,35 @@ const balance = obj({ currency: CURRENCY, charged: int(), paid: int(), refunded:
   'refunded',
   'owed',
 ]);
+const REPORT_ID = str({ pattern: REPORT_ID_PATTERN });
+const figures = obj(
+  {
+    lessons: int({ minimum: 0 }),
+    minutes: int({ minimum: 0 }),
+    cancelled: int({ minimum: 0 }),
+    lateCancelled: int({ minimum: 0 }),
+    upcoming: int({ minimum: 0 }),
+    balances: arr(obj({ currency: CURRENCY, owed: int() }, ['currency', 'owed'])),
+  },
+  ['lessons', 'minutes', 'cancelled', 'lateCancelled', 'upcoming', 'balances'],
+);
+const report = obj(
+  {
+    id: REPORT_ID,
+    tenantId: TENANT_ID,
+    tutorId: PERSON,
+    clientId: CLIENT_ID,
+    from: WHEN,
+    to: WHEN,
+    figures,
+    message: str({ maxLength: MAX_REPORT_MESSAGE }),
+    status: oneOf(REPORT_STATUSES),
+    recipients: arr(PERSON),
+    createdAt: WHEN,
+    sentAt: WHEN,
+  },
+  ['id', 'tenantId', 'tutorId', 'clientId', 'from', 'to', 'figures', 'status', 'createdAt'],
+);
 const moved = obj({ status: oneOf(['settled', 'pending']), entry, providerRef: str({ maxLength: MAX_REFERENCE }) }, ['status']);
 
 export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
@@ -447,6 +479,76 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     ]),
     errors: ['state.not_found'],
     examples: [{ title: 'What Ana owes', audience: 'guardian', input: { tenantId: 'tn_abc123', clientId: 'ct_abc123' } }],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.preview_progress_report',
+    context: 'C12',
+    summary:
+      'Preview a progress report to a client of yours, as their tutor: the period’s lessons held and their minutes, cancellings (late ones among them), lessons still to come and what is owed, with your message. It is kept as a draft that only you read; send it with tutor.send_progress_report.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, clientId: CLIENT_ID, from: WHEN, to: WHEN, message: str({ maxLength: MAX_REPORT_MESSAGE }) }, [
+      'tenantId',
+      'clientId',
+      'from',
+      'to',
+    ]),
+    output: report,
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['ReportPreviewed'],
+    nextActions: ['tutor.send_progress_report'],
+    examples: [
+      {
+        title: 'December, with a word to the parents',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          clientId: 'ct_abc123',
+          from: '2027-12-01T00:00:00Z',
+          to: '2028-01-01T00:00:00Z',
+          message: 'Fractions are much better now.',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'tutor.send_progress_report',
+    context: 'C12',
+    summary:
+      'Send a report you previewed, as it is, to the client’s learner and the guardian who pays: they are notified and read it in the app. Sent once and never changed. Refused when the lessons or the money it describes changed since the preview: preview it again.',
+    audiences: ['teacher', 'admin'],
+    input: obj({ tenantId: TENANT_ID, reportId: REPORT_ID }, ['tenantId', 'reportId']),
+    output: report,
+    errors: ['state.not_found', 'input.constraint', 'auth.forbidden'],
+    emits: ['ReportSent'],
+    examples: [{ title: 'Send it', audience: 'teacher', input: { tenantId: 'tn_abc123', reportId: 'rp_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tutor.get_report',
+    context: 'C12',
+    summary:
+      'A progress report, or a client’s reports, newest first. The tutor reads their drafts too; the client’s learner, their guardian and the tenant’s managers read the sent ones.',
+    audiences: ['teacher', 'admin', 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, reportId: REPORT_ID, clientId: CLIENT_ID }, ['tenantId']),
+    output: obj({ report, reports: arr(report) }, []),
+    errors: ['state.not_found', 'input.constraint'],
+    examples: [{ title: 'The reports on Ana', audience: 'guardian', input: { tenantId: 'tn_abc123', clientId: 'ct_abc123' } }],
+    runs: 'server',
+  }),
+  query({
+    name: 'tutor.get_calendar',
+    context: 'C12',
+    summary:
+      'An iCalendar (.ics) file of lessons, to import into a calendar: with a client, that client’s lessons (its tutor, its learner, a guardian, a manager); without, your own lessons as a tutor, each named by its client. Each event is named by `title` when given (in your own words). From 30 days back to 180 ahead unless given, at most 366 days.',
+    audiences: ['teacher', 'admin', 'learner', 'guardian'],
+    input: obj({ tenantId: TENANT_ID, clientId: CLIENT_ID, from: WHEN, to: WHEN, title: str({ minLength: 1, maxLength: 200 }) }, [
+      'tenantId',
+    ]),
+    output: obj({ events: int({ minimum: 0 }), ics: str() }, ['events', 'ics']),
+    errors: ['state.not_found', 'input.constraint'],
+    examples: [{ title: 'My lessons', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
     runs: 'server',
   }),
 ];

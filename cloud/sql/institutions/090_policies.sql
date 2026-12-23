@@ -398,6 +398,17 @@ create policy tutor_bookings_read on inst.tutor_bookings for select using (tutor
 create policy tutor_bookings_create on inst.tutor_bookings for insert with check (booked_by = inst.current_person() and inst.person_holds(tenant_id) and (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)));
 create policy tutor_bookings_change on inst.tutor_bookings for update using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)) with check (status = 'cancelled' and cancelled_by = inst.current_person());
 
+-- tutor_reports
+alter table inst.tutor_reports enable row level security;
+drop policy if exists tutor_reports_read on inst.tutor_reports;
+drop policy if exists tutor_reports_create on inst.tutor_reports;
+drop policy if exists tutor_reports_change on inst.tutor_reports;
+drop policy if exists tutor_reports_remove on inst.tutor_reports;
+drop policy if exists tutor_reports_own on inst.tutor_reports;
+create policy tutor_reports_read on inst.tutor_reports for select using (tutor_id = inst.current_person() or (status = 'sent' and (learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_holds(tenant_id, array['owner', 'admin']))));
+create policy tutor_reports_create on inst.tutor_reports for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tutor_reports_change on inst.tutor_reports for update using (tutor_id = inst.current_person()) with check (tutor_id = inst.current_person());
+
 -- tutor_packages
 alter table inst.tutor_packages enable row level security;
 drop policy if exists tutor_packages_read on inst.tutor_packages;

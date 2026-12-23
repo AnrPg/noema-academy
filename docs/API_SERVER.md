@@ -119,6 +119,9 @@ again; `assign.draft_from_lesson` lets Claude draft an assignment that only a pe
 scopes `tutor:read` and `tutor:write` (docs/adr/042).
 `020_payments.sql` (a tutor's ledger and lesson packages, append-only) runs after `019_tutoring.sql` and before
 `090_policies.sql`, with `006_retention.sql` again; payments go through the `manual` provider until a vendor (docs/adr/043).
+`021_reports.sql` (a tutor's progress reports; the worker's lesson reminders) runs after `020_payments.sql` and before
+`090_policies.sql`, with `006_retention.sql`, `010_notify.sql` (the kinds `tutor.report` and `tutor.reminder`) and
+`019_tutoring.sql` again; the worker reminds of lessons a day ahead (docs/adr/044).
 
 ## noema-worker
 

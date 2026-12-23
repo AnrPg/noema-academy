@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 020_payments.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 021_reports.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -429,12 +429,34 @@ try:
     ok(psql(gr.format(id='gr_rlsbyt02', by='t'), 't', expect_error=True), 'version 2 is graded once handed in')
     ok(psql(cm.format(id='cm_rlsbyt02', by='t').replace("made_at)", "made_at, version)").replace("'t', 4)", "'t', 4, 3)"), 't', expect_error=True), 'a comment on no version that exists')
 
+    # tutoring (021): a booking is cancelled once and never confirmed again; a sent report is never changed; the worker's
+    # reminders are told once per booking, and only the worker asks for them
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'tl', '{learner}')", 'b')
+    psql("insert into inst.tutor_clients (id, tenant_id, tutor_id, learner_id, name, payer, created_at) values ('ct_rlsl0001', 'tn_b', 't', 'tl', 'L', 'learner', 1)", 't')
+    bk = "insert into inst.tutor_bookings (id, tenant_id, tutor_id, client_id, learner_id, starts_at, ends_at, booked_by, booked_at) values ('{id}', 'tn_b', 't', 'ct_rlsl0001', 'tl', {at}, {at} + 3600000, 't', 1)"
+    psql(bk.format(id='bk_rls00001', at=10_000_000), 't')
+    psql(bk.format(id='bk_rls00002', at=200_000_000), 't')
+    psql("update inst.tutor_bookings set status = 'cancelled', cancelled_by = 't', cancelled_at = 2 where id = 'bk_rls00001'", 't')
+    ok(psql("update inst.tutor_bookings set status = 'confirmed', cancelled_by = null, cancelled_at = null where id = 'bk_rls00001'", 't', expect_error=True), 'a cancelled booking is never confirmed again')
+    ok(psql("select inst.tutor_remind(1, 86400000, 10)", 't', expect_error=True), 'only the worker asks for reminders')
+    ok(psql("select inst.tutor_remind(150000000, 86400000, 10)") == ['1'] and psql("select inst.tutor_remind(150000000, 86400000, 10)") == ['0'], 'the worker reminds of the lesson a day ahead, once')
+    ok(psql("select count(*) from inst.notifications where kind = 'tutor.reminder' and source = 'bk_rls00002' and person_id = 'tl'") == ['1'], 'the learner is reminded')
+    ok(psql("update inst.tutor_bookings set reminded_at = null where id = 'bk_rls00002'", 't', expect_error=True), 'nobody but the worker marks a reminder')
+    rp = "insert into inst.tutor_reports (id, tenant_id, tutor_id, client_id, period_from, period_to, figures, message, created_at) values ('{id}', 'tn_b', '{by}', 'ct_rlsl0001', 0, 10, '{{}}', 'm', 3)"
+    ok(psql(rp.format(id='rp_rlsbyl01', by='tl'), 'tl', expect_error=True), 'a learner writes no report')
+    psql(rp.format(id='rp_rls00001', by='t'), 't')
+    ok(psql("select count(*) from inst.tutor_reports", 'tl') == ['0'], 'a draft is the tutor’s alone')
+    ok(psql("update inst.tutor_reports set message = 'changed' where id = 'rp_rls00001'", 't', expect_error=True), 'a draft is sent as previewed, never edited')
+    psql("update inst.tutor_reports set status = 'sent', sent_at = 4, recipients = '{tl}' where id = 'rp_rls00001'", 't')
+    ok(psql("select message from inst.tutor_reports", 'tl') == ['m'], 'the learner reads it once sent')
+    ok(psql("update inst.tutor_reports set status = 'sent', sent_at = 5 where id = 'rp_rls00001'", 't', expect_error=True), 'sent once')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore and LedgerStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports) and LedgerStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

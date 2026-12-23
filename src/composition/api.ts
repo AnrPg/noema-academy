@@ -24,6 +24,7 @@ import { handleFeedbackOperations } from '../features/assignments/application/fe
 import { handleGroupOperations } from '../features/assignments/application/groups.ts';
 import { handleTutoringOperations } from '../features/tutoring/application/tutoring.ts';
 import { handlePaymentOperations } from '../features/tutoring/application/payments.ts';
+import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
@@ -239,6 +240,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleTutoringOperations(own, { transact: tenancy, now, newId });
     // a tutor's ledger; payments through the provider registry (only `manual` until a vendor, TD-15)
     handlePaymentOperations(own, { transact: tenancy, now, newId, providers: paymentProviders(manualProvider) });
+    // progress reports and calendars (docs/adr/044)
+    handleReportOperations(own, { transact: tenancy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

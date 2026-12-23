@@ -41,6 +41,10 @@
   "email.notify.assign.resubmit.body": "Eine Lehrkraft bittet dich, eine Arbeit noch einmal abzugeben. Öffne die App, um zu sehen, warum und bis wann.",
   "email.notify.assign.peer_review.subject": "Arbeiten zum Begutachten",
   "email.notify.assign.peer_review.body": "Eine Lehrkraft bittet dich, Arbeiten deiner Mitschüler zu begutachten. Öffne die App, um sie zu lesen und dein Feedback zu geben.",
+  "email.notify.tutor.report.subject": "Ein Fortschrittsbericht deiner Lehrkraft",
+  "email.notify.tutor.report.body": "Deine Lehrkraft hat einen Fortschrittsbericht zu den Stunden geschickt. Öffne die App, um ihn zu lesen.",
+  "email.notify.tutor.reminder.subject": "Bald ist Unterricht",
+  "email.notify.tutor.reminder.body": "Innerhalb des nächsten Tages ist eine Stunde gebucht. Öffne die App, um zu sehen, wann.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }
