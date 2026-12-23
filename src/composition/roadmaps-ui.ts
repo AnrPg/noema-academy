@@ -5,7 +5,7 @@
  * NoemaCore.roadmaps. The one place the screens meet those globals: the lead swaps this file for NoemaCore.study / sync.
  *
  * The app's root (ui-root.ts) defines the Roadmap elements and provides this port on the page's body beside the kit's
- * services, so any page (engine/app/roadmaps.js, a classic overlay) can put a <noema-roadmap-…> element anywhere.
+ * services, so any page (src/composition/roadmaps-area.ts, a classic overlay) can put a <noema-roadmap-…> element anywhere.
  */
 import type { LevelService } from '../features/roadmaps/application/levels.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';

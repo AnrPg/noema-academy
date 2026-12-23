@@ -160,6 +160,10 @@ the Roadmaps' map, library, share dialog, public list and change review. These s
 the engine's modals):
 - `engine/curmap.js`: the Roadmap dialogs: new Roadmap (keys, provider, Claude setup), planning progress, the step
   editor, a step's sources, import, export, settings; plus the Roadmap modals left in `engine/app/roadmaps.js`;
+- ~~the Roadmap modals left in `engine/app/roadmaps.js`~~ **TD-13 B, Knowledge and Claude ✅ closed (2026-12-24):** replaced by
+  `src/composition/roadmaps-area.ts` (Knowledge, a map's page and its classic overlays, the boot steps) with the Lit screens
+  `src/features/roadmaps/ui/claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts` over `application/claude-guide.ts` and
+  `domain/claude-guide.ts` (unit tests) and the Claude port `src/composition/claude-ui.ts`; the old file is deleted.
 - `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
   import and the Shelf still drawn by hand;
 - ~~`engine/viewer.js` (the file viewer), `engine/bridge.js` (the 文A bridge's UI) and `engine/mt.js` (the translation
