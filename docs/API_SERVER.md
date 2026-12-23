@@ -104,6 +104,9 @@ read it (docs/adr/036). Parts go straight to Supabase Storage with `NOEMA_STORAG
 person graded). `assign.set_rubric`, `assign.get_rubric`, `assign.grade_with_rubric`, `assign.comment_inline` and
 `assign.get_feedback` let a class's teachers grade with a rubric and comment, and a learner read their feedback
 (docs/adr/037).
+`014_submissions.sql`, `015_feedback.sql` and `006_retention.sql` run again for asking for work again (versions of a
+submission, of its parts, grades and comments; the erasure of who asked), and `010_notify.sql` for the notification
+kind `assign.resubmit`. `assign.request_resubmission` lets a class's teachers ask for handed-in work again (docs/adr/038).
 
 ## noema-worker
 

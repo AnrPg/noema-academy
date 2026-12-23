@@ -37,6 +37,8 @@
   "email.notify.assign.published.body": "Eine Lehrkraft hat dir eine neue Aufgabe gegeben. Öffne die App, um zu sehen, worum es geht und bis wann.",
   "email.notify.assign.graded.subject": "Deine Arbeit wurde bewertet",
   "email.notify.assign.graded.body": "Eine Lehrkraft hat eine Arbeit bewertet, die du abgegeben hast. Öffne die App, um deine Note und die Kommentare zu sehen.",
+  "email.notify.assign.resubmit.subject": "Deine Arbeit wird erneut angefordert",
+  "email.notify.assign.resubmit.body": "Eine Lehrkraft bittet dich, eine Arbeit noch einmal abzugeben. Öffne die App, um zu sehen, warum und bis wann.",
   "email.notify.common.open": "Noema Academy öffnen",
   "email.notify.common.why": "Du erhältst diese E-Mail, weil du für diese Art von Benachrichtigung E-Mail gewählt hast. Du kannst das unter Einstellungen › Benachrichtigungen ändern."
 }

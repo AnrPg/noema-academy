@@ -182,6 +182,14 @@
   "@email.notify.assign.graded.body": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names, no grade: the app shows them."
   },
+  "email.notify.assign.resubmit.subject": "Your work is asked for again",
+  "@email.notify.assign.resubmit.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a teacher asks the reader to hand in work again. Short."
+  },
+  "email.notify.assign.resubmit.body": "A teacher asked you to hand in a piece of work again. Open the app to see why and by when.",
+  "@email.notify.assign.resubmit.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names, no reason: the app shows them."
+  },
   "email.notify.common.open": "Open Noema Academy",
   "@email.notify.common.open": {
     "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The button (and, in the plain-text e-mail, the label before the link). Short."

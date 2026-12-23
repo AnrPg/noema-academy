@@ -2569,7 +2569,7 @@
     "/v1/assign/comment-inline": {
       "post": {
         "operationId": "assign.comment_inline",
-        "summary": "A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording. A teacher of the class or a manager.",
+        "summary": "A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording; on the version handed in last, or an earlier one named. A teacher of the class or a manager.",
         "tags": [
           "assign"
         ],
@@ -2686,6 +2686,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 5000
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
                   }
                 },
                 "required": [
@@ -2802,6 +2807,11 @@
                         "at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
                         }
                       },
                       "required": [
@@ -2810,7 +2820,8 @@
                         "anchor",
                         "body",
                         "by",
-                        "at"
+                        "at",
+                        "version"
                       ],
                       "additionalProperties": false
                     },
@@ -4293,6 +4304,11 @@
                             "gradedAt": {
                               "type": "string",
                               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
                             }
                           },
                           "required": [
@@ -4306,7 +4322,8 @@
                             "penalty",
                             "final",
                             "gradedBy",
-                            "gradedAt"
+                            "gradedAt",
+                            "version"
                           ],
                           "additionalProperties": false
                         },
@@ -4397,6 +4414,11 @@
                               "gradedAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
                               }
                             },
                             "required": [
@@ -4410,7 +4432,8 @@
                               "penalty",
                               "final",
                               "gradedBy",
-                              "gradedAt"
+                              "gradedAt",
+                              "version"
                             ],
                             "additionalProperties": false
                           }
@@ -4503,6 +4526,11 @@
                               "at": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
                               }
                             },
                             "required": [
@@ -4511,7 +4539,8 @@
                               "anchor",
                               "body",
                               "by",
-                              "at"
+                              "at",
+                              "version"
                             ],
                             "additionalProperties": false
                           }
@@ -4858,7 +4887,7 @@
     "/v1/assign/get-submission": {
       "get": {
         "operationId": "assign.get_submission",
-        "summary": "A submission with its parts and links to read the uploaded ones (valid for 10 minutes): your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).",
+        "summary": "A submission with its parts and links to read the uploaded ones (valid for 10 minutes), and the versions handed in before the work was asked for again: your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).",
         "tags": [
           "assign"
         ],
@@ -5068,6 +5097,156 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 100
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "dueAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "versions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
+                              },
+                              "text": {
+                                "type": "string",
+                                "maxLength": 50000
+                              },
+                              "results": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "item": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:#/-]{1,200}$"
+                                    },
+                                    "correct": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "item",
+                                    "correct"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "parts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "file",
+                                        "photo",
+                                        "audio"
+                                      ]
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "mime": {
+                                      "type": "string"
+                                    },
+                                    "size": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 262144000
+                                    },
+                                    "status": {
+                                      "enum": [
+                                        "pending",
+                                        "uploaded"
+                                      ]
+                                    },
+                                    "createdAt": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "uploadedAt": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "name",
+                                    "mime",
+                                    "size",
+                                    "status",
+                                    "createdAt"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "receivedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "submittedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "timeSource": {
+                                "enum": [
+                                  "device",
+                                  "server"
+                                ]
+                              },
+                              "offline": {
+                                "type": "boolean"
+                              },
+                              "late": {
+                                "type": "boolean"
+                              },
+                              "penalty": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "reopenedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "text",
+                              "results",
+                              "parts",
+                              "offline",
+                              "late",
+                              "penalty",
+                              "reopenedAt",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -5083,7 +5262,9 @@
                         "parts",
                         "offline",
                         "late",
-                        "penalty"
+                        "penalty",
+                        "version",
+                        "versions"
                       ],
                       "additionalProperties": false
                     },
@@ -5372,6 +5553,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
                         "regraded": {
                           "type": "boolean"
                         }
@@ -5388,6 +5574,7 @@
                         "final",
                         "gradedBy",
                         "gradedAt",
+                        "version",
                         "regraded"
                       ],
                       "additionalProperties": false
@@ -6454,6 +6641,11 @@
                                 "type": "string",
                                 "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
                               },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
+                              },
                               "parts": {
                                 "type": "integer",
                                 "minimum": 0
@@ -6482,8 +6674,7 @@
                             },
                             "required": [
                               "learnerId",
-                              "status",
-                              "dueAt"
+                              "status"
                             ],
                             "additionalProperties": false
                           }
@@ -7142,6 +7333,229 @@
                         "createdBy",
                         "createdAt",
                         "already"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assign/request-resubmission": {
+      "post": {
+        "operationId": "assign.request_resubmission",
+        "summary": "Ask a learner to hand in their work again: what they handed in stays as an earlier version, with its grades and comments, and they work on the next one, with its own parts, due when you say (or with no due time: never late). The learner is told. At most 20 versions. A teacher of the class or a manager.",
+        "tags": [
+          "assign"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C7",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "ResubmissionRequested"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "assign:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "assignmentId": {
+                    "type": "string",
+                    "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "learnerId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "dueAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "assignmentId",
+                  "learnerId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "assignmentId": {
+                          "type": "string",
+                          "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "submissionId": {
+                          "type": "string",
+                          "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "learnerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "dueAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "assignmentId",
+                        "submissionId",
+                        "learnerId",
+                        "version",
+                        "reason"
                       ],
                       "additionalProperties": false
                     },
@@ -8483,6 +8897,15 @@
                           "minimum": 0,
                           "maximum": 100
                         },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "dueAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
                         "already": {
                           "type": "boolean"
                         }
@@ -8501,6 +8924,7 @@
                         "offline",
                         "late",
                         "penalty",
+                        "version",
                         "already"
                       ],
                       "additionalProperties": false
@@ -8865,6 +9289,15 @@
                           "minimum": 0,
                           "maximum": 100
                         },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "dueAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
                         "already": {
                           "type": "boolean"
                         }
@@ -8883,6 +9316,7 @@
                         "offline",
                         "late",
                         "penalty",
+                        "version",
                         "already"
                       ],
                       "additionalProperties": false
@@ -12779,7 +13213,8 @@
                                   "class.posted",
                                   "enrol.joined",
                                   "assign.published",
-                                  "assign.graded"
+                                  "assign.graded",
+                                  "assign.resubmit"
                                 ]
                               },
                               "params": {
@@ -13044,6 +13479,16 @@
                               "maxItems": 2
                             },
                             "assign.graded": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "assign.resubmit": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -13585,6 +14030,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "assign.resubmit": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -13698,6 +14153,16 @@
                               "maxItems": 2
                             },
                             "assign.graded": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "assign.resubmit": {
                               "type": "array",
                               "items": {
                                 "enum": [

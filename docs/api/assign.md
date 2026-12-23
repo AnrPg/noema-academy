@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `assign.comment_inline`
 
-A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording. A teacher of the class or a manager.
+A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording; on the version handed in last, or an earlier one named. A teacher of the class or a manager.
 
 | | |
 |---|---|
@@ -107,6 +107,11 @@ Input:
       "type": "string",
       "minLength": 1,
       "maxLength": 5000
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
     }
   },
   "required": [
@@ -209,6 +214,11 @@ Output:
     "at": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
     }
   },
   "required": [
@@ -217,7 +227,8 @@ Output:
     "anchor",
     "body",
     "by",
-    "at"
+    "at",
+    "version"
   ],
   "additionalProperties": false
 }
@@ -1242,6 +1253,11 @@ Output:
         "gradedAt": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
         }
       },
       "required": [
@@ -1255,7 +1271,8 @@ Output:
         "penalty",
         "final",
         "gradedBy",
-        "gradedAt"
+        "gradedAt",
+        "version"
       ],
       "additionalProperties": false
     },
@@ -1346,6 +1363,11 @@ Output:
           "gradedAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
           }
         },
         "required": [
@@ -1359,7 +1381,8 @@ Output:
           "penalty",
           "final",
           "gradedBy",
-          "gradedAt"
+          "gradedAt",
+          "version"
         ],
         "additionalProperties": false
       }
@@ -1452,6 +1475,11 @@ Output:
           "at": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
           }
         },
         "required": [
@@ -1460,7 +1488,8 @@ Output:
           "anchor",
           "body",
           "by",
-          "at"
+          "at",
+          "version"
         ],
         "additionalProperties": false
       }
@@ -1621,7 +1650,7 @@ Example (learner): How it is graded
 
 ## `assign.get_submission`
 
-A submission with its parts and links to read the uploaded ones (valid for 10 minutes): your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).
+A submission with its parts and links to read the uploaded ones (valid for 10 minutes), and the versions handed in before the work was asked for again: your own, or a learner’s for a teacher of the class or a manager (on record in the audit log).
 
 | | |
 |---|---|
@@ -1811,6 +1840,156 @@ Output:
       "type": "integer",
       "minimum": 0,
       "maximum": 100
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:#/-]{1,200}$"
+                },
+                "correct": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "item",
+                "correct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^sp_[A-Za-z0-9_-]{6,64}$"
+                },
+                "kind": {
+                  "enum": [
+                    "file",
+                    "photo",
+                    "audio"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "mime": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 262144000
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "uploaded"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "uploadedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "mime",
+                "size",
+                "status",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "receivedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "submittedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "timeSource": {
+            "enum": [
+              "device",
+              "server"
+            ]
+          },
+          "offline": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reopenedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "version",
+          "text",
+          "results",
+          "parts",
+          "offline",
+          "late",
+          "penalty",
+          "reopenedAt",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -1826,7 +2005,9 @@ Output:
     "parts",
     "offline",
     "late",
-    "penalty"
+    "penalty",
+    "version",
+    "versions"
   ],
   "additionalProperties": false
 }
@@ -2004,6 +2185,11 @@ Output:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
     "regraded": {
       "type": "boolean"
     }
@@ -2020,6 +2206,7 @@ Output:
     "final",
     "gradedBy",
     "gradedAt",
+    "version",
     "regraded"
   ],
   "additionalProperties": false
@@ -2646,6 +2833,11 @@ Output:
             "type": "string",
             "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
           "parts": {
             "type": "integer",
             "minimum": 0
@@ -2674,8 +2866,7 @@ Output:
         },
         "required": [
           "learnerId",
-          "status",
-          "dueAt"
+          "status"
         ],
         "additionalProperties": false
       }
@@ -3119,6 +3310,108 @@ Example (teacher): Send it
 
 ```json
 {"tenantId":"tn_abc123","assignmentId":"as_abc123"}
+```
+
+## `assign.request_resubmission`
+
+Ask a learner to hand in their work again: what they handed in stays as an earlier version, with its grades and comments, and they work on the next one, with its own parts, due when you say (or with no due time: never late). The learner is told. At most 20 versions. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/request-resubmission` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `ResubmissionRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId",
+    "learnerId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "submissionId": {
+      "type": "string",
+      "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "reason": {
+      "type": "string"
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "assignmentId",
+    "submissionId",
+    "learnerId",
+    "version",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Units again, by Friday
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","learnerId":"u_ana","reason":"Redo questions 2 and 3 with units.","dueAt":"2026-03-06T16:00:00.000Z"}
 ```
 
 ## `assign.set_late_policy`
@@ -3967,6 +4260,15 @@ Output:
       "minimum": 0,
       "maximum": 100
     },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
     "already": {
       "type": "boolean"
     }
@@ -3985,6 +4287,7 @@ Output:
     "offline",
     "late",
     "penalty",
+    "version",
     "already"
   ],
   "additionalProperties": false
@@ -4227,6 +4530,15 @@ Output:
       "minimum": 0,
       "maximum": 100
     },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
     "already": {
       "type": "boolean"
     }
@@ -4245,6 +4557,7 @@ Output:
     "offline",
     "late",
     "penalty",
+    "version",
     "already"
   ],
   "additionalProperties": false

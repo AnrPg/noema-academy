@@ -37,6 +37,8 @@ const submission = (status: Submission['status']): Submission => ({
   offline: false,
   late: false,
   penalty: 0,
+  version: 1,
+  dueAt: null,
 });
 const grade = (id: string, by: string, at: number, level = 'strong'): Grade => ({
   id,
@@ -53,6 +55,7 @@ const grade = (id: string, by: string, at: number, level = 'strong'): Grade => (
   final: level === 'strong' ? 4 : 0,
   gradedBy: by,
   gradedAt: at,
+  version: 1,
 });
 const remark = (id: string, by: string): InlineComment => ({
   id,
@@ -64,6 +67,7 @@ const remark = (id: string, by: string): InlineComment => ({
   body: 'Say more.',
   by,
   at: T0 + 6,
+  version: 1,
 });
 
 export function feedbackContract(name: string, make: TenancyFactory): void {

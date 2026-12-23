@@ -72,6 +72,8 @@ export interface Grade {
   readonly final: number;
   readonly gradedBy: string;
   readonly gradedAt: number;
+  /** the submission's version it grades */
+  readonly version: number;
 }
 
 /** Where a comment sits: a stretch of the text, a region of a part (fractions of its width and height), a moment. */
@@ -99,4 +101,6 @@ export interface InlineComment {
   readonly body: string;
   readonly by: string;
   readonly at: number;
+  /** the submission's version it is on */
+  readonly version: number;
 }

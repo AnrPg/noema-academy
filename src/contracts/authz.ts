@@ -526,6 +526,20 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
     update: { self: 'learner_id' },
   },
+  // asking for work again (docs/adr/038): a class's teachers and the tenant's managers, in their own name (the trigger
+  // copies what was handed in and opens the next version); read as the submission is
+  {
+    table: 'submission_versions',
+    select: {
+      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+    },
+    insert: {
+      all: [
+        { self: 'reopened_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
   // feedback (A1-ASG, part 3): a class's teachers and the tenant's managers, in their own name; a learner reads their
   // own grades and comments, and the class's rubrics (the API shows a rubric only with what was published to them)
   {

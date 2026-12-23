@@ -207,6 +207,12 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('assignment_rubrics_set_by', n);
     end if;
+    -- asking for work again (014_submissions.sql, docs/adr/038): who asked stays, anonymised
+    if to_regclass('inst.submission_versions') is not null then
+      execute 'update inst.submission_versions set reopened_by = $3 where tenant_id = $1 and reopened_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('submission_versions_reopened_by', n);
+    end if;
     -- assignments (013_assignments.sql): the person's own variants and extensions go; what they made or set for others
     -- stays for the class, anonymised; an assignment that named them names the erased id instead
     if to_regclass('inst.assignments') is not null then

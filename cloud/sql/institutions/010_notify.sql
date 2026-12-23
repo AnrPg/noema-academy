@@ -21,7 +21,7 @@ create table if not exists inst.notifications (
   id          text primary key check (id ~ '^nt_[A-Za-z0-9_-]{6,64}$'),
   person_id   text not null,
   tenant_id   text not null references inst.tenants (id) on delete cascade,
-  kind        text not null check (kind in ('share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded')),
+  kind        text not null check (kind in ('share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit')),
   params      jsonb not null default '{}' check (jsonb_typeof(params) = 'object'),
   source      text not null check (char_length(source) between 1 and 200),
   created_by  text not null,
@@ -33,7 +33,7 @@ create table if not exists inst.notifications (
 -- a database made before a kind was added gets the new list (the check is named by PostgreSQL)
 alter table inst.notifications drop constraint if exists notifications_kind_check;
 alter table inst.notifications add constraint notifications_kind_check
-  check (kind in ('share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded'));
+  check (kind in ('share.proposed', 'share.ended', 'class.posted', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit'));
 create index if not exists notifications_person on inst.notifications (person_id, created_at desc);
 
 create table if not exists inst.notification_deliveries (
@@ -107,7 +107,7 @@ declare
 begin
   select * into p from inst.notify_prefs where person_id = new.person_id;
   chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded') then '["email"]'::jsonb else '[]'::jsonb end);
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit') then '["email"]'::jsonb else '[]'::jsonb end);
   for c in select jsonb_array_elements_text(chans) loop
     if c in ('email', 'push') then
       insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)

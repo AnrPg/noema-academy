@@ -1797,6 +1797,11 @@
                     "type": "string",
                     "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
                   },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
                   "parts": {
                     "type": "integer",
                     "minimum": 0
@@ -1825,8 +1830,7 @@
                 },
                 "required": [
                   "learnerId",
-                  "status",
-                  "dueAt"
+                  "status"
                 ],
                 "additionalProperties": false
               }
