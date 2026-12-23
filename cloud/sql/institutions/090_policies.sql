@@ -67,3 +67,24 @@ drop policy if exists grants_own on inst.grants;
 create policy grants_read on inst.grants for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy grants_create on inst.grants for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and issued_by = inst.current_person());
 create policy grants_change on inst.grants for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- audit_log
+alter table inst.audit_log enable row level security;
+drop policy if exists audit_log_read on inst.audit_log;
+drop policy if exists audit_log_create on inst.audit_log;
+drop policy if exists audit_log_change on inst.audit_log;
+drop policy if exists audit_log_remove on inst.audit_log;
+drop policy if exists audit_log_own on inst.audit_log;
+create policy audit_log_read on inst.audit_log for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy audit_log_create on inst.audit_log for insert with check (false);
+
+-- oversight_items
+alter table inst.oversight_items enable row level security;
+drop policy if exists oversight_items_read on inst.oversight_items;
+drop policy if exists oversight_items_create on inst.oversight_items;
+drop policy if exists oversight_items_change on inst.oversight_items;
+drop policy if exists oversight_items_remove on inst.oversight_items;
+drop policy if exists oversight_items_own on inst.oversight_items;
+create policy oversight_items_read on inst.oversight_items for select using ((requested_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy oversight_items_create on inst.oversight_items for insert with check (requested_by = inst.current_person() and inst.person_holds(tenant_id) and status = 'pending' and decided_by is null and decided_at is null);
+create policy oversight_items_change on inst.oversight_items for update using (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending') with check (inst.person_holds(tenant_id, array['owner', 'admin']) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());

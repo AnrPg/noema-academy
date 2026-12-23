@@ -16,7 +16,7 @@ export { ACTIONS, RELATIONS } from '../../../contracts/authz.ts';
 export type { Action, Relation } from '../../../contracts/authz.ts';
 
 /** Actions that change nothing (still allowed in a suspended tenant). */
-const READS: ReadonlySet<Action> = new Set(['tenant.read', 'member.list', 'role.list', 'learner.view']);
+const READS: ReadonlySet<Action> = new Set(['tenant.read', 'member.list', 'role.list', 'learner.view', 'audit.read']);
 /** Actions about one person of the tenant: they need a purpose (why look), and allow the person themselves to read. */
 const ABOUT_A_PERSON: ReadonlySet<Action> = new Set(['learner.view', 'learner.assess']);
 export const PURPOSES = ['teaching', 'assessment', 'care', 'support', 'self'] as const;
@@ -204,8 +204,8 @@ export function explainAccess(
 }
 
 /**
- * Which action each tenant-scoped operation needs (the gate tests/authz_matrix.js checks that every org.* and iam.*
- * operation is listed here or in SELF_OPERATIONS).
+ * Which action each tenant-scoped operation needs (the gate tests/authz_matrix.js checks that every org.*, iam.* and
+ * audit.* operation is listed here or in SELF_OPERATIONS).
  */
 export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Object.freeze({
   'org.get_tenant': 'tenant.read',
@@ -213,6 +213,8 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',
+  'audit.search': 'audit.read',
+  'audit.verify_chain': 'audit.read',
 });
 /** Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the role list). */
 export const SELF_OPERATIONS: readonly string[] = Object.freeze([

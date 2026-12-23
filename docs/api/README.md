@@ -5,6 +5,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | Area | Operations |
 |---|---|
 | [Agents](agents.md) | 13 |
+| [audit](audit.md) | 2 |
 | [Identity and access](iam.md) | 6 |
 | [Jobs](jobs.md) | 3 |
 | [Learning](learn.md) | 23 |

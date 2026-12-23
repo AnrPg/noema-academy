@@ -6,6 +6,7 @@
  */
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
+import type { AuditStore, OversightStore } from './audit.ts';
 import type { ServerOutbox } from './dispatch.ts';
 
 export interface TenancyStore {
@@ -36,6 +37,9 @@ export interface TenancyTx {
   readonly tenancy: TenancyStore;
   /** relations, service principals and grants (I1-AUTHZ), in the same transaction */
   readonly access: AccessStore;
+  /** the audit log and the oversight queue (X1-AUD), in the same transaction */
+  readonly audit: AuditStore;
+  readonly oversight: OversightStore;
   readonly outbox: ServerOutbox;
 }
 

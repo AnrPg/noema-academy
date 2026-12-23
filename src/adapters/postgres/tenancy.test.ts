@@ -9,6 +9,7 @@ import { pgClient } from './client.ts';
 import { pgTenancyTx } from './tenancy.ts';
 import { tenancyContract } from '../../ports/contract/tenancy.contract.ts';
 import { accessContract } from '../../ports/contract/access.contract.ts';
+import { auditContract } from '../../ports/contract/audit.contract.ts';
 
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
@@ -20,11 +21,12 @@ if (!url) {
   const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
     await admin.query(
-      'truncate inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+      'truncate inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
     );
     await admin.end();
     return pgTenancyTx(db);
   };
   tenancyContract('postgres', fresh);
   accessContract('postgres', fresh);
+  auditContract('postgres', fresh);
 }

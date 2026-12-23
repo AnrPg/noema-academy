@@ -32,7 +32,15 @@ export interface ServerDeps {
 export const ANONYMOUS: Principal = Object.freeze({ id: 'anonymous', kind: 'learner', scopes: Object.freeze([]) });
 
 /** The principal of an Authorization header; no header → ANONYMOUS; a bad token → auth.not_signed_in / auth.session_expired. */
-export async function principalOf(header: string | null, d: Pick<ServerDeps, 'verifier' | 'defaultScopes'>): AsyncResult<Principal> {
+/**
+ * Who calls. A call over MCP is made by an agent (an AI client acting for the token's person), so human oversight
+ * applies to it (docs/adr/024); over HTTP it is the person's own app. A service_role token is a service.
+ */
+export async function principalOf(
+  header: string | null,
+  d: Pick<ServerDeps, 'verifier' | 'defaultScopes'>,
+  transport: 'http' | 'mcp',
+): AsyncResult<Principal> {
   if (!header) return ok(ANONYMOUS);
   const m = /^Bearer\s+(\S+)$/i.exec(header.trim());
   if (!m?.[1]) return err(new NoemaError('auth.not_signed_in', 'Authorization must be "Bearer <token>"', { status: 401 }));
@@ -41,7 +49,7 @@ export async function principalOf(header: string | null, d: Pick<ServerDeps, 've
   if (!v.ok) return v;
   const t = v.value;
   const scopes = t.scopes.length ? t.scopes : d.defaultScopes(t);
-  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : 'learner', scopes });
+  return ok({ id: t.subject, kind: t.role === 'service_role' ? 'service' : transport === 'mcp' ? 'agent' : 'learner', scopes });
 }
 
 /** The operations this server serves on a transport (declared for it and handled by the bus), by name. */

@@ -45,11 +45,36 @@ export async function check(
   resource: Resource,
   ctx: AccessContext,
   what = 'tenant',
+  correlationId?: string,
 ): Promise<Result<AccessFacts>> {
   const facts = await personFacts(tx, resource.tenantId);
   const d = authorize({ id: person, kind: 'person' }, action, resource, facts, ctx);
-  return d.allow ? ok(facts) : err(refusal(d, what));
+  if (d.allow) return ok(facts);
+  // every refusal goes to the tenant's audit log (an outsider's too: attempts show; nothing for a tenant that does not exist)
+  await tx.audit.append(
+    {
+      tenantId: resource.tenantId,
+      action,
+      target: resource.personId ?? null,
+      outcome: 'denied',
+      reasons: d.reasons.map(r => r.code),
+      correlationId: correlationId ?? null,
+    },
+    ctx.now,
+  );
+  return err(refusal(d, what));
 }
+
+/** An entry for a change that succeeded, in the same unit of work (it commits with the change). */
+export const audited = (
+  tx: TenancyTx,
+  ctx: CallContext,
+  at: number,
+  tenantId: string,
+  action: string,
+  target: string | null,
+  reasons: readonly string[] = [],
+): Promise<unknown> => tx.audit.append({ tenantId, action, target, outcome: 'ok', reasons, correlationId: ctx.correlationId ?? null }, at);
 
 export interface AccessDeps {
   readonly transact: TenancyUnitOfWork;
@@ -137,6 +162,7 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
         revision: 1,
       };
       await tx.access.createServicePrincipal(sp);
+      await audited(tx, ctx, now, sp.tenantId, 'iam.create_service_principal', sp.id);
       // only ids in the event, no names (the catalogue's privacy class)
       const e = event(ctx, 'noema.iam.ServicePrincipalCreated.v1', sp.id, sp.tenantId, {
         servicePrincipalId: sp.id,
@@ -178,6 +204,7 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
         revokedAt: null,
       };
       await tx.access.issueGrant(g);
+      await audited(tx, ctx, now, sp.tenantId, 'iam.issue_grant', sp.id, actions);
       const e = event(ctx, 'noema.iam.GrantIssued.v1', sp.id, sp.tenantId, { grantId: g.id, servicePrincipalId: sp.id, actions });
       await tx.outbox.append([e]);
       return ok({ data: grantView(g), events: [e.id] });
@@ -205,6 +232,7 @@ export function handleAccessOperations(bus: OperationBus, d: AccessDeps): void {
         return err(
           new NoemaError('state.stale_revision', `service principal ${sp.id} changed meanwhile`, { params: { revision: sp.revision } }),
         );
+      await audited(tx, ctx, now, sp.tenantId, 'iam.disable_service_principal', sp.id);
       const e = event(ctx, 'noema.iam.ServicePrincipalDisabled.v1', sp.id, sp.tenantId, {
         servicePrincipalId: sp.id,
         tenantId: sp.tenantId,

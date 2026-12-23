@@ -41,6 +41,8 @@ const ok = (cond, what) => {
     'relation.manage': ['owner', 'admin'],
     'service_principal.manage': ['owner', 'admin'],
     'grant.issue': ['owner', 'admin'],
+    'audit.read': ['owner', 'admin'],
+    'oversight.decide': ['owner', 'admin'],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {
@@ -70,9 +72,9 @@ const ok = (cond, what) => {
   console.log(`  ✅ ${cells} cells of role × action × relation`);
 
   // every tenant-scoped operation names its action
-  const ops = defaultRegistry().list().map(d => d.name).filter(n => /^(org|iam)\./.test(n));
+  const ops = defaultRegistry().list().map(d => d.name).filter(n => /^(org|iam|audit)\./.test(n));
   const unlisted = ops.filter(n => !(n in OPERATION_ACTIONS) && !SELF_OPERATIONS.includes(n));
-  ok(!unlisted.length, 'every org.* and iam.* operation is checked by authorize() or is the asker’s own: ' + unlisted.join(', '));
+  ok(!unlisted.length, 'every org.*, iam.* and audit.* operation is checked by authorize() or is the asker’s own: ' + unlisted.join(', '));
   ok(Object.values(OPERATION_ACTIONS).every(a => ACTIONS.includes(a)), 'OPERATION_ACTIONS names real actions');
   ok(Object.keys(OPERATION_ACTIONS).every(n => ops.includes(n)), 'OPERATION_ACTIONS names real operations');
 

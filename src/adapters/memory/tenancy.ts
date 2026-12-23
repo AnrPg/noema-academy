@@ -8,6 +8,9 @@ import { holds, MANAGERS, type Membership, type Role, type Tenant } from '../../
 import { policyOf, rowAllowed, type Relation, type RowFacts } from '../../contracts/authz.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../ports/access.ts';
+import type { AuditStore, OversightStore } from '../../ports/audit.ts';
+import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '../../contracts/audit.ts';
+import { sha256Hex } from '../../kernel/bytes.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -19,6 +22,9 @@ interface Tables {
   relations: RelationTuple[];
   principals: Map<string, ServicePrincipal>;
   grants: Grant[];
+  /** per tenant, in sequence order */
+  audit: Map<string, AuditEntry[]>;
+  oversight: Map<string, OversightItem>;
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -29,6 +35,8 @@ const copy = (t: Tables): Tables => ({
   relations: [...t.relations],
   principals: new Map(t.principals),
   grants: [...t.grants],
+  audit: new Map([...t.audit].map(([k, v]) => [k, [...v]])),
+  oversight: new Map(t.oversight),
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -178,6 +186,97 @@ function storeFor(db: { t: Tables }, person: string): TenancyStore {
   };
 }
 
+function auditFor(db: { t: Tables }, person: string): AuditStore {
+  const f = factsFor(db, person);
+  const p = policyOf('audit_log');
+  return {
+    // as inst.audit_append: only for a tenant that exists, and for an outsider only a refusal
+    append(e, at) {
+      if (!db.t.tenants.has(e.tenantId)) return Promise.resolve(null);
+      if (e.outcome !== 'denied' && !f.holds(e.tenantId)) return Promise.resolve(null);
+      const chain = db.t.audit.get(e.tenantId) ?? [];
+      const last = chain.at(-1);
+      const base = {
+        tenantId: e.tenantId,
+        action: e.action,
+        target: e.target,
+        outcome: e.outcome,
+        reasons: [...e.reasons],
+        correlationId: e.correlationId,
+        seq: (last?.seq ?? 0) + 1,
+        at,
+        actorId: person,
+        actorKind: 'person' as const,
+        prevHash: last?.hash ?? GENESIS,
+      };
+      const entry: AuditEntry = { ...base, hash: sha256Hex(canonicalEntry(base)) };
+      db.t.audit.set(e.tenantId, [...chain, entry]);
+      return Promise.resolve(entry);
+    },
+    search(tenantId, q) {
+      const rows = (db.t.audit.get(tenantId) ?? []).filter(
+        e =>
+          rowAllowed(p.select, { tenant_id: e.tenantId }, f) &&
+          (q.actorId === undefined || e.actorId === q.actorId) &&
+          (q.action === undefined || e.action === q.action) &&
+          (q.outcome === undefined || e.outcome === q.outcome) &&
+          (q.afterSeq === undefined || e.seq > q.afterSeq),
+      );
+      return Promise.resolve(rows.slice(0, q.limit));
+    },
+  };
+}
+
+function oversightFor(db: { t: Tables }, person: string): OversightStore {
+  const f = factsFor(db, person);
+  const p = policyOf('oversight_items');
+  const row = (i: OversightItem) => ({
+    tenant_id: i.tenantId,
+    requested_by: i.requestedBy,
+    status: i.status,
+    decided_by: i.decidedBy,
+    decided_at: i.decidedAt,
+  });
+  const sees = (i: OversightItem): boolean => rowAllowed(p.select, row(i), f);
+  return {
+    enqueue(item) {
+      if (db.t.oversight.has(item.id)) return Promise.reject(new Error(`oversight item ${item.id} exists`));
+      if (!rowAllowed(p.insert, row(item), f)) return refused('this oversight item');
+      db.t.oversight.set(item.id, item);
+      return Promise.resolve();
+    },
+    findOwn(tenantId, operation, inputHash) {
+      const mine = [...db.t.oversight.values()]
+        .filter(
+          i => i.tenantId === tenantId && i.operation === operation && i.inputHash === inputHash && i.requestedBy === person && sees(i),
+        )
+        .sort((a, b) => b.createdAt - a.createdAt);
+      return Promise.resolve(mine.find(i => i.status === 'approved') ?? mine.find(i => i.status === 'pending') ?? null);
+    },
+    use(id) {
+      const i = db.t.oversight.get(id);
+      if (!i || i.requestedBy !== person || i.status !== 'approved') return Promise.resolve(false);
+      db.t.oversight.set(id, { ...i, status: 'used' });
+      return Promise.resolve(true);
+    },
+    decide(tenantId, id, status, at) {
+      const i = db.t.oversight.get(id);
+      if (!i || i.tenantId !== tenantId || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);
+      const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at };
+      if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
+      db.t.oversight.set(id, next);
+      return Promise.resolve(true);
+    },
+    pending(tenantId) {
+      return Promise.resolve(
+        [...db.t.oversight.values()]
+          .filter(i => i.tenantId === tenantId && i.status === 'pending' && sees(i))
+          .sort((a, b) => a.createdAt - b.createdAt),
+      );
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
@@ -185,7 +284,16 @@ export interface MemoryTenancy {
 }
 
 export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
-  const empty: Tables = { tenants: new Map(), members: new Map(), active: new Map(), relations: [], principals: new Map(), grants: [] };
+  const empty: Tables = {
+    tenants: new Map(),
+    members: new Map(),
+    active: new Map(),
+    relations: [],
+    principals: new Map(),
+    grants: [],
+    audit: new Map(),
+    oversight: new Map(),
+  };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
   return {
@@ -204,7 +312,13 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
           },
         };
         try {
-          const out = await work({ tenancy: storeFor(db, person), access: accessFor(db, person), outbox: buffered });
+          const out = await work({
+            tenancy: storeFor(db, person),
+            access: accessFor(db, person),
+            audit: auditFor(db, person),
+            oversight: oversightFor(db, person),
+            outbox: buffered,
+          });
           if (pending.length) await outbox.append(pending);
           return out;
         } catch (e) {
