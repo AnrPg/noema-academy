@@ -1,6 +1,6 @@
 /**
  * The Roadmap screens' data port (src/features/roadmaps/ui/data.ts) over the app as it is today: the Roadmaps of
- * engine/curriculum.js (window.NoemaCurriculum, its generator .Gen), the Claude-app inbox of engine/curjobs.js
+ * the Roadmap builder (window.NoemaCurriculum = NoemaCore.roadmaps.curriculum, its generator .Gen), the Claude-app inbox of engine/curjobs.js
  * (NoemaCurJobs.App.decide), sharing and the public Roadmaps (NoemaCurShare), shared texts translated (NoemaShell.mt), the packs (Noema.loadSubject), the notices, and the levels of
  * NoemaCore.roadmaps. The one place the screens meet those globals: the lead swaps this file for NoemaCore.study / sync.
  *
@@ -153,7 +153,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
   const g = (): Globals => win as unknown as Globals;
   const C = (): NonNullable<Globals['NoemaCurriculum']> => {
     const c = g().NoemaCurriculum;
-    if (!c) throw new Error('engine/curriculum.js is not loaded');
+    if (!c) throw new Error('NoemaCurriculum (NoemaCore.roadmaps.curriculum) is not ready');
     return c;
   };
   const need = <K extends keyof Globals>(k: K, file: string): NonNullable<Globals[K]> => {

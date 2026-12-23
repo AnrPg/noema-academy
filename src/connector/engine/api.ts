@@ -76,7 +76,7 @@ export interface Bridge {
   [k: string]: unknown;
 }
 
-/* ---------- curricula (engine/curriculum.js, curjobs.js, curshare.js, curimport.js, sourceplan.js) ---------- */
+/* ---------- curricula (the Roadmap builder of src/features/roadmaps/application; engine/curjobs.js, curshare.js, curimport.js, sourceplan.js) ---------- */
 export interface CurNode {
   title: string;
   summary?: string;

@@ -12,6 +12,8 @@ import type {
   NoemaSourcePlan,
 } from './api.ts';
 import { runLegacy, type LegacyScope, type LegacySource } from './legacy.ts';
+import { createCurriculum } from '../../features/roadmaps/application/curriculum.ts';
+import { detachedCurriculumDeps } from '../../features/roadmaps/application/curriculum-detached.ts';
 import { contentChecks, runtimeCheckers, type EngineSource } from '../../features/content/application/index.ts';
 import { RUNTIME_CHECKS } from '../../runtimes/checks.ts';
 
@@ -30,7 +32,10 @@ export function engineFrom(sources: readonly LegacySource[], provide: LegacyScop
   const core = (provide.NoemaCore ?? {}) as { engines?: EngineSource };
   if (!core.engines) throw new Error("the connector's engine needs NoemaCore.engines (the engine library) from its composition root");
   const content = contentChecks(core.engines, runtimeCheckers(RUNTIME_CHECKS));
-  s = runLegacy([...sources], { ...provide, NoemaCore: Object.freeze({ ...core, content }) });
+  // the Roadmap builder (src/features/roadmaps/application), handed to the files that read NoemaCurriculum by name: here it
+  // only computes (the connector never stores, builds or prepares a Roadmap; the learner's app does)
+  const curriculum = createCurriculum(detachedCurriculumDeps({ now: () => Date.now(), random: Math.random }));
+  s = runLegacy([...sources], { ...provide, NoemaCore: Object.freeze({ ...core, content }), NoemaCurriculum: curriculum });
   return {
     content,
     curJobs: need(s, 'NoemaCurJobs') as NoemaCurJobs,
