@@ -23,6 +23,7 @@
  *   noema-lang-parts     🔁 the principal parts of the words met, #/parts/<code> (languages/lang-drills.ts)
  *   noema-lang-peculiar  the peculiarities of a language, #/peculiar/<code> (languages/lang-peculiar.ts)
  *   noema-lang-others    “In other languages” under a word; noema-lang-compare its table, #/cmp/c/<id> too (languages/lang-others.ts)
+ *   noema-lang-ex        an exercise of the course: its model, the answer reported (languages/lang-ex.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
@@ -41,6 +42,7 @@ import { NoemaLangParts, NoemaLangSort } from './languages/lang-drills.ts';
 import { NoemaLangPeculiar } from './languages/lang-peculiar.ts';
 import { NoemaLangLesson, NoemaLangResult, NoemaLangRun } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
+import { NoemaLangEx } from './languages/lang-ex.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -103,6 +105,7 @@ export const AREA5_ELEMENTS = {
   'noema-lang-result': NoemaLangResult,
   'noema-lang-compare': NoemaLangCompare,
   'noema-lang-others': NoemaLangOthers,
+  'noema-lang-ex': NoemaLangEx,
 } as const;
 
 declare global {
@@ -126,6 +129,7 @@ declare global {
     'noema-lang-result': NoemaLangResult;
     'noema-lang-compare': NoemaLangCompare;
     'noema-lang-others': NoemaLangOthers;
+    'noema-lang-ex': NoemaLangEx;
   }
 }
 

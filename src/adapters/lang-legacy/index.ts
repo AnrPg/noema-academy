@@ -5,9 +5,10 @@
  * one; each group adds its line below. When the languages feature's domain is ready (P1), this adapter is pointed at it
  * and then goes.
  */
-import type { CoursePort } from '../../ports/lang-screens/course.ts';
+import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { legacyDrills } from './drills.ts';
+import { legacyExercises } from './exercises.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
@@ -25,10 +26,23 @@ export function legacyLangPorts(rt: LegacyLangRuntime): LangScreenPorts {
     },
     ...legacyDrills(rt),
   });
-  const ports: LangScreenPorts = Object.freeze({ course });
+  const exercises = Object.freeze({ ...wordPort(course), ...legacyExercises(rt).port });
+  const ports: LangScreenPorts = Object.freeze({ course, exercises });
   made.set(rt, ports);
   return ports;
 }
+
+/** What every port that draws foreign words shares (the course's own answers). */
+const wordPort = (c: CoursePort): WordPort => ({
+  word: (code, text, o) => c.word(code, text, o),
+  openWord: (code, lex) => {
+    c.openWord(code, lex);
+  },
+  translit: () => c.translit(),
+  setTranslit: on => {
+    c.setTranslit(on);
+  },
+});
 
 /** The same, over a page (window.NoemaLangUI.rt). */
 export const legacyLangPortsOf = (win: Window): LangScreenPorts => legacyLangPorts(legacyRuntime(win));

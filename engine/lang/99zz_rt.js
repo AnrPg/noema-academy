@@ -23,4 +23,12 @@ window.NoemaLangUI.rt = Object.freeze({
   nodePlan, runSession, addProfiles,
   // 99_qa.js (until its port)
   qaPartsDistractors,
+  // 45_grammar.js: the widgets the other files register for their item types (until their ports)
+  WIDGETS, exItem,
+  // 20_cards.js (until its port)
+  paramsBlock,
+  // 90_script.js (until its port)
+  produceTyping,
+  // 98_speech.js (until its port)
+  spPrefs, spToday, hasVoice, say,
 });
