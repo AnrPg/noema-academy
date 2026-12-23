@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allowedKey, scrub } from './pii.ts';
 import { createTracer, memoryTracer } from './tracer.ts';
-import { otlpBodies, otlpSink } from './otlp.ts';
+import { DURATION_BOUNDS_MS, metricTotals, otlpBodies, otlpSink } from './otlp.ts';
 
 interface KV {
   readonly key: string;
@@ -132,7 +132,7 @@ test('spans continue an incoming trace, end once, and are exported with their st
     { key: 'service.name', value: { stringValue: 'noema-api' } },
   );
   const metrics = first(first(out.metrics.resourceMetrics).scopeMetrics).metrics;
-  assert.ok(metrics.some(m => m.name === 'noema.operation.calls' && m.sum?.aggregationTemporality === 1));
+  assert.ok(metrics.some(m => m.name === 'noema.operation.calls' && m.sum?.aggregationTemporality === 2));
   assert.ok(metrics.some(m => m.name === 'noema.operation.duration' && m.histogram !== undefined));
   assert.equal(first(first(first(out.logs.resourceLogs).scopeLogs).logRecords).severityNumber, 13);
 });
@@ -156,4 +156,46 @@ test('the OTLP sink posts traces, metrics and logs to the collector and never th
   assert.ok(b);
   await sink(b);
   assert.deepEqual(posted.sort(), ['http://collector:4318/v1/logs', 'http://collector:4318/v1/metrics', 'http://collector:4318/v1/traces']);
+});
+
+test('metrics are exported as cumulative totals per series, so Prometheus-style stores keep them', () => {
+  const totals = metricTotals(1000);
+  const call = (at: number, outcome: string, ms: number) => [
+    { name: 'noema.operation.calls', kind: 'sum' as const, value: 1, at, attributes: { 'noema.outcome': outcome } },
+    { name: 'noema.operation.duration', kind: 'histogram' as const, value: ms, at, unit: 'ms', attributes: { 'noema.outcome': outcome } },
+  ];
+  assert.equal(totals([...call(2000, 'ok', 7), ...call(2001, 'ok', 300)]).length, 2);
+  const next = totals([...call(3000, 'ok', 20_000), ...call(3001, 'auth.not_signed_in', 3)]);
+  const ok = next.filter(x => x.attributes['noema.outcome'] === 'ok');
+  const calls = ok.find(x => x.kind === 'sum');
+  const duration = ok.find(x => x.kind === 'histogram');
+  assert.ok(calls && duration);
+  assert.equal(calls.sum, 3);
+  assert.equal(calls.start, 1000);
+  assert.equal(calls.monotonic, true);
+  assert.equal(duration.count, 3);
+  assert.equal(duration.max, 20_000);
+  assert.equal(duration.buckets.length, DURATION_BOUNDS_MS.length + 1);
+  assert.equal(duration.buckets[1], 1);
+  assert.equal(duration.buckets.at(-1), 1);
+  assert.equal(
+    duration.buckets.reduce((a, b) => a + b, 0),
+    3,
+  );
+  assert.equal(next.filter(x => x.attributes['noema.outcome'] === 'auth.not_signed_in').length, 2);
+  const body = otlpBodies(
+    { spans: [], metrics: call(4000, 'ok', 1), logs: [] },
+    { service: 's', version: '1', environment: 't' },
+    totals,
+  ) as {
+    metrics: {
+      resourceMetrics: {
+        scopeMetrics: { metrics: { name: string; sum: { dataPoints: { asDouble: number; startTimeUnixNano: string }[] } }[] }[];
+      }[];
+    };
+  };
+  const sum = body.metrics.resourceMetrics[0]?.scopeMetrics[0]?.metrics.find(m => m.name === 'noema.operation.calls')?.sum.dataPoints[0];
+  assert.ok(sum);
+  assert.equal(sum.asDouble, 4);
+  assert.equal(sum.startTimeUnixNano, '1000000000');
 });
