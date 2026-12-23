@@ -18,6 +18,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Content library](library.md) | 1 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 3 |
+| [plan](plan.md) | 1 |
 | [Platform](platform.md) | 5 |
-| [report](report.md) | 2 |
+| [report](report.md) | 4 |
 | [tutor](tutor.md) | 16 |

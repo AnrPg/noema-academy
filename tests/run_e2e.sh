@@ -107,6 +107,7 @@ suites() {
   run tutor_report node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_report.js"   # T1-TUT gate of PR 15 part 3: a report is sent as previewed, once; reminders a day ahead, once
   run gradebook_calc node --experimental-strip-types --no-warnings "$ROOT/tests/gradebook_calc.js"   # G1-BOOK gate of PR 16: the final grade worked out again from the entries; corrections and locked periods only with a reason
   run pending_board node --experimental-strip-types --no-warnings "$ROOT/tests/pending_board.js"   # A1-BOARD gate of PR 16: what waits to be graded, late or missing per role, on the board at the next read
+  run class_insight node --experimental-strip-types --no-warnings "$ROOT/tests/class_insight.js"   # LX-CLASS gate of PR 17a: the class picture from shared answers; a cell under 5 learners is never shown; reteaching lessons for the class's learners
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
