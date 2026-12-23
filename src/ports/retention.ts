@@ -13,6 +13,12 @@ export interface StepResult {
   readonly retained: readonly string[];
 }
 
+/** The part of an export the asker may not read row by row (inst.export_subject). */
+export interface SubjectRecord {
+  readonly membership: { readonly roles: readonly string[]; readonly status: string; readonly since: number } | null;
+  readonly relations: readonly { readonly subjectId: string; readonly relation: string; readonly objectId: string }[];
+}
+
 export interface RetentionStore {
   /** The tenant's own periods (a member; [] otherwise). */
   policies(tenantId: string): Promise<readonly RetentionPolicy[]>;
@@ -26,10 +32,18 @@ export interface RetentionStore {
   /** A request the person may see. */
   erasure(id: string): Promise<ErasureRequest | null>;
   steps(id: string): Promise<readonly ErasureStep[]>;
-  /** Run one step, as the person who asked (done once; again: what it did). Null: no open request of theirs. */
+  /**
+   * Run one step, as the person who asked (done once; again: what it did). Null: no open request of theirs, or the
+   * person to erase is an active owner by now (the request then fails).
+   */
   eraseStep(id: string, context: ErasureContext, at: number): Promise<StepResult | null>;
-  /** Close the request once every context has its step. */
+  /** Close the request once every context has its step; the receipt then names the person no more. */
   finishErasure(id: string, at: number): Promise<boolean>;
-  /** Delete what is older than its tenant's period; the rows deleted per category. */
+  /** The subject's membership and relations, for the subject or a guardian of a marked learner (null otherwise). */
+  subjectRecord(tenantId: string, subjectId: string): Promise<SubjectRecord | null>;
+  /**
+   * Delete what is older than its tenant's period (Postgres: never later than the database's own clock); the rows deleted per
+   * category.
+   */
   sweep(now: number): Promise<Readonly<Record<string, number>>>;
 }

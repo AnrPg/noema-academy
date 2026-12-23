@@ -401,7 +401,7 @@ const DEFAULT_DAYS: Readonly<Record<string, number>> = {
 };
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
-function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOptions): RetentionStore {
+function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOptions, onCommit: (f: () => void) => void): RetentionStore {
   const f = factsFor(db, person);
   const pp = policyOf('retention_policies');
   const pe = policyOf('erasure_requests');
@@ -457,9 +457,15 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       if (!r || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(null);
       const done = db.t.steps.find(s => s.requestId === id && s.context === context);
       if (done) return Promise.resolve({ erased: done.erased, anonymised: done.anonymised, retained: done.retained });
-      db.t.erasures.set(id, { ...r, status: 'running' });
       const t = r.tenantId;
       const who = r.subjectId;
+      // an active owner is never erased (a role given after the request was asked cannot slip through)
+      const m = db.t.members.get(key(t, who));
+      if (m && m.status === 'active' && m.roles.includes('owner')) {
+        db.t.erasures.set(id, { ...r, status: 'failed', finishedAt: at });
+        return Promise.resolve(null);
+      }
+      db.t.erasures.set(id, { ...r, status: 'running' });
       const anon = erasedId(id);
       const erased: Record<string, number> = {};
       const anonymised: Record<string, number> = {};
@@ -469,6 +475,27 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         erased['person_state'] = db.t.active.get(who) === t ? 1 : 0;
         if (erased['person_state']) db.t.active.delete(who);
         erased['memberships'] = db.t.members.delete(key(t, who)) ? 1 : 0;
+        // what the person did as a manager stays, under an id linked to nobody; a service they answered for stops
+        let created = 0;
+        db.t.relations = db.t.relations.map(x => {
+          if (x.tenantId !== t || x.createdBy !== who) return x;
+          created++;
+          return { ...x, createdBy: anon };
+        });
+        let issued = 0;
+        db.t.grants = db.t.grants.map(g => {
+          if (g.tenantId !== t || g.issuedBy !== who) return g;
+          issued++;
+          return { ...g, issuedBy: anon };
+        });
+        let sponsored = 0;
+        for (const [k, sp] of db.t.principals)
+          if (sp.tenantId === t && sp.sponsorId === who) {
+            db.t.principals.set(k, { ...sp, sponsorId: anon, status: 'disabled', updatedAt: at, revision: sp.revision + 1 });
+            sponsored++;
+          }
+        Object.assign(anonymised, { relations_created_by: created, grants_issued_by: issued, service_principals_sponsored: sponsored });
+        if (sponsored) retained.push('service_principals: those the person sponsored are disabled; a manager sponsors a new one');
       } else if (context === 'consent') {
         let a = 0;
         let g = 0;
@@ -523,7 +550,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         Object.assign(anonymised, { oversight_items: a, oversight_items_decided_by: d });
         retained.push('oversight_items: kept anonymised as evidence of human oversight (AI Act art. 14)');
       } else if (context === 'platform') {
-        erased['jobs'] = opts.forgetJobs?.(t, who) ?? 0;
+        // the job store is not in this unit of work: count now, delete once it commits
+        erased['jobs'] = opts.forgetJobs?.(t, who, false) ?? 0;
+        onCommit(() => opts.forgetJobs?.(t, who, true));
       } else {
         retained.push('audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only');
       }
@@ -536,8 +565,32 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       const r = db.t.erasures.get(id);
       const all = ERASURE_CONTEXTS.every(c => db.t.steps.some(s => s.requestId === id && s.context === c));
       if (!r || !all || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(false);
-      db.t.erasures.set(id, { ...r, status: 'done', finishedAt: at });
+      // the receipt names the person no more, so it cannot be joined to the anonymised proof
+      const anon = erasedId(id);
+      db.t.erasures.set(id, {
+        ...r,
+        status: 'done',
+        finishedAt: at,
+        subjectId: anon,
+        requestedBy: r.requestedBy === r.subjectId ? anon : r.requestedBy,
+      });
       return Promise.resolve(true);
+    },
+    subjectRecord(tenantId, subjectId) {
+      const mine = db.t.members.get(key(tenantId, person));
+      if (!mine || mine.status !== 'active') return Promise.resolve(null);
+      const guardian =
+        db.t.relations.some(
+          x => x.tenantId === tenantId && x.subjectId === person && x.relation === 'guardian_of' && x.objectId === subjectId,
+        ) && db.t.underAge.has(key(tenantId, subjectId));
+      if (person !== subjectId && !guardian) return Promise.resolve(null);
+      const m = db.t.members.get(key(tenantId, subjectId));
+      return Promise.resolve({
+        membership: m ? { roles: [...m.roles], status: m.status, since: m.createdAt } : null,
+        relations: db.t.relations
+          .filter(x => x.tenantId === tenantId && (x.subjectId === subjectId || x.objectId === subjectId))
+          .map(x => ({ subjectId: x.subjectId, relation: x.relation, objectId: x.objectId })),
+      });
     },
     sweep(now) {
       const old = (tenant: string, category: string, at: number | null): boolean =>
@@ -575,7 +628,7 @@ export interface MemoryTenancy {
 
 export interface MemoryTenancyOptions {
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
-  readonly forgetJobs?: ((tenant: string, owner: string) => number) | undefined;
+  readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
 }
 
 export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions = {}): MemoryTenancy {
@@ -606,6 +659,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
       const run = async () => {
         const before = copy(db.t);
         const pending: CloudEvent[] = [];
+        const committed: (() => void)[] = [];
         const buffered: ServerOutbox = {
           ...outbox,
           append: events => {
@@ -620,10 +674,11 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             audit: auditFor(db, person),
             oversight: oversightFor(db, person),
             consent: consentFor(db, person),
-            retention: retentionFor(db, person, opts),
+            retention: retentionFor(db, person, opts, f => committed.push(f)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
+          for (const f of committed) f();
           return out;
         } catch (e) {
           db.t = before;

@@ -72,10 +72,12 @@ export interface RetentionPolicy {
   readonly setAt: number;
 }
 
-/** The contexts an erasure goes through, in order. Each later package that keeps personal data on the server adds its own. */
+/**
+ * The contexts an erasure goes through, in order. Each later package that keeps personal data on the server adds its own
+ * before `identity`, which comes last: its step ends the membership, so it commits with the receipt, the audit entry and
+ * ErasureCompleted (written while the person who asked is still a member).
+ */
 export const ERASURE_CONTEXTS = [
-  // C1: memberships, the active tenant, relations
-  'identity',
   // C1: consents (kept anonymised as proof), under-age marks, guardian requests
   'consent',
   // C21: oversight items the person asked for (kept anonymised)
@@ -84,6 +86,8 @@ export const ERASURE_CONTEXTS = [
   'platform',
   // C21: the audit log, kept as the law requires (nothing deleted; recorded as retained)
   'audit',
+  // C1: memberships, the active tenant, relations (and what the person did as a manager, anonymised)
+  'identity',
 ] as const;
 export type ErasureContext = (typeof ERASURE_CONTEXTS)[number];
 

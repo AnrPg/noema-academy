@@ -160,11 +160,11 @@ Output:
         "properties": {
           "context": {
             "enum": [
-              "identity",
               "consent",
               "oversight",
               "platform",
-              "audit"
+              "audit",
+              "identity"
             ]
           },
           "erased": {
@@ -208,11 +208,11 @@ Output:
       "type": "array",
       "items": {
         "enum": [
-          "identity",
           "consent",
           "oversight",
           "platform",
-          "audit"
+          "audit",
+          "identity"
         ]
       }
     }

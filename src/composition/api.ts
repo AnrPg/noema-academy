@@ -122,8 +122,10 @@ const INSTRUCTIONS =
   'for its schemas; each answer carries data, reasons, nextActions and a receipt.';
 
 /** The erasure's platform step over a memory job store (Postgres runs it in inst.erase_step). */
-export const forgetOf = (jobs: JobStore): ((tenant: string, owner: string) => number) | undefined =>
-  'forget' in jobs && typeof jobs.forget === 'function' ? (jobs.forget as (tenant: string, owner: string) => number) : undefined;
+export const forgetOf = (jobs: JobStore): ((tenant: string, subject: string, apply: boolean) => number) | undefined =>
+  'forget' in jobs && typeof jobs.forget === 'function'
+    ? (jobs.forget as (tenant: string, subject: string, apply: boolean) => number)
+    : undefined;
 
 /** The server from its environment; `parts` replaces a piece (tests wire their own bus, clock and tracer). */
 export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {

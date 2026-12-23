@@ -145,12 +145,24 @@ export function handleRetentionOperations(bus: OperationBus, d: RetentionDeps): 
       const allowed = await check(tx, person, 'retention.manage', { tenantId: input.tenantId }, { now }, 'tenant', ctx.correlationId);
       if (!allowed.ok) return allowed;
       const problem = periodProblem(input.category, input.days);
-      if (problem)
+      if (problem) {
+        await tx.audit.append(
+          {
+            tenantId: input.tenantId,
+            action: 'audit.set_retention',
+            target: null,
+            outcome: 'denied',
+            reasons: [problem],
+            correlationId: ctx.correlationId ?? null,
+          },
+          now,
+        );
         return err(
           new NoemaError('input.constraint', `${String(input.days)} days is not allowed for ${input.category} (${problem})`, {
             params: { rule: problem },
           }),
         );
+      }
       await tx.retention.setPolicy({ tenantId: input.tenantId, category: input.category, days: input.days, setBy: person, setAt: now });
       await audited(tx, ctx, now, input.tenantId, 'audit.set_retention', null, [input.category, String(input.days)]);
       const e = cloudEvent(
@@ -183,10 +195,22 @@ export function handleRetentionOperations(bus: OperationBus, d: RetentionDeps): 
         createdAt: now,
         finishedAt: null,
       };
-      if (!(await tx.retention.requestErasure(r)))
+      if (!(await tx.retention.requestErasure(r))) {
+        await tx.audit.append(
+          {
+            tenantId: r.tenantId,
+            action: 'audit.request_erasure',
+            target: r.subjectId,
+            outcome: 'denied',
+            reasons: ['owner'],
+            correlationId: ctx.correlationId ?? null,
+          },
+          now,
+        );
         return err(
           new NoemaError('input.constraint', 'an owner of the tenant hands it over before being erased', { params: { rule: 'owner' } }),
         );
+      }
       await audited(tx, ctx, now, r.tenantId, 'audit.request_erasure', r.subjectId, [a.as]);
       // the saga opens its units of work as the person who asked (row-level security, inst.erase_step)
       const e = cloudEvent(
@@ -247,7 +271,14 @@ export function handleRetentionOperations(bus: OperationBus, d: RetentionDeps): 
 /** The worker's subscriber for the erasure saga (its queue is made by cloud/sql/institutions/006_retention.sql). */
 export const ERASURE_SUBSCRIBER: Subscriber = { id: 'compliance_erasure', kind: 'context', events: ['ErasureRequested'] };
 
-/** The saga: one step per context, each done once in its own unit of work; then the receipt and ErasureCompleted. */
+/** Thrown inside the last unit of work to roll it back when the request is no longer open. */
+class Closed extends Error {}
+
+/**
+ * The saga: one step per context, each done once in its own unit of work. The last context (identity) ends the
+ * membership, so its step commits with the audit entry (written first, while the person who asked is still a member),
+ * the closed receipt and ErasureCompleted.
+ */
 export function erasureSaga(d: {
   readonly transact: TenancyUnitOfWork;
   readonly now: () => number;
@@ -258,38 +289,45 @@ export function erasureSaga(d: {
     if (!data || typeof data.requestId !== 'string' || typeof data.requestedBy !== 'string') return;
     const id = data.requestId;
     const person = data.requestedBy;
-    for (const context of ERASURE_CONTEXTS) {
+    const last = ERASURE_CONTEXTS[ERASURE_CONTEXTS.length - 1] ?? 'identity';
+    for (const context of ERASURE_CONTEXTS.slice(0, -1)) {
       const r = await d.transact(person, tx => tx.retention.eraseStep(id, context, d.now()));
-      // no open request of theirs (done already, or gone): nothing more to do
+      // no open request of theirs (done already, gone, or the person became an owner): nothing more to do
       if (!r) return;
     }
-    await d.transact(person, async tx => {
-      const now = d.now();
-      const r = await tx.retention.erasure(id);
-      if (!r || !(await tx.retention.finishErasure(id, now))) return;
-      await tx.audit.append(
-        {
-          tenantId: r.tenantId,
-          action: 'audit.erasure_completed',
-          target: r.id,
-          outcome: 'ok',
-          reasons: [],
-          correlationId: e.correlationid ?? null,
-        },
-        now,
-      );
-      await tx.outbox.append([
-        cloudEvent(
-          d.newId,
+    try {
+      await d.transact(person, async tx => {
+        const now = d.now();
+        const r = await tx.retention.erasure(id);
+        if (!r) throw new Closed();
+        const entry = await tx.audit.append(
+          {
+            tenantId: r.tenantId,
+            action: 'audit.erasure_completed',
+            target: r.id,
+            outcome: 'ok',
+            reasons: [],
+            correlationId: e.correlationid ?? null,
+          },
           now,
-          'noema.audit.ErasureCompleted.v1',
-          r.id,
-          r.tenantId,
-          { requestId: r.id, tenantId: r.tenantId },
-          e.correlationid,
-        ),
-      ]);
-    });
+        );
+        if (!entry) throw new Error(`erasure ${r.id}: the audit entry was refused`);
+        if (!(await tx.retention.eraseStep(id, last, now)) || !(await tx.retention.finishErasure(id, now))) throw new Closed();
+        await tx.outbox.append([
+          cloudEvent(
+            d.newId,
+            now,
+            'noema.audit.ErasureCompleted.v1',
+            r.id,
+            r.tenantId,
+            { requestId: r.id, tenantId: r.tenantId },
+            e.correlationid,
+          ),
+        ]);
+      });
+    } catch (thrown) {
+      if (!(thrown instanceof Closed)) throw thrown;
+    }
   };
 }
 
@@ -307,17 +345,18 @@ export function exportJob(d: { readonly transact: TenancyUnitOfWork; readonly no
         tx.consent.underAge(input.tenantId, input.subjectId),
         tx.consent.requests(input.tenantId, input.subjectId),
       ]);
-      const membership = person === input.subjectId ? await tx.tenancy.myMembership(input.tenantId) : null;
+      // the subject's membership and every relation naming them (a guardian may not read these row by row)
+      const record = await tx.retention.subjectRecord(input.tenantId, input.subjectId);
       return {
         format: EXPORT_FORMAT,
         tenantId: input.tenantId,
         subjectId: input.subjectId,
         exportedAt: iso(now),
         exportedBy: person,
-        membership: membership ? { roles: membership.roles, status: membership.status, since: iso(membership.createdAt) } : null,
-        relations: f.relations
-          .filter(r => r.subjectId === input.subjectId || r.objectId === input.subjectId)
-          .map(r => ({ subjectId: r.subjectId, relation: r.relation, objectId: r.objectId })),
+        membership: record?.membership
+          ? { roles: record.membership.roles, status: record.membership.status, since: iso(record.membership.since) }
+          : null,
+        relations: record?.relations ?? [],
         consents: consents.map(c => ({
           id: c.id,
           purpose: c.purpose,

@@ -81,7 +81,12 @@ const ok = (cond, what) => {
   // what the server holds about l
   ok(code(await bus.call('iam.request_guardian_consent', { tenantId, learnerId: 'l', guardianId: 'g', purposes: ['media'] }, who('o'))) === 'ok', 'l is marked under age, g is asked');
   ok(code(await bus.call('iam.record_consent', { tenantId, learnerId: 'l', purpose: 'media', textVersion: 'media@2026-12-23' }, who('g'))) === 'ok', 'g consents for l');
-  await jobs.create({ id: 'job_l1', operation: 'audit.request_export', owner: 'l', tenant: tenantId, input: { tenantId, subjectId: 'm' } }, now);
+  await jobs.create({ id: 'job_l1', operation: 'jobs.example', owner: 'l', tenant: tenantId, input: {} }, now);
+  // g exports l's data (a guardian of a learner under age): the whole record, which g could not read row by row
+  const gx = await bus.call('audit.request_export', { tenantId, subjectId: 'l' }, who('g'));
+  ok(code(gx) === 'ok' && (await worker.runJob()), 'g exports l’s data');
+  const gdoc = (await bus.call('jobs.get', { id: gx.value.data.id }, who('g'))).value.data.result;
+  ok(gdoc.membership && gdoc.membership.roles.includes('learner') && gdoc.relations.length === 2, 'with l’s membership and every relation naming l');
 
   // who may ask
   const erase = (subjectId, asker) => bus.call('audit.request_erasure', { tenantId, subjectId }, who(asker));
@@ -102,7 +107,8 @@ const ok = (cond, what) => {
   const step = c => receipt.steps.find(s => s.context === c);
   ok(step('identity').erased.memberships === 1 && step('identity').erased.relations === 2, 'identity: the membership and both relations are gone');
   ok(step('consent').anonymised.consents === 1 && step('consent').erased.under_age === 1 && step('consent').erased.guardian_requests === 1, 'consent: kept anonymised, mark and request gone');
-  ok(step('platform').erased.jobs === 1 && (await jobs.get('job_l1')) === null, 'platform: the job is gone');
+  ok(step('platform').erased.jobs === 2 && (await jobs.get('job_l1')) === null && (await jobs.get(gx.value.data.id)) === null, 'platform: l’s job and g’s export of l are gone');
+  ok(receipt.subjectId !== 'l' && receipt.requestedBy === 'g', 'the receipt names l no more (g asked)');
   ok(step('audit').retained.length === 1 && step('consent').retained.length === 1 && step('oversight').retained.length === 1, 'the receipt says what was kept and why');
 
   // nothing a member can read names l any more
@@ -122,12 +128,12 @@ const ok = (cond, what) => {
   // a saga cut off half way resumes without redoing a step
   const askedK = await erase('k', 'a');
   const kId = askedK.value.data.requestId;
-  const first = await store.transact('a', tx => tx.retention.eraseStep(kId, 'identity', now));
+  const first = await store.transact('a', tx => tx.retention.eraseStep(kId, 'consent', now));
   now += 1000;
   await worker.tick();
   const kr = (await bus.call('audit.get_erasure', { tenantId, requestId: kId }, who('a'))).value.data;
-  ok(kr.status === 'done' && kr.steps.find(s => s.context === 'identity').at === new Date(now - 1000).toISOString(), 'resumed: the step done before keeps its time');
-  ok(first && first.erased.memberships === 1, 'the step erased k’s membership once');
+  ok(kr.status === 'done' && kr.steps.find(s => s.context === 'consent').at === new Date(now - 1000).toISOString(), 'resumed: the step done before keeps its time');
+  ok(first && kr.steps.find(s => s.context === 'identity').erased.memberships === 1, 'and the rest ran once');
   ok(code(await bus.call('audit.get_erasure', { tenantId, requestId: kId }, who('t'))) === 'state.not_found', 'a teacher does not see the receipt');
 
   // export: the person's own document
@@ -156,9 +162,16 @@ const ok = (cond, what) => {
   ok((await ret.sweepRetention(store.transact, now + 100 * DAY, 'w1')).withdrawn_consents === 0, 'within the period it stays');
   ok((await ret.sweepRetention(store.transact, now + 401 * DAY, 'w1')).withdrawn_consents === 1, 'after it, the sweep deletes it');
 
+  // a learner erasing themselves: the completion is audited although their membership ends with it
+  const self = await erase('m', 'm');
+  await worker.tick();
+  ok((await bus.call('audit.get_erasure', { tenantId, requestId: self.value.data.requestId }, who('o'))).value.data.status === 'done', 'm erases themselves');
+  const ends = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.filter(e => e.action === 'audit.erasure_completed');
+  ok(ends.length === 3 && ends.some(e => e.target === self.value.data.requestId && e.actorId === 'm'), 'every completion is audited, m’s own too');
+
   // all of it in the audit log, and the chain holds
   const log = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);
-  for (const want of ['audit.request_erasure:ok', 'audit.request_erasure:denied', 'audit.erasure_completed:ok', 'audit.request_export:ok', 'audit.set_retention:ok'])
+  for (const want of ['audit.request_erasure:ok', 'audit.request_erasure:denied', 'audit.set_retention:denied', 'audit.erasure_completed:ok', 'audit.request_export:ok', 'audit.set_retention:ok'])
     ok(log.includes(want), `audited: ${want}`);
   ok((await bus.call('audit.verify_chain', { tenantId }, who('o'))).value.data.ok, 'the audit chain holds');
 

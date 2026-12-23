@@ -4,7 +4,7 @@
  * database's own functions. Statements are parameterised.
  */
 import type { ErasureContext, ErasureRequest, ErasureStep, RetentionPolicy } from '../../contracts/retention.ts';
-import type { RetentionStore, StepResult } from '../../ports/retention.ts';
+import type { RetentionStore, StepResult, SubjectRecord } from '../../ports/retention.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
 interface PolicyRow {
@@ -117,6 +117,18 @@ export function pgRetentionStore(tx: SqlClient): RetentionStore {
     async finishErasure(id, at) {
       const rows = await tx.query<{ ok: boolean }>('select inst.erasure_finish($1, $2) as ok', [id, at]);
       return rows[0]?.ok === true;
+    },
+    async subjectRecord(tenantId, subjectId) {
+      const rows = await tx.query<{ r: unknown }>('select inst.export_subject($1, $2) as r', [tenantId, subjectId]);
+      const r = rows[0]?.r as
+        | { membership: { roles: string[]; status: string; since: number | string } | null; relations: SubjectRecord['relations'] }
+        | null
+        | undefined;
+      if (!r) return null;
+      return {
+        membership: r.membership ? { roles: r.membership.roles, status: r.membership.status, since: Number(r.membership.since) } : null,
+        relations: r.relations,
+      };
     },
     async sweep(now) {
       const rows = await tx.query<{ r: unknown }>('select inst.retention_sweep($1) as r', [now]);

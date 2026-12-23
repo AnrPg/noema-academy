@@ -2848,11 +2848,11 @@
                             "properties": {
                               "context": {
                                 "enum": [
-                                  "identity",
                                   "consent",
                                   "oversight",
                                   "platform",
-                                  "audit"
+                                  "audit",
+                                  "identity"
                                 ]
                               },
                               "erased": {
@@ -2896,11 +2896,11 @@
                           "type": "array",
                           "items": {
                             "enum": [
-                              "identity",
                               "consent",
                               "oversight",
                               "platform",
-                              "audit"
+                              "audit",
+                              "identity"
                             ]
                           }
                         }
