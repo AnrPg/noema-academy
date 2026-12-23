@@ -84,6 +84,9 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   tenant's. An erasure has them worked out again without the person.
   A practice's settings (ADR 049): one row per tenant with no person's data (its clock, language, currency, lesson,
   notice, week and subjects); members read them, managers change them, and the audit log keeps who changed which fields.
+  The dashboards (ADR 051): worked out when asked from the gradebook and the board, they store nothing and add no
+  reader: a learner sees their own, a guardian their ward's, a class's teachers the class, a manager every class and
+  the tenant. A number about fewer than five learners is left out, so a mean or a share never stands for one person.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

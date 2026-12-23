@@ -658,6 +658,520 @@ Example (teacher): With the pack’s tags
 {"tenantId":"tn_abc123","classId":"cl_abc123","subject":"phys","tags":[{"item":"ch3-q2","choice":"1","misconception":"heat-is-a-substance","failure":"near_neighbor_swap"}]}
 ```
 
+## `report.get_dashboard`
+
+A dashboard per role, worked out when asked from the gradebook and the pending-work board: for each class the person learns in, their final grade, outcomes mastered and work; the same for each ward, for a guardian; for each class they teach (every class, for a manager), its learners, mean final grade, share passing, each outcome’s share mastered and the work waiting; for a manager, the tenant in all. Every tile names the operation and input that show the records behind its number, the formula and how many records it counts; a number about fewer than 5 learners is left out (missing: small_cell). Grades and shares are basis points.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C19 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/report/get-dashboard` |
+| MCP | — |
+| Scopes | `report:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "own": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z_]+(:[A-Za-z0-9_.:-]{1,80})?$"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unit": {
+                  "enum": [
+                    "bp",
+                    "count"
+                  ]
+                },
+                "missing": {
+                  "enum": [
+                    "small_cell",
+                    "no_data"
+                  ]
+                },
+                "of": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "input": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "learnerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "tenantId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "formula": {
+                      "enum": [
+                        "count",
+                        "mean",
+                        "share",
+                        "final_grade",
+                        "mastered_of"
+                      ]
+                    },
+                    "records": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "input",
+                    "formula",
+                    "records"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "key",
+                "unit",
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "classId",
+          "tiles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "wards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "classId": {
+                  "type": "string",
+                  "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                },
+                "tiles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z_]+(:[A-Za-z0-9_.:-]{1,80})?$"
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "unit": {
+                        "enum": [
+                          "bp",
+                          "count"
+                        ]
+                      },
+                      "missing": {
+                        "enum": [
+                          "small_cell",
+                          "no_data"
+                        ]
+                      },
+                      "of": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "source": {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "input": {
+                            "type": "object",
+                            "properties": {
+                              "tenantId": {
+                                "type": "string",
+                                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "classId": {
+                                "type": "string",
+                                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "learnerId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "tenantId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "formula": {
+                            "enum": [
+                              "count",
+                              "mean",
+                              "share",
+                              "final_grade",
+                              "mastered_of"
+                            ]
+                          },
+                          "records": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "input",
+                          "formula",
+                          "records"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "unit",
+                      "source"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "classId",
+                "tiles"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "learnerId",
+          "classes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "teaching": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z_]+(:[A-Za-z0-9_.:-]{1,80})?$"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unit": {
+                  "enum": [
+                    "bp",
+                    "count"
+                  ]
+                },
+                "missing": {
+                  "enum": [
+                    "small_cell",
+                    "no_data"
+                  ]
+                },
+                "of": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "input": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "classId": {
+                          "type": "string",
+                          "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "learnerId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "tenantId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "formula": {
+                      "enum": [
+                        "count",
+                        "mean",
+                        "share",
+                        "final_grade",
+                        "mastered_of"
+                      ]
+                    },
+                    "records": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "input",
+                    "formula",
+                    "records"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "key",
+                "unit",
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "classId",
+          "tiles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tenant": {
+      "type": "object",
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z_]+(:[A-Za-z0-9_.:-]{1,80})?$"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unit": {
+                "enum": [
+                  "bp",
+                  "count"
+                ]
+              },
+              "missing": {
+                "enum": [
+                  "small_cell",
+                  "no_data"
+                ]
+              },
+              "of": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "tenantId": {
+                        "type": "string",
+                        "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "classId": {
+                        "type": "string",
+                        "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "learnerId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "tenantId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "formula": {
+                    "enum": [
+                      "count",
+                      "mean",
+                      "share",
+                      "final_grade",
+                      "mastered_of"
+                    ]
+                  },
+                  "records": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "op",
+                  "input",
+                  "formula",
+                  "records"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "key",
+              "unit",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "tiles"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "at",
+    "own",
+    "wards",
+    "teaching"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): My dashboard
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+Example (teacher): One class
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123"}
+```
+
 ## `report.get_outcome_progress`
 
 Progress on the learning outcomes the grades of a class are tagged with: per learner and outcome, how many entries, their mean in basis points, and whether it is mastered (at or above the class’s threshold). Read as the gradebook is.

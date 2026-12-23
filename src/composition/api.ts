@@ -30,6 +30,7 @@ import { handleGradebookOperations } from '../features/gradebook/application/gra
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
+import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
@@ -262,6 +263,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleInsightOperations(own, { transact: tenancy, now, newId });
     // content quality from mistakes: the statistics the worker keeps (docs/adr/048)
     handleQualityOperations(own, { transact: tenancy, now });
+    // the dashboards per role (docs/adr/051)
+    handleDashboardOperations(own, { transact: tenancy, now });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

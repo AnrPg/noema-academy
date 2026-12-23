@@ -137,6 +137,8 @@ before it and before `090_policies.sql`, with `006_retention.sql` again; `librar
 `026_org.sql` (a single-level organisation's settings) runs before `090_policies.sql`; `org.get_settings`,
 `org.update_settings` and `org.get_setup` keep a tutor's or small centre's practice settings and show how far its setup
 is (docs/adr/049).
+`report.get_dashboard` (the dashboards per role, worked out from the gradebook and the board when asked) needs no SQL of
+its own and the scope `report:read` (docs/adr/051).
 
 ## noema-worker
 

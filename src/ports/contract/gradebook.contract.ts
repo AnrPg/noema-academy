@@ -159,6 +159,14 @@ export function gradebookContract(name: string, make: TenancyFactory): void {
         'the guardian their child’s',
       );
       assert.equal((await run('g', tx => tx.gradebook.entries('cl_tclass1', 'm'))).length, 0, 'never another child’s');
+      assert.deepEqual(
+        (await run('g', tx => tx.gradebook.entriesOf(TN, 'l'))).map(e => e.id),
+        ['ge_l00000001'],
+        'every class’s entries of the child, for the guardian',
+      );
+      assert.equal((await run('g', tx => tx.gradebook.entriesOf(TN, 'm'))).length, 0);
+      assert.equal((await run('l', tx => tx.gradebook.entriesOf(TN, 'm'))).length, 0, 'nor another learner’s');
+      assert.equal((await run('o', tx => tx.gradebook.entriesOf(TN, 'm'))).length, 1, 'a manager reads them');
       assert.equal((await run('u', tx => tx.gradebook.entries('cl_tclass1', null))).length, 0, 'nor another class’s teacher');
       const [e] = await run('l', tx => tx.gradebook.entries('cl_tclass1', 'l'));
       assert.deepEqual(e, entry('ge_l00000001'), 'kept as recorded');
