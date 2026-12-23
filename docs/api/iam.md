@@ -484,11 +484,13 @@ Input:
           "audit.read",
           "oversight.decide",
           "consent.manage",
-          "dpa.sign"
+          "dpa.sign",
+          "retention.manage",
+          "erasure.request"
         ]
       },
       "minItems": 1,
-      "maxItems": 14
+      "maxItems": 16
     },
     "expiresAt": {
       "type": "string",
@@ -534,7 +536,9 @@ Output:
           "audit.read",
           "oversight.decide",
           "consent.manage",
-          "dpa.sign"
+          "dpa.sign",
+          "retention.manage",
+          "erasure.request"
         ]
       }
     },
@@ -737,7 +741,9 @@ Output:
                     "audit.read",
                     "oversight.decide",
                     "consent.manage",
-                    "dpa.sign"
+                    "dpa.sign",
+                    "retention.manage",
+                    "erasure.request"
                   ]
                 },
                 "via": {

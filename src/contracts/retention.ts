@@ -1,0 +1,122 @@
+/**
+ * Retention, erasure and export on the server (plan M2-RET, docs/adr/023; GDPR art. 5(1)(e), 15, 17, 20), shared by the
+ * operations' schemas, the RetentionStore port and its adapters, and the compliance feature.
+ *
+ *  · Each category of server data has a retention period: a default, and a range a tenant's managers may set it in
+ *    (the minimum is what the law asks to keep, e.g. AI Act art. 19/26 logs for six months). The sweep deletes what is
+ *    older.
+ *  · Erasure is a saga over every context that holds data about a person in a tenant (ERASURE_CONTEXTS): each step
+ *    deletes, or anonymises what must stay as an aggregate or as proof, and records what it did; the request ends with a
+ *    receipt. What the law requires to keep (the audit log) stays, its ids no longer linked to anyone once the person's
+ *    account is gone.
+ *  · Export gives the person what the server holds about them in a tenant, as one JSON document (a job).
+ */
+
+export interface RetentionCategory {
+  readonly id: string;
+  /** days kept by default */
+  readonly defaultDays: number;
+  /** the range a tenant may set */
+  readonly minDays: number;
+  readonly maxDays: number;
+  /** why the minimum (English; docs and the API) */
+  readonly basis: string;
+}
+
+export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze([
+  {
+    id: 'audit_log',
+    defaultDays: 3650,
+    minDays: 183,
+    maxDays: 3650,
+    basis: 'Logs of a high-risk AI system are kept at least six months (AI Act art. 19, 26(6)); accountability (GDPR art. 5(2)).',
+  },
+  {
+    id: 'oversight_items',
+    defaultDays: 730,
+    minDays: 183,
+    maxDays: 3650,
+    basis: 'Human oversight decisions are evidence of art. 14 oversight, kept with the logs.',
+  },
+  {
+    id: 'withdrawn_consents',
+    defaultDays: 1825,
+    minDays: 365,
+    maxDays: 3650,
+    basis: 'Proof that consent was given and withdrawn (GDPR art. 7(1)), for the limitation period of claims.',
+  },
+  {
+    id: 'guardian_requests',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis: 'A request to a guardian is needed only until it is answered.',
+  },
+  {
+    id: 'erasure_receipts',
+    defaultDays: 3650,
+    minDays: 1825,
+    maxDays: 3650,
+    basis: 'Proof that an erasure was done (GDPR art. 5(2), 17); the receipt holds ids and counts, no personal data.',
+  },
+]);
+export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
+export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);
+
+/** A tenant's own period for a category (none: the default). */
+export interface RetentionPolicy {
+  readonly tenantId: string;
+  readonly category: string;
+  readonly days: number;
+  readonly setBy: string;
+  readonly setAt: number;
+}
+
+/**
+ * The contexts an erasure goes through, in order. Each later package that keeps personal data on the server adds its own
+ * before `identity`, which comes last: its step ends the membership, so it commits with the receipt, the audit entry and
+ * ErasureCompleted (written while the person who asked is still a member).
+ */
+export const ERASURE_CONTEXTS = [
+  // C1: consents (kept anonymised as proof), under-age marks, guardian requests
+  'consent',
+  // C21: oversight items the person asked for (kept anonymised)
+  'oversight',
+  // the platform: the person's jobs in the tenant
+  'platform',
+  // C21: the audit log, kept as the law requires (nothing deleted; recorded as retained)
+  'audit',
+  // C1: memberships, the active tenant, relations (and what the person did as a manager, anonymised)
+  'identity',
+] as const;
+export type ErasureContext = (typeof ERASURE_CONTEXTS)[number];
+
+export type ErasureStatus = 'requested' | 'running' | 'done' | 'failed';
+
+export interface ErasureRequest {
+  readonly id: string;
+  readonly tenantId: string;
+  /** the person whose data goes */
+  readonly subjectId: string;
+  readonly requestedBy: string;
+  readonly status: ErasureStatus;
+  readonly createdAt: number;
+  readonly finishedAt: number | null;
+}
+
+/** What one context did: rows deleted or anonymised per table, and what it kept and why. */
+export interface ErasureStep {
+  readonly requestId: string;
+  readonly context: ErasureContext;
+  readonly erased: Readonly<Record<string, number>>;
+  readonly anonymised: Readonly<Record<string, number>>;
+  readonly retained: readonly string[];
+  readonly at: number;
+}
+
+/** What an erased person's id becomes where a row must stay (an aggregate or a proof): the same for every row of one
+    request, linked to nobody. */
+export const erasedId = (requestId: string): string => `erased:${requestId}`;
+
+/** The format of an export document. */
+export const EXPORT_FORMAT = 'noema.export/v1';

@@ -46,6 +46,8 @@ const ok = (cond, what) => {
     'consent.manage': ['owner', 'admin'],
     // the owner alone signs the DPA
     'dpa.sign': ['owner'],
+    'retention.manage': ['owner', 'admin'],
+    'erasure.request': ['owner', 'admin'],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {

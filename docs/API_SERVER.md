@@ -62,12 +62,14 @@ data is exported: `src/adapters/otel/pii.ts` drops it, and `noema.pii_dropped` c
 `cloud/sql/institutions/002_tenancy.sql` decides what that person sees. Apply that file after `001_platform.sql`, as the
 database's owner, with the `noema_app` role already created (the API must connect as `noema_app`, never as the owner, or
 the policies do not apply). Then apply `003_authz.sql` (relations, service principals, grants), `004_audit.sql` (the audit log and the oversight
-queue), `005_consent.sql` (consents, under-age marks, guardian requests, DPA signatures) and the generated `090_policies.sql` (the row-level security of every table, from `src/contracts/authz.ts`; apply it again whenever it
+queue), `005_consent.sql` (consents, under-age marks, guardian requests, DPA signatures), `006_retention.sql` (retention periods, erasure requests and their steps, the sweep, the erasure saga's queue) and the generated `090_policies.sql` (the row-level security of every table, from `src/contracts/authz.ts`; apply it again whenever it
 changes). `iam.list_roles`, `iam.create_service_principal`, `iam.issue_grant` and `iam.disable_service_principal` decide
 through authorize() (docs/adr/015). `audit.search` and `audit.verify_chain` read a tenant's audit log (docs/adr/023); an
 agent's or a service's call to an operation that needs approval answers `human.approval_required` until a manager
 approves it (docs/adr/024). `iam.request_guardian_consent`, `iam.record_consent`, `iam.withdraw_consent`,
-`iam.get_consents`, `audit.sign_dpa` and `audit.get_dpa` keep a learner's consents and the tenant's DPA (docs/adr/023). A person may open a tutor's practice; a centre, a school or a university is created by the
+`iam.get_consents`, `audit.sign_dpa` and `audit.get_dpa` keep a learner's consents and the tenant's DPA (docs/adr/023).
+`audit.get_retention`, `audit.set_retention`, `audit.request_erasure`, `audit.get_erasure` and `audit.request_export`
+keep the retention periods, run an erasure through every context and export a person's data (docs/adr/023). A person may open a tutor's practice; a centre, a school or a university is created by the
 platform's service. `python3 tests/rls_isolation.py` proves the isolation on a local PostgreSQL.
 
 ## noema-worker
@@ -75,7 +77,10 @@ platform's service. `python3 tests/rls_isolation.py` proves the isolation on a l
 `npm run worker` (needs `NOEMA_DATABASE_URL`; the same telemetry settings as the API). Every second it moves new events
 from `inst.outbox` to the pgmq queue of each subscriber, runs each subscriber's consumer and the queued jobs
 (docs/adr/030). A dead letter stays in the queue's pgmq archive (`pgmq.a_<subscriber>`). Before the first run, apply
-`cloud/sql/institutions/001_platform.sql` (pgmq must be an allowed extension).
+`cloud/sql/institutions/001_platform.sql` (pgmq must be an allowed extension). Each subscriber's queue is made by the
+migration that adds it (`pgmq.create` needs more rights than the API's role has; the worker uses a queue that exists):
+`compliance_erasure` (the erasure saga) by `006_retention.sql`. The worker also runs the export job
+(`audit.request_export`) and, every hour with the outbox purge, the retention sweep.
 
 ## Image and deploy
 

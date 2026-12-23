@@ -1,0 +1,233 @@
+-- noema-api: retention periods, the erasure saga and its receipts (plan M2-RET, docs/adr/023; GDPR art. 5(1)(e), 17).
+-- The API's role (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql).
+-- Erasure steps run only through inst.erase_step and inst.erasure_finish (security definer), as the person who asked;
+-- the sweep runs through inst.retention_sweep. Idempotent: safe to run again. Needs 002 to 005.
+
+create table if not exists inst.retention_policies (
+  tenant_id text not null references inst.tenants (id) on delete cascade,
+  category  text not null,
+  days      integer not null check (days > 0),
+  set_by    text not null,
+  set_at    bigint not null,
+  primary key (tenant_id, category)
+);
+
+create table if not exists inst.erasure_requests (
+  id           text primary key,
+  tenant_id    text not null references inst.tenants (id) on delete cascade,
+  subject_id   text not null,
+  requested_by text not null,
+  status       text not null default 'requested' check (status in ('requested', 'running', 'done', 'failed')),
+  created_at   bigint not null,
+  finished_at  bigint
+);
+create index if not exists erasure_requests_tenant on inst.erasure_requests (tenant_id, status);
+
+create table if not exists inst.erasure_steps (
+  request_id   text not null references inst.erasure_requests (id) on delete cascade,
+  tenant_id    text not null,
+  requested_by text not null,
+  context      text not null check (context in ('identity', 'consent', 'oversight', 'platform', 'audit')),
+  erased       jsonb not null default '{}',
+  anonymised   jsonb not null default '{}',
+  retained     text[] not null default '{}',
+  at_ms        bigint not null,
+  primary key (request_id, context)
+);
+
+-- an active owner of the tenant is not erased (they hand the tenant over first); answered only to a member of it
+create or replace function inst.is_active_owner(p_tenant text, p_person text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select exists (select 1 from inst.memberships m
+                  where m.tenant_id = p_tenant and m.person_id = p_person and m.status = 'active' and 'owner' = any (m.roles))
+     and exists (select 1 from inst.memberships c
+                  where c.tenant_id = p_tenant and c.person_id = inst.current_person() and c.status = 'active')
+$$;
+revoke all on function inst.is_active_owner(text, text) from public;
+
+-- what an export holds that the asker may not read row by row: the subject's membership and every relation that names
+-- them, for the subject themselves or a guardian of a learner marked under age (null for anyone else)
+create or replace function inst.export_subject(p_tenant text, p_subject text) returns jsonb
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+declare
+  v_person text := inst.current_person();
+begin
+  if v_person is null or not exists (select 1 from inst.memberships m where m.tenant_id = p_tenant and m.person_id = v_person
+                                                                       and m.status = 'active') then
+    return null;
+  end if;
+  if v_person <> p_subject and not (
+       exists (select 1 from inst.relations x where x.tenant_id = p_tenant and x.subject_id = v_person
+                 and x.relation = 'guardian_of' and x.object_id = p_subject)
+       and exists (select 1 from inst.under_age u where u.tenant_id = p_tenant and u.person_id = p_subject)) then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'membership', (select jsonb_build_object('roles', to_jsonb(m.roles), 'status', m.status,
+                                             'since', (extract(epoch from m.created_at) * 1000)::bigint)
+                     from inst.memberships m where m.tenant_id = p_tenant and m.person_id = p_subject),
+    'relations', coalesce((select jsonb_agg(jsonb_build_object('subjectId', x.subject_id, 'relation', x.relation,
+                                                               'objectId', x.object_id) order by x.relation, x.subject_id, x.object_id)
+                             from inst.relations x
+                            where x.tenant_id = p_tenant and (x.subject_id = p_subject or x.object_id = p_subject)), '[]'::jsonb));
+end $$;
+revoke all on function inst.export_subject(text, text) from public;
+
+-- one step of an erasure (ERASURE_CONTEXTS in src/contracts/retention.ts), as the person who asked for it; done once:
+-- run again, it answers what it did. Null: no such request of the caller's that is still open.
+create or replace function inst.erase_step(p_request text, p_context text, p_at bigint) returns jsonb
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  r      inst.erasure_requests;
+  s      inst.erasure_steps;
+  e      jsonb := '{}';
+  a      jsonb := '{}';
+  k      text[] := '{}';
+  n      bigint;
+  v_anon text := 'erased:' || p_request;
+begin
+  select * into r from inst.erasure_requests where id = p_request for update;
+  if not found or r.requested_by is distinct from inst.current_person() or r.status not in ('requested', 'running') then
+    return null;
+  end if;
+  select * into s from inst.erasure_steps where request_id = p_request and context = p_context;
+  if found then
+    return jsonb_build_object('erased', s.erased, 'anonymised', s.anonymised, 'retained', to_jsonb(s.retained));
+  end if;
+  -- an active owner is never erased (they hand the tenant over first): checked at every step, with the subject's
+  -- membership locked, so a role given after the request was asked cannot slip through
+  perform 1 from inst.memberships m where m.tenant_id = r.tenant_id and m.person_id = r.subject_id for update;
+  if exists (select 1 from inst.memberships m where m.tenant_id = r.tenant_id and m.person_id = r.subject_id
+               and m.status = 'active' and 'owner' = any (m.roles)) then
+    update inst.erasure_requests set status = 'failed', finished_at = p_at where id = p_request;
+    return null;
+  end if;
+  update inst.erasure_requests set status = 'running' where id = p_request and status = 'requested';
+  if p_context = 'identity' then
+    delete from inst.relations where tenant_id = r.tenant_id and (subject_id = r.subject_id or object_id = r.subject_id);
+    get diagnostics n = row_count; e := e || jsonb_build_object('relations', n);
+    -- what the person did as a manager stays, under an id linked to nobody; a service they answered for stops
+    update inst.relations set created_by = v_anon where tenant_id = r.tenant_id and created_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('relations_created_by', n);
+    update inst.grants set issued_by = v_anon where tenant_id = r.tenant_id and issued_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('grants_issued_by', n);
+    update inst.service_principals set sponsor_id = v_anon, status = 'disabled', updated_at = now(), revision = revision + 1
+     where tenant_id = r.tenant_id and sponsor_id = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('service_principals_sponsored', n);
+    if n > 0 then
+      k := k || 'service_principals: those the person sponsored are disabled; a manager sponsors a new one'::text;
+    end if;
+    update inst.person_state set active_tenant = null where person_id = r.subject_id and active_tenant = r.tenant_id;
+    get diagnostics n = row_count; e := e || jsonb_build_object('person_state', n);
+    delete from inst.memberships where tenant_id = r.tenant_id and person_id = r.subject_id;
+    get diagnostics n = row_count; e := e || jsonb_build_object('memberships', n);
+  elsif p_context = 'consent' then
+    update inst.consents set subject_id = v_anon where tenant_id = r.tenant_id and subject_id = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('consents', n);
+    update inst.consents set given_by = v_anon where tenant_id = r.tenant_id and given_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('consents_given_by', n);
+    update inst.consents set withdrawn_by = v_anon where tenant_id = r.tenant_id and withdrawn_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('consents_withdrawn_by', n);
+    delete from inst.under_age where tenant_id = r.tenant_id and person_id = r.subject_id;
+    get diagnostics n = row_count; e := e || jsonb_build_object('under_age', n);
+    update inst.under_age set marked_by = v_anon where tenant_id = r.tenant_id and marked_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('under_age_marked_by', n);
+    delete from inst.guardian_requests
+     where tenant_id = r.tenant_id and r.subject_id in (subject_id, guardian_id, requested_by);
+    get diagnostics n = row_count; e := e || jsonb_build_object('guardian_requests', n);
+    k := k || 'consents: kept anonymised as proof that consent was given and withdrawn (GDPR art. 7(1))'::text;
+  elsif p_context = 'oversight' then
+    update inst.oversight_items set requested_by = v_anon where tenant_id = r.tenant_id and requested_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('oversight_items', n);
+    update inst.oversight_items set decided_by = v_anon where tenant_id = r.tenant_id and decided_by = r.subject_id;
+    get diagnostics n = row_count; a := a || jsonb_build_object('oversight_items_decided_by', n);
+    k := k || 'oversight_items: kept anonymised as evidence of human oversight (AI Act art. 14)'::text;
+  elsif p_context = 'platform' then
+    -- the person's own jobs, and every export of their data (a guardian's too)
+    delete from inst.jobs where tenant_id = r.tenant_id
+       and (owner = r.subject_id or (operation = 'audit.request_export' and input ->> 'subjectId' = r.subject_id));
+    get diagnostics n = row_count; e := e || jsonb_build_object('jobs', n);
+  elsif p_context = 'audit' then
+    k := k || 'audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only'::text;
+  else
+    raise exception 'unknown erasure context %', p_context;
+  end if;
+  insert into inst.erasure_steps (request_id, tenant_id, requested_by, context, erased, anonymised, retained, at_ms)
+    values (p_request, r.tenant_id, r.requested_by, p_context, e, a, k, p_at);
+  return jsonb_build_object('erased', e, 'anonymised', a, 'retained', to_jsonb(k));
+end $$;
+revoke all on function inst.erase_step(text, text, bigint) from public;
+
+-- the end of an erasure: done once every context has its step (true), else nothing changes (false). The receipt then
+-- names the person no more (the subject, and whoever asked when it was the person themselves, become the request's
+-- erased id), so it cannot be joined to the anonymised proof
+create or replace function inst.erasure_finish(p_request text, p_at bigint) returns boolean
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  v_anon text := 'erased:' || p_request;
+begin
+  if (select count(*) from inst.erasure_steps where request_id = p_request) < 5 then return false; end if;
+  update inst.erasure_steps s set requested_by = v_anon
+    from inst.erasure_requests r
+   where s.request_id = p_request and r.id = p_request and r.requested_by = r.subject_id
+     and r.requested_by = inst.current_person() and r.status in ('requested', 'running');
+  update inst.erasure_requests
+     set status = 'done', finished_at = p_at, subject_id = v_anon,
+         requested_by = case when requested_by = subject_id then v_anon else requested_by end
+   where id = p_request and requested_by = inst.current_person() and status in ('requested', 'running');
+  return found;
+end $$;
+revoke all on function inst.erasure_finish(text, bigint) from public;
+
+-- the retention sweep: rows older than their tenant's period (RETENTION_CATEGORIES in src/contracts/retention.ts give
+-- the defaults; the audit log is not swept here, its chain is trimmed with an archived head, a later task)
+create or replace function inst.retention_sweep(p_now bigint) returns jsonb
+  language plpgsql security definer set search_path = inst, pg_temp as $$
+declare
+  out jsonb := '{}';
+  n   bigint;
+begin
+  -- never later than the database's own clock: a caller's clock running ahead cannot shorten a period
+  p_now := least(p_now, (extract(epoch from clock_timestamp()) * 1000)::bigint);
+  delete from inst.oversight_items o
+   where o.status in ('rejected', 'used')
+     and extract(epoch from coalesce(o.decided_at, o.created_at)) * 1000 <
+         p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                               where p.tenant_id = o.tenant_id and p.category = 'oversight_items'), 730);
+  get diagnostics n = row_count; out := out || jsonb_build_object('oversight_items', n);
+  delete from inst.consents c
+   where c.status = 'withdrawn'
+     and c.withdrawn_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                where p.tenant_id = c.tenant_id and p.category = 'withdrawn_consents'), 1825);
+  get diagnostics n = row_count; out := out || jsonb_build_object('withdrawn_consents', n);
+  delete from inst.guardian_requests g
+   where g.requested_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                               where p.tenant_id = g.tenant_id and p.category = 'guardian_requests'), 365);
+  get diagnostics n = row_count; out := out || jsonb_build_object('guardian_requests', n);
+  delete from inst.erasure_requests x
+   where x.status = 'done'
+     and x.finished_at < p_now - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                              where p.tenant_id = x.tenant_id and p.category = 'erasure_receipts'), 3650);
+  get diagnostics n = row_count; out := out || jsonb_build_object('erasure_receipts', n);
+  return out;
+end $$;
+revoke all on function inst.retention_sweep(bigint) from public;
+
+alter table inst.retention_policies enable row level security;
+alter table inst.erasure_requests enable row level security;
+alter table inst.erasure_steps enable row level security;
+
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant select, insert on inst.retention_policies to noema_app';
+    execute 'revoke update on inst.retention_policies from noema_app';
+    execute 'grant update (days, set_by, set_at) on inst.retention_policies to noema_app';
+    execute 'grant select, insert on inst.erasure_requests to noema_app';
+    execute 'grant select on inst.erasure_steps to noema_app';
+    execute 'grant execute on function inst.is_active_owner(text, text), inst.export_subject(text, text), inst.erase_step(text, text, bigint), inst.erasure_finish(text, bigint), inst.retention_sweep(bigint) to noema_app';
+  end if;
+  -- the worker's queue for the erasure saga (pgmq.create needs the owner: created here, not by the worker)
+  if exists (select 1 from pg_extension where extname = 'pgmq') then
+    perform pgmq.create('compliance_erasure');
+  end if;
+end $$;

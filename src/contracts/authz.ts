@@ -26,6 +26,8 @@ export const ACTIONS = [
   'oversight.decide',
   'consent.manage',
   'dpa.sign',
+  'retention.manage',
+  'erasure.request',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -264,6 +266,47 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'dpa_signatures',
     select: { member: { tenant: 'tenant_id' } },
     insert: { all: [{ self: 'signed_by' }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
+  },
+  {
+    // retention periods (M2-RET): every member sees them, the managers set them
+    table: 'retention_policies',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'set_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'set_by' }] },
+  },
+  {
+    // erasure requests: asked by the person themselves, a manager, or a guardian of a learner marked under age; seen by
+    // the person, who asked and the managers. Only the saga's functions (security definer) change them.
+    table: 'erasure_requests',
+    select: {
+      any: [{ self: 'requested_by' }, { all: [{ member: { tenant: 'tenant_id' } }, { self: 'subject_id' }] }, manager('tenant_id')],
+    },
+    insert: {
+      all: [
+        { self: 'requested_by' },
+        { is: { column: 'status', value: 'requested' } },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+            manager('tenant_id'),
+            {
+              all: [
+                { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+                { marked: { tenant: 'tenant_id', person: 'subject_id' } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // the saga's steps: written only by inst.erase_step; seen as their request is. Once erased, the person is no longer
+    // a member: who asked still sees the receipt
+    table: 'erasure_steps',
+    select: { any: [{ self: 'requested_by' }, manager('tenant_id')] },
+    insert: { any: [] },
   },
 ];
 

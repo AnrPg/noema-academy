@@ -5,6 +5,7 @@
  * memory adapter keeps the same rules in code. Contract: src/ports/contract/tenancy.contract.ts.
  */
 import type { ConsentStore } from './consent.ts';
+import type { RetentionStore } from './retention.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
 import type { AuditStore, OversightStore } from './audit.ts';
@@ -43,6 +44,8 @@ export interface TenancyTx {
   readonly oversight: OversightStore;
   /** consents, under-age marks, guardian requests and the DPA (I1-CONS), in the same transaction */
   readonly consent: ConsentStore;
+  /** retention periods and erasures (M2-RET), in the same transaction */
+  readonly retention: RetentionStore;
   readonly outbox: ServerOutbox;
 }
 

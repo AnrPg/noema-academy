@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 005_consent.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 006_retention.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'grants', 'guardian_requests', 'memberships', 'oversight_items', 'person_state', 'relations', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -192,12 +192,44 @@ try:
     ok(psql("select text_version from inst.dpa_signatures", 't') == ['dpa@2026-12-23'] and psql("select count(*) from inst.dpa_signatures", 'a') == ['0'], "B's members see it, A's owner does not")
     ok(psql("update inst.dpa_signatures set signer_name = 'X' returning 1", 'b', expect_error=True) or psql("update inst.dpa_signatures set signer_name = 'X' returning 1", 'b') == [], 'a signature is never changed')
 
+    # retention: members read the periods, a manager sets them; erasure: asked by the person (or a guardian of a marked
+    # learner, or a manager), run only through inst.erase_step as the one who asked, once per context
+    pol = "insert into inst.retention_policies (tenant_id, category, days, set_by, set_at) values ('tn_b', 'oversight_items', 900, '{by}', 1)"
+    ok(psql(pol.format(by='t'), 't', expect_error=True), 'a teacher cannot set a retention period')
+    psql(pol.format(by='b'), 'b')
+    ok(psql("select days from inst.retention_policies", 't') == ['900'] and psql("select count(*) from inst.retention_policies", 'a') == ['0'], "B's members read it, A's owner does not")
+    ok(psql("update inst.retention_policies set days = 800, set_by = 'b' returning 1", 't') == [], 'a teacher cannot change it')
+    er = "insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('{id}', 'tn_b', '{subject}', '{by}', 1)"
+    ok(psql(er.format(id='er_t', subject='l', by='t'), 't', expect_error=True), 'a teacher cannot ask to erase a learner')
+    ok(psql(er.format(id='er_a', subject='l', by='a'), 'a', expect_error=True), "… nor A's owner")
+    ok(psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, status, created_at) values ('er_x', 'tn_b', 'l', 'l', 'done', 1)", 'l', expect_error=True), 'nobody asks for one already done')
+    psql(er.format(id='er_l', subject='l', by='l'), 'l')
+    ok(psql("select count(*) from inst.erasure_requests", 'b') == ['1'] and psql("select count(*) from inst.erasure_requests", 't') == ['0'], "the request: B's owner sees it, a teacher does not")
+    ok(psql("update inst.erasure_requests set status = 'done' returning 1", 'l', expect_error=True), 'nobody closes a request by hand')
+    ok(psql("insert into inst.erasure_steps (request_id, tenant_id, requested_by, context, at_ms) values ('er_l', 'tn_b', 'l', 'audit', 1)", 'l', expect_error=True), 'nobody writes a step by hand')
+    ok(psql("select inst.is_active_owner('tn_b', 'b')", 't') == ['t'] and psql("select inst.is_active_owner('tn_b', 'b')", 'a') == ['f'], 'whether someone is an active owner: answered to members only')
+    ok(psql("select inst.erase_step('er_l', 'identity', 5) is null", 'b') == ['t'], 'a step runs only as the one who asked')
+    ok(psql("select inst.erasure_finish('er_l', 5)", 'l') == ['f'], 'not finished before every step')
+    psql(er.format(id='er_b', subject='b', by='b'), 'b')
+    ok(psql("select inst.erase_step('er_b', 'consent', 5) is null", 'b') == ['t'] and psql("select status from inst.erasure_requests where id = 'er_b'", 'b') == ['failed'], 'an active owner who asks directly is not erased: the request fails')
+    first = psql("select inst.erase_step('er_l', 'identity', 5)", 'l')
+    ok(first and '"memberships": 1' in first[0] and psql("select inst.erase_step('er_l', 'identity', 9)", 'l') == first, 'identity: the membership goes, once')
+    ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
+    for c in ('consent', 'oversight', 'platform', 'audit'): psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l')
+    ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
+    ok(psql("select inst.erasure_finish('er_l', 7)", 'l') == ['t'] and psql("select status, subject_id, requested_by from inst.erasure_requests where id = 'er_l'", 'b') == ['done|erased:er_l|erased:er_l'], 'finished once every context ran; the receipt names the person no more')
+    ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['5'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')
+    ok(psql("select inst.erase_step('er_l', 'identity', 8) is null", 'l') == ['t'], 'a closed request runs nothing')
+    psql("insert into inst.consents (id, tenant_id, subject_id, purpose, text_version, basis, given_by, given_at, status, withdrawn_by, withdrawn_at) select 'cs_y', 'tn_b', 'k', 'media', 'media@2026-12-23', 'self', 'k', 1, 'withdrawn', 'k', (extract(epoch from now()) * 1000)::bigint - 86400000")
+    psql("select inst.retention_sweep(9999999999999)", 'b')
+    ok(psql("select count(*) from inst.consents where id = 'cs_y'") == ['1'], "a clock far ahead does not shorten a period (the database's clock caps it)")
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 18 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore and ConsentStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 22 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore and RetentionStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

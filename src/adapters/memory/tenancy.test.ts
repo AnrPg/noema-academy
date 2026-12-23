@@ -5,6 +5,7 @@ import { sampleTenant, tenancyContract } from '../../ports/contract/tenancy.cont
 import { accessContract } from '../../ports/contract/access.contract.ts';
 import { auditContract } from '../../ports/contract/audit.contract.ts';
 import { consentContract } from '../../ports/contract/consent.contract.ts';
+import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
 import { memoryTenancy } from './tenancy.ts';
@@ -66,3 +67,4 @@ test('memory: a unit of work that fails does not undo another one that committed
 accessContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 auditContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 consentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+retentionContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

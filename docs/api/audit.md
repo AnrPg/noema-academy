@@ -78,6 +78,417 @@ Example (admin): Is the DPA signed?
 {"tenantId":"tn_abc123"}
 ```
 
+## `audit.get_erasure`
+
+An erasure and its receipt: each context’s step (rows deleted, anonymised, and what was kept and why) and the contexts still to run. The person who asked, or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/audit/get-erasure` |
+| MCP | `noema_audit_get_erasure` |
+| Scopes | `audit:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "requestId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    },
+    "subjectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "requestedBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "enum": [
+        "requested",
+        "running",
+        "done",
+        "failed"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "finishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "enum": [
+              "consent",
+              "oversight",
+              "platform",
+              "audit",
+              "identity"
+            ]
+          },
+          "erased": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "anonymised": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "retained": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "context",
+          "erased",
+          "anonymised",
+          "retained",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pending": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "consent",
+          "oversight",
+          "platform",
+          "audit",
+          "identity"
+        ]
+      }
+    }
+  },
+  "required": [
+    "requestId",
+    "subjectId",
+    "requestedBy",
+    "status",
+    "createdAt",
+    "steps",
+    "pending"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Is it done?
+
+```json
+{"tenantId":"tn_abc123","requestId":"er_abc123"}
+```
+
+## `audit.get_retention`
+
+How long the tenant keeps each category of server data: the period in force, the default, the range it may be set in and why. Any member of the tenant.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/audit/get-retention` |
+| MCP | `noema_audit_get_retention` |
+| Scopes | `audit:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "audit_log",
+              "oversight_items",
+              "withdrawn_consents",
+              "guardian_requests",
+              "erasure_receipts"
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "defaultDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "basis": {
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "defaultDays",
+          "minDays",
+          "maxDays",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "categories"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): How long is the log kept?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `audit.request_erasure`
+
+Erase what the server holds about a person in the tenant (GDPR art. 17): every context deletes it, or anonymises what must stay as proof, and the request ends with a receipt. The person themselves, a guardian of a learner under the age of consent, or a manager. An owner hands the tenant over first.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/request-erasure` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `ErasureRequested` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "subjectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "tenantId",
+    "subjectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^er_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "requested",
+        "running",
+        "done",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "requestId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Erase me
+
+```json
+{"tenantId":"tn_abc123","subjectId":"p_learner"}
+```
+
+## `audit.request_export`
+
+Export what the server holds about a person in the tenant as one JSON document (noema.export/v1; GDPR art. 15, 20): memberships, relations, consents, the under-age mark, guardian requests and erasures. The person themselves, or a guardian of a learner under the age of consent. A job: its result is the document.
+
+| | |
+|---|---|
+| Kind | job |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/request-export` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `DataExportRequested` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "subjectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "tenantId",
+    "subjectId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "state"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Download my data
+
+```json
+{"tenantId":"tn_abc123","subjectId":"p_learner"}
+```
+
 ## `audit.search`
 
 Entries of a tenant’s audit log, oldest first: who did what, to which id, with what outcome and why (ids and reason codes, never names). Only its owner or an admin.
@@ -226,6 +637,96 @@ Example (admin): What was refused today?
 
 ```json
 {"tenantId":"tn_abc123","outcome":"denied"}
+```
+
+## `audit.set_retention`
+
+Set how many days the tenant keeps one category of data, within the range the law allows for it. A manager of the tenant.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/set-retention` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `SettingChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "category": {
+      "enum": [
+        "audit_log",
+        "oversight_items",
+        "withdrawn_consents",
+        "guardian_requests",
+        "erasure_receipts"
+      ]
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 36500
+    }
+  },
+  "required": [
+    "tenantId",
+    "category",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "enum": [
+        "audit_log",
+        "oversight_items",
+        "withdrawn_consents",
+        "guardian_requests",
+        "erasure_receipts"
+      ]
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "days"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Keep oversight decisions three years
+
+```json
+{"tenantId":"tn_abc123","category":"oversight_items","days":1095}
+```
+
+Example (admin): Below the legal minimum
+
+```json
+{"tenantId":"tn_abc123","category":"audit_log","days":30}
 ```
 
 ## `audit.sign_dpa`

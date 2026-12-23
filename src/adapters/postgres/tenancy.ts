@@ -4,6 +4,7 @@
  * tenants and memberships, whatever the query asks. Statements are parameterised.
  */
 import { pgConsentStore } from './consent.ts';
+import { pgRetentionStore } from './retention.ts';
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -158,6 +159,7 @@ export const pgTenancyTx =
         audit: pgAuditStore(tx),
         oversight: pgOversightStore(tx),
         consent: pgConsentStore(tx),
+        retention: pgRetentionStore(tx),
         outbox: pgOutbox(tx),
       });
     });

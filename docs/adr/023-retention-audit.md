@@ -55,3 +55,36 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   signed DPA is refused from E1-INV on, which checks `ConsentStore.dpa`.
 - Giving, withdrawing and signing are a person's own acts: they are served over HTTP, not to agents over MCP. Every
   change and refusal is audited. Gates: `tests/consent_withdraw.js` and `tests/rls_isolation.py`.
+
+## Implementation of retention, erasure and export (M2-RET, phase 2)
+
+- Each category of server data has a period (`RETENTION_CATEGORIES` in `src/contracts/retention.ts`): a default and the
+  range a tenant's managers may set it in (`audit.set_retention`; the minimum is what the law asks to keep, e.g. six
+  months of logs under AI Act art. 19 and 26(6)). Every member reads them with their legal basis (`audit.get_retention`).
+  The worker's hourly sweep (`inst.retention_sweep`) deletes rejected or used oversight items, withdrawn consents,
+  guardian requests and erasure receipts older than their period, never later than the database's own clock (a caller's
+  clock running ahead cannot shorten a period). The audit log is not swept: trimming its chain needs
+  an archived head (a later task).
+- An erasure (`audit.request_erasure`) is asked by the person, by a guardian of a learner marked under age, or by a
+  manager (`src/features/compliance/domain/retention.ts`); an active owner hands the tenant over first. The request and
+  `ErasureRequested` commit together; the worker's subscriber `compliance_erasure` runs the saga: one step per context of
+  `ERASURE_CONTEXTS` (consent, oversight, platform, audit, identity), each in its own transaction through
+  `inst.erase_step`, as the person who asked, and done once, so a saga cut off half way resumes without redoing a step.
+  Every step checks again, with the subject's membership locked, that they are not an active owner by now (the request
+  then fails).
+  Each step deletes what is personal, anonymises what must stay as proof (consents, GDPR art. 7(1); oversight
+  decisions, AI Act art. 14; what the person did as a manager: relations they made, grants they issued) under
+  `erased:<request>`, an id linked to nobody, and records what it kept and why. Services the person sponsored are
+  disabled. The platform step deletes the person's jobs and every export of their data, a guardian's too. Identity
+  comes last: its transaction writes the audit entry first (while the person who asked is still a member), ends the
+  membership, closes the request and emits `ErasureCompleted`. The closed receipt (`audit.get_erasure`) holds ids and
+  counts only and names the person no more (the subject, and whoever asked when it was the person themselves, become
+  `erased:<request>`), so it cannot be joined to the anonymised proof; a manager reads it. The audit log is the one
+  record that stays identifiable, separately and as the law requires. A later package that keeps
+  personal data on the server adds its context to `ERASURE_CONTEXTS` (before identity) and its step to `inst.erase_step`.
+- Export (`audit.request_export`, GDPR art. 15 and 20) is a job of the person themselves or of a guardian of a marked
+  learner: the worker reads, as that person, their membership and every relation naming them (`inst.export_subject`,
+  which a guardian may call for a marked learner), consents, under-age mark and guardian requests into one
+  `noema.export/v1` document, the job's result (`jobs.get`).
+- Asking for an erasure or an export is a person's own act, served over HTTP only; reading the periods and a receipt is
+  served to agents too. Gates: `tests/erasure_saga.js` and `tests/rls_isolation.py`.
