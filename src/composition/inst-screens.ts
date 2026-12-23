@@ -1,0 +1,14 @@
+/**
+ * Every module of screens of the institutions area (docs/adr/053), in the order of their nav: the area's home, then one
+ * module per area. Each area adds its screens in its own module (src/features/<feature>/ui/inst.ts), never here.
+ */
+import { HOME_SCREENS, instRegistry, type InstRegistry } from '../ui/screens/inst/index.ts';
+import { TUTOR_SCREENS } from '../features/tutoring/ui/inst.ts';
+import { CLASS_SCREENS } from '../features/classroom/ui/inst.ts';
+import { ASSIGN_SCREENS } from '../features/assignments/ui/inst.ts';
+import { GRADES_SCREENS } from '../features/gradebook/ui/inst.ts';
+import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
+
+export const INST_MODULES = [HOME_SCREENS, TUTOR_SCREENS, CLASS_SCREENS, ASSIGN_SCREENS, GRADES_SCREENS, ADMIN_SCREENS] as const;
+
+export const instScreens = (): InstRegistry => instRegistry(INST_MODULES);

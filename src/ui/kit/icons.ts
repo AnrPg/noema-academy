@@ -77,6 +77,8 @@ export const ICONS = {
   copy: 'M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
   target:
     'M12 4.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 0 1 0-15zM12 9.8a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 0 1 0-4.4zM12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4',
+  /** an institution: a school, a centre, a tutor's practice (the institutions area, docs/adr/053) */
+  school: 'M3 10.5L12 5l9 5.5M5.5 9.5V19h13V9.5M10 19v-4.5h4V19',
   report:
     'M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5zM12 6.5v4.5M12 13.6v.1',
 } as const;

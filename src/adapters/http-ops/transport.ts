@@ -1,0 +1,182 @@
+/**
+ * The app's Transport to noema-api over HTTP (docs/adr/053, docs/API_SERVER.md "HTTP"): the generated SDK
+ * (src/contracts/generated/ops-sdk.ts, createClient) calls `call(operation, input, { idempotencyKey })` and this adapter
+ *
+ *   · sends a query as GET /v1/<area>/<verb>?input=<JSON> and keeps its answer with its ETag (If-None-Match: a 304 answers
+ *     from the copy kept), per token, in memory only;
+ *   · sends a command or a job as POST with an Idempotency-Key — the caller's, or a new UUID — kept for its own retries, so a
+ *     retried command runs once;
+ *   · retries what may be retried (no answer at all, 429, 502, 503, 504) at most `retries` times, waiting Retry-After or a
+ *     short back-off;
+ *   · signs every call with the Supabase session's access token (Bearer), asked for anew before each call (it refreshes);
+ *   · turns an RFC 9457 problem (application/problem+json) into a NoemaError with the server's code and params, so the UI
+ *     shows its words in the interface language (docs/i18n.md §6), and no answer into dependency.unavailable;
+ *   · hands back the envelope's `data` (the SDK's output type); the rest of the envelope (receipt, reasons, nextActions)
+ *     through `lastEnvelope` for a screen that needs it.
+ * Nothing here knows a screen or a feature: it is the HTTP edge of the SDK's Transport port.
+ */
+import type { Transport } from '../../contracts/generated/ops-sdk.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import { fromProblem } from '../../kernel/failure.ts';
+
+export type OperationKind = 'query' | 'command' | 'job';
+
+export interface HttpOpsSettings {
+  /** noema-api's address, e.g. https://api.noema-staging.anr.4kq.net (no trailing slash needed) */
+  readonly baseUrl: string;
+  /** the page's fetch (a test passes the in-memory API's own) */
+  readonly fetch: (req: Request) => Promise<Response>;
+  /** the signed-in person's access token (refreshed when needed), or null: the call goes unsigned */
+  readonly token: () => Promise<string | null>;
+  /** query | command | job of an operation (OPERATION_KINDS of the generated SDK) */
+  readonly kindOf: (operation: string) => OperationKind | undefined;
+  /** a new Idempotency-Key (crypto.randomUUID) */
+  readonly newKey: () => string;
+  /** waits before a retry (setTimeout); a test passes one that does not wait */
+  readonly sleep?: (ms: number) => Promise<void>;
+  /** the interface language, sent as Accept-Language */
+  readonly locale?: () => string;
+  /** retries of one call after the first try (default 2) */
+  readonly retries?: number;
+  /** queries kept with their ETag (default 200; 0: no cache) */
+  readonly cacheSize?: number;
+}
+
+/** The envelope of an answer (src/contracts/operations/transport.ts envelope()), its `data` taken out. */
+export interface OpsEnvelope {
+  readonly operation: string;
+  readonly receipt?: unknown;
+  readonly reasons?: readonly unknown[];
+  readonly nextActions?: readonly string[];
+  readonly warnings?: readonly unknown[];
+}
+
+export interface HttpOpsTransport extends Transport {
+  /** the envelope of the last answer (without its data) */
+  lastEnvelope(): OpsEnvelope | null;
+  /** forgets every kept query (sign-out, another account) */
+  clear(): void;
+}
+
+const RETRY_STATUS = new Set([429, 502, 503, 504]);
+const kebab = (s: string): string => s.replace(/_/g, '-');
+
+/** "report.get_dashboard" → "/v1/report/get-dashboard" (the same rule as the server's httpPath) */
+export const opPath = (operation: string): string => {
+  const [area = '', verb = ''] = operation.split('.');
+  return `/v1/${area}/${kebab(verb)}`;
+};
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
+  const base = s.baseUrl.replace(/\/+$/, '');
+  const sleep = s.sleep ?? ((ms: number): Promise<void> => new Promise(r => setTimeout(r, ms)));
+  const retries = Math.max(0, s.retries ?? 2);
+  const cacheSize = Math.max(0, s.cacheSize ?? 200);
+  /** token + url → the answer's ETag and its body */
+  const cache = new Map<string, { readonly etag: string; readonly body: Record<string, unknown> }>();
+  let last: OpsEnvelope | null = null;
+
+  const keep = (key: string, etag: string, body: Record<string, unknown>): void => {
+    if (!cacheSize) return;
+    cache.delete(key);
+    cache.set(key, { etag, body });
+    while (cache.size > cacheSize) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
+  };
+
+  const unavailable = (operation: string, cause: unknown): NoemaError =>
+    new NoemaError('dependency.unavailable', `noema-api did not answer ${operation}`, { cause, retryable: true, params: { operation } });
+
+  const problemOf = async (r: Response, operation: string): Promise<NoemaError> => {
+    let body: unknown = null;
+    try {
+      body = await r.json();
+    } catch {
+      body = null; // an error page that is not JSON (a proxy's): judged by its status alone
+    }
+    if (isObj(body) && typeof body['code'] === 'string') return fromProblem(body);
+    if (r.status === 401) return new NoemaError('auth.not_signed_in', 'Not signed in', { status: 401 });
+    if (r.status === 403) return new NoemaError('auth.forbidden', 'forbidden', { status: 403, params: { action: operation } });
+    if (r.status === 404) return new NoemaError('state.not_found', 'not found', { status: 404, params: { entity: operation } });
+    if (r.status === 429) return new NoemaError('rate.limited', 'rate limited', { status: 429, retryable: true });
+    return new NoemaError(r.status >= 500 ? 'dependency.unavailable' : 'internal.unexpected', `HTTP ${String(r.status)}`, {
+      status: r.status,
+      retryable: r.status >= 500,
+      params: { operation },
+    });
+  };
+
+  const waitFor = (r: Response | null, attempt: number): number => {
+    const after = Number(r?.headers.get('retry-after'));
+    return Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 250 * 2 ** attempt;
+  };
+
+  async function call<T>(operation: string, input: unknown, options?: { readonly idempotencyKey?: string }): Promise<T> {
+    const kind = s.kindOf(operation);
+    if (!kind) throw new NoemaError('ops.unknown', `unknown operation ${operation}`, { params: { operation } });
+    const query = kind === 'query';
+    const url = base + opPath(operation) + (query ? `?input=${encodeURIComponent(JSON.stringify(input ?? {}))}` : '');
+    // one key for every try of this command: the server runs it once, however often it is sent
+    const idem = query ? null : (options?.idempotencyKey ?? s.newKey());
+    for (let attempt = 0; ; attempt++) {
+      const token = await s.token();
+      const ck = `${token ?? ''} ${url}`;
+      const kept = query ? cache.get(ck) : undefined;
+      const headers: Record<string, string> = { accept: 'application/json, application/problem+json' };
+      if (token) headers['authorization'] = `Bearer ${token}`;
+      if (idem) headers['idempotency-key'] = idem;
+      if (kept) headers['if-none-match'] = kept.etag;
+      const lang = s.locale?.();
+      if (lang) headers['accept-language'] = lang;
+      if (!query) headers['content-type'] = 'application/json';
+      let r: Response | null = null;
+      try {
+        r = await s.fetch(
+          new Request(url, { method: query ? 'GET' : 'POST', headers, ...(query ? {} : { body: JSON.stringify(input ?? {}) }) }),
+        );
+      } catch (e) {
+        if (attempt < retries) {
+          await sleep(waitFor(null, attempt));
+          continue;
+        }
+        throw unavailable(operation, e);
+      }
+      if (RETRY_STATUS.has(r.status) && attempt < retries) {
+        await r.body?.cancel().catch(() => undefined);
+        await sleep(waitFor(r, attempt));
+        continue;
+      }
+      let body: Record<string, unknown>;
+      if (r.status === 304 && kept) body = kept.body;
+      else if (!r.ok) throw await problemOf(r, operation);
+      else {
+        let parsed: unknown;
+        try {
+          parsed = await r.json();
+        } catch (e) {
+          throw unavailable(operation, e);
+        }
+        if (!isObj(parsed)) throw unavailable(operation, new Error('not an envelope'));
+        body = parsed;
+        const etag = r.headers.get('etag');
+        if (query && etag) keep(ck, etag, body);
+      }
+      const { data, ...rest } = body;
+      last = { operation, ...rest };
+      return data as T;
+    }
+  }
+
+  return {
+    call,
+    lastEnvelope: () => last,
+    clear: () => {
+      cache.clear();
+    },
+  };
+}

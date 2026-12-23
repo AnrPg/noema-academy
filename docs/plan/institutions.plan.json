@@ -2906,7 +2906,8 @@
     "όλα"
    ],
    "adrs": [
-    "002"
+    "002",
+    "053"
    ],
    "patterns": [
     "Lit components",
@@ -2930,7 +2931,7 @@
    "gate_fixture": "tests/a11y.js + tests/i18n.js + e2e φάσης 2",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "PD1-CAT",

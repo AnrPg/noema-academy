@@ -1,0 +1,79 @@
+# ADR 053 · The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens
+
+* **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan UI-2 (PR 19, part 1: the foundation).
+* **See:** ADR 017 (the API in the cluster), 029 (noema-api), 011 (the operation registry and its SDK), 014–016 (tenancy,
+  authorisation, the settings registry), 026 (error codes) and every ADR from 033 to 051 whose screens "come in UI-2";
+  docs/handoff/ui2-screens.md (how a screen is added), docs/UI_MAP.md "Institutions area".
+
+## Context
+
+Phase 2 built the institutions on the server: tenants and memberships, classes, assignments and feedback, tutoring, the
+gradebook, the pending-work board, dashboards, the class picture, content quality, organisation settings — each an
+operation of the registry served by noema-api (`GET /v1/<area>/<verb>?input=…` for a query, `POST` for a command, signed
+with the Supabase session). The owner decided (Δ9) that **all** their screens come in UI-2, behind the setting
+`institutions.enabled`, served with the app from the owner's cluster (staging API `https://api.noema-staging.anr.4kq.net`).
+Five areas of screens are to be written in parallel, so the area itself, the way it calls the server and the way a screen
+joins it must be fixed first, with as little shared code to edit as possible. The start path has no room: `build/app.js`
+is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
+
+## Decision
+
+- **The client.** The app calls noema-api through the generated SDK (`createClient(transport)`: one typed method per
+  operation, ADR 011). `npm run contracts` (tools/contracts.mjs, so before every typecheck, lint, unit test and build)
+  also writes it into `src/contracts/generated/ops-sdk.ts` (git-ignored, tools/gen/sdk-src.mjs) with `OPERATION_KINDS`
+  (query, command or job per operation), so `src/` can import it.
+- **The transport** is an adapter, `src/adapters/http-ops/transport.ts` (it imports no feature): a query is a GET with its
+  input, kept in memory with its ETag per token (`If-None-Match`, a 304 answers from the copy); a command or a job is a
+  POST with an `Idempotency-Key` — the caller's, or a new UUID kept for every retry of that call, so it runs once;
+  no answer, 429, 502, 503 and 504 are retried twice (Retry-After or a short back-off); every call carries
+  `Authorization: Bearer <the Supabase access token>` (`NoemaCloud.token()`, refreshed when it is about to expire) and
+  `Accept-Language`; a problem (RFC 9457) becomes a `NoemaError` with the server's code and params (`fromProblem`), no
+  answer `dependency.unavailable`. The screens show an error with `errorText()`: the area's own words for the server's
+  codes (`inst.err.<code>`), then the app's (`err.<code>`, docs/i18n.md §6), then a general sentence — never the
+  server's English. No new error code.
+- **The base URL** is runtime configuration, like `siteUrl`: `apiUrl` in config.js, which noema-web writes into
+  /config.js from `NOEMA_API_URL` (src/composition/web-node.ts), so one image serves staging and production.
+- **The flag.** `institutions.enabled` is in the settings registry (levels platform and tenant, default off). Its platform
+  value is the site's `institutions` in config.js (noema-web: `NOEMA_INSTITUTIONS=on`); its tenant value is the tenant's
+  own `enabled` switch (ADR 014). The app reads it in one place, the door `src/composition/inst-door.ts` in build/ui.js.
+  Off: no tab, no page (an address `#/inst…` opens Today), the area's code is never loaded — no trace of it.
+- **The area** lives at `#/inst` and below (`#/inst/<area>/…`), a page of the frame (NoemaShell.registerPage) with a tab
+  of its own before Progress (line icon `school`, NoemaShell.registerTab). Its code is the lazy piece **build/inst.js**
+  (tools/esbuild.mjs, kind `lazy` on build/ui.js's Lit and kit, budget 256 KB), loaded the first time the page opens;
+  build/ui.js holds only the door (about 2 KB). The kit's components are shared with it (src/composition/ui-shared.ts).
+- **Tenant and roles.** The area reads the person's memberships (`iam.list_my_memberships`), shows a switcher when there
+  are several, and picks the tenant this account chose last on this device (localStorage `noema-inst:tenant:<person>`),
+  else the server's active one, else the first. A switch is remembered, told to the server (`iam.switch_membership`) and
+  gives every screen a new context, so their data loads again. What a screen and a nav entry show is decided by the
+  person's roles in that tenant; the server still checks every operation (ADR 015).
+- **The registry.** A screen is an entry `InstScreenDef` (src/ui/screens/inst/registry.ts): id `<area>.<name>`, area, a
+  path under `#/inst/` (`:param`, `:optional?`, `*rest`), a custom element `noema-inst-…` (an `InstScreen`: light DOM,
+  with `ctx` — the typed client, the tenant and roles, the person, the route's params and query, `can()`, `href()`,
+  `go()`, `toast()`), the i18n key of its title, the roles that see it, an optional nav entry (label key, line icon,
+  order, one-line `sub`) and an optional parent (crumbs, ←). Each area has **one module of its own** that exports its
+  list — `src/features/tutoring/ui/inst.ts` (tutor), `classroom` (class), `assignments` (assign), `gradebook` (grades),
+  `org` (admin) — and `src/composition/inst-screens.ts` lists the six modules once (the home is the area's own). A new
+  screen edits only its area's module: no shared file.
+- **Words.** The area's frame speaks through the i18n component `inst` (`inst.*`); each area has its own component,
+  `inst-tutor`, `inst-class`, `inst-assign`, `inst-grades`, `inst-admin` (key prefixes `inst.tutor.` … `inst.admin.`),
+  so parallel work never edits one catalog. English is `en.arb`; Claude's drafts for el, ru, de and fr are
+  `drafts/<locale>.arb` (docs/i18n.md §5.1), every key in all five.
+- **Shared states.** `src/ui/screens/inst/kit.ts`: `InstScreen`, `InstLoad` (a screen's data from its context: loading,
+  error with Try again, empty, ready; again on another tenant), `instLoading`, `instError`, `instEmpty`, `errorText`, and
+  the area's common classes (`INST_CSS`: pale, tokens only, everything wraps, 44 px targets).
+- **Without a server.** `src/composition/inst-fake.ts` runs noema-api itself in the process (createApi with the memory
+  adapters, the real bus and handlers) behind the app's real HTTP transport, and `seedDemoSchool()` builds one demo every
+  screen test starts from (an owner, a teacher, six learners in a class, a guardian, a published assignment with two
+  hand-ins, a gradebook with grades, and the teacher's own tutoring practice with a client and a booking). Unit tests
+  mount a screen with `mountInstScreen()` (src/composition/inst-test-kit.ts); browser tests route the page's calls to the
+  fake (tests/inst_harness.js). The gate is tests/inst_shell.js.
+
+## Consequences
+
+- The five areas' screens are written in parallel, each in its own module, catalog and tests; none edits the area, the
+  registry list, the door or another area's catalog.
+- The app's calls and the published contract cannot drift: the client is generated from the same registry as the
+  server's routes, and the tests run the real server behind the real transport.
+- Nothing of the institutions reaches a learner whose site has the flag off, and no byte of it is on the start path.
+- The ETag copies are in memory only (no personal data kept on the device beyond the remembered tenant id).
+- When the app becomes an ES module (phase 3), build/inst.js becomes a real chunk without a change in src/.

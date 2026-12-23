@@ -111,6 +111,7 @@ suites() {
   run dashboards node --experimental-strip-types --no-warnings "$ROOT/tests/dashboards.js"   # G1-DASH gate of PR 18: every number of a dashboard worked out again from the records its tile names; no number under 5 learners
   run pending_board node --experimental-strip-types --no-warnings "$ROOT/tests/pending_board.js"   # A1-BOARD gate of PR 16: what waits to be graded, late or missing per role, on the board at the next read
   run class_insight node --experimental-strip-types --no-warnings "$ROOT/tests/class_insight.js"   # LX-CLASS gate of PR 17a: the class picture from shared answers; a cell under 5 learners is never shown; reteaching lessons for the class's learners
+  run inst_shell node "$ROOT/tests/inst_shell.js" "$T"   # UI-2 foundation (ADR 053): the institutions area behind its flag — off leaves no trace; on: the tab, tenant switch remembered, 320 px, axe, five languages, over noema-api in memory
   run distractor_stats node --experimental-strip-types --no-warnings "$ROOT/tests/distractor_stats.js"   # LX-QUAL gate of PR 17b: a wrong option the strongest choose is flagged and the evidence worked out again without it
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI

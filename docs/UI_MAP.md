@@ -211,3 +211,15 @@ faint line-icon tools with their words in the tooltip: ✎ edit (the learner's),
 when a message has versions (docs/CONVERSATIONS.md "Branches"); 📎 left of the box adds files ("Attachments"). The bar over
 the talk (the question worked on, 💡 Tell me, 🎓 Wrap up) folds to one thin line with ⌃ (kept on this device) and opens with ⌄;
 folded, it shows by itself for 4 s after each of the tutor's answers (longer while the pointer is on it).
+
+## Institutions area (`#/inst`, docs/adr/053)
+Only when the site switches it on (config.js `institutions: true`, with `apiUrl` the address of noema-api; noema-web sets
+both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it shows and its code is never loaded.
+| Place | What is there |
+|---|---|
+| **Tab** Institutions (line icon, before Progress) | `#/inst`: the area of schools, centres and tutoring practices the person belongs to (a cloud account) |
+| **Bar** at the top of the area | The institution: its name, or a switcher when the person is in several (the choice is kept on this device per account); then the sections the person's roles see, one row that wraps |
+| **Overview** (`#/inst`) | The institution's name, its kind and the person's roles; the sections there are for them, each with one line; until a section exists, what each role will find |
+| **Sections** (`#/inst/<area>/…`) | Tutoring (`tutor`), a class (`class`), assignments (`assign`), grades (`grades`), running the institution (`admin`): each area's screens, registered in its own module (docs/handoff/ui2-screens.md) |
+| States | Loading; an error in the interface language with Try again; nothing yet; signed out (Sign in); not in any institution yet; an address that is no page or not for the role (Back to the overview) |
+`tests/inst_shell.js` checks the area at 320 px and on desktop (no sideways scroll, axe), the switch and its memory, and the words in en, el, ru, de and fr.

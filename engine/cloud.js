@@ -447,6 +447,8 @@
     session, status, onStatus(f) { return NoemaCore.sync.onStatus(() => f(status())); },
     /** A raw Supabase call as the signed-in user (row-level security applies) — e.g. engine/curshare.js. */
     api: (path, o) => call(path, o), uid,
+    /** The signed-in user's access token, refreshed when it is about to expire; null when signed out (noema-api's Bearer: src/composition/inst-door.ts). */
+    async token() { try { return (await fresh()).access_token; } catch (e) { return null; } },
     async init(cfg) {
       CFG = cfg; BASE = cfg.supabaseUrl.replace(/\/+$/, ''); KEY = cfg.supabaseKey || cfg.supabaseAnonKey || '';
       await finishRedirect().catch(e => { st.oauthError = e; NoemaCore.errors.report(e, { where: 'cloud.oauth.finish', severity: 'warning' }); });

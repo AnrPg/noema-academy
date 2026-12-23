@@ -17,12 +17,15 @@
                                               in (START_CONTRACTS: the learning log's events, checked when the log
                                               opens): build/app.js holds these few, build/contracts.js all of them
                                               (src/contracts/page.ts)
+     src/contracts/generated/ops-sdk.ts       the typed client of noema-api for the app (tools/gen/sdk-src.mjs, run last:
+                                              the SDK of the operation registry and each operation's kind; docs/adr/053)
 
    Checks while it builds: every file is draft 2020-12 with a stable versioned $id
    (https://noema-lite.netlify.app/schemas/noema.<name>.v<N>.schema.json, the file's own name), every schema compiles in
    ajv's strict mode, and every $ref resolves.
    Usage: node tools/contracts.mjs [--check]   (--check: only compile and report, write nothing) */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -259,6 +262,8 @@ async function main() {
   const startCode = standalone(startAjv, Object.fromEntries(start.map((e, i) => [`v${i}`, entryId(e)])));
   fs.writeFileSync(path.join(DIR, 'validate-start.ts'), validatorsModule(startSchemas, startCode, start));
   console.log(`contracts: wrote src/contracts/generated/ (${mods.length} modules), src/contracts/validate.ts, src/contracts/validate-start.ts`);
+  // the typed client of noema-api for the app (docs/adr/053): from the operation registry, which is TypeScript (type stripping)
+  execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools', 'gen', 'sdk-src.mjs')], { stdio: 'inherit' });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { console.error('✗ contracts:', e.message); process.exit(1); });

@@ -7,6 +7,8 @@
  *
  * NOEMA_SITE_URL (the address it is served at, e.g. https://noema-staging.anr.4kq.net) replaces the build's `siteUrl` in
  * /config.js and in the connector (src/composition/connector.ts), so one image serves staging and production.
+ * NOEMA_API_URL (noema-api's address) and NOEMA_INSTITUTIONS (on | off: the institutions area, docs/adr/053) are added to
+ * /config.js as `apiUrl` and `institutions`.
  * Self-contained (node: modules only): the image runs it with type stripping, without the rest of src/.
  */
 import { createReadStream } from 'node:fs';
@@ -80,6 +82,15 @@ const TYPES: Record<string, string> = {
 export const withSiteUrl = (configJs: string, siteUrl: string): string =>
   configJs.replace(/(siteUrl\s*:\s*)'[^']*'/, (_m, k: string) => `${k}'${siteUrl.replace(/'/g, '')}'`);
 
+/** /config.js with the institutions area's settings (docs/adr/053): `apiUrl` (noema-api's address) and `institutions` (the
+    flag: true shows the area), added after the build's object so one image serves staging and production. */
+export const withInstitutions = (configJs: string, o: { readonly apiUrl?: string; readonly institutions?: boolean }): string => {
+  const lines: string[] = [];
+  if (o.apiUrl) lines.push(`window.NOEMA_CONFIG.apiUrl = ${JSON.stringify(o.apiUrl.replace(/\/+$/, ''))};`);
+  if (o.institutions !== undefined) lines.push(`window.NOEMA_CONFIG.institutions = ${String(o.institutions)};`);
+  return lines.length ? `${configJs.replace(/\s*$/, '')}\n${lines.join('\n')}\n` : configJs;
+};
+
 const ALIASES: Record<string, string> = { '/policy': '/policy.html', '/terms': '/terms.html' };
 
 export interface WebOptions {
@@ -87,6 +98,9 @@ export interface WebOptions {
   readonly functions: ReadonlyMap<string, Fn>;
   readonly headers: readonly HeaderRule[];
   readonly siteUrl?: string;
+  /** noema-api's address and the institutions flag, written into /config.js (NOEMA_API_URL, NOEMA_INSTITUTIONS) */
+  readonly apiUrl?: string;
+  readonly institutions?: boolean;
   /** the largest request body a function is handed (default 1 MiB) */
   readonly maxBody?: number;
 }
@@ -198,8 +212,9 @@ export function createWeb(o: WebOptions): (req: IncomingMessage, res: ServerResp
       }
       const type = TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
       const head = { 'content-type': type, 'cache-control': 'public, max-age=0, must-revalidate', ...extra };
-      if (path === '/config.js' && o.siteUrl) {
-        const body = withSiteUrl(await readFile(file, 'utf8'), o.siteUrl);
+      if (path === '/config.js' && (o.siteUrl || o.apiUrl || o.institutions !== undefined)) {
+        const raw = await readFile(file, 'utf8');
+        const body = withInstitutions(o.siteUrl ? withSiteUrl(raw, o.siteUrl) : raw, o);
         res.writeHead(200, { ...head, 'cache-control': 'no-cache' });
         return void res.end(req.method === 'HEAD' ? undefined : body);
       }
@@ -222,7 +237,17 @@ export async function startWeb(env: NodeJS.ProcessEnv): Promise<{ close(): Promi
   const headers = parseHeaders(await readFile(join(site, '_headers'), 'utf8').catch(() => ''));
   const functions = await loadFunctions(join(root, 'functions')).catch(() => new Map<string, Fn>());
   const siteUrl = env['NOEMA_SITE_URL']?.replace(/\/+$/, '');
-  const handle = createWeb({ site, functions, headers, ...(siteUrl ? { siteUrl } : {}) });
+  const apiUrl = env['NOEMA_API_URL']?.trim();
+  const flag = env['NOEMA_INSTITUTIONS']?.trim().toLowerCase();
+  const institutions = flag ? ['1', 'on', 'true', 'yes'].includes(flag) : undefined;
+  const handle = createWeb({
+    site,
+    functions,
+    headers,
+    ...(siteUrl ? { siteUrl } : {}),
+    ...(apiUrl ? { apiUrl } : {}),
+    ...(institutions !== undefined ? { institutions } : {}),
+  });
   const server = createServer((req, res) => void handle(req, res));
   const port = Number(env['PORT'] ?? '8080');
   await new Promise<void>(r => server.listen(port, r));

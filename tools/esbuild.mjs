@@ -28,6 +28,9 @@
                    on build/ui.js's Lit: NoemaShell.lessonUpdates loads it the first time one is opened.
      learner.js    src/composition/learner-piece.ts — the learning loop and the learning helpers' operations (learn.*, agents.*,
                    src/composition/learner-loop.ts), kind "lazy": NoemaCore.learner loads it the first time Today or Progress asks.
+     inst.js       src/composition/inst-piece.ts — the institutions area (#/inst, docs/adr/053), kind "lazy" on build/ui.js's Lit
+                   and kit: the door in build/ui.js (src/composition/inst-door.ts) runs it the first time the page opens, only
+                   when the site's config switches the area on.
      viewer.js     src/composition/viewer.ts — 👁 the file viewer (src/features/viewer: its readers, libraries' loader and screen),
                    kind "lazy" on build/ui.js's Lit: NoemaCore.viewer loads it the first time a file is opened or read.
      roadmaps-node.cjs  src/composition/roadmaps-node.ts — the Roadmaps domain and the bridges' lookup, CommonJS, for the node
@@ -104,6 +107,7 @@ export const ENTRIES = [
   { name: 'lang-activities', in: 'src/composition/lang-activities.ts', kind: 'lazy', shared: 'ui', out: 'lang-activities.js', budgetKB: 256 },   // the screens of languages and activities on build/ui.js's Lit and kit; loaded on the first language page
   { name: 'viewer', in: 'src/composition/viewer.ts', kind: 'lazy', shared: 'ui', out: 'viewer.js', budgetKB: 64 },
   { name: 'lesson-updates', in: 'src/composition/lesson-updates-piece.ts', kind: 'lazy', shared: 'ui', out: 'lesson-updates.js', budgetKB: 96 },   // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', out: 'inst.js', budgetKB: 256 },   // the institutions area (docs/adr/053): its frame, the typed client of noema-api and its HTTP transport, and every area's screens (src/features/*/ui/inst.ts) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 5888 },   // (5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 512 },   // the runtimes' checks and code for the node suites

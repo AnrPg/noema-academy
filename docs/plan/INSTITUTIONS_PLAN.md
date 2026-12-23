@@ -1241,7 +1241,7 @@ flowchart TB
 
 - Φάση 2, πακέτο UI, ροή εργασίας `ui`, μέγεθος XL, κίνδυνος M.
 - Προαπαιτεί: `T1-TUT`, `A1-BOARD`, `G1-DASH`, `TH1-NOT`, `E1-SHARE`, `X1-GATE`, `LX-CLASS`, `LX-QUAL`.
-- Contexts: όλα. ADR: 002. Μοτίβα: Lit components, i18n.
+- Contexts: όλα. ADR: 002, 053. Μοτίβα: Lit components, i18n.
 - Αρχεία: `src/ui`, `src/features/*/ui`, `i18n`.
 - Παραδοτέα: Οθόνες με τους κανόνες UI του έργου (λιτές, 320px χωρίς οριζόντια κύλιση); Κείμενα σε en, el, ru, de, fr; WCAG 2.2 AA.
 - Αποδοχή: Κάθε οθόνη περνά axe και τον έλεγχο 320px.
