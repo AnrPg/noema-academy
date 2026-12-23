@@ -134,6 +134,9 @@ with `006_retention.sql` again; `report.get_class_insight` and `report.get_class
 `025_quality.sql` (the statistics of exercises from shared answers, written only by the worker) runs after the files
 before it and before `090_policies.sql`, with `006_retention.sql` again; `library.get_distractor_stats` needs the scope
 `library:read`; the worker works the statistics out every five minutes (docs/adr/048).
+`026_org.sql` (a single-level organisation's settings) runs before `090_policies.sql`; `org.get_settings`,
+`org.update_settings` and `org.get_setup` keep a tutor's or small centre's practice settings and show how far its setup
+is (docs/adr/049).
 
 ## noema-worker
 
