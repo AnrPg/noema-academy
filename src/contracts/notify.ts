@@ -1,0 +1,148 @@
+/**
+ * Notifications (plan TH1-NOT, docs/adr/033): what a person is told, on which channels, and when. A notification names
+ * its kind and the ids it is about; the app and the e-mail say it in the person's language (docs/i18n.md: codes and
+ * params, never words). Every kind reaches the app (`in_app`); a person chooses the other channels per kind, and quiet
+ * hours in their own time zone hold e-mail and push until the quiet hours end.
+ */
+export const NOTIFY_KINDS = ['share.proposed', 'share.ended', 'class.posted', 'enrol.joined'] as const;
+export type NotifyKind = (typeof NOTIFY_KINDS)[number];
+export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
+
+/** Channels besides the app itself, which always gets every notification. */
+export const NOTIFY_CHANNELS = ['email', 'push'] as const;
+export type NotifyChannel = (typeof NOTIFY_CHANNELS)[number];
+
+/** Before a person chooses: e-mail for what asks them to act, the app alone for the rest. */
+export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChannel[]>> = Object.freeze({
+  'share.proposed': ['email'],
+  'share.ended': [],
+  'class.posted': [],
+  'enrol.joined': ['email'],
+});
+
+export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';
+/** "HH:MM", 24 hours */
+export const CLOCK_PATTERN = '^([01]\\d|2[0-3]):[0-5]\\d$';
+
+export interface QuietHours {
+  /** minutes after local midnight when they start, and when they end (they may cross midnight) */
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface NotifyPrefs {
+  readonly personId: string;
+  /** per kind, the channels besides the app (a kind not named keeps DEFAULT_CHANNELS) */
+  readonly channels: Readonly<Partial<Record<NotifyKind, readonly NotifyChannel[]>>>;
+  readonly quiet: QuietHours | null;
+  /** IANA time zone, e.g. Europe/Athens */
+  readonly timeZone: string;
+  /** BCP 47 tag of the person's UI language (the e-mail's language) */
+  readonly locale: string;
+  readonly updatedAt: number;
+}
+
+export const defaultPrefs = (personId: string): NotifyPrefs => ({
+  personId,
+  channels: {},
+  quiet: null,
+  timeZone: 'UTC',
+  locale: 'en',
+  updatedAt: 0,
+});
+
+export const channelsFor = (p: NotifyPrefs, kind: NotifyKind): readonly NotifyChannel[] => p.channels[kind] ?? DEFAULT_CHANNELS[kind];
+
+export interface Notification {
+  readonly id: string;
+  readonly personId: string;
+  readonly tenantId: string;
+  readonly kind: NotifyKind;
+  /** ids only: what the notification is about (a contract, a class and a post, an invitation) */
+  readonly params: Readonly<Record<string, string>>;
+  /** what caused it (an event, a post): one notification of a kind per person and cause */
+  readonly source: string;
+  readonly createdBy: string;
+  readonly createdAt: number;
+  readonly readAt: number | null;
+}
+
+export type DeliveryStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped';
+
+export interface Delivery {
+  readonly notificationId: string;
+  readonly channel: NotifyChannel;
+  readonly personId: string;
+  /** epoch ms: not before (quiet hours) */
+  readonly dueAt: number;
+  readonly status: DeliveryStatus;
+  readonly attempts: number;
+  readonly sentAt: number | null;
+}
+
+/** At most this many tries per delivery; the waits between them. */
+export const MAX_ATTEMPTS = 5;
+export const RETRY_MS: readonly number[] = [60_000, 300_000, 1_800_000, 7_200_000];
+
+export const minutesOf = (hhmm: string): number => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+export const clockOf = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+interface Wall {
+  readonly y: number;
+  readonly mo: number;
+  readonly d: number;
+  readonly min: number;
+}
+/** the local date and minute of the day at an instant */
+function wall(t: number, tz: string): Wall {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(t);
+  const n = (type: string): number => Number(parts.find(p => p.type === type)?.value ?? 'NaN');
+  return { y: n('year'), mo: n('month'), d: n('day'), min: n('hour') * 60 + n('minute') };
+}
+/** the instant a local date and minute names in a time zone; a minute that does not exist (the clocks put forward) is
+ *  read with the offset after the change (02:30 → 03:30) */
+function instant(y: number, mo: number, d: number, min: number, tz: string): number {
+  const naive = Date.UTC(y, mo - 1, d, Math.floor(min / 60), min % 60);
+  const offset = (t: number): number => {
+    const w = wall(t, tz);
+    return Date.UTC(w.y, w.mo - 1, w.d, Math.floor(w.min / 60), w.min % 60) - Math.floor(t / 60_000) * 60_000;
+  };
+  let t = naive - offset(naive);
+  t = naive - offset(t);
+  const w = wall(t, tz);
+  // the clocks jumped over that minute: the gap's end is the first minute that exists
+  if (w.y !== y || w.mo !== mo || w.d !== d || w.min !== min) {
+    const later = naive - offset(naive + 3 * 3_600_000);
+    return Math.max(t, later);
+  }
+  return t;
+}
+
+/** When something that happens at `now` may reach a person outside the app: `now`, or the end of their quiet hours. */
+export function quietEnd(now: number, quiet: QuietHours | null, tz: string): number {
+  if (!quiet || quiet.from === quiet.to) return now;
+  const w = wall(now, tz);
+  const inside = quiet.from < quiet.to ? w.min >= quiet.from && w.min < quiet.to : w.min >= quiet.from || w.min < quiet.to;
+  if (!inside) return now;
+  // the end is today, or tomorrow when the quiet hours started today and cross midnight
+  const tomorrow = quiet.from > quiet.to && w.min >= quiet.from;
+  const day = new Date(Date.UTC(w.y, w.mo - 1, w.d + (tomorrow ? 1 : 0)));
+  return instant(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), quiet.to, tz);
+}

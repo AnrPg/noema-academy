@@ -69,7 +69,7 @@ begin
   select * into e from inst.enrolments where invitation_id = i.id and person_id = v_person;
   if found then
     return jsonb_build_object('status', 'already', 'tenantId', i.tenant_id, 'invitationId', i.id, 'enrolmentId', e.id,
-                              'role', e.role, 'joined', false);
+                              'role', e.role, 'joined', false, 'invitedBy', i.created_by);
   end if;
   if i.status = 'revoked' then return jsonb_build_object('status', 'revoked'); end if;
   if i.expires_at is not null and i.expires_at <= p_at then return jsonb_build_object('status', 'expired'); end if;
@@ -111,7 +111,7 @@ begin
   insert into inst.enrolments (id, tenant_id, person_id, invitation_id, role, class_id, from_ms)
     values (p_enrolment, t.id, v_person, i.id, i.role, i.class_id, p_at) returning * into e;
   return jsonb_build_object('status', 'enrolled', 'tenantId', t.id, 'invitationId', i.id, 'enrolmentId', e.id,
-                            'role', e.role, 'joined', v_joined);
+                            'role', e.role, 'joined', v_joined, 'invitedBy', i.created_by);
 end $$;
 revoke all on function inst.accept_invitation(text, text, bigint) from public;
 

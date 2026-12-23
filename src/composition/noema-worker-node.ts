@@ -7,6 +7,12 @@ import { otlpHeaders } from './api.ts';
 import { createWorker } from './noema-worker.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
+import { pgDeliveryQueue } from '../adapters/postgres/notify.ts';
+import { brevoMailer } from '../adapters/brevo/mailer.ts';
+import { deliverDue } from '../features/communication/application/deliver.ts';
+import { loadEmailCatalogs } from './email-catalogs.ts';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
@@ -50,6 +56,15 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
   worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
   worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now }));
+  // TH1-NOT: notification deliveries (e-mail through Brevo when NOEMA_BREVO_API_KEY and NOEMA_MAIL_FROM are set; without
+  // them e-mail deliveries are skipped and the notifications stay in the app)
+  const apiKey = env['NOEMA_BREVO_API_KEY'];
+  const from = env['NOEMA_MAIL_FROM'];
+  const mailer = apiKey && from ? brevoMailer({ apiKey, from, fetch: (url, init) => fetch(url, init) }) : null;
+  const catalogs = loadEmailCatalogs(
+    env['NOEMA_EMAIL_I18N_DIR'] ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'email'),
+  );
+  const deliveries = { queue: pgDeliveryQueue(sql), mailer, catalogs, siteUrl: env['NOEMA_SITE_URL'] ?? '', now: Date.now };
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;
@@ -61,6 +76,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const events = (async () => {
     while (!stopped()) {
       await worker.tick().catch(failed('noema.worker.tick'));
+      await deliverDue(deliveries).catch(failed('noema.worker.deliver'));
       if (!stopped()) await sleep(1000);
     }
   })();

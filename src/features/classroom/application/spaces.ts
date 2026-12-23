@@ -23,6 +23,7 @@ import {
 import type { ClassStanding } from '../../../ports/classroom.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
+import { tell } from '../../communication/application/notify.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { mayCreateSpace, mayReadClasses, mayRunClass, type ClassRefusal } from '../domain/space.ts';
 
@@ -204,6 +205,18 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
           createdAt: now,
         });
         await audited(tx, ctx, now, p.tenantId, 'class.post', p.id, [p.classId]);
+        // the class's current members hear of it in the app (and by e-mail if they chose so)
+        const members = await tx.classroom.members(p.classId);
+        await tell(tx, {
+          tenantId: p.tenantId,
+          kind: 'class.posted',
+          params: { classId: p.classId, postId: p.id },
+          source: p.id,
+          by: person,
+          at: now,
+          to: members.filter(m => m.until === null).map(m => m.personId),
+          newId: d.newId,
+        });
         const e = event(ctx, 'noema.class.ClassPostCreated.v1', p.id, p.tenantId, {
           postId: p.id,
           classId: p.classId,

@@ -24,5 +24,15 @@
   "email.reauth.heading": "确认是你本人",
   "email.reauth.intro": "在 Noema Academy 中输入此验证码，确认是你本人：",
   "email.common.linkFallback": "如果按钮无效，请将此地址复制到浏览器中：",
-  "email.common.ignore": "如果这不是你本人的操作，可以忽略这封邮件。"
+  "email.common.ignore": "如果这不是你本人的操作，可以忽略这封邮件。",
+  "email.notify.share.proposed.subject": "有老师想查看你的学习进度",
+  "email.notify.share.proposed.body": "你所在班级的一位老师想查看你的部分学习情况。在你同意之前，不会共享任何内容。打开应用查看请求并回复。",
+  "email.notify.share.ended.subject": "学习进度共享已结束",
+  "email.notify.share.ended.body": "一位老师或你的学校已结束对你学习情况的共享。从现在起不再发送任何内容。",
+  "email.notify.class.posted.subject": "你的班级有新帖子",
+  "email.notify.class.posted.body": "你的某个班级有一条新帖子。打开应用即可阅读。",
+  "email.notify.enrol.joined.subject": "有人通过你的邀请加入了",
+  "email.notify.enrol.joined.body": "有人接受了你的邀请并已加入。打开应用查看是谁。",
+  "email.notify.common.open": "打开 Noema Academy",
+  "email.notify.common.why": "你收到这封邮件，是因为你为这类通知选择了电子邮件。你可以在“设置 › 通知”中更改。"
 }

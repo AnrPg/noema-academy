@@ -235,3 +235,35 @@ drop policy if exists shared_events_own on inst.shared_events;
 create policy shared_events_read on inst.shared_events for select using (person_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
 create policy shared_events_create on inst.shared_events for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id));
 create policy shared_events_change on inst.shared_events for update using (person_id = inst.current_person() and detail = 'aggregate') with check (person_id = inst.current_person() and detail = 'aggregate');
+
+-- notify_prefs
+alter table inst.notify_prefs enable row level security;
+drop policy if exists notify_prefs_read on inst.notify_prefs;
+drop policy if exists notify_prefs_create on inst.notify_prefs;
+drop policy if exists notify_prefs_change on inst.notify_prefs;
+drop policy if exists notify_prefs_remove on inst.notify_prefs;
+drop policy if exists notify_prefs_own on inst.notify_prefs;
+create policy notify_prefs_read on inst.notify_prefs for select using (person_id = inst.current_person());
+create policy notify_prefs_create on inst.notify_prefs for insert with check (person_id = inst.current_person());
+create policy notify_prefs_change on inst.notify_prefs for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
+
+-- notifications
+alter table inst.notifications enable row level security;
+drop policy if exists notifications_read on inst.notifications;
+drop policy if exists notifications_create on inst.notifications;
+drop policy if exists notifications_change on inst.notifications;
+drop policy if exists notifications_remove on inst.notifications;
+drop policy if exists notifications_own on inst.notifications;
+create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id));
+create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
+
+-- notification_deliveries
+alter table inst.notification_deliveries enable row level security;
+drop policy if exists notification_deliveries_read on inst.notification_deliveries;
+drop policy if exists notification_deliveries_create on inst.notification_deliveries;
+drop policy if exists notification_deliveries_change on inst.notification_deliveries;
+drop policy if exists notification_deliveries_remove on inst.notification_deliveries;
+drop policy if exists notification_deliveries_own on inst.notification_deliveries;
+create policy notification_deliveries_read on inst.notification_deliveries for select using (person_id = inst.current_person());
+create policy notification_deliveries_create on inst.notification_deliveries for insert with check (false);

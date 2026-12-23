@@ -133,5 +133,45 @@
   "email.common.ignore": "If you did not ask for this, you can ignore this e-mail.",
   "@email.common.ignore": {
     "description": "Every account e-mail: the last line, small."
+  },
+  "email.notify.share.proposed.subject": "A teacher asks to see your progress",
+  "@email.notify.share.proposed.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a teacher or the school proposes a share contract to the learner. Short."
+  },
+  "email.notify.share.proposed.body": "A teacher of your class asks to see part of your learning. Nothing is shared until you accept. Open the app to read what they ask and to answer.",
+  "@email.notify.share.proposed.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names: the app shows the details."
+  },
+  "email.notify.share.ended.subject": "Sharing of your progress has ended",
+  "@email.notify.share.ended.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a teacher or the school ends a share contract. Short."
+  },
+  "email.notify.share.ended.body": "A teacher or your school has ended the sharing of your learning. Nothing more is sent from now on.",
+  "@email.notify.share.ended.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail."
+  },
+  "email.notify.class.posted.subject": "New post in your class",
+  "@email.notify.class.posted.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a teacher posts in one of the learner’s classes. Short."
+  },
+  "email.notify.class.posted.body": "There is a new post in one of your classes. Open the app to read it.",
+  "@email.notify.class.posted.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. The post itself is not in the e-mail."
+  },
+  "email.notify.enrol.joined.subject": "Someone joined with your invitation",
+  "@email.notify.enrol.joined.subject": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Subject when a person accepts an invitation the reader made. Short."
+  },
+  "email.notify.enrol.joined.body": "A person accepted your invitation and joined. Open the app to see who.",
+  "@email.notify.enrol.joined.body": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). Body of the same e-mail. No names: the app shows them."
+  },
+  "email.notify.common.open": "Open Noema Academy",
+  "@email.notify.common.open": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The button (and, in the plain-text e-mail, the label before the link). Short."
+  },
+  "email.notify.common.why": "You get this e-mail because you chose e-mail for this kind of notification. You can change it in Settings › Notifications.",
+  "@email.notify.common.why": {
+    "description": "E-mail of a notification (src/features/communication/application/deliver.ts, sent by the worker). The small print at the end of every notification e-mail."
   }
 }

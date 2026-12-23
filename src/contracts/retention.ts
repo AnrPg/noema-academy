@@ -66,6 +66,13 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     maxDays: 1825,
     basis: 'Learning events a share contract let through are kept for a school year after the contract ends (GDPR art. 5(1)(e)).',
   },
+  {
+    id: 'notifications',
+    defaultDays: 180,
+    minDays: 30,
+    maxDays: 730,
+    basis: 'A notification only points to something elsewhere; it is kept while it may still be looked up (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

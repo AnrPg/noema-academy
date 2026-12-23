@@ -106,7 +106,7 @@ const tsType = s => {
     case 'object': {
       if (!s.properties) return '{ readonly [k: string]: unknown }';
       const req = new Set(s.required ?? []);
-      return '{ ' + Object.keys(s.properties).map(k => `readonly ${k}${req.has(k) ? '' : '?'}: ${tsType(s.properties[k])};`).join(' ') + ' }';
+      return '{ ' + Object.keys(s.properties).map(k => `readonly ${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k)}${req.has(k) ? '' : '?'}: ${tsType(s.properties[k])};`).join(' ') + ' }';
     }
     default:
       return 'unknown';

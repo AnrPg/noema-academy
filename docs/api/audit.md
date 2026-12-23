@@ -290,7 +290,8 @@ Output:
               "withdrawn_consents",
               "guardian_requests",
               "erasure_receipts",
-              "shared_learning"
+              "shared_learning",
+              "notifications"
             ]
           },
           "days": {
@@ -675,7 +676,8 @@ Input:
         "withdrawn_consents",
         "guardian_requests",
         "erasure_receipts",
-        "shared_learning"
+        "shared_learning",
+        "notifications"
       ]
     },
     "days": {
@@ -706,7 +708,8 @@ Output:
         "withdrawn_consents",
         "guardian_requests",
         "erasure_receipts",
-        "shared_learning"
+        "shared_learning",
+        "notifications"
       ]
     },
     "days": {

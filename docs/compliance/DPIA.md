@@ -27,6 +27,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   raw or as daily totals, filtered on the device and checked again by the server; never reflections, predictions,
   self-explanations or other personal records. Kept for `shared_learning` (default 365 days) after the contract ends.
 
+- Notifications (ADR 033, TH1-NOT): ids only, to members of the same tenant; e-mail only as the person chose, after
+  their quiet hours, naming no one and carrying no content. The address is read from Supabase Auth at sending time and
+  sent to Brevo (a processor of the owner) with the e-mail; kept for `notifications` (default 180 days).
+
 ## 4. Measures and residual risk
 
 - List the measures in force, the residual risk and the decision (go, go with conditions, no go). Sign-off by the DPO.

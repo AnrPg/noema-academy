@@ -27,6 +27,8 @@ export type AcceptResult =
       readonly role: InvitableRole;
       /** the membership was made (or an ended one started again) by this acceptance */
       readonly joined: boolean;
+      /** who made the invitation (told of the new member, TH1-NOT) */
+      readonly invitedBy: string;
     }
   | { readonly status: AcceptRefusal };
 

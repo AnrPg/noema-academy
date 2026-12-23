@@ -17,6 +17,7 @@ import { handleRetentionOperations } from '../features/compliance/application/re
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
 import { handleShareOperations } from '../features/enrolment/application/share.ts';
+import { handleNotifyOperations } from '../features/communication/application/notify.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -77,6 +78,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'enrol:write',
   'class:read',
   'class:write',
+  'comm:read',
+  'comm:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -185,6 +188,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleClassroomOperations(own, { transact: tenancy, now, newId });
     // the share contract per enrolment (E1-SHARE)
     handleShareOperations(own, { transact: tenancy, now, newId });
+    // notifications and their choices (TH1-NOT)
+    handleNotifyOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

@@ -27,6 +27,7 @@ import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { mayInvite } from '../domain/invitation.ts';
 import { mayRunClass } from '../../classroom/domain/space.ts';
 import { audited } from '../../identity/application/access.ts';
+import { tell } from '../../communication/application/notify.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 
 type Accepted = Extract<AcceptResult, { status: 'enrolled' | 'already' }> & {
@@ -259,6 +260,18 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
       }
       if (a.status === 'enrolled')
         await audited(tx, ctx, now, a.tenantId, 'enrol.accept_invitation', a.invitationId, [a.role, a.joined ? 'joined' : 'member']);
+      // the one who invited them is told (once per enrolment; not when they are no longer a member)
+      if (a.status === 'enrolled')
+        await tell(tx, {
+          tenantId: a.tenantId,
+          kind: 'enrol.joined',
+          params: { invitationId: a.invitationId, enrolmentId: a.enrolmentId },
+          source: a.enrolmentId,
+          by: person,
+          at: now,
+          to: [a.invitedBy],
+          newId: d.newId,
+        });
       // accepted again: the same event as the first time (its id is the enrolment's), written once
       const e = event(
         ctx,

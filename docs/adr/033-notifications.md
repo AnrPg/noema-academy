@@ -1,0 +1,45 @@
+# ADR 033 · Notifications: ids in the app, e-mail after the quiet hours, through the worker
+
+* **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan TH1-NOT (PR 12, first part). Decision
+  Δ8 (the owner: e-mail through their Brevo account).
+* **See:** ADR 010 (contexts), 013 (events and the outbox), 023 (retention and erasure), 030 (the worker), docs/i18n.md
+  §5.4 and §6.4
+
+## Context
+
+People in a tenant need to hear of what concerns them: a teacher asks to see a learner's progress, a class has a new
+post, someone joined with an invitation. Some want an e-mail, most not for everything, and nobody at night. A
+notification must not carry what the recipient's role may not read, nor words fixed in one language.
+
+## Decision
+
+- A **notification** names its kind (`share.proposed`, `share.ended`, `class.posted`, `enrol.joined`) and the ids it is
+  about; the app says it in the person's language (keys, never stored words). One per person, kind and cause: telling
+  again changes nothing. The one who acted is never told of their own act.
+- It is written in the same unit of work as the change that caused it, by the person who made the change, in their own
+  name, to members of the same tenant only (row-level security, and the database drops one to someone who is not a
+  member). The teller cannot read it back, nor whether it was read.
+- **Every notification reaches the app.** A person chooses, per kind, the other channels (e-mail now; push with the
+  app's subscriptions, PR 12b); before they choose, e-mail for what asks them to act (a proposal, a new member) and the
+  app alone for the rest.
+- **Quiet hours** in the person's own time zone (IANA, with its changes of the clocks): an e-mail that falls inside them
+  waits until they end. The database plans each delivery from the recipient's choices (`inst.notification_plan`,
+  `inst.quiet_end`), which the teller cannot read; `quietEnd` (src/contracts/notify.ts) is the same rule, and the tests
+  check that both agree.
+- **The worker sends** what is due (`inst.claim_deliveries`, `inst.finish_delivery`): an e-mail through Brevo's
+  transactional API (key and sender in the worker's settings) that says what happened in the person's language, names
+  no one and carries nothing of the content, with a link to the app. A busy or unreachable service is tried again
+  (after 1 min, 5 min, 30 min, 2 h; 5 tries); a refusal fails; no service, no address or no push yet: skipped.
+- E-mail texts live in `i18n/email` (`email.notify.*`); only reviewed catalogues are used, so a language whose texts are
+  still drafts gets English (as the account e-mails, docs/i18n.md §6.4).
+- Operations `comm.get_notifications`, `comm.mark_read`, `comm.get_preferences`, `comm.set_preferences` (the plan named
+  two; reading one's choices and marking notifications read need their own). Events `NotificationPreferencesSet`,
+  `NotificationsRead` (new). None is served to agents.
+- Retention: category `notifications` (default 180 days, 30 to 730). Erasure: the `enrolment` context deletes the
+  person's notifications (with their deliveries) and anonymises those they sent.
+
+## Consequences
+
+- The e-mail address is read from Supabase Auth by the worker only, at sending time; it is never stored in the
+  institutions schema. Brevo is a processor of the owner (DPIA).
+- The screens (the 🔔 with the server's notifications, Settings › Notifications) come with UI-2 (PR 19).

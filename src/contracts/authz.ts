@@ -410,6 +410,27 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
     updateCheck: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
   },
+  {
+    // notification choices (TH1-NOT): a person's own
+    table: 'notify_prefs',
+    select: { self: 'person_id' },
+    insert: { self: 'person_id' },
+    update: { self: 'person_id' },
+  },
+  {
+    // notifications: the person reads theirs and marks them read; a member of the tenant tells another member (the
+    // database checks the recipient is one), in their own name
+    table: 'notifications',
+    select: { self: 'person_id' },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id' } }] },
+    update: { self: 'person_id' },
+  },
+  {
+    // deliveries: planned by the database from the person's choices, sent by the worker; the person sees theirs
+    table: 'notification_deliveries',
+    select: { self: 'person_id' },
+    insert: { any: [] },
+  },
 ];
 
 const ident = (c: string): string => {

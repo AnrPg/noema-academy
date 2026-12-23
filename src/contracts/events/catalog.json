@@ -1686,6 +1686,18 @@
       }
     },
     {
+      "name": "NotificationsRead",
+      "type": "noema.comm.NotificationsRead.v1",
+      "context": "C11",
+      "from": ["comm.mark_read"],
+      "process": false,
+      "codes": ["Θ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "ObservationRequested",
       "type": "noema.tdev.ObservationRequested.v1",
       "context": "C18",

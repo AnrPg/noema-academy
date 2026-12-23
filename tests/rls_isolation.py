@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 009_share.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 010_notify.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -296,12 +296,32 @@ try:
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 'z', ended_at = 33 returning 1", 't', expect_error=True), 'a teacher ends a contract only in their own name')
     ok(psql("update inst.share_contracts set status = 'ended', ended_by = 't', ended_at = 33 returning 1", 't') == ['1'], 'the class’s teacher ends it')
 
+    # notifications: a member tells another in their own name; the recipient's choices plan the deliveries, after their
+    # quiet hours in their time zone (as quietEnd does); only the recipient reads them
+    psql("insert into inst.notify_prefs (person_id, channels, quiet_from, quiet_to, time_zone, updated_at) values ('z', '{\"class.posted\": [\"email\"]}', 1320, 420, 'Europe/Athens', 1)", 'z')
+    ok(psql("insert into inst.notify_prefs (person_id, updated_at) values ('vi', 1)", 'z', expect_error=True), 'nobody sets another’s choices')
+    nt = "insert into inst.notifications (id, person_id, tenant_id, kind, params, source, created_by, created_at) values ('{id}', '{to}', 'tn_b', 'class.posted', '{{}}', '{src}', '{by}', {at})"
+    psql(nt.format(id='nt_rls0001', to='z', src='cp_1', by='t', at=1798061400000), 't')
+    ok(psql("select due_at from inst.notification_deliveries", 'z') == ['1798088400000'], 'an e-mail at 23:30 in Athens waits until 07:00 there')
+    ok(psql("select count(*) from inst.notification_deliveries", 't') == ['0'] and psql("select count(*) from inst.notifications", 't') == ['0'], 'the teller reads neither the notification nor its deliveries')
+    ok(psql(nt.format(id='nt_rls0002', to='z', src='cp_2', by='b', at=1), 't', expect_error=True), 'nobody tells in another’s name')
+    ok(psql(nt.format(id='nt_rls0003', to='z', src='cp_3', by='a', at=1), 'a', expect_error=True), 'someone of another tenant tells nobody here')
+    psql(nt.format(id='nt_rls0004', to='y', src='cp_4', by='t', at=1), 't')
+    ok(psql("select count(*) from inst.notifications where id = 'nt_rls0004'") == ['0'], 'a notification to someone outside the tenant is dropped')
+    ok(psql("update inst.notifications set kind = 'share.ended' returning 1", 'z', expect_error=True) and psql("update inst.notifications set read_at = 5 returning 1", 'z') == ['1'], 'its owner marks it read, nothing else')
+    ok(psql("insert into inst.notification_deliveries (notification_id, channel, person_id, due_at) values ('nt_rls0001', 'push', 'z', 1)", 'z', expect_error=True), 'nobody plans a delivery by hand')
+    for (now, tz, want) in [(1806181200000, 'Europe/Athens', 1806206400000), (1824926400000, 'Europe/Athens', 1824958800000), (1805004900000, 'America/New_York', 1805022000000), (1825565400000, 'America/New_York', 1825588800000)]:
+        ok(psql(f"select inst.quiet_end({now}, 1320::smallint, 420::smallint, '{tz}')") == [str(want)], f'quiet hours end where quietEnd says ({tz}, {now})')
+    claimed = psql("select notification_id || ' ' || channel || ' ' || locale from inst.claim_deliveries(1798088400001, 10)")
+    ok(claimed == ['nt_rls0001 email en'], 'the worker claims what is due (' + ', '.join(claimed) + ')')
+    ok(psql("select inst.finish_delivery('nt_rls0001', 'email', 'sent', 1798088400002, null, null)") == ['t'] and psql("select status from inst.notification_deliveries", 'z') == ['sent'], 'and records it sent; the person sees it')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore and ShareStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore and NotifyStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

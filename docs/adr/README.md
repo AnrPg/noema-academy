@@ -36,3 +36,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [030](030-worker-dispatch-jobs.md) | noema-worker: the outbox dispatcher, consumers with an inbox, and jobs with leases and checkpoints | accepted |
 | [031](031-google-sign-in.md) | Sign in with Google through Supabase Auth (OAuth with PKCE) | accepted |
 | [032](032-name-noema-academy.md) | The app is called Noema Academy (the identifiers stay noema-lite) | accepted |
+| [033](033-notifications.md) | Notifications: ids in the app, e-mail after the quiet hours in the person's time zone, through the worker | accepted |

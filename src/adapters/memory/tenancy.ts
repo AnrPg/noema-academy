@@ -21,6 +21,16 @@ import type { ClassPost, ClassRoadmap, ClassSpace } from '../../contracts/classr
 import type { ClassroomStore } from '../../ports/classroom.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
+import {
+  channelsFor,
+  defaultPrefs,
+  NOTIFICATION_ID_PATTERN,
+  quietEnd,
+  type Delivery,
+  type Notification,
+  type NotifyPrefs,
+} from '../../contracts/notify.ts';
+import type { DeliveryQueue, DeliveryWork, NotifyStore } from '../../ports/notify.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -52,6 +62,9 @@ interface Tables {
   postSeq: number;
   shareContracts: Map<string, ShareContract>;
   sharedEvents: SharedEvent[];
+  notifyPrefs: Map<string, NotifyPrefs>;
+  notifications: Notification[];
+  deliveries: (Delivery & { claimedAt: number | null; lastError: string | null })[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -79,6 +92,9 @@ const copy = (t: Tables): Tables => ({
   postSeq: t.postSeq,
   shareContracts: new Map(t.shareContracts),
   sharedEvents: [...t.sharedEvents],
+  notifyPrefs: new Map(t.notifyPrefs),
+  notifications: [...t.notifications],
+  deliveries: [...t.deliveries],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -439,6 +455,7 @@ const DEFAULT_DAYS: Readonly<Record<string, number>> = {
   guardian_requests: 365,
   erasure_receipts: 3650,
   shared_learning: 365,
+  notifications: 180,
 };
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
@@ -620,6 +637,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         }
         erased['share_contracts'] = gone;
         Object.assign(anonymised, { share_contracts_proposed_by: proposed, share_contracts_ended_by: ended });
+        // notifications: the person's own go (with their deliveries); those they sent stay, anonymised
+        [db.t.notifications, erased['notifications']] = count(db.t.notifications, x => x.tenantId === t && x.personId === who);
+        db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
+        let told = 0;
+        db.t.notifications = db.t.notifications.map(x => {
+          if (x.tenantId !== t || x.createdBy !== who) return x;
+          told++;
+          return { ...x, createdBy: anon };
+        });
+        anonymised['notifications_created_by'] = told;
         [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
         let made = 0;
         let revoked = 0;
@@ -737,6 +764,10 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         const ends = [c.endedAt, c.until, until].filter((t): t is number => t !== null);
         return ends.length > 0 && old(c.tenantId, 'shared_learning', Math.min(...ends));
       });
+      const before = db.t.notifications.length;
+      db.t.notifications = db.t.notifications.filter(n => !old(n.tenantId, 'notifications', n.createdAt));
+      out['notifications'] = before - db.t.notifications.length;
+      db.t.deliveries = db.t.deliveries.filter(d => db.t.notifications.some(n => n.id === d.notificationId));
       return Promise.resolve(out);
     },
   };
@@ -810,6 +841,7 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
           enrolmentId: had.id,
           role: had.role,
           joined: false,
+          invitedBy: i.createdBy,
         });
       const state = invitationState(i, at);
       if (state !== 'active') return no(state);
@@ -853,7 +885,15 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
         until: null,
       };
       db.t.enrolments.push(e);
-      return Promise.resolve({ status: 'enrolled', tenantId: t.id, invitationId: i.id, enrolmentId: e.id, role: e.role, joined });
+      return Promise.resolve({
+        status: 'enrolled',
+        tenantId: t.id,
+        invitationId: i.id,
+        enrolmentId: e.id,
+        role: e.role,
+        joined,
+        invitedBy: i.createdBy,
+      });
     },
     enrolment(id) {
       const e = db.t.enrolments.find(x => x.id === id);
@@ -972,6 +1012,134 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
 }
 
 /** As cloud/sql/institutions/009_share.sql: the policies' rules, the column grants (terms set once), each event kept once. */
+function notifyFor(db: { t: Tables }, person: string): NotifyStore {
+  const f = factsFor(db, person);
+  const pn = policyOf('notifications');
+  const member = (tenant: string, who: string): boolean => db.t.members.get(key(tenant, who))?.status === 'active';
+  const own = (n: Notification): boolean => n.personId === person;
+  const newestFirst = (a: Notification, b: Notification): number => b.createdAt - a.createdAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  return {
+    tell(ns) {
+      for (const n of ns) {
+        if (!new RegExp(NOTIFICATION_ID_PATTERN).test(n.id)) return Promise.reject(new Error(`bad notification id ${n.id}`));
+        if (!rowAllowed(pn.insert, { created_by: n.createdBy, tenant_id: n.tenantId }, f)) return refused('this notification');
+      }
+      for (const n of ns) {
+        // to someone who is not (any more) a member: dropped without a word (as inst.notification_recipient)
+        if (!member(n.tenantId, n.personId)) continue;
+        if (db.t.notifications.some(x => x.personId === n.personId && x.kind === n.kind && x.source === n.source)) continue;
+        if (db.t.notifications.some(x => x.id === n.id)) return Promise.reject(new Error(`notification ${n.id} exists`));
+        db.t.notifications.push({ ...n, readAt: null });
+        // the deliveries, from the recipient's own choices (as inst.notification_plan)
+        const p = db.t.notifyPrefs.get(n.personId) ?? defaultPrefs(n.personId);
+        for (const channel of channelsFor(p, n.kind))
+          db.t.deliveries.push({
+            notificationId: n.id,
+            channel,
+            personId: n.personId,
+            dueAt: quietEnd(n.createdAt, p.quiet, p.timeZone),
+            status: 'pending',
+            attempts: 0,
+            sentAt: null,
+            claimedAt: null,
+            lastError: null,
+          });
+      }
+      return Promise.resolve();
+    },
+    mine(before, limit, unreadOnly) {
+      return Promise.resolve(
+        db.t.notifications
+          .filter(own)
+          .filter(n => !unreadOnly || n.readAt === null)
+          .sort(newestFirst)
+          .filter(n => !before || n.createdAt < before.createdAt || (n.createdAt === before.createdAt && n.id < before.id))
+          .slice(0, limit),
+      );
+    },
+    unread() {
+      return Promise.resolve(db.t.notifications.filter(n => own(n) && n.readAt === null).length);
+    },
+    markRead(ids, at) {
+      let n = 0;
+      db.t.notifications = db.t.notifications.map(x => {
+        if (!own(x) || x.readAt !== null || (ids !== 'all' && !ids.includes(x.id))) return x;
+        n++;
+        return { ...x, readAt: at };
+      });
+      return Promise.resolve(n);
+    },
+    prefs() {
+      return Promise.resolve(db.t.notifyPrefs.get(person) ?? defaultPrefs(person));
+    },
+    setPrefs(p) {
+      if (p.personId !== person) return refused('these choices');
+      db.t.notifyPrefs.set(person, p);
+      return Promise.resolve();
+    },
+    deliveries(notificationId) {
+      return Promise.resolve(
+        db.t.deliveries
+          .filter(d => d.notificationId === notificationId && d.personId === person)
+          .map(d => {
+            const out: Partial<typeof d> = { ...d };
+            delete out.claimedAt;
+            delete out.lastError;
+            return out as Delivery;
+          }),
+      );
+    },
+  };
+}
+
+/** The worker's side of the deliveries (as inst.claim_deliveries and inst.finish_delivery). `email`: the platform's
+ *  address book (Supabase Auth in production). */
+export function memoryDeliveryQueue(tenancy: MemoryTenancy, email: (person: string) => string | null = () => null): DeliveryQueue {
+  const db = tenancy.db;
+  return {
+    claim(now, limit) {
+      const due = db.t.deliveries
+        .filter(d => (d.status === 'pending' && d.dueAt <= now) || (d.status === 'sending' && (d.claimedAt ?? 0) < now - 600_000))
+        .sort((a, b) => a.dueAt - b.dueAt)
+        .slice(0, Math.max(1, Math.min(limit, 100)));
+      const out: DeliveryWork[] = [];
+      for (const d of due) {
+        const n = db.t.notifications.find(x => x.id === d.notificationId);
+        if (!n) continue;
+        const i = db.t.deliveries.indexOf(d);
+        const next = { ...d, status: 'sending' as const, claimedAt: now, attempts: d.attempts + 1 };
+        db.t.deliveries[i] = next;
+        out.push({
+          notificationId: d.notificationId,
+          channel: d.channel,
+          personId: d.personId,
+          tenantId: n.tenantId,
+          kind: n.kind,
+          params: n.params,
+          attempts: next.attempts,
+          locale: db.t.notifyPrefs.get(d.personId)?.locale ?? 'en',
+          email: d.channel === 'email' ? email(d.personId) : null,
+        });
+      }
+      return Promise.resolve(out);
+    },
+    finish(notificationId, channel, status, at, retryAt, error) {
+      const i = db.t.deliveries.findIndex(d => d.notificationId === notificationId && d.channel === channel && d.status === 'sending');
+      const d = db.t.deliveries[i];
+      if (!d) return Promise.resolve(false);
+      db.t.deliveries[i] = {
+        ...d,
+        status,
+        sentAt: status === 'sent' ? at : null,
+        dueAt: status === 'pending' ? (retryAt ?? at) : d.dueAt,
+        claimedAt: null,
+        lastError: error === null ? null : error.slice(0, 200),
+      };
+      return Promise.resolve(true);
+    },
+  };
+}
+
 function shareFor(db: { t: Tables }, person: string): ShareStore {
   const f = factsFor(db, person);
   const pc = policyOf('share_contracts');
@@ -1083,6 +1251,8 @@ function shareFor(db: { t: Tables }, person: string): ShareStore {
 
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
+  /** the tables (the worker's delivery queue reads them, as the database's functions do) */
+  readonly db: { t: Tables };
   /** a store for one person outside a transaction (tests) */
   as(person: string): TenancyStore;
 }
@@ -1117,10 +1287,14 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     postSeq: 0,
     shareContracts: new Map(),
     sharedEvents: [],
+    notifyPrefs: new Map(),
+    notifications: [],
+    deliveries: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
   return {
+    db,
     as: person => storeFor(db, person),
     // One unit of work at a time (as a serializable transaction would), so a rollback can never undo another's commit;
     // its events reach the outbox only when it commits.
@@ -1147,6 +1321,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             enrolment: enrolmentFor(db, person),
             classroom: classroomFor(db, person),
             share: shareFor(db, person),
+            notify: notifyFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
