@@ -20,6 +20,12 @@ VERSION = '0.27.7'
 CDN = f'https://cdn.jsdelivr.net/pyodide/v{VERSION}/full/'
 CORE = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
 PACKAGES = ['numpy', 'scipy', 'micropip']   # the owner's choice (docs/adr/001 D7); scipy and micropip load only when an activity asks
+# the scientific libraries of Pyodide that activities may list (code@1 and py-module@1, docs/INTERACTIVE_CODE.md §4; owner, 2026-12-23:
+# "frameworks and libraries used in AI, computer science, biology, mathematics, physics, data engineering"); each loads only when an
+# activity lists it. Keep in step with PY_BASE in src/features/content/domain/activities/rules.ts (tests/activities.js checks it).
+PACKAGES += ['pandas', 'matplotlib', 'sympy', 'networkx', 'scikit-learn', 'statsmodels', 'scikit-image', 'pywavelets', 'biopython',
+             'astropy', 'xarray', 'shapely', 'duckdb', 'polars', 'pyarrow', 'sqlalchemy', 'beautifulsoup4', 'lxml', 'pillow', 'regex',
+             'pydantic', 'nltk', 'igraph', 'cvxpy-base', 'h5py', 'opencv-python', 'mpmath']
 NAME_OK = set('abcdefghijklmnopqrstuvwxyz0123456789_-.')
 
 
@@ -51,7 +57,12 @@ def closure(lock, names):
         if n in seen: return
         seen.add(n)
         p = lock['packages'].get(n)
-        if not p: sys.exit(f'✗ {n} is not in pyodide-lock.json')
+        if not p:   # a dependency named with _ or capitals where the lock's key is normalised (lazy_loader → lazy-loader)
+            k = next((k for k in lock['packages'] if k.lower().replace('_', '-') == n.lower().replace('_', '-')), None)
+            if k is None: sys.exit(f'✗ {n} is not in pyodide-lock.json')
+            n, p = k, lock['packages'][k]
+            if n in seen: return
+            seen.add(n)
         for d in p.get('depends', []): visit(d)
         out.append(n)
     for n in names: visit(n)

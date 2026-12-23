@@ -409,7 +409,7 @@ const pcases = {
   'py: no spec': p => { delete pi(p).spec; },
   'py: no step()': p => { pyEdit(p, s => s.replace('def step(', 'def stepp(')); },
   'py: imports scipy without declaring it': p => { pyEdit(p, s => 'import scipy.signal\n' + s); },
-  'py: a package not on the list': p => { pi(p).packages = ['numpy', 'pandas']; },
+  'py: a package not on the list': p => { pi(p).packages = ['numpy', 'tensorflow']; },
   'py: a package twice': p => { pi(p).packages = ['numpy', 'numpy']; },
   'py: packages not a list': p => { pi(p).packages = 'numpy'; },
   'py: an extra without requiresNetwork': p => { pi(p).packages = ['numpy', 'quantiphy']; },
@@ -521,8 +521,12 @@ ok(!('py-module@1' in P.ACTIVITY_RULES.LATER) && !('h5p@1' in P.ACTIVITY_RULES.L
 { // py-module@1: the packages allowed are the allow-list's (tools/pywheels_allow.json) + numpy, scipy; the spec rules with python: true give the golden words
   const allow = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'pywheels_allow.json'), 'utf8')).wheels).sort();
   const R = P.ACTIVITY_RULES;
+  const fp = fs.readFileSync(path.join(ROOT, 'tools', 'fetch_pyodide.py'), 'utf8');
+  const base = [...fp.matchAll(/^PACKAGES \+?= \[([^\]]*)\]/gm)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1])).filter(n => n !== 'micropip');
+  const pinned = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'pyodide_manifest.json'), 'utf8')).packages);
   const pyl = golden('py.rules', undefined, [R.PY_BASE, R.PY_EXTRAS, R.PY_MAX, R.PY_STEP]);
-  ok(JSON.stringify([...R.PY_EXTRAS].sort()) === JSON.stringify(allow) && JSON.stringify(pyl) === JSON.stringify([R.PY_BASE, R.PY_EXTRAS, R.PY_MAX, R.PY_STEP]) && JSON.stringify(R.PY_BASE) === '["numpy","scipy"]', `the Python packages: numpy, scipy + the allow-list (${allow.join(', ')}), as the golden rules`);
+  ok(JSON.stringify([...R.PY_EXTRAS].sort()) === JSON.stringify(allow) && JSON.stringify(pyl) === JSON.stringify([R.PY_BASE, R.PY_EXTRAS, R.PY_MAX, R.PY_STEP]) && base.every(n => R.PY_BASE.includes(n)) && R.PY_BASE.every(n => base.includes(n)) && R.PY_BASE.every(n => pinned.includes(n)),
+    `the Python packages: Pyodide's (${R.PY_BASE.length}, as tools/fetch_pyodide.py, all pinned) + the allow-list (${allow.join(', ')}), as the golden rules`);
   const specs = packs.filter(([k]) => k in pcases).map(([, p]) => p.activities.items[1]);
   const js3 = specs.map(a => { const l = P.lintPython(a.python, Array.isArray(a.packages) ? a.packages : []); return [P.checkSimSpec(a.spec, a.strings, null, { python: true }), [l.errors, l.warnings]]; });
   const py3 = golden('py.items', specs, js3);
@@ -771,7 +775,7 @@ ok(['thermal@1', 'pid@1', 'rf@1', 'twin@1'].every(id => NoemaCore.engines.has(id
 { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(html.indexOf('<script src="build/app.js">') > 0 && !html.includes('packcheck.js') && !html.includes('engines.js') && /\{ name: 'content', build: r => r\.get\(CONTENT\) \}/.test(COMPOSE.browser) && /p\.contentChecks\(r\.get\(ENGINES\)/.test(COMPOSE.browser), 'the shell has the engine library and the content checks on NoemaCore (NoemaCore.engines, NoemaCore.content: their code in the lazy pieces)'); }
 ok(['noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py'].every(f => new RegExp(`SKILL_TOOLS = \\[[^\\]]*'${f.replace('.', '\\.')}'`).test(bld)) && !/'44_activity_wasm\.js'/.test(bld) && /attachRuntimes/.test(fs.readFileSync(path.join(ROOT, 'src', 'composition', 'harness.ts'), 'utf8'))
-  && /INTERACTIVE_P6 = \('INTERACTIVE_WASM\.md', 'INTERACTIVE_EMBED\.md', 'INTERACTIVE_XAPI\.md'\)/.test(bld) && /'INTERACTIVE_CIRCUIT\.md', 'INTERACTIVE_ENGINES\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\) \+ INTERACTIVE_P6 if os\.path\.exists/.test(bld) && ['INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md'].every(f => fs.existsSync(path.join(ROOT, 'docs', f))),
+  && /INTERACTIVE_P6 = \('INTERACTIVE_WASM\.md', 'INTERACTIVE_EMBED\.md', 'INTERACTIVE_XAPI\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\)/.test(bld) && /'INTERACTIVE_CIRCUIT\.md', 'INTERACTIVE_ENGINES\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\) \+ INTERACTIVE_P6 if os\.path\.exists/.test(bld) && ['INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md'].every(f => fs.existsSync(path.join(ROOT, 'docs', f))),
   'P6: the skill zip carries noema_core.py (the wasm and embed rules in noema-tools.cjs), the allow-lists to read, h5p_import.py and the wasm runtime for the harness (inside noema-core.js: src/runtimes, NoemaCore.attachRuntimes); the guide part "interactive" includes the wasm, embed and xAPI pages');
 { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(!html.includes('44_activity_wasm') && !fs.existsSync(path.join(ROOT, 'engine', 'src', '44_activity_wasm.js')) && !fs.existsSync(path.join(ROOT, 'engine', 'src', '43_page_runtimes.js')) && !/44_activity_wasm/.test(bld) && /^PAGE_SRC = \('43_xapi\.js',\)$/m.test(bld) && /for f in PAGE_SRC: shutil\.copy/.test(bld)

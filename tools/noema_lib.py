@@ -236,6 +236,30 @@ def load_activities(sdir):
             if os.path.exists(f):
                 try: a["spec"] = json.load(open(f, encoding="utf-8"))
                 except Exception as e: probs.append(f"ERROR activity {aid}: activities/{aid}/spec.json: {e}")
+        elif a.get("runtime") == "code@1":   # code (docs/INTERACTIVE_CODE.md §3): activities/<id>/code/* the starter files the learner edits,
+            # solution/* the model answer, checks.json the tests, setup.<ext> code run before each test (setup.sql: the tables of a sql item)
+            d = os.path.join(sdir, "activities", aid)
+            ext = {"python": ".py", "javascript": ".js", "typescript": ".ts", "sql": ".sql"}.get(a.get("language"), "")
+            def folder(name):
+                fs = sorted(f for f in glob.glob(os.path.join(d, name, "*")) if os.path.isfile(f))
+                return {os.path.basename(f): open(f, encoding="utf-8", newline="").read() for f in fs}
+            if a.get("files") is None:
+                a["files"] = folder("code")
+                if not a["files"]: probs.append(f"ERROR activity {aid}: activities/{aid}/code/ has no files (the starter files the learner edits)")
+            if a.get("solution") is None and os.path.isdir(os.path.join(d, "solution")): a["solution"] = folder("solution")
+            if not _str(entry): entry = a["entry"] = f"activities/{aid}/code/main{ext}"
+            if a.get("tests") is None:
+                f = os.path.join(d, "checks.json")
+                if not os.path.exists(f): probs.append(f"ERROR activity {aid}: activities/{aid}/checks.json not found (the tests that grade the code)")
+                else:
+                    try: a["tests"] = json.load(open(f, encoding="utf-8"))
+                    except Exception as e: probs.append(f"ERROR activity {aid}: activities/{aid}/checks.json: {e}")
+            f = os.path.join(d, "setup" + ext)
+            if ext and os.path.exists(f):
+                t = open(f, encoding="utf-8", newline="").read()
+                if ext == ".sql": a["sql"] = {"engine": "sqlite", **(a.get("sql") or {}), "setup": t}
+                elif a.get("setup") is None: a["setup"] = t
+            a["sha256"] = sha256(json.dumps([a.get("files"), a.get("tests"), a.get("setup"), a.get("sql")], sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

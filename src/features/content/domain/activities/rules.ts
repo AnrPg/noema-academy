@@ -10,7 +10,12 @@ export const PY = 'py-module@1';
 export const WASM = 'wasm-module@1';
 export const WASM_ENGINE = 'wasm@1';
 export const EMBED = 'external-embed@1';
-export const RUNTIMES: ReadonlySet<string> = new Set(['html-app@1', 'sim-spec@1', PY, H5P, WASM, EMBED]);
+/** the coding activity (docs/INTERACTIVE_CODE.md, ADR 052): real code in a language, graded by hidden tests (code.ts) */
+export const CODE_RT = 'code@1';
+export const RUNTIMES: ReadonlySet<string> = new Set(['html-app@1', 'sim-spec@1', PY, H5P, WASM, EMBED, CODE_RT]);
+/** runtimes where the learner practises the real skill itself (writing code), not a model of an idea: they count neither in the
+    minigames' share (pack.games) nor in the mix of engines (pack.engines) */
+export const PRACTICE_RUNTIMES: ReadonlySet<string> = new Set([CODE_RT]);
 /** runtimes that arrive in a later version of the app: {runtime: why} */
 export const LATER: Readonly<Record<string, string>> = {};
 export const SHA_RE = /^[0-9a-f]{64}$/;
@@ -23,8 +28,50 @@ export const CHECKS_RUNTIMES: ReadonlySet<string> = new Set(['sim-spec@1', PY, W
 /** runtimes the app draws from a spec (py-module@1: its outputs come from Python's step()) */
 export const SPEC_RUNTIMES: ReadonlySet<string> = new Set(['sim-spec@1', PY]);
 
-/* py-module@1 (docs/INTERACTIVE_PYTHON.md): Python with numpy, scipy and the allow-listed extras (tools/pywheels_allow.json) */
-export const PY_BASE = ['numpy', 'scipy'] as const;
+/* py-module@1 (docs/INTERACTIVE_PYTHON.md): Python with Pyodide's scientific packages (PY_BASE, pinned by tools/fetch_pyodide.py) and the allow-listed extras (tools/pywheels_allow.json) */
+export const PY_BASE = [
+  'numpy',
+  'scipy',
+  // the scientific libraries of Pyodide (owner, 2026-12-23; tools/fetch_pyodide.py PACKAGES pins them): each loads only when listed
+  'pandas',
+  'matplotlib',
+  'sympy',
+  'networkx',
+  'scikit-learn',
+  'statsmodels',
+  'scikit-image',
+  'pywavelets',
+  'biopython',
+  'astropy',
+  'xarray',
+  'shapely',
+  'duckdb',
+  'polars',
+  'pyarrow',
+  'sqlalchemy',
+  'beautifulsoup4',
+  'lxml',
+  'pillow',
+  'regex',
+  'pydantic',
+  'nltk',
+  'igraph',
+  'cvxpy-base',
+  'h5py',
+  'opencv-python',
+  'mpmath',
+] as const;
+/** the names a package is imported by, where they differ from its own (lint: an import of a package not listed) */
+export const PY_IMPORTS: Readonly<Record<string, readonly string[]>> = {
+  'scikit-learn': ['sklearn'],
+  'scikit-image': ['skimage'],
+  pywavelets: ['pywt'],
+  biopython: ['Bio'],
+  beautifulsoup4: ['bs4'],
+  pillow: ['PIL'],
+  'cvxpy-base': ['cvxpy'],
+  'opencv-python': ['cv2'],
+};
 export const PY_EXTRAS = ['quantiphy'] as const;
 export const PY_MAX = 256 * 1024;
 export const PY_STEP = [100, 10000] as const;

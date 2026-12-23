@@ -55,7 +55,6 @@ export const DEFAULTS = Object.freeze({
 });
 export type PyConfig = { -readonly [K in keyof typeof DEFAULTS]: (typeof DEFAULTS)[K] };
 const CACHE = 'noema-py-v1';
-const BASE_PKGS: readonly string[] = ['numpy', 'scipy'];
 
 /* ---------- the small protocol of this runtime (on top of noema.activity/v1, same envelope) ----------
    app → runner  py:boot {python, packages, extras, stepMs, files}   (once, after init; files: { vpath: ArrayBuffer })
@@ -282,7 +281,7 @@ function workerMain(g: DedicatedWorkerGlobalScope & { loadPyodide?: (o: Obj) => 
       });
       py = P;
       t1 = performance.now();
-      const pk: string[] = m.packages.filter(p => p === 'numpy' || p === 'scipy');
+      const pk: string[] = m.packages.filter(p => !m.extras.some(x => x.name === p)); // Pyodide's own packages (the pinned ones)
       if (m.extras.length) pk.push('micropip');
       if (pk.length)
         await P.loadPackage(pk, {
@@ -935,7 +934,7 @@ export function createPyService(host: Pick<RuntimeHost, 'config' | 'message' | '
     for (const f of man.core) add('pyodide/' + f, man.base + f, man.files[f]);
     for (const p of packages) {
       const wh = man.wheels && Object.prototype.hasOwnProperty.call(man.wheels, p) ? man.wheels[p] : undefined;
-      if (BASE_PKGS.includes(p)) pkg(p);
+      if (p !== 'micropip' && man.packages && Object.prototype.hasOwnProperty.call(man.packages, p)) pkg(p);
       else if (wh) extras.push({ name: p, file: String(wh.file) });
       else throw err('packages', p + ' is not on the allow-list');
     }

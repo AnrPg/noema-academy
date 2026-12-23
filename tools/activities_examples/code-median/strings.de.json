@@ -1,0 +1,9 @@
+{
+ "title": "Der Median einer Liste",
+ "task": "Schreibe median(xs): den mittleren Wert der Zahlen xs. Bei einer geraden Anzahl gib den Mittelwert der beiden mittleren Werte zurück. Verändere die übergebene Liste nicht und löse bei einer leeren Liste ValueError aus. Ausführen liest Zahlen aus dem Eingabefeld.",
+ "tOdd": "Ungerade Anzahl: median([3, 1, 2]) ist 2",
+ "tEven": "Gerade Anzahl: median([4, 1, 3, 2]) ist 2.5",
+ "tUnsorted": "Eine unsortierte Liste mit Wiederholungen bleibt unverändert",
+ "tEmpty": "Eine leere Liste löst ValueError aus",
+ "tProgram": "Das Programm gibt den Median der gelesenen Zahlen aus"
+}

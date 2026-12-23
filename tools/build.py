@@ -429,7 +429,8 @@ def build_site(metas):
 # (#/author), the web manifest and its icons. Packs and data are not in it (network first, the last copy offline).
 APP_AREAS = ('app/library.js', 'app/community.js', 'app/roadmaps.js', 'app/languages.js', 'app/study.js')   # the areas of the app on the frame, in index.html's order
 SHELL_EXTRA = ('engine/engine.js', 'engine/i18n/*.js', 'engine/langcore.js', 'engine/langui.js', 'engine/langui.css', 'engine/activity_author_schemas.js',
-               'build/*.js', 'manifest.webmanifest', 'icons/*.png', 'icons/*.svg', 'fonts/*.css')   # build/*.js: the page bundles and every Worker bundle (offline on first use)
+               'build/*.js', 'manifest.webmanifest', 'icons/*.png', 'icons/*.svg', 'fonts/*.css',
+               'engine/vendor/sqljs/1.13.0/sql-wasm.*')   # sql-wasm.*: SQLite of code@1 sql items (about 700 KB), so they run offline at once; build/*.js: the page bundles and every Worker bundle (offline on first use)
 def write_service_worker(out):
     """dist/site/sw.js: { version, shell } + the service worker bundle (src/composition/sw.ts). The version is a hash of every
     precached file, so a deploy that changes any of them installs a new worker (and a new cache); one that changes nothing keeps it."""
@@ -511,7 +512,7 @@ def engines_catalogue():
 SKILL_TOOLS = ['noema_lib.py', 'noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py', 'bridge.py', 'validate.py', 'pipeline.py', 'svgkit.py', 'media_scout.py', 'extract_images.py', 'fetch_image.py', 'find_images.py']
 LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_course.py', 'lang_script.py', 'lang_phenomena.py', 'lang_readback.js', 'lang_facade.py', 'lang_strict_report.js']
 # P6 runtimes and exports (docs/adr/001 D12): in the skill's references and the connector's guide part "interactive"
-INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md')
+INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md', 'INTERACTIVE_CODE.md')   # (+ code@1, the learner's code: docs/adr/052)
 def lang_builder_files():
     """The skill noema-language-builder (docs/LANGUAGES.md §10.2): (source, path inside the skill folder). The playbook, the brief
     templates and mkbrief.py travel with it, and langcore.js for the read-back and the package check, so it works without the repo."""
@@ -587,6 +588,8 @@ def build_skill(out_zip):
         for f in ['player.js', 'LICENSE', 'LICENSE-NOTICE.txt'] + sorted(os.path.relpath(g, h5pv).replace(os.sep, '/') for g in glob.glob(os.path.join(h5pv, 'source', '**', '*'), recursive=True) if os.path.isfile(g)):
             z.write(os.path.join(h5pv, f), 'noema-pack-builder/scripts/activity_host/h5p/' + f)
         for f in ENGINES_LICENSES: z.write(os.path.join(ROOT, f), 'noema-pack-builder/scripts/activity_host/vendor/' + os.path.basename(f))   # the licences of the vendored code inside noema-core.js (map@1)
+        sq = os.path.join(ENGINE, 'vendor', 'sqljs', '1.13.0')   # code@1 sql items: the app's SQLite (sql.js, MIT) for the harness, as ONE file (claude.ai: ≤ 200 files)
+        z.writestr('noema-pack-builder/scripts/activity_host/sqljs.json', json.dumps({'js': open(os.path.join(sq, 'sql-wasm.js'), encoding='utf-8').read(), 'wasm': base64.b64encode(open(os.path.join(sq, 'sql-wasm.wasm'), 'rb').read()).decode('ascii'), 'license': open(os.path.join(sq, 'LICENSE'), encoding='utf-8').read()}))
         gk = os.path.join(ENGINE, 'vendor', 'gamekit', '1')   # the game kits of minigames for the harness (docs/INTERACTIVE_GAMEKIT.md), with their licences
         for f in sorted(os.listdir(gk)): z.write(os.path.join(gk, f), 'noema-pack-builder/scripts/activity_host/gamekit/' + f)
         for f in ('INTERACTIVE.md', 'INTERACTIVE_AUTHORING.md', 'INTERACTIVE_LIBRARY.md', 'INTERACTIVE_SIMEXPR.md', 'INTERACTIVE_CIRCUIT.md', 'INTERACTIVE_ENGINES.md', 'INTERACTIVE_PYTHON.md', 'INTERACTIVE_H5P.md', 'INTERACTIVE_GAMEKIT.md') + INTERACTIVE_P6:

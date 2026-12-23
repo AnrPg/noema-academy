@@ -2,7 +2,7 @@
    activity (lintPython). docs/INTERACTIVE.md §8, docs/INTERACTIVE_PYTHON.md. */
 import { utf8Length } from '../../../../kernel/bytes.ts';
 import type { Report } from '../util.ts';
-import { BANNED, HTML_MAX, HTML_WARN, PY_BANNED, PY_BASE, PY_EXTRAS, PY_MAX, PY_WARN, WARN } from './rules.ts';
+import { BANNED, HTML_MAX, HTML_WARN, PY_BANNED, PY_BASE, PY_EXTRAS, PY_IMPORTS, PY_MAX, PY_WARN, WARN } from './rules.ts';
 
 /** the words a learner would see in the HTML (outside scripts and styles) */
 function visibleText(html: string): string[] {
@@ -50,7 +50,8 @@ export function lintPython(src: unknown, packages?: unknown): Report {
   for (const [re, why] of PY_WARN) if (re.test(src)) W.push(why);
   const decl = new Set<unknown>(Array.isArray(packages) ? (packages as unknown[]) : []);
   for (const name of [...PY_BASE, ...PY_EXTRAS])
-    if (!decl.has(name) && new RegExp('^\\s*(?:import|from)\\s+' + name + '\\b', 'm').test(src))
-      E.push(`the Python file imports ${name}: list it in "packages"`);
+    for (const mod of PY_IMPORTS[name] ?? [name])
+      if (!decl.has(name) && new RegExp('^\\s*(?:import|from)\\s+' + mod.replace(/[-.]/g, '\\$&') + '\\b', 'm').test(src))
+        E.push(`the Python file imports ${mod}: list ${name} in "packages"`);
   return { errors: E, warnings: W };
 }

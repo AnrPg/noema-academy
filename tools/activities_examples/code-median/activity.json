@@ -1,0 +1,22 @@
+{
+ "id": "code-median",
+ "runtime": "code@1",
+ "language": "python",
+ "entry": "activities/code-median/code/main.py",
+ "task": "task",
+ "title": "title",
+ "stdin": "3 1 2",
+ "timeMs": 4000,
+ "stateVersion": 1,
+ "capabilities": [
+  "state",
+  "events"
+ ],
+ "fallback": {
+  "media": "code-median-still",
+  "text": "Write median(xs) in Python: sort a copy of the list, take the middle value, and for an even count the mean of the two middle values; an empty list raises ValueError. Hidden tests check an unsorted list, that the list is not changed, and the empty case."
+ },
+ "origin": "own",
+ "credit": "noema-lite reference activity",
+ "license": "own"
+}

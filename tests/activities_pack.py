@@ -338,9 +338,9 @@ def later(w):   # every runtime of the plan runs now (ACT.LATER is empty): a run
 refused('unknown runtime', later, "unknown runtime 'py-module@2'")
 def py_of(w, f):
     q = os.path.join(w, 'activities', 'activities.json'); r_ = rj(q); f(next(x for x in r_['items'] if x['id'] == 'py-filter')); wj(q, r_)
-refused('a Python package not on the allow-list', lambda w: py_of(w, lambda x: x.update(packages=['numpy', 'pandas'])), "package 'pandas' is not available")
+refused('a Python package not on the allow-list', lambda w: py_of(w, lambda x: x.update(packages=['numpy', 'tensorflow'])), 'package "tensorflow" is not available')
 refused('an extra package without requiresNetwork', lambda w: py_of(w, lambda x: x.update(packages=['numpy', 'quantiphy'])), 'set "requiresNetwork": true')
-refused('Python that imports what it does not declare', lambda w: open(os.path.join(w, 'activities', 'py-filter', 'main.py'), 'a', encoding='utf-8').write('\nimport scipy.signal\n'), 'imports scipy: list it in "packages"')
+refused('Python that imports what it does not declare', lambda w: open(os.path.join(w, 'activities', 'py-filter', 'main.py'), 'a', encoding='utf-8').write('\nimport scipy.signal\n'), 'imports scipy: list scipy in "packages"')
 refused('Python that reaches for the network', lambda w: open(os.path.join(w, 'activities', 'py-filter', 'main.py'), 'a', encoding='utf-8').write('\nfrom pyodide.http import pyfetch\n'), 'a Python activity has no network')
 refused('a Python activity without main.py', lambda w: os.remove(os.path.join(w, 'activities', 'py-filter', 'main.py')), "entry 'activities/py-filter/main.py' not found")
 refused('a Python spec that names an engine', lambda w: wj(os.path.join(w, 'activities', 'py-filter', 'spec.json'), {**rj(os.path.join(PF, 'spec.json')), 'engine': 'formula@1'}), 'leave engine out')

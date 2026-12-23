@@ -182,6 +182,20 @@ if acts:
             try: raw = base64.b64decode(x['wasm'], validate=True)
             except Exception: print(f'⚠️ activity {aid}: the module is not valid base64, skipped'); continue
             e['entry'] = f'activities/{aid}/module.wasm'; open(os.path.join(ad, 'module.wasm'), 'wb').write(raw)
+        if x.get('runtime') == 'code@1':   # code@1: the files back as folders (activities/<id>/code/*, solution/*, checks.json, setup.<ext>)
+            ext = {'python': '.py', 'javascript': '.js', 'typescript': '.ts', 'sql': '.sql'}.get(x.get('language'), '')
+            for fold, files in (('code', x.get('files')), ('solution', x.get('solution'))):
+                if not isinstance(files, dict): continue
+                os.makedirs(os.path.join(ad, fold), exist_ok=True)
+                for n, t in files.items():
+                    if re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,40}\.[a-z]{1,5}', str(n)) and isinstance(t, str): open(os.path.join(ad, fold, n), 'w', encoding='utf-8', newline='').write(t)
+            if isinstance(x.get('tests'), list): json.dump(x['tests'], open(os.path.join(ad, 'checks.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            setup = (x.get('sql') or {}).get('setup') if ext == '.sql' else x.get('setup')
+            if isinstance(setup, str) and ext: open(os.path.join(ad, 'setup' + ext), 'w', encoding='utf-8', newline='').write(setup)
+            for k in ('files', 'solution', 'tests', 'setup'): e.pop(k, None)
+            if isinstance(e.get('sql'), dict): e['sql'] = {k: v for k, v in e['sql'].items() if k != 'setup'}
+            entry = str(x.get('entry') or '')
+            e['entry'] = f"activities/{aid}/code/{entry[entry.rfind('/') + 1:] or 'main' + ext}"
         if isinstance(x.get('python'), str):   # py-module@1: the Python file is the entry (activities/<id>/main.py), its spec beside it
             e['entry'] = f'activities/{aid}/main.py'; open(os.path.join(ad, 'main.py'), 'w', encoding='utf-8', newline='').write(x['python'])
         for loc, tab in (x.get('strings') or {}).items():

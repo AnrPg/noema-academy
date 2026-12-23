@@ -40,6 +40,7 @@
     "happy-dom": "21.0.4",
     "json-schema-to-typescript": "^16.0.0",
     "prettier": "^3.9.10",
+    "sucrase": "^3.35.1",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.72.1"
   },
