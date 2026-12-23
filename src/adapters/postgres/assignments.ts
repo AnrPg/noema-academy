@@ -1,7 +1,7 @@
 /**
  * AssignmentStore over cloud/sql/institutions/013_assignments.sql (plan A1-ASG). It runs in the tenancy transaction,
  * which names the person; row-level security decides what that person reads and writes, the column grants what may
- * change; groups (016_groups.sql) are replaced whole. Statements are parameterised; lists travel as JSON.
+ * change; publishing an agent's draft approves it and settles its review item (018_ai_draft.sql); groups (016_groups.sql) are replaced whole. Statements are parameterised; lists travel as JSON.
  */
 import type { Assignment, AssignmentSource, AssignmentVariant, Extension, LatePolicy } from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
@@ -35,6 +35,9 @@ interface AssignmentRow {
   created_by: string;
   created_at: number | string;
   published_at: number | string | null;
+  ai_draft_ref: string | null;
+  approved_by: string | null;
+  approved_at: number | string | null;
 }
 const assignmentOf = (r: AssignmentRow): Assignment => ({
   id: r.id,
@@ -51,9 +54,13 @@ const assignmentOf = (r: AssignmentRow): Assignment => ({
   createdBy: r.created_by,
   createdAt: Number(r.created_at),
   publishedAt: r.published_at === null ? null : Number(r.published_at),
+  aiDraft:
+    r.ai_draft_ref === null
+      ? null
+      : { ref: r.ai_draft_ref, approvedBy: r.approved_by, approvedAt: r.approved_at === null ? null : Number(r.approved_at) },
 });
 const ASSIGNMENT =
-  'id, tenant_id, class_id, title, instructions, source, learners, due_at, late_policy, points, status, created_by, created_at, published_at';
+  'id, tenant_id, class_id, title, instructions, source, learners, due_at, late_policy, points, status, created_by, created_at, published_at, ai_draft_ref, approved_by, approved_at';
 
 interface VariantRow {
   tenant_id: string;
@@ -83,7 +90,7 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
     async create(a) {
       await tx.query(
         `insert into inst.assignments (${ASSIGNMENT})
-         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, ${list(7)}, $8, ($9::text)::jsonb, $10, $11, $12, $13, $14)`,
+         values ($1, $2, $3, $4, $5, ($6::text)::jsonb, ${list(7)}, $8, ($9::text)::jsonb, $10, $11, $12, $13, $14, $15, null, null)`,
         [
           a.id,
           a.tenantId,
@@ -99,6 +106,7 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
           a.createdBy,
           a.createdAt,
           a.publishedAt,
+          a.aiDraft?.ref ?? null,
         ],
       );
     },

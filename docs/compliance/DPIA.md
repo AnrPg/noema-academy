@@ -53,6 +53,8 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   Peer review (ADR 040): a learner reads only the work they were asked to review, without its authors' names; the
   authors read the reviews without who wrote them unless the teacher chose otherwise. A review is never a grade. An
   erasure keeps a reviewer's reviews for the authors, anonymised.
+  Grades in the learner's log (ADR 041): a grade goes to the learner's own learning log only when their share
+  contract with the class names that kind of event and covers the pack.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

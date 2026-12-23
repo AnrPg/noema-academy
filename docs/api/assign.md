@@ -572,6 +572,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -855,6 +874,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -878,6 +916,309 @@ Example (teacher): Chapter 3 for Friday
 
 ```json
 {"tenantId":"tn_abc123","classId":"cl_abc123","title":"Newton’s laws: practice","packId":"phys-mechanics","chapter":3,"dueAt":"2027-01-15T18:00:00Z"}
+```
+
+## `assign.draft_from_lesson`
+
+Claude drafts an assignment for a class from a lesson of a study pack (its chapter, a section of it, chosen exercises) with instructions it wrote. It stays a draft and waits in the oversight queue: only a teacher of the class or a manager publishes it (assign.publish), which approves it; Claude cannot. Run as a teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/draft-from-lesson` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `AssignmentDrafted` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "instructions": {
+      "type": "string",
+      "maxLength": 10000
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "latePolicy": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "accept",
+            "penalty",
+            "closed"
+          ]
+        },
+        "perDay": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "points": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "packId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+    },
+    "chapter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999
+    },
+    "section": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+    },
+    "exercises": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:#/-]{1,200}$"
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "title",
+    "dueAt",
+    "packId",
+    "chapter"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "instructions": {
+      "type": "string",
+      "maxLength": 10000
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "pack",
+            "bank"
+          ]
+        },
+        "packId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "chapter": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "learners": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "dueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "classDueAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "latePolicy": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "accept",
+            "penalty",
+            "closed"
+          ]
+        },
+        "perDay": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "points": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "published"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "draft",
+        "open",
+        "late",
+        "closed"
+      ]
+    },
+    "adjusted": {
+      "type": "boolean"
+    },
+    "createdBy": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "classId",
+    "title",
+    "instructions",
+    "source",
+    "dueAt",
+    "latePolicy",
+    "status",
+    "createdBy",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (agent): Homework from today’s lesson
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_abc123","title":"Practice: Newton’s second law","instructions":"Work through the five exercises; show each step.","packId":"phys-mechanics","chapter":3,"exercises":["e3.1","e3.4","e3.7","e3.9","e3.12"],"dueAt":"2027-01-15T18:00:00Z"}
 ```
 
 ## `assign.form_groups`
@@ -1209,6 +1550,25 @@ Output:
           "publishedAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "aiDraft": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "approvedBy": {
+                "type": "string"
+              },
+              "approvedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1244,7 +1604,7 @@ Example (learner): What is due
 
 ## `assign.get_feedback`
 
-The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades).
+The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades). A learner reading their own also gets the grade as an event for their learning log (tutor.exercise_graded) when their share contract with the class names that kind and covers the pack.
 
 | | |
 |---|---|
@@ -1717,6 +2077,55 @@ Output:
         ],
         "additionalProperties": false
       }
+    },
+    "logEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "tutor.exercise_graded"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "hlc": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "ok",
+            "score"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "subject",
+        "item",
+        "hlc",
+        "data"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3050,6 +3459,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3363,6 +3791,25 @@ Output:
           "publishedAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "aiDraft": {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "approvedBy": {
+                "type": "string"
+              },
+              "approvedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -3715,6 +4162,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3742,7 +4208,7 @@ Example (teacher): As Ana sees it
 
 ## `assign.publish`
 
-Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager.
+Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it.
 
 | | |
 |---|---|
@@ -3919,6 +4385,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     },
     "already": {
       "type": "boolean"
@@ -4260,6 +4745,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -4686,6 +5190,25 @@ Output:
     "publishedAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "aiDraft": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "approvedBy": {
+          "type": "string"
+        },
+        "approvedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

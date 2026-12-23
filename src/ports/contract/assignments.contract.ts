@@ -52,6 +52,7 @@ export const sampleAssignment = (id: string, classId: string, by: string, learne
   createdBy: by,
   createdAt: T0,
   publishedAt: null,
+  aiDraft: null,
 });
 
 // o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m; x is outside
@@ -120,6 +121,44 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run('l', tx => tx.assign.setLatePolicy('as_whole001', { kind: 'closed' })));
       await run('t', tx => tx.assign.setLatePolicy('as_whole001', { kind: 'penalty', perDay: 10, max: 30 }));
       assert.deepEqual((await run('l', tx => tx.assign.get('as_whole001')))?.latePolicy, { kind: 'penalty', perDay: 10, max: 30 });
+    });
+
+    test('an agent’s draft: made with no approval; publishing it names the person and settles its review item', async () => {
+      const run = await school();
+      const ref = 'corr_draft0001';
+      await run('t', tx =>
+        tx.assign.create({
+          ...sampleAssignment('as_aidraft01', 'cl_tclass1', 't'),
+          aiDraft: { ref, approvedBy: 'o', approvedAt: T0 },
+        }),
+      );
+      assert.deepEqual((await run('t', tx => tx.assign.get('as_aidraft01')))?.aiDraft, { ref, approvedBy: null, approvedAt: null });
+      await run('t', tx =>
+        tx.oversight.enqueue({
+          id: 'ov_draft0001',
+          tenantId: TN,
+          kind: 'review',
+          operation: 'assign.draft_from_lesson',
+          inputHash: 'b'.repeat(64),
+          requestedBy: 't',
+          status: 'pending',
+          decidedBy: null,
+          createdAt: T0,
+          decidedAt: null,
+          resultRef: ref,
+        }),
+      );
+      assert.deepEqual(
+        (await run('o', tx => tx.oversight.pending(TN))).map(i => i.id),
+        ['ov_draft0001'],
+      );
+      assert.equal(await run('t', tx => tx.assign.publish('as_aidraft01', T0 + 5)), true);
+      assert.deepEqual((await run('t', tx => tx.assign.get('as_aidraft01')))?.aiDraft, { ref, approvedBy: 't', approvedAt: T0 + 5 });
+      assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'the review item is settled');
+      // a person's own assignment has no draft to approve
+      await run('t', tx => tx.assign.create(sampleAssignment('as_ownmade01', 'cl_tclass1', 't')));
+      await run('t', tx => tx.assign.publish('as_ownmade01', T0 + 5));
+      assert.equal((await run('t', tx => tx.assign.get('as_ownmade01')))?.aiDraft, null);
     });
 
     test('variants and extensions: set by a teacher in their own name, replaced, read by the learner they are for', async () => {

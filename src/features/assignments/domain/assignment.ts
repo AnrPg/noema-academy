@@ -45,6 +45,8 @@ export interface Draft {
   readonly points?: number | null;
   readonly by: string;
   readonly at: number;
+  /** drafted by an agent: the call's correlation id (docs/adr/041) */
+  readonly aiDraftRef?: string;
 }
 
 /** Factory: a draft from a study pack (a chapter, a section, chosen exercises; none: the whole pack) or from a bank. */
@@ -84,6 +86,7 @@ function make(d: Draft, source: AssignmentSource): Assignment {
     createdBy: d.by,
     createdAt: d.at,
     publishedAt: null,
+    aiDraft: d.aiDraftRef !== undefined ? { ref: d.aiDraftRef, approvedBy: null, approvedAt: null } : null,
   };
 }
 

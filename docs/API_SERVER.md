@@ -112,6 +112,8 @@ kind `assign.resubmit`. `assign.request_resubmission` lets a class's teachers as
 `017_peer.sql` (peer review) runs after `016_groups.sql` and before `090_policies.sql`, with `010_notify.sql` (kind
 `assign.peer_review`) and `006_retention.sql` again; `assign.assign_peer_reviews`, `assign.submit_peer_review` and
 `assign.get_peer_feedback` run peer review (docs/adr/040).
+`018_ai_draft.sql` (Claude's drafts) runs after `017_peer.sql` and before `090_policies.sql`, with `006_retention.sql`
+again; `assign.draft_from_lesson` lets Claude draft an assignment that only a person publishes (docs/adr/041).
 
 ## noema-worker
 

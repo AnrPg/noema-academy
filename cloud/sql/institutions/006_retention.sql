@@ -259,6 +259,13 @@ begin
       execute 'update inst.assignments set created_by = $3 where tenant_id = $1 and created_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('assignments_created_by', n);
+      -- who approved an agent's draft (018_ai_draft.sql) stays as evidence of human oversight, anonymised
+      if to_regclass('inst.assignments') is not null and exists (select 1 from information_schema.columns
+           where table_schema = 'inst' and table_name = 'assignments' and column_name = 'approved_by') then
+        execute 'update inst.assignments set approved_by = $3 where tenant_id = $1 and approved_by = $2'
+          using r.tenant_id, r.subject_id, v_anon;
+        get diagnostics n = row_count; a := a || jsonb_build_object('assignments_approved_by', n);
+      end if;
       execute 'update inst.assignment_variants set set_by = $3 where tenant_id = $1 and set_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('assignment_variants_set_by', n);
