@@ -9,8 +9,9 @@ import type { CloudEvent } from '../contracts/events/cloudevents.ts';
 import type { WebhookDelivery, WebhookDeliveryStatus, WebhookSubscription } from '../contracts/webhooks.ts';
 
 export interface WebhookStore {
-  /** A new subscription with its signing secret (kept; never read back through this port). */
-  subscribe(s: WebhookSubscription, secret: string): Promise<void>;
+  /** A new subscription with its signing secret (kept; never read back through this port), unless its tenant has `max`
+   *  active ones already (false; checked and written one subscription of the tenant at a time). */
+  subscribe(s: WebhookSubscription, secret: string, max: number): Promise<boolean>;
   /** The tenant's subscriptions, newest first (the caller's tenants only). */
   list(tenantId: string): Promise<readonly WebhookSubscription[]>;
   get(id: string): Promise<WebhookSubscription | null>;
@@ -42,7 +43,8 @@ export interface WebhookWork {
 }
 
 export interface WebhookQueue {
-  /** Deliveries for the active subscriptions of the event's tenant that want its kind (once per subscription); how many. */
+  /** Deliveries for the active subscriptions of the event's tenant that want its kind (once per subscription); how many.
+   *  None while an erasure of someone the body names is under way in that tenant. */
   fanout(event: CloudEvent, body: string, now: number): Promise<number>;
   /** Claim up to `limit` deliveries that are due (and those a stopped worker left claimed for 10 minutes); those of a
    *  stopped subscription are cancelled instead. */

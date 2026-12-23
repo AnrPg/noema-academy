@@ -29,6 +29,13 @@ able to tell our messages from forgeries, and to ask for what it missed.
 - **No calls inside.** An endpoint must be https to a public host name (no credentials, no private, loopback, link-local
   or cluster address); at sending time the worker resolves the name, refuses it when any address it resolves to is
   private, and connects to the address it checked, following no redirect.
+- **Never in the way, never late.** Webhooks are sent in the worker's own loop, four at a time, so a slow endpoint
+  never holds up the events; each delivery is claimed just before it is sent (a subscription that stops during a pass
+  gets nothing more); one deadline covers the name's lookup and the request, and the connection is closed once the
+  status is in. The limit of 20 subscriptions is checked and written one subscription of the tenant at a time.
+- **Erasure first.** Events about a person's rights (C21: consents, erasure and export requests) never leave. While an
+  erasure of someone is under way in a tenant, no event whose body names them is fanned out; the worker fans events
+  out before it runs the erasure saga in each pass, and the saga deletes what was already sent naming the person.
 - **Replay.** `hooks.replay` sends again the events named, or those since a time (only the failed ones, if asked), at
   most 1000: each is a new delivery with the same `webhook-id`, signed at its own time. `hooks.unsubscribe` stops a
   subscription; what waits for it is cancelled.

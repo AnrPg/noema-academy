@@ -178,7 +178,17 @@ function verify(secret, h, body, nowSec) {
   ok((await pass()).sent === 0, 'and nothing new goes');
   ok(code(await call('hooks.replay', { tenantId, subscriptionId: subscription.id, since: new Date(0).toISOString() }, 'o')) === 'input.constraint', 'a stopped one is not replayed');
 
-  // 6 · retention: 30 days by default
+  // 6 · an erasure under way: nothing that names the person leaves
+  const again = (await call('hooks.subscribe', { tenantId, url, events: ['InvitationAccepted'] }, 'o')).value.data.subscription;
+  await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_m00001', tenantId, subjectId: 'm', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
+  const ev = (id, who) => ({ specversion: '1.0', id, source: '/noema/enrol', type: 'noema.enrol.InvitationAccepted.v1', time: new Date(now).toISOString(), datacontenttype: 'application/json', tenantid: tenantId, data: { personId: who } });
+  const { webhookBody } = await src('contracts/webhooks.ts');
+  ok((await queue.fanout(ev('ev_er1', 'm'), webhookBody(ev('ev_er1', 'm')), now)) === 0, 'an event naming someone being erased is not sent');
+  ok((await queue.fanout(ev('ev_er2', 'l'), webhookBody(ev('ev_er2', 'l')), now)) === 1, 'one naming someone else is');
+  await call('hooks.unsubscribe', { tenantId, subscriptionId: again.id }, 'o');
+  ok(!WEBHOOK_EVENTS.includes('ErasureRequested') && !WEBHOOK_EVENTS.includes('ConsentRecorded'), 'requests about a person’s rights are never sent');
+
+  // 7 · retention: 30 days by default
   const count = () => store.db.t.webhookDeliveries.length;
   const had = count();
   await store.transact('o', tx => tx.retention.sweep(now + 29 * 86_400_000));

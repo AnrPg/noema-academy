@@ -92,13 +92,6 @@ export function handleHookOperations(bus: OperationBus, d: HookDeps): void {
       const events = [...new Set(input.events)].filter(e => WEBHOOK_EVENTS.includes(e)).sort();
       if (events.length !== new Set(input.events).size)
         return err(new NoemaError('input.invalid', 'an event a webhook cannot carry', { params: { field: 'events' } }));
-      const active = (await tx.hooks.list(input.tenantId)).filter(w => w.status === 'active');
-      if (active.length >= MAX_WEBHOOKS_PER_TENANT)
-        return err(
-          new NoemaError('input.constraint', `at most ${String(MAX_WEBHOOKS_PER_TENANT)} webhooks per tenant`, {
-            params: { rule: 'webhooks_per_tenant' },
-          }),
-        );
       const w: WebhookSubscription = {
         id: `wh_${safe(d.newId())}`,
         tenantId: input.tenantId,
@@ -112,7 +105,12 @@ export function handleHookOperations(bus: OperationBus, d: HookDeps): void {
         disabledReason: null,
       };
       const secret = d.newSecret();
-      await tx.hooks.subscribe(w, secret);
+      if (!(await tx.hooks.subscribe(w, secret, MAX_WEBHOOKS_PER_TENANT)))
+        return err(
+          new NoemaError('input.constraint', `at most ${String(MAX_WEBHOOKS_PER_TENANT)} webhooks per tenant`, {
+            params: { rule: 'webhooks_per_tenant' },
+          }),
+        );
       await audited(tx, ctx, now, w.tenantId, 'hooks.subscribe', w.id, events);
       const e = event(ctx, 'WebhookSubscribed', w.tenantId, w.id, { subscriptionId: w.id, events });
       await tx.outbox.append([e]);
@@ -207,34 +205,44 @@ export interface WebhookPass {
   readonly failed: number;
 }
 
-/** One pass: claim up to `limit` due deliveries, sign and send them; what became of them. */
+/** One pass: up to `limit` due deliveries, signed and sent, `lanes` at a time. Each is claimed just before it is sent, so
+ *  a subscription that stops (410, or unsubscribed) during the pass gets nothing more; the outcome and the next try are
+ *  timed from when the answer came. */
 export async function deliverWebhooks(
   d: { readonly queue: WebhookQueue; readonly sender: WebhookSender; readonly now: () => number },
   limit = 20,
+  lanes = 1,
 ): Promise<WebhookPass> {
   let sent = 0;
   let retried = 0;
   let failed = 0;
-  for (const w of await d.queue.claim(d.now(), limit)) {
-    const at = d.now();
-    const r = await d.sender.send(w, at);
-    const status = 'status' in r ? r.status : null;
-    const error = 'error' in r ? r.error : status !== null && (status < 200 || status >= 300) ? `http_${String(status)}` : null;
-    if (status !== null && status >= 200 && status < 300) {
-      await d.queue.finish(w.id, w.attempts, 'sent', at, null, status, null, false);
-      sent++;
-      continue;
+  let left = limit;
+  const lane = async (): Promise<void> => {
+    while (left > 0) {
+      left--;
+      const [w] = await d.queue.claim(d.now(), 1);
+      if (!w) return;
+      const r = await d.sender.send(w, d.now());
+      const done = d.now();
+      const status = 'status' in r ? r.status : null;
+      const error = 'error' in r ? r.error : status !== null && (status < 200 || status >= 300) ? `http_${String(status)}` : null;
+      if (status !== null && status >= 200 && status < 300) {
+        await d.queue.finish(w.id, w.attempts, 'sent', done, null, status, null, false);
+        sent++;
+        continue;
+      }
+      const gone = status === 410;
+      const again = !gone && ('error' in r ? r.error !== 'private_address' : status === 408 || status === 429 || (status ?? 0) >= 500);
+      if (again && w.attempts < WEBHOOK_MAX_ATTEMPTS) {
+        const wait = WEBHOOK_RETRY_MS[w.attempts - 1] ?? WEBHOOK_RETRY_MS[WEBHOOK_RETRY_MS.length - 1] ?? 5_000;
+        await d.queue.finish(w.id, w.attempts, 'pending', done, done + wait, status, error, false);
+        retried++;
+      } else {
+        await d.queue.finish(w.id, w.attempts, 'failed', done, null, status, error, gone);
+        failed++;
+      }
     }
-    const gone = status === 410;
-    const again = !gone && ('error' in r ? r.error !== 'private_address' : status === 408 || status === 429 || (status ?? 0) >= 500);
-    if (again && w.attempts < WEBHOOK_MAX_ATTEMPTS) {
-      const wait = WEBHOOK_RETRY_MS[w.attempts - 1] ?? WEBHOOK_RETRY_MS[WEBHOOK_RETRY_MS.length - 1] ?? 5_000;
-      await d.queue.finish(w.id, w.attempts, 'pending', at, at + wait, status, error, false);
-      retried++;
-    } else {
-      await d.queue.finish(w.id, w.attempts, 'failed', at, null, status, error, gone);
-      failed++;
-    }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, lanes) }, lane));
   return { sent, retried, failed };
 }

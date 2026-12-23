@@ -40,7 +40,7 @@ export function webhooksContract(name: string, make: TenancyFactory): void {
 
     test('a manager subscribes in their own name; the secret is never read back', async () => {
       const run = await school();
-      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET));
+      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET, 20));
       const list = await run('o', tx => tx.hooks.list(TN));
       assert.deepEqual(
         list.map(w => [w.id, w.status, w.createdBy, w.events]),
@@ -49,25 +49,33 @@ export function webhooksContract(name: string, make: TenancyFactory): void {
       assert.ok(!JSON.stringify(list).includes('whsec_'));
       assert.equal((await run('o', tx => tx.hooks.get('wh_contract1')))?.url, 'https://hooks.example.org/noema');
       await assert.rejects(
-        run('o', tx => tx.hooks.subscribe(hook('wh_contract2', 't'), SECRET)),
+        run('o', tx => tx.hooks.subscribe(hook('wh_contract2', 't'), SECRET, 20)),
         'not in another’s name',
       );
     });
 
     test('nobody else: a teacher, or the manager of another tenant', async () => {
       const run = await school();
-      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET));
-      await assert.rejects(run('t', tx => tx.hooks.subscribe(hook('wh_contract3', 't'), SECRET)));
-      await assert.rejects(run('x', tx => tx.hooks.subscribe(hook('wh_contract4', 'x'), SECRET)));
+      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET, 20));
+      await assert.rejects(run('t', tx => tx.hooks.subscribe(hook('wh_contract3', 't'), SECRET, 20)));
+      await assert.rejects(run('x', tx => tx.hooks.subscribe(hook('wh_contract4', 'x'), SECRET, 20)));
       assert.deepEqual(await run('t', tx => tx.hooks.list(TN)), []);
       assert.equal(await run('x', tx => tx.hooks.get('wh_contract1')), null);
       assert.equal(await run('x', tx => tx.hooks.disable('wh_contract1', T0 + 1, 'unsubscribed')), false);
       assert.equal(await run('t', tx => tx.hooks.replay('wh_contract1', { since: 0 }, T0 + 1, () => 'r1')), 0);
     });
 
+    test('no more than the tenant’s limit of active subscriptions', async () => {
+      const run = await school();
+      assert.equal(await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET, 1)), true);
+      assert.equal(await run('o', tx => tx.hooks.subscribe(hook('wh_contract2'), SECRET, 1)), false);
+      await run('o', tx => tx.hooks.disable('wh_contract1', T0 + 1, 'unsubscribed'));
+      assert.equal(await run('o', tx => tx.hooks.subscribe(hook('wh_contract3'), SECRET, 1)), true);
+    });
+
     test('a subscription stops once; nothing to replay yet', async () => {
       const run = await school();
-      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET));
+      await run('o', tx => tx.hooks.subscribe(hook('wh_contract1'), SECRET, 20));
       assert.equal(await run('o', tx => tx.hooks.replay('wh_contract1', { since: 0 }, T0 + 1, () => 'r1')), 0);
       assert.deepEqual(await run('o', tx => tx.hooks.deliveries('wh_contract1', 10)), []);
       assert.equal(await run('o', tx => tx.hooks.disable('wh_contract1', T0 + 2, 'unsubscribed')), true);

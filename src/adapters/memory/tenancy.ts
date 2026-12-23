@@ -1216,12 +1216,14 @@ function hooksFor(db: { t: Tables }, person: string): WebhookStore {
   });
   const visible = (w: WebhookSubscription): boolean => rowAllowed(ps.select, subRow(w), f);
   return {
-    subscribe(w, secret) {
+    subscribe(w, secret, max) {
       if (!new RegExp(WEBHOOK_ID_PATTERN).test(w.id)) return Promise.reject(new Error(`bad webhook id ${w.id}`));
       if (!rowAllowed(ps.insert, subRow(w), f)) return refused('this webhook');
       if (db.t.webhooks.has(w.id)) return Promise.reject(new Error(`webhook ${w.id} exists`));
+      if ([...db.t.webhooks.values()].filter(x => x.tenantId === w.tenantId && x.status === 'active').length >= max)
+        return Promise.resolve(false);
       db.t.webhooks.set(w.id, { ...w, secret });
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     list(tenantId) {
       return Promise.resolve(
@@ -1289,6 +1291,10 @@ export function memoryWebhookQueue(tenancy: MemoryTenancy): WebhookQueue {
     fanout(e, body, now) {
       const tenant = e.tenantid;
       if (!tenant) return Promise.resolve(0);
+      // an erasure under way of someone the body names: nothing leaves (as inst.webhook_fanout)
+      for (const r of db.t.erasures.values())
+        if (r.tenantId === tenant && (r.status === 'requested' || r.status === 'running') && body.includes(JSON.stringify(r.subjectId)))
+          return Promise.resolve(0);
       const name = e.type.split('.').slice(2, -1).join('.');
       let n = 0;
       for (const w of db.t.webhooks.values()) {

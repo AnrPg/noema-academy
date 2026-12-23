@@ -372,13 +372,11 @@ Input:
           "CredentialRuleDefined",
           "CriterionMarked",
           "CsvExportRequested",
-          "DataExportRequested",
           "DeliveryConfigured",
           "DiagnosisSubmitted",
           "DistractorFlagged",
           "DistractorTagged",
           "DomainVerified",
-          "DpaSigned",
           "DraftProduced",
           "EnrolmentActivated",
           "EnrolmentArchived",
@@ -388,8 +386,6 @@ Input:
           "EnrolmentSuspended",
           "EnrolmentTransferred",
           "EnrolmentWithdrawn",
-          "ErasureCompleted",
-          "ErasureRequested",
           "EvaluationClosed",
           "EvaluationOpened",
           "EvaluationSubmitted",
@@ -532,7 +528,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 204
+      "maxItems": 200
     },
     "description": {
       "type": "string",

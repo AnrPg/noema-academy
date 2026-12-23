@@ -74,4 +74,7 @@ test('the sender: refuses a name that resolves to a private address; signs what 
   const h = posted[0] ?? {};
   assert.equal(h['webhook-id'], 'ev1');
   assert.ok(verifyWebhook(work.secret, h, '{}', 1_700_000_000));
+  // one deadline, the lookup included
+  const slow = httpWebhookSender({ timeoutMs: 30, resolve: () => new Promise(() => undefined) });
+  assert.deepEqual(await slow.send(work, 1_700_000_000_000), { error: 'timeout' });
 });

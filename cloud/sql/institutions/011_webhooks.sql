@@ -65,6 +65,12 @@ declare
 begin
   perform inst.webhook_worker_only();
   if p_event ->> 'tenantid' is null then return 0; end if;
+  -- an erasure under way of someone the body names: nothing leaves (the saga then deletes what was sent naming them)
+  if exists (select 1 from inst.erasure_requests r
+              where r.tenant_id = p_event ->> 'tenantid' and r.status in ('requested', 'running')
+                and position(to_jsonb(r.subject_id)::text in p_body) > 0) then
+    return 0;
+  end if;
   insert into inst.webhook_deliveries (id, subscription_id, tenant_id, event_id, event_type, body, due_at, created_at)
   select 'wd_' || substr(encode(sha256(convert_to(s.id || ':' || (p_event ->> 'id'), 'UTF8')), 'hex'), 1, 32), s.id, s.tenant_id, p_event ->> 'id', t, p_body, p_now, p_now
     from inst.webhook_subscriptions s

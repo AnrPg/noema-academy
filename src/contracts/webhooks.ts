@@ -13,13 +13,14 @@ import { EVENT_CATALOG } from './events/cloudevents.ts';
 
 export const WEBHOOK_ID_PATTERN = '^wh_[A-Za-z0-9_-]{6,64}$';
 export const WEBHOOK_DELIVERY_ID_PATTERN = '^wd_[A-Za-z0-9_-]{6,80}$';
-/** contexts of a learner's learning (C13 learning log, C14 evidence, C15 the learner's model): never by webhook */
-const LEARNING_CONTEXTS = new Set(['C13', 'C14', 'C15']);
+/** contexts of a learner's learning (C13 learning log, C14 evidence, C15 the learner's model), and of a person's rights
+ *  (C21: consent records, erasure and export requests, which name the person exercising them): never by webhook */
+const CLOSED_CONTEXTS = new Set(['C13', 'C14', 'C15', 'C21']);
 /** a person's own business */
 const PERSONAL = new Set(['NotificationPreferencesSet', 'NotificationsRead', 'NotificationDispatched']);
 /** The names of the events a webhook may subscribe to. */
 export const WEBHOOK_EVENTS: readonly string[] = Object.freeze(
-  EVENT_CATALOG.filter(e => e.privacy === 'ids_only' && !LEARNING_CONTEXTS.has(e.context) && !PERSONAL.has(e.name))
+  EVENT_CATALOG.filter(e => e.privacy === 'ids_only' && !CLOSED_CONTEXTS.has(e.context) && !PERSONAL.has(e.name))
     .map(e => e.name)
     .sort(),
 );

@@ -66,12 +66,20 @@ const deliveryOf = (r: DeliveryRow): WebhookDelivery => ({
 /** The store for the person the transaction was opened for. */
 export function pgWebhookStore(tx: SqlClient): WebhookStore {
   return {
-    async subscribe(w, secret) {
+    async subscribe(w, secret, max) {
+      // one subscription of the tenant at a time: the count and the insert agree
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('inst.webhook_subscriptions:' || $1, 0))", [w.tenantId]);
+      const [c] = await tx.query<{ n: number }>(
+        "select count(*)::int as n from inst.webhook_subscriptions where tenant_id = $1 and status = 'active'",
+        [w.tenantId],
+      );
+      if ((c?.n ?? 0) >= max) return false;
       await tx.query(
         `insert into inst.webhook_subscriptions (id, tenant_id, url, events, description, secret, status, created_by, created_at)
          values ($1, $2, $3, $4::text[], $5, $6, $7, $8, $9)`,
         [w.id, w.tenantId, w.url, w.events, w.description, secret, w.status, w.createdBy, w.createdAt],
       );
+      return true;
     },
     async list(tenantId) {
       const rows = await tx.query<SubRow>(

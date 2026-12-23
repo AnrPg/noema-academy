@@ -9045,13 +9045,11 @@
                         "CredentialRuleDefined",
                         "CriterionMarked",
                         "CsvExportRequested",
-                        "DataExportRequested",
                         "DeliveryConfigured",
                         "DiagnosisSubmitted",
                         "DistractorFlagged",
                         "DistractorTagged",
                         "DomainVerified",
-                        "DpaSigned",
                         "DraftProduced",
                         "EnrolmentActivated",
                         "EnrolmentArchived",
@@ -9061,8 +9059,6 @@
                         "EnrolmentSuspended",
                         "EnrolmentTransferred",
                         "EnrolmentWithdrawn",
-                        "ErasureCompleted",
-                        "ErasureRequested",
                         "EvaluationClosed",
                         "EvaluationOpened",
                         "EvaluationSubmitted",
@@ -9205,7 +9201,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 204
+                    "maxItems": 200
                   },
                   "description": {
                     "type": "string",

@@ -334,6 +334,9 @@ try:
     ok(psql(f"select inst.webhook_fanout({ev('ev_w1', 'InvitationAccepted', 'tn_b')}, '{{\"p\": \"l\"}}', 10)") == ['1'], 'an event of B of a kind named: one delivery')
     ok(psql(f"select inst.webhook_fanout({ev('ev_w1', 'InvitationAccepted', 'tn_b')}, '{{}}', 11)") == ['0'], 'the same event again: none')
     ok(psql(f"select inst.webhook_fanout({ev('ev_w2', 'InvitationCreated', 'tn_b')}, '{{}}', 12)") == ['0'] and psql(f"select inst.webhook_fanout({ev('ev_w3', 'InvitationAccepted', 'tn_a')}, '{{}}', 12)") == ['0'], 'another kind, or another tenant’s event: none')
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, status, created_at) values ('er_whtest1', 'tn_b', 'zz', 'b', 'requested', 1)")
+    ok(psql(f"select inst.webhook_fanout({ev('ev_w4', 'InvitationAccepted', 'tn_b')}, '{{\"p\": \"zz\"}}', 13)") == ['0'], 'none that names someone whose erasure is under way')
+    psql("delete from inst.erasure_requests where id = 'er_whtest1'")
     claimed = psql("select id || ' ' || url || ' ' || secret || ' ' || event_id || ' ' || attempts from inst.claim_webhooks(20, 10)")
     ok(len(claimed) == 1 and claimed[0].endswith(sec + ' ev_w1 1'), 'the worker claims it, with the address and the secret')
     did = claimed[0].split(' ')[0]
