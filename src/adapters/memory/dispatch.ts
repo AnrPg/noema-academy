@@ -141,7 +141,10 @@ export const memoryPlatformTx =
 
 type Row = { -readonly [K in keyof Job]: Job[K] } & { worker?: string };
 
-export function memoryJobStore(): JobStore {
+export function memoryJobStore(): JobStore & {
+  /** an erasure's platform step: drop an owner's jobs in a tenant (inst.erase_step in Postgres); how many */
+  readonly forget: (tenant: string, owner: string) => number;
+} {
   const jobs = new Map<string, Row>();
   const copy = (r: Row): Job => {
     const job: Row = { ...r };
@@ -149,6 +152,11 @@ export function memoryJobStore(): JobStore {
     return job;
   };
   return {
+    forget(tenant, owner) {
+      let n = 0;
+      for (const [id, j] of jobs) if (j.tenant === tenant && j.owner === owner && jobs.delete(id)) n++;
+      return n;
+    },
     create(j: NewJob, now) {
       const row: Row = {
         id: j.id,

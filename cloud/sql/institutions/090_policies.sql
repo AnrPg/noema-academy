@@ -131,3 +131,34 @@ drop policy if exists dpa_signatures_remove on inst.dpa_signatures;
 drop policy if exists dpa_signatures_own on inst.dpa_signatures;
 create policy dpa_signatures_read on inst.dpa_signatures for select using (inst.person_holds(tenant_id));
 create policy dpa_signatures_create on inst.dpa_signatures for insert with check (signed_by = inst.current_person() and inst.person_holds(tenant_id, array['owner']));
+
+-- retention_policies
+alter table inst.retention_policies enable row level security;
+drop policy if exists retention_policies_read on inst.retention_policies;
+drop policy if exists retention_policies_create on inst.retention_policies;
+drop policy if exists retention_policies_change on inst.retention_policies;
+drop policy if exists retention_policies_remove on inst.retention_policies;
+drop policy if exists retention_policies_own on inst.retention_policies;
+create policy retention_policies_read on inst.retention_policies for select using (inst.person_holds(tenant_id));
+create policy retention_policies_create on inst.retention_policies for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+create policy retention_policies_change on inst.retention_policies for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+
+-- erasure_requests
+alter table inst.erasure_requests enable row level security;
+drop policy if exists erasure_requests_read on inst.erasure_requests;
+drop policy if exists erasure_requests_create on inst.erasure_requests;
+drop policy if exists erasure_requests_change on inst.erasure_requests;
+drop policy if exists erasure_requests_remove on inst.erasure_requests;
+drop policy if exists erasure_requests_own on inst.erasure_requests;
+create policy erasure_requests_read on inst.erasure_requests for select using (requested_by = inst.current_person() or (inst.person_holds(tenant_id) and subject_id = inst.current_person()) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy erasure_requests_create on inst.erasure_requests for insert with check (requested_by = inst.current_person() and status = 'requested' and ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_related(tenant_id, 'guardian_of', subject_id) and inst.person_marked(tenant_id, subject_id))));
+
+-- erasure_steps
+alter table inst.erasure_steps enable row level security;
+drop policy if exists erasure_steps_read on inst.erasure_steps;
+drop policy if exists erasure_steps_create on inst.erasure_steps;
+drop policy if exists erasure_steps_change on inst.erasure_steps;
+drop policy if exists erasure_steps_remove on inst.erasure_steps;
+drop policy if exists erasure_steps_own on inst.erasure_steps;
+create policy erasure_steps_read on inst.erasure_steps for select using (requested_by = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy erasure_steps_create on inst.erasure_steps for insert with check (false);

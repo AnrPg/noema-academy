@@ -5,6 +5,8 @@ import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
 import { otlpHeaders } from './api.ts';
 import { createWorker } from './noema-worker.ts';
+import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
+import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
 
 const randomFill = (buf: Uint8Array): Uint8Array => {
   crypto.getRandomValues(new Uint8Array(buf.buffer as ArrayBuffer, buf.byteOffset, buf.length));
@@ -42,6 +44,12 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     worker: env['HOSTNAME'] ?? `worker-${String(process.pid)}`,
   });
   // the subscribers and job handlers of later PRs are added here
+  const tenancy = pgTenancyTx(sql);
+  const name = env['HOSTNAME'] ?? `worker-${String(process.pid)}`;
+  const newId = (): string => crypto.randomUUID();
+  // M2-RET: the erasure saga, the export job and the retention sweep (with the hourly outbox purge)
+  worker.subscribe(ERASURE_SUBSCRIBER, erasureSaga({ transact: tenancy, now: Date.now, newId }));
+  worker.handleJob('audit.request_export', exportJob({ transact: tenancy, now: Date.now }));
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;
@@ -66,7 +74,10 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
       if (!ran && !stopped()) await sleep(1000);
     }
   });
-  const purge = setInterval(() => void worker.purge().catch(() => 0), 3_600_000);
+  const purge = setInterval(() => {
+    void worker.purge().catch(() => 0);
+    void sweepRetention(tenancy, Date.now(), name).catch(failed('noema.worker.retention'));
+  }, 3_600_000);
   const flush = setInterval(() => void tracer.flush(), 10_000);
   const stop = async (): Promise<void> => {
     run.stopping = true;

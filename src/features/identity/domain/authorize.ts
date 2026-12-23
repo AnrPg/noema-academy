@@ -223,11 +223,15 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.request_guardian_consent': 'consent.manage',
   'audit.get_dpa': 'tenant.read',
   'audit.sign_dpa': 'dpa.sign',
+  // retention periods: any member reads them, a manager sets them (M2-RET)
+  'audit.get_retention': 'tenant.read',
+  'audit.set_retention': 'retention.manage',
 });
 /**
  * Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the
  * role list; a learner's consents are given, withdrawn and read by the learner or a guardian of theirs, and read by the
- * tenant's managers: src/features/identity/domain/consent.ts).
+ * tenant's managers: src/features/identity/domain/consent.ts; erasure and export likewise:
+ * src/features/compliance/domain/retention.ts).
  */
 export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   'org.create_tenant',
@@ -237,4 +241,9 @@ export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   'iam.record_consent',
   'iam.withdraw_consent',
   'iam.get_consents',
+  // erasure and export (M2-RET): the person themselves, a guardian of a learner marked under age, or a manager
+  // (erasure.request; src/features/compliance/domain/retention.ts)
+  'audit.request_erasure',
+  'audit.get_erasure',
+  'audit.request_export',
 ]);

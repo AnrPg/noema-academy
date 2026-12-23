@@ -11,6 +11,7 @@ import { tenancyContract } from '../../ports/contract/tenancy.contract.ts';
 import { accessContract } from '../../ports/contract/access.contract.ts';
 import { auditContract } from '../../ports/contract/audit.contract.ts';
 import { consentContract } from '../../ports/contract/consent.contract.ts';
+import { retentionContract } from '../../ports/contract/retention.contract.ts';
 
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
@@ -22,7 +23,7 @@ if (!url) {
   const fresh = async () => {
     const admin = pgClient(process.env['NOEMA_TEST_ADMIN_URL'] ?? url, { application: 'noema-test-admin' });
     await admin.query(
-      'truncate inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
+      'truncate inst.erasure_steps, inst.erasure_requests, inst.retention_policies, inst.consents, inst.under_age, inst.guardian_requests, inst.dpa_signatures, inst.audit_log, inst.oversight_items, inst.grants, inst.service_principals, inst.relations, inst.person_state, inst.memberships, inst.tenants, inst.outbox cascade',
     );
     await admin.end();
     return pgTenancyTx(db);
@@ -31,4 +32,5 @@ if (!url) {
   accessContract('postgres', fresh);
   auditContract('postgres', fresh);
   consentContract('postgres', fresh);
+  retentionContract('postgres', fresh);
 }

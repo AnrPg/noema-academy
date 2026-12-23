@@ -13,6 +13,7 @@ import { handleTenancyOperations } from '../features/org/application/tenancy.ts'
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleAuditOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
+import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -120,6 +121,10 @@ const INSTRUCTIONS =
   'noema-api: every tool is an operation of the noema-lite registry. Call noema_ops_search to find one and noema_ops_describe ' +
   'for its schemas; each answer carries data, reasons, nextActions and a receipt.';
 
+/** The erasure's platform step over a memory job store (Postgres runs it in inst.erase_step). */
+export const forgetOf = (jobs: JobStore): ((tenant: string, owner: string) => number) | undefined =>
+  'forget' in jobs && typeof jobs.forget === 'function' ? (jobs.forget as (tenant: string, owner: string) => number) : undefined;
+
 /** The server from its environment; `parts` replaces a piece (tests wire their own bus, clock and tracer). */
 export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const now = parts.now ?? Date.now;
@@ -141,7 +146,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let bus = parts.bus;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
-    const tenancy = parts.tenancy ?? (!parts.outbox && db ? pgTenancyTx(db) : memoryTenancy(outbox).transact);
+    const tenancy =
+      parts.tenancy ?? (!parts.outbox && db ? pgTenancyTx(db) : memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) }).transact);
     // every call passes human oversight once it is valid and new (approve: agents wait for a person)
     bus = createOperationBus({ registry, clock: { now }, newId, guard: oversightGuard({ transact: tenancy, now, newId }) });
     // the registry is served for every operation the server answers, never for the device's own
@@ -156,6 +162,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // consents and the DPA (I1-CONS)
     handleConsentOperations(own, { transact: tenancy, now, newId });
     handleDpaOperations(own, { transact: tenancy, now, newId });
+    // retention, erasure and export (M2-RET); the saga and the export job run in the worker
+    handleRetentionOperations(own, { transact: tenancy, platform: transact, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

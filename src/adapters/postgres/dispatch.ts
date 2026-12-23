@@ -57,7 +57,9 @@ export function pgQueue(sql: SqlClient): MessageQueue {
   const made = new Set<string>();
   const ensure = async (q: string): Promise<void> => {
     if (made.has(q)) return;
-    await sql.query('select pgmq.create($1)', [queueName(q)]);
+    // a queue made by a migration (pgmq.create needs more than the API's role may have) is used as it is
+    const known = await sql.query('select 1 from pgmq.list_queues() where queue_name = $1', [queueName(q)]);
+    if (!known.length) await sql.query('select pgmq.create($1)', [queueName(q)]);
     made.add(q);
   };
   return {

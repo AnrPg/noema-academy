@@ -13,6 +13,8 @@ import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '..
 import { sha256Hex } from '../../kernel/bytes.ts';
 import { currentConsents, type Consent, type DpaSignature, type GuardianRequest, type UnderAge } from '../../contracts/consent.ts';
 import type { ConsentStore } from '../../ports/consent.ts';
+import { ERASURE_CONTEXTS, erasedId, type ErasureRequest, type ErasureStep, type RetentionPolicy } from '../../contracts/retention.ts';
+import type { RetentionStore, StepResult } from '../../ports/retention.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -32,6 +34,9 @@ interface Tables {
   underAge: Map<string, UnderAge>;
   requests: GuardianRequest[];
   dpas: DpaSignature[];
+  retention: RetentionPolicy[];
+  erasures: Map<string, ErasureRequest>;
+  steps: ErasureStep[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -48,6 +53,9 @@ const copy = (t: Tables): Tables => ({
   underAge: new Map(t.underAge),
   requests: [...t.requests],
   dpas: [...t.dpas],
+  retention: [...t.retention],
+  erasures: new Map(t.erasures),
+  steps: [...t.steps],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -384,13 +392,193 @@ function consentFor(db: { t: Tables }, person: string): ConsentStore {
   };
 }
 
+const DAY_MS = 86_400_000;
+const DEFAULT_DAYS: Readonly<Record<string, number>> = {
+  oversight_items: 730,
+  withdrawn_consents: 1825,
+  guardian_requests: 365,
+  erasure_receipts: 3650,
+};
+
+/** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
+function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOptions): RetentionStore {
+  const f = factsFor(db, person);
+  const pp = policyOf('retention_policies');
+  const pe = policyOf('erasure_requests');
+  const ps = policyOf('erasure_steps');
+  const policyRow = (p: RetentionPolicy) => ({ tenant_id: p.tenantId, set_by: p.setBy });
+  const erasureRow = (r: ErasureRequest) => ({
+    tenant_id: r.tenantId,
+    subject_id: r.subjectId,
+    requested_by: r.requestedBy,
+    status: r.status,
+  });
+  const days = (tenant: string, category: string): number =>
+    db.t.retention.find(p => p.tenantId === tenant && p.category === category)?.days ?? DEFAULT_DAYS[category] ?? 3650;
+  const count = <T>(list: T[], gone: (x: T) => boolean): [T[], number] => {
+    const kept = list.filter(x => !gone(x));
+    return [kept, list.length - kept.length];
+  };
+  return {
+    policies(tenantId) {
+      return Promise.resolve(db.t.retention.filter(p => p.tenantId === tenantId && rowAllowed(pp.select, policyRow(p), f)));
+    },
+    setPolicy(p) {
+      const i = db.t.retention.findIndex(x => x.tenantId === p.tenantId && x.category === p.category);
+      const was = db.t.retention[i];
+      const allowed = was
+        ? !!pp.update && rowAllowed(pp.update, policyRow(was), f) && rowAllowed(pp.updateCheck ?? pp.update, policyRow(p), f)
+        : rowAllowed(pp.insert, policyRow(p), f);
+      if (!allowed) return refused('this retention policy');
+      if (was) db.t.retention[i] = p;
+      else db.t.retention.push(p);
+      return Promise.resolve();
+    },
+    requestErasure(r) {
+      if (db.t.erasures.has(r.id)) return Promise.reject(new Error(`erasure ${r.id} exists`));
+      if (!rowAllowed(pe.insert, erasureRow(r), f)) return refused('this erasure request');
+      const m = db.t.members.get(key(r.tenantId, r.subjectId));
+      if (m && m.status === 'active' && m.roles.includes('owner')) return Promise.resolve(false);
+      db.t.erasures.set(r.id, r);
+      return Promise.resolve(true);
+    },
+    erasure(id) {
+      const r = db.t.erasures.get(id);
+      return Promise.resolve(r && rowAllowed(pe.select, erasureRow(r), f) ? r : null);
+    },
+    steps(id) {
+      const r = db.t.erasures.get(id);
+      if (!r) return Promise.resolve([]);
+      const row = { tenant_id: r.tenantId, requested_by: r.requestedBy };
+      return Promise.resolve(rowAllowed(ps.select, row, f) ? db.t.steps.filter(s => s.requestId === id) : []);
+    },
+    eraseStep(id, context, at) {
+      const r = db.t.erasures.get(id);
+      if (!r || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(null);
+      const done = db.t.steps.find(s => s.requestId === id && s.context === context);
+      if (done) return Promise.resolve({ erased: done.erased, anonymised: done.anonymised, retained: done.retained });
+      db.t.erasures.set(id, { ...r, status: 'running' });
+      const t = r.tenantId;
+      const who = r.subjectId;
+      const anon = erasedId(id);
+      const erased: Record<string, number> = {};
+      const anonymised: Record<string, number> = {};
+      const retained: string[] = [];
+      if (context === 'identity') {
+        [db.t.relations, erased['relations']] = count(db.t.relations, x => x.tenantId === t && (x.subjectId === who || x.objectId === who));
+        erased['person_state'] = db.t.active.get(who) === t ? 1 : 0;
+        if (erased['person_state']) db.t.active.delete(who);
+        erased['memberships'] = db.t.members.delete(key(t, who)) ? 1 : 0;
+      } else if (context === 'consent') {
+        let a = 0;
+        let g = 0;
+        let w = 0;
+        db.t.consents = db.t.consents.map(c => {
+          if (c.tenantId !== t) return c;
+          let next = c;
+          if (c.subjectId === who) {
+            next = { ...next, subjectId: anon };
+            a++;
+          }
+          if (c.givenBy === who) {
+            next = { ...next, givenBy: anon };
+            g++;
+          }
+          if (c.withdrawnBy === who) {
+            next = { ...next, withdrawnBy: anon };
+            w++;
+          }
+          return next;
+        });
+        Object.assign(anonymised, { consents: a, consents_given_by: g, consents_withdrawn_by: w });
+        erased['under_age'] = db.t.underAge.delete(key(t, who)) ? 1 : 0;
+        let marks = 0;
+        for (const [k, u] of db.t.underAge)
+          if (u.tenantId === t && u.markedBy === who) {
+            db.t.underAge.set(k, { ...u, markedBy: anon });
+            marks++;
+          }
+        anonymised['under_age_marked_by'] = marks;
+        [db.t.requests, erased['guardian_requests']] = count(
+          db.t.requests,
+          x => x.tenantId === t && (x.subjectId === who || x.guardianId === who || x.requestedBy === who),
+        );
+        retained.push('consents: kept anonymised as proof that consent was given and withdrawn (GDPR art. 7(1))');
+      } else if (context === 'oversight') {
+        let a = 0;
+        let d = 0;
+        for (const [k, i] of db.t.oversight) {
+          if (i.tenantId !== t) continue;
+          let next = i;
+          if (i.requestedBy === who) {
+            next = { ...next, requestedBy: anon };
+            a++;
+          }
+          if (i.decidedBy === who) {
+            next = { ...next, decidedBy: anon };
+            d++;
+          }
+          if (next !== i) db.t.oversight.set(k, next);
+        }
+        Object.assign(anonymised, { oversight_items: a, oversight_items_decided_by: d });
+        retained.push('oversight_items: kept anonymised as evidence of human oversight (AI Act art. 14)');
+      } else if (context === 'platform') {
+        erased['jobs'] = opts.forgetJobs?.(t, who) ?? 0;
+      } else {
+        retained.push('audit_log: kept as the law requires (AI Act art. 19, 26(6); GDPR art. 17(3)(b), (e)), ids only');
+      }
+      const step: ErasureStep = { requestId: id, context, erased, anonymised, retained, at };
+      db.t.steps.push(step);
+      const out: StepResult = { erased, anonymised, retained };
+      return Promise.resolve(out);
+    },
+    finishErasure(id, at) {
+      const r = db.t.erasures.get(id);
+      const all = ERASURE_CONTEXTS.every(c => db.t.steps.some(s => s.requestId === id && s.context === c));
+      if (!r || !all || r.requestedBy !== person || (r.status !== 'requested' && r.status !== 'running')) return Promise.resolve(false);
+      db.t.erasures.set(id, { ...r, status: 'done', finishedAt: at });
+      return Promise.resolve(true);
+    },
+    sweep(now) {
+      const old = (tenant: string, category: string, at: number | null): boolean =>
+        at !== null && at < now - DAY_MS * days(tenant, category);
+      let items = 0;
+      let receipts = 0;
+      for (const [k, i] of db.t.oversight)
+        if ((i.status === 'rejected' || i.status === 'used') && old(i.tenantId, 'oversight_items', i.decidedAt ?? i.createdAt)) {
+          db.t.oversight.delete(k);
+          items++;
+        }
+      const out: Record<string, number> = { oversight_items: items };
+      [db.t.consents, out['withdrawn_consents']] = count(
+        db.t.consents,
+        c => c.status === 'withdrawn' && old(c.tenantId, 'withdrawn_consents', c.withdrawnAt),
+      );
+      [db.t.requests, out['guardian_requests']] = count(db.t.requests, r => old(r.tenantId, 'guardian_requests', r.requestedAt));
+      for (const [k, r] of db.t.erasures)
+        if (r.status === 'done' && old(r.tenantId, 'erasure_receipts', r.finishedAt)) {
+          db.t.erasures.delete(k);
+          db.t.steps = db.t.steps.filter(s => s.requestId !== k);
+          receipts++;
+        }
+      out['erasure_receipts'] = receipts;
+      return Promise.resolve(out);
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
   as(person: string): TenancyStore;
 }
 
-export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
+export interface MemoryTenancyOptions {
+  /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
+  readonly forgetJobs?: ((tenant: string, owner: string) => number) | undefined;
+}
+
+export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions = {}): MemoryTenancy {
   const empty: Tables = {
     tenants: new Map(),
     members: new Map(),
@@ -404,6 +592,9 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
     underAge: new Map(),
     requests: [],
     dpas: [],
+    retention: [],
+    erasures: new Map(),
+    steps: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -429,6 +620,7 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
             audit: auditFor(db, person),
             oversight: oversightFor(db, person),
             consent: consentFor(db, person),
+            retention: retentionFor(db, person, opts),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

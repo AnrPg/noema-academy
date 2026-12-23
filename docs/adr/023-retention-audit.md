@@ -55,3 +55,27 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   signed DPA is refused from E1-INV on, which checks `ConsentStore.dpa`.
 - Giving, withdrawing and signing are a person's own acts: they are served over HTTP, not to agents over MCP. Every
   change and refusal is audited. Gates: `tests/consent_withdraw.js` and `tests/rls_isolation.py`.
+
+## Implementation of retention, erasure and export (M2-RET, phase 2)
+
+- Each category of server data has a period (`RETENTION_CATEGORIES` in `src/contracts/retention.ts`): a default and the
+  range a tenant's managers may set it in (`audit.set_retention`; the minimum is what the law asks to keep, e.g. six
+  months of logs under AI Act art. 19 and 26(6)). Every member reads them with their legal basis (`audit.get_retention`).
+  The worker's hourly sweep (`inst.retention_sweep`) deletes rejected or used oversight items, withdrawn consents,
+  guardian requests and erasure receipts older than their period. The audit log is not swept: trimming its chain needs
+  an archived head (a later task).
+- An erasure (`audit.request_erasure`) is asked by the person, by a guardian of a learner marked under age, or by a
+  manager (`src/features/compliance/domain/retention.ts`); an active owner hands the tenant over first. The request and
+  `ErasureRequested` commit together; the worker's subscriber `compliance_erasure` runs the saga: one step per context of
+  `ERASURE_CONTEXTS` (identity, consent, oversight, platform, audit), each in its own transaction through
+  `inst.erase_step`, as the person who asked, and done once, so a saga cut off half way resumes without redoing a step.
+  Each step deletes what is personal, anonymises what must stay as proof (consents, GDPR art. 7(1); oversight
+  decisions, AI Act art. 14) under `erased:<request>`, an id linked to nobody, and records what it kept and why. The
+  last step's transaction closes the request, audits it and emits `ErasureCompleted`; the receipt (`audit.get_erasure`)
+  holds ids and counts only. The audit log keeps its entries (ids only), as the law requires. A later package that keeps
+  personal data on the server adds its context to `ERASURE_CONTEXTS` and its step to `inst.erase_step`.
+- Export (`audit.request_export`, GDPR art. 15 and 20) is a job of the person themselves or of a guardian of a marked
+  learner: the worker reads, under row-level security as that person, their membership, relations, consents, under-age
+  mark and guardian requests into one `noema.export/v1` document, the job's result (`jobs.get`).
+- Asking for an erasure or an export is a person's own act, served over HTTP only; reading the periods and a receipt is
+  served to agents too. Gates: `tests/erasure_saga.js` and `tests/rls_isolation.py`.

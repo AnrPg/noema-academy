@@ -1,0 +1,170 @@
+/// <reference types="node" />
+/**
+ * The RetentionStore contract (plan M2-RET): every adapter passes it, with the same answers as
+ * cloud/sql/institutions/006_retention.sql and the generated policies. `make()` gives a fresh, empty unit of work.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ERASURE_CONTEXTS, erasedId, type ErasureRequest } from '../../contracts/retention.ts';
+import type { Consent } from '../../contracts/consent.ts';
+import type { Role } from '../../contracts/tenancy.ts';
+import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
+
+const T0 = Date.UTC(2026, 11, 23, 10);
+const DAY = 86_400_000;
+const TN = 'tn_rete01';
+const ask = (id: string, subjectId: string, requestedBy: string): ErasureRequest => ({
+  id,
+  tenantId: TN,
+  subjectId,
+  requestedBy,
+  status: 'requested',
+  createdAt: T0,
+  finishedAt: null,
+});
+const consent = (id: string, over: Partial<Consent> = {}): Consent => ({
+  id,
+  tenantId: TN,
+  subjectId: 'l',
+  purpose: 'learning_data',
+  textVersion: 'learning_data@2026-12-23',
+  basis: 'self',
+  givenBy: 'l',
+  status: 'given',
+  givenAt: T0,
+  withdrawnBy: null,
+  withdrawnAt: null,
+  ...over,
+});
+
+export function retentionContract(name: string, make: TenancyFactory): void {
+  describe(`RetentionStore contract: ${name}`, () => {
+    // o owns the tenant, a is an admin, l and k learners, g l's guardian, t a teacher of l, x an outsider
+    async function practice() {
+      const run = await make();
+      const s = sampleTenant(TN, 'o');
+      await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
+      const members: [string, Role][] = [
+        ['a', 'admin'],
+        ['l', 'learner'],
+        ['k', 'learner'],
+        ['g', 'guardian'],
+        ['t', 'teacher'],
+      ];
+      for (const [personId, role] of members)
+        await run('o', tx =>
+          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+        );
+      await run('o', tx =>
+        tx.access.addRelation({ tenantId: TN, subjectId: 'g', relation: 'guardian_of', objectId: 'l', createdBy: 'o', createdAt: T0 }),
+      );
+      await run('o', tx =>
+        tx.access.addRelation({ tenantId: TN, subjectId: 't', relation: 'teacher_of', objectId: 'l', createdBy: 'o', createdAt: T0 }),
+      );
+      return run;
+    }
+
+    test('every member reads the periods; a manager sets them, in their own name', async () => {
+      const run = await practice();
+      assert.deepEqual(await run('l', tx => tx.retention.policies(TN)), []);
+      const p = { tenantId: TN, category: 'oversight_items', days: 1095, setBy: 'a', setAt: T0 };
+      await assert.rejects(
+        run('t', tx => tx.retention.setPolicy({ ...p, setBy: 't' })),
+        'a teacher does not',
+      );
+      await assert.rejects(
+        run('o', tx => tx.retention.setPolicy(p)),
+        'the policy names who set it',
+      );
+      await run('a', tx => tx.retention.setPolicy(p));
+      await run('o', tx => tx.retention.setPolicy({ ...p, days: 900, setBy: 'o', setAt: T0 + 1 }));
+      for (const who of ['l', 't', 'g', 'a'])
+        assert.deepEqual(
+          (await run(who, tx => tx.retention.policies(TN))).map(x => [x.category, x.days, x.setBy]),
+          [['oversight_items', 900, 'o']],
+        );
+      assert.deepEqual(await run('x', tx => tx.retention.policies(TN)), [], 'an outsider sees none');
+    });
+
+    test('who may ask for an erasure: the person, a guardian of a marked learner, a manager; never of an active owner', async () => {
+      const run = await practice();
+      await assert.rejects(
+        run('t', tx => tx.retention.requestErasure(ask('er_000001', 'l', 't'))),
+        'a teacher may not',
+      );
+      await assert.rejects(
+        run('g', tx => tx.retention.requestErasure(ask('er_000001', 'l', 'g'))),
+        'a guardian of an unmarked learner',
+      );
+      await assert.rejects(
+        run('x', tx => tx.retention.requestErasure(ask('er_000001', 'x', 'x'))),
+        'an outsider',
+      );
+      await assert.rejects(
+        run('l', tx => tx.retention.requestErasure(ask('er_000001', 'l', 'a'))),
+        'the request names who asked',
+      );
+      await assert.rejects(
+        run('l', tx => tx.retention.requestErasure(ask('er_000001', 'k', 'l'))),
+        'a learner for another',
+      );
+      assert.equal(await run('a', tx => tx.retention.requestErasure(ask('er_000001', 'o', 'a'))), false, 'never the active owner');
+      assert.equal(await run('l', tx => tx.retention.requestErasure(ask('er_000001', 'l', 'l'))), true);
+      assert.equal(await run('a', tx => tx.retention.requestErasure(ask('er_000002', 'k', 'a'))), true);
+      await run('o', tx => tx.consent.markUnderAge({ tenantId: TN, personId: 'l', adultOn: null, markedBy: 'o', markedAt: T0 }));
+      assert.equal(await run('g', tx => tx.retention.requestErasure(ask('er_000003', 'l', 'g'))), true);
+      assert.equal((await run('l', tx => tx.retention.erasure('er_000001')))?.status, 'requested');
+      assert.equal((await run('o', tx => tx.retention.erasure('er_000001')))?.subjectId, 'l', 'a manager sees it');
+      assert.equal(await run('t', tx => tx.retention.erasure('er_000001')), null, 'a teacher does not');
+      assert.equal(await run('k', tx => tx.retention.erasure('er_000001')), null, 'nor another learner');
+    });
+
+    test('the steps run as the person who asked, once each; the receipt stays once the person is gone', async () => {
+      const run = await practice();
+      await run('l', tx => tx.consent.record(consent('cs_000001')));
+      assert.equal(await run('l', tx => tx.retention.requestErasure(ask('er_000001', 'l', 'l'))), true);
+      assert.equal(await run('a', tx => tx.retention.eraseStep('er_000001', 'identity', T0 + 1)), null, 'only the one who asked');
+      assert.equal(await run('l', tx => tx.retention.finishErasure('er_000001', T0 + 1)), false, 'not before every step');
+      const identity = await run('l', tx => tx.retention.eraseStep('er_000001', 'identity', T0 + 1));
+      assert.deepEqual(identity?.erased, { relations: 2, person_state: 0, memberships: 1 });
+      assert.deepEqual(await run('l', tx => tx.retention.eraseStep('er_000001', 'identity', T0 + 9)), identity, 'once');
+      assert.equal((await run('o', tx => tx.retention.erasure('er_000001')))?.status, 'running');
+      assert.equal(await run('o', tx => tx.tenancy.countMembers(TN)), 5, 'the learner is no longer a member');
+      const c = await run('l', tx => tx.retention.eraseStep('er_000001', 'consent', T0 + 2));
+      assert.ok(c);
+      assert.equal(c.anonymised['consents'], 1);
+      assert.ok(c.retained.some(r => r.startsWith('consents:')));
+      assert.deepEqual(await run('o', tx => tx.consent.list(TN, 'l')), [], 'nothing names the learner');
+      assert.deepEqual(
+        (await run('o', tx => tx.consent.list(TN, erasedId('er_000001')))).map(x => [x.id, x.givenBy]),
+        [['cs_000001', erasedId('er_000001')]],
+        'the proof stays, linked to nobody',
+      );
+      for (const context of ERASURE_CONTEXTS.slice(2))
+        assert.ok(await run('l', tx => tx.retention.eraseStep('er_000001', context, T0 + 3)));
+      assert.equal(await run('l', tx => tx.retention.finishErasure('er_000001', T0 + 4)), true);
+      assert.equal(await run('l', tx => tx.retention.finishErasure('er_000001', T0 + 5)), false, 'once');
+      assert.equal(await run('l', tx => tx.retention.eraseStep('er_000001', 'identity', T0 + 6)), null, 'a closed request runs nothing');
+      const done = await run('l', tx => tx.retention.erasure('er_000001'));
+      assert.deepEqual([done?.status, done?.finishedAt], ['done', T0 + 4], 'the person still sees the receipt');
+      assert.deepEqual((await run('a', tx => tx.retention.steps('er_000001'))).map(s => s.context).sort(), [...ERASURE_CONTEXTS].sort());
+      assert.deepEqual(await run('t', tx => tx.retention.steps('er_000001')), []);
+    });
+
+    test('the sweep deletes what is older than its period, the tenant’s own or the default', async () => {
+      const run = await practice();
+      await run('l', tx => tx.consent.record(consent('cs_000001')));
+      await run('l', tx => tx.consent.record(consent('cs_000002', { purpose: 'media' })));
+      await run('l', tx => tx.consent.withdraw(TN, 'l', 'learning_data', T0 + 1));
+      const later = T0 + 400 * DAY;
+      assert.equal((await run('o', tx => tx.retention.sweep(later)))['withdrawn_consents'], 0, 'within the default (1825 days)');
+      await run('o', tx => tx.retention.setPolicy({ tenantId: TN, category: 'withdrawn_consents', days: 365, setBy: 'o', setAt: T0 }));
+      assert.equal((await run('o', tx => tx.retention.sweep(later)))['withdrawn_consents'], 1);
+      assert.deepEqual(
+        (await run('l', tx => tx.consent.list(TN, 'l'))).map(x => x.id),
+        ['cs_000002'],
+        'a consent in force stays',
+      );
+    });
+  });
+}
