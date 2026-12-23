@@ -42,6 +42,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   tenant's managers see them, and a teacher's look is audited. The device's time of a hand-in is kept beside the
   arrival. Kept for `submissions` (default 730 days); an erasure deletes the learner's submissions, and the worker then
   removes their files.
+  Grades and comments (ADR 037): given by a class's teachers or the tenant's managers with the assignment's rubric; the
+  points are always worked out from the rubric, never typed in, and every grade given stays on record (the newest
+  counts). Only the learner, the class's teachers and the tenant's managers read them. They go with their submission;
+  an erasure of a teacher keeps what they gave, anonymised. A grade is a human's decision: the system only adds it up.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

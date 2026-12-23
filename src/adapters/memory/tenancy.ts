@@ -22,6 +22,8 @@ import type { ClassroomStore } from '../../ports/classroom.ts';
 import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
 import { assignmentsFor } from './assignments.ts';
 import { dropParts, memoryFileGarbage, submissionsFor } from './submissions.ts';
+import { dropFeedback, feedbackFor } from './feedback.ts';
+import type { Grade, InlineComment, Rubric } from '../../contracts/feedback.ts';
 import type { Submission, SubmissionPart } from '../../contracts/submissions.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
@@ -82,6 +84,9 @@ interface Tables {
   parts: SubmissionPart[];
   garbage: { id: number; bucket: string; path: string; at: number }[];
   garbageSeq: number;
+  rubrics: Map<string, Rubric>;
+  grades: Grade[];
+  comments: InlineComment[];
   webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
 }
 
@@ -122,6 +127,9 @@ const copy = (t: Tables): Tables => ({
   parts: [...t.parts],
   garbage: [...t.garbage],
   garbageSeq: t.garbageSeq,
+  rubrics: new Map(t.rubrics),
+  grades: [...t.grades],
+  comments: [...t.comments],
   webhookDeliveries: [...t.webhookDeliveries],
 });
 
@@ -694,6 +702,21 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         erased['submission_parts'] = dropParts(db.t, p => theirs.has(p.submissionId), at);
         for (const k of theirs) db.t.submissions.delete(k);
         erased['submissions'] = theirs.size;
+        dropFeedback(db.t, theirs);
+        // the grades, comments and rubrics the person gave stay with the class, anonymised
+        let gave = 0;
+        db.t.grades = db.t.grades.map(g => (g.tenantId === t && g.gradedBy === who ? (gave++, { ...g, gradedBy: anon }) : g));
+        anonymised['submission_grades_graded_by'] = gave;
+        gave = 0;
+        db.t.comments = db.t.comments.map(c => (c.tenantId === t && c.by === who ? (gave++, { ...c, by: anon }) : c));
+        anonymised['submission_comments_made_by'] = gave;
+        gave = 0;
+        for (const [k, rb] of db.t.rubrics)
+          if (rb.tenantId === t && rb.setBy === who) {
+            db.t.rubrics.set(k, { ...rb, setBy: anon });
+            gave++;
+          }
+        anonymised['assignment_rubrics_set_by'] = gave;
         // assignments: the person's own variants and extensions go; what they made or set stays, anonymised
         [db.t.variants, erased['assignment_variants']] = count(db.t.variants, x => x.tenantId === t && x.learnerId === who);
         [db.t.extensions, erased['assignment_extensions']] = count(db.t.extensions, x => x.tenantId === t && x.learnerId === who);
@@ -853,6 +876,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       );
       dropParts(db.t, p => aged.has(p.submissionId), now);
       for (const k of aged) db.t.submissions.delete(k);
+      dropFeedback(db.t, aged);
       out['submissions'] = aged.size;
       return Promise.resolve(out);
     },
@@ -1630,6 +1654,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     parts: [],
     garbage: [],
     garbageSeq: 0,
+    rubrics: new Map(),
+    grades: [],
+    comments: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -1665,6 +1692,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             hooks: hooksFor(db, person),
             assign: assignmentsFor(db, factsFor(db, person)),
             submit: submissionsFor(db, factsFor(db, person)),
+            feedback: feedbackFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

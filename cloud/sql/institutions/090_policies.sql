@@ -334,6 +334,37 @@ create policy submission_parts_read on inst.submission_parts for select using (l
 create policy submission_parts_create on inst.submission_parts for insert with check (learner_id = inst.current_person() and inst.person_holds(tenant_id));
 create policy submission_parts_change on inst.submission_parts for update using (learner_id = inst.current_person()) with check (learner_id = inst.current_person());
 
+-- assignment_rubrics
+alter table inst.assignment_rubrics enable row level security;
+drop policy if exists assignment_rubrics_read on inst.assignment_rubrics;
+drop policy if exists assignment_rubrics_create on inst.assignment_rubrics;
+drop policy if exists assignment_rubrics_change on inst.assignment_rubrics;
+drop policy if exists assignment_rubrics_remove on inst.assignment_rubrics;
+drop policy if exists assignment_rubrics_own on inst.assignment_rubrics;
+create policy assignment_rubrics_read on inst.assignment_rubrics for select using (inst.person_in_class(tenant_id, class_id, false) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy assignment_rubrics_create on inst.assignment_rubrics for insert with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy assignment_rubrics_change on inst.assignment_rubrics for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- submission_grades
+alter table inst.submission_grades enable row level security;
+drop policy if exists submission_grades_read on inst.submission_grades;
+drop policy if exists submission_grades_create on inst.submission_grades;
+drop policy if exists submission_grades_change on inst.submission_grades;
+drop policy if exists submission_grades_remove on inst.submission_grades;
+drop policy if exists submission_grades_own on inst.submission_grades;
+create policy submission_grades_read on inst.submission_grades for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy submission_grades_create on inst.submission_grades for insert with check (graded_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- submission_comments
+alter table inst.submission_comments enable row level security;
+drop policy if exists submission_comments_read on inst.submission_comments;
+drop policy if exists submission_comments_create on inst.submission_comments;
+drop policy if exists submission_comments_change on inst.submission_comments;
+drop policy if exists submission_comments_remove on inst.submission_comments;
+drop policy if exists submission_comments_own on inst.submission_comments;
+create policy submission_comments_read on inst.submission_comments for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy submission_comments_create on inst.submission_comments for insert with check (made_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- file_garbage
 alter table inst.file_garbage enable row level security;
 drop policy if exists file_garbage_read on inst.file_garbage;

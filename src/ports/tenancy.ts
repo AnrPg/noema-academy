@@ -12,6 +12,7 @@ import type { NotifyStore } from './notify.ts';
 import type { WebhookStore } from './webhooks.ts';
 import type { AssignmentStore } from './assignments.ts';
 import type { SubmissionStore } from './submissions.ts';
+import type { FeedbackStore } from './feedback.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -66,6 +67,8 @@ export interface TenancyTx {
   readonly assign: AssignmentStore;
   /** submissions and their parts (A1-ASG, part 2) */
   readonly submit: SubmissionStore;
+  /** rubrics, grades and comments (plan A1-ASG, part 3) */
+  readonly feedback: FeedbackStore;
   readonly outbox: ServerOutbox;
 }
 

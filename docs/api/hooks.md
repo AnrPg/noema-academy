@@ -486,6 +486,7 @@ Input:
           "RolloutModeSet",
           "RosterImported",
           "RosterSynced",
+          "RubricSet",
           "RuleVersionPublished",
           "ScorePosted",
           "ServicePrincipalCreated",
@@ -528,7 +529,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 200
+      "maxItems": 201
     },
     "description": {
       "type": "string",

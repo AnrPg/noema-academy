@@ -526,6 +526,33 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
     update: { self: 'learner_id' },
   },
+  // feedback (A1-ASG, part 3): a class's teachers and the tenant's managers, in their own name; a learner reads their
+  // own grades and comments, and the class's rubrics (the API shows a rubric only with what was published to them)
+  {
+    table: 'assignment_rubrics',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'submission_grades',
+    select: { any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'graded_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  {
+    table: 'submission_comments',
+    select: { any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
   // files waiting to leave the file store: the worker's alone (definer functions)
   { table: 'file_garbage', select: { any: [] }, insert: { any: [] } },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:

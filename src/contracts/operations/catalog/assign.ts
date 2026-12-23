@@ -28,6 +28,20 @@ import {
   PART_KINDS,
   SUBMISSION_ID_PATTERN,
 } from '../../submissions.ts';
+import {
+  ANCHOR_KINDS,
+  COMMENT_ID_PATTERN,
+  GRADE_ID_PATTERN,
+  MAX_COMMENT,
+  MAX_CRITERIA,
+  MAX_GRADE_COMMENT,
+  MAX_LEVEL_POINTS,
+  MAX_LEVEL_TEXT,
+  MAX_LEVELS,
+  MAX_RUBRIC_TEXT,
+  MIN_LEVELS,
+  RUBRIC_KEY_PATTERN,
+} from '../../feedback.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const CLASS_ID = str({ pattern: CLASS_ID_PATTERN });
@@ -149,6 +163,88 @@ const SUBMISSION_REQUIRED = [
 ];
 const submission = obj(SUBMISSION_PROPS, SUBMISSION_REQUIRED);
 const submissionOnce = obj({ ...SUBMISSION_PROPS, already: bool() }, [...SUBMISSION_REQUIRED, 'already']);
+
+const KEY = str({ pattern: RUBRIC_KEY_PATTERN });
+const POINTS = { type: 'number', minimum: 0, maximum: MAX_LEVEL_POINTS } as const;
+const level = obj(
+  {
+    id: KEY,
+    label: str({ minLength: 1, maxLength: MAX_RUBRIC_TEXT }),
+    points: POINTS,
+    description: str({ maxLength: MAX_LEVEL_TEXT }),
+  },
+  ['id', 'label', 'points'],
+);
+const criterion = obj(
+  {
+    id: KEY,
+    title: str({ minLength: 1, maxLength: MAX_RUBRIC_TEXT }),
+    levels: arr(level, { minItems: MIN_LEVELS, maxItems: MAX_LEVELS }),
+  },
+  ['id', 'title', 'levels'],
+);
+const CRITERIA = arr(criterion, { minItems: 1, maxItems: MAX_CRITERIA });
+const rubric = obj(
+  { assignmentId: ASSIGNMENT_ID, criteria: CRITERIA, maxPoints: { type: 'number', minimum: 0 }, setBy: str(), setAt: WHEN },
+  ['assignmentId', 'criteria', 'maxPoints', 'setBy', 'setAt'],
+);
+const choiceIn = obj({ criterion: KEY, level: KEY, comment: str({ maxLength: MAX_LEVEL_TEXT }) }, ['criterion', 'level']);
+const GRADE_PROPS = {
+  id: str({ pattern: GRADE_ID_PATTERN }),
+  submissionId: SUBMISSION_ID,
+  learnerId: PERSON,
+  choices: arr(
+    obj({ criterion: KEY, level: KEY, title: str(), label: str(), points: { type: 'number' }, comment: str() }, ['criterion', 'level']),
+  ),
+  comment: str({ maxLength: MAX_GRADE_COMMENT }),
+  points: { type: 'number', minimum: 0 },
+  maxPoints: { type: 'number', minimum: 0 },
+  penalty: int({ minimum: 0, maximum: 100 }),
+  final: { type: 'number', minimum: 0 },
+  scaled: { type: 'number', minimum: 0 },
+  outOf: int({ minimum: 1, maximum: MAX_POINTS }),
+  gradedBy: str(),
+  gradedAt: WHEN,
+};
+const GRADE_REQUIRED = [
+  'id',
+  'submissionId',
+  'learnerId',
+  'choices',
+  'comment',
+  'points',
+  'maxPoints',
+  'penalty',
+  'final',
+  'gradedBy',
+  'gradedAt',
+];
+const grade = obj(GRADE_PROPS, GRADE_REQUIRED);
+const FRACTION = { type: 'number', minimum: 0, maximum: 1 } as const;
+const anchor = obj(
+  {
+    kind: oneOf(ANCHOR_KINDS),
+    start: int({ minimum: 0 }),
+    end: int({ minimum: 1 }),
+    partId: PART_ID,
+    page: { type: ['integer', 'null'], minimum: 1 },
+    x: FRACTION,
+    y: FRACTION,
+    w: FRACTION,
+    h: FRACTION,
+    startMs: int({ minimum: 0 }),
+    endMs: { type: ['integer', 'null'], minimum: 1 },
+  },
+  ['kind'],
+);
+const comment = obj({ id: str({ pattern: COMMENT_ID_PATTERN }), submissionId: SUBMISSION_ID, anchor, body: str(), by: str(), at: WHEN }, [
+  'id',
+  'submissionId',
+  'anchor',
+  'body',
+  'by',
+  'at',
+]);
 
 export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -517,5 +613,154 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'Who handed in', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
     runs: 'server',
     mcp: true,
+  }),
+  command({
+    name: 'assign.set_rubric',
+    context: 'C7',
+    summary: `An assignment’s rubric: up to ${String(MAX_CRITERIA)} criteria, each with 2 to 10 levels worth points (in halves). It may be set again until work is graded with it; then it stays as it is. A teacher of the class or a manager.`,
+    audiences: ['admin', 'teacher'],
+    input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, criteria: CRITERIA }, ['tenantId', 'assignmentId', 'criteria']),
+    output: rubric,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['RubricSet'],
+    idempotent: true,
+    nextActions: ['assign.publish', 'assign.grade_with_rubric'],
+    examples: [
+      {
+        title: 'Two criteria',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          criteria: [
+            {
+              id: 'reasoning',
+              title: 'Reasoning',
+              levels: [
+                { id: 'missing', label: 'Missing', points: 0 },
+                { id: 'partial', label: 'Partial', points: 2 },
+                { id: 'full', label: 'Full', points: 4 },
+              ],
+            },
+            {
+              id: 'units',
+              title: 'Units',
+              levels: [
+                { id: 'wrong', label: 'Wrong', points: 0 },
+                { id: 'right', label: 'Right', points: 1 },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'assign.get_rubric',
+    context: 'C7',
+    summary:
+      'An assignment’s rubric, so a learner sees how their work will be graded: for a learner it was published to, a teacher of the class or a manager.',
+    audiences: ['admin', 'teacher', 'learner', 'agent'],
+    input: ref,
+    output: rubric,
+    errors: ['state.not_found'],
+    examples: [{ title: 'How it is graded', audience: 'learner', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'assign.grade_with_rubric',
+    context: 'C7',
+    summary:
+      'Grade a learner’s handed-in work with the assignment’s rubric: one level for every criterion, a comment on each if you like, and one on the whole. The points, the late penalty and what is left are worked out from the rubric, never typed in. Grading again adds a grade; the newest counts. The learner is told once. A teacher of the class or a manager.',
+    audiences: ['admin', 'teacher'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        learnerId: PERSON,
+        choices: arr(choiceIn, { minItems: 1, maxItems: MAX_CRITERIA }),
+        comment: str({ maxLength: MAX_GRADE_COMMENT }),
+      },
+      ['tenantId', 'assignmentId', 'learnerId', 'choices'],
+    ),
+    output: obj({ ...GRADE_PROPS, regraded: bool() }, [...GRADE_REQUIRED, 'regraded']),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['SubmissionGraded'],
+    examples: [
+      {
+        title: 'Good reasoning, units missing',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          learnerId: 'u_ana',
+          choices: [
+            { criterion: 'reasoning', level: 'full' },
+            { criterion: 'units', level: 'wrong', comment: 'Newtons, not kilograms.' },
+          ],
+          comment: 'Clear steps throughout.',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.comment_inline',
+    context: 'C7',
+    summary:
+      'A comment in a learner’s work, anchored to a stretch of its text (characters start to end), a region of a photo or a page (fractions of its width and height), or a moment of a recording. A teacher of the class or a manager.',
+    audiences: ['admin', 'teacher'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        learnerId: PERSON,
+        anchor,
+        body: str({ minLength: 1, maxLength: MAX_COMMENT }),
+      },
+      ['tenantId', 'assignmentId', 'learnerId', 'anchor', 'body'],
+    ),
+    output: comment,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['InlineCommentAdded'],
+    examples: [
+      {
+        title: 'On the second line of a photo',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          learnerId: 'u_ana',
+          anchor: { kind: 'region', partId: 'sp_abc123', page: null, x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
+          body: 'The sign flips here.',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  query({
+    name: 'assign.get_feedback',
+    context: 'C7',
+    summary:
+      'The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades).',
+    audiences: ['admin', 'teacher', 'learner'],
+    input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, learnerId: PERSON }, ['tenantId', 'assignmentId']),
+    output: obj(
+      {
+        assignmentId: ASSIGNMENT_ID,
+        submissionId: SUBMISSION_ID,
+        learnerId: PERSON,
+        rubric,
+        grade,
+        history: arr(grade),
+        comments: arr(comment),
+      },
+      ['assignmentId', 'submissionId', 'learnerId', 'comments'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'My feedback', audience: 'learner', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123' } }],
+    runs: 'server',
   }),
 ];
