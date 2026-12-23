@@ -18,7 +18,7 @@ import type { Role } from '../contracts/tenancy.ts';
 import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy, type MemoryTenancy } from '../adapters/memory/tenancy.ts';
-import { memoryFiles } from '../adapters/storage/memory-files.ts';
+import { memoryFiles, type MemoryFiles } from '../adapters/storage/memory-files.ts';
 import type { InstContext, InstTenant } from '../ui/screens/inst/registry.ts';
 import { createApi, forgetOf, type Api } from './api.ts';
 import { instScreens } from './inst-screens.ts';
@@ -30,6 +30,8 @@ export interface FakeInstitutions {
   readonly api: Api;
   /** the memory store behind the server (memberships and relations a seed adds directly, as the tests of the handlers do) */
   readonly store: MemoryTenancy;
+  /** the file store behind the server: files.put(token, bytes, mime, now) stands for a device's upload of a part */
+  readonly files: MemoryFiles;
   now(): number;
   /** moves the server's clock (ms since the epoch) */
   setNow(t: number): void;
@@ -52,6 +54,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   const outbox = memoryOutbox(clock);
   const jobs = memoryJobStore();
   const store = memoryTenancy(outbox, { forgetJobs: forgetOf(jobs) });
+  const files = memoryFiles();
   const api = createApi(
     { NOEMA_API_VERSION: 'fake', NOEMA_ENVIRONMENT: 'development', NOEMA_API_ORIGINS: '*' },
     {
@@ -60,7 +63,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       jobs,
       outbox,
       tenancy: store.transact,
-      files: memoryFiles(),
+      files,
       verifier: {
         // "fake:<id>" is that person; "fake-service:<id>" the platform's service acting for them (what creates a school)
         verify: token =>
@@ -89,6 +92,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
   return {
     api,
     store,
+    files,
     now: clock,
     setNow: t => {
       now = t;

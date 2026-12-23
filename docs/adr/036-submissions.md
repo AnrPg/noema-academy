@@ -42,6 +42,10 @@ large files, and whether the work was on time must be fair to the learner withou
 
 - The device keeps an outbox of hand-ins and sends each with its key when back online; the screens come in UI-2
   (PR 19).
+- Since UI-2 the learner's device keeps that outbox per account (localStorage `noema-inst:outbox:<person>`): a hand-in is
+  kept before it is sent, sent with its `clientKey` as the Idempotency-Key when the device is back online, and shown to
+  the learner until the server takes it; a part goes by TUS straight to the file store, resumed from where it stopped
+  (src/features/assignments/ui/inst-device.ts).
 - Grading, rubrics, comments and peer review come in PR 14 over these submissions; the penalty is applied there.
 - Since ADR 038 a teacher may ask for handed-in work again: the hand-in is kept as an earlier version and the
   submission opens as its next one.

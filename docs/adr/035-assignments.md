@@ -42,4 +42,6 @@ who else got the work or why someone got more time.
 
 - Submissions, their parts and the offline submission with the device's time come in the second part of PR 13; grading,
   rubrics, groups and peer review in PR 14; the screens in UI-2 (PR 19).
+- Since UI-2 a class's teachers and the tenant's managers find a class's assignments, make a draft and publish it under
+  #/inst/assign, and learners find theirs under #/inst/assign/mine (src/features/assignments/ui/inst.ts).
 - Assignment events carry ids only; they may be sent to a tenant's webhooks (ADR 034).

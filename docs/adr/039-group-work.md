@@ -34,3 +34,5 @@ alone.
 - Peer review (PR 14, fourth part) assigns reviewers to submissions, a group's included, never to its own members.
 - The gradebook (PR 16) gives a group's grade to each member.
 - The screens come in UI-2 (PR 19).
+- Since UI-2 the teacher forms groups at random of about a size, or ends group work, on the assignment's page; no
+  operation reads the groups back, so the page shows those it formed.

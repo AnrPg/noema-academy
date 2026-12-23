@@ -33,3 +33,6 @@ grades, but only as far as the learner agreed to share with the class (ADR 018).
 - Drafting is not a high-risk use (it neither evaluates nor steers a learner by itself): the person who publishes
   decides.
 - The device appends the event with the screens of UI-2 (PR 19).
+- Since UI-2 the assignment page marks Claude's draft and its publish button says it approves it; the learner's page
+  appends the event with NoemaCore.learning.recordOnce (once by its id, on the learner's day of the grading, stamped by
+  the device's log).

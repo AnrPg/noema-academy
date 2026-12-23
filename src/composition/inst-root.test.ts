@@ -9,7 +9,7 @@ import { instRegistry, HOME_SCREENS, InstScreen, type NoemaInstArea } from '../u
 import type { InstPageDeps } from './inst-door.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instRoot } from './inst-root.ts';
-import { INST_MODULES } from './inst-screens.ts';
+import { INST_MODULES, instScreens } from './inst-screens.ts';
 import { instCatalogs, instServices, mountInstScreen, until, INST_LOCALES } from './inst-test-kit.ts';
 
 let fake: FakeInstitutions, demo: DemoSchool;
