@@ -7,10 +7,10 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Agents](agents.md) | 13 |
 | [audit](audit.md) | 9 |
 | [class](class.md) | 6 |
-| [enrol](enrol.md) | 4 |
+| [enrol](enrol.md) | 6 |
 | [Identity and access](iam.md) | 10 |
 | [Jobs](jobs.md) | 3 |
-| [Learning](learn.md) | 23 |
+| [Learning](learn.md) | 27 |
 | [Content library](library.md) | 1 |
 | [Operation registry](ops.md) | 2 |
 | [Organisations](org.md) | 3 |

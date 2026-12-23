@@ -33,6 +33,9 @@ before it closes; `tests/compliance_file.py` checks it.
   learner data. Detectors and models are versioned; their versions are in every decision record.
 - Bias checks (art. 15): agent evaluation suites per language, age group and device (phase 1: synthetic learners).
 
+- What an institution receives of the log goes through a share contract per enrolment (ADR 018): the learner accepts its
+  terms, the device sends only what it covers, and the teacher reads nothing the learner cannot read too.
+
 ## 4. Technical documentation and record-keeping (art. 11, 12)
 
 - Every agent decision writes a **DecisionRecord** (src/features/compliance/domain/decision-record.ts): agent and version,

@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 008_classroom.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 009_share.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'class_posts', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'grants', 'guardian_requests', 'invitations', 'memberships', 'oversight_items', 'person_state', 'relations', 'retention_policies', 'service_principals', 'share_contracts', 'shared_events', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -277,12 +277,31 @@ try:
     ok(psql("select inst.class_write_allowed('tn_b')", 't') == ['f'] and psql("select inst.class_write_allowed('tn_b')", 'z') == ['t'], 'nobody writes in classes while their erasure is open')
     psql("delete from inst.erasure_requests where id = 'er_t'")
 
+    # share contracts: the class's teacher proposes, only the learner accepts and sends; the terms never change
+    sc = "insert into inst.share_contracts (id, tenant_id, enrolment_id, person_id, class_id, subjects, types, detail, from_ms, status, proposed_by, proposed_at) values ('{id}', 'tn_b', 'en_zc', 'z', 'cl_bclass1', '{{math}}', '{{answer.given}}', 'raw', 1, 'proposed', '{by}', 30)"
+    psql(sc.format(id='sc_zshare1', by='t'), 't')
+    ok(psql(sc.format(id='sc_zshare2', by='z'), 'z', expect_error=True) and psql(sc.format(id='sc_zshare3', by='vi'), 'vi', expect_error=True), 'the learner or another learner proposes nothing')
+    ok(psql(sc.format(id='sc_zshare4', by='b'), 't', expect_error=True), 'nobody proposes in someone else’s name')
+    ok(psql("select count(*) from inst.share_contracts", 'vi') == ['0'] and psql("select count(*) from inst.share_contracts", 'z') == ['1'] and psql("select count(*) from inst.share_contracts", 'a') == ['0'], 'the learner sees their contract; another learner and the other tenant do not')
+    ok(psql("update inst.share_contracts set subjects = '{all}' returning 1", 't', expect_error=True), 'nobody widens the terms')
+    ok(psql("update inst.share_contracts set status = 'accepted', accepted_at = 31 returning 1", 'z') == ['1'], 'the learner accepts')
+    ev = "insert into inst.shared_events (tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, day, hlc, detail, data, received_at) values ('tn_b', 'sc_zshare1', 'en_zc', 'z', 'cl_bclass1', '{id}', 'answer.given', 'math', '2026-12-23', '000000000000032-00000-d', 'raw', '{{}}', 32)"
+    psql(ev.format(id='ev_1'), 'z')
+    ok(psql(ev.format(id='ev_2'), 't', expect_error=True), 'only the learner sends their events')
+    ok(psql("select count(*) from inst.shared_events", 't') == ['1'] and psql("select count(*) from inst.shared_events", 'vi') == ['0'], 'the class’s teacher reads them; another learner does not')
+    ok(psql("update inst.shared_events set data = '{\"x\": 1}' returning 1", 'z') == [] and psql("update inst.shared_events set type = 'hint.used' returning 1", 'z', expect_error=True) and psql("delete from inst.shared_events returning 1", 't', expect_error=True), 'nobody changes a raw shared event or deletes one by hand')
+    ok(psql(ev.format(id='ev_3').replace("'cl_bclass1', 'ev_3'", "null, 'ev_3'"), 'z', expect_error=True), 'an event carries its contract’s class (not none)')
+    psql("insert into inst.class_spaces (id, tenant_id, title, created_by, created_at) values ('cl_bclass2', 'tn_b', 'B two', 't', 1)", 't')
+    ok(psql(sc.format(id='sc_zshare5', by='t').replace("'z', 'cl_bclass1'", "'z', 'cl_bclass2'"), 't', expect_error=True), 'a contract carries its enrolment’s class')
+    ok(psql("update inst.share_contracts set status = 'ended', ended_by = 'z', ended_at = 33 returning 1", 't', expect_error=True), 'a teacher ends a contract only in their own name')
+    ok(psql("update inst.share_contracts set status = 'ended', ended_by = 't', ended_at = 33 returning 1", 't') == ['1'], 'the class’s teacher ends it')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 34 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore and ClassroomStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore and ShareStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

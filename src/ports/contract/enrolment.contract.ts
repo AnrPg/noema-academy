@@ -99,6 +99,9 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('o', tx => tx.enrolment.invitation('iv_000001')))?.uses, 1, 'uses nothing more');
       assert.deepEqual((await run('p', tx => tx.tenancy.myMembership(TN)))?.roles, ['learner']);
       assert.equal((await run('p', tx => tx.enrolment.myEnrolments(TN))).length, 1);
+      assert.equal((await run('p', tx => tx.enrolment.enrolment('en_000001')))?.personId, 'p', 'the learner sees their enrolment');
+      assert.equal((await run('o', tx => tx.enrolment.enrolment('en_000001')))?.personId, 'p', 'a manager too');
+      assert.equal(await run('l', tx => tx.enrolment.enrolment('en_000001')), null, 'another learner does not');
       assert.equal((await run('q', tx => tx.enrolment.accept('ABCDEFGH', 'en_000003', T0 + 3))).status, 'enrolled');
       assert.equal((await run('r', tx => tx.enrolment.accept('ABCDEFGH', 'en_000004', T0 + 4))).status, 'used_up');
       assert.equal((await run('r', tx => tx.enrolment.accept('ZZZZZZZZ', 'en_000004', T0 + 4))).status, 'not_found');

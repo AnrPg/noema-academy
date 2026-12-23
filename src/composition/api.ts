@@ -16,6 +16,7 @@ import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
 import { handleClassroomOperations } from '../features/classroom/application/spaces.ts';
+import { handleShareOperations } from '../features/enrolment/application/share.ts';
 import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
@@ -182,6 +183,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     });
     // class spaces (C4-SPACE)
     handleClassroomOperations(own, { transact: tenancy, now, newId });
+    // the share contract per enrolment (E1-SHARE)
+    handleShareOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

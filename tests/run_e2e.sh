@@ -93,6 +93,7 @@ suites() {
   run erasure_saga node --experimental-strip-types --no-warnings "$ROOT/tests/erasure_saga.js"   # M2-RET gate: an erasure reaches every context, only anonymised proof stays
   run invite_accept node --experimental-strip-types --no-warnings "$ROOT/tests/invite_accept.js"   # E1-INV gate: the same invitation never enrols twice
   run classspace node --experimental-strip-types --no-warnings "$ROOT/tests/classspace.js"   # C4-SPACE gate: a learner sees only their classes; an attached Roadmap reaches them
+  run share_contract node --experimental-strip-types --no-warnings "$ROOT/tests/share_contract.js"   # E1-SHARE gate: 20 events, only the allowed ones leave; teacher and learner see the same
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

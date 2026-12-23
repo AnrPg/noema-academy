@@ -19,6 +19,8 @@ import { invitationState, type Enrolment, type Invitation } from '../../contract
 import type { AcceptResult, EnrolmentStore } from '../../ports/enrolment.ts';
 import type { ClassPost, ClassRoadmap, ClassSpace } from '../../contracts/classroom.ts';
 import type { ClassroomStore } from '../../ports/classroom.ts';
+import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
+import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -48,6 +50,8 @@ interface Tables {
   classRoadmaps: ClassRoadmap[];
   /** the last post's place in any stream (as the identity column of inst.class_posts) */
   postSeq: number;
+  shareContracts: Map<string, ShareContract>;
+  sharedEvents: SharedEvent[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -73,6 +77,8 @@ const copy = (t: Tables): Tables => ({
   posts: [...t.posts],
   classRoadmaps: [...t.classRoadmaps],
   postSeq: t.postSeq,
+  shareContracts: new Map(t.shareContracts),
+  sharedEvents: [...t.sharedEvents],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -432,6 +438,7 @@ const DEFAULT_DAYS: Readonly<Record<string, number>> = {
   withdrawn_consents: 1825,
   guardian_requests: 365,
   erasure_receipts: 3650,
+  shared_learning: 365,
 };
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
@@ -588,6 +595,31 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         erased['jobs'] = opts.forgetJobs?.(t, who, false) ?? 0;
         onCommit(() => opts.forgetJobs?.(t, who, true));
       } else if (context === 'enrolment') {
+        // share contracts: the person's own go with the events they let through; those they proposed or ended stay, anonymised
+        [db.t.sharedEvents, erased['shared_events']] = count(db.t.sharedEvents, x => x.tenantId === t && x.personId === who);
+        let gone = 0;
+        let proposed = 0;
+        let ended = 0;
+        for (const [k, c] of db.t.shareContracts) {
+          if (c.tenantId !== t) continue;
+          if (c.personId === who) {
+            db.t.shareContracts.delete(k);
+            gone++;
+            continue;
+          }
+          let next = c;
+          if (c.proposedBy === who) {
+            next = { ...next, proposedBy: anon };
+            proposed++;
+          }
+          if (c.endedBy === who) {
+            next = { ...next, endedBy: anon };
+            ended++;
+          }
+          if (next !== c) db.t.shareContracts.set(k, next);
+        }
+        erased['share_contracts'] = gone;
+        Object.assign(anonymised, { share_contracts_proposed_by: proposed, share_contracts_ended_by: ended });
         [db.t.enrolments, erased['enrolments']] = count(db.t.enrolments, x => x.tenantId === t && x.personId === who);
         let made = 0;
         let revoked = 0;
@@ -697,6 +729,14 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           receipts++;
         }
       out['erasure_receipts'] = receipts;
+      [db.t.sharedEvents, out['shared_learning']] = count(db.t.sharedEvents, e => {
+        const c = db.t.shareContracts.get(e.contractId);
+        if (!c) return false;
+        // ended by someone, its time over or its enrolment ended, whichever came first
+        const until = db.t.enrolments.find(x => x.id === c.enrolmentId && x.tenantId === c.tenantId)?.until ?? null;
+        const ends = [c.endedAt, c.until, until].filter((t): t is number => t !== null);
+        return ends.length > 0 && old(c.tenantId, 'shared_learning', Math.min(...ends));
+      });
       return Promise.resolve(out);
     },
   };
@@ -815,6 +855,12 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
       db.t.enrolments.push(e);
       return Promise.resolve({ status: 'enrolled', tenantId: t.id, invitationId: i.id, enrolmentId: e.id, role: e.role, joined });
     },
+    enrolment(id) {
+      const e = db.t.enrolments.find(x => x.id === id);
+      return Promise.resolve(
+        e && rowAllowed(pe.select, { tenant_id: e.tenantId, person_id: e.personId, class_id: e.classId }, f) ? e : null,
+      );
+    },
     myEnrolments(tenantId) {
       return Promise.resolve(
         db.t.enrolments.filter(
@@ -925,6 +971,116 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
   };
 }
 
+/** As cloud/sql/institutions/009_share.sql: the policies' rules, the column grants (terms set once), each event kept once. */
+function shareFor(db: { t: Tables }, person: string): ShareStore {
+  const f = factsFor(db, person);
+  const pc = policyOf('share_contracts');
+  const pe = policyOf('shared_events');
+  const contractRow = (c: ShareContract) => ({
+    tenant_id: c.tenantId,
+    person_id: c.personId,
+    class_id: c.classId,
+    proposed_by: c.proposedBy,
+    ended_by: c.endedBy,
+    status: c.status,
+  });
+  const eventRow = (e: SharedEvent) => ({ tenant_id: e.tenantId, person_id: e.personId, class_id: e.classId });
+  const seen = (c: ShareContract | undefined): c is ShareContract => !!c && rowAllowed(pc.select, contractRow(c), f);
+  const newestFirst = (a: ShareContract, b: ShareContract) => b.proposedAt - a.proposedAt || (a.id < b.id ? 1 : -1);
+  return {
+    propose(c) {
+      const e = db.t.enrolments.find(x => x.id === c.enrolmentId);
+      if (!e || e.tenantId !== c.tenantId || e.personId !== c.personId || e.classId !== c.classId)
+        return Promise.reject(new Error('a share contract carries its enrolment’s class'));
+      if (c.status !== 'proposed' || !rowAllowed(pc.insert, contractRow(c), f)) return refused('this contract');
+      if (!new RegExp(SHARE_CONTRACT_ID_PATTERN).test(c.id)) return Promise.reject(new Error(`bad contract id ${c.id}`));
+      if (db.t.shareContracts.has(c.id)) return Promise.reject(new Error(`contract ${c.id} exists`));
+      db.t.shareContracts.set(c.id, c);
+      return Promise.resolve();
+    },
+    contract(id) {
+      const c = db.t.shareContracts.get(id);
+      return Promise.resolve(seen(c) ? c : null);
+    },
+    contracts(tenantId, enrolmentId) {
+      return Promise.resolve(
+        [...db.t.shareContracts.values()]
+          .filter(c => c.tenantId === tenantId && c.enrolmentId === enrolmentId && seen(c))
+          .sort(newestFirst),
+      );
+    },
+    mine(tenantId) {
+      return Promise.resolve(
+        [...db.t.shareContracts.values()].filter(c => c.tenantId === tenantId && c.personId === person && seen(c)).sort(newestFirst),
+      );
+    },
+    setStatus(id, from, to, at) {
+      const c = db.t.shareContracts.get(id);
+      if (!seen(c) || c.status !== from || !pc.update || !rowAllowed(pc.update, contractRow(c), f)) return Promise.resolve(false);
+      const ending = to === 'declined' || to === 'ended';
+      const next: ShareContract = {
+        ...c,
+        status: to,
+        acceptedAt: to === 'accepted' ? at : c.acceptedAt,
+        endedAt: ending ? at : c.endedAt,
+        endedBy: ending ? person : c.endedBy,
+      };
+      if (!rowAllowed(pc.updateCheck ?? pc.update, contractRow(next), f)) return refused('this change of the contract');
+      db.t.shareContracts.set(id, next);
+      return Promise.resolve(true);
+    },
+    receive(events) {
+      for (const e of events) {
+        const c = db.t.shareContracts.get(e.contractId);
+        if (!c || c.tenantId !== e.tenantId || c.personId !== e.personId)
+          return Promise.reject(new Error('a shared event carries its contract'));
+        if (c.enrolmentId !== e.enrolmentId || c.classId !== e.classId || c.detail !== e.detail)
+          return Promise.reject(new Error('a shared event carries its contract’s enrolment, class and detail'));
+        if (!rowAllowed(pe.insert, eventRow(e), f)) return refused('this shared event');
+      }
+      let kept = 0;
+      for (const e of events) {
+        const i = db.t.sharedEvents.findIndex(x => x.contractId === e.contractId && x.eventId === e.eventId);
+        const had = db.t.sharedEvents[i];
+        if (!had) {
+          db.t.sharedEvents.push(e);
+          kept++;
+        } else if (had.detail === 'aggregate' && e.detail === 'aggregate' && JSON.stringify(had.data) !== JSON.stringify(e.data)) {
+          // a daily total: the newer total of its day
+          db.t.sharedEvents[i] = { ...had, data: e.data, hlc: e.hlc, receivedAt: e.receivedAt };
+          kept++;
+        }
+      }
+      return Promise.resolve(kept);
+    },
+    events(contractId, after, limit) {
+      const key = (e: { hlc: string; eventId: string }) => `${e.hlc}\u0000${e.eventId}`;
+      return Promise.resolve(
+        db.t.sharedEvents
+          .filter(e => e.contractId === contractId && rowAllowed(pe.select, eventRow(e), f) && (!after || key(e) > key(after)))
+          .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+          .slice(0, limit),
+      );
+    },
+    totals(contractId) {
+      const by = new Map<string, ShareTotals>();
+      for (const e of db.t.sharedEvents) {
+        if (e.contractId !== contractId || !rowAllowed(pe.select, eventRow(e), f)) continue;
+        const t = by.get(e.type);
+        by.set(e.type, { type: e.type, count: (t?.count ?? 0) + 1, lastAt: Math.max(t?.lastAt ?? 0, e.receivedAt) });
+      }
+      return Promise.resolve([...by.values()].sort((a, b) => (a.type < b.type ? -1 : 1)));
+    },
+    writable(tenantId) {
+      return Promise.resolve(
+        ![...db.t.erasures.values()].some(
+          x => x.tenantId === tenantId && x.subjectId === person && (x.status === 'requested' || x.status === 'running'),
+        ),
+      );
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
@@ -959,6 +1115,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     posts: [],
     classRoadmaps: [],
     postSeq: 0,
+    shareContracts: new Map(),
+    sharedEvents: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -988,6 +1146,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             retention: retentionFor(db, person, opts, f => committed.push(f)),
             enrolment: enrolmentFor(db, person),
             classroom: classroomFor(db, person),
+            share: shareFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

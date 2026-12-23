@@ -76,6 +76,11 @@ platform's service. `python3 tests/rls_isolation.py` proves the isolation on a l
 `008_classroom.sql` (class spaces, their streams and the Roadmaps attached to them) runs after `007_enrolment.sql` and
 before `090_policies.sql`. `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream`
 and `class.attach_roadmap` run a class: a learner sees only the classes they are enrolled in (docs/adr/018).
+`009_share.sql` (share contracts and the events they let through) runs after `008_classroom.sql` and before
+`090_policies.sql`. `learn.set_share_contract`, `learn.get_share_contract`, `learn.share_events` and
+`learn.get_shared_events` run the share contract of an enrolment: only what the learner accepted reaches the server, and
+the teacher and the learner read the same (docs/adr/018). `enrol.portability_preview` and `enrol.export_my_learning`
+show and hand over what the server holds of a person's learning.
 
 ## noema-worker
 

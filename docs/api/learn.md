@@ -1081,6 +1081,391 @@ Example (learner): How am I doing in this subject
 {"subject":"dna"}
 ```
 
+## `learn.get_share_contract`
+
+Share contracts with where each stands and what its readers see (how many events of each kind, the last one): a learner’s own (what my teacher sees), or an enrolment’s for its teachers and the tenant’s managers.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/learn/get-share-contract` |
+| MCP | — |
+| Scopes | `learn:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "activity.attempted",
+                "answer.given",
+                "boss.won",
+                "card.reviewed",
+                "chapter.finished",
+                "chapter.opened",
+                "day.active",
+                "drill.scored",
+                "exercise.flagged",
+                "exercise.unflagged",
+                "external.studied",
+                "hint.used",
+                "playbook.reviewed",
+                "roadmap.level.reached",
+                "roadmap.level.tested",
+                "roadmap.restructured",
+                "section.opened",
+                "section.read",
+                "source.seen",
+                "streak.frozen",
+                "subject.finished",
+                "subject.reset",
+                "tutor.exercise_graded",
+                "xp.earned"
+              ]
+            }
+          },
+          "detail": {
+            "enum": [
+              "raw",
+              "aggregate"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "state": {
+            "enum": [
+              "proposed",
+              "active",
+              "paused",
+              "declined",
+              "ended"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "endedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "seen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "activity.attempted",
+                    "answer.given",
+                    "boss.won",
+                    "card.reviewed",
+                    "chapter.finished",
+                    "chapter.opened",
+                    "day.active",
+                    "drill.scored",
+                    "exercise.flagged",
+                    "exercise.unflagged",
+                    "external.studied",
+                    "hint.used",
+                    "playbook.reviewed",
+                    "roadmap.level.reached",
+                    "roadmap.level.tested",
+                    "roadmap.restructured",
+                    "section.opened",
+                    "section.read",
+                    "source.seen",
+                    "streak.frozen",
+                    "subject.finished",
+                    "subject.reset",
+                    "tutor.exercise_graded",
+                    "xp.earned"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lastAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
+              "required": [
+                "type",
+                "count",
+                "lastAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "tenantId",
+          "enrolmentId",
+          "personId",
+          "subjects",
+          "types",
+          "detail",
+          "from",
+          "state",
+          "proposedBy",
+          "proposedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "contracts"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What my teacher sees
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `learn.get_shared_events`
+
+The events a contract let through, in time order, in pages: the learner, their guardian, the class’s teachers and the tenant’s managers read the same.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/learn/get-shared-events` |
+| MCP | — |
+| Scopes | `learn:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "contractId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "contractId": {
+            "type": "string",
+            "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+          },
+          "enrolmentId": {
+            "type": "string",
+            "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "activity.attempted",
+              "answer.given",
+              "boss.won",
+              "card.reviewed",
+              "chapter.finished",
+              "chapter.opened",
+              "day.active",
+              "drill.scored",
+              "exercise.flagged",
+              "exercise.unflagged",
+              "external.studied",
+              "hint.used",
+              "playbook.reviewed",
+              "roadmap.level.reached",
+              "roadmap.level.tested",
+              "roadmap.restructured",
+              "section.opened",
+              "section.read",
+              "source.seen",
+              "streak.frozen",
+              "subject.finished",
+              "subject.reset",
+              "tutor.exercise_graded",
+              "xp.earned"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "hlc": {
+            "type": "string"
+          },
+          "detail": {
+            "enum": [
+              "raw",
+              "aggregate"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "description": "as sent"
+          },
+          "receivedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "contractId",
+          "enrolmentId",
+          "eventId",
+          "type",
+          "day",
+          "hlc",
+          "detail",
+          "data",
+          "receivedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next": {
+      "type": "string",
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "events"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What was shared
+
+```json
+{"tenantId":"tn_abc123","contractId":"sc_abc123"}
+```
+
 ## `learn.get_signals`
 
 The learner’s signals (retention, pace, kind of errors, gaps, calibration, fatigue, boredom), rebuilt from the log.
@@ -2056,6 +2441,443 @@ Example (learner): Leave me alone today
 
 ```json
 {"on":true}
+```
+
+## `learn.set_share_contract`
+
+The share contract of an enrolment, step by step: a teacher of the class (or a manager) proposes the terms (subjects, kinds of events, raw or per day, from when and for how long); the learner accepts or declines; the learner, a teacher or a manager ends it. Accepting needs the learner’s consent to learning_data. Personal records (reflections, predictions, metacognition…) are never shared, whatever the terms.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/learn/set-share-contract` |
+| MCP | — |
+| Scopes | `learn:write` |
+| Emits | `ShareContractChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "action": {
+      "enum": [
+        "propose",
+        "accept",
+        "decline",
+        "end"
+      ]
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "terms": {
+      "type": "object",
+      "properties": {
+        "subjects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "activity.attempted",
+              "answer.given",
+              "boss.won",
+              "card.reviewed",
+              "chapter.finished",
+              "chapter.opened",
+              "day.active",
+              "drill.scored",
+              "exercise.flagged",
+              "exercise.unflagged",
+              "external.studied",
+              "hint.used",
+              "playbook.reviewed",
+              "roadmap.level.reached",
+              "roadmap.level.tested",
+              "roadmap.restructured",
+              "section.opened",
+              "section.read",
+              "source.seen",
+              "streak.frozen",
+              "subject.finished",
+              "subject.reset",
+              "tutor.exercise_graded",
+              "xp.earned"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "detail": {
+          "enum": [
+            "raw",
+            "aggregate"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400
+        }
+      },
+      "required": [
+        "subjects",
+        "types",
+        "detail"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenantId",
+    "action"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "enrolmentId": {
+      "type": "string",
+      "pattern": "^en_[A-Za-z0-9_-]{1,64}$"
+    },
+    "personId": {
+      "type": "string"
+    },
+    "classId": {
+      "type": "string"
+    },
+    "subjects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "activity.attempted",
+          "answer.given",
+          "boss.won",
+          "card.reviewed",
+          "chapter.finished",
+          "chapter.opened",
+          "day.active",
+          "drill.scored",
+          "exercise.flagged",
+          "exercise.unflagged",
+          "external.studied",
+          "hint.used",
+          "playbook.reviewed",
+          "roadmap.level.reached",
+          "roadmap.level.tested",
+          "roadmap.restructured",
+          "section.opened",
+          "section.read",
+          "source.seen",
+          "streak.frozen",
+          "subject.finished",
+          "subject.reset",
+          "tutor.exercise_graded",
+          "xp.earned"
+        ]
+      }
+    },
+    "detail": {
+      "enum": [
+        "raw",
+        "aggregate"
+      ]
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "state": {
+      "enum": [
+        "proposed",
+        "active",
+        "paused",
+        "declined",
+        "ended"
+      ]
+    },
+    "proposedBy": {
+      "type": "string"
+    },
+    "proposedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "acceptedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "endedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "seen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "activity.attempted",
+              "answer.given",
+              "boss.won",
+              "card.reviewed",
+              "chapter.finished",
+              "chapter.opened",
+              "day.active",
+              "drill.scored",
+              "exercise.flagged",
+              "exercise.unflagged",
+              "external.studied",
+              "hint.used",
+              "playbook.reviewed",
+              "roadmap.level.reached",
+              "roadmap.level.tested",
+              "roadmap.restructured",
+              "section.opened",
+              "section.read",
+              "source.seen",
+              "streak.frozen",
+              "subject.finished",
+              "subject.reset",
+              "tutor.exercise_graded",
+              "xp.earned"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "type",
+          "count",
+          "lastAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "tenantId",
+    "enrolmentId",
+    "personId",
+    "subjects",
+    "types",
+    "detail",
+    "from",
+    "state",
+    "proposedBy",
+    "proposedAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Propose: answers and finished chapters of Mechanics, per day, for a term
+
+```json
+{"tenantId":"tn_abc123","action":"propose","enrolmentId":"en_abc123","terms":{"subjects":["cmech1"],"types":["answer.given","chapter.finished"],"detail":"aggregate","days":120}}
+```
+
+Example (learner): Accept it
+
+```json
+{"tenantId":"tn_abc123","action":"accept","contractId":"sc_abc123"}
+```
+
+## `learn.share_events`
+
+The learner’s device sends what an active contract covers (at most 500 events a call), filtered on the device; the server checks each again and keeps it once (by its id). A call with anything the contract does not cover is refused whole.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C13 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/learn/share-events` |
+| MCP | — |
+| Scopes | `learn:write` |
+| Emits | `LearningEventsShared` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^sc_[A-Za-z0-9_-]{6,64}$"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": {
+            "enum": [
+              "activity.attempted",
+              "answer.given",
+              "boss.won",
+              "card.reviewed",
+              "chapter.finished",
+              "chapter.opened",
+              "day.active",
+              "drill.scored",
+              "exercise.flagged",
+              "exercise.unflagged",
+              "external.studied",
+              "hint.used",
+              "playbook.reviewed",
+              "roadmap.level.reached",
+              "roadmap.level.tested",
+              "roadmap.restructured",
+              "section.opened",
+              "section.read",
+              "source.seen",
+              "streak.frozen",
+              "subject.finished",
+              "subject.reset",
+              "tutor.exercise_graded",
+              "xp.earned"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+          },
+          "item": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "hlc": {
+            "type": "string",
+            "pattern": "^\\d{15}-\\d{5}-[A-Za-z0-9_-]{1,64}$"
+          },
+          "data": {
+            "type": "object",
+            "description": "the event’s data (raw), or {count, correct} (aggregate)"
+          }
+        },
+        "required": [
+          "eventId",
+          "type",
+          "day",
+          "hlc",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "tenantId",
+    "contractId",
+    "events"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kept": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "already": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "kept",
+    "already"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Yesterday, per day
+
+```json
+{"tenantId":"tn_abc123","contractId":"sc_abc123","events":[{"eventId":"agg:2026-12-22:cmech1-s01:answer.given","type":"answer.given","subject":"cmech1-s01","day":"2026-12-22","hlc":"001766400000000-00000-dev1","data":{"count":12,"correct":9}}]}
 ```
 
 ## `learn.submit_self_explanation`

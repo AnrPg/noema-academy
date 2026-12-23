@@ -59,6 +59,13 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     maxDays: 3650,
     basis: 'Proof that an erasure was done (GDPR art. 5(2), 17); the receipt holds ids and counts, no personal data.',
   },
+  {
+    id: 'shared_learning',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis: 'Learning events a share contract let through are kept for a school year after the contract ends (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

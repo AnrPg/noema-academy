@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { CLOUD_TYPE_RE, EVENT_CATALOG } from './cloudevents.ts';
 
-test('the catalogue: 245 events, unique names and types, a context, a privacy class, a compiling schema', () => {
+test('the catalogue: 246 events, unique names and types, a context, a privacy class, a compiling schema', () => {
   const ajv = new Ajv2020({ strict: true });
-  assert.equal(EVENT_CATALOG.length, 245);
+  assert.equal(EVENT_CATALOG.length, 246);
   const names = new Set(EVENT_CATALOG.map(e => e.name));
   const types = new Set(EVENT_CATALOG.map(e => e.type));
   assert.equal(names.size, EVENT_CATALOG.length);
