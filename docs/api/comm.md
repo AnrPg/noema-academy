@@ -64,7 +64,8 @@ Output:
               "share.proposed",
               "share.ended",
               "class.posted",
-              "enrol.joined"
+              "enrol.joined",
+              "assign.published"
             ]
           },
           "params": {
@@ -216,6 +217,16 @@ Output:
           "maxItems": 2
         },
         "enrol.joined": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.published": {
           "type": "array",
           "items": {
             "enum": [
@@ -456,6 +467,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "assign.published": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -535,6 +556,16 @@ Output:
           "maxItems": 2
         },
         "enrol.joined": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "assign.published": {
           "type": "array",
           "items": {
             "enum": [

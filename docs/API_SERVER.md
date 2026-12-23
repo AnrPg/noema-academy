@@ -90,6 +90,9 @@ after `010_notify.sql` and before `090_policies.sql`. `hooks.subscribe`, `hooks.
 `012_push.sql` (each person's Web Push devices) runs after `011_webhooks.sql` and before `090_policies.sql`.
 `comm.get_push_key`, `comm.subscribe_push` and `comm.unsubscribe_push` let a person get their notifications as pushes on
 their devices; the API gives the VAPID public key from `NOEMA_VAPID_PUBLIC_KEY` (docs/adr/033).
+`013_assignments.sql` (assignments, each learner's variant and extension) runs after `012_push.sql` and before
+`090_policies.sql`; `010_notify.sql` and `006_retention.sql` run again with it (a new notification kind, the erasure of
+assignments). `assign.*` let a class's teachers give work and its learners see what is due (docs/adr/035).
 
 ## noema-worker
 

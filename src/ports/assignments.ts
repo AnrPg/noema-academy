@@ -1,0 +1,28 @@
+/**
+ * AssignmentStore (plan A1-ASG, docs/adr/035): assignments, their per-learner variants and extensions. It runs inside
+ * a tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security (generated from
+ * src/contracts/authz.ts) decides what that person reads and writes: a class's teachers and the tenant's managers make
+ * and run its assignments; a learner reads those published to them, with their own variant and extension.
+ */
+import type { Assignment, AssignmentVariant, Extension, LatePolicy } from '../contracts/assignments.ts';
+
+export interface AssignmentStore {
+  /** A draft, made by the person as a teacher of its class or a manager (refused otherwise). */
+  create(a: Assignment): Promise<void>;
+  /** An assignment the person may see (null otherwise). */
+  get(id: string): Promise<Assignment | null>;
+  /** The class's assignments the person may see, by due time (the newest first). */
+  forClass(classId: string): Promise<readonly Assignment[]>;
+  /** The tenant's assignments the person may see, by due time (the newest first). */
+  forTenant(tenantId: string): Promise<readonly Assignment[]>;
+  /** draft → published; false when it was not a draft. */
+  publish(id: string, at: number): Promise<boolean>;
+  setLatePolicy(id: string, policy: LatePolicy): Promise<void>;
+  /** Set (or replace) a learner's variant. */
+  setVariant(v: AssignmentVariant): Promise<void>;
+  /** Grant (or replace) a learner's extension. */
+  grantExtension(x: Extension): Promise<void>;
+  /** The variants and extensions of an assignment the person may see (a teacher: all; a learner: their own). */
+  variants(assignmentId: string): Promise<readonly AssignmentVariant[]>;
+  extensions(assignmentId: string): Promise<readonly Extension[]>;
+}

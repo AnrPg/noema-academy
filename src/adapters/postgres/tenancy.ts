@@ -7,6 +7,7 @@ import { pgConsentStore } from './consent.ts';
 import { pgRetentionStore } from './retention.ts';
 import { pgEnrolmentStore } from './enrolment.ts';
 import { pgClassroomStore } from './classroom.ts';
+import { pgAssignmentStore } from './assignments.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
 import { pgWebhookStore } from './webhooks.ts';
@@ -170,6 +171,7 @@ export const pgTenancyTx =
         share: pgShareStore(tx),
         notify: pgNotifyStore(tx),
         hooks: pgWebhookStore(tx),
+        assign: pgAssignmentStore(tx),
         outbox: pgOutbox(tx),
       });
     });

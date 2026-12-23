@@ -34,6 +34,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   or Microsoft) sees the device's endpoint, the time and the size of a push, never its words. The person adds and
   removes their devices; a device the service says is gone is dropped.
 
+- Assignments (ADR 035, A1-ASG): what a teacher gives a class, to whom, by when; a learner's own variant (other items,
+  extra days) and extension name what changes, never why (no reason for an accommodation is stored). A learner never
+  sees who else got the work. An erasure deletes the person's variants and extensions and their name on an assignment.
+
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
   for `webhook_deliveries` (default 30 days); an erasure deletes what names the person.

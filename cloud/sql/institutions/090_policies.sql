@@ -279,6 +279,39 @@ create policy push_subscriptions_read on inst.push_subscriptions for select usin
 create policy push_subscriptions_create on inst.push_subscriptions for insert with check (person_id = inst.current_person());
 create policy push_subscriptions_remove on inst.push_subscriptions for delete using (person_id = inst.current_person());
 
+-- assignments
+alter table inst.assignments enable row level security;
+drop policy if exists assignments_read on inst.assignments;
+drop policy if exists assignments_create on inst.assignments;
+drop policy if exists assignments_change on inst.assignments;
+drop policy if exists assignments_remove on inst.assignments;
+drop policy if exists assignments_own on inst.assignments;
+create policy assignments_read on inst.assignments for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_in_class(tenant_id, class_id, false) and status = 'published' and (learners is null or inst.current_person() = any (learners))));
+create policy assignments_create on inst.assignments for insert with check (created_by = inst.current_person() and status = 'draft' and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy assignments_change on inst.assignments for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+
+-- assignment_variants
+alter table inst.assignment_variants enable row level security;
+drop policy if exists assignment_variants_read on inst.assignment_variants;
+drop policy if exists assignment_variants_create on inst.assignment_variants;
+drop policy if exists assignment_variants_change on inst.assignment_variants;
+drop policy if exists assignment_variants_remove on inst.assignment_variants;
+drop policy if exists assignment_variants_own on inst.assignment_variants;
+create policy assignment_variants_read on inst.assignment_variants for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy assignment_variants_create on inst.assignment_variants for insert with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy assignment_variants_change on inst.assignment_variants for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- assignment_extensions
+alter table inst.assignment_extensions enable row level security;
+drop policy if exists assignment_extensions_read on inst.assignment_extensions;
+drop policy if exists assignment_extensions_create on inst.assignment_extensions;
+drop policy if exists assignment_extensions_change on inst.assignment_extensions;
+drop policy if exists assignment_extensions_remove on inst.assignment_extensions;
+drop policy if exists assignment_extensions_own on inst.assignment_extensions;
+create policy assignment_extensions_read on inst.assignment_extensions for select using (learner_id = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy assignment_extensions_create on inst.assignment_extensions for insert with check (granted_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy assignment_extensions_change on inst.assignment_extensions for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (granted_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
 drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;
