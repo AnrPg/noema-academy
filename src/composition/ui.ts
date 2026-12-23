@@ -14,6 +14,8 @@ const page = window as unknown as Record<string, unknown>;
 page['Noema'] = app.Noema;
 page['NoemaThemes'] = app.themes;
 page['NoemaShell'] = app.shell;
+// the Roadmap dialogs by their older name, while engine/app/*.js call them so (NoemaShell.roadmaps)
+page['NoemaCurMap'] = app.shell.roadmaps;
 // the tutor of the open subject (build/study.js: NoemaCore.studyUi.tutor, mounted by engine/src/40_views.js), and Me ›
 // Conversations in the frame
 const i18n = noemaI18n();

@@ -36,9 +36,6 @@ export interface Curriculum {
   summary(acc: string | null, c: Roadmap): { mastered: number; pct: number };
   stepsOf?(acc: string | null, subj: string): unknown[];
 }
-export interface CurMap {
-  create(acc: string | null): void;
-}
 /** the open subject's engine (engine/src/40_views.js attachEngine) */
 export interface EngineApi {
   route(): void;
@@ -161,7 +158,6 @@ export interface LegacyWindow {
   NoemaI18n?: I18nRuntime;
   NoemaArt?: ArtApi;
   NoemaCurriculum?: Curriculum;
-  NoemaCurMap?: CurMap;
   NoemaCloud?: Cloud;
   NoemaConvos?: Convos;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
