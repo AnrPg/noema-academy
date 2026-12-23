@@ -1,14 +1,28 @@
 /**
  * The audit log (plan X1-AUD, docs/adr/023): context C21, on the server (noema-api). A tenant's managers read its log and
  * check that its hash chain holds.
+ * Human oversight (docs/adr/024): a tenant's managers list the calls of agents that wait for a person and approve or
+ * reject each (the screens of UI-2).
  */
-import { query } from '../define.ts';
+import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { AUDIT_OUTCOMES } from '../../audit.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
 const HASH = str({ pattern: '^[0-9a-f]{64}$' });
+const ITEM_ID = str({ pattern: '^ov_[A-Za-z0-9_-]{1,80}$' });
+const item = obj(
+  {
+    id: ITEM_ID,
+    kind: oneOf(['approve', 'review']),
+    operation: str(),
+    requestedBy: str(),
+    createdAt: str(),
+    resultRef: str(),
+  },
+  ['id', 'kind', 'operation', 'requestedBy', 'createdAt'],
+);
 const entry = obj(
   {
     seq: int({ minimum: 1 }),
@@ -71,5 +85,31 @@ export const AUDIT_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'Has anyone changed our log?', audience: 'admin', input: { tenantId: 'tn_abc123' } }],
     runs: 'server',
     mcp: true,
+  }),
+  query({
+    name: 'audit.list_oversight',
+    context: 'C21',
+    summary:
+      'The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.',
+    audiences: ['admin', 'teacher'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj({ items: arr(item) }, ['items']),
+    errors: ['state.not_found'],
+    examples: [{ title: 'What waits for me?', audience: 'admin', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['audit.decide_oversight'],
+    runs: 'server',
+  }),
+  command({
+    name: 'audit.decide_oversight',
+    context: 'C21',
+    summary:
+      'Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID, itemId: ITEM_ID, decision: oneOf(['approved', 'rejected']) }, ['tenantId', 'itemId', 'decision']),
+    output: obj({ itemId: ITEM_ID, decision: oneOf(['approved', 'rejected']) }, ['itemId', 'decision']),
+    errors: ['state.not_found'],
+    emits: ['OversightDecided'],
+    examples: [{ title: 'Let it run', audience: 'admin', input: { tenantId: 'tn_abc123', itemId: 'ov_abc123', decision: 'approved' } }],
+    runs: 'server',
   }),
 ];

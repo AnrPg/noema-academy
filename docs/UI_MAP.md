@@ -223,3 +223,17 @@ both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it sho
 | **Sections** (`#/inst/<area>/…`) | Tutoring (`tutor`), a class (`class`), assignments (`assign`), grades (`grades`), running the institution (`admin`): each area's screens, registered in its own module (docs/handoff/ui2-screens.md) |
 | States | Loading; an error in the interface language with Try again; nothing yet; signed out (Sign in); not in any institution yet; an address that is no page or not for the role (Back to the overview) |
 `tests/inst_shell.js` checks the area at 320 px and on desktop (no sideways scroll, axe), the switch and its memory, and the words in en, el, ru, de and fr.
+
+### Admin (`#/inst/admin…`, the owner and admins; "My data" for everyone)
+| Screen | What it does |
+|---|---|
+| **Setup** (`#/inst/admin`) | The four steps (settings, the DPA, an invitation, learners in), each done or not and a link to where it is done; learners in and seats left |
+| **Settings** (`admin/settings`) | Time zone, language of messages, currency, lesson length, free cancellation, week start, subjects; saved from the revision read |
+| **People** (`admin/members`) | An invitation by role (code and link, copy, revoke) and what each role may do |
+| **Consent & DPA** (`admin/consent`) | The DPA's version, signer and date; its points and the owner's signature; a learner's consents per purpose and a guardian asked |
+| **Data** (`admin/data`) | How long each kind of record is kept (within its bounds); a member's erasure and its receipt |
+| **Audit log** (`admin/audit`) | Entries filtered by person, operation and outcome, a page at a time; the integrity check of the chain |
+| **Oversight** (`admin/oversight`) | What an assistant waits for a person to approve: approve or reject |
+| **My data** (`admin/me`) | A learner's consents (each text with its version: give, withdraw), a guardian's for their child; download my data; erase my data |
+
+`tests/inst_admin.js` checks every admin screen at 320 px (no sideways scroll, axe), their main actions, a learner's view and the words in five languages.

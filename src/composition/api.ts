@@ -12,7 +12,7 @@ import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
-import { handleAuditOperations, oversightGuard } from '../features/compliance/application/audit.ts';
+import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
 import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
 import { handleRetentionOperations } from '../features/compliance/application/retention.ts';
 import { handleInvitationOperations } from '../features/enrolment/application/invitations.ts';
@@ -225,6 +225,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     handleAuditOperations(own, { transact: tenancy, now });
+    // the oversight queue for the screens (UI-2)
+    handleOversightOperations(own, { transact: tenancy, now, newId });
     // consents and the DPA (I1-CONS)
     handleConsentOperations(own, { transact: tenancy, now, newId });
     handleDpaOperations(own, { transact: tenancy, now, newId });

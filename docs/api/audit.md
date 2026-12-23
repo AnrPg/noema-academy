@@ -2,6 +2,83 @@
 
 Generated from the operation registry. Do not edit.
 
+## `audit.decide_oversight`
+
+Approve or reject one waiting call of an agent (human oversight, AI Act art. 14): approved, the next identical call runs once; rejected, it never runs. Only a person who is the tenant’s owner or an admin; the decision is audited.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/audit/decide-oversight` |
+| MCP | — |
+| Scopes | `audit:write` |
+| Emits | `OversightDecided` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "itemId",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "itemId": {
+      "type": "string",
+      "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "itemId",
+    "decision"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Let it run
+
+```json
+{"tenantId":"tn_abc123","itemId":"ov_abc123","decision":"approved"}
+```
+
 ## `audit.get_dpa`
 
 Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.
@@ -353,6 +430,98 @@ Output:
 ```
 
 Example (admin): How long is the log kept?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `audit.list_oversight`
+
+The calls of agents that wait for a person in a tenant (human oversight, AI Act art. 14), oldest first: which operation, asked by whom (an id), and whether it waits to run (approve) or for its result to be seen (review). Its owner or an admin sees all; anyone else only their own.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C21 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/audit/list-oversight` |
+| MCP | — |
+| Scopes | `audit:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ov_[A-Za-z0-9_-]{1,80}$"
+          },
+          "kind": {
+            "enum": [
+              "approve",
+              "review"
+            ]
+          },
+          "operation": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "resultRef": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "operation",
+          "requestedBy",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): What waits for me?
 
 ```json
 {"tenantId":"tn_abc123"}

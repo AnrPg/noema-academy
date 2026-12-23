@@ -1,3 +1,951 @@
 {
-  "@@locale": "en"
+  "@@locale": "en",
+  "inst.admin.nav.setup": "Setup",
+  "@inst.admin.nav.setup": {
+    "description": "Nav entry: the setup checklist of the institution."
+  },
+  "inst.admin.nav.setupSub": "The first steps, one by one",
+  "@inst.admin.nav.setupSub": {
+    "description": "One line under the setup nav entry."
+  },
+  "inst.admin.nav.settings": "Settings",
+  "@inst.admin.nav.settings": {
+    "description": "Nav entry: the practice’s settings."
+  },
+  "inst.admin.nav.settingsSub": "Time zone, currency, lessons",
+  "@inst.admin.nav.settingsSub": {
+    "description": "One line under the settings nav entry."
+  },
+  "inst.admin.nav.members": "People",
+  "@inst.admin.nav.members": {
+    "description": "Nav entry: members, invitations and roles."
+  },
+  "inst.admin.nav.membersSub": "Invitations and roles",
+  "@inst.admin.nav.membersSub": {
+    "description": "One line under the people nav entry."
+  },
+  "inst.admin.nav.consent": "Consent & DPA",
+  "@inst.admin.nav.consent": {
+    "description": "Nav entry: consents and the data processing agreement (DPA)."
+  },
+  "inst.admin.nav.consentSub": "The agreement and learners’ consents",
+  "@inst.admin.nav.consentSub": {
+    "description": "One line under the consent nav entry."
+  },
+  "inst.admin.nav.data": "Data",
+  "@inst.admin.nav.data": {
+    "description": "Nav entry: retention periods and erasure requests."
+  },
+  "inst.admin.nav.dataSub": "Retention and erasure",
+  "@inst.admin.nav.dataSub": {
+    "description": "One line under the data nav entry."
+  },
+  "inst.admin.nav.audit": "Audit log",
+  "@inst.admin.nav.audit": {
+    "description": "Nav entry: the audit log."
+  },
+  "inst.admin.nav.auditSub": "Who did what, and when",
+  "@inst.admin.nav.auditSub": {
+    "description": "One line under the audit log nav entry."
+  },
+  "inst.admin.nav.oversight": "Oversight",
+  "@inst.admin.nav.oversight": {
+    "description": "Nav entry: the queue of AI agents’ actions that wait for a person to approve."
+  },
+  "inst.admin.nav.oversightSub": "What the assistants wait for you to approve",
+  "@inst.admin.nav.oversightSub": {
+    "description": "One line under the oversight nav entry."
+  },
+  "inst.admin.nav.me": "My data",
+  "@inst.admin.nav.me": {
+    "description": "Nav entry: the person’s own consents, export and erasure."
+  },
+  "inst.admin.nav.meSub": "Consents, download, erasure",
+  "@inst.admin.nav.meSub": {
+    "description": "One line under the my data nav entry."
+  },
+  "inst.admin.setup.title": "Get set up",
+  "@inst.admin.setup.title": {
+    "description": "Title of the setup checklist screen."
+  },
+  "inst.admin.setup.allDone": "All set: your learners can join.",
+  "@inst.admin.setup.allDone": {
+    "description": "Setup: every step is done."
+  },
+  "inst.admin.setup.progress": "{done} of {total} steps done",
+  "@inst.admin.setup.progress": {
+    "description": "Setup: how many steps are done."
+  },
+  "inst.admin.setup.step.settings": "Check the settings",
+  "@inst.admin.setup.step.settings": {
+    "description": "Setup step: save the practice’s settings."
+  },
+  "inst.admin.setup.step.dpa": "Sign the data agreement",
+  "@inst.admin.setup.step.dpa": {
+    "description": "Setup step: sign the data processing agreement."
+  },
+  "inst.admin.setup.step.invite": "Invite your learners",
+  "@inst.admin.setup.step.invite": {
+    "description": "Setup step: send an invitation."
+  },
+  "inst.admin.setup.step.learners": "Learners join",
+  "@inst.admin.setup.step.learners": {
+    "description": "Setup step: learners have joined."
+  },
+  "inst.admin.setup.isDone": "Done",
+  "@inst.admin.setup.isDone": {
+    "description": "Pill on a finished setup step."
+  },
+  "inst.admin.setup.toDo": "To do",
+  "@inst.admin.setup.toDo": {
+    "description": "Pill on a setup step still to do."
+  },
+  "inst.admin.setup.hint.settings": "Time zone, currency and lesson length: the defaults are ready to save.",
+  "@inst.admin.setup.hint.settings": {
+    "description": "Setup step hint (settings)."
+  },
+  "inst.admin.setup.hint.dpa": "Only the owner signs it; no learner joins before.",
+  "@inst.admin.setup.hint.dpa": {
+    "description": "Setup step hint (DPA)."
+  },
+  "inst.admin.setup.hint.invite": "A code or link that learners open on their own devices.",
+  "@inst.admin.setup.hint.invite": {
+    "description": "Setup step hint (invite)."
+  },
+  "inst.admin.setup.hint.learners": "Done once the first learner is in.",
+  "@inst.admin.setup.hint.learners": {
+    "description": "Setup step hint (learners)."
+  },
+  "inst.admin.setup.seats": "{learners, plural, one {# learner} other {# learners}} in · {left, plural, one {# seat} other {# seats}} left",
+  "@inst.admin.setup.seats": {
+    "description": "Setup: learners in and seats left."
+  },
+  "inst.admin.settings.title": "Settings",
+  "@inst.admin.settings.title": {
+    "description": "Title of the settings screen."
+  },
+  "inst.admin.settings.lead": "The defaults of the whole practice.",
+  "@inst.admin.settings.lead": {
+    "description": "Settings: lead when saved before."
+  },
+  "inst.admin.settings.defaults": "Your country’s defaults. Save them or change what you need.",
+  "@inst.admin.settings.defaults": {
+    "description": "Settings: lead when never saved."
+  },
+  "inst.admin.settings.timeZone": "Time zone",
+  "@inst.admin.settings.timeZone": {
+    "description": "Settings field."
+  },
+  "inst.admin.settings.locale": "Language of messages",
+  "@inst.admin.settings.locale": {
+    "description": "Settings field: the default language of messages."
+  },
+  "inst.admin.settings.localeTip": "Messages and e-mails use it unless a person chose another.",
+  "@inst.admin.settings.localeTip": {
+    "description": "Tooltip of the language field."
+  },
+  "inst.admin.settings.currency": "Currency",
+  "@inst.admin.settings.currency": {
+    "description": "Settings field."
+  },
+  "inst.admin.settings.currencyTip": "Three letters, such as EUR or GBP.",
+  "@inst.admin.settings.currencyTip": {
+    "description": "Tooltip of the currency field."
+  },
+  "inst.admin.settings.lessonMinutes": "Lesson length (minutes)",
+  "@inst.admin.settings.lessonMinutes": {
+    "description": "Settings field."
+  },
+  "inst.admin.settings.freeCancelHours": "Free cancellation (hours before)",
+  "@inst.admin.settings.freeCancelHours": {
+    "description": "Settings field."
+  },
+  "inst.admin.settings.freeCancelTip": "Up to this many hours before a lesson, cancelling costs nothing.",
+  "@inst.admin.settings.freeCancelTip": {
+    "description": "Tooltip of the free cancellation field."
+  },
+  "inst.admin.settings.weekStart": "Week starts on",
+  "@inst.admin.settings.weekStart": {
+    "description": "Settings field."
+  },
+  "inst.admin.settings.monday": "Monday",
+  "@inst.admin.settings.monday": {
+    "description": "Week start option."
+  },
+  "inst.admin.settings.sunday": "Sunday",
+  "@inst.admin.settings.sunday": {
+    "description": "Week start option."
+  },
+  "inst.admin.settings.subjects": "Subjects",
+  "@inst.admin.settings.subjects": {
+    "description": "Settings field: what the practice teaches, one per line."
+  },
+  "inst.admin.settings.subjectsTip": "One per line, up to {max}.",
+  "@inst.admin.settings.subjectsTip": {
+    "description": "Tooltip of the subjects field."
+  },
+  "inst.admin.settings.problem.time_zone": "Choose a time zone from the list.",
+  "@inst.admin.settings.problem.time_zone": {
+    "description": "Settings: the time zone is not valid."
+  },
+  "inst.admin.settings.problem.currency": "That currency code is unknown.",
+  "@inst.admin.settings.problem.currency": {
+    "description": "Settings: the currency is not valid."
+  },
+  "inst.admin.settings.problem.lesson_minutes": "A lesson lasts 15 to 240 minutes.",
+  "@inst.admin.settings.problem.lesson_minutes": {
+    "description": "Settings: the lesson length is out of range."
+  },
+  "inst.admin.settings.problem.cancel_hours": "Use 0 to 168 hours.",
+  "@inst.admin.settings.problem.cancel_hours": {
+    "description": "Settings: the cancellation notice is out of range."
+  },
+  "inst.admin.settings.problem.subjects": "Up to 20 subjects, each up to 60 characters.",
+  "@inst.admin.settings.problem.subjects": {
+    "description": "Settings: too many or too long subjects."
+  },
+  "inst.admin.settings.save": "Save",
+  "@inst.admin.settings.save": {
+    "description": "Settings: save button."
+  },
+  "inst.admin.settings.saved": "Settings saved.",
+  "@inst.admin.settings.saved": {
+    "description": "Toast after saving the settings."
+  },
+  "inst.admin.lang.en": "English",
+  "@inst.admin.lang.en": {
+    "description": "A language in the settings’ language list."
+  },
+  "inst.admin.lang.el": "Greek",
+  "@inst.admin.lang.el": {
+    "description": "A language in the settings’ language list."
+  },
+  "inst.admin.lang.ru": "Russian",
+  "@inst.admin.lang.ru": {
+    "description": "A language in the settings’ language list."
+  },
+  "inst.admin.lang.de": "German",
+  "@inst.admin.lang.de": {
+    "description": "A language in the settings’ language list."
+  },
+  "inst.admin.lang.fr": "French",
+  "@inst.admin.lang.fr": {
+    "description": "A language in the settings’ language list."
+  },
+  "inst.admin.members.title": "People",
+  "@inst.admin.members.title": {
+    "description": "Title of the people screen."
+  },
+  "inst.admin.members.invite": "Invite",
+  "@inst.admin.members.invite": {
+    "description": "Heading: invite people."
+  },
+  "inst.admin.members.role": "Joins as",
+  "@inst.admin.members.role": {
+    "description": "Field: the role invited people get."
+  },
+  "inst.admin.members.days": "Valid for (days)",
+  "@inst.admin.members.days": {
+    "description": "Field: how many days the invitation lasts."
+  },
+  "inst.admin.members.daysTip": "Leave it empty for the usual length.",
+  "@inst.admin.members.daysTip": {
+    "description": "Tooltip of the days field."
+  },
+  "inst.admin.members.uses": "How many people",
+  "@inst.admin.members.uses": {
+    "description": "Field: how many people can use the invitation."
+  },
+  "inst.admin.members.usesTip": "How many people may join with this code.",
+  "@inst.admin.members.usesTip": {
+    "description": "Tooltip of the uses field."
+  },
+  "inst.admin.members.create": "Create invitation",
+  "@inst.admin.members.create": {
+    "description": "Button: create an invitation."
+  },
+  "inst.admin.members.invited": "Invitation ready.",
+  "@inst.admin.members.invited": {
+    "description": "Toast after an invitation is made."
+  },
+  "inst.admin.members.revoked": "Invitation revoked.",
+  "@inst.admin.members.revoked": {
+    "description": "Toast after revoking an invitation."
+  },
+  "inst.admin.members.code": "Code",
+  "@inst.admin.members.code": {
+    "description": "Label before an invitation code."
+  },
+  "inst.admin.members.until": "Until {when}",
+  "@inst.admin.members.until": {
+    "description": "When an invitation expires."
+  },
+  "inst.admin.members.copy": "Copy link",
+  "@inst.admin.members.copy": {
+    "description": "Button: copy the invitation link."
+  },
+  "inst.admin.members.copied": "Link copied.",
+  "@inst.admin.members.copied": {
+    "description": "Toast after copying the link."
+  },
+  "inst.admin.members.revoke": "Revoke",
+  "@inst.admin.members.revoke": {
+    "description": "Button: revoke an invitation."
+  },
+  "inst.admin.members.roles": "What each role may do",
+  "@inst.admin.members.roles": {
+    "description": "Heading of the roles list."
+  },
+  "inst.admin.members.state.active": "Active",
+  "@inst.admin.members.state.active": {
+    "description": "State of an invitation, on a pill."
+  },
+  "inst.admin.members.state.used_up": "Used up",
+  "@inst.admin.members.state.used_up": {
+    "description": "State of an invitation, on a pill."
+  },
+  "inst.admin.members.state.expired": "Expired",
+  "@inst.admin.members.state.expired": {
+    "description": "State of an invitation, on a pill."
+  },
+  "inst.admin.members.state.revoked": "Revoked",
+  "@inst.admin.members.state.revoked": {
+    "description": "State of an invitation, on a pill."
+  },
+  "inst.admin.action.tenant.read": "See the institution",
+  "@inst.admin.action.tenant.read": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.tenant.update": "Change its settings",
+  "@inst.admin.action.tenant.update": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.member.list": "See its members",
+  "@inst.admin.action.member.list": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.member.manage": "Manage members",
+  "@inst.admin.action.member.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.relation.manage": "Link teachers and guardians to learners",
+  "@inst.admin.action.relation.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.role.list": "See the roles",
+  "@inst.admin.action.role.list": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.service_principal.manage": "Manage service accounts",
+  "@inst.admin.action.service_principal.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.grant.issue": "Grant rights to service accounts",
+  "@inst.admin.action.grant.issue": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.learner.view": "See learners’ progress",
+  "@inst.admin.action.learner.view": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.learner.assess": "Assess learners",
+  "@inst.admin.action.learner.assess": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.audit.read": "Read the audit log",
+  "@inst.admin.action.audit.read": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.oversight.decide": "Approve assistants’ actions",
+  "@inst.admin.action.oversight.decide": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.consent.manage": "Manage consents",
+  "@inst.admin.action.consent.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.dpa.sign": "Sign the data agreement",
+  "@inst.admin.action.dpa.sign": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.retention.manage": "Set how long data is kept",
+  "@inst.admin.action.retention.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.erasure.request": "Ask for erasure",
+  "@inst.admin.action.erasure.request": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.action.webhook.manage": "Manage webhooks",
+  "@inst.admin.action.webhook.manage": {
+    "description": "A permission of a role, in the roles list."
+  },
+  "inst.admin.via.teacher_of": "only for their own learners",
+  "@inst.admin.via.teacher_of": {
+    "description": "A limit on a permission, in brackets after it."
+  },
+  "inst.admin.via.guardian_of": "only for their own child",
+  "@inst.admin.via.guardian_of": {
+    "description": "A limit on a permission, in brackets after it."
+  },
+  "inst.admin.via.co_teacher": "as a co-teacher",
+  "@inst.admin.via.co_teacher": {
+    "description": "A limit on a permission, in brackets after it."
+  },
+  "inst.admin.consent.title": "Consent & DPA",
+  "@inst.admin.consent.title": {
+    "description": "Title of the consent screen."
+  },
+  "inst.admin.consent.learners": "Learners’ consents",
+  "@inst.admin.consent.learners": {
+    "description": "Heading: the consents of a learner."
+  },
+  "inst.admin.consent.learner": "Learner",
+  "@inst.admin.consent.learner": {
+    "description": "Field: the learner’s id."
+  },
+  "inst.admin.consent.learnerTip": "Their id, from a class list or as they gave it to you.",
+  "@inst.admin.consent.learnerTip": {
+    "description": "Tooltip of the learner field."
+  },
+  "inst.admin.consent.show": "Show",
+  "@inst.admin.consent.show": {
+    "description": "Button: show the consents."
+  },
+  "inst.admin.consent.underAge": "Under the age of consent",
+  "@inst.admin.consent.underAge": {
+    "description": "Pill: the learner is marked under age."
+  },
+  "inst.admin.consent.adult": "Gives consent themselves",
+  "@inst.admin.consent.adult": {
+    "description": "Pill: the learner consents for themselves."
+  },
+  "inst.admin.consent.adultOn": "Of age on {when}",
+  "@inst.admin.consent.adultOn": {
+    "description": "When the learner comes of age."
+  },
+  "inst.admin.consent.waiting": "{n, plural, one {# request waits for a guardian} other {# requests wait for a guardian}}",
+  "@inst.admin.consent.waiting": {
+    "description": "How many guardian requests are open."
+  },
+  "inst.admin.consent.askGuardian": "Ask a guardian",
+  "@inst.admin.consent.askGuardian": {
+    "description": "Expander: ask a guardian for consent."
+  },
+  "inst.admin.consent.guardian": "Guardian",
+  "@inst.admin.consent.guardian": {
+    "description": "Field: the guardian’s id."
+  },
+  "inst.admin.consent.guardianTip": "A guardian already linked to this learner.",
+  "@inst.admin.consent.guardianTip": {
+    "description": "Tooltip of the guardian field."
+  },
+  "inst.admin.consent.purposes": "For",
+  "@inst.admin.consent.purposes": {
+    "description": "Legend of the purposes checkboxes."
+  },
+  "inst.admin.consent.adultOnField": "Of age on (optional)",
+  "@inst.admin.consent.adultOnField": {
+    "description": "Field: the day the learner comes of age."
+  },
+  "inst.admin.consent.adultOnTip": "From this day on, the learner consents themselves. No birth date is kept.",
+  "@inst.admin.consent.adultOnTip": {
+    "description": "Tooltip of the of-age field."
+  },
+  "inst.admin.consent.ask": "Send request",
+  "@inst.admin.consent.ask": {
+    "description": "Button: send the guardian request."
+  },
+  "inst.admin.consent.asked": "Request sent to the guardian.",
+  "@inst.admin.consent.asked": {
+    "description": "Toast after the guardian request."
+  },
+  "inst.admin.consent.status.given": "Given",
+  "@inst.admin.consent.status.given": {
+    "description": "State of a consent, on a pill."
+  },
+  "inst.admin.consent.status.withdrawn": "Withdrawn",
+  "@inst.admin.consent.status.withdrawn": {
+    "description": "State of a consent, on a pill."
+  },
+  "inst.admin.consent.status.none": "Not asked",
+  "@inst.admin.consent.status.none": {
+    "description": "State of a consent, on a pill."
+  },
+  "inst.admin.consent.by.self": "By the learner",
+  "@inst.admin.consent.by.self": {
+    "description": "Who gave a consent: the learner."
+  },
+  "inst.admin.consent.by.guardian": "By a guardian",
+  "@inst.admin.consent.by.guardian": {
+    "description": "Who gave a consent: a guardian."
+  },
+  "inst.admin.purpose.learning_data": "Learning data",
+  "@inst.admin.purpose.learning_data": {
+    "description": "A purpose a learner consents to, as a short name."
+  },
+  "inst.admin.purpose.learning_data.text": "The institution sees your learning activity: progress, answers, the class picture.",
+  "@inst.admin.purpose.learning_data.text": {
+    "description": "The consent text of a purpose (shown with its version; changing it needs a new version date in inst-consent.ts)."
+  },
+  "inst.admin.purpose.ai_features": "AI help",
+  "@inst.admin.purpose.ai_features": {
+    "description": "A purpose a learner consents to, as a short name."
+  },
+  "inst.admin.purpose.ai_features.text": "AI assistants and the tutor act on your learning data to suggest what to do next. A person checks what they decide.",
+  "@inst.admin.purpose.ai_features.text": {
+    "description": "The consent text of a purpose (shown with its version; changing it needs a new version date in inst-consent.ts)."
+  },
+  "inst.admin.purpose.communications": "Messages",
+  "@inst.admin.purpose.communications": {
+    "description": "A purpose a learner consents to, as a short name."
+  },
+  "inst.admin.purpose.communications.text": "You get messages by e-mail or notification: what is due, feedback, reminders.",
+  "@inst.admin.purpose.communications.text": {
+    "description": "The consent text of a purpose (shown with its version; changing it needs a new version date in inst-consent.ts)."
+  },
+  "inst.admin.purpose.media": "Photos, audio and video",
+  "@inst.admin.purpose.media": {
+    "description": "A purpose a learner consents to, as a short name."
+  },
+  "inst.admin.purpose.media.text": "Photos, recordings and videos of you in submissions and lessons are kept and shown to your teachers.",
+  "@inst.admin.purpose.media.text": {
+    "description": "The consent text of a purpose (shown with its version; changing it needs a new version date in inst-consent.ts)."
+  },
+  "inst.admin.purpose.research": "Research",
+  "@inst.admin.purpose.research": {
+    "description": "A purpose a learner consents to, as a short name."
+  },
+  "inst.admin.purpose.research.text": "Your data, made anonymous, helps improve the lessons. Nobody can tell it is you.",
+  "@inst.admin.purpose.research.text": {
+    "description": "The consent text of a purpose (shown with its version; changing it needs a new version date in inst-consent.ts)."
+  },
+  "inst.admin.dpa.title": "Data processing agreement",
+  "@inst.admin.dpa.title": {
+    "description": "Heading of the DPA card."
+  },
+  "inst.admin.dpa.signed": "Version {version} signed by {name} ({role}) on {when}.",
+  "@inst.admin.dpa.signed": {
+    "description": "The DPA is signed: version, signer, role, date."
+  },
+  "inst.admin.dpa.unsigned": "Not signed yet. Learners can join once it is.",
+  "@inst.admin.dpa.unsigned": {
+    "description": "The DPA is not signed."
+  },
+  "inst.admin.dpa.read": "Read version {version}",
+  "@inst.admin.dpa.read": {
+    "description": "Expander: the DPA text and its version."
+  },
+  "inst.admin.dpa.text.1": "Noema Academy processes learners’ data only on your instructions and only to run the lessons you set up (GDPR art. 28).",
+  "@inst.admin.dpa.text.1": {
+    "description": "DPA text, point 1. Legal: keep the meaning exact."
+  },
+  "inst.admin.dpa.text.2": "People who work on the data are bound to confidentiality; data is encrypted in transit and at rest.",
+  "@inst.admin.dpa.text.2": {
+    "description": "DPA text, point 2."
+  },
+  "inst.admin.dpa.text.3": "Sub-processors are listed and you are told before a new one is added.",
+  "@inst.admin.dpa.text.3": {
+    "description": "DPA text, point 3."
+  },
+  "inst.admin.dpa.text.4": "We help you answer people’s requests (access, export, erasure) and tell you of a breach without undue delay.",
+  "@inst.admin.dpa.text.4": {
+    "description": "DPA text, point 4."
+  },
+  "inst.admin.dpa.text.5": "When the agreement ends, the data is erased or returned, as you choose, except what the law requires us to keep.",
+  "@inst.admin.dpa.text.5": {
+    "description": "DPA text, point 5."
+  },
+  "inst.admin.dpa.name": "Your name",
+  "@inst.admin.dpa.name": {
+    "description": "DPA field: the signer’s name."
+  },
+  "inst.admin.dpa.role": "Your role",
+  "@inst.admin.dpa.role": {
+    "description": "DPA field: the signer’s role, e.g. Director."
+  },
+  "inst.admin.dpa.agree": "I have read version {version} and agree on behalf of the institution.",
+  "@inst.admin.dpa.agree": {
+    "description": "DPA: the agreement checkbox."
+  },
+  "inst.admin.dpa.sign": "Sign",
+  "@inst.admin.dpa.sign": {
+    "description": "DPA: the sign button."
+  },
+  "inst.admin.dpa.signedNow": "Agreement signed.",
+  "@inst.admin.dpa.signedNow": {
+    "description": "Toast after signing the DPA."
+  },
+  "inst.admin.dpa.ownerOnly": "Only the owner can sign it.",
+  "@inst.admin.dpa.ownerOnly": {
+    "description": "DPA: a non-owner manager sees this."
+  },
+  "inst.admin.me.title": "My data",
+  "@inst.admin.me.title": {
+    "description": "Title of the person’s own data screen."
+  },
+  "inst.admin.me.consents": "Consents",
+  "@inst.admin.me.consents": {
+    "description": "Heading: the person’s consents."
+  },
+  "inst.admin.me.child": "Your child",
+  "@inst.admin.me.child": {
+    "description": "Field: a guardian’s child id."
+  },
+  "inst.admin.me.childTip": "Their id, as the institution gave it to you.",
+  "@inst.admin.me.childTip": {
+    "description": "Tooltip of the child field."
+  },
+  "inst.admin.me.readText": "Read",
+  "@inst.admin.me.readText": {
+    "description": "Expander: read the consent text."
+  },
+  "inst.admin.me.give": "Give",
+  "@inst.admin.me.give": {
+    "description": "Button: give a consent."
+  },
+  "inst.admin.me.withdraw": "Withdraw",
+  "@inst.admin.me.withdraw": {
+    "description": "Button: withdraw a consent."
+  },
+  "inst.admin.me.given": "Consent given.",
+  "@inst.admin.me.given": {
+    "description": "Toast after giving a consent."
+  },
+  "inst.admin.me.withdrawn": "Consent withdrawn.",
+  "@inst.admin.me.withdrawn": {
+    "description": "Toast after withdrawing a consent."
+  },
+  "inst.admin.export.title": "Download my data",
+  "@inst.admin.export.title": {
+    "description": "Heading: the person’s data export."
+  },
+  "inst.admin.export.lead": "Everything the institution holds about you, as one file.",
+  "@inst.admin.export.lead": {
+    "description": "Export: one line."
+  },
+  "inst.admin.export.ask": "Prepare file",
+  "@inst.admin.export.ask": {
+    "description": "Button: start the export."
+  },
+  "inst.admin.export.check": "Check again",
+  "@inst.admin.export.check": {
+    "description": "Button: check whether the export is ready."
+  },
+  "inst.admin.export.download": "Download",
+  "@inst.admin.export.download": {
+    "description": "Button: download the export file."
+  },
+  "inst.admin.job.queued": "Waiting",
+  "@inst.admin.job.queued": {
+    "description": "State of the export, on a pill."
+  },
+  "inst.admin.job.running": "Preparing",
+  "@inst.admin.job.running": {
+    "description": "State of the export, on a pill."
+  },
+  "inst.admin.job.done": "Ready",
+  "@inst.admin.job.done": {
+    "description": "State of the export, on a pill."
+  },
+  "inst.admin.job.failed": "Failed",
+  "@inst.admin.job.failed": {
+    "description": "State of the export, on a pill."
+  },
+  "inst.admin.job.cancelled": "Cancelled",
+  "@inst.admin.job.cancelled": {
+    "description": "State of the export, on a pill."
+  },
+  "inst.admin.erase.meTitle": "Erase my data",
+  "@inst.admin.erase.meTitle": {
+    "description": "Heading: erase the person’s own data."
+  },
+  "inst.admin.erase.meLead": "Everything about you here is deleted or made anonymous. It cannot be undone.",
+  "@inst.admin.erase.meLead": {
+    "description": "Erase me: what happens."
+  },
+  "inst.admin.erase.sure": "I understand; erase my data.",
+  "@inst.admin.erase.sure": {
+    "description": "Erase me: the confirmation checkbox."
+  },
+  "inst.admin.erase.me": "Erase",
+  "@inst.admin.erase.me": {
+    "description": "Button: erase the person’s data."
+  },
+  "inst.admin.erase.title": "Erase a member’s data",
+  "@inst.admin.erase.title": {
+    "description": "Heading: a manager erases a member’s data."
+  },
+  "inst.admin.erase.lead": "When a person asks in writing. Owners hand the institution over first.",
+  "@inst.admin.erase.lead": {
+    "description": "Erase a member: when to use it."
+  },
+  "inst.admin.erase.person": "Person",
+  "@inst.admin.erase.person": {
+    "description": "Field: the person’s id to erase."
+  },
+  "inst.admin.erase.personTip": "Their id, from a class list or their request.",
+  "@inst.admin.erase.personTip": {
+    "description": "Tooltip of the person field."
+  },
+  "inst.admin.erase.sureOther": "This person asked for it; erase their data.",
+  "@inst.admin.erase.sureOther": {
+    "description": "Erase a member: confirmation checkbox."
+  },
+  "inst.admin.erase.ask": "Erase",
+  "@inst.admin.erase.ask": {
+    "description": "Button: erase a member’s data."
+  },
+  "inst.admin.erase.requested": "Erasure requested.",
+  "@inst.admin.erase.requested": {
+    "description": "Toast after asking for an erasure."
+  },
+  "inst.admin.erase.asked": "Asked on {when}",
+  "@inst.admin.erase.asked": {
+    "description": "Receipt: when the erasure was asked."
+  },
+  "inst.admin.erase.kept": "{n, plural, one {# record kept as proof} other {# records kept as proof}}",
+  "@inst.admin.erase.kept": {
+    "description": "Receipt: how many records were kept (anonymised) as proof."
+  },
+  "inst.admin.erase.pending": "To do",
+  "@inst.admin.erase.pending": {
+    "description": "Receipt: a part still to erase."
+  },
+  "inst.admin.erase.receiptId": "Receipt",
+  "@inst.admin.erase.receiptId": {
+    "description": "Label of an erasure receipt id."
+  },
+  "inst.admin.erase.lookup": "Show receipt",
+  "@inst.admin.erase.lookup": {
+    "description": "Button: look up an erasure receipt."
+  },
+  "inst.admin.erase.status.requested": "Requested",
+  "@inst.admin.erase.status.requested": {
+    "description": "State of an erasure, on a pill."
+  },
+  "inst.admin.erase.status.running": "Running",
+  "@inst.admin.erase.status.running": {
+    "description": "State of an erasure, on a pill."
+  },
+  "inst.admin.erase.status.done": "Done",
+  "@inst.admin.erase.status.done": {
+    "description": "State of an erasure, on a pill."
+  },
+  "inst.admin.erase.status.failed": "Failed",
+  "@inst.admin.erase.status.failed": {
+    "description": "State of an erasure, on a pill."
+  },
+  "inst.admin.context.consent": "Consents",
+  "@inst.admin.context.consent": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.context.oversight": "Oversight",
+  "@inst.admin.context.oversight": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.context.platform": "Platform",
+  "@inst.admin.context.platform": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.context.audit": "Audit log",
+  "@inst.admin.context.audit": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.context.enrolment": "Classes and enrolments",
+  "@inst.admin.context.enrolment": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.context.identity": "Membership and roles",
+  "@inst.admin.context.identity": {
+    "description": "A part of the system an erasure runs through."
+  },
+  "inst.admin.data.title": "Data",
+  "@inst.admin.data.title": {
+    "description": "Title of the data screen (retention and erasure)."
+  },
+  "inst.admin.retention.title": "How long we keep",
+  "@inst.admin.retention.title": {
+    "description": "Heading: retention periods."
+  },
+  "inst.admin.retention.cat.audit_log": "Audit log (days)",
+  "@inst.admin.retention.cat.audit_log": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.oversight_items": "Oversight decisions (days)",
+  "@inst.admin.retention.cat.oversight_items": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.withdrawn_consents": "Withdrawn consents (days)",
+  "@inst.admin.retention.cat.withdrawn_consents": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.guardian_requests": "Guardian requests (days)",
+  "@inst.admin.retention.cat.guardian_requests": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.erasure_receipts": "Erasure receipts (days)",
+  "@inst.admin.retention.cat.erasure_receipts": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.shared_learning": "Shared learning activity (days)",
+  "@inst.admin.retention.cat.shared_learning": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.notifications": "Notifications (days)",
+  "@inst.admin.retention.cat.notifications": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.webhook_deliveries": "Webhook deliveries (days)",
+  "@inst.admin.retention.cat.webhook_deliveries": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.cat.submissions": "Submissions (days)",
+  "@inst.admin.retention.cat.submissions": {
+    "description": "A kind of record kept for a number of days (a field label)."
+  },
+  "inst.admin.retention.bounds": "From {min} to {max} days; the usual is {def}.",
+  "@inst.admin.retention.bounds": {
+    "description": "Tooltip: the allowed range and the default."
+  },
+  "inst.admin.retention.save": "Save",
+  "@inst.admin.retention.save": {
+    "description": "Button: save a retention period."
+  },
+  "inst.admin.retention.saved": "Period saved.",
+  "@inst.admin.retention.saved": {
+    "description": "Toast after saving a retention period."
+  },
+  "inst.admin.retention.setAt": "Changed on {when}",
+  "@inst.admin.retention.setAt": {
+    "description": "When a retention period was last changed."
+  },
+  "inst.admin.audit.title": "Audit log",
+  "@inst.admin.audit.title": {
+    "description": "Title of the audit log screen."
+  },
+  "inst.admin.audit.verify": "Check integrity",
+  "@inst.admin.audit.verify": {
+    "description": "Button: verify the log’s hash chain."
+  },
+  "inst.admin.audit.intact": "Intact: {n, plural, one {# entry checked} other {# entries checked}}.",
+  "@inst.admin.audit.intact": {
+    "description": "The log’s chain holds."
+  },
+  "inst.admin.audit.broken": "Broken at entry {seq}: {problem}.",
+  "@inst.admin.audit.broken": {
+    "description": "The log’s chain is broken at an entry."
+  },
+  "inst.admin.audit.problem.hash": "its contents changed",
+  "@inst.admin.audit.problem.hash": {
+    "description": "What is wrong with a broken audit entry."
+  },
+  "inst.admin.audit.problem.link": "it does not follow the one before",
+  "@inst.admin.audit.problem.link": {
+    "description": "What is wrong with a broken audit entry."
+  },
+  "inst.admin.audit.problem.gap": "an entry is missing",
+  "@inst.admin.audit.problem.gap": {
+    "description": "What is wrong with a broken audit entry."
+  },
+  "inst.admin.audit.problem.tenant": "it belongs elsewhere",
+  "@inst.admin.audit.problem.tenant": {
+    "description": "What is wrong with a broken audit entry."
+  },
+  "inst.admin.audit.actor": "Person",
+  "@inst.admin.audit.actor": {
+    "description": "Filter: the actor’s id."
+  },
+  "inst.admin.audit.action": "Operation",
+  "@inst.admin.audit.action": {
+    "description": "Filter: the operation name."
+  },
+  "inst.admin.audit.actionTip": "Its exact name, such as org.update_settings.",
+  "@inst.admin.audit.actionTip": {
+    "description": "Tooltip of the operation filter."
+  },
+  "inst.admin.audit.outcome": "Outcome",
+  "@inst.admin.audit.outcome": {
+    "description": "Filter: the outcome."
+  },
+  "inst.admin.audit.any": "Any",
+  "@inst.admin.audit.any": {
+    "description": "Filter option: any outcome."
+  },
+  "inst.admin.audit.outcome.ok": "Done",
+  "@inst.admin.audit.outcome.ok": {
+    "description": "Outcome of an audited action, on a pill."
+  },
+  "inst.admin.audit.outcome.failed": "Failed",
+  "@inst.admin.audit.outcome.failed": {
+    "description": "Outcome of an audited action, on a pill."
+  },
+  "inst.admin.audit.outcome.denied": "Refused",
+  "@inst.admin.audit.outcome.denied": {
+    "description": "Outcome of an audited action, on a pill."
+  },
+  "inst.admin.audit.outcome.queued": "Waiting",
+  "@inst.admin.audit.outcome.queued": {
+    "description": "Outcome of an audited action, on a pill."
+  },
+  "inst.admin.audit.search": "Filter",
+  "@inst.admin.audit.search": {
+    "description": "Button: apply the filters."
+  },
+  "inst.admin.audit.none": "No entries match.",
+  "@inst.admin.audit.none": {
+    "description": "Audit: nothing found."
+  },
+  "inst.admin.audit.more": "Show more",
+  "@inst.admin.audit.more": {
+    "description": "Button: the next page of entries."
+  },
+  "inst.admin.audit.by.person": "By",
+  "@inst.admin.audit.by.person": {
+    "description": "Before the actor’s id when a person acted."
+  },
+  "inst.admin.audit.by.service": "By the service",
+  "@inst.admin.audit.by.service": {
+    "description": "Before the actor’s id when a service account acted."
+  },
+  "inst.admin.oversight.title": "Oversight",
+  "@inst.admin.oversight.title": {
+    "description": "Title of the oversight queue screen."
+  },
+  "inst.admin.oversight.lead": "An assistant’s action runs only after a person approves it.",
+  "@inst.admin.oversight.lead": {
+    "description": "Oversight: one line."
+  },
+  "inst.admin.oversight.kind.approve": "Waits to run",
+  "@inst.admin.oversight.kind.approve": {
+    "description": "Pill: the action waits for approval before it runs."
+  },
+  "inst.admin.oversight.kind.review": "Result to check",
+  "@inst.admin.oversight.kind.review": {
+    "description": "Pill: the action ran and its result waits to be checked."
+  },
+  "inst.admin.oversight.asked": "Asked {when}",
+  "@inst.admin.oversight.asked": {
+    "description": "When the action was asked, then the id of who asked."
+  },
+  "inst.admin.oversight.approve": "Approve",
+  "@inst.admin.oversight.approve": {
+    "description": "Button: approve the action."
+  },
+  "inst.admin.oversight.reject": "Reject",
+  "@inst.admin.oversight.reject": {
+    "description": "Button: reject the action."
+  },
+  "inst.admin.oversight.approved": "Approved.",
+  "@inst.admin.oversight.approved": {
+    "description": "Toast after approving."
+  },
+  "inst.admin.oversight.rejected": "Rejected.",
+  "@inst.admin.oversight.rejected": {
+    "description": "Toast after rejecting."
+  },
+  "inst.admin.oversight.none": "Nothing waits for you.",
+  "@inst.admin.oversight.none": {
+    "description": "Oversight: the queue is empty."
+  }
 }

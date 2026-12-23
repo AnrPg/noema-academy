@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 356 λειτουργίες API/MCP, 211 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 358 λειτουργίες API/MCP, 212 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1039,7 +1039,8 @@ flowchart TB
 - Προαπαιτεί: `F1-DSP`, `I1-TEN`.
 - Contexts: C21. ADR: 023, 024. Μοτίβα: Hash chain, Audit log.
 - Αρχεία: `src/features/compliance`, `cloud/sql/institutions`.
-- Λειτουργίες (2): `audit.search`, `audit.verify_chain`.
+- Λειτουργίες (4): `audit.search`, `audit.verify_chain`, `audit.list_oversight`, `audit.decide_oversight`.
+- Γεγονότα (1): `OversightDecided`.
 - Παραδοτέα: AuditEntry με αλυσίδα hash; Ουρές εποπτείας review/approve στον server.
 - Αποδοχή: Αλλοίωση μιας εγγραφής εντοπίζεται από τον έλεγχο αλυσίδας.
 - Πύλη: tests/audit_chain.js

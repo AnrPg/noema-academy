@@ -736,6 +736,18 @@
       }
     },
     {
+      "name": "OversightDecided",
+      "type": "noema.audit.OversightDecided.v1",
+      "context": "C21",
+      "from": ["audit.decide_oversight"],
+      "process": false,
+      "codes": ["Μ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "DraftProduced",
       "type": "noema.plan.DraftProduced.v1",
       "context": "C5",

@@ -2173,9 +2173,13 @@
    ],
    "operations": [
     "audit.search",
-    "audit.verify_chain"
+    "audit.verify_chain",
+    "audit.list_oversight",
+    "audit.decide_oversight"
    ],
-   "events": [],
+   "events": [
+    "OversightDecided"
+   ],
    "acceptance": "Αλλοίωση μιας εγγραφής εντοπίζεται από τον έλεγχο αλυσίδας.",
    "gate_fixture": "tests/audit_chain.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-lite δεν αλλάζει συμπεριφορά.",

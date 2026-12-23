@@ -1,0 +1,198 @@
+/* The admin area of the institutions (docs/handoff/ui2-screens.md; ADR 049, 023, 024, 014–015) in a DOM (happy-dom), over
+   the fake server and the demo school: the setup checklist, the settings (saved, a stale revision, a broken rule), people
+   (an invitation made and revoked, the roles), the DPA and a learner's consents, retention and erasure, the audit log and
+   its chain, the oversight queue (approve), and a learner's own data (a consent given and withdrawn, an export asked).
+   The layout at 320 px, axe and the five languages are checked in a real browser (tests/inst_admin.js). */
+import '../ui/test/dom.ts';
+import assert from 'node:assert/strict';
+import { afterEach, before, describe, test } from 'node:test';
+import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
+import { auditQuery } from '../features/org/ui/inst-audit.ts';
+import { consentRows, DPA_VERSION } from '../features/org/ui/inst-consent.ts';
+import { inviteInput } from '../features/org/ui/inst-members.ts';
+import { settingsChange } from '../features/org/ui/inst-settings.ts';
+import { seedAdmin } from './inst-admin-seed.ts';
+import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
+import { instCatalogs, instServices, INST_LOCALES, mountInstScreen, until } from './inst-test-kit.ts';
+
+let fake: FakeInstitutions, demo: DemoSchool, item: string;
+before(async () => {
+  fake = fakeInstitutions();
+  demo = await seedDemoSchool(fake);
+  item = await seedAdmin(fake, demo);
+});
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const text = (el: Element): string => el.textContent.replace(/\s+/g, ' ');
+const submit = (form: HTMLFormElement): void => {
+  form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+};
+const set = (el: Element, sel: string, value: string): void => {
+  const i = el.querySelector(sel) as HTMLInputElement;
+  i.value = value;
+};
+
+describe('view models', () => {
+  test('settingsChange: a valid form becomes the change, a broken rule is named', () => {
+    const s = { tenantId: 'tn_x', revision: 3 };
+    const good = settingsChange(s, {
+      timeZone: 'Europe/Athens',
+      locale: 'el',
+      currency: 'eur',
+      lessonMinutes: '60',
+      freeCancelHours: '24',
+      weekStart: '1',
+      subjects: 'Maths\n maths \nPhysics',
+    });
+    assert.ok('input' in good);
+    assert.equal(good.input.currency, 'EUR');
+    assert.deepEqual(good.input.subjects, ['Maths', 'Physics']);
+    assert.equal(good.input.revision, 3);
+    const bad = settingsChange(s, { timeZone: 'Europe/Athens', currency: 'EUR', lessonMinutes: '5', freeCancelHours: '0' });
+    assert.deepEqual(bad, { problem: 'lesson_minutes' });
+    assert.deepEqual(settingsChange(s, { timeZone: 'Mars/Base', currency: 'EUR', lessonMinutes: '60', freeCancelHours: '0' }), {
+      problem: 'time_zone',
+    });
+  });
+
+  test('inviteInput, auditQuery, consentRows', () => {
+    assert.deepEqual(inviteInput('tn_x', { role: 'teacher', days: '7', maxUses: '' }), { tenantId: 'tn_x', role: 'teacher', days: 7 });
+    assert.equal(inviteInput('tn_x', { role: 'owner' }).role, 'learner', 'never an owner by invitation');
+    assert.deepEqual(auditQuery('tn_x', { outcome: 'denied', actor: '', action: 'org.update_settings' }, 7), {
+      tenantId: 'tn_x',
+      limit: 50,
+      action: 'org.update_settings',
+      outcome: 'denied',
+      afterSeq: 7,
+    });
+    assert.equal(auditQuery('tn_x', { outcome: 'nonsense' }).outcome, undefined);
+    const rows = consentRows({ learnerId: 'p', underAge: false, inForce: [], history: [], requests: [] });
+    assert.equal(rows.length, 5);
+    assert.ok(rows.every(r => r.row === undefined));
+  });
+});
+
+describe('the screens', () => {
+  test('the registry: paths under admin, managers only but "my data", nav 50–59', () => {
+    for (const s of ADMIN_SCREENS) {
+      assert.ok(s.path === 'admin' || s.path.startsWith('admin/'), s.id);
+      assert.ok((s.nav?.order ?? 50) >= 50 && (s.nav?.order ?? 50) <= 59, s.id);
+      if (s.id !== 'admin.me') assert.deepEqual(s.roles, ['owner', 'admin'], s.id);
+    }
+  });
+
+  test('setup: the four steps, done or not, with links', async () => {
+    const el = await mountInstScreen('admin.setup', await fake.context(DEMO.owner, demo.school.id));
+    const items = await until(() => {
+      const x = el.querySelectorAll('.ia-step');
+      return x.length === 4 ? x : null;
+    });
+    assert.ok([...items].every(a => a.getAttribute('href')?.startsWith('#/inst/admin')));
+    assert.match(text(el), /Sign the data agreement/);
+  });
+
+  test('settings: defaults saved, then a stale revision reads again', async () => {
+    const ctx = await fake.context(DEMO.owner, demo.school.id);
+    const toasts: string[] = [];
+    const el = await mountInstScreen('admin.settings', { ...ctx, toast: t => toasts.push(t) });
+    const form = await until(() => el.querySelector('form'));
+    set(el, '#as-min', '50');
+    submit(form);
+    await until(() => toasts.length);
+    assert.equal((await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id })).lessonMinutes, 50);
+    // someone else saves in between: the form's revision is stale
+    const now = await fake.client(DEMO.owner).orgGetSettings({ tenantId: demo.school.id });
+    await fake.client(DEMO.owner).orgUpdateSettings({ tenantId: demo.school.id, revision: now.revision, lessonMinutes: 45 });
+    set(el, '#as-min', '55');
+    submit(el.querySelector('form') as HTMLFormElement);
+    await until(() => el.querySelector('.ia-admin-err'));
+    set(el, '#as-min', '500');
+    submit(el.querySelector('form') as HTMLFormElement);
+    await until(() => /15 to 240/.test(text(el)));
+  });
+
+  test('people: an invitation made, then revoked; the roles listed', async () => {
+    const el = await mountInstScreen('admin.members', await fake.context(DEMO.owner, demo.school.id));
+    await until(() => el.querySelector('details'));
+    set(el, '#am-role', 'learner');
+    submit(el.querySelector('form') as HTMLFormElement);
+    const code = await until(() => el.querySelector('.ia-item code'));
+    assert.ok(code.textContent);
+    const revoke = await until(() => [...el.querySelectorAll('button')].find(b => /Revoke/.test(b.textContent)));
+    revoke.click();
+    await until(() => /Revoked/.test(text(el)));
+    assert.match(text(el), /Read the audit log/);
+  });
+
+  test('consent & DPA: the signed version, a learner’s consents, a guardian asked', async () => {
+    const el = await mountInstScreen('admin.consent', await fake.context(DEMO.owner, demo.school.id));
+    await until(() => new RegExp(DPA_VERSION).test(text(el)));
+    const forms = el.querySelectorAll('form');
+    set(el, '#ac-learner', DEMO.learners[0] ?? '');
+    submit(forms[forms.length - 1] as HTMLFormElement);
+    await until(() => /Learning data/.test(text(el)) && el.querySelector('#ac-guardian'));
+    set(el, '#ac-guardian', DEMO.guardian);
+    submit((el.querySelector('#ac-guardian') as HTMLElement).closest('form') as HTMLFormElement);
+    await until(() => /Under the age of consent/.test(text(el)));
+    const c = await fake.client(DEMO.owner).iamGetConsents({ tenantId: demo.school.id, learnerId: DEMO.learners[0] ?? '' });
+    assert.equal(c.requests.length, 1);
+  });
+
+  test('data: retention periods, an erasure and its receipt', async () => {
+    const el = await mountInstScreen('admin.data', await fake.context(DEMO.owner, demo.school.id));
+    await until(() => el.querySelector('#ar-audit_log'));
+    set(el, '#ae-person', DEMO.learners[5] ?? '');
+    (el.querySelector('input[name="sure"]') as HTMLInputElement).checked = true;
+    submit((el.querySelector('#ae-person') as HTMLElement).closest('form') as HTMLFormElement);
+    await until(() => el.querySelector('[role="status"] .ia-pill'));
+    assert.match(text(el), /Receipt/);
+  });
+
+  test('audit: the log, a filter, the chain intact', async () => {
+    const el = await mountInstScreen('admin.audit', await fake.context(DEMO.owner, demo.school.id));
+    await until(() => el.querySelectorAll('.ia-item').length > 0);
+    (el.querySelector('.ia-head button') as HTMLButtonElement).click();
+    await until(() => /Intact/.test(text(el)));
+    set(el, '#aa-action', 'no.such_operation');
+    submit(el.querySelector('form') as HTMLFormElement);
+    await until(() => /No entries match/.test(text(el)));
+  });
+
+  test('oversight: the waiting call approved, the queue empty; a teacher may not decide', async () => {
+    await assert.rejects(
+      fake.client(DEMO.teacher).auditDecideOversight({ tenantId: demo.school.id, itemId: item, decision: 'approved' }),
+      (e: { code?: string }) => e.code === 'auth.forbidden',
+    );
+    const el = await mountInstScreen('admin.oversight', await fake.context(DEMO.owner, demo.school.id));
+    const approve = await until(() => el.querySelector<HTMLButtonElement>('.ia-item .ia-main'));
+    assert.match(text(el), /learn\.set_metacog_stage/);
+    approve.click();
+    await until(() => /Nothing waits for you/.test(text(el)));
+    const log = await fake.client(DEMO.owner).auditSearch({ tenantId: demo.school.id, action: 'oversight.decide' });
+    assert.equal(log.entries.at(-1)?.target, item);
+  });
+
+  test('my data: a learner gives and withdraws a consent and asks for an export', async () => {
+    const me = DEMO.learners[1] ?? '';
+    const el = await mountInstScreen('admin.me', await fake.context(me, demo.school.id), instServices('el'));
+    const give = await until(() => el.querySelector<HTMLButtonElement>('.ia-item .ia-actions button'));
+    give.click();
+    await until(() => el.querySelector('.ia-item [aria-pressed="true"]'));
+    const c = await fake.client(me).iamGetConsents({ tenantId: demo.school.id, learnerId: me });
+    assert.equal(c.inForce[0]?.textVersion, 'learning_data@2027-02-01');
+    (el.querySelector('.ia-item [aria-pressed="true"]') as HTMLButtonElement).click();
+    await until(() => !el.querySelector('.ia-item [aria-pressed="true"]'));
+    const exp = [...el.querySelectorAll('.ia-card .ia-actions button')].find(b => /αρχείου/.test(b.textContent)) as HTMLButtonElement;
+    exp.click();
+    await until(() => el.querySelector('.ia-card [role="status"] .ia-pill'));
+  });
+
+  test('every key the screens use is in all five catalogs', () => {
+    const cats = instCatalogs();
+    const en = Object.keys(cats['en'] ?? {}).filter(k => k.startsWith('inst.admin.'));
+    assert.ok(en.length > 200);
+    for (const loc of INST_LOCALES) for (const k of en) assert.ok(cats[loc]?.[k], `${loc}: ${k}`);
+  });
+});

@@ -7,6 +7,7 @@
  *    the queue (human.approval_required, with the item's id) until a manager approves that very call; the next
  *    identical call then runs once. `review` runs and leaves an item for a person to see the result first.
  *  · `decideOversight` is how a manager approves or rejects (the screens come in UI-2).
+ *  · audit.list_oversight and audit.decide_oversight serve the queue to the screens of UI-2 (`handleOversightOperations`).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
@@ -17,6 +18,8 @@ import { inputHash, oversightOf } from '../domain/oversight.ts';
 import { check } from '../../identity/application/access.ts';
 import type { CallContext, CallGuard, OperationBus } from '../../platform/application/operation-bus.ts';
 import type { OperationDescriptor } from '../../../contracts/operations/descriptor.ts';
+import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import type { OversightItem } from '../../../contracts/audit.ts';
 
 export interface RecordArgs {
   readonly tenantId: string;
@@ -190,14 +193,29 @@ export function oversightGuard(d: OversightDeps): CallGuard {
   };
 }
 
-/** A manager approves or rejects a waiting item of their tenant; the decision is audited. Only a person decides. */
+/**
+ * A manager approves or rejects a waiting item of their tenant; the decision is audited. Only a person decides. With
+ * `newId`, the decision is also told as the event OversightDecided (in the same unit of work).
+ */
 export async function decideOversight(
-  d: Pick<OversightDeps, 'transact' | 'now'>,
+  d: Pick<OversightDeps, 'transact' | 'now'> & { readonly newId?: () => string },
   ctx: CallContext,
   tenantId: string,
   itemId: string,
   status: 'approved' | 'rejected',
 ): Promise<Result<true>> {
+  const r = await decide(d, ctx, tenantId, itemId, status);
+  return r.ok ? ok(true as const) : r;
+}
+
+/** decideOversight's work; → the ids of the events it told */
+async function decide(
+  d: Pick<OversightDeps, 'transact' | 'now'> & { readonly newId?: () => string },
+  ctx: CallContext,
+  tenantId: string,
+  itemId: string,
+  status: 'approved' | 'rejected',
+): Promise<Result<readonly string[]>> {
   if (AUTOMATED.has(ctx.principal.kind))
     return err(new NoemaError('auth.forbidden', 'only a person decides an oversight item', { params: { action: 'oversight.decide' } }));
   const person = ctx.principal.id;
@@ -208,6 +226,46 @@ export async function decideOversight(
     if (!done)
       return err(new NoemaError('state.not_found', `no pending item ${itemId}`, { params: { entity: 'oversight_item', id: itemId } }));
     await record(tx, ctx, d.now(), { tenantId, action: 'oversight.decide', target: itemId, outcome: 'ok', reasons: [status] });
-    return ok(true as const);
+    if (d.newId) {
+      const e: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/audit',
+        type: 'noema.audit.OversightDecided.v1',
+        subject: itemId,
+        time: iso(d.now()),
+        datacontenttype: 'application/json',
+        tenantid: tenantId,
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { tenantId, itemId, decision: status },
+      };
+      await tx.outbox.append([e]);
+      return ok([e.id]);
+    }
+    return ok([]);
+  });
+}
+
+const itemView = (i: OversightItem): Record<string, unknown> => ({
+  id: i.id,
+  kind: i.kind,
+  operation: i.operation,
+  requestedBy: i.requestedBy,
+  createdAt: iso(i.createdAt),
+  ...(i.resultRef !== null ? { resultRef: i.resultRef } : {}),
+});
+
+/** The oversight queue for the screens (UI-2): a member lists what waits (managers all, anyone else their own); a manager decides. */
+export function handleOversightOperations(bus: OperationBus, d: OversightDeps): void {
+  bus.handle('audit.list_oversight', async (input: { tenantId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const allowed = await check(tx, ctx.principal.id, 'tenant.read', { tenantId: input.tenantId }, { now: d.now() });
+      if (!allowed.ok) return allowed;
+      return ok({ data: { items: (await tx.oversight.pending(input.tenantId)).map(itemView) } });
+    }),
+  );
+  bus.handle('audit.decide_oversight', async (input: { tenantId: string; itemId: string; decision: 'approved' | 'rejected' }, ctx) => {
+    const r = await decide(d, ctx, input.tenantId, input.itemId, input.decision);
+    return r.ok ? ok({ data: { itemId: input.itemId, decision: input.decision }, events: [...r.value] }) : r;
   });
 }
