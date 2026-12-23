@@ -39,3 +39,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [033](033-notifications.md) | Notifications: ids in the app, e-mail after the quiet hours, through the worker | accepted |
 | [034](034-webhooks.md) | Webhooks by Standard Webhooks: a tenant's events to its own systems, signed, retried, replayable | accepted |
 | [035](035-assignments.md) | Assignments: drafts from a pack or a bank, published to a class or to learners, per-learner variants and extensions, late policies | accepted |
+| [036](036-submissions.md) | Submissions: parts sent straight to the file store, handed in once, offline with the device's time | accepted |

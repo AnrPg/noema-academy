@@ -11,8 +11,8 @@ import type { Invitation } from '../../contracts/enrolment.ts';
 import type { Role } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
-const T0 = Date.UTC(2026, 11, 23, 10);
-const TN = 'tn_assign1';
+export const T0 = Date.UTC(2026, 11, 23, 10);
+export const TN = 'tn_assign1';
 const space = (id: string, by: string): ClassSpace => ({
   id,
   tenantId: TN,
@@ -37,7 +37,7 @@ const invite = (id: string, code: string, classId: string, by: string, role: Inv
   revokedAt: null,
 });
 
-const assignment = (id: string, classId: string, by: string, learners: string[] | null = null): Assignment => ({
+export const sampleAssignment = (id: string, classId: string, by: string, learners: string[] | null = null): Assignment => ({
   id,
   tenantId: TN,
   classId,
@@ -54,53 +54,55 @@ const assignment = (id: string, classId: string, by: string, learners: string[] 
   publishedAt: null,
 });
 
+// o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m; x is outside
+export async function assignmentSchool(make: TenancyFactory) {
+  const run = await make();
+  const s = sampleTenant(TN, 'o');
+  await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
+  const members: [string, Role][] = [
+    ['t', 'teacher'],
+    ['u', 'teacher'],
+    ['l', 'learner'],
+    ['m', 'learner'],
+  ];
+  for (const [personId, role] of members)
+    await run('o', tx =>
+      tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
+    );
+  await run('o', tx =>
+    tx.consent.signDpa({
+      tenantId: TN,
+      textVersion: 'dpa@2026-12-23',
+      signedBy: 'o',
+      signerName: 'O',
+      signerRole: 'Owner',
+      signedAt: T0,
+    }),
+  );
+  await run('t', tx => tx.classroom.createSpace(space('cl_tclass1', 't')));
+  await run('u', tx => tx.classroom.createSpace(space('cl_uclass1', 'u')));
+  await run('t', tx => tx.enrolment.createInvitation(invite('iv_tclass1', 'ABCDEFGH', 'cl_tclass1', 't')));
+  await run('u', tx => tx.enrolment.createInvitation(invite('iv_uclass1', 'BCDEFGHJ', 'cl_uclass1', 'u')));
+  await run('l', tx => tx.enrolment.accept('ABCDEFGH', 'en_l1', T0 + 1));
+  await run('m', tx => tx.enrolment.accept('BCDEFGHJ', 'en_m1', T0 + 1));
+  return run;
+}
+
 export function assignmentsContract(name: string, make: TenancyFactory): void {
   describe(`AssignmentStore contract: ${name}`, () => {
-    // o owns the tenant, t and u teach, l and m learn; t's class has l, u's class has m; x is outside
-    async function school() {
-      const run = await make();
-      const s = sampleTenant(TN, 'o');
-      await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));
-      const members: [string, Role][] = [
-        ['t', 'teacher'],
-        ['u', 'teacher'],
-        ['l', 'learner'],
-        ['m', 'learner'],
-      ];
-      for (const [personId, role] of members)
-        await run('o', tx =>
-          tx.tenancy.addMembership({ tenantId: TN, personId, roles: [role], status: 'active', createdAt: T0, updatedAt: T0 }),
-        );
-      await run('o', tx =>
-        tx.consent.signDpa({
-          tenantId: TN,
-          textVersion: 'dpa@2026-12-23',
-          signedBy: 'o',
-          signerName: 'O',
-          signerRole: 'Owner',
-          signedAt: T0,
-        }),
-      );
-      await run('t', tx => tx.classroom.createSpace(space('cl_tclass1', 't')));
-      await run('u', tx => tx.classroom.createSpace(space('cl_uclass1', 'u')));
-      await run('t', tx => tx.enrolment.createInvitation(invite('iv_tclass1', 'ABCDEFGH', 'cl_tclass1', 't')));
-      await run('u', tx => tx.enrolment.createInvitation(invite('iv_uclass1', 'BCDEFGHJ', 'cl_uclass1', 'u')));
-      await run('l', tx => tx.enrolment.accept('ABCDEFGH', 'en_l1', T0 + 1));
-      await run('m', tx => tx.enrolment.accept('BCDEFGHJ', 'en_m1', T0 + 1));
-      return run;
-    }
+    const school = () => assignmentSchool(make);
 
     test('a class’s teachers make and run its assignments; a learner reads what is published to them', async () => {
       const run = await school();
-      await assert.rejects(run('l', tx => tx.assign.create(assignment('as_bylearner', 'cl_tclass1', 'l'))));
-      await assert.rejects(run('u', tx => tx.assign.create(assignment('as_byother1', 'cl_tclass1', 'u'))));
-      await assert.rejects(run('t', tx => tx.assign.create(assignment('as_inname01', 'cl_tclass1', 'o'))));
+      await assert.rejects(run('l', tx => tx.assign.create(sampleAssignment('as_bylearner', 'cl_tclass1', 'l'))));
+      await assert.rejects(run('u', tx => tx.assign.create(sampleAssignment('as_byother1', 'cl_tclass1', 'u'))));
+      await assert.rejects(run('t', tx => tx.assign.create(sampleAssignment('as_inname01', 'cl_tclass1', 'o'))));
       await assert.rejects(
-        run('t', tx => tx.assign.create({ ...assignment('as_published', 'cl_tclass1', 't'), status: 'published', publishedAt: T0 })),
+        run('t', tx => tx.assign.create({ ...sampleAssignment('as_published', 'cl_tclass1', 't'), status: 'published', publishedAt: T0 })),
       );
-      await run('t', tx => tx.assign.create(assignment('as_whole001', 'cl_tclass1', 't')));
-      await run('t', tx => tx.assign.create(assignment('as_named001', 'cl_tclass1', 't', ['zz'])));
-      await run('o', tx => tx.assign.create(assignment('as_byowner1', 'cl_tclass1', 'o', ['l'])));
+      await run('t', tx => tx.assign.create(sampleAssignment('as_whole001', 'cl_tclass1', 't')));
+      await run('t', tx => tx.assign.create(sampleAssignment('as_named001', 'cl_tclass1', 't', ['zz'])));
+      await run('o', tx => tx.assign.create(sampleAssignment('as_byowner1', 'cl_tclass1', 'o', ['l'])));
       assert.equal((await run('t', tx => tx.assign.forClass('cl_tclass1'))).length, 3);
       assert.equal((await run('o', tx => tx.assign.forTenant(TN))).length, 3);
       assert.equal((await run('l', tx => tx.assign.forClass('cl_tclass1'))).length, 0, 'no draft for a learner');
@@ -122,7 +124,7 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
 
     test('variants and extensions: set by a teacher in their own name, replaced, read by the learner they are for', async () => {
       const run = await school();
-      await run('t', tx => tx.assign.create(assignment('as_whole002', 'cl_tclass1', 't')));
+      await run('t', tx => tx.assign.create(sampleAssignment('as_whole002', 'cl_tclass1', 't')));
       await run('t', tx => tx.assign.publish('as_whole002', T0 + 1));
       const v = {
         tenantId: TN,

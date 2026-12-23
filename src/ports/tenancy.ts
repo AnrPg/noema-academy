@@ -11,6 +11,7 @@ import type { ShareStore } from './share.ts';
 import type { NotifyStore } from './notify.ts';
 import type { WebhookStore } from './webhooks.ts';
 import type { AssignmentStore } from './assignments.ts';
+import type { SubmissionStore } from './submissions.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -63,6 +64,8 @@ export interface TenancyTx {
   readonly hooks: WebhookStore;
   /** assignments, variants, extensions (A1-ASG) */
   readonly assign: AssignmentStore;
+  /** submissions and their parts (A1-ASG, part 2) */
+  readonly submit: SubmissionStore;
   readonly outbox: ServerOutbox;
 }
 

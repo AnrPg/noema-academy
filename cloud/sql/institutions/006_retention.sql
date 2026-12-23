@@ -187,6 +187,13 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('webhook_subscriptions_created_by', n);
     end if;
+    -- submissions (014_submissions.sql): the person's own go, with their parts (whose files wait for the worker)
+    if to_regclass('inst.submissions') is not null then
+      execute 'delete from inst.submission_parts where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('submission_parts', n);
+      execute 'delete from inst.submissions where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('submissions', n);
+    end if;
     -- assignments (013_assignments.sql): the person's own variants and extensions go; what they made or set for others
     -- stays for the class, anonymised; an assignment that named them names the erased id instead
     if to_regclass('inst.assignments') is not null then
@@ -320,6 +327,15 @@ begin
                                                                      where p.tenant_id = x.tenant_id and p.category = ''webhook_deliveries''), 30)'
       using p_now;
     get diagnostics n = row_count; out := out || jsonb_build_object('webhook_deliveries', n);
+  end if;
+  -- submissions (014_submissions.sql), once old enough: their parts go with them, and the parts' files wait for the
+  -- worker in inst.file_garbage
+  if to_regclass('inst.submissions') is not null then
+    execute 'delete from inst.submissions x
+              where coalesce(x.received_at, x.started_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''submissions''), 730)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('submissions', n);
   end if;
   return out;
 end $$;

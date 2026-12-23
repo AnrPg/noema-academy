@@ -21,6 +21,9 @@ import type { ClassPost, ClassRoadmap, ClassSpace } from '../../contracts/classr
 import type { ClassroomStore } from '../../ports/classroom.ts';
 import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
 import { assignmentsFor } from './assignments.ts';
+import { dropParts, memoryFileGarbage, submissionsFor } from './submissions.ts';
+import type { Submission, SubmissionPart } from '../../contracts/submissions.ts';
+import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
 import {
@@ -75,6 +78,10 @@ interface Tables {
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
   extensions: Extension[];
+  submissions: Map<string, Submission>;
+  parts: SubmissionPart[];
+  garbage: { id: number; bucket: string; path: string; at: number }[];
+  garbageSeq: number;
   webhookDeliveries: (WebhookDelivery & { body: string; claimedAt: number | null; lastError: string | null })[];
 }
 
@@ -111,6 +118,10 @@ const copy = (t: Tables): Tables => ({
   assignments: new Map(t.assignments),
   variants: [...t.variants],
   extensions: [...t.extensions],
+  submissions: new Map(t.submissions),
+  parts: [...t.parts],
+  garbage: [...t.garbage],
+  garbageSeq: t.garbageSeq,
   webhookDeliveries: [...t.webhookDeliveries],
 });
 
@@ -474,6 +485,7 @@ const DEFAULT_DAYS: Readonly<Record<string, number>> = {
   shared_learning: 365,
   notifications: 180,
   webhook_deliveries: 30,
+  submissions: 730,
 };
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
@@ -677,6 +689,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             hooked++;
           }
         anonymised['webhook_subscriptions_created_by'] = hooked;
+        // submissions: the person's own go, with their parts (whose files wait for the worker)
+        const theirs = new Set([...db.t.submissions.values()].filter(x => x.tenantId === t && x.learnerId === who).map(x => x.id));
+        erased['submission_parts'] = dropParts(db.t, p => theirs.has(p.submissionId), at);
+        for (const k of theirs) db.t.submissions.delete(k);
+        erased['submissions'] = theirs.size;
         // assignments: the person's own variants and extensions go; what they made or set stays, anonymised
         [db.t.variants, erased['assignment_variants']] = count(db.t.variants, x => x.tenantId === t && x.learnerId === who);
         [db.t.extensions, erased['assignment_extensions']] = count(db.t.extensions, x => x.tenantId === t && x.learnerId === who);
@@ -831,6 +848,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       [db.t.webhookDeliveries, out['webhook_deliveries']] = count(db.t.webhookDeliveries, d =>
         old(d.tenantId, 'webhook_deliveries', d.createdAt),
       );
+      const aged = new Set(
+        [...db.t.submissions.values()].filter(x => old(x.tenantId, 'submissions', x.receivedAt ?? x.startedAt)).map(x => x.id),
+      );
+      dropParts(db.t, p => aged.has(p.submissionId), now);
+      for (const k of aged) db.t.submissions.delete(k);
+      out['submissions'] = aged.size;
       return Promise.resolve(out);
     },
   };
@@ -1603,6 +1626,10 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     assignments: new Map(),
     variants: [],
     extensions: [],
+    submissions: new Map(),
+    parts: [],
+    garbage: [],
+    garbageSeq: 0,
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -1637,6 +1664,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             notify: notifyFor(db, person),
             hooks: hooksFor(db, person),
             assign: assignmentsFor(db, factsFor(db, person)),
+            submit: submissionsFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
@@ -1656,3 +1684,6 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     },
   };
 }
+
+/** The worker's file garbage over a memory tenancy (inst.take_file_garbage, inst.file_garbage_done). */
+export const memoryGarbage = (tenancy: MemoryTenancy): FileGarbage => memoryFileGarbage(tenancy.db);

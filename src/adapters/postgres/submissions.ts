@@ -1,0 +1,183 @@
+/**
+ * SubmissionStore over cloud/sql/institutions/014_submissions.sql (plan A1-ASG, part 2), in the tenancy transaction
+ * (row-level security and the triggers decide), and the worker's FileGarbage over its definer functions. Statements are
+ * parameterised.
+ */
+import type { ItemResult, PartKind, Submission, SubmissionPart } from '../../contracts/submissions.ts';
+import type { FileGarbage, SubmissionStore } from '../../ports/submissions.ts';
+import type { SqlClient } from '../../ports/sql.ts';
+
+interface SubmissionRow {
+  id: string;
+  tenant_id: string;
+  class_id: string;
+  assignment_id: string;
+  learner_id: string;
+  status: Submission['status'];
+  started_at: number | string;
+  client_key: string | null;
+  text: string;
+  results: ItemResult[];
+  received_at: number | string | null;
+  device_at: number | string | null;
+  submitted_at: number | string | null;
+  time_source: Submission['timeSource'];
+  offline: boolean;
+  late: boolean;
+  penalty: number;
+}
+const n = (v: number | string | null): number | null => (v === null ? null : Number(v));
+const submissionOf = (r: SubmissionRow): Submission => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  classId: r.class_id,
+  assignmentId: r.assignment_id,
+  learnerId: r.learner_id,
+  status: r.status,
+  startedAt: Number(r.started_at),
+  clientKey: r.client_key,
+  text: r.text,
+  results: r.results,
+  receivedAt: n(r.received_at),
+  deviceAt: n(r.device_at),
+  submittedAt: n(r.submitted_at),
+  timeSource: r.time_source,
+  offline: r.offline,
+  late: r.late,
+  penalty: r.penalty,
+});
+const SUBMISSION =
+  'id, tenant_id, class_id, assignment_id, learner_id, status, started_at, client_key, text, results, received_at, device_at, submitted_at, time_source, offline, late, penalty';
+
+interface PartRow {
+  id: string;
+  tenant_id: string;
+  class_id: string;
+  submission_id: string;
+  learner_id: string;
+  kind: PartKind;
+  name: string;
+  mime: string;
+  size: number | string;
+  path: string;
+  status: SubmissionPart['status'];
+  created_at: number | string;
+  uploaded_at: number | string | null;
+}
+const partOf = (r: PartRow): SubmissionPart => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  classId: r.class_id,
+  submissionId: r.submission_id,
+  learnerId: r.learner_id,
+  kind: r.kind,
+  name: r.name,
+  mime: r.mime,
+  size: Number(r.size),
+  path: r.path,
+  status: r.status,
+  createdAt: Number(r.created_at),
+  uploadedAt: n(r.uploaded_at),
+});
+const PART = 'id, tenant_id, class_id, submission_id, learner_id, kind, name, mime, size, path, status, created_at, uploaded_at';
+
+export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
+  return {
+    async start(s) {
+      // the learner may not see a submission someone else made, so a second start is told apart by the unique key
+      const was = await tx.query<{ id: string }>('select id from inst.submissions where assignment_id = $1 and learner_id = $2', [
+        s.assignmentId,
+        s.learnerId,
+      ]);
+      if (was.length) return false;
+      await tx.query(
+        `insert into inst.submissions (id, tenant_id, class_id, assignment_id, learner_id, status, started_at)
+         values ($1, $2, $3, $4, $5, 'started', $6)`,
+        [s.id, s.tenantId, s.classId, s.assignmentId, s.learnerId, s.startedAt],
+      );
+      return true;
+    },
+    async of(assignmentId, learnerId) {
+      const rows = await tx.query<SubmissionRow>(
+        `select ${SUBMISSION} from inst.submissions where assignment_id = $1 and learner_id = $2`,
+        [assignmentId, learnerId],
+      );
+      return rows[0] ? submissionOf(rows[0]) : null;
+    },
+    async get(id) {
+      const rows = await tx.query<SubmissionRow>(`select ${SUBMISSION} from inst.submissions where id = $1`, [id]);
+      return rows[0] ? submissionOf(rows[0]) : null;
+    },
+    async forAssignment(assignmentId) {
+      const rows = await tx.query<SubmissionRow>(
+        `select ${SUBMISSION} from inst.submissions where assignment_id = $1 order by learner_id`,
+        [assignmentId],
+      );
+      return rows.map(submissionOf);
+    },
+    async handIn(s) {
+      const rows = await tx.query<{ id: string }>(
+        `update inst.submissions
+            set status = 'submitted', client_key = $2, text = $3, results = ($4::text)::jsonb, received_at = $5, device_at = $6,
+                submitted_at = $7, time_source = $8, offline = $9, late = $10, penalty = $11
+          where id = $1 and status = 'started' returning id`,
+        [
+          s.id,
+          s.clientKey,
+          s.text,
+          JSON.stringify(s.results),
+          s.receivedAt,
+          s.deviceAt,
+          s.submittedAt,
+          s.timeSource,
+          s.offline,
+          s.late,
+          s.penalty,
+        ],
+      );
+      return rows.length === 1;
+    },
+    async addPart(p) {
+      await tx.query(`insert into inst.submission_parts (${PART}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`, [
+        p.id,
+        p.tenantId,
+        p.classId,
+        p.submissionId,
+        p.learnerId,
+        p.kind,
+        p.name,
+        p.mime,
+        p.size,
+        p.path,
+        p.status,
+        p.createdAt,
+        p.uploadedAt,
+      ]);
+    },
+    async parts(submissionId) {
+      const rows = await tx.query<PartRow>(`select ${PART} from inst.submission_parts where submission_id = $1 order by created_at, id`, [
+        submissionId,
+      ]);
+      return rows.map(partOf);
+    },
+    async markUploaded(partId, at) {
+      const rows = await tx.query<{ id: string }>(
+        "update inst.submission_parts set status = 'uploaded', uploaded_at = $2 where id = $1 returning id",
+        [partId, at],
+      );
+      if (rows.length !== 1) throw new Error(`part ${partId} not changed`);
+    },
+  };
+}
+
+export function pgFileGarbage(sql: SqlClient): FileGarbage {
+  return {
+    async take(limit) {
+      const rows = await sql.query<{ id: number | string; path: string }>('select id, path from inst.take_file_garbage($1)', [limit]);
+      return rows.map(r => ({ id: Number(r.id), path: r.path }));
+    },
+    async done(ids) {
+      if (ids.length) await sql.query('select inst.file_garbage_done(($1::text)::bigint[])', [`{${ids.map(String).join(',')}}`]);
+    },
+  };
+}

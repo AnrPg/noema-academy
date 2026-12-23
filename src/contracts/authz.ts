@@ -501,6 +501,33 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
+  // submissions (A1-ASG, part 2): a learner starts and hands in their own, in a class they are in (the database checks
+  // the assignment is published to them); a class's teachers and the tenant's managers read them
+  {
+    table: 'submissions',
+    select: {
+      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+    },
+    insert: {
+      all: [
+        { self: 'learner_id' },
+        { is: { column: 'status', value: 'started' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+      ],
+    },
+    update: { self: 'learner_id' },
+    updateCheck: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+  },
+  {
+    table: 'submission_parts',
+    select: {
+      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+    },
+    insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
+    update: { self: 'learner_id' },
+  },
+  // files waiting to leave the file store: the worker's alone (definer functions)
+  { table: 'file_garbage', select: { any: [] }, insert: { any: [] } },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
   // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
   {
