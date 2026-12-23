@@ -50,4 +50,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [044](044-tutoring-reports-reminders-calendar.md) | A tutor's progress reports, lesson reminders and calendar files | accepted |
 | [045](045-gradebook.md) | The gradebook: categories, scales as plugins, entries and locked periods | accepted |
 | [046](046-pending-work-board.md) | The pending-work board: a read model read when asked, one board per person | accepted |
+| [047](047-class-insight.md) | The class picture: four questions and a misconception map from shared answers, k-anonymous | accepted |
 | [049](049-single-level-organisation.md) | A single-level organisation: a practice's settings and its setup, worked out live | accepted |

@@ -28,6 +28,7 @@ import { handlePaymentOperations } from '../features/tutoring/application/paymen
 import { handleReportOperations } from '../features/tutoring/application/reports.ts';
 import { handleGradebookOperations } from '../features/gradebook/application/gradebook.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
+import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
@@ -125,6 +126,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  'plan:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -254,6 +256,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleGradebookOperations(own, { transact: tenancy, now, newId });
     // the pending-work board (docs/adr/046)
     handlePendingOperations(own, { transact: tenancy, now });
+    // the class picture and reteaching lessons (docs/adr/047)
+    handleInsightOperations(own, { transact: tenancy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

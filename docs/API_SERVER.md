@@ -128,6 +128,9 @@ before `090_policies.sql`, with `006_retention.sql` again; the `grade.*` operati
 `023_pending.sql` (the pending-work board's read model: `inst.pending_work` as the caller, `inst.pending_ward_work` for a
 guardian; no table) runs after `022_gradebook.sql` and before `090_policies.sql`; `report.get_pending_work` needs the scope
 `report:read` (docs/adr/046).
+`024_class_insight.sql` (the reteaching lessons of the class picture) runs after `023` and before `090_policies.sql`,
+with `006_retention.sql` again; `report.get_class_insight` and `report.get_class_misconception_map` need the scope
+`report:read`, `plan.add_reteach` the scope `plan:write` (docs/adr/047).
 `026_org.sql` (a single-level organisation's settings) runs before `090_policies.sql`; `org.get_settings`,
 `org.update_settings` and `org.get_setup` keep a tutor's or small centre's practice settings and show how far its setup
 is (docs/adr/049).

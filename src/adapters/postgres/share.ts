@@ -46,7 +46,7 @@ const contractOf = (r: ContractRow): ShareContract => ({
 const CONTRACT =
   'id, tenant_id, enrolment_id, person_id, class_id, subjects, types, detail, from_ms, until_ms, status, proposed_by, proposed_at, accepted_at, ended_by, ended_at';
 
-interface EventRow {
+export interface EventRow {
   tenant_id: string;
   contract_id: string;
   enrolment_id: string;
@@ -62,7 +62,7 @@ interface EventRow {
   data: Record<string, unknown>;
   received_at: number | string;
 }
-const eventOf = (r: EventRow): SharedEvent => ({
+export const eventOf = (r: EventRow): SharedEvent => ({
   tenantId: r.tenant_id,
   contractId: r.contract_id,
   enrolmentId: r.enrolment_id,
@@ -78,7 +78,7 @@ const eventOf = (r: EventRow): SharedEvent => ({
   data: r.data,
   receivedAt: Number(r.received_at),
 });
-const EVENT =
+export const EVENT =
   'tenant_id, contract_id, enrolment_id, person_id, class_id, event_id, type, subject, item, day, hlc, detail, data, received_at';
 
 export function pgShareStore(tx: SqlClient): ShareStore {

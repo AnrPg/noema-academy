@@ -422,6 +422,15 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
     updateCheck: { all: [{ self: 'person_id' }, { is: { column: 'detail', value: 'aggregate' } }] },
   },
+  // the class picture's reteaching lessons (docs/adr/047): a class's teachers and the tenant's managers plan them, in
+  // their own name, and read them; never changed (the erasure takes a learner out of a group)
+  {
+    table: 'class_reteach',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
   {
     // notification choices (TH1-NOT): a person's own
     table: 'notify_prefs',
