@@ -74,7 +74,13 @@ export interface RoadmapSourceFiles {
   get(account: string, store: string, src: string): Promise<StoredFile | null>;
   put(account: string, store: string, src: string, file: Blob, o: { name?: string }): Promise<unknown>;
   index(account: string, store: string): Record<string, SourceFileMeta>;
-  link(account: string, store: string, src: string, ref: { subj: string; src: string }, meta: { name?: string; type?: string; size?: number }): unknown;
+  link(
+    account: string,
+    store: string,
+    src: string,
+    ref: { subj: string; src: string },
+    meta: { name?: string; type?: string; size?: number },
+  ): unknown;
   /** false: not the learner's own media, never shared (docs/MULTIMEDIA.md §6) */
   shareable(src: string): boolean | undefined;
   /** h5p@1: the items' .h5p files of a pack */
@@ -157,13 +163,22 @@ export interface RoadmapContent {
   /** null: the checks are not in this runtime */
   checkPack(pack: unknown): Promise<{ errors: string[] } | null>;
   /** The locales a pack must be translated into and its 文A pairs, for a language and a Roadmap's scope (null: unknown). */
-  requiredLocales(language: string, scope: unknown): { translations: string[]; bridges: string[]; bridgePairs: { source: string; native: string }[] } | null;
+  requiredLocales(
+    language: string,
+    scope: unknown,
+  ): { translations: string[]; bridges: string[]; bridgePairs: { source: string; native: string }[] } | null;
 }
 
 /** 文A bridges of the learner's packs (NoemaCore.bridges, the app's service). */
 export interface RoadmapBridges {
   /** null: only the lookup (the connector) */
-  available(account: string, pack: string, subject: { language: string }, source: string | null, own: string): Record<string, { own?: boolean }> | null;
+  available(
+    account: string,
+    pack: string,
+    subject: { language: string },
+    source: string | null,
+    own: string,
+  ): Record<string, { own?: boolean }> | null;
   load(account: string, pack: string, native: string, source: string | null, own: string): Promise<unknown>;
   attach(account: string, bridge: unknown): Promise<unknown>;
 }

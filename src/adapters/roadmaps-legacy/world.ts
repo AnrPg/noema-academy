@@ -121,11 +121,11 @@ function namedFile(blob: Blob, name: string, type: string, hint?: string): Blob 
 }
 
 export function legacyWorld(root: () => Root): RoadmapWorld {
-  const g = <T>(name: string): T | undefined => root()[name] as T | undefined;
-  const core = (): CoreGlobal => g<CoreGlobal>('NoemaCore') ?? {};
+  const g = (name: string): unknown => root()[name];
+  const core = (): CoreGlobal => (g('NoemaCore') as CoreGlobal | undefined) ?? {};
 
   function cloud(): RoadmapCloud | null {
-    const CL = g<CloudGlobal>('NoemaCloud');
+    const CL = g('NoemaCloud') as CloudGlobal | undefined;
     if (!CL) return null;
     return {
       user: () => CL.session?.()?.user ?? null,
@@ -142,7 +142,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     };
   }
   function sourceFiles(): RoadmapSourceFiles | null {
-    const SF = g<SrcFilesGlobal>('NoemaSrcFiles');
+    const SF = g('NoemaSrcFiles') as SrcFilesGlobal | undefined;
     if (!SF) return null;
     return {
       get: (a, s, src) => SF.get(a, s, src),
@@ -161,12 +161,12 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
   }
   function library(): RoadmapLibrary {
     const N = (): LibraryGlobal => {
-      const n = g<LibraryGlobal>('Noema');
+      const n = g('Noema') as LibraryGlobal | undefined;
       if (!n) throw missing('the library (Noema)');
       return n;
     };
     const toast = (m: string, ms?: number): void => {
-      g<LibraryGlobal>('Noema')?.toast?.(m, ms);
+      (g('Noema') as LibraryGlobal | undefined)?.toast?.(m, ms);
     };
     return {
       getPackById: (a, id) => N().getPackById(a, id),
@@ -174,10 +174,10 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       importPack: (a, p, o) => N().importPack(a, p, o),
       subjects: a => N().subjectsFor(a),
       deleteSubject: s => N().deleteSubject(s),
-      accountName: a => g<LibraryGlobal>('Noema')?.getAccount?.(a)?.name ?? '',
+      accountName: a => (g('Noema') as LibraryGlobal | undefined)?.getAccount?.(a)?.name ?? '',
       toast,
       notice(m, ms) {
-        const n = g<LibraryGlobal>('Noema');
+        const n = g('Noema') as LibraryGlobal | undefined;
         if (n?.notice) n.notice(m, ms);
         else toast(m, ms);
       },
@@ -185,7 +185,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
   }
   function llm(): RoadmapLlm {
     const L = (): LlmGlobal => {
-      const l = g<LlmGlobal>('NoemaLLM');
+      const l = g('NoemaLLM') as LlmGlobal | undefined;
       if (!l) throw missing('the AI helpers (NoemaLLM)');
       return l;
     };
@@ -194,7 +194,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       parseJSON: t => L().parseJSON(t),
       pick: (a, p) => L().pick(a, p),
       json: o => L().json(o),
-      replyLang: () => g<LlmGlobal>('NoemaLLM')?.replyLang?.() ?? null,
+      replyLang: () => (g('NoemaLLM') as LlmGlobal | undefined)?.replyLang?.() ?? null,
     };
   }
   function viewer(): RoadmapViewer | null {
@@ -209,7 +209,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
       },
       async newZip() {
         if (!g('JSZip')) await V.jszip();
-        const Z = g<new () => JsZip>('JSZip');
+        const Z = g('JSZip') as (new () => JsZip) | undefined;
         if (!Z) return null;
         const z = new Z();
         const w: ZipWriter = {
@@ -254,13 +254,13 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
     return L;
   }
   function page(): RoadmapPage {
-    const doc = (): Document | undefined => g<Document>('document');
-    const win = (): Window | undefined => g<Window>('window') ?? (root() as unknown as Window);
+    const doc = (): Document | undefined => g('document') as Document | undefined;
+    const win = (): Window | undefined => (g('window') as Window | undefined) ?? (root() as unknown as Window);
     return {
       build() {
-        const b = g<{ commit?: string }>('NOEMA_BUILD'),
-          cfg = g<{ siteUrl?: string }>('NOEMA_CONFIG');
-        const loc = g<Location>('location');
+        const b = g('NOEMA_BUILD') as { commit?: string } | undefined,
+          cfg = g('NOEMA_CONFIG') as { siteUrl?: string } | undefined;
+        const loc = g('location') as Location | undefined;
         return {
           commit: b?.commit ?? null,
           bundle: !!g('NOEMA_BUNDLE'),
@@ -288,7 +288,7 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
         });
       },
       reload() {
-        g<Location>('location')?.reload();
+        (g('location') as Location | undefined)?.reload();
       },
       download(blob, name) {
         const d = doc();
