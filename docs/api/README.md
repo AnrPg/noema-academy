@@ -10,6 +10,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [class](class.md) | 6 |
 | [comm](comm.md) | 7 |
 | [enrol](enrol.md) | 6 |
+| [grade](grade.md) | 6 |
 | [hooks](hooks.md) | 4 |
 | [Identity and access](iam.md) | 10 |
 | [Jobs](jobs.md) | 3 |
@@ -19,5 +20,5 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Organisations](org.md) | 3 |
 | [plan](plan.md) | 1 |
 | [Platform](platform.md) | 5 |
-| [report](report.md) | 2 |
+| [report](report.md) | 3 |
 | [tutor](tutor.md) | 16 |

@@ -640,6 +640,45 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
+  // the gradebook (docs/adr/045): a class's teachers and the tenant's managers set it, in their own name; the tenant's
+  // members read it
+  {
+    table: 'gradebooks',
+    // the categories, weights and scale are no secret: every member reads them (a guardian reads their child's grades)
+    select: { member: { tenant: 'tenant_id' } },
+    insert: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    update: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    updateCheck: {
+      all: [{ self: 'set_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+  },
+  // a tenant's own grading scales: its members read them; its teachers and managers add them
+  {
+    table: 'grade_scales',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'created_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // grade entries: a class's teachers and the tenant's managers record them, in their own name; the learner and their
+  // guardian read the learner's; never changed
+  {
+    table: 'grade_entries',
+    select: {
+      any: [
+        { self: 'learner_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'recorded_by' },
+        { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
   // a tutor's progress reports (docs/adr/044): the client's tutor writes and sends, in their own name; once sent, the
   // client's learner, a guardian of theirs and the tenant's managers read them; drafts are the tutor's alone
   {

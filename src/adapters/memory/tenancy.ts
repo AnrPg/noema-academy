@@ -30,6 +30,8 @@ import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { ledgerFor } from './ledger.ts';
+import { gradebookFor } from './gradebook.ts';
+import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
@@ -99,6 +101,9 @@ interface Tables {
   tutorLedger: LedgerEntry[];
   tutorReports: ProgressReport[];
   tutorReminded: Set<string>;
+  gradebooks: Map<string, Gradebook>;
+  gradeScales: Scale[];
+  gradeEntries: GradeEntry[];
   classReteach: Reteach[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
@@ -154,6 +159,9 @@ const copy = (t: Tables): Tables => ({
   tutorLedger: [...t.tutorLedger],
   tutorReports: [...t.tutorReports],
   tutorReminded: new Set(t.tutorReminded),
+  gradebooks: new Map(t.gradebooks),
+  gradeScales: [...t.gradeScales],
+  gradeEntries: [...t.gradeEntries],
   classReteach: [...t.classReteach],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
@@ -806,6 +814,28 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           db.t.tutorBookings.set(k, next);
         }
         Object.assign(anonymised, { tutor_bookings_booked_by: booked, tutor_bookings_cancelled_by: cancelled });
+        // the gradebook: the learner's entries go; who recorded others' entries, set a gradebook or made a scale stays,
+        // anonymised
+        erased['grade_entries'] = db.t.gradeEntries.filter(e => e.tenantId === t && e.learnerId === who).length;
+        let recorded = 0;
+        db.t.gradeEntries = db.t.gradeEntries
+          .filter(e => !(e.tenantId === t && e.learnerId === who))
+          .map(e => (e.tenantId === t && e.recordedBy === who ? (recorded++, { ...e, recordedBy: anon }) : e));
+        let setBooks = 0;
+        for (const [k, b] of db.t.gradebooks)
+          if (b.tenantId === t && b.setBy === who) {
+            setBooks++;
+            db.t.gradebooks.set(k, { ...b, setBy: anon });
+          }
+        let scalesMade = 0;
+        db.t.gradeScales = db.t.gradeScales.map(x =>
+          x.tenantId === t && x.createdBy === who ? (scalesMade++, { ...x, createdBy: anon }) : x,
+        );
+        Object.assign(anonymised, {
+          grade_entries_recorded_by: recorded,
+          gradebooks_set_by: setBooks,
+          grade_scales_created_by: scalesMade,
+        });
         db.t.versions = db.t.versions.filter(v => !theirs.has(v.submissionId));
         // who asked for work again stays, anonymised
         let asked = 0;
@@ -1779,6 +1809,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tutorLedger: [],
     tutorReports: [],
     tutorReminded: new Set(),
+    gradebooks: new Map(),
+    gradeScales: [],
+    gradeEntries: [],
     classReteach: [],
     extensions: [],
     submissions: new Map(),
@@ -1828,6 +1861,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             peer: peerFor(db, factsFor(db, person)),
             tutoring: tutoringFor(db, factsFor(db, person)),
             ledger: ledgerFor(db, factsFor(db, person)),
+            gradebook: gradebookFor(db, factsFor(db, person)),
             insight: insightFor(db, factsFor(db, person)),
             outbox: buffered,
           });

@@ -408,6 +408,37 @@ create policy tutor_bookings_read on inst.tutor_bookings for select using (tutor
 create policy tutor_bookings_create on inst.tutor_bookings for insert with check (booked_by = inst.current_person() and inst.person_holds(tenant_id) and (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)));
 create policy tutor_bookings_change on inst.tutor_bookings for update using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)) with check (status = 'cancelled' and cancelled_by = inst.current_person());
 
+-- gradebooks
+alter table inst.gradebooks enable row level security;
+drop policy if exists gradebooks_read on inst.gradebooks;
+drop policy if exists gradebooks_create on inst.gradebooks;
+drop policy if exists gradebooks_change on inst.gradebooks;
+drop policy if exists gradebooks_remove on inst.gradebooks;
+drop policy if exists gradebooks_own on inst.gradebooks;
+create policy gradebooks_read on inst.gradebooks for select using (inst.person_holds(tenant_id));
+create policy gradebooks_create on inst.gradebooks for insert with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy gradebooks_change on inst.gradebooks for update using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])) with check (set_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
+-- grade_scales
+alter table inst.grade_scales enable row level security;
+drop policy if exists grade_scales_read on inst.grade_scales;
+drop policy if exists grade_scales_create on inst.grade_scales;
+drop policy if exists grade_scales_change on inst.grade_scales;
+drop policy if exists grade_scales_remove on inst.grade_scales;
+drop policy if exists grade_scales_own on inst.grade_scales;
+create policy grade_scales_read on inst.grade_scales for select using (inst.person_holds(tenant_id));
+create policy grade_scales_create on inst.grade_scales for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- grade_entries
+alter table inst.grade_entries enable row level security;
+drop policy if exists grade_entries_read on inst.grade_entries;
+drop policy if exists grade_entries_create on inst.grade_entries;
+drop policy if exists grade_entries_change on inst.grade_entries;
+drop policy if exists grade_entries_remove on inst.grade_entries;
+drop policy if exists grade_entries_own on inst.grade_entries;
+create policy grade_entries_read on inst.grade_entries for select using (learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy grade_entries_create on inst.grade_entries for insert with check (recorded_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- tutor_reports
 alter table inst.tutor_reports enable row level security;
 drop policy if exists tutor_reports_read on inst.tutor_reports;
