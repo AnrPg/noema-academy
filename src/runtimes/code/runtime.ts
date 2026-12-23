@@ -6,6 +6,7 @@
    here asks an AI: the tests decide. */
 import { createPyService } from '../py-module/runner.ts';
 import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModule, RuntimePort } from '../types.ts';
+import { createEditor } from './editor-door.ts';
 import { createPythonRunner } from './python.ts';
 import { createSandboxRunner } from './sandbox.ts';
 import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTest } from './types.ts';
@@ -15,7 +16,7 @@ type Obj = Readonly<Record<string, unknown>>;
 const isObj = (v: unknown): v is Obj => v != null && typeof v === 'object' && !Array.isArray(v);
 const strMap = (v: unknown): Record<string, string> =>
   isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string')) : {};
-const INDENT: Readonly<Record<string, string>> = { python: '    ', javascript: '  ', typescript: '  ', sql: '  ' };
+const COMMENT: Readonly<Record<string, string>> = { python: '#', javascript: '//', typescript: '//', sql: '--' };
 
 interface Test extends CodeTest {
   readonly label: string;
@@ -112,86 +113,42 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     }
     if (names.length > 1 || Object.keys(solution).length) root.append(tabs);
 
-    // the editor: line numbers beside a plain text area (Tab indents, Shift+Tab unindents, Ctrl/Cmd+Enter runs)
+    // the editor (editor.ts: CodeMirror with the language's syntax; Ctrl/Cmd+Enter runs)
     const ed = el('div', 'code-ed');
-    const gutter = el('pre', 'code-gutter');
-    gutter.setAttribute('aria-hidden', 'true');
-    const area = el('textarea', 'code-area');
-    area.spellcheck = false;
-    area.setAttribute('autocapitalize', 'off');
-    area.setAttribute('autocomplete', 'off');
-    area.setAttribute('autocorrect', 'off');
-    area.wrap = 'off';
-    ed.append(gutter, area);
     root.append(ed);
-    const lines = (): void => {
-      const n = area.value.split('\n').length;
-      gutter.textContent = Array.from({ length: n }, (_, i) => String(i + 1)).join('\n');
-      area.rows = Math.max(6, Math.min(n + 1, 28));
-    };
-    area.addEventListener('scroll', () => {
-      gutter.scrollTop = area.scrollTop;
-    });
-    area.addEventListener('input', () => {
-      if (current === '\u0000answer' || readonly.has(current)) return;
-      files[current] = area.value;
-      lines();
-      saveSoon();
-    });
-    area.addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        void go('run');
-        return;
-      }
-      if (e.key !== 'Tab' || area.readOnly || e.altKey || e.ctrlKey || e.metaKey) return;
-      // Tab indents the selected lines (Escape first, then Tab, leaves the editor: the area keeps keyboard users free)
-      if (escaped) return;
-      e.preventDefault();
-      const ind = INDENT[lang] ?? '  ',
-        v = area.value,
-        a = area.selectionStart,
-        b = area.selectionEnd;
-      const ls = v.lastIndexOf('\n', a - 1) + 1;
-      if (a === b && !e.shiftKey) {
-        area.setRangeText(ind, a, b, 'end');
-      } else {
-        const block = v.slice(ls, b);
-        const next = e.shiftKey ? block.replace(new RegExp('^' + ind.replace(/ /g, ' ?'), 'gm'), '') : block.replace(/^/gm, ind);
-        area.setRangeText(next, ls, b, 'select');
-      }
-      area.dispatchEvent(new Event('input'));
-    });
-    let escaped = false;
-    area.addEventListener('keyup', e => {
-      if (e.key === 'Escape') escaped = true;
-      else if (e.key !== 'Tab') escaped = false;
-    });
-    area.addEventListener('blur', () => {
-      escaped = false;
+    const editor = createEditor(ed, {
+      lang,
+      label: host.t('engine.act.code.editor', { file: entry }),
+      onRun: () => void go('run'),
+      onChange: text => {
+        if (current === '\u0000answer' || readonly.has(current)) return;
+        files[current] = text;
+        saveSoon();
+      },
     });
 
     function show(n: string): void {
       current = n;
       const answer = n === '\u0000answer';
-      area.value = answer
-        ? Object.entries(solution)
-            .map(([f, t]) => (Object.keys(solution).length > 1 ? `# ${f}\n` : '') + t)
-            .join('\n')
-        : (files[n] ?? '');
-      area.readOnly = answer || readonly.has(n);
-      area.setAttribute('aria-label', host.t('engine.act.code.editor', { file: answer ? host.t('engine.act.code.answer') : n }));
+      editor.set(
+        answer
+          ? Object.entries(solution)
+              .map(([f, t]) => (Object.keys(solution).length > 1 ? `${COMMENT[lang] ?? '#'} ${f}\n` : '') + t)
+              .join('\n')
+          : (files[n] ?? ''),
+        answer || readonly.has(n),
+      );
+      editor.label(host.t('engine.act.code.editor', { file: answer ? host.t('engine.act.code.answer') : n }));
       for (const [k, b] of Object.entries(tabOf)) {
         b.setAttribute('aria-selected', String(k === n));
         b.classList.toggle('on', k === n);
       }
-      lines();
     }
 
     // the input Run gives the program
     const stdinBox = el('details', 'code-stdin');
     const sum = el('summary', '', host.t('engine.act.code.input'));
-    const stdinArea = el('textarea', 'code-area code-in');
+    const stdinArea = el('textarea', 'code-in');
     stdinArea.rows = 3;
     stdinArea.spellcheck = false;
     stdinArea.value = typeof act.stdin === 'string' ? act.stdin : '';
@@ -388,6 +345,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       closed = true;
       clearTimeout(saveT);
       runner?.close();
+      editor.destroy();
       root.remove();
     }
     return {

@@ -12,7 +12,7 @@
        pandas and a matplotlib figure shown under the output
      and at 320 px the page never scrolls sideways (the editor and the tables scroll inside themselves) */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), cp = require('child_process');
-if (!fs.existsSync(path.join(__dirname, '..', 'build', 'runtimes.js'))) cp.execFileSync('node', [path.join(__dirname, '..', 'tools', 'esbuild.mjs')], { stdio: 'inherit' });
+if (!['runtimes.js', 'editor.js'].every(f => fs.existsSync(path.join(__dirname, '..', 'build', f)))) cp.execFileSync('node', [path.join(__dirname, '..', 'tools', 'esbuild.mjs')], { stdio: 'inherit' });
 let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('SKIP: Playwright is not installed'); process.exit(0); }
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -40,6 +40,7 @@ ${CSS}</style><body><div id="box" class="act-box"></div>
 ${ACTP_SRC}
 window.ACTP = ACTP;</script>
 <script>${fs.readFileSync(path.join(ROOT, 'build', 'runtimes.js'), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--')}</script>
+<script type="text/plain" id="noema-lazy:editor">${fs.readFileSync(path.join(ROOT, 'build', 'editor.js'), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--')}</script>
 <script>
 window.LOG = []; window.H = null; window.RT = null;
 var host = {
@@ -123,7 +124,7 @@ const PY_ACT = {
 };
 
 const results = p => p.evaluate(() => LOG.filter(l => l.type === 'result').map(l => ({ ok: l.ok, ...l.payload })));
-async function setCode(p, text) { await p.evaluate(t => { const a = document.querySelector('.code-area'); a.value = t; a.dispatchEvent(new Event('input')); }, text); }
+async function setCode(p, text) { await p.evaluate(t => { document.querySelector('.code-ed').noemaEditor.replace(t); }, text); }
 async function click(p, label) { await p.evaluate(l => { [...document.querySelectorAll('.code-bar button')].find(b => b.textContent === l).click(); }, label); }
 async function settle(p) { await p.waitForFunction(() => !document.querySelector('.code-bar button').disabled, null, { timeout: 60000 }); await sleep(50); }
 const outText = p => p.evaluate(() => document.querySelector('.code-out').innerText);
@@ -141,8 +142,13 @@ const testMarks = p => p.evaluate(() => [...document.querySelectorAll('.code-tes
     await p.goto(base + '/host.html');
     await p.evaluate(() => READY);
 
-    // A JavaScript
+    // the editor: plain at first (no CodeMirror yet), then CodeMirror from build/editor.js, the text kept
     await p.evaluate(a => mount(a), JS_ACT);
+    await p.waitForSelector('.code-ed .cm-editor', { timeout: 10000 }).catch(() => null);
+    const ed = await p.evaluate(() => ({ cm: !!document.querySelector('.code-ed .cm-editor'), plain: !!document.querySelector('.code-ed .code-plain'), text: document.querySelector('.code-ed').noemaEditor.get(), hl: !!document.querySelector('.code-ed .tok-keyword') }));
+    ok(ed.cm && !ed.plain && ed.text.includes('return 0;') && ed.hl, 'editor: CodeMirror replaces the plain editor, the text kept, keywords coloured — ' + JSON.stringify({ cm: ed.cm, plain: ed.plain, hl: ed.hl }));
+
+    // A JavaScript
     await click(p, 'engine.act.code.run'); await settle(p);
     ok((await outText(p)).includes('Name? hi Ada'), 'A run: prints, input() reads the Input box');
     await setCode(p, 'function total(xs) {\n  return xs.reduce((a, b) => a + b, 0);\n}\nconst name = input("Name? ");\nconsole.log("hi " + name);\nnope();\n');
@@ -164,10 +170,10 @@ const testMarks = p => p.evaluate(() => [...document.querySelectorAll('.code-tes
     const st = await p.evaluate(() => LOG.filter(l => l.type === 'state').pop());
     ok(st && st.ok && /hey/.test(st.payload.data.files['main.js']), 'A state: the learner\'s file is saved');
     await p.evaluate(([a, s]) => mount(a, s), [JS_ACT, st.payload]);
-    ok((await p.evaluate(() => document.querySelector('.code-area').value)).includes('hey'), 'A state: the saved file comes back');
+    ok((await p.evaluate(() => document.querySelector('.code-ed').noemaEditor.get())).includes('hey'), 'A state: the saved file comes back');
     p.once('dialog', d => d.accept());
     await click(p, 'engine.act.code.reset');
-    ok((await p.evaluate(() => document.querySelector('.code-area').value)).includes('return 0;'), 'A reset: the starter comes back');
+    ok((await p.evaluate(() => document.querySelector('.code-ed').noemaEditor.get())).includes('return 0;'), 'A reset: the starter comes back');
     await setCode(p, 'while (true) {}\n');
     const t0 = Date.now();
     await click(p, 'engine.act.code.run'); await settle(p);
