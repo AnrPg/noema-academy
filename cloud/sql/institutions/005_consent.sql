@@ -49,6 +49,11 @@ create table if not exists inst.dpa_signatures (
   primary key (tenant_id, text_version)
 );
 
+-- the version of the data processing agreement in force (DPA_VERSION in src/contracts/consent.ts, docs/compliance/DPA.md):
+-- a learner is admitted only once the tenant's owner signed it
+create or replace function inst.dpa_version() returns text
+  language sql immutable set search_path = inst, pg_temp as $$ select 'dpa@2026-12-23'::text $$;
+
 -- is the learner's consent for a purpose in force (the newest for it is given)? A yes or no for any active member of the
 -- tenant: the processing of an event asks it, and it tells nothing else about the learner (as allows() in memory)
 create or replace function inst.consent_in_force(p_tenant text, p_subject text, p_purpose text) returns boolean

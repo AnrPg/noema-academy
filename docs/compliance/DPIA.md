@@ -60,7 +60,8 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   guardian read the client and its bookings; members see when a tutor is busy, never with whom. An erasure takes the
   person's clients with their notes and bookings.
   A tutor's ledger (ADR 043): charges, payments and refunds of a client are read by the tutor, the client's learner, the
-  paying guardian and the tenant's managers; they are never changed, and an erasure takes them with the client. No card
+  paying guardian and the tenant's managers; they are never changed. An erasure keeps a client with money on record,
+  anonymised, for the tax law's period (`tutor_ledger`), then the sweep deletes it with its books. No card
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
@@ -179,8 +180,8 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** invitations by link, code or QR; enrolment on acceptance.
 - **Risks:** a leaked link admits a stranger to a class of children. **Measures:** expiry and a number of uses,
   revocation, a class's capacity, refusal while the tenant has signed no DPA; every acceptance audited.
-- **Residual:** medium. **Decision:** go with conditions: admitting learners must require the current DPA version, not
-  any signed version (GATE.md G6).
+- **Residual:** medium. **Decision:** go: admitting learners requires the tenant's signature of the DPA version in
+  force (`DPA_VERSION`; G6 done).
 
 ### I1-CONS
 
@@ -196,14 +197,14 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** retention sweeps, erasure saga, export.
 - **Risks:** a context missed by the erasure; deleting what the law requires to keep. **Measures:** one step per context
   with a receipt; minimum periods by law; new contexts must add their step (ADR 023).
-- **Residual:** low. **Decision:** go with conditions: retention categories for grades and tutoring records
-  (GATE.md G7).
+- **Residual:** low. **Decision:** go: grades, class posts and an erased tutor client's books have their periods
+  (`grades`, `class_posts`, `tutor_ledger`; G7 done).
 
 ### C4-SPACE
 
 - **Processing:** a class's stream, material, Roadmaps; posts by members.
 - **Risks:** a post naming a learner stays after their erasure. **Measures:** only members read; posts anonymised by
-  author on erasure.
+  author on erasure and deleted after `class_posts` (default 730 days).
 - **Residual:** medium (free text). **Decision:** go; the institution's rules for posts apply.
 
 ### E1-SHARE
@@ -255,8 +256,8 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Risks:** notes about a child read by others; financial records erased that tax law requires; reports sent by mistake.
 - **Measures:** notes read by the tutor alone; members see only that a tutor is busy; no card or bank details; ledger
   entries never changed; reports previewed and stale ones refused; reminders without names or times.
-- **Residual:** medium. **Decision:** go with conditions: an erasure must keep the ledger entries the tax law requires,
-  anonymised (GATE.md G7).
+- **Residual:** medium. **Decision:** go: an erasure keeps an erased client's books, anonymised, for the tax law's
+  period (`tutor_ledger`), and only the tutor and the managers read them (G7 done).
 
 ### A1-BOARD
 

@@ -29,9 +29,10 @@ const consent = obj(
   },
   ['id', 'purpose', 'textVersion', 'basis', 'givenBy', 'status', 'givenAt'],
 );
-const dpa = obj({ signed: bool(), textVersion: VERSION, signedBy: PERSON, signerName: str(), signerRole: str(), signedAt: WHEN }, [
-  'signed',
-]);
+const dpa = obj(
+  { signed: bool(), currentVersion: VERSION, textVersion: VERSION, signedBy: PERSON, signerName: str(), signerRole: str(), signedAt: WHEN },
+  ['signed', 'currentVersion'],
+);
 
 export const CONSENT_OPERATIONS: readonly OperationDescriptor[] = [
   command({
@@ -151,7 +152,7 @@ export const CONSENT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.sign_dpa',
     context: 'C21',
     summary:
-      'Sign one version of the data processing agreement for the tenant (GDPR art. 28), with the signer’s name and role. Only the tenant’s owner; a version is signed once.',
+      'Sign the data processing agreement in force for the tenant (GDPR art. 28), with the signer’s name and role. Only the tenant’s owner; only the version in force (`currentVersion` of audit.get_dpa), once. No learner is admitted before it is signed.',
     audiences: ['admin'],
     input: obj(
       {
@@ -178,7 +179,7 @@ export const CONSENT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'audit.get_dpa',
     context: 'C21',
     summary:
-      'Whether the tenant signed the data processing agreement: the newest version signed, by whom and when. Any member of the tenant.',
+      'Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.',
     audiences: ['admin', 'teacher', 'learner', 'guardian', 'agent'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: dpa,

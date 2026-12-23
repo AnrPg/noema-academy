@@ -216,8 +216,8 @@ tasks here in the same way before it closes.
 - **AI Act:** no AI system. Private tutoring: clients, notes, availability, bookings, the ledger, progress reports
   (ADR 042–044).
 - **Personal data:** yes. Clients (often children), a tutor's private notes, payments and balances.
-- **Risk:** high. A tutor's notes on a child and money records; financial records may have to outlive an erasure for
-  tax law (see the DPIA).
+- **Risk:** high. A tutor's notes on a child and money records; an erasure keeps a client's financial records,
+  anonymised, for the tax law's period (`tutor_ledger`).
 - **Oversight:** the tutor; a report is always previewed before it is sent.
 
 ### A1-BOARD

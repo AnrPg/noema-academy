@@ -50,9 +50,14 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
 - Withdrawal stops the processing from the next event on: a consumer of events about a learner wraps its handler in
   `withConsent` (`src/features/identity/application/consent.ts`), which asks `inst.consent_in_force` (a yes or no for any
   member of the tenant, nothing more) before every event and skips the event without consent.
-- The DPA (GDPR art. 28): the tenant's owner alone signs a version, once (`audit.sign_dpa`, with the signer's name and
-  role, which stay out of events); every member sees whether it is signed (`audit.get_dpa`). Admitting learners without a
-  signed DPA is refused from E1-INV on, which checks `ConsentStore.dpa`.
+- The DPA (GDPR art. 28): the tenant's owner alone signs the version in force, once (`audit.sign_dpa`, with the signer's
+  name and role, which stay out of events); every member sees whether that version is signed (`audit.get_dpa`:
+  `signed`, `currentVersion`, and the newest signature). The version in force is `DPA_VERSION` in
+  `src/contracts/consent.ts`, `inst.dpa_version()` in `005_consent.sql` and the **Version:** line of
+  docs/compliance/DPA.md (`tests/compliance_file.py` checks they agree); signing any other version is refused
+  (`not_current`). Admitting learners is refused (`no_dpa`) until the tenant signed the version in force: an older
+  signature does not count, so a new text of the DPA stops new learners until the owner signs it (2026-12-23, the
+  compliance gate's item G6).
 - Giving, withdrawing and signing are a person's own acts: they are served over HTTP, not to agents over MCP. Every
   change and refusal is audited. Gates: `tests/consent_withdraw.js` and `tests/rls_isolation.py`.
 
@@ -62,7 +67,9 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   range a tenant's managers may set it in (`audit.set_retention`; the minimum is what the law asks to keep, e.g. six
   months of logs under AI Act art. 19 and 26(6)). Every member reads them with their legal basis (`audit.get_retention`).
   The worker's hourly sweep (`inst.retention_sweep`) deletes rejected or used oversight items, withdrawn consents,
-  guardian requests and erasure receipts older than their period, never later than the database's own clock (a caller's
+  guardian requests and erasure receipts older than their period, and each later package's data with a category
+  (shared learning, notifications, webhook deliveries, submissions; grades from the day they were taken, a correction
+  with the grade it replaced; a class's posts; an erased tutoring client kept for its money, see below), never later than the database's own clock (a caller's
   clock running ahead cannot shorten a period). The audit log is not swept: trimming its chain needs
   an archived head (a later task).
 - An erasure (`audit.request_erasure`) is asked by the person, by a guardian of a learner marked under age, or by a
@@ -82,6 +89,13 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   `erased:<request>`), so it cannot be joined to the anonymised proof; a manager reads it. The audit log is the one
   record that stays identifiable, separately and as the law requires. A later package that keeps
   personal data on the server adds its context to `ERASURE_CONTEXTS` (before identity) and its step to `inst.erase_step`.
+- Money of an erased tutoring client (2026-12-23, the compliance gate's item G7): tax law requires a tutor to keep their
+  books, so the erasure's tutoring step keeps a client with ledger entries or packages, anonymised: the client's name
+  becomes `erased` and the person's id `erased:<request>` on the client, its entries, packages and charged bookings;
+  its notes, reports and uncharged bookings go. Nobody reads it but the tutor (if they are not the one erased) and the
+  tenant's managers. The sweep deletes it, with its books, once its newest entry is older than the category
+  `tutor_ledger` (default 6 years, at least 5). A client without money on record goes at once, as before. A paying
+  guardian who is erased stays on a client only as `erased:<request>`.
 - Export (`audit.request_export`, GDPR art. 15 and 20) is a job of the person themselves or of a guardian of a marked
   learner: the worker reads, as that person, their membership and every relation naming them (`inst.export_subject`,
   which a guardian may call for a marked learner), consents, under-age mark and guardian requests into one

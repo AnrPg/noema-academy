@@ -90,6 +90,7 @@ declare
   n      bigint;
   t      text;
   v_anon text := 'erased:' || p_request;
+  v_kept text[] := '{}';
 begin
   select * into r from inst.erasure_requests where id = p_request for update;
   if not found or r.requested_by is distinct from inst.current_person() or r.status not in ('requested', 'running') then
@@ -235,17 +236,6 @@ begin
       execute 'update inst.class_reteach set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_made_by', n);
     end if;
-    -- tutoring (019_tutoring.sql): the person's clients, as a learner or as a tutor, go with their notes and bookings, and
-    -- their availability; who booked or cancelled someone else's lesson stays, anonymised
-    if to_regclass('inst.tutor_ledger') is not null then
-      -- the ledger and packages go with the clients (the foreign keys' cascade); counted first
-      execute 'select count(*) from inst.tutor_ledger l join inst.tutor_clients c on c.id = l.client_id
-                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
-      e := e || jsonb_build_object('tutor_ledger', n);
-      execute 'select count(*) from inst.tutor_packages p join inst.tutor_clients c on c.id = p.client_id
-                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
-      e := e || jsonb_build_object('tutor_packages', n);
-    end if;
     if to_regclass('inst.grade_entries') is not null then
       -- the gradebook (022): the learner's entries go; who recorded others', set a gradebook or made a scale stays, anonymised
       execute 'delete from inst.grade_entries where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
@@ -258,15 +248,63 @@ begin
       execute 'update inst.grade_scales set created_by = $3 where tenant_id = $1 and created_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('grade_scales_created_by', n);
     end if;
-    if to_regclass('inst.tutor_reports') is not null then
-      -- the reports go with the clients too
-      execute 'select count(*) from inst.tutor_reports p join inst.tutor_clients c on c.id = p.client_id
-                where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)' into n using r.tenant_id, r.subject_id;
-      e := e || jsonb_build_object('tutor_reports', n);
-    end if;
+    -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
+    -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
+    -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention
+    -- category tutor_ledger (the sweep). Any other client goes with everything (the foreign keys' cascade). Their
+    -- availability goes; who booked or cancelled someone else's lesson, or is the guardian who pays, stays, anonymised
     if to_regclass('inst.tutor_clients') is not null then
+      if to_regclass('inst.tutor_ledger') is not null then
+        execute 'select coalesce(array_agg(c.id), ''{}'') from inst.tutor_clients c
+                  where c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)
+                    and (exists (select 1 from inst.tutor_ledger l where l.client_id = c.id)
+                         or exists (select 1 from inst.tutor_packages p where p.client_id = c.id))'
+          into v_kept using r.tenant_id, r.subject_id;
+      end if;
+      if to_regclass('inst.tutor_reports') is not null then
+        execute 'delete from inst.tutor_reports p using inst.tutor_clients c
+                  where c.id = p.client_id and c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)'
+          using r.tenant_id, r.subject_id;
+        get diagnostics n = row_count; e := e || jsonb_build_object('tutor_reports', n);
+      end if;
+      execute 'delete from inst.tutor_client_notes x using inst.tutor_clients c
+                where c.id = x.client_id and c.tenant_id = $1 and (c.learner_id = $2 or c.tutor_id = $2)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tutor_client_notes', n);
+      if cardinality(v_kept) > 0 then
+        execute 'delete from inst.tutor_bookings b
+                  where b.client_id = any ($1) and not exists (select 1 from inst.tutor_ledger l where l.booking_id = b.id)'
+          using v_kept;
+        get diagnostics n = row_count; e := e || jsonb_build_object('tutor_bookings', n);
+        execute 'update inst.tutor_bookings
+                    set learner_id = case when learner_id = $2 then $3 else learner_id end,
+                        tutor_id = case when tutor_id = $2 then $3 else tutor_id end
+                  where client_id = any ($1)' using v_kept, r.subject_id, v_anon;
+        get diagnostics n = row_count; a := a || jsonb_build_object('tutor_bookings_kept', n);
+        execute 'update inst.tutor_ledger
+                    set learner_id = case when learner_id = $2 then $3 else learner_id end,
+                        tutor_id = case when tutor_id = $2 then $3 else tutor_id end,
+                        recorded_by = case when recorded_by = $2 then $3 else recorded_by end
+                  where client_id = any ($1)' using v_kept, r.subject_id, v_anon;
+        get diagnostics n = row_count; a := a || jsonb_build_object('tutor_ledger', n);
+        execute 'update inst.tutor_packages
+                    set learner_id = case when learner_id = $2 then $3 else learner_id end,
+                        tutor_id = case when tutor_id = $2 then $3 else tutor_id end
+                  where client_id = any ($1)' using v_kept, r.subject_id, v_anon;
+        get diagnostics n = row_count; a := a || jsonb_build_object('tutor_packages', n);
+        execute 'update inst.tutor_clients
+                    set name = ''erased'',
+                        learner_id = case when learner_id = $2 then $3 else learner_id end,
+                        tutor_id = case when tutor_id = $2 then $3 else tutor_id end
+                  where id = any ($1)' using v_kept, r.subject_id, v_anon;
+        get diagnostics n = row_count; a := a || jsonb_build_object('tutor_clients', n);
+        k := k || 'tutor_ledger: an erased client''s charges, payments, refunds and packages are kept, anonymised, as tax law requires (retention category tutor_ledger)'::text;
+      end if;
       execute 'delete from inst.tutor_clients where tenant_id = $1 and (learner_id = $2 or tutor_id = $2)' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tutor_clients', n);
+      execute 'update inst.tutor_clients set guardian_id = $3 where tenant_id = $1 and guardian_id = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('tutor_clients_guardian_id', n);
       execute 'delete from inst.tutor_availability where tenant_id = $1 and tutor_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('tutor_availability', n);
       execute 'update inst.tutor_bookings set booked_by = $3 where tenant_id = $1 and booked_by = $2'
@@ -451,6 +489,35 @@ begin
                                                                      where p.tenant_id = x.tenant_id and p.category = ''submissions''), 730)'
       using p_now;
     get diagnostics n = row_count; out := out || jsonb_build_object('submissions', n);
+  end if;
+  -- grades (022_gradebook.sql), counted from the day a grade was taken; a correction goes with the grade it replaced
+  if to_regclass('inst.grade_entries') is not null then
+    execute 'delete from inst.grade_entries x
+              where x.taken_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                   where p.tenant_id = x.tenant_id and p.category = ''grades''), 3650)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('grades', n);
+  end if;
+  -- a class's posts (008_classroom.sql), once old enough
+  if to_regclass('inst.class_posts') is not null then
+    execute 'delete from inst.class_posts x
+              where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''class_posts''), 730)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('class_posts', n);
+  end if;
+  -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
+  -- with its ledger, packages and bookings (the foreign keys' cascade)
+  if to_regclass('inst.tutor_ledger') is not null then
+    execute 'delete from inst.tutor_clients c
+              where (c.learner_id like ''erased:%'' or c.tutor_id like ''erased:%'')
+                and greatest(c.created_at,
+                             coalesce((select max(l.recorded_at) from inst.tutor_ledger l where l.client_id = c.id), 0),
+                             coalesce((select max(k.bought_at) from inst.tutor_packages k where k.client_id = c.id), 0))
+                    < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                         where p.tenant_id = c.tenant_id and p.category = ''tutor_ledger''), 2190)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('tutor_ledger', n);
   end if;
   return out;
 end $$;

@@ -11,9 +11,23 @@ import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../
 import type { AuditStore, OversightStore } from '../../ports/audit.ts';
 import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
-import { currentConsents, type Consent, type DpaSignature, type GuardianRequest, type UnderAge } from '../../contracts/consent.ts';
+import {
+  DPA_VERSION,
+  currentConsents,
+  type Consent,
+  type DpaSignature,
+  type GuardianRequest,
+  type UnderAge,
+} from '../../contracts/consent.ts';
 import type { ConsentStore } from '../../ports/consent.ts';
-import { ERASURE_CONTEXTS, erasedId, type ErasureRequest, type ErasureStep, type RetentionPolicy } from '../../contracts/retention.ts';
+import {
+  ERASURE_CONTEXTS,
+  RETENTION_CATEGORIES,
+  erasedId,
+  type ErasureRequest,
+  type ErasureStep,
+  type RetentionPolicy,
+} from '../../contracts/retention.ts';
 import type { RetentionStore, StepResult } from '../../ports/retention.ts';
 import { invitationState, type Enrolment, type Invitation } from '../../contracts/enrolment.ts';
 import type { AcceptResult, EnrolmentStore } from '../../ports/enrolment.ts';
@@ -539,16 +553,8 @@ function consentFor(db: { t: Tables }, person: string): ConsentStore {
 }
 
 const DAY_MS = 86_400_000;
-const DEFAULT_DAYS: Readonly<Record<string, number>> = {
-  oversight_items: 730,
-  withdrawn_consents: 1825,
-  guardian_requests: 365,
-  erasure_receipts: 3650,
-  shared_learning: 365,
-  notifications: 180,
-  webhook_deliveries: 30,
-  submissions: 730,
-};
+/** The defaults of RETENTION_CATEGORIES, as the sweep of 006_retention.sql writes them out. */
+const DEFAULT_DAYS: Readonly<Record<string, number>> = Object.fromEntries(RETENTION_CATEGORIES.map(c => [c.id, c.defaultDays]));
 
 /** As cloud/sql/institutions/006_retention.sql: the policies' rules, and the saga's functions (security definer). */
 function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOptions, onCommit: (f: () => void) => void): RetentionStore {
@@ -807,16 +813,67 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
-        // tutoring: the person's clients, as a learner or as a tutor, go with their notes and bookings, and their
-        // availability; who booked or cancelled someone else's lesson stays, anonymised
-        const clients = new Set(
+        // tutoring: the person's clients, as a learner or as a tutor. A client with money on record (ledger entries or
+        // packages) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports and
+        // the bookings no entry charges; the rest waits for the retention category tutor_ledger. Any other client goes
+        // with everything. Their availability goes; who booked or cancelled someone else's lesson, or is the guardian
+        // who pays, stays, anonymised
+        const swap = (id: string): string => (id === who ? anon : id);
+        const clientsOf = new Set(
           [...db.t.tutorClients.values()].filter(c => c.tenantId === t && (c.learnerId === who || c.tutorId === who)).map(c => c.id),
         );
-        erased['tutor_ledger'] = db.t.tutorLedger.filter(e => clients.has(e.clientId)).length;
-        erased['tutor_packages'] = db.t.tutorPackages.filter(p => clients.has(p.clientId)).length;
-        erased['tutor_reports'] = db.t.tutorReports.filter(r => clients.has(r.clientId)).length;
-        dropClients(db.t, clients);
-        erased['tutor_clients'] = clients.size;
+        const moneyKept = new Set(
+          [...clientsOf].filter(id => db.t.tutorLedger.some(e => e.clientId === id) || db.t.tutorPackages.some(p => p.clientId === id)),
+        );
+        erased['tutor_reports'] = db.t.tutorReports.filter(r => clientsOf.has(r.clientId)).length;
+        db.t.tutorReports = db.t.tutorReports.filter(r => !clientsOf.has(r.clientId));
+        erased['tutor_client_notes'] = db.t.tutorNotes.filter(n => clientsOf.has(n.clientId)).length;
+        db.t.tutorNotes = db.t.tutorNotes.filter(n => !clientsOf.has(n.clientId));
+        if (moneyKept.size > 0) {
+          const charged = new Set(db.t.tutorLedger.map(e => e.bookingId).filter((b): b is string => b !== null));
+          let gone = 0;
+          let keptBookings = 0;
+          for (const [k, b] of db.t.tutorBookings) {
+            if (!moneyKept.has(b.clientId)) continue;
+            if (!charged.has(b.id)) {
+              db.t.tutorBookings.delete(k);
+              gone++;
+            } else {
+              db.t.tutorBookings.set(k, { ...b, learnerId: swap(b.learnerId), tutorId: swap(b.tutorId) });
+              keptBookings++;
+            }
+          }
+          erased['tutor_bookings'] = gone;
+          anonymised['tutor_bookings_kept'] = keptBookings;
+          let entries = 0;
+          db.t.tutorLedger = db.t.tutorLedger.map(e =>
+            moneyKept.has(e.clientId)
+              ? (entries++, { ...e, learnerId: swap(e.learnerId), tutorId: swap(e.tutorId), recordedBy: swap(e.recordedBy) })
+              : e,
+          );
+          let packs = 0;
+          db.t.tutorPackages = db.t.tutorPackages.map(p =>
+            moneyKept.has(p.clientId) ? (packs++, { ...p, learnerId: swap(p.learnerId), tutorId: swap(p.tutorId) }) : p,
+          );
+          for (const id of moneyKept) {
+            const c = db.t.tutorClients.get(id);
+            if (c) db.t.tutorClients.set(id, { ...c, name: 'erased', learnerId: swap(c.learnerId), tutorId: swap(c.tutorId) });
+          }
+          Object.assign(anonymised, { tutor_ledger: entries, tutor_packages: packs, tutor_clients: moneyKept.size });
+          retained.push(
+            "tutor_ledger: an erased client's charges, payments, refunds and packages are moneyKept, anonymised, as tax law requires (retention category tutor_ledger)",
+          );
+        }
+        const dropped = new Set([...clientsOf].filter(id => !moneyKept.has(id)));
+        dropClients(db.t, dropped);
+        erased['tutor_clients'] = dropped.size;
+        let paying = 0;
+        for (const [k, c] of db.t.tutorClients)
+          if (c.tenantId === t && c.guardianId === who) {
+            paying++;
+            db.t.tutorClients.set(k, { ...c, guardianId: anon });
+          }
+        anonymised['tutor_clients_guardian_id'] = paying;
         erased['tutor_availability'] = db.t.tutorAvailability.delete(`${t}|${who}`) ? 1 : 0;
         let booked = 0;
         let cancelled = 0;
@@ -1044,6 +1101,35 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       dropPeerReviews(db.t, aged);
       db.t.versions = db.t.versions.filter(v => !aged.has(v.submissionId));
       out['submissions'] = aged.size;
+      // grades, from the day a grade was taken; a correction goes with the grade it replaced
+      const oldGrades = new Set(db.t.gradeEntries.filter(e => old(e.tenantId, 'grades', e.takenAt)).map(e => e.id));
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const e of db.t.gradeEntries)
+          if (e.replaces !== null && oldGrades.has(e.replaces) && !oldGrades.has(e.id)) {
+            oldGrades.add(e.id);
+            grew = true;
+          }
+      }
+      db.t.gradeEntries = db.t.gradeEntries.filter(e => !oldGrades.has(e.id));
+      out['grades'] = oldGrades.size;
+      [db.t.posts, out['class_posts']] = count(db.t.posts, p => old(p.tenantId, 'class_posts', p.createdAt));
+      // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
+      const lapsed = new Set(
+        [...db.t.tutorClients.values()]
+          .filter(c => c.learnerId.startsWith('erased:') || c.tutorId.startsWith('erased:'))
+          .filter(c => {
+            const newest = Math.max(
+              c.createdAt,
+              ...db.t.tutorLedger.filter(e => e.clientId === c.id).map(e => e.recordedAt),
+              ...db.t.tutorPackages.filter(p => p.clientId === c.id).map(p => p.boughtAt),
+            );
+            return old(c.tenantId, 'tutor_ledger', newest);
+          })
+          .map(c => c.id),
+      );
+      dropClients(db.t, lapsed);
+      out['tutor_ledger'] = lapsed.size;
       return Promise.resolve(out);
     },
   };
@@ -1123,7 +1209,7 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
       if (state !== 'active') return no(state);
       const t = db.t.tenants.get(i.tenantId);
       if (!t || t.status !== 'active' || !t.enabled) return no('suspended');
-      if (i.role === 'learner' && !db.t.dpas.some(d => d.tenantId === t.id)) return no('no_dpa');
+      if (i.role === 'learner' && !db.t.dpas.some(d => d.tenantId === t.id && d.textVersion === DPA_VERSION)) return no('no_dpa');
       // nobody joins while their erasure runs (the erasure's steps are separate transactions)
       if (
         [...db.t.erasures.values()].some(

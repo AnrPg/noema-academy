@@ -122,5 +122,46 @@ export function ledgerContract(name: string, make: TenancyFactory): void {
       );
       assert.equal((await run('t', tx => tx.ledger.entries('ct_tl00001'))).length, 5);
     });
+
+    test('an erasure keeps a client with money on record, anonymised, until the sweep after tutor_ledger', async () => {
+      const run = await practice(make);
+      // in the past (Postgres never sweeps later than its own clock)
+      const DAY = 86_400_000;
+      const long = T0 - 2300 * DAY;
+      await run('t', tx => tx.tutoring.addClient(client('ct_tl00001', 'l', 't', { payer: 'guardian', guardianId: 'g', createdAt: long })));
+      await run('t', tx => tx.tutoring.addClient(client('ct_tm00001', 'm', 't', { createdAt: long })));
+      await run('t', tx => tx.ledger.append([entry('le_old00001', { recordedAt: long })]));
+      const asked = {
+        id: 'er_tl00001',
+        tenantId: TN,
+        subjectId: 'l',
+        requestedBy: 'l',
+        status: 'requested' as const,
+        createdAt: T0,
+        finishedAt: null,
+      };
+      assert.equal(await run('l', tx => tx.retention.requestErasure(asked)), true);
+      const step = await run('l', tx => tx.retention.eraseStep('er_tl00001', 'enrolment', T0));
+      assert.ok(step);
+      assert.equal(step.anonymised['tutor_ledger'], 1, 'the entry stays');
+      assert.equal(step.anonymised['tutor_clients'], 1);
+      assert.ok(
+        step.retained.some(x => x.startsWith('tutor_ledger:')),
+        'and says why',
+      );
+      const kept = await run('t', tx => tx.ledger.entries('ct_tl00001'));
+      assert.equal((await run('t', tx => tx.tutoring.client('ct_tl00001')))?.name, 'erased', 'the client keeps no name');
+      assert.equal(await run('l', tx => tx.tutoring.client('ct_tl00001')), null, 'and the learner reads it no more');
+      assert.deepEqual(
+        kept.map(e => [e.id, e.learnerId]),
+        [['le_old00001', 'erased:er_tl00001']],
+        'naming nobody',
+      );
+      assert.equal((await run('t', tx => tx.retention.sweep(T0 - 2400 * DAY)))['tutor_ledger'], 0, 'within its period');
+      assert.equal((await run('o', tx => tx.retention.sweep(T0 - DAY)))['tutor_ledger'], 1, 'then it goes');
+      assert.equal((await run('t', tx => tx.ledger.entries('ct_tl00001'))).length, 0, 'with its books');
+      assert.equal(await run('t', tx => tx.tutoring.client('ct_tl00001')), null, 'the client too');
+      assert.equal((await run('t', tx => tx.tutoring.client('ct_tm00001')))?.name, 'Client m', 'a client never erased is not swept');
+    });
   });
 }

@@ -89,7 +89,7 @@ const ok = (cond, what) => {
   ok(setup.next === 'dpa', 'then the DPA');
 
   // 3 · the DPA and one invitation for five
-  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-01-11', signerName: 'Eleni', signerRole: 'Tutor' }, 'tutor');
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'Eleni', signerRole: 'Tutor' }, 'tutor');
   setup = await nextStep();
   ok(setup.next === 'invite', 'then an invitation');
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', maxUses: 5, days: 14 }, 'tutor')).value.data;

@@ -99,7 +99,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 
 - **Tasks:** C4-SPACE.
 - **Subjects and data:** class members; posts, material, attached Roadmaps.
-- **Retention:** while the class space exists; posts stay anonymised after their author's erasure.
+- **Retention:** `class_posts` (default 730 days); the space and its material while it exists; posts stay anonymised
+  after their author's erasure.
 
 ### P7 · Shared learning data
 
@@ -121,8 +122,8 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** G1-BOOK, G1-DASH, A1-BOARD.
 - **Subjects and data:** learners and teachers; grade entries, categories, scales, locked periods; aggregates derived
   from them.
-- **Retention:** while the institution keeps its records (school law); deleted with the learner's erasure, which keeps
-  who recorded the rest, anonymised. A retention category for grades is to be added (GATE.md item G7).
+- **Retention:** `grades` (default 3650 days from the day a grade was taken, up to 50 years as school law asks);
+  deleted with the learner's erasure, which keeps who recorded the rest, anonymised.
 
 ### P10 · Class picture, observations and disagreement
 
@@ -143,7 +144,9 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** T1-TUT.
 - **Subjects and data:** tutors, clients (often children), paying guardians; notes, availability, bookings, charges,
   packages, payments and refunds (no card or bank details), progress reports, reminders, calendar files.
-- **Retention:** while the client exists; financial records as the tutor's tax law asks (GATE.md item G7).
+- **Retention:** while the client exists. After an erasure, a client with charges, payments or packages stays,
+  anonymised, for `tutor_ledger` (default 2190 days from its newest entry, at least five years: tax law); its notes,
+  reports and uncharged bookings go at once.
 
 ### P13 · Notifications
 

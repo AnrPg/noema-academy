@@ -68,7 +68,7 @@ const ok = (cond, what) => {
   for (const [p, role] of [['t', 'teacher'], ['u', 'teacher'], ['g', 'guardian']])
     await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }));
   await store.transact('o', tx => tx.access.addRelation({ tenantId, subjectId: 'g', relation: 'guardian_of', objectId: 'a', createdBy: 'o', createdAt: now }));
-  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-02-01', signerName: 'O', signerRole: 'Owner' }, 'o');
+  await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
   const classId = (await call('class.create_space', { tenantId, title: 'Maths B' }, 't')).value.data.id;
   const otherClass = (await call('class.create_space', { tenantId, title: 'History' }, 'u')).value.data.id;
   const inv = (await call('enrol.create_invitation', { tenantId, role: 'learner', classId }, 't')).value.data;

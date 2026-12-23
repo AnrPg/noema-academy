@@ -1948,7 +1948,7 @@
   {
     "name": "noema_audit_get_dpa",
     "title": "audit.get_dpa",
-    "description": "Whether the tenant signed the data processing agreement: the newest version signed, by whom and when. Any member of the tenant.",
+    "description": "Whether the tenant signed the data processing agreement in force (`signed`, `currentVersion`), and the newest version it signed, by whom and when. Any member of the tenant.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1979,6 +1979,10 @@
             "signed": {
               "type": "boolean"
             },
+            "currentVersion": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
             "textVersion": {
               "type": "string",
               "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -2000,7 +2004,8 @@
             }
           },
           "required": [
-            "signed"
+            "signed",
+            "currentVersion"
           ],
           "additionalProperties": false
         },
@@ -2315,7 +2320,10 @@
                       "shared_learning",
                       "notifications",
                       "webhook_deliveries",
-                      "submissions"
+                      "submissions",
+                      "grades",
+                      "class_posts",
+                      "tutor_ledger"
                     ]
                   },
                   "days": {
