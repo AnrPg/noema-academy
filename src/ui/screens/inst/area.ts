@@ -13,7 +13,7 @@ import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import { icon } from '../../kit/icons.ts';
 import { adoptInstCss, errorText, instEmpty, instError, instLoading, INST_CSS, InstScreen } from './kit.ts';
-import { sees, type InstContext, type InstRegistry, type InstScreenDef, type InstTenant } from './registry.ts';
+import { INST_BADGES_EVENT, sees, type InstContext, type InstRegistry, type InstScreenDef, type InstTenant } from './registry.ts';
 
 export interface InstAreaDeps {
   /** the typed client of noema-api; null: this site has no server set (config apiUrl) */
@@ -96,6 +96,20 @@ const AREA_CSS = css`
     outline: 2px solid var(--acc-text, #4b2fc4);
     outline-offset: 2px;
   }
+  .ia-area nav .ia-badge {
+    min-width: 1.5em;
+    padding: 0 7px;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+  .ia-area .ia-vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   .ia-area nav svg.i {
     width: 18px;
     height: 18px;
@@ -116,6 +130,15 @@ export class NoemaInstArea extends InstScreen {
   #tenant: string | null = null;
   #screen: { readonly def: InstScreenDef; readonly el: HTMLElement & { ctx?: InstContext | null; entries?: unknown } } | null = null;
   #ctxKey = '';
+  /** the nav badges' numbers (screen id → n), read for #badgeKey; #badgeAsk: what the next update reads them for */
+  #badges = new Map<string, number>();
+  #badgeKey = '';
+  #badgeRun = 0;
+  #badgeAsk: { readonly ctx: InstContext; readonly entries: readonly InstScreenDef[] } | null = null;
+  #onBadges = (): void => {
+    this.#badgeKey = '';
+    this.requestUpdate();
+  };
 
   constructor() {
     super();
@@ -126,6 +149,34 @@ export class NoemaInstArea extends InstScreen {
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-area', INST_CSS, AREA_CSS);
+    this.addEventListener(INST_BADGES_EVENT, this.#onBadges);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.removeEventListener(INST_BADGES_EVENT, this.#onBadges);
+  }
+
+  protected override updated(): void {
+    const ask = this.#badgeAsk;
+    if (!ask) return;
+    this.#badgeAsk = null;
+    const run = ++this.#badgeRun;
+    void Promise.all(
+      ask.entries.map(async e => {
+        const b = e.nav?.badge;
+        if (!b) return null;
+        try {
+          return [e.id, await b.count(ask.ctx)] as const;
+        } catch {
+          return null; // a badge is a hint: its screen shows the error
+        }
+      }),
+    ).then(all => {
+      if (run !== this.#badgeRun) return;
+      this.#badges = new Map(all.filter(x => x !== null));
+      this.requestUpdate();
+    });
   }
 
   /** the tenant now shown (tests and the shell read it) */
@@ -240,6 +291,19 @@ export class NoemaInstArea extends InstScreen {
             </select></label
           >`
         : html`<span class="ia-tenant"><b>${tenant.name}</b></span>`;
+    const badgeKey = tenant.id + '|' + person;
+    if (badgeKey !== this.#badgeKey && entries.some(e => e.nav?.badge)) {
+      this.#badgeKey = badgeKey;
+      this.#badgeAsk = { ctx, entries };
+    }
+    const badge = (e: InstScreenDef): TemplateResult | typeof nothing => {
+      const n = this.#badges.get(e.id) ?? 0;
+      const b = e.nav?.badge;
+      return b && n > 0
+        ? html`<span class="ia-pill ia-badge" aria-hidden="true">${this.i18n.format.number(n)}</span
+            ><span class="ia-vh">${this.t(b.label, { n })}</span>`
+        : nothing;
+    };
     const here = m?.screen;
     const current = (e: InstScreenDef): boolean => !!here && (here.id === e.id || here.parent === e.id);
     const nav = html`<nav aria-label=${this.t('inst.nav.label')}>
@@ -248,7 +312,8 @@ export class NoemaInstArea extends InstScreen {
           e =>
             html`<li>
               <a href=${reg.href(e.id)} aria-current=${current(e) ? 'page' : nothing} data-screen=${e.id}
-                ><span aria-hidden="true">${icon(e.nav?.icon ?? 'forward')}</span><span>${this.t(e.nav?.label ?? e.title)}</span></a
+                ><span aria-hidden="true">${icon(e.nav?.icon ?? 'forward')}</span
+                ><span>${this.t(e.nav?.label ?? e.title)}</span>${badge(e)}</a
               >
             </li>`,
         )}

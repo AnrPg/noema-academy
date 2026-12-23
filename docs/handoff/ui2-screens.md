@@ -10,6 +10,7 @@ The foundation is ADR 053 (read it first). This page is the exact recipe for the
 | assign | `src/features/assignments/ui/inst.ts` | `i18n/inst-assign/` | `inst.assign.` | `assign` | 035–041, 046 |
 | grades | `src/features/gradebook/ui/inst.ts` | `i18n/inst-grades/` | `inst.grades.` | `grades` | 045, 046, dashboards |
 | admin | `src/features/org/ui/inst.ts` | `i18n/inst-admin/` | `inst.admin.` | `admin` | 014–016, 023, 033, 034, org settings |
+| notify | `src/features/communication/ui/inst.ts` | `i18n/inst-notify/` | `inst.notify.` | `notify` | 033 (notifications, push), 034 (webhooks) |
 
 The modules are already listed in `src/composition/inst-screens.ts` and the catalogs exist (empty): do not edit
 `inst-screens.ts`, `src/ui/screens/inst/*`, `i18n/inst/` or another area's files. If you need something shared, say so

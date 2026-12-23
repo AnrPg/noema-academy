@@ -144,6 +144,7 @@
 "inst_assign": 150,
 "inst_grades": 120,
 "inst_admin": 150,
+"inst_notify": 90,
 "distractor_stats": 2,
 "dashboards": 2,
 "subject_switch": 7,

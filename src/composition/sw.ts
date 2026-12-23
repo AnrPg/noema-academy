@@ -17,7 +17,10 @@
        is the manifest's (else 502, never cached), anything else under /vendor/pyodide/ or /vendor/pywheels/ refused (404),
        the manifest itself network first, and the hidden script-less loader page /vendor/pyodide/__loader.html, whose fetch()
        src/runtimes/py-module/runner.ts uses to read the pinned files through this worker;
-     · on activate: every noema-* cache of another build is deleted; Python files the current manifest no longer pins too.
+     · on activate: every noema-* cache of another build is deleted; Python files the current manifest no longer pins too;
+     · Web Push (docs/adr/033): a push of the worker (JSON { title, body, url, tag }, encrypted for this device) is shown
+       as a notification; a press on it focuses a tab of the app (or opens one) at the notifications of the institutions
+       area (#/inst/notify). The page asks for the subscription (src/features/communication/ui/inst-push.ts).
    On `npm run dev` the prelude is { version: 'dev', shell: [] }: only the Python part works, everything else goes to the
    network, so a reload always shows the code as it is. */
 
@@ -235,4 +238,65 @@ sw.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(cacheFirst(req));
+});
+
+/* ---------- Web Push (docs/adr/033) ---------- */
+interface PushShown {
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly tag?: string;
+}
+/** the address a press opens: this site only; the worker's old link to #/notifications is the area's inbox */
+function pushTarget(url: unknown): string {
+  try {
+    const u = new URL(typeof url === 'string' ? url : '/', ORIGIN + '/');
+    if (u.origin !== ORIGIN) return ORIGIN + '/#/inst/notify';
+    if (!u.hash || u.hash === '#/notifications') u.hash = '#/inst/notify';
+    return u.href;
+  } catch {
+    return ORIGIN + '/#/inst/notify';
+  }
+}
+function pushShown(e: PushEvent): PushShown {
+  let d: Partial<PushShown> = {};
+  try {
+    d = (e.data?.json() ?? {}) as Partial<PushShown>;
+  } catch {
+    d = {};
+  }
+  return {
+    title: typeof d.title === 'string' && d.title ? d.title : sw.location.hostname,
+    body: typeof d.body === 'string' ? d.body : '',
+    url: pushTarget(d.url),
+    ...(typeof d.tag === 'string' ? { tag: d.tag } : {}),
+  };
+}
+sw.addEventListener('push', e => {
+  const p = pushShown(e);
+  e.waitUntil(
+    sw.registration.showNotification(p.title, {
+      body: p.body,
+      data: { url: p.url },
+      icon: '/icons/icon-192.png',
+      ...(p.tag ? { tag: p.tag } : {}),
+    }),
+  );
+});
+sw.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const data: unknown = e.notification.data;
+  const url = pushTarget(data && typeof data === 'object' ? (data as { url?: unknown }).url : undefined);
+  e.waitUntil(
+    (async () => {
+      const tabs = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const tab = tabs.find(c => new URL(c.url).origin === ORIGIN);
+      if (tab) {
+        await tab.navigate(url).catch(() => null);
+        await tab.focus();
+        return;
+      }
+      await sw.clients.openWindow(url);
+    })(),
+  );
 });

@@ -1,0 +1,8 @@
+inst.notify.kind.*         # inst.notify.kind.<kind>.title / .name (src/features/communication/ui/inst-inbox.ts, inst-settings.ts)
+inst.notify.delivery.*     # inst.notify.delivery.<channel>.<status> (inst-model.ts deliveryKey)
+inst.notify.channel.*      # inst.notify.channel.<channel> (inst-settings.ts)
+inst.notify.push.state.*   # inst.notify.push.state.<state> (inst-settings.ts)
+inst.notify.hooks.delivery.*   # inst.notify.hooks.delivery.<status> (inst-hooks.ts)
+inst.notify.hooks.reason.*     # inst.notify.hooks.reason.<why> (inst-hooks.ts)
+inst.notify.hooks.confirm.*    # inst.notify.hooks.confirm.<action> (inst-hooks.ts)
+inst.notify.badge          # the area's nav badge (src/ui/screens/inst/area.ts, via the registry)

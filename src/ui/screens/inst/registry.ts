@@ -19,8 +19,8 @@ import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { defineRoutes, splitHash, type Query } from '../../router/routes.ts';
 import type { IconName } from '../../kit/icons.ts';
 
-/** The five areas of UI-2 and the area's own home. Each area has its i18n component (i18n/inst-<area>/). */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin'] as const;
+/** The areas of UI-2 and the area's own home. Each area has its i18n component (i18n/inst-<area>/). */
+export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify'] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */
@@ -67,10 +67,28 @@ export interface InstScreenDef {
   /** who sees it: a person with any of these roles in the tenant (the server still checks every operation) */
   readonly roles: readonly Role[];
   /** an entry of the area's nav (screens without one are reached from another screen) */
-  readonly nav?: { readonly label: string; readonly icon: IconName; readonly order: number; readonly sub?: string };
+  readonly nav?: {
+    readonly label: string;
+    readonly icon: IconName;
+    readonly order: number;
+    readonly sub?: string;
+    readonly badge?: InstNavBadge;
+  };
   /** the screen above it in the crumbs (a list above its item) */
   readonly parent?: string;
 }
+
+/**
+ * A number beside a nav entry (e.g. the unread notifications): read when the tenant is chosen and again when a screen
+ * asks for it (it dispatches INST_BADGES_EVENT); hidden when 0. `label` is an i18n key with {n} for screen readers.
+ */
+export interface InstNavBadge {
+  count(ctx: InstContext): Promise<number>;
+  readonly label: string;
+}
+
+/** a screen dispatches this (bubbling) after a change that moves a nav badge, so the area reads the badges again */
+export const INST_BADGES_EVENT = 'noema-inst-badges';
 
 export interface InstMatch {
   readonly screen: InstScreenDef;

@@ -77,3 +77,7 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
 - Nothing of the institutions reaches a learner whose site has the flag off, and no byte of it is on the start path.
 - The ETag copies are in memory only (no personal data kept on the device beyond the remembered tenant id).
 - When the app becomes an ES module (phase 3), build/inst.js becomes a real chunk without a change in src/.
+- A sixth area, `notify` (`src/features/communication/ui/inst.ts`, `i18n/inst-notify`, nav order 60–69), joined in UI-2:
+  `INST_AREAS` names it. A nav entry may carry a badge (`InstNavBadge`: a count read when the tenant is chosen and again
+  when a screen dispatches `noema-inst-badges`, hidden at 0, with words for screen readers); the notifications use it
+  for the number unread.

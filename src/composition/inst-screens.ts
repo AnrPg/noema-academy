@@ -8,7 +8,16 @@ import { CLASS_SCREENS } from '../features/classroom/ui/inst.ts';
 import { ASSIGN_SCREENS } from '../features/assignments/ui/inst.ts';
 import { GRADES_SCREENS } from '../features/gradebook/ui/inst.ts';
 import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
+import { NOTIFY_SCREENS } from '../features/communication/ui/inst.ts';
 
-export const INST_MODULES = [HOME_SCREENS, TUTOR_SCREENS, CLASS_SCREENS, ASSIGN_SCREENS, GRADES_SCREENS, ADMIN_SCREENS] as const;
+export const INST_MODULES = [
+  HOME_SCREENS,
+  TUTOR_SCREENS,
+  CLASS_SCREENS,
+  ASSIGN_SCREENS,
+  GRADES_SCREENS,
+  ADMIN_SCREENS,
+  NOTIFY_SCREENS,
+] as const;
 
 export const instScreens = (): InstRegistry => instRegistry(INST_MODULES);
