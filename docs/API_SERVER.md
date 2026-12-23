@@ -114,6 +114,9 @@ kind `assign.resubmit`. `assign.request_resubmission` lets a class's teachers as
 `assign.get_peer_feedback` run peer review (docs/adr/040).
 `018_ai_draft.sql` (Claude's drafts) runs after `017_peer.sql` and before `090_policies.sql`, with `006_retention.sql`
 again; `assign.draft_from_lesson` lets Claude draft an assignment that only a person publishes (docs/adr/041).
+`019_tutoring.sql` (private tutoring: clients, notes, availability, bookings; installs `btree_gist`) runs after
+`018_ai_draft.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `tutor.*` operations need the
+scopes `tutor:read` and `tutor:write` (docs/adr/042).
 
 ## noema-worker
 

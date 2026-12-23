@@ -22,6 +22,7 @@ import { handleAssignmentOperations } from '../features/assignments/application/
 import { handleSubmissionOperations } from '../features/assignments/application/submissions.ts';
 import { handleFeedbackOperations } from '../features/assignments/application/feedback.ts';
 import { handleGroupOperations } from '../features/assignments/application/groups.ts';
+import { handleTutoringOperations } from '../features/tutoring/application/tutoring.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
 import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
@@ -113,6 +114,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'hooks:write',
   'assign:read',
   'assign:write',
+  'tutor:read',
+  'tutor:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -231,6 +234,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // rubrics, grades and comments (A1-ASG part 3)
     handleFeedbackOperations(own, { transact: tenancy, now, newId, files: parts.files !== undefined ? parts.files : filesFrom(env) });
     handleGroupOperations(own, { transact: tenancy, now, newId });
+    handleTutoringOperations(own, { transact: tenancy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

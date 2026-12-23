@@ -45,3 +45,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [039](039-group-work.md) | Group work: one submission per group, read and graded for every member | accepted |
 | [040](040-peer-review.md) | Peer review: never your own work, anonymous by default, never a grade | accepted |
 | [041](041-ai-draft-from-lesson.md) | Claude's draft of an assignment from a lesson, approved by publishing it; grades in the learner's log | accepted |
+| [042](042-tutoring-clients-bookings.md) | Private tutoring: clients, availability on the tutor's own clock, bookings that never overlap | accepted |

@@ -55,6 +55,9 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   erasure keeps a reviewer's reviews for the authors, anonymised.
   Grades in the learner's log (ADR 041): a grade goes to the learner's own learning log only when their share
   contract with the class names that kind of event and covers the pack.
+  Private tutoring (ADR 042): a tutor's notes on a client are read by nobody else; a client's learner and the paying
+  guardian read the client and its bookings; members see when a tutor is busy, never with whom. An erasure takes the
+  person's clients with their notes and bookings.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

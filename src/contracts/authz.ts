@@ -74,6 +74,8 @@ export interface TablePolicy {
 }
 
 const MANAGE: readonly Role[] = ['owner', 'admin'];
+/** who keeps clients and bookings as a tutor (docs/adr/042) */
+const TUTORS: readonly Role[] = ['owner', 'admin', 'teacher'];
 const manager = (tenant: string): RowRule => ({ member: { tenant, roles: MANAGE } });
 
 /** Every table's rules. A new table of the institutions gets its entry here, and its generated policies with it. */
@@ -567,6 +569,67 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
     update: { self: 'reviewer_id' },
+  },
+  // private tutoring (docs/adr/042): a tutor (a teacher or a manager of the tenant) keeps their own clients, in their own
+  // name; the client's learner and their guardian read the client; the tenant's managers read every client
+  {
+    table: 'tutor_clients',
+    select: {
+      any: [
+        { self: 'tutor_id' },
+        { self: 'learner_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a tutor's notes on a client are theirs alone
+  {
+    table: 'tutor_client_notes',
+    select: { self: 'tutor_id' },
+    insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a tutor's availability and policy: every member of the tenant reads it (to book); the tutor sets their own
+  {
+    table: 'tutor_availability',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // bookings: the tutor, the client's learner or their guardian book, in their own name, and read and cancel them; the
+  // tenant's managers read them (the trigger keeps a booking to its client's tutor and learner)
+  {
+    table: 'tutor_bookings',
+    select: {
+      any: [
+        { self: 'tutor_id' },
+        { self: 'learner_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'booked_by' },
+        { member: { tenant: 'tenant_id' } },
+        {
+          any: [
+            { self: 'tutor_id' },
+            { self: 'learner_id' },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+          ],
+        },
+      ],
+    },
+    update: {
+      any: [
+        { self: 'tutor_id' },
+        { self: 'learner_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+      ],
+    },
+    updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
   // asking for work again (docs/adr/038): a class's teachers and the tenant's managers, in their own name (the trigger
   // copies what was handed in and opens the next version); read as the submission is

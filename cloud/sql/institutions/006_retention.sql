@@ -220,6 +220,20 @@ begin
       execute 'update inst.peer_reviews set authors = array_remove(authors, $2) where tenant_id = $1 and $2 = any (authors)'
         using r.tenant_id, r.subject_id;
     end if;
+    -- tutoring (019_tutoring.sql): the person's clients, as a learner or as a tutor, go with their notes and bookings, and
+    -- their availability; who booked or cancelled someone else's lesson stays, anonymised
+    if to_regclass('inst.tutor_clients') is not null then
+      execute 'delete from inst.tutor_clients where tenant_id = $1 and (learner_id = $2 or tutor_id = $2)' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tutor_clients', n);
+      execute 'delete from inst.tutor_availability where tenant_id = $1 and tutor_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('tutor_availability', n);
+      execute 'update inst.tutor_bookings set booked_by = $3 where tenant_id = $1 and booked_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('tutor_bookings_booked_by', n);
+      execute 'update inst.tutor_bookings set cancelled_by = $3 where tenant_id = $1 and cancelled_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('tutor_bookings_cancelled_by', n);
+    end if;
     -- submissions (014_submissions.sql): the person's own go, with their parts (whose files wait for the worker)
     if to_regclass('inst.submissions') is not null then
       execute 'delete from inst.submission_parts where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;

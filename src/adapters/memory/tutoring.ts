@@ -1,0 +1,159 @@
+/**
+ * TutoringStore in memory, as cloud/sql/institutions/019_tutoring.sql: the generated row rules (policyOf), the triggers
+ * (a client is a learner of the tenant, paid for by them or their guardian; a note is on the tutor's own client; a
+ * booking is of its client's tutor and learner, made confirmed and cancelled once), the exclusion constraint (two
+ * confirmed bookings of one tutor never overlap) and inst.tutor_busy. Its tables live in the memory tenancy's
+ * (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
+ */
+import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import type { Membership } from '../../contracts/tenancy.ts';
+import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
+import type { RelationTuple } from '../../ports/access.ts';
+import type { TutoringStore } from '../../ports/tutoring.ts';
+
+export interface TutoringTables {
+  /** key: tenant|person */
+  members: Map<string, Membership>;
+  relations: RelationTuple[];
+  tutorClients: Map<string, Client>;
+  tutorNotes: ClientNote[];
+  /** key: tenant|tutor */
+  tutorAvailability: Map<string, Availability>;
+  tutorBookings: Map<string, Booking>;
+}
+
+const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+const overlaps = (a: { startsAt: number; endsAt: number }, from: number, to: number) => a.startsAt < to && a.endsAt > from;
+const byStart = (a: { startsAt: number }, b: { startsAt: number }) => a.startsAt - b.startsAt;
+
+/** What goes with a client: its notes and bookings (the foreign keys' cascade). */
+export function dropClients(t: TutoringTables, gone: ReadonlySet<string>): void {
+  for (const id of gone) t.tutorClients.delete(id);
+  t.tutorNotes = t.tutorNotes.filter(n => !gone.has(n.clientId));
+  for (const [k, b] of t.tutorBookings) if (gone.has(b.clientId)) t.tutorBookings.delete(k);
+}
+
+export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringStore {
+  const pc = policyOf('tutor_clients');
+  const pn = policyOf('tutor_client_notes');
+  const pa = policyOf('tutor_availability');
+  const pb = policyOf('tutor_bookings');
+  const crow = (c: Client) => ({ tenant_id: c.tenantId, tutor_id: c.tutorId, learner_id: c.learnerId });
+  const nrow = (n: ClientNote) => ({ tenant_id: n.tenantId, tutor_id: n.tutorId });
+  const arow = (a: Availability) => ({ tenant_id: a.tenantId, tutor_id: a.tutorId });
+  const brow = (b: Booking) => ({
+    tenant_id: b.tenantId,
+    tutor_id: b.tutorId,
+    learner_id: b.learnerId,
+    booked_by: b.bookedBy,
+    cancelled_by: b.cancelledBy,
+    status: b.status,
+  });
+  const seenClient = (c: Client | undefined): c is Client => !!c && rowAllowed(pc.select, crow(c), f);
+  const seenBooking = (b: Booking | undefined): b is Booking => !!b && rowAllowed(pb.select, brow(b), f);
+  return {
+    addClient(c) {
+      if (!rowAllowed(pc.insert, crow(c), f)) return refused('this client');
+      const m = db.t.members.get(`${c.tenantId}|${c.learnerId}`);
+      if (!m || m.status !== 'active' || !m.roles.includes('learner'))
+        return Promise.reject(new Error('a client is a learner of the tenant'));
+      if (
+        c.guardianId !== null &&
+        !db.t.relations.some(
+          r => r.tenantId === c.tenantId && r.subjectId === c.guardianId && r.relation === 'guardian_of' && r.objectId === c.learnerId,
+        )
+      )
+        return Promise.reject(new Error("the payer is the learner's guardian"));
+      if ((c.payer === 'guardian') !== (c.guardianId !== null)) return Promise.reject(new Error('a guardian pays only as payer guardian'));
+      const twin = [...db.t.tutorClients.values()].some(
+        x => x.tenantId === c.tenantId && x.tutorId === c.tutorId && x.learnerId === c.learnerId,
+      );
+      if (db.t.tutorClients.has(c.id) || twin) return Promise.reject(new Error(`client ${c.id} exists`));
+      db.t.tutorClients.set(c.id, c);
+      return Promise.resolve();
+    },
+    client(id) {
+      const c = db.t.tutorClients.get(id);
+      return Promise.resolve(seenClient(c) ? c : null);
+    },
+    clients(tenantId, tutorId) {
+      return Promise.resolve(
+        [...db.t.tutorClients.values()]
+          .filter(c => c.tenantId === tenantId && c.tutorId === tutorId && seenClient(c))
+          .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+      );
+    },
+    addNote(n) {
+      if (!rowAllowed(pn.insert, nrow(n), f)) return refused('this note');
+      const c = db.t.tutorClients.get(n.clientId);
+      if (!c || c.tenantId !== n.tenantId || c.tutorId !== n.tutorId) return refused("a note on another tutor's client");
+      if (db.t.tutorNotes.some(x => x.id === n.id)) return Promise.reject(new Error(`note ${n.id} exists`));
+      db.t.tutorNotes = [...db.t.tutorNotes, n];
+      return Promise.resolve();
+    },
+    notes(clientId) {
+      return Promise.resolve(
+        db.t.tutorNotes
+          .filter(n => n.clientId === clientId && rowAllowed(pn.select, nrow(n), f))
+          .sort((a, b) => b.writtenAt - a.writtenAt || (a.id < b.id ? 1 : -1)),
+      );
+    },
+    setAvailability(a) {
+      const key = `${a.tenantId}|${a.tutorId}`;
+      const old = db.t.tutorAvailability.get(key);
+      const rule = old ? pa.update : pa.insert;
+      if (!rule || !rowAllowed(rule, arow(a), f) || (old && !rowAllowed(pa.select, arow(old), f))) return refused('this availability');
+      db.t.tutorAvailability.set(key, a);
+      return Promise.resolve();
+    },
+    availability(tenantId, tutorId) {
+      const a = db.t.tutorAvailability.get(`${tenantId}|${tutorId}`);
+      return Promise.resolve(a && rowAllowed(pa.select, arow(a), f) ? a : null);
+    },
+    book(b) {
+      if (!rowAllowed(pb.insert, brow(b), f)) return refused('this booking');
+      const c = db.t.tutorClients.get(b.clientId);
+      if (!c || c.tenantId !== b.tenantId || c.tutorId !== b.tutorId || c.learnerId !== b.learnerId)
+        return refused("a booking of another client's lessons");
+      if (b.status !== 'confirmed' || b.cancelledAt !== null || b.late) return Promise.reject(new Error('a booking is made confirmed'));
+      if (b.endsAt <= b.startsAt || b.endsAt - b.startsAt > 4 * 3_600_000)
+        return Promise.reject(new Error('a booking lasts up to 4 hours'));
+      if (db.t.tutorBookings.has(b.id)) return Promise.reject(new Error(`booking ${b.id} exists`));
+      const clash = [...db.t.tutorBookings.values()].some(
+        x => x.tutorId === b.tutorId && x.status === 'confirmed' && overlaps(x, b.startsAt, b.endsAt),
+      );
+      if (clash) return Promise.resolve(false);
+      db.t.tutorBookings.set(b.id, b);
+      return Promise.resolve(true);
+    },
+    booking(id) {
+      const b = db.t.tutorBookings.get(id);
+      return Promise.resolve(seenBooking(b) ? b : null);
+    },
+    busy(tenantId, tutorId, from, to) {
+      if (!f.holds(tenantId)) return Promise.resolve([]);
+      return Promise.resolve(
+        [...db.t.tutorBookings.values()]
+          .filter(b => b.tenantId === tenantId && b.tutorId === tutorId && b.status === 'confirmed' && overlaps(b, from, to))
+          .sort(byStart)
+          .map(b => ({ startsAt: b.startsAt, endsAt: b.endsAt })),
+      );
+    },
+    bookings(tenantId, tutorId, from, to) {
+      return Promise.resolve(
+        [...db.t.tutorBookings.values()]
+          .filter(b => b.tenantId === tenantId && b.tutorId === tutorId && overlaps(b, from, to) && seenBooking(b))
+          .sort(byStart),
+      );
+    },
+    cancel(id, at, late, reason) {
+      const b = db.t.tutorBookings.get(id);
+      if (!b || !pb.update || !seenBooking(b) || !rowAllowed(pb.update, brow(b), f) || b.status !== 'confirmed')
+        return Promise.resolve(false);
+      const next: Booking = { ...b, status: 'cancelled', cancelledBy: f.person, cancelledAt: at, late, reason };
+      if (!rowAllowed(pb.updateCheck ?? pb.update, brow(next), f)) return Promise.resolve(false);
+      db.t.tutorBookings.set(id, next);
+      return Promise.resolve(true);
+    },
+  };
+}

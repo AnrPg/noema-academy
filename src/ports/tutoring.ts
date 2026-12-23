@@ -1,0 +1,32 @@
+/**
+ * TutoringStore (plan T1-TUT, docs/adr/042): a tutor's clients and notes, availability and bookings. It runs inside a
+ * tenancy unit of work (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in
+ * src/contracts/authz.ts) and the triggers of cloud/sql/institutions/019_tutoring.sql decide what that person reads and
+ * writes: a tutor their own clients, notes, availability and bookings; a client's learner and their guardian the
+ * client and its bookings, never the notes; the tenant's managers everything but the notes.
+ */
+import type { Availability, Booking, Client, ClientNote } from '../contracts/tutoring.ts';
+
+export interface TutoringStore {
+  /** A client of the tutor in the unit of work's name (refused otherwise; one per tutor and learner). */
+  addClient(c: Client): Promise<void>;
+  client(id: string): Promise<Client | null>;
+  /** The clients of a tutor that the person may see, by name. */
+  clients(tenantId: string, tutorId: string): Promise<readonly Client[]>;
+  addNote(n: ClientNote): Promise<void>;
+  /** A client's notes, newest first: only the tutor's own. */
+  notes(clientId: string): Promise<readonly ClientNote[]>;
+  /** The tutor's own availability and policy, replaced whole. */
+  setAvailability(a: Availability): Promise<void>;
+  /** A tutor's availability (any member of the tenant reads it, to book), or null. */
+  availability(tenantId: string, tutorId: string): Promise<Availability | null>;
+  /** False when it overlaps a confirmed booking of the same tutor (the exclusion constraint); refused when not allowed. */
+  book(b: Booking): Promise<boolean>;
+  booking(id: string): Promise<Booking | null>;
+  /** A tutor's confirmed bookings overlapping [from, to) that the person may see, by start; others' as busy spans only. */
+  busy(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly { startsAt: number; endsAt: number }[]>;
+  /** The bookings the person may see of a tutor in [from, to), by start. */
+  bookings(tenantId: string, tutorId: string, from: number, to: number): Promise<readonly Booking[]>;
+  /** Confirmed → cancelled, by the person (false: it was not confirmed, or they may not). */
+  cancel(id: string, at: number, late: boolean, reason: string): Promise<boolean>;
+}
