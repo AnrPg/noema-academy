@@ -191,6 +191,9 @@ NoemaCore.vault                         the vault (src/features/vault): FORMATS,
 NoemaCore.social                        people (src/features/social): state, onChange, refresh, search, putFile, the rules
 NoemaCore.reports · engineRequests      problem reports ⚑ and engine requests (src/features/reports); promised calls
                                         reject with a NoemaError
+NoemaCore.roadmaps                      the Roadmaps domain (src/features/roadmaps/domain), levels, restructure, and curriculum: the
+                                        Roadmap builder with .Gen and .Edit (src/features/roadmaps/application; window.NoemaCurriculum
+                                        is the same object, browser.ts GLOBAL_ALIASES)
 NoemaCore.languages                     the language courses before any is loaded (src/features/languages, §6.5)
 NoemaCore.mt                            🌐 the machine translation of shared texts (src/features/translation, docs/i18n.md §11):
                                         translate · estimate · detect · differs · check · provider · settings · cache · usage;

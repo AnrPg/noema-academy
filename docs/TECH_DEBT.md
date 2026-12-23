@@ -160,6 +160,10 @@ the Roadmaps' map, library, share dialog, public list and change review. These s
 the engine's modals):
 - `engine/curmap.js`: the Roadmap dialogs: new Roadmap (keys, provider, Claude setup), planning progress, the step
   editor, a step's sources, import, export, settings; plus the Roadmap modals left in `engine/app/roadmaps.js`;
+- ~~`engine/curriculum.js` (window.NoemaCurriculum: the Roadmap builder, its step generator `.Gen` and its map editor
+  `.Edit`).~~ **✅ closed (2026-12-24, P3 L1):** replaced by `src/features/roadmaps/{domain,application}` (`curriculum.ts`,
+  `generation.ts`, `editing.ts`, unit tests) over ports met by `src/adapters/roadmaps-legacy`; `NoemaCore.roadmaps.curriculum`
+  with `window.NoemaCurriculum` as its alias; the connector imports the typed code; the old file is deleted.
 - `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
   import and the Shelf still drawn by hand;
 - ~~`engine/viewer.js` (the file viewer), `engine/bridge.js` (the 文A bridge's UI) and `engine/mt.js` (the translation
