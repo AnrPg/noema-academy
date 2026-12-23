@@ -67,6 +67,11 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
   and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
   learner's entries and keeps who recorded, set or made the rest, anonymised.
+  The class picture (ADR 047): worked out every time from the answers learners share with the class under their share
+  contract, never stored; read only by the class's teachers and the tenant's managers. A cell counted over fewer than 5
+  learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
+  tags of wrong options come from the teacher's device; the server reads no packs. Reteaching lessons name learners of
+  the class only; an erasure takes the person out of them and keeps who planned one, anonymised.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

@@ -10,10 +10,14 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const src = f => import(path.join(ROOT, 'src', f));
 
-let fails = 0, passes = 0;
+let fails = 0,
+  passes = 0;
 const ok = (cond, what) => {
   if (cond) passes++;
-  else { fails++; console.log('  ❌ ' + what); }
+  else {
+    fails++;
+    console.log('  ❌ ' + what);
+  }
 };
 
 (async () => {
@@ -47,7 +51,22 @@ const ok = (cond, what) => {
   handleClassroomOperations(bus, deps);
   handleShareOperations(bus, deps);
   handleInsightOperations(bus, deps);
-  const SC = ['org:read', 'org:write', 'iam:read', 'iam:write', 'audit:read', 'audit:write', 'enrol:read', 'enrol:write', 'class:read', 'class:write', 'learn:read', 'learn:write', 'report:read', 'plan:write'];
+  const SC = [
+    'org:read',
+    'org:write',
+    'iam:read',
+    'iam:write',
+    'audit:read',
+    'audit:write',
+    'enrol:read',
+    'enrol:write',
+    'class:read',
+    'class:write',
+    'learn:read',
+    'learn:write',
+    'report:read',
+    'plan:write',
+  ];
   const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
   const code = r => (r.ok ? 'ok' : r.error.code);
@@ -55,9 +74,17 @@ const ok = (cond, what) => {
 
   // a school: owner o, teachers t (the class's) and u; learners a–g in t's class, x in u's; p is a's guardian
   const tenantId = (await call('org.create_tenant', { kind: 'tutor', name: 'Lessons', country: 'GR' }, 'o')).value.data.id;
-  for (const [p, role] of [['t', 'teacher'], ['u', 'teacher'], ['p', 'guardian']])
-    await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }));
-  await store.transact('o', tx => tx.access.addRelation({ tenantId, subjectId: 'p', relation: 'guardian_of', objectId: 'a', createdBy: 'o', createdAt: now }));
+  for (const [p, role] of [
+    ['t', 'teacher'],
+    ['u', 'teacher'],
+    ['p', 'guardian'],
+  ])
+    await store.transact('o', tx =>
+      tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }),
+    );
+  await store.transact('o', tx =>
+    tx.access.addRelation({ tenantId, subjectId: 'p', relation: 'guardian_of', objectId: 'a', createdBy: 'o', createdAt: now }),
+  );
   await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2027-02-01', signerName: 'O', signerRole: 'Owner' }, 'o');
   const classId = (await call('class.create_space', { tenantId, title: 'Physics A' }, 't')).value.data.id;
   const other = (await call('class.create_space', { tenantId, title: 'Physics B' }, 'u')).value.data.id;
@@ -82,7 +109,15 @@ const ok = (cond, what) => {
   let k = 0;
   const answer = (subject, item, ok_, choice, t) => {
     k++;
-    return { eventId: `ev_${String(k).padStart(4, '0')}`, type: 'answer.given', subject, item, day: new Date(t).toISOString().slice(0, 10), hlc: `${String(t).padStart(15, '0')}-${String(k).padStart(5, '0')}-dev`, data: { ok: ok_, ...(choice !== null ? { choice } : {}) } };
+    return {
+      eventId: `ev_${String(k).padStart(4, '0')}`,
+      type: 'answer.given',
+      subject,
+      item,
+      day: new Date(t).toISOString().slice(0, 10),
+      hlc: `${String(t).padStart(15, '0')}-${String(k).padStart(5, '0')}-dev`,
+      data: { ok: ok_, ...(choice !== null ? { choice } : {}) },
+    };
   };
   const send = async (p, events) => {
     const r = await call('learn.share_events', { tenantId, contractId: contracts[p], events }, p);
@@ -119,15 +154,40 @@ const ok = (cond, what) => {
   // 2 · the four questions
   const pic = (await call('report.get_class_insight', cls, 't')).value.data;
   ok(pic.learners === 7 && pic.sharing === 6, `7 learners, 6 share (${pic.learners}, ${pic.sharing})`);
-  ok(pic.knows.items.length === 1 && pic.knows.items[0].item === 'q1' && pic.knows.items[0].learners === 6 && pic.knows.items[0].right === 10000, 'what the class knows: q1, all 6 right at last');
-  ok(pic.stuck.length === 1 && pic.stuck[0].item === 'q2' && pic.stuck[0].right === 1667 && pic.stuck[0].commonWrong?.choice === '1' && pic.stuck[0].commonWrong.learners === 5, 'where it gets stuck: q2, 5 of 6 give option 1');
+  ok(
+    pic.knows.items.length === 1 &&
+      pic.knows.items[0].item === 'q1' &&
+      pic.knows.items[0].learners === 6 &&
+      pic.knows.items[0].right === 10000,
+    'what the class knows: q1, all 6 right at last',
+  );
+  ok(
+    pic.stuck.length === 1 &&
+      pic.stuck[0].item === 'q2' &&
+      pic.stuck[0].right === 1667 &&
+      pic.stuck[0].commonWrong?.choice === '1' &&
+      pic.stuck[0].commonWrong.learners === 5,
+    'where it gets stuck: q2, 5 of 6 give option 1',
+  );
   ok(pic.needHelp.length === 1 && pic.needHelp[0].learnerId === 'a' && pic.needHelp[0].n === 6, 'who needs help: a, wrong on 5 of 6 items');
-  ok(pic.reteach.length === 1 && pic.reteach[0].item === 'q2' && pic.reteach[0].choice === '1' && pic.reteach[0].learners.join() === 'a,b,c,d,e', 'what to teach again: q2, option 1, for a–e');
+  ok(
+    pic.reteach.length === 1 &&
+      pic.reteach[0].item === 'q2' &&
+      pic.reteach[0].choice === '1' &&
+      pic.reteach[0].learners.join() === 'a,b,c,d,e',
+    'what to teach again: q2, option 1, for a–e',
+  );
   // k-anonymity: q3 (3 learners), q4–q6 (1 learner) and phys-s02 are held back, never named
   const said = JSON.stringify(pic);
-  ok(!said.includes('"q3"') && !said.includes('"q4"') && !said.includes('phys-s02') && pic.hidden === 5, `a cell under 5 learners is never shown (hidden ${pic.hidden})`);
+  ok(
+    !said.includes('"q3"') && !said.includes('"q4"') && !said.includes('phys-s02') && pic.hidden === 5,
+    `a cell under 5 learners is never shown (hidden ${pic.hidden})`,
+  );
   ok(!said.includes('"x"'), 'nothing of another class’s learner');
-  ok(pic.knows.subjects.length === 1 && pic.knows.subjects[0].subject === 'phys-s01' && pic.knows.subjects[0].learners === 6, 'the subject the class works in');
+  ok(
+    pic.knows.subjects.length === 1 && pic.knows.subjects[0].subject === 'phys-s01' && pic.knows.subjects[0].learners === 6,
+    'the subject the class works in',
+  );
   const later = (await call('report.get_class_insight', { ...cls, from: new Date(T + 150).toISOString() }, 't')).value.data;
   ok(later.knows.items.length === 0 && later.stuck[0]?.item === 'q2', 'from a time on: q1’s answers were before it');
   ok((await call('report.get_class_insight', { ...cls, subject: 'chem' }, 't')).value.data.sharing === 0, 'another subject: nothing');
@@ -138,33 +198,86 @@ const ok = (cond, what) => {
     { item: 'q3', choice: '3', misconception: 'heat-is-a-substance' },
     { item: 'q1', choice: '2', misconception: 'temperature-is-heat' },
   ];
-  ok(why(await call('report.get_class_misconception_map', { ...cls, tags: [{ item: 'q2', choice: '1', failure: 'no_such_failure' }] }, 't')) === 'failure', 'a failure subtype of the error ontology');
+  ok(
+    why(
+      await call('report.get_class_misconception_map', { ...cls, tags: [{ item: 'q2', choice: '1', failure: 'no_such_failure' }] }, 't'),
+    ) === 'failure',
+    'a failure subtype of the error ontology',
+  );
   ok(why(await call('report.get_class_misconception_map', { ...cls, tags }, 'a')) === 'not_allowed', 'a learner reads no map');
   const map = (await call('report.get_class_misconception_map', { ...cls, tags }, 't')).value.data;
   const q2 = map.items.find(i => i.item === 'q2');
-  ok(q2 && q2.wrong.length === 1 && q2.wrong[0].choice === '1' && q2.wrong[0].learners === 5 && q2.wrong[0].answers === 5 && q2.wrong[0].misconception === 'heat-is-a-substance', 'q2: option 1, five learners, tagged');
+  ok(
+    q2 &&
+      q2.wrong.length === 1 &&
+      q2.wrong[0].choice === '1' &&
+      q2.wrong[0].learners === 5 &&
+      q2.wrong[0].answers === 5 &&
+      q2.wrong[0].misconception === 'heat-is-a-substance',
+    'q2: option 1, five learners, tagged',
+  );
   ok(map.items.find(i => i.item === 'q1')?.wrong.length === 0, 'q1: one learner once picked 2: held back');
-  ok(map.misconceptions.length === 1 && map.misconceptions[0].misconception === 'heat-is-a-substance' && map.misconceptions[0].learners === 5 && map.misconceptions[0].answers === 8, 'a misconception across exercises: 5 learners, 8 wrong answers');
+  ok(
+    map.misconceptions.length === 1 &&
+      map.misconceptions[0].misconception === 'heat-is-a-substance' &&
+      map.misconceptions[0].learners === 5 &&
+      map.misconceptions[0].answers === 8,
+    'a misconception across exercises: 5 learners, 8 wrong answers',
+  );
   ok(!JSON.stringify(map).includes('temperature-is-heat'), 'a misconception of one learner is never shown');
-  ok(map.failures.length === 1 && map.failures[0].failure === 'near_neighbor_swap' && map.failures[0].learners === 5, 'and per failure subtype');
+  ok(
+    map.failures.length === 1 && map.failures[0].failure === 'near_neighbor_swap' && map.failures[0].learners === 5,
+    'and per failure subtype',
+  );
   ok(map.hidden >= 3, `cells held back (${map.hidden})`);
 
   // 4 · planning a lesson to teach again
-  const plan = { ...cls, title: 'Heat is not a substance', subject: 'phys-s01', item: 'q2', choice: '1', learners: pic.reteach[0].learners, plannedFor: '2027-02-08T09:00:00Z' };
+  const plan = {
+    ...cls,
+    title: 'Heat is not a substance',
+    subject: 'phys-s01',
+    item: 'q2',
+    choice: '1',
+    learners: pic.reteach[0].learners,
+    plannedFor: '2027-02-08T09:00:00Z',
+  };
   ok(why(await call('plan.add_reteach', plan, 'a')) === 'not_allowed', 'a learner plans nothing');
   ok(code(await call('plan.add_reteach', plan, 'u')) === 'state.not_found', 'nor another class’s teacher');
   ok(why(await call('plan.add_reteach', { ...plan, learners: ['a', 'x'] }, 't')) === 'learners', 'only for the class’s learners');
   ok(why(await call('plan.add_reteach', { ...cls, title: 'Something' }, 't')) === 'target', 'a plan names what it teaches again');
   ok(why(await call('plan.add_reteach', { ...cls, title: 'X', choice: '1' }, 't')) === 'choice_item', 'a wrong answer is an exercise’s');
-  ok(why(await call('plan.add_reteach', { ...cls, title: 'X', failure: 'no_such_failure' }, 't')) === 'failure', 'a failure subtype of the ontology');
+  ok(
+    why(await call('plan.add_reteach', { ...cls, title: 'X', failure: 'no_such_failure' }, 't')) === 'failure',
+    'a failure subtype of the ontology',
+  );
   const made = await call('plan.add_reteach', plan, 't');
-  ok(code(made) === 'ok' && made.value.data.madeBy === 't' && made.value.data.learners.length === 5 && made.value.receipt.events.length === 1, 'the class’s teacher plans it (ReteachAdded)');
-  ok(code(await call('plan.add_reteach', { ...cls, title: 'The whole class', misconception: 'heat-is-a-substance' }, 'o')) === 'ok', 'a manager plans one for the whole class');
+  ok(
+    code(made) === 'ok' &&
+      made.value.data.madeBy === 't' &&
+      made.value.data.learners.length === 5 &&
+      made.value.receipt.events.length === 1,
+    'the class’s teacher plans it (ReteachAdded)',
+  );
+  ok(
+    code(await call('plan.add_reteach', { ...cls, title: 'The whole class', misconception: 'heat-is-a-substance' }, 'o')) === 'ok',
+    'a manager plans one for the whole class',
+  );
   const after = (await call('report.get_class_insight', cls, 't')).value.data;
-  ok(after.planned.length === 2 && after.planned[0].title === 'The whole class' && after.planned[1].plannedFor === '2027-02-08T09:00:00.000Z', 'the picture lists the lessons planned, newest first');
+  ok(
+    after.planned.length === 2 &&
+      after.planned[0].title === 'The whole class' &&
+      after.planned[1].plannedFor === '2027-02-08T09:00:00.000Z',
+    'the picture lists the lessons planned, newest first',
+  );
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
-  ok(audit.some(r => r.action === 'plan.add_reteach' && r.outcome === 'ok' && r.reasons.join() === '5'), 'the plan is audited by how many it is for, without names');
-  ok(audit.some(r => r.action === 'report.get_class_insight' && r.outcome === 'denied'), 'a refused reading is audited');
+  ok(
+    audit.some(r => r.action === 'plan.add_reteach' && r.outcome === 'ok' && r.reasons.join() === '5'),
+    'the plan is audited by how many it is for, without names',
+  );
+  ok(
+    audit.some(r => r.action === 'report.get_class_insight' && r.outcome === 'denied'),
+    'a refused reading is audited',
+  );
 
   console.log(`class_insight: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);

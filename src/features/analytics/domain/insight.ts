@@ -58,6 +58,16 @@ interface Total {
 }
 
 const bp = (part: number, whole: number): number => (whole > 0 ? Math.round((part * 10_000) / whole) : 0);
+/** how sure a share is: its 95 % Wilson interval, in basis points (few learners, a wide range) */
+export function wilson(part: number, whole: number): readonly [number, number] {
+  if (whole <= 0) return [0, 10_000];
+  const z = 1.96;
+  const p = part / whole;
+  const d = 1 + (z * z) / whole;
+  const centre = (p + (z * z) / (2 * whole)) / d;
+  const half = (z * Math.sqrt((p * (1 - p)) / whole + (z * z) / (4 * whole * whole))) / d;
+  return [Math.max(0, Math.round((centre - half) * 10_000)), Math.min(10_000, Math.round((centre + half) * 10_000))];
+}
 const choiceOf = (v: unknown): string | null =>
   typeof v === 'number' && Number.isSafeInteger(v) ? String(v) : typeof v === 'string' && v.length > 0 ? v : null;
 const count = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) >= 0 ? (v as number) : 0);
@@ -111,6 +121,8 @@ export interface ItemCell {
   readonly learners: number;
   /** the share of them whose last answer is right (basis points) */
   readonly right: number;
+  /** how sure that share is (its 95 % interval, basis points) */
+  readonly range: readonly [number, number];
 }
 export interface StuckCell extends ItemCell {
   /** the wrong answer most of them last gave, when at least k gave it */
@@ -120,8 +132,9 @@ export interface SubjectCell {
   readonly subject: string;
   readonly learners: number;
   readonly answers: number;
-  /** the share of answers that were right (basis points) */
+  /** the share of answers that were right (basis points), and how sure it is */
   readonly right: number;
+  readonly range: readonly [number, number];
 }
 export interface HelpNeeded {
   readonly learnerId: string;
@@ -178,13 +191,15 @@ export function classInsight(events: readonly SharedEvent[], learners: readonly 
       item,
       learners: n,
       right: bp(right, n),
+      range: wilson(right, n),
       ...(top && top[1] >= k ? { commonWrong: { choice: top[0], learners: top[1] } } : {}),
     });
   }
-  const order = (a: { subject: string; item: string }, b: { subject: string; item: string }) => (a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : a.item < b.item ? -1 : 1);
+  const order = (a: { subject: string; item: string }, b: { subject: string; item: string }) =>
+    a.subject < b.subject ? -1 : a.subject > b.subject ? 1 : a.item < b.item ? -1 : 1;
   const known = items
     .filter(c => c.right >= KNOWN_BP)
-    .map(({ subject, item, learners: n, right }) => ({ subject, item, learners: n, right }))
+    .map(({ subject, item, learners: n, right, range }) => ({ subject, item, learners: n, right, range }))
     .sort((a, b) => b.right - a.right || order(a, b));
   const stuck = items.filter(c => c.right <= STUCK_BP).sort((a, b) => a.right - b.right || b.learners - a.learners || order(a, b));
 
@@ -205,9 +220,15 @@ export function classInsight(events: readonly SharedEvent[], learners: readonly 
       hidden++;
       continue;
     }
-    subjects.push({ subject, learners: s.learners.size, answers: s.answers, right: bp(s.right, s.answers) });
+    subjects.push({
+      subject,
+      learners: s.learners.size,
+      answers: s.answers,
+      right: bp(s.right, s.answers),
+      range: wilson(s.right, s.answers),
+    });
   }
-  subjects.sort((a, b) => b.right - a.right || (a.subject < b.subject ? -1 : 1));
+  subjects.sort((a, b) => (a.subject < b.subject ? -1 : 1));
 
   // who needs help: their last answers (raw), or every answer counted (daily totals only)
   const perLearner = new Map<string, { items: number; right: number }>();
@@ -236,7 +257,7 @@ export function classInsight(events: readonly SharedEvent[], learners: readonly 
         : null;
     if (h && h.n >= HELP_MIN_ITEMS && h.right <= HELP_BP) needHelp.push(h);
   }
-  needHelp.sort((a, b) => a.right - b.right || (a.learnerId < b.learnerId ? -1 : 1));
+  // in the order of their ids: a list of who to help, never a ranking
 
   // what to teach again: a wrong answer k learners or more still give last
   const reteach: ReteachSuggestion[] = [];
@@ -244,8 +265,7 @@ export function classInsight(events: readonly SharedEvent[], learners: readonly 
     if (who.size < k) continue;
     const [subject = '', item = ''] = key.split('\u0000');
     const groups = new Map<string, string[]>();
-    for (const a of who.values())
-      if (!a.ok && a.choice !== null) groups.set(a.choice, [...(groups.get(a.choice) ?? []), a.learner]);
+    for (const a of who.values()) if (!a.ok && a.choice !== null) groups.set(a.choice, [...(groups.get(a.choice) ?? []), a.learner]);
     for (const [choice, group] of groups) if (group.length >= k) reteach.push({ subject, item, choice, learners: group.sort() });
   }
   reteach.sort((a, b) => b.learners.length - a.learners.length || order(a, b) || (a.choice < b.choice ? -1 : 1));
@@ -316,7 +336,11 @@ export function misconceptionMap(
   const perItem = new Map<string, { learners: Set<string>; answers: number; wrong: Map<string, { learners: Set<string>; n: number }> }>();
   for (const a of answers) {
     const key = cellKey(a.subject, a.item);
-    const c = perItem.get(key) ?? { learners: new Set<string>(), answers: 0, wrong: new Map() };
+    const c = perItem.get(key) ?? {
+      learners: new Set<string>(),
+      answers: 0,
+      wrong: new Map<string, { learners: Set<string>; n: number }>(),
+    };
     c.learners.add(a.learner);
     c.answers++;
     if (!a.ok && a.choice !== null) {

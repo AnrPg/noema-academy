@@ -145,8 +145,9 @@ export function handleInsightOperations(bus: OperationBus, d: InsightDeps): void
       if (input.choice !== undefined && input.item === undefined) return err(rule('choice_item', 'a wrong answer is an exercise’s'));
       if (input.subject === undefined && input.item === undefined && input.misconception === undefined && input.failure === undefined)
         return err(rule('target', 'a plan names what it teaches again: a subject, an exercise, a misconception or a failure subtype'));
-      if (input.failure !== undefined && !isFailureSubtype(input.failure))
-        return err(rule('failure', `${input.failure} is not a failure subtype of the error ontology`));
+      const failure: string | undefined = input.failure;
+      if (failure !== undefined && !isFailureSubtype(input.failure))
+        return err(rule('failure', `${failure} is not a failure subtype of the error ontology`));
       const learners = [...new Set(input.learners ?? [])].sort();
       return d.transact(person, async tx => {
         const g = await gate(tx, ctx, now, 'plan.add_reteach', input, true);

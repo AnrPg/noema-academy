@@ -69,7 +69,12 @@ export function insightContract(name: string, make: TenancyFactory): void {
       await run('t', tx => tx.share.propose(contract));
       await run('l', tx => tx.share.setStatus(contract.id, 'proposed', 'accepted', T0 + 2));
       await run('l', tx =>
-        tx.share.receive([answer('ev_3', 30, 'phys-s01'), answer('ev_1', 10, 'phys'), answer('ev_2', 20, 'physics'), answer('ev_4', 40, 'phys:m')]),
+        tx.share.receive([
+          answer('ev_3', 30, 'phys-s01'),
+          answer('ev_1', 10, 'phys'),
+          answer('ev_2', 20, 'physics'),
+          answer('ev_4', 40, 'phys:m'),
+        ]),
       );
       const all = { subject: null, from: null, limit: 100 };
       const ids = (rows: readonly SharedEvent[]) => rows.map(e => e.eventId);
@@ -82,8 +87,16 @@ export function insightContract(name: string, make: TenancyFactory): void {
         ['ev_1', 'ev_3', 'ev_4'],
         'a subject and its parts, not another that only starts the same',
       );
-      assert.deepEqual(ids(await run('t', tx => tx.insight.answers(TN, 'cl_tclass1', { ...all, from: T0 + 20 }))), ['ev_2', 'ev_3', 'ev_4']);
-      assert.deepEqual(ids(await run('t', tx => tx.insight.answers(TN, 'cl_tclass1', { ...all, limit: 2 }))), ['ev_3', 'ev_4'], 'the newest');
+      assert.deepEqual(ids(await run('t', tx => tx.insight.answers(TN, 'cl_tclass1', { ...all, from: T0 + 20 }))), [
+        'ev_2',
+        'ev_3',
+        'ev_4',
+      ]);
+      assert.deepEqual(
+        ids(await run('t', tx => tx.insight.answers(TN, 'cl_tclass1', { ...all, limit: 2 }))),
+        ['ev_3', 'ev_4'],
+        'the newest',
+      );
       assert.deepEqual(ids(await run('t', tx => tx.insight.answers(TN, 'cl_uclass1', all))), []);
     });
 
@@ -91,11 +104,26 @@ export function insightContract(name: string, make: TenancyFactory): void {
       const run = await assignmentSchool(make);
       await run('t', tx => tx.insight.addReteach(plan('rt_tplan01', 't')));
       await run('o', tx => tx.insight.addReteach(plan('rt_oplan01', 'o', { learners: [], madeAt: T0 + 200 })));
-      await assert.rejects(run('u', tx => tx.insight.addReteach(plan('rt_uplan01', 'u'))), 'another class’s teacher');
-      await assert.rejects(run('l', tx => tx.insight.addReteach(plan('rt_lplan01', 'l'))), 'a learner');
-      await assert.rejects(run('t', tx => tx.insight.addReteach(plan('rt_tplan02', 'o'))), 'in someone else’s name');
-      await assert.rejects(run('t', tx => tx.insight.addReteach(plan('rt_tplan03', 't', { learners: ['m'] }))), 'm learns in another class');
-      await assert.rejects(run('t', tx => tx.insight.addReteach(plan('rt_tplan01', 't'))), 'once');
+      await assert.rejects(
+        run('u', tx => tx.insight.addReteach(plan('rt_uplan01', 'u'))),
+        'another class’s teacher',
+      );
+      await assert.rejects(
+        run('l', tx => tx.insight.addReteach(plan('rt_lplan01', 'l'))),
+        'a learner',
+      );
+      await assert.rejects(
+        run('t', tx => tx.insight.addReteach(plan('rt_tplan02', 'o'))),
+        'in someone else’s name',
+      );
+      await assert.rejects(
+        run('t', tx => tx.insight.addReteach(plan('rt_tplan03', 't', { learners: ['m'] }))),
+        'm learns in another class',
+      );
+      await assert.rejects(
+        run('t', tx => tx.insight.addReteach(plan('rt_tplan01', 't'))),
+        'once',
+      );
       assert.deepEqual(
         (await run('t', tx => tx.insight.reteaches(TN, 'cl_tclass1', 10))).map(r => r.id),
         ['rt_oplan01', 'rt_tplan01'],

@@ -4,7 +4,7 @@ Generated from the operation registry. Do not edit.
 
 ## `report.get_class_insight`
 
-The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), who needs help, and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.
+The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.
 
 | | |
 |---|---|
@@ -87,13 +87,24 @@ Output:
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 10000
+              },
+              "range": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minItems": 2,
+                "maxItems": 2
               }
             },
             "required": [
               "subject",
               "item",
               "learners",
-              "right"
+              "right",
+              "range"
             ],
             "additionalProperties": false
           }
@@ -119,13 +130,24 @@ Output:
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 10000
+              },
+              "range": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minItems": 2,
+                "maxItems": 2
               }
             },
             "required": [
               "subject",
               "learners",
               "answers",
-              "right"
+              "right",
+              "range"
             ],
             "additionalProperties": false
           }
@@ -159,6 +181,16 @@ Output:
             "minimum": 0,
             "maximum": 10000
           },
+          "range": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
           "commonWrong": {
             "type": "object",
             "properties": {
@@ -182,7 +214,8 @@ Output:
           "subject",
           "item",
           "learners",
-          "right"
+          "right",
+          "range"
         ],
         "additionalProperties": false
       }

@@ -46,8 +46,10 @@ test('an item is known, or stuck, by the learners’ last answers; cells under 5
   const p = classInsight(ev, L);
   assert.equal(p.learners, 7);
   assert.equal(p.sharing, 6);
-  assert.deepEqual(p.knows.items, [{ subject: 'phys-s01', item: 'q1', learners: 6, right: 10_000 }]);
-  assert.deepEqual(p.stuck, [{ subject: 'phys-s01', item: 'q2', learners: 6, right: 1667, commonWrong: { choice: '1', learners: 5 } }]);
+  assert.deepEqual(p.knows.items, [{ subject: 'phys-s01', item: 'q1', learners: 6, right: 10_000, range: [6097, 10_000] }]);
+  assert.deepEqual(p.stuck, [
+    { subject: 'phys-s01', item: 'q2', learners: 6, right: 1667, range: [301, 5635], commonWrong: { choice: '1', learners: 5 } },
+  ]);
   assert.deepEqual(p.reteach, [{ subject: 'phys-s01', item: 'q2', choice: '1', learners: ['a', 'b', 'c', 'd', 'e'] }]);
   assert.ok(!JSON.stringify(p).includes('q3'), 'q3 is never named');
   assert.equal(p.hidden, 1);
@@ -102,7 +104,11 @@ test('the misconception map: wrong options per item, then per misconception and 
   assert.equal(other.misconceptions.length, 0);
   assert.equal(other.hidden, 0);
   // four learners only: nothing shown
-  const few = misconceptionMap(ev.filter(e => e.personId !== 'e' && e.personId !== 'f'), L, tags);
+  const few = misconceptionMap(
+    ev.filter(e => e.personId !== 'e' && e.personId !== 'f'),
+    L,
+    tags,
+  );
   assert.deepEqual(few.misconceptions, []);
   assert.deepEqual(few.failures, []);
   assert.ok(few.items.every(i => i.wrong.length === 0));

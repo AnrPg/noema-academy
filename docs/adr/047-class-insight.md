@@ -21,7 +21,8 @@ cell counted over fewer than 5 learners be shown.
   learners got right last, and per subject the share of answers right (raw and daily totals together). *Stuck*: items at
   most 60 % got right last, with the wrong answer most of them last gave. *Needs help*: learners with at most half right
   over 5 items or more (daily totals: over 5 answers or more). *Teach again*: a wrong option that 5 learners or more
-  still give last, with that group.
+  still give last, with that group. Every share comes with its 95 % interval (Wilson), so a picture resting on few
+  learners shows how unsure it is; who needs help is listed by id, never ranked.
 - **The misconception map.** Per item, the wrong options with how many learners ever gave each and how often. The
   options' tags (a misconception and/or a failure subtype, ADR 026) come with the call from the pack the teacher's
   device has: the server never reads packs. With them, the map adds up per misconception (across items) and per

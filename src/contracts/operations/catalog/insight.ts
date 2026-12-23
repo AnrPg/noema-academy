@@ -28,6 +28,8 @@ const MISCONCEPTION = str({ pattern: MISCONCEPTION_PATTERN });
 const FAILURE = str({ pattern: '^[a-z][a-z0-9_]{0,63}$' });
 const BP = int({ minimum: 0, maximum: 10_000 });
 const COUNT = int({ minimum: 0 });
+/** a share's 95 % interval, low and high (basis points) */
+const RANGE = arr(BP, { minItems: 2, maxItems: 2 });
 
 const reteach = obj(
   {
@@ -53,16 +55,17 @@ const filter = {
   subject: KEY,
   from: WHEN,
 };
-const item = obj({ subject: KEY, item: KEY, learners: COUNT, right: BP }, ['subject', 'item', 'learners', 'right']);
+const item = obj({ subject: KEY, item: KEY, learners: COUNT, right: BP, range: RANGE }, ['subject', 'item', 'learners', 'right', 'range']);
 const stuck = obj(
   {
     subject: KEY,
     item: KEY,
     learners: COUNT,
     right: BP,
+    range: RANGE,
     commonWrong: obj({ choice: CHOICE, learners: COUNT }, ['choice', 'learners']),
   },
-  ['subject', 'item', 'learners', 'right'],
+  ['subject', 'item', 'learners', 'right', 'range'],
 );
 const tag = obj({ subject: KEY, item: KEY, choice: CHOICE, misconception: MISCONCEPTION, failure: FAILURE }, ['item', 'choice']);
 const wrong = obj({ choice: CHOICE, learners: COUNT, answers: COUNT, misconception: MISCONCEPTION, failure: FAILURE }, [
@@ -76,7 +79,7 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'report.get_class_insight',
     context: 'C19',
     summary:
-      'The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), who needs help, and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.',
+      'The class picture from what its learners share with it: what the class knows (items most got right last, subjects), where it gets stuck (and the wrong answer most give), each share with its 95 % range, who needs help (by id, never ranked), and which wrong answers enough learners still give to teach again, with the lessons planned. A cell counted over fewer than 5 learners is held back (hidden). For the class’s teachers and the tenant’s managers.',
     audiences: ['teacher', 'admin'],
     input: obj(filter, ['tenantId', 'classId']),
     output: obj(
@@ -86,7 +89,15 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
         knows: obj(
           {
             items: arr(item),
-            subjects: arr(obj({ subject: KEY, learners: COUNT, answers: COUNT, right: BP }, ['subject', 'learners', 'answers', 'right'])),
+            subjects: arr(
+              obj({ subject: KEY, learners: COUNT, answers: COUNT, right: BP, range: RANGE }, [
+                'subject',
+                'learners',
+                'answers',
+                'right',
+                'range',
+              ]),
+            ),
           },
           ['items', 'subjects'],
         ),
@@ -103,7 +114,13 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
     ),
     errors: ['state.not_found'],
     nextActions: ['report.get_class_misconception_map', 'plan.add_reteach'],
-    examples: [{ title: 'The class this month', audience: 'teacher', input: { tenantId: 'tn_abc123', classId: 'cl_abc123', from: '2027-02-01T00:00:00Z' } }],
+    examples: [
+      {
+        title: 'The class this month',
+        audience: 'teacher',
+        input: { tenantId: 'tn_abc123', classId: 'cl_abc123', from: '2027-02-01T00:00:00Z' },
+      },
+    ],
     runs: 'server',
   }),
   query({
@@ -116,7 +133,13 @@ export const INSIGHT_OPERATIONS: readonly OperationDescriptor[] = [
     output: obj(
       {
         items: arr(
-          obj({ subject: KEY, item: KEY, learners: COUNT, answers: COUNT, wrong: arr(wrong) }, ['subject', 'item', 'learners', 'answers', 'wrong']),
+          obj({ subject: KEY, item: KEY, learners: COUNT, answers: COUNT, wrong: arr(wrong) }, [
+            'subject',
+            'item',
+            'learners',
+            'answers',
+            'wrong',
+          ]),
         ),
         misconceptions: arr(
           obj(
