@@ -31,6 +31,10 @@ import { handlePendingOperations } from '../features/analytics/application/pendi
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
+import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
+import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
+import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
 import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
@@ -130,6 +134,9 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'report:read',
   'plan:write',
   'library:read',
+  // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
+  'pedagogy:read',
+  'pedagogy:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -168,6 +175,8 @@ export interface ApiParts {
   readonly jobs?: JobStore;
   readonly outbox?: ServerOutbox;
   readonly tenancy?: TenancyUnitOfWork;
+  /** the pedagogy catalogue's store (default: Postgres with a database, memory otherwise) */
+  readonly pedagogy?: PedagogyUnitOfWork;
   /** the file store of submissions' parts (default: from the environment) */
   readonly files?: FileStore | null;
 }
@@ -267,6 +276,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleQualityOperations(own, { transact: tenancy, now });
     // the dashboards per role (docs/adr/051)
     handleDashboardOperations(own, { transact: tenancy, now });
+    // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
+    const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
+    handlePedagogyOperations(own, { transact: pedagogy, now, newId });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

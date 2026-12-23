@@ -87,6 +87,9 @@ fills in; §6 is the provider's assessment of phase 2, one section per task of [
   The dashboards (ADR 051): worked out when asked from the gradebook and the board, they store nothing and add no
   reader: a learner sees their own, a guardian their ward's, a class's teachers the class, a manager every class and
   the tenant. A number about fewer than five learners is left out, so a mean or a share never stands for one person.
+  The pedagogy catalogue (ADR 055) is reference data about teaching, with no personal data; a proposed correction keeps
+  its author's id and their text, read back only by the author, and its event carries ids only. No AI system is
+  involved: the catalogue is imported by a deterministic tool and read as it is.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
@@ -283,4 +286,11 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Processing:** aggregates of grades and work per role.
 - **Risks:** dashboards inviting ranking of learners or teachers. **Measures:** no ranking by default, never of teachers;
   every number shows where it comes from; readers only those who may read the records.
+- **Residual:** low. **Decision:** go.
+
+### PD1-CAT
+
+- **Processing:** a proposed correction to the pedagogy catalogue keeps who proposed it and their words (ADR 055).
+- **Risks:** free text may hold more than a correction. **Measures:** at most 20 open proposals per person; the event
+  carries ids only; a person decides each proposal; nothing is applied by itself.
 - **Residual:** low. **Decision:** go.

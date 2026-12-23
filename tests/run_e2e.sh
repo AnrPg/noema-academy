@@ -121,6 +121,7 @@ suites() {
   run inst_admin node "$ROOT/tests/inst_admin.js" "$T"   # UI-2 admin area: setup, settings, people, consent & DPA, data, audit log, oversight, my data — 320 px, axe, main actions, five languages, over noema-api in memory
   run inst_notify node "$ROOT/tests/inst_notify.js" "$T"   # UI-2 notify (ADR 033, 034, 054): the inbox with the nav's unread badge, the settings (quiet hours saved), webhooks for managers (secret once, stop), 320 px, axe, five languages
   run distractor_stats node --experimental-strip-types --no-warnings "$ROOT/tests/distractor_stats.js"   # LX-QUAL gate of PR 17b: a wrong option the strongest choose is flagged and the evidence worked out again without it
+  run pedagogy_import node --experimental-strip-types --no-warnings "$ROOT/tests/pedagogy_import.js"   # PD1-CAT gate: the pedagogy catalogue through the ACL; the same release imported twice is idempotent; corrections change nothing until approved
   run ai_draft node --experimental-strip-types --no-warnings "$ROOT/tests/ai_draft.js"   # A1-ASG: Claude's draft reaches learners only once a person publishes it; grades enter the log only by contract
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
