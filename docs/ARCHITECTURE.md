@@ -378,7 +378,12 @@ its ⋮ holding the legend, the view, sharing, settings and export) with the fra
 with `config.shell: false` (`Noema.curricula()`, `Noema.curriculumMap(id)`, `Noema.fromSources()`). What belongs to
 another screen (opening a subject, editing a step) a screen asks for by an event (`roadmap-study`, `roadmap-edit-step` …);
 the page that mounts it answers. The dialogs not yet in Lit (a new Roadmap, import, a step's editor, attaching subjects,
-the Roadmap's settings) stay in `engine/curmap.js`.
+the Roadmap's settings) stay in `engine/curmap.js`. Since phase P3 (helper S1, 2026-12-24) that file is gone: the
+Roadmap dialogs are Lit elements in the light DOM of an overlay (`src/features/roadmaps/ui/dialogs`, the same markup and
+classes as before), their rules in `src/features/roadmaps/domain/dialogs.ts` and `application/attach.ts`, the app's
+globals behind their port (`src/composition/roadmap-dialogs.ts`, `data.dialogs`); they are the lazy piece
+`build/roadmap-dialogs.js`, opened through `NoemaShell.roadmaps` (`src/composition/roadmap-dialogs-door.ts`;
+`window.NoemaCurMap` is its alias while `engine/app/*.js` call it by that name).
 
 ### 6.4 The activity runtimes
 

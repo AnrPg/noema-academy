@@ -158,6 +158,9 @@ Read docs/LANGUAGE_RULES.md first. Postponed to save the owner's weekly usage; s
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and
 the Roadmaps' map, library, share dialog, public list and change review. These screens are still old JS (`h(...)` DOM,
 the engine's modals):
+- **✅ `engine/curmap.js` closed (P3 S1, 2026-12-24):** replaced by the Lit dialogs of `src/features/roadmaps/ui/dialogs`
+  (lazy piece `build/roadmap-dialogs.js`, `NoemaShell.roadmaps`, alias `window.NoemaCurMap`), rules in
+  `domain/dialogs.ts` + `application/attach.ts`; the file is deleted (the entry below is kept as it was written).
 - `engine/curmap.js`: the Roadmap dialogs: new Roadmap (keys, provider, Claude setup), planning progress, the step
   editor, a step's sources, import, export, settings; plus the Roadmap modals left in `engine/app/roadmaps.js`;
 - `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
