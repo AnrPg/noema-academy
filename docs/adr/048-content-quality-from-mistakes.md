@@ -1,7 +1,7 @@
 # ADR 048 · Content quality from mistakes: item statistics of shared answers, flags, and voided evidence
 
-- **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan LX-QUAL (feature Ξ27, PR 17b).
-- **See:** ADR 018 (share contracts), 025 (evidence with its observation condition), 030 (the worker), 014–015 (tenancy and
+* **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan LX-QUAL (feature Ξ27, PR 17b).
+* **See:** ADR 018 (share contracts), 025 (evidence with its observation condition), 030 (the worker), 014–015 (tenancy and
   row-level security)
 
 ## Context
