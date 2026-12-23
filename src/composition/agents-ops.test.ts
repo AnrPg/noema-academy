@@ -68,7 +68,7 @@ const CHAPTERS = [
   },
 ];
 
-function setup(start = Date.UTC(2026, 11, 22, 8)) {
+function setup(start = Date.UTC(2026, 11, 22, 8), local?: (now: number) => { day: string; minutes: number }) {
   let n = 0;
   let now = start;
   const events: LearningEvent[] = [];
@@ -102,8 +102,13 @@ function setup(start = Date.UTC(2026, 11, 22, 8)) {
     proposals: documentRecordStore<DistractorTagProposal>(storage.docs),
     clock,
     newId: () => `id${String(++n)}`,
+    ...(local ? { local } : {}),
   });
-  handleAgentOperations(bus, { log, content, settings, records, clock, newId: () => `id${String(++n)}` }, id => id);
+  handleAgentOperations(
+    bus,
+    { log, content, settings, records, clock, newId: () => `id${String(++n)}`, ...(local ? { local } : {}) },
+    id => id,
+  );
   const wrong = (item: string, option: number) =>
     log.record({ type: 'answer.given', subject: 'phys', item, data: { ok: false, choice: option, conf: 'sure', ms: 9000 } });
   const at = (t: number) => {
@@ -210,6 +215,16 @@ test('quiet mode through the settings; the streak freeze: past, within 7 days, n
   assert.equal(events.at(-1)?.type, 'streak.frozen');
   assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-22' }, me)), 'input.constraint:studied');
   assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-21' }, me)), 'input.constraint:one_a_week');
+});
+
+test('the streak freeze counts days in the learner’s local calendar, never the UTC date', async () => {
+  // 23:30 UTC on the 23rd is already the 24th in Athens: the 23rd is a past day there, and the 16th is 8 days back
+  const athens = (t: number) => ({ day: new Date(t + 2 * 3_600_000).toISOString().slice(0, 10), minutes: 90 });
+  const { bus } = setup(Date.UTC(2026, 11, 23, 23, 30), athens);
+  assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-24' }, me)), 'input.constraint:past');
+  assert.equal(code(await bus.call('learn.use_streak_freeze', { day: '2026-12-16' }, me)), 'input.constraint:last_7_days');
+  assert.equal(code(await bus.call('learn.use_streak_freeze', { day: 'not-a-day' }, me)), 'input.constraint:past');
+  assert.ok((await bus.call('learn.use_streak_freeze', { day: '2026-12-23' }, me)).ok);
 });
 
 test('agents: today’s plan records every decision, observe-only applies nothing, a person decides and overrides', async () => {
