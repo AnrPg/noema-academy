@@ -50,8 +50,9 @@ and the rules for later phases are in docs/adr/050.
 - [ ] **G8 · Infrastructure facts.** Recorded in DPA Annex 2 and 3 and the records: the Grafana Cloud zone, the period of
   the ingress's access logs; backups (P0-DEP) encrypted, in the EU, kept at most 35
   days, a restore tested, and erasures since a backup run again after a restore.
-- [ ] **G9 · The provider's particulars.** Name, address and contact for data protection filled into DPA.md and the
-  records. Done: no DPO is designated (GDPR art. 37; the owner, 2026-12-23); the owner's lawyer approved DPA.md.
+- [x] **G9 · The provider's particulars.** Given by the owner and kept out of this public repository (they go on the
+  signed copy and the app's DPA text); no DPO is designated (GDPR art. 37; the owner, 2026-12-23); the owner's lawyer
+  approved DPA.md.
 - [x] **G10 · Sign-off.** The owner reads DPIA.md §6 and records the decision below.
 
 ## Sign-off

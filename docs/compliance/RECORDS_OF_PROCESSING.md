@@ -9,9 +9,10 @@ src/contracts/consent.ts) is named below. A change that adds either updates this
 
 ## Common particulars
 
-- **Controller (part A) and processor (part B):** the provider of Noema Academy; name, address and contact for data
-  protection as filled in [GATE.md](GATE.md) item G9. No representative (art. 27) is needed while the provider is established in the EU (confirmed in G9).
-  No data protection officer is designated: art. 37 does not require one (the owner's decision, 2026-12-23).
+- **Controller (part A) and processor (part B):** the provider of Noema Academy, a natural person established in
+  Greece, whose name, postal address and contact for data protection are on the copy of the DPA an institution signs
+  (kept out of this public repository). No representative (art. 27) is needed. No data protection officer is designated:
+  art. 37 does not require one (the owner's decision, 2026-12-23).
 - **Where the data are:** the provider's self-hosted Supabase (PostgreSQL, Auth, Storage) and noema-api / noema-worker
   in the provider's Kubernetes cluster at Hetzner in Falkenstein, Germany (ADR 014, 017). Learners' study data of part A also stay on
   their devices.
