@@ -34,6 +34,7 @@ import {
   compactable,
   compareEvents,
   contentId,
+  isLanguageSubject,
   makeEvent,
   missingProgress,
   parseEvent,
@@ -621,7 +622,8 @@ export class LearningLog {
     for (const k of keys.value) {
       const m = K.state.exec(k.slice(K.prefix.length));
       const subject = m?.[1];
-      if (!subject || subject.startsWith('lang:')) continue; // the language courses keep their own progress (docs/LANGUAGE_RULES.md)
+      // a language course's records (s:lang:<course>:…) move by the languages feature's own migration (LanguageProgress)
+      if (!subject || isLanguageSubject(subject)) continue;
       const t = kv.get(k);
       if (t.ok && t.value !== null) blobs.push({ key: k, text: t.value, subject });
     }
@@ -682,7 +684,8 @@ export class LearningLog {
    */
   async importLegacy(account: string, key: string, text: string): AsyncResult<number> {
     const subject = legacyKeys(account).state.exec(key)?.[1];
-    if (key !== 'a:stats' && (!subject || subject.startsWith('lang:')))
+    // a language course's records are KV rows the sync keeps; LanguageProgress.migrate takes them in
+    if (key !== 'a:stats' && (!subject || isLanguageSubject(subject)))
       return err(new NoemaError('events.invalid', 'not an old progress value of the learning log: ' + key.slice(0, 80)));
     const stamp = this.#legacyStamp(account),
       value = parseJson(text);

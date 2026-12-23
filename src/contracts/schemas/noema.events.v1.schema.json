@@ -152,6 +152,26 @@
         }
       }
     },
+    "langCode": {
+      "description": "A language of a language course (BCP 47 primary tag and optional subtags: de, el, zh, pt-BR).",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8}){0,3}$",
+      "x-message": "is not a language code"
+    },
+    "langKey": {
+      "description": "A word (lexeme id) or a letter or character of a language course, a lesson node or a grammar function.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\u0000-\\u001f]+$",
+      "x-message": "is not a key of a language course"
+    },
+    "langDay": {
+      "description": "The course runtime's day number (local days since 1970-01-01, engine/langcore.js dayNumber).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
     "event": {
       "description": "One event of the learning log: v 1, a unique id, its type, its HLC stamp hlc (the order of the log), the learner's local day, the device and account, the subject and item it is about, and its data (one shape per type).",
       "type": "object",
@@ -184,6 +204,12 @@
             "exercise.unflagged",
             "external.studied",
             "hint.used",
+            "lang.checked",
+            "lang.imported",
+            "lang.introduced",
+            "lang.practised",
+            "lang.reviewed",
+            "lang.stepped",
             "log.restored",
             "metacog.stage_set",
             "playbook.imported",
@@ -575,6 +601,114 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/data_hint_used"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.checked"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_checked"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.imported"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_imported"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.introduced"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_introduced"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.practised"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_practised"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.reviewed"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_reviewed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "lang.stepped"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "subject", "item"],
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/data_lang_stepped"
               }
             }
           }
@@ -1328,6 +1462,148 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 5
+        }
+      }
+    },
+    "data_lang_checked": {
+      "description": "A lesson check of a language course taken (node: the lesson): its score 0-1; the best counts (docs/LANGUAGES.md §6.7).",
+      "type": "object",
+      "required": ["lang", "node", "score", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "node": {
+          "$ref": "#/$defs/langKey"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "day": {
+          "$ref": "#/$defs/langDay"
+        }
+      }
+    },
+    "data_lang_imported": {
+      "description": "A language course's progress from before the log carried over (the one-time migration of the KV record s:lang:<course>:lang:<lang>:node:<key> | fn:<key> | script): the stored record as it was, which later events replay on; two copies merge as the old sync merged them.",
+      "type": "object",
+      "required": ["lang", "record", "key", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "record": {
+          "enum": ["node", "fn", "script"]
+        },
+        "key": {
+          "$ref": "#/$defs/langKey"
+        },
+        "value": {
+          "type": "object"
+        }
+      }
+    },
+    "data_lang_introduced": {
+      "description": "A word (kind word: key the lexeme id, node its lesson node) or a letter or character (kind glyph) of a language course met for the first time (subject lang:<course>).",
+      "type": "object",
+      "required": ["lang", "kind", "key", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "kind": {
+          "enum": ["word", "glyph"]
+        },
+        "key": {
+          "$ref": "#/$defs/langKey"
+        },
+        "node": {
+          "$ref": "#/$defs/langKey"
+        },
+        "day": {
+          "$ref": "#/$defs/langDay"
+        }
+      }
+    },
+    "data_lang_practised": {
+      "description": "A block of answers on a grammar function of a language course (fn): how many were right of how many.",
+      "type": "object",
+      "required": ["lang", "fn", "correct", "total", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "fn": {
+          "$ref": "#/$defs/langKey"
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "day": {
+          "$ref": "#/$defs/langDay"
+        }
+      }
+    },
+    "data_lang_reviewed": {
+      "description": "One answer on a word's or a letter's track (r recognition, p production) of a language course: the FSRS rating 1 again, 2 hard, 3 good, 4 easy; scheduled by FSRS-6 (src/features/languages/domain/progress.ts).",
+      "type": "object",
+      "required": ["lang", "kind", "key", "track", "rating", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "kind": {
+          "enum": ["word", "glyph"]
+        },
+        "key": {
+          "$ref": "#/$defs/langKey"
+        },
+        "node": {
+          "$ref": "#/$defs/langKey"
+        },
+        "track": {
+          "enum": ["r", "p"]
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "day": {
+          "$ref": "#/$defs/langDay"
+        }
+      }
+    },
+    "data_lang_stepped": {
+      "description": "A step of a lesson's ladder done (D22: wl, wp, tr, tp); its earliest day counts.",
+      "type": "object",
+      "required": ["lang", "node", "step", "day"],
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "$ref": "#/$defs/langCode"
+        },
+        "node": {
+          "$ref": "#/$defs/langKey"
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[a-z]{1,8}$"
+        },
+        "day": {
+          "$ref": "#/$defs/langDay"
         }
       }
     },

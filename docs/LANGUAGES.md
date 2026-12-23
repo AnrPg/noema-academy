@@ -712,6 +712,13 @@ the earliest *seen* day is kept (the same for every letter / character of the sc
 (the fuller entry of a day), settings take every field of both. An open course folds in what another device changed
 (`noema:remote`), so its next save keeps both. Progress only grows.
 
+**On the learning log (ADR 053).** The same records are also the fold of the learning log's events of subject
+`lang:<course>` (`lang.introduced`, `lang.reviewed`, `lang.checked`, `lang.stepped`, `lang.practised`, `lang.imported`; the
+settings and prefs as `setting.changed` of the course; `src/features/languages/domain/progress.ts`): a one-time migration
+carries every key above into the log as it was (the keys stay as a backup), and the answers after it are scheduled by FSRS-6
+from the converted SM-2 state. Once the runtime records through `NoemaCore.languages` (phase P1), the log is the source and
+syncs by event id like every subject.
+
 ---
 
 ## 6. Exercise types (new, on top of the existing ones)
