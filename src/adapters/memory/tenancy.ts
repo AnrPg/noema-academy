@@ -11,6 +11,8 @@ import type { AccessStore, Grant, RelationTuple, ServicePrincipal } from '../../
 import type { AuditStore, OversightStore } from '../../ports/audit.ts';
 import { canonicalEntry, GENESIS, type AuditEntry, type OversightItem } from '../../contracts/audit.ts';
 import { sha256Hex } from '../../kernel/bytes.ts';
+import { currentConsents, type Consent, type DpaSignature, type GuardianRequest, type UnderAge } from '../../contracts/consent.ts';
+import type { ConsentStore } from '../../ports/consent.ts';
 import type { ServerOutbox } from '../../ports/dispatch.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
 
@@ -25,6 +27,11 @@ interface Tables {
   /** per tenant, in sequence order */
   audit: Map<string, AuditEntry[]>;
   oversight: Map<string, OversightItem>;
+  consents: Consent[];
+  /** key: tenant|person */
+  underAge: Map<string, UnderAge>;
+  requests: GuardianRequest[];
+  dpas: DpaSignature[];
 }
 
 const key = (tenant: string, person: string): string => `${tenant}|${person}`;
@@ -37,6 +44,10 @@ const copy = (t: Tables): Tables => ({
   grants: [...t.grants],
   audit: new Map([...t.audit].map(([k, v]) => [k, [...v]])),
   oversight: new Map(t.oversight),
+  consents: [...t.consents],
+  underAge: new Map(t.underAge),
+  requests: [...t.requests],
+  dpas: [...t.dpas],
 });
 
 /** What the generated row rules ask about the person, answered from the tables (as inst.person_holds and friends do). */
@@ -53,6 +64,7 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     },
     founds: (tenant: string) =>
       db.t.tenants.get(tenant)?.createdBy === person && ![...db.t.members.values()].some(m => m.tenantId === tenant),
+    marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
     related: (tenant: string, relation: Relation, object: string) =>
       !!active(tenant) &&
       db.t.relations.some(r => r.tenantId === tenant && r.subjectId === person && r.relation === relation && r.objectId === object),
@@ -277,6 +289,101 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
   };
 }
 
+const consentRow = (c: Consent) => ({
+  tenant_id: c.tenantId,
+  subject_id: c.subjectId,
+  given_by: c.givenBy,
+  basis: c.basis,
+  status: c.status,
+  withdrawn_by: c.withdrawnBy,
+  withdrawn_at: c.withdrawnAt,
+});
+const underAgeRow = (u: UnderAge) => ({ tenant_id: u.tenantId, person_id: u.personId, marked_by: u.markedBy });
+const requestRow = (r: GuardianRequest) => ({
+  tenant_id: r.tenantId,
+  subject_id: r.subjectId,
+  guardian_id: r.guardianId,
+  requested_by: r.requestedBy,
+});
+const dpaRow = (s: DpaSignature) => ({ tenant_id: s.tenantId, signed_by: s.signedBy });
+
+function consentFor(db: { t: Tables }, person: string): ConsentStore {
+  const f = factsFor(db, person);
+  const pc = policyOf('consents');
+  const pu = policyOf('under_age');
+  const pr = policyOf('guardian_requests');
+  const pd = policyOf('dpa_signatures');
+  const sees = (c: Consent): boolean => rowAllowed(pc.select, consentRow(c), f);
+  return {
+    record(c) {
+      if (db.t.consents.some(x => x.id === c.id)) return Promise.reject(new Error(`consent ${c.id} exists`));
+      if (!rowAllowed(pc.insert, consentRow(c), f)) return refused('this consent');
+      db.t.consents.push(c);
+      return Promise.resolve();
+    },
+    withdraw(tenantId, subjectId, purpose, at) {
+      const done: Consent[] = [];
+      db.t.consents = db.t.consents.map(c => {
+        if (c.tenantId !== tenantId || c.subjectId !== subjectId || c.purpose !== purpose) return c;
+        if (!pc.update || !rowAllowed(pc.update, consentRow(c), f)) return c;
+        const next: Consent = { ...c, status: 'withdrawn', withdrawnBy: person, withdrawnAt: at };
+        if (!rowAllowed(pc.updateCheck ?? pc.update, consentRow(next), f)) return c;
+        done.push(next);
+        return next;
+      });
+      return Promise.resolve(done);
+    },
+    list(tenantId, subjectId) {
+      return Promise.resolve(
+        db.t.consents.filter(c => c.tenantId === tenantId && c.subjectId === subjectId && sees(c)).sort((a, b) => a.givenAt - b.givenAt),
+      );
+    },
+    // as inst.consent_in_force (security definer): a yes or no for any member of the tenant
+    allows(tenantId, subjectId, purpose) {
+      if (!f.holds(tenantId)) return Promise.resolve(false);
+      const all = db.t.consents.filter(c => c.tenantId === tenantId && c.subjectId === subjectId);
+      return Promise.resolve(currentConsents(all).has(purpose));
+    },
+    markUnderAge(u) {
+      const k = key(u.tenantId, u.personId);
+      const was = db.t.underAge.get(k);
+      const allowed = was
+        ? !!pu.update && rowAllowed(pu.update, underAgeRow(was), f) && rowAllowed(pu.updateCheck ?? pu.update, underAgeRow(u), f)
+        : rowAllowed(pu.insert, underAgeRow(u), f);
+      if (!allowed) return refused('this under-age mark');
+      db.t.underAge.set(k, u);
+      return Promise.resolve();
+    },
+    underAge(tenantId, personId) {
+      const u = db.t.underAge.get(key(tenantId, personId));
+      return Promise.resolve(u && rowAllowed(pu.select, underAgeRow(u), f) ? u : null);
+    },
+    request(r) {
+      if (db.t.requests.some(x => x.id === r.id)) return Promise.reject(new Error(`request ${r.id} exists`));
+      if (!rowAllowed(pr.insert, requestRow(r), f)) return refused('this guardian request');
+      db.t.requests.push(r);
+      return Promise.resolve();
+    },
+    requests(tenantId, subjectId) {
+      return Promise.resolve(
+        db.t.requests
+          .filter(r => r.tenantId === tenantId && r.subjectId === subjectId && rowAllowed(pr.select, requestRow(r), f))
+          .sort((a, b) => a.requestedAt - b.requestedAt),
+      );
+    },
+    signDpa(s) {
+      if (!rowAllowed(pd.insert, dpaRow(s), f)) return refused('this DPA signature');
+      if (db.t.dpas.some(x => x.tenantId === s.tenantId && x.textVersion === s.textVersion)) return Promise.resolve(false);
+      db.t.dpas.push(s);
+      return Promise.resolve(true);
+    },
+    dpa(tenantId) {
+      const mine = db.t.dpas.filter(s => s.tenantId === tenantId && rowAllowed(pd.select, dpaRow(s), f));
+      return Promise.resolve(mine.sort((a, b) => b.signedAt - a.signedAt || b.textVersion.localeCompare(a.textVersion))[0] ?? null);
+    },
+  };
+}
+
 export interface MemoryTenancy {
   readonly transact: TenancyUnitOfWork;
   /** a store for one person outside a transaction (tests) */
@@ -293,6 +400,10 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
     grants: [],
     audit: new Map(),
     oversight: new Map(),
+    consents: [],
+    underAge: new Map(),
+    requests: [],
+    dpas: [],
   };
   const db = { t: empty };
   let queue: Promise<unknown> = Promise.resolve();
@@ -317,6 +428,7 @@ export function memoryTenancy(outbox: ServerOutbox): MemoryTenancy {
             access: accessFor(db, person),
             audit: auditFor(db, person),
             oversight: oversightFor(db, person),
+            consent: consentFor(db, person),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

@@ -116,6 +116,7 @@
 "rls_isolation": 10,
 "authz_matrix": 2,
 "audit_chain": 2,
+"consent_withdraw": 2,
 "subject_switch": 7,
 "thermal": 1,
 "thinking_types": 13,

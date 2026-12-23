@@ -24,6 +24,8 @@ export const ACTIONS = [
   'learner.assess',
   'audit.read',
   'oversight.decide',
+  'consent.manage',
+  'dpa.sign',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -40,6 +42,8 @@ export type RowRule =
   | { readonly founder: string }
   /** the person (with an active membership) stands in `relation` to the person in column `object`, in that tenant */
   | { readonly related: { readonly tenant: string; readonly relation: Relation; readonly object: string } }
+  /** the person in column `person` is marked under the age of consent in the tenant (I1-CONS; the day is checked by the domain) */
+  | { readonly marked: { readonly tenant: string; readonly person: string } }
   /** the text[] column contains the value */
   | { readonly contains: { readonly column: string; readonly value: string } }
   /** the column is null */
@@ -150,6 +154,117 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
+  {
+    // consents (I1-CONS): the learner, their guardians and the tenant's managers see them
+    table: 'consents',
+    select: {
+      any: [
+        { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    // given by the learner for themselves, or by a guardian; it starts given
+    insert: {
+      all: [
+        { self: 'given_by' },
+        { is: { column: 'status', value: 'given' } },
+        { isNull: 'withdrawn_at' },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'basis', value: 'self' } }] },
+            {
+              all: [
+                { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+                { marked: { tenant: 'tenant_id', person: 'subject_id' } },
+                { is: { column: 'basis', value: 'guardian' } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    // the learner or a guardian withdraws it (once); the withdrawal names them
+    update: {
+      all: [
+        { is: { column: 'status', value: 'given' } },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { is: { column: 'status', value: 'withdrawn' } },
+        { self: 'withdrawn_by' },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // who is under the age of consent: marked by a manager or a guardian, seen by the learner too
+    table: 'under_age',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    // (a learner may mark themselves, which only restricts them; lifting or moving a mark is a manager's or guardian's)
+    insert: {
+      all: [
+        { self: 'marked_by' },
+        {
+          any: [
+            manager('tenant_id'),
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+            { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+          ],
+        },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+    updateCheck: {
+      all: [
+        { self: 'marked_by' },
+        { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+      ],
+    },
+    delete: { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+  },
+  {
+    // a request that a guardian consent: made by a manager or the learner, seen by them and the guardian
+    table: 'guardian_requests',
+    select: {
+      any: [
+        {
+          all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'subject_id' }, { self: 'guardian_id' }, { self: 'requested_by' }] }],
+        },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'requested_by' },
+        { any: [manager('tenant_id'), { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] }] },
+      ],
+    },
+  },
+  {
+    // the DPA: every member sees whether the tenant signed it; only its owner signs, and a signature is never changed
+    table: 'dpa_signatures',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'signed_by' }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
+  },
 ];
 
 const ident = (c: string): string => {
@@ -169,6 +284,7 @@ export function ruleSql(r: RowRule, top = false): string {
       ? `inst.person_holds(${ident(r.member.tenant)}, array[${r.member.roles.map(literal).join(', ')}])`
       : `inst.person_holds(${ident(r.member.tenant)})`;
   if ('founder' in r) return `inst.person_founds(${ident(r.founder)})`;
+  if ('marked' in r) return `inst.person_marked(${ident(r.marked.tenant)}, ${ident(r.marked.person)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
   if ('contains' in r) return `${literal(r.contains.value)} = any (${ident(r.contains.column)})`;
   if ('isNull' in r) return `${ident(r.isNull)} is null`;
@@ -211,6 +327,8 @@ export interface RowFacts {
   holds(tenant: string, roles?: readonly Role[]): boolean;
   founds(tenant: string): boolean;
   related(tenant: string, relation: Relation, object: string): boolean;
+  /** the person is marked under the age of consent in the tenant (inst.person_marked) */
+  marked(tenant: string, person: string): boolean;
 }
 
 /** Whether a row passes a rule, in memory: the same answer as the generated SQL. */
@@ -232,6 +350,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.related.tenant);
     const o = text(r.related.object);
     return t !== null && o !== null && f.related(t, r.related.relation, o);
+  }
+  if ('marked' in r) {
+    const t = text(r.marked.tenant);
+    const p = text(r.marked.person);
+    return t !== null && p !== null && f.marked(t, p);
   }
   if ('contains' in r) {
     const v = row[r.contains.column];

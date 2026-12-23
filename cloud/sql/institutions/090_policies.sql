@@ -88,3 +88,46 @@ drop policy if exists oversight_items_own on inst.oversight_items;
 create policy oversight_items_read on inst.oversight_items for select using ((requested_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy oversight_items_create on inst.oversight_items for insert with check (requested_by = inst.current_person() and inst.person_holds(tenant_id) and status = 'pending' and decided_by is null and decided_at is null);
 create policy oversight_items_change on inst.oversight_items for update using (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending') with check (inst.person_holds(tenant_id, array['owner', 'admin']) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());
+
+-- consents
+alter table inst.consents enable row level security;
+drop policy if exists consents_read on inst.consents;
+drop policy if exists consents_create on inst.consents;
+drop policy if exists consents_change on inst.consents;
+drop policy if exists consents_remove on inst.consents;
+drop policy if exists consents_own on inst.consents;
+create policy consents_read on inst.consents for select using ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy consents_create on inst.consents for insert with check (given_by = inst.current_person() and status = 'given' and withdrawn_at is null and ((subject_id = inst.current_person() and inst.person_holds(tenant_id) and basis = 'self') or (inst.person_related(tenant_id, 'guardian_of', subject_id) and inst.person_marked(tenant_id, subject_id) and basis = 'guardian')));
+create policy consents_change on inst.consents for update using (status = 'given' and ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id))) with check (status = 'withdrawn' and withdrawn_by = inst.current_person() and ((subject_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', subject_id)));
+
+-- under_age
+alter table inst.under_age enable row level security;
+drop policy if exists under_age_read on inst.under_age;
+drop policy if exists under_age_create on inst.under_age;
+drop policy if exists under_age_change on inst.under_age;
+drop policy if exists under_age_remove on inst.under_age;
+drop policy if exists under_age_own on inst.under_age;
+create policy under_age_read on inst.under_age for select using ((person_id = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_related(tenant_id, 'guardian_of', person_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy under_age_create on inst.under_age for insert with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id) or (person_id = inst.current_person() and inst.person_holds(tenant_id))));
+create policy under_age_change on inst.under_age for update using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id)) with check (marked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id)));
+create policy under_age_remove on inst.under_age for delete using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_related(tenant_id, 'guardian_of', person_id));
+
+-- guardian_requests
+alter table inst.guardian_requests enable row level security;
+drop policy if exists guardian_requests_read on inst.guardian_requests;
+drop policy if exists guardian_requests_create on inst.guardian_requests;
+drop policy if exists guardian_requests_change on inst.guardian_requests;
+drop policy if exists guardian_requests_remove on inst.guardian_requests;
+drop policy if exists guardian_requests_own on inst.guardian_requests;
+create policy guardian_requests_read on inst.guardian_requests for select using ((inst.person_holds(tenant_id) and (subject_id = inst.current_person() or guardian_id = inst.current_person() or requested_by = inst.current_person())) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy guardian_requests_create on inst.guardian_requests for insert with check (requested_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin']) or (subject_id = inst.current_person() and inst.person_holds(tenant_id))));
+
+-- dpa_signatures
+alter table inst.dpa_signatures enable row level security;
+drop policy if exists dpa_signatures_read on inst.dpa_signatures;
+drop policy if exists dpa_signatures_create on inst.dpa_signatures;
+drop policy if exists dpa_signatures_change on inst.dpa_signatures;
+drop policy if exists dpa_signatures_remove on inst.dpa_signatures;
+drop policy if exists dpa_signatures_own on inst.dpa_signatures;
+create policy dpa_signatures_read on inst.dpa_signatures for select using (inst.person_holds(tenant_id));
+create policy dpa_signatures_create on inst.dpa_signatures for insert with check (signed_by = inst.current_person() and inst.person_holds(tenant_id, array['owner']));

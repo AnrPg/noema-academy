@@ -33,3 +33,25 @@ Schools must keep grades for years; learners may ask for erasure; every sensitiv
   hold again: its head then differs from a head read earlier, so heads kept outside the database (a later task) close that.
 - Gates: `tests/audit_chain.js` (every field of every entry changed in turn, an entry removed, swapped, forged and re-hashed)
   and `tests/rls_isolation.py` (the SQL hashing recomputed in Python, tampering by the database's owner found).
+
+## Implementation of consent and the DPA (I1-CONS, phase 2)
+
+- A consent (`cloud/sql/institutions/005_consent.sql`, `src/contracts/consent.ts`) is for one purpose (`learning_data`,
+  `ai_features`, `communications`, `media`, `research`) and one version of its text (`<text id>@<date>`). The learner
+  gives it for themselves; while they are under the age of consent a guardian (a person in `guardian_of` to them) does,
+  and only then (the policies also refuse a guardian's consent for a learner with no under-age mark).
+  The learner and their guardians withdraw it at any time; a withdrawal is never undone, a new consent is given instead,
+  and it changes only the withdrawal columns (the API's role may update no others: the consent's evidence stays).
+  The learner, their guardians and the tenant's managers read them (`iam.get_consents`); nobody else does.
+- Who is under the age of consent is marked by a manager or a guardian (`iam.request_guardian_consent`, which also asks a
+  guardian to consent), with an optional day the learner comes of age, from which they consent for themselves. No birth
+  date is stored (data minimisation; chosen 2026-12-23, easy to change). A learner may mark themselves (it only
+  restricts them); moving or lifting a mark is a manager's or a guardian's. The age per country is `CONSENT_AGE` (Greece 15).
+- Withdrawal stops the processing from the next event on: a consumer of events about a learner wraps its handler in
+  `withConsent` (`src/features/identity/application/consent.ts`), which asks `inst.consent_in_force` (a yes or no for any
+  member of the tenant, nothing more) before every event and skips the event without consent.
+- The DPA (GDPR art. 28): the tenant's owner alone signs a version, once (`audit.sign_dpa`, with the signer's name and
+  role, which stay out of events); every member sees whether it is signed (`audit.get_dpa`). Admitting learners without a
+  signed DPA is refused from E1-INV on, which checks `ConsentStore.dpa`.
+- Giving, withdrawing and signing are a person's own acts: they are served over HTTP, not to agents over MCP. Every
+  change and refusal is audited. Gates: `tests/consent_withdraw.js` and `tests/rls_isolation.py`.
