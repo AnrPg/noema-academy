@@ -19,6 +19,7 @@ import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
 import { gradebookContract } from '../../ports/contract/gradebook.contract.ts';
 import { pendingContract } from '../../ports/contract/pending.contract.ts';
+import { insightContract } from '../../ports/contract/insight.contract.ts';
 import { qualityContract } from '../../ports/contract/quality.contract.ts';
 import { tutorReportsContract } from '../../ports/contract/tutor-reports.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
@@ -96,6 +97,7 @@ tutoringContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 ledgerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 gradebookContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 pendingContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+insightContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutorReportsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 qualityContract('memory', () => {
   const t = memoryTenancy(memoryOutbox(() => T0));

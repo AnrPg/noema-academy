@@ -126,6 +126,16 @@ It is no AI system and takes no decision about a person.
 - **Status:** built (LX-PROG, phase 1). Progress views and mastery criteria; a level test is proposed, never imposed
   (`learn.get_progress`; Progress tabs: skills, my mistakes, memory, the week, how I learn).
 
+### Ξ22
+
+- **Status:** built (LX-CLASS part 1, phase 2, ADR 047). The class picture (`report.get_class_insight`,
+  `report.get_class_misconception_map`, `plan.add_reteach`): what the class knows, where it gets stuck, who needs help, what
+  to teach again and the misconceptions it picks, worked out from the answers of the learners whose share contract lets
+  them through (`src/features/analytics/domain/insight.ts`). Counts and shares with fixed thresholds, no model.
+- **Oversight:** the teacher decides what the class does; every cell shows how many learners it rests on and its 95 %
+  interval, and is held back under 5 learners; groups are proposals the teacher plans or not; no ranking of learners.
+  Tests: tests/class_insight.js, src/features/analytics/domain/insight.test.ts.
+
 ### Ξ28
 
 - **Status:** built (L2-EVAL, LX-OUT, phase 1). Pre-declared outcome measures and guard measures; no experiments between

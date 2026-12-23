@@ -33,6 +33,8 @@ import { ledgerFor } from './ledger.ts';
 import { gradebookFor } from './gradebook.ts';
 import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
+import { insightFor } from './insight.ts';
+import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
 import type { ItemStatsWork } from '../../ports/quality.ts';
@@ -108,6 +110,7 @@ interface Tables {
   gradebooks: Map<string, Gradebook>;
   gradeScales: Scale[];
   gradeEntries: GradeEntry[];
+  classReteach: Reteach[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -167,6 +170,7 @@ const copy = (t: Tables): Tables => ({
   gradebooks: new Map(t.gradebooks),
   gradeScales: [...t.gradeScales],
   gradeEntries: [...t.gradeEntries],
+  classReteach: [...t.classReteach],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -786,6 +790,19 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        // the class picture: the person leaves the groups of planned reteaching lessons; who planned one stays, anonymised
+        let grouped = 0;
+        let planned = 0;
+        db.t.classReteach = db.t.classReteach.map(r =>
+          r.tenantId !== t
+            ? r
+            : {
+                ...r,
+                learners: r.learners.includes(who) ? (grouped++, r.learners.filter(x => x !== who)) : r.learners,
+                madeBy: r.madeBy === who ? (planned++, anon) : r.madeBy,
+              },
+        );
+        Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
         // tutoring: the person's clients, as a learner or as a tutor, go with their notes and bookings, and their
         // availability; who booked or cancelled someone else's lesson stays, anonymised
         const clients = new Set(
@@ -1809,6 +1826,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     gradebooks: new Map(),
     gradeScales: [],
     gradeEntries: [],
+    classReteach: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1859,6 +1877,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             ledger: ledgerFor(db, factsFor(db, person)),
             gradebook: gradebookFor(db, factsFor(db, person)),
             pending: pendingFor(db, factsFor(db, person)),
+            insight: insightFor(db, factsFor(db, person)),
             quality: itemStatsFor(db, factsFor(db, person)),
             outbox: buffered,
           });

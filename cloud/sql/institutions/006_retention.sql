@@ -226,6 +226,15 @@ begin
       execute 'update inst.peer_reviews set authors = array_remove(authors, $2) where tenant_id = $1 and $2 = any (authors)'
         using r.tenant_id, r.subject_id;
     end if;
+    -- the class picture (024_class_insight.sql): the person leaves the groups of planned reteaching lessons; who planned
+    -- one stays, anonymised (the picture itself is never stored)
+    if to_regclass('inst.class_reteach') is not null then
+      execute 'update inst.class_reteach set learners = array_remove(learners, $2) where tenant_id = $1 and $2 = any (learners)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_learners', n);
+      execute 'update inst.class_reteach set made_by = $3 where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('class_reteach_made_by', n);
+    end if;
     -- tutoring (019_tutoring.sql): the person's clients, as a learner or as a tutor, go with their notes and bookings, and
     -- their availability; who booked or cancelled someone else's lesson stays, anonymised
     if to_regclass('inst.tutor_ledger') is not null then

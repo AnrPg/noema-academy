@@ -236,6 +236,16 @@ create policy shared_events_read on inst.shared_events for select using (person_
 create policy shared_events_create on inst.shared_events for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id));
 create policy shared_events_change on inst.shared_events for update using (person_id = inst.current_person() and detail = 'aggregate') with check (person_id = inst.current_person() and detail = 'aggregate');
 
+-- class_reteach
+alter table inst.class_reteach enable row level security;
+drop policy if exists class_reteach_read on inst.class_reteach;
+drop policy if exists class_reteach_create on inst.class_reteach;
+drop policy if exists class_reteach_change on inst.class_reteach;
+drop policy if exists class_reteach_remove on inst.class_reteach;
+drop policy if exists class_reteach_own on inst.class_reteach;
+create policy class_reteach_read on inst.class_reteach for select using (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy class_reteach_create on inst.class_reteach for insert with check (made_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+
 -- notify_prefs
 alter table inst.notify_prefs enable row level security;
 drop policy if exists notify_prefs_read on inst.notify_prefs;
