@@ -37,7 +37,10 @@ const PENDING = {
 };
 /** The generator types the core builds itself (lang-exercises.ts); any other type comes from a later section (GEN). */
 const CORE_TYPES = new Set(['inflect', 'principal_parts', 'gender_article', 'measure_word', 'sentence_meaning', 'build_sentence', 'word_order', 'transform', 'quiz']);
-const GEN_PORTED = [];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
+const GEN_PORTED = [
+  'glyph_form', 'transliterate', 'vowelize', 'tone_mark', 'char_compose', 'trace', 'spell',   // P4 (lang-script)
+  'listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak',         // P9 (lang-speech)
+];   // the GEN types ported so far by the sections' porters: add them here as they land (e.g. 'paradigm')
 /** Does exercises(C, …, code, fid, {auto}) use a generator of a section not ported yet? */
 function genPending(C, code, fid, auto) {
   const g = C.lang[code].grammar[fid]; if (!g) return false;
@@ -291,7 +294,82 @@ for (const dir of COURSES) {
       for (let i = 0; i < Math.min(chars.length, 6); i++) check('knownSplit', `${code} ${s.id} @${i}`, (R, w) => [C[w], code, chars, i, 1]);
     }
     for (const nid of C0.order) check('applies', `${code} ${nid}`, () => [C0.nodes[nid], code, X.typology]);
+
+    /* P4 — scripts and input */
+    const M0 = OLD.scriptModule(C0, code), keys = M0 ? M0.order.slice(0, QUICK ? 8 : 40) : [];
+    check('scriptTypes', code, (R, w) => [C[w], code]);
+    for (const key of keys) {
+      for (const [d, g] of [[1, 'good'], [2, 'good'], [5, true], [9, 'easy'], [30, 'again'], [31, 'hard']]) check('reviewGlyph', `${code} ${key} d${d}`, (R, w) => [C[w], L[w], code, key, d % 2 ? 'r' : 'p', g, d]);
+      check('introduceGlyph', `${code} ${key}`, (R, w) => [C[w], L[w], code, key, 3]);
+      for (const pos of ['isolated', 'initial', 'medial', 'final', 'regular']) check('glyphForm', `${code} ${key} ${pos}`, (R, w) => [C[w], code, key, pos]);
+    }
+    check('reviewGlyph', `${code} unknown`, (R, w) => [C[w], L[w], code, 'nope', 'r', true, 1]);
+    if (keys[0]) check('reviewGlyph', `${code} bad track`, (R, w) => [C[w], L[w], code, keys[0], 'x', true, 1]);
+    check('introduceGlyph', `${code} fresh`, (R, w) => [C[w], L[w], code, 'fresh-key', 4]);
+    check('scriptState', code, (R, w) => [C[w], L[w], code]);
+    check('scriptState', code + ' k', (R, w) => [C[w], L[w], code, K[w]]);
+    check('needsTranslit', code, (R, w) => [C[w], L[w], code]);
+    for (const day of [1, 10, 60]) check('scriptSession', `${code} d${day}`, (R, w) => [C[w], L[w], code, day, { rng: rngOf(day), k: K[w] }]);
+    check('scriptSession', `${code} n6`, (R, w) => [C[w], L[w], code, 5, { n: 6, rng: rngOf(2) }]);
+    for (const type of [undefined, 'glyph_form', 'transliterate', 'vowelize', 'tone_mark', 'char_compose', 'trace', 'spell', 'nope'])
+      check('scriptItems', `${code} ${type}`, (R, w) => [C[w], L[w], code, { type, rng: rngOf(5), max: QUICK ? 10 : 40 }]);
+    const fresh = { old: OLD.newLearner(C.old), new: NEW.newLearner(C.new) };
+    for (const type of ['glyph_form', 'transliterate', 'spell']) check('scriptItems', `${code} ${type} new learner`, (R, w) => [C[w], fresh[w], code, { type, rng: rngOf(6) }]);
+    for (const id of ids.slice(0, QUICK ? 15 : 60)) {
+      const lx = X.lex[id], lemma = lx.lemma;
+      check('letterClusters', `${code} ${id}`, (R, w) => [C[w], code, lemma]);
+      check('glyphPositions', `${code} ${id}`, (R, w) => [C[w], code, lemma]);
+      for (const pref of ['full', 'fading', 'none', undefined]) {
+        check('markLevel', `${code} ${id} ${pref}`, (R, w) => [C[w], L[w], code, id, pref]);
+        check('textMarkLevel', `${code} ${id} ${pref}`, (R, w) => [C[w], L[w], code, lemma, pref]);
+      }
+      for (const lv of ['full', 'light', 'none']) check('fadeMarks', `${code} ${id} ${lv}`, () => [code, lemma, lv]);
+      const stripped = OLD.stripMarks(code, lemma);
+      for (const typed of [lemma, stripped, lemma.toLowerCase(), lemma.replace(/ß/g, 'ss'), lemma.replace(/[äöü]/g, c => ({ ä: 'a', ö: 'o', ü: 'u' })[c]), stripped.slice(0, -1) + 'x', '', 'nǐ hǎo', lx.trad || lemma, lemma + ' '])
+        check('checkTyped', `${code} ${id} ${show(typed)}`, (R, w) => [C[w], code, id, typed]);
+      check('checkTyped', `${code} ${id} forms`, (R, w) => [C[w], code, id, Object.values(lx.forms || {})[0] || 'q', { forms: Object.values(lx.forms || {}) }]);
+      if (lx.pinyin) for (const t of [lx.pinyin, OLD.pinyinMarksToNumbers(lx.pinyin), OLD.stripMarks('zh', lx.pinyin).normalize('NFD').replace(/[\u0300-\u036f]/g, '')]) {
+        check('pinyinCandidates', `${code} ${show(t)}`, (R, w) => [C[w], code, t, { known: K[w].R }]);
+        check('pinyinCandidates', `${code} ${show(t)} max2`, (R, w) => [C[w], code, t, { max: 2 }]);
+      }
+      /* P9 — listening and speaking */
+      check('soundKey', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('homophones', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('spokenTones', `${code} ${id}`, (R, w) => [C[w], code, id]);
+      check('romanize', `${code} ${id}`, () => [code, lemma]);
+      check('spokenFold', `${code} ${id}`, () => [code, lemma]);
+      check('speechText', `${code} ${id}`, (R, w) => [C[w], code, lemma]);
+      check('speechPlain', `${code} ${id}`, (R, w) => [C[w], code, lemma]);
+    }
+    check('pinyinCandidates', `${code} ni3`, (R, w) => [C[w], code, 'ni3']);
+    check('pinyinCandidates', `${code} hao`, (R, w) => [C[w], code, 'hao']);
+    check('speechTag', code, (R, w) => [C[w], code]);
+    for (const type of OLD.SPEECH_TYPES.concat(['nope']))
+      for (const [ci, caps] of [null, { noListen: true }, { noSpeak: true }, { recognize: false }, { listen: { [code]: true }, recognize: { xx: true } }].entries()) {
+        const opts = { rng: rngOf(ci + 11), max: QUICK ? 6 : 20, caps };
+        check('speechItems', `${code} ${type} ${show(caps)}`, (R, w) => [C[w], L[w], code, type, { ...opts, rng: rngOf(ci + 11), k: K[w] }]);
+        if (ci === 0) {
+          check('speechItems', `${code} ${type} words P`, (R, w) => [C[w], L[w], code, type, { rng: rngOf(3), caps, wordsOnly: true, P: true }]);
+          check('speechItems', `${code} ${type} fn`, (R, w) => [C[w], L[w], code, type, { rng: rngOf(4), caps, fn: 'f', words: ids.slice(0, 10), pos: 'NOUN', minWords: 1, maxWords: 4 }]);
+          const items = OLD.speechItems(C.old, L.old, code, type, { ...opts, rng: rngOf(ci + 11) });
+          for (const [n, it] of items.entries()) {
+            const ans = String(it.answer ?? it.say ?? '');
+            for (const text of [ans, OLD.stripMarks(code, ans), ans.toLowerCase(), ans.slice(0, -1), '', '3 ' + ans])
+              check('checkDictation', `${code} ${type} #${n} ${show(text)}`, (R, w) => [C[w], code, it, text]);
+            for (const alts of [ans, [ans.toUpperCase(), ans], [''], [], 'xyz qq', ['12', ans + ' 3'], [String(it.say || '').split(' ').reverse().join(' ')]])
+              check('checkSpoken', `${code} ${type} #${n} ${show(alts)}`, (R, w) => [C[w], code, it, alts]);
+            for (const ok of [true, false]) check('speechRecord', `${code} ${type} #${n} ${ok}`, (R, w) => [C[w], L[w], it, ok, 50]);
+          }
+        }
+      }
+    check('checkDictation', `${code} missing sentence`, (R, w) => [C[w], code, { kind: 'sentence', sentence: 'nope' }, 'x']);
+    check('checkSpoken', `${code} missing`, (R, w) => [C[w], code, { kind: 'sentence', sentence: 'nope' }, ['x']]);
+    check('speechRecord', `${code} unknown language`, (R, w) => [C[w], L[w], { lang: 'xx', type: 'speak' }, true, 1]);
   }
+  check('parallelLanes', name, (R, w) => [C[w]]);
+  check('parallelLanes', name + ' some', (R, w) => [C[w], langs.slice(1), { order: C0.order.slice().reverse() }]);
+  for (const day of [1, 20, 90]) for (const caps of [undefined, null, { noSpeak: true }, { recognize: false }, { noListen: true }]) check('speechPlan', `${name} d${day} ${show(caps)}`, (R, w) => [C[w], L[w], caps === undefined ? { day } : { day, caps, n: 3 }]);
+  check('speechPlan', name + ' default', (R, w) => [C[w], L[w]]);
   check('nextLessons', name, (R, w) => [C[w], L[w], langs, Object.fromEntries(langs.map(c => [c, R.known(C[w], L[w], c)]))]);
   for (const day of [1, 20, 40, 90]) for (const minutes of [5, 30]) check('planSession', `${name} d${day} ${minutes}'`, (R, w) => [C[w], L[w], { day, minutes }]);
   check('planSession', `${name} no day`, (R, w) => [C[w], L[w]]);
@@ -299,6 +377,22 @@ for (const dir of COURSES) {
   for (const nat of [{ code: 'el' }, { code: 'ar' }, { name: 'Quenya', family: 'Semitic' }]) check('nativeOf', `${name} ${show(nat)}`, (R, w) => [C[w], nat]);
   console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
+/* P4 and P9 without a course */
+for (const [c, t] of [[['你', '好'], [3, 3]], [['不', '是'], [4, 4]], [['老', '虎', '好'], [3, 3, 3]], [['我', '很', '好'], [3, 3, 3]], [['一'], [1]], [['好'], [3]]])
+  check('toneSandhi', show(c), () => [c, t]);
+for (const t of ['ni3hao3', 'ni hao', 'nǐhǎo', 'lv4', "xi'an", 'zhongguo', 'hello', '', null, 'ma0', 'a9', '3', 'shi4 bu2 shi4', 'nü3er2']) check('parsePinyin', show(t), () => [t]);
+for (const [a, b] of [['Haus', 'Hause'], ['Straße', 'Strasse'], ['', 'x'], ['abc', ''], ['über', 'uber'], ['שָׁלוֹם', 'שלום'], ['你好', '你们好']]) check('letterDiff', show([a, b]), () => [a, b]);
+const STROKES = [[[0, 0], [100, 0], [200, 0]], [[200, 0], [0, 0]], [[0, 0]], [], [[0, 0], [0, 500], [10, 900]], [[5, 5], [95, 10], [210, 3]]];
+for (const a of STROKES) { check('resample', show(a), () => [a]); check('resample', show(a) + ' 5', () => [a, 5]); for (const b of STROKES.filter(x => x.length >= 2)) check('strokeMatch', show([a, b]), () => [a, b]); }
+for (const x of ['⿰女子', '⿱艹化', '？', '', null, '⿻口一']) check('idsParts', show(x), () => [x]);
+for (const [code, t] of [['he', 'שָׁלוֹם'], ['he', 'בַּיִת'], ['he', 'רוּחַ'], ['he', 'סֵפֶר־תּוֹרָה'], ['ar', 'السَّلَامُ عَلَيْكُمْ'], ['ar', 'كِتَابٌ'], ['ar', 'مَدْرَسَةٌ'], ['ar', 'القَمَرُ'], ['de', 'Haus']])
+  { check('romanize', show([code, t]), () => [code, t]); check('spokenFold', show([code, t]), () => [code, t]); check('speechText', show([code, t]), () => [null, code, t]); check('speechPlain', show([code, t]), () => [null, code, t]); check('fadeMarks', show([code, t]), () => [code, t, 'light']); }
+const VOICES = [{ name: 'A', lang: 'de-DE', localService: true }, { name: 'B', lang: 'de_AT', localService: false }, { name: 'C', lang: 'zh-HK' }, { name: 'D', lang: 'zh-CN', localService: false }, { name: 'E', lang: 'iw-IL' }, { name: 'F', lang: 'yue-Hant-HK' }, { name: 'G', lang: 'zh-TW' }];
+for (const tag of ['de-DE', 'de', 'zh-CN', 'he-IL', 'ar-SA', 'zh-HK']) { check('voicesFor', tag, () => [VOICES, tag]); for (const n of [null, 'B', 'Z']) check('pickVoice', `${tag} ${n}`, () => [VOICES, tag, n]); }
+for (const code of ['de', 'zh', 'xx']) check('speechTag', code, () => [null, code]);
+for (const caps of [null, { noListen: true }, { listen: { de: true } }]) { check('setSpeechCaps', show(caps), () => [caps]); check('getSpeechCaps', show(caps), () => []); }
+check('setSpeechCaps', 'reset', () => [null]);
+for (const it of [null, {}, { seen: 1 }, { seen: 1, r: { ivl: 4, streak: 2 } }, { r: { ivl: 4, streak: 2 }, p: { ivl: 30, streak: 3 } }, { r: { ivl: 4, streak: 2 }, p: { ivl: 4, streak: 2 } }]) check('glyphTrackState', show(it), () => [it]);
 check('dayNumber', 'a date', () => [new Date(Date.UTC(2026, 11, 24, 12))]);
 for (const loc of ['el', null]) check('setExplainLocale', show(loc), () => [loc]);   // Node has no NoemaI18n: the English catalog either way
 for (const seed of [0, 1, 12345]) { check('seeded', String(seed), () => [seed], { post: f => [f(), f(), f()] }); check('shuffled', String(seed), () => [[1, 2, 3, 4, 5, 6], rngOf(seed)]); }

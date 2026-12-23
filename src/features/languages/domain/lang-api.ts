@@ -81,11 +81,62 @@ export { checkBuilt, exercises, GEN, lessonCheck, wordItems } from './lang-exerc
 export { nextLessons, planSession } from './lang-session.ts';
 export { dayNumber } from './lang-day.ts';
 
-// P4 — scripts and input (lang-script.ts; the rest of the section is still in engine/langcore.js)
-export { knownSplit, ownSegmentation, scriptModule } from './lang-script.ts';
+// P4 — scripts and input (lang-script.ts)
+export {
+  checkTyped,
+  fadeMarks,
+  GEN_SCRIPT,
+  glyphForm,
+  glyphPositions,
+  glyphTrackState,
+  idsParts,
+  introduceGlyph,
+  knownSplit,
+  letterClusters,
+  letterDiff,
+  markLevel,
+  needsTranslit,
+  ownSegmentation,
+  parallelLanes,
+  parsePinyin,
+  pinyinCandidates,
+  resample,
+  reviewGlyph,
+  scriptItems,
+  scriptModule,
+  scriptSession,
+  scriptState,
+  scriptTypes,
+  strokeMatch,
+  textMarkLevel,
+  toneSandhi,
+} from './lang-script.ts';
 // P5 — grammar lane (lang-grammar.ts; the rest of the section is still in engine/langcore.js)
 export { autoGenerators, P5_TYPES } from './lang-grammar.ts';
 // P6 — polyglot layer (lang-poly.ts; the rest of the section is still in engine/langcore.js)
 export { glossKey, hash36, meaningKeyOf, seeded } from './lang-poly.ts';
 // P7 — production and reading (lang-prod.ts; the rest of the section is still in engine/langcore.js)
 export { clockOf, dateOf, MONTHS, WEEKDAYS } from './lang-prod.ts';
+// P9 — listening and speaking (lang-speech.ts)
+export {
+  checkDictation,
+  checkSpoken,
+  getSpeechCaps,
+  homophones,
+  pickVoice,
+  romanize,
+  setSpeechCaps,
+  soundKey,
+  SPEECH_RATE,
+  SPEECH_TAGS,
+  SPEECH_TYPES,
+  speechItems,
+  speechPlain,
+  speechPlan,
+  speechRecord,
+  speechTag,
+  speechText,
+  spokenFold,
+  spokenTones,
+  voicesFor,
+} from './lang-speech.ts';
