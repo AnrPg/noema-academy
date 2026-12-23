@@ -13,6 +13,8 @@
  *  · A teacher may ask for handed-in work again (assign.request_resubmission, docs/adr/038): what was handed in stays as
  *    an earlier version, and the learner works on the next one, with its own parts and the due time the teacher gave
  *    (none: never late).
+ *  · Group work (docs/adr/039): a group hands in one submission; any member starts it, sends parts and hands it in, and
+ *    every member reads it.
  * Every change and refusal is audited; events carry ids only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -102,6 +104,7 @@ const submissionView = (s: Submission, parts: readonly Record<string, unknown>[]
   penalty: s.penalty,
   version: s.version,
   ...(s.dueAt !== null ? { dueAt: iso(s.dueAt) } : {}),
+  ...(s.groupId !== null ? { groupId: s.groupId, members: s.members } : {}),
 });
 
 interface Ref {
@@ -187,6 +190,8 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
     const person = ctx.principal.id;
     const was = await tx.submit.of(a.id, person);
     if (was) return { submission: was, event: null } as const;
+    // in a group of the assignment, the group's one submission (docs/adr/039)
+    const group = (await tx.assign.groups(a.id)).find(g => g.members.includes(person)) ?? null;
     const s: Submission = {
       id: safeId('sb_', d.newId()),
       tenantId: a.tenantId,
@@ -207,6 +212,8 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       penalty: 0,
       version: 1,
       dueAt: null,
+      groupId: group?.id ?? null,
+      members: group ? [...group.members] : null,
     };
     if (!(await tx.submit.start(s))) {
       const now2 = await tx.submit.of(a.id, person);
@@ -466,7 +473,8 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
       if ('error' in t) return err(t.error);
       const a = t.assignment;
       const [learners, list] = await Promise.all([learnersOf(tx, a.classId), tx.submit.forAssignment(a.id)]);
-      const by = new Map(list.map(s => [s.learnerId, s]));
+      // a group's one submission stands for each of its members
+      const by = new Map(list.flatMap(s => (s.members ?? [s.learnerId]).map(l => [l, s] as const)));
       const ids = new Set([...learners.filter(l => addressedTo(a, l)), ...by.keys()]);
       const rows = await Promise.all(
         [...ids].sort().map(async l => {
@@ -479,6 +487,7 @@ export function handleSubmissionOperations(bus: OperationBus, d: SubmissionDeps)
             // an asked-again version has the due time the teacher gave (none: left out)
             ...(s.version === 1 ? { dueAt: iso(due) } : s.dueAt !== null ? { dueAt: iso(s.dueAt) } : {}),
             submissionId: s.id,
+            ...(s.groupId !== null ? { groupId: s.groupId } : {}),
             version: s.version,
             parts: (await tx.submit.parts(s.id)).filter(p => p.version === s.version).length,
             ...(s.submittedAt !== null ? { submittedAt: iso(s.submittedAt) } : {}),

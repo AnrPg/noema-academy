@@ -25,6 +25,7 @@ import { dropParts, memoryFileGarbage, submissionsFor } from './submissions.ts';
 import { dropFeedback, feedbackFor } from './feedback.ts';
 import type { Grade, InlineComment, Rubric } from '../../contracts/feedback.ts';
 import type { Submission, SubmissionPart, SubmissionVersion } from '../../contracts/submissions.ts';
+import type { Group } from '../../contracts/groups.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
@@ -79,6 +80,7 @@ interface Tables {
   pushSubs: PushSubscription[];
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
+  groups: Group[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -123,6 +125,7 @@ const copy = (t: Tables): Tables => ({
   pushSubs: [...t.pushSubs],
   assignments: new Map(t.assignments),
   variants: [...t.variants],
+  groups: [...t.groups],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -699,6 +702,26 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
             hooked++;
           }
         anonymised['webhook_subscriptions_created_by'] = hooked;
+        // group work: the person leaves their groups; a group's work stays with the others, as the next member's
+        db.t.groups = db.t.groups.filter(g => !(g.tenantId === t && g.members.length === 1 && g.members[0] === who));
+        let left = 0;
+        db.t.groups = db.t.groups.map(g =>
+          g.tenantId === t && g.members.includes(who) ? (left++, { ...g, members: g.members.filter(x => x !== who) }) : g,
+        );
+        anonymised['assignment_groups_members'] = left;
+        let kept = 0;
+        for (const [k, s] of db.t.submissions) {
+          if (s.tenantId !== t || s.groupId === null || !s.members?.includes(who)) continue;
+          const rest = s.members.filter(x => x !== who);
+          const next = rest[0];
+          if (next === undefined) continue;
+          kept++;
+          db.t.parts = db.t.parts.map(p => (p.submissionId === k && p.learnerId === who ? { ...p, learnerId: next } : p));
+          db.t.grades = db.t.grades.map(g => (g.submissionId === k && g.learnerId === who ? { ...g, learnerId: next } : g));
+          db.t.comments = db.t.comments.map(c => (c.submissionId === k && c.learnerId === who ? { ...c, learnerId: next } : c));
+          db.t.submissions.set(k, { ...s, learnerId: s.learnerId === who ? next : s.learnerId, members: rest });
+        }
+        anonymised['submissions_members'] = kept;
         // submissions: the person's own go, with their parts (whose files wait for the worker)
         const theirs = new Set([...db.t.submissions.values()].filter(x => x.tenantId === t && x.learnerId === who).map(x => x.id));
         erased['submission_parts'] = dropParts(db.t, p => theirs.has(p.submissionId), at);
@@ -1660,6 +1683,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     pushSubs: [],
     assignments: new Map(),
     variants: [],
+    groups: [],
     extensions: [],
     submissions: new Map(),
     parts: [],

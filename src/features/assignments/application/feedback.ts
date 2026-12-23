@@ -235,7 +235,7 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         source: versionSource(s),
         by: ctx.principal.id,
         at: now,
-        to: [s.learnerId],
+        to: [...(s.members ?? [s.learnerId])],
         newId: d.newId,
       });
       const e = event(ctx, 'noema.assign.SubmissionGraded.v1', s.id, a.tenantId, {
@@ -316,7 +316,7 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
         source: versionSource({ id: s.id, version }),
         by: ctx.principal.id,
         at: now,
-        to: [s.learnerId],
+        to: [...(s.members ?? [s.learnerId])],
         newId: d.newId,
       });
       const e = event(ctx, 'noema.assign.ResubmissionRequested.v1', s.id, a.tenantId, {

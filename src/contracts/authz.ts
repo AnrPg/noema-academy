@@ -503,10 +503,16 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   },
   // submissions (A1-ASG, part 2): a learner starts and hands in their own, in a class they are in (the database checks
   // the assignment is published to them); a class's teachers and the tenant's managers read them
+  // (group work, docs/adr/039: every member of the group, listed in `members`, as the learner who started it)
   {
     table: 'submissions',
     select: {
-      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+      any: [
+        { self: 'learner_id' },
+        { listsSelf: 'members' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
     },
     insert: {
       all: [
@@ -515,23 +521,44 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         { inClass: { tenant: 'tenant_id', class: 'class_id' } },
       ],
     },
-    update: { self: 'learner_id' },
-    updateCheck: { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    update: { any: [{ self: 'learner_id' }, { listsSelf: 'members' }] },
+    updateCheck: {
+      all: [{ any: [{ self: 'learner_id' }, { listsSelf: 'members' }] }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }],
+    },
   },
   {
     table: 'submission_parts',
     select: {
-      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+      any: [
+        { self: 'learner_id' },
+        { listsSelf: 'members' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
     },
     insert: { all: [{ self: 'learner_id' }, { member: { tenant: 'tenant_id' } }] },
-    update: { self: 'learner_id' },
+    update: { any: [{ self: 'learner_id' }, { listsSelf: 'members' }] },
+  },
+  // groups (docs/adr/039): the class reads them; its teachers and the tenant's managers form them, in their own name
+  {
+    table: 'assignment_groups',
+    select: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, manager('tenant_id')] },
+    insert: {
+      all: [{ self: 'formed_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
+    },
+    delete: { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
   },
   // asking for work again (docs/adr/038): a class's teachers and the tenant's managers, in their own name (the trigger
   // copies what was handed in and opens the next version); read as the submission is
   {
     table: 'submission_versions',
     select: {
-      any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')],
+      any: [
+        { self: 'learner_id' },
+        { listsSelf: 'members' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
     },
     insert: {
       all: [
@@ -555,14 +582,28 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   },
   {
     table: 'submission_grades',
-    select: { any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { self: 'learner_id' },
+        { listsSelf: 'members' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
+    },
     insert: {
       all: [{ self: 'graded_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
   },
   {
     table: 'submission_comments',
-    select: { any: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+    select: {
+      any: [
+        { self: 'learner_id' },
+        { listsSelf: 'members' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+      ],
+    },
     insert: {
       all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },

@@ -30,6 +30,7 @@ import {
   PART_KINDS,
   SUBMISSION_ID_PATTERN,
 } from '../../submissions.ts';
+import { GROUP_ID_PATTERN, MAX_GROUP_NAME, MAX_GROUP_SIZE, MAX_GROUPS } from '../../groups.ts';
 import {
   ANCHOR_KINDS,
   COMMENT_ID_PATTERN,
@@ -149,6 +150,8 @@ const SUBMISSION_PROPS = {
   penalty: int({ minimum: 0, maximum: 100 }),
   version: int({ minimum: 1, maximum: MAX_VERSIONS }),
   dueAt: WHEN,
+  groupId: str({ pattern: GROUP_ID_PATTERN }),
+  members: arr(PERSON, { minItems: 1, maxItems: MAX_GROUP_SIZE }),
 };
 const VERSION = int({ minimum: 1, maximum: MAX_VERSIONS });
 /** a version handed in before the work was asked for again */
@@ -618,6 +621,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
               status: oneOf(['none', 'started', 'submitted']),
               dueAt: WHEN,
               submissionId: SUBMISSION_ID,
+              groupId: str({ pattern: GROUP_ID_PATTERN }),
               version: VERSION,
               parts: int({ minimum: 0 }),
               submittedAt: WHEN,
@@ -761,6 +765,58 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
           body: 'The sign flips here.',
         },
       },
+    ],
+    runs: 'server',
+  }),
+  command({
+    name: 'assign.form_groups',
+    context: 'C7',
+    summary: `Form an assignment's groups of the learners it is for: by hand (each learner in one group, 1 to ${String(MAX_GROUP_SIZE)} a group, a name if you like) or at random of about a size. A group hands in one submission, which every member reads, and its grade goes to every member; learners in no group work on their own. Forming them again replaces them, an empty list ends group work, until work on it has started. A teacher of the class or a manager.`,
+    audiences: ['admin', 'teacher'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        assignmentId: ASSIGNMENT_ID,
+        groups: arr(
+          obj({ name: str({ minLength: 1, maxLength: MAX_GROUP_NAME }), members: arr(PERSON, { minItems: 1, maxItems: MAX_GROUP_SIZE }) }, [
+            'members',
+          ]),
+          { maxItems: MAX_GROUPS },
+        ),
+        size: int({ minimum: 1, maximum: MAX_GROUP_SIZE }),
+      },
+      ['tenantId', 'assignmentId'],
+    ),
+    output: obj(
+      {
+        assignmentId: ASSIGNMENT_ID,
+        groups: arr(
+          obj(
+            {
+              id: str({ pattern: GROUP_ID_PATTERN }),
+              number: int({ minimum: 1, maximum: MAX_GROUPS }),
+              name: str(),
+              members: arr(PERSON),
+            },
+            ['id', 'number', 'members'],
+          ),
+        ),
+      },
+      ['assignmentId', 'groups'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['GroupsFormed'],
+    examples: [
+      {
+        title: 'Two by hand',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          assignmentId: 'as_abc123',
+          groups: [{ name: 'Lab A', members: ['u_ana', 'u_ben'] }, { members: ['u_cleo', 'u_dan', 'u_eve'] }],
+        },
+      },
+      { title: 'At random, in threes', audience: 'teacher', input: { tenantId: 'tn_abc123', assignmentId: 'as_abc123', size: 3 } },
     ],
     runs: 'server',
   }),

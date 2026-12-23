@@ -1,11 +1,24 @@
 /**
  * AssignmentStore over cloud/sql/institutions/013_assignments.sql (plan A1-ASG). It runs in the tenancy transaction,
  * which names the person; row-level security decides what that person reads and writes, the column grants what may
- * change. Statements are parameterised; lists travel as JSON.
+ * change; groups (016_groups.sql) are replaced whole. Statements are parameterised; lists travel as JSON.
  */
 import type { Assignment, AssignmentSource, AssignmentVariant, Extension, LatePolicy } from '../../contracts/assignments.ts';
+import type { Group } from '../../contracts/groups.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
 import type { SqlClient } from '../../ports/sql.ts';
+
+interface GroupRow {
+  id: string;
+  tenant_id: string;
+  class_id: string;
+  assignment_id: string;
+  number: number;
+  name: string | null;
+  members: string[];
+  formed_by: string;
+  formed_at: number | string;
+}
 
 interface AssignmentRow {
   id: string;
@@ -179,6 +192,38 @@ export function pgAssignmentStore(tx: SqlClient): AssignmentStore {
         dueAt: Number(r.due_at),
         grantedBy: r.granted_by,
         grantedAt: Number(r.granted_at),
+      }));
+    },
+    async setGroups(assignmentId, groups) {
+      // a group the person sees but may not remove is refused, not left (row-level security would skip it silently)
+      const seen = await tx.query<{ id: string }>('select id from inst.assignment_groups where assignment_id = $1', [assignmentId]);
+      const gone = await tx.query<{ id: string }>('delete from inst.assignment_groups where assignment_id = $1 returning id', [
+        assignmentId,
+      ]);
+      if (gone.length !== seen.length) throw new Error('row-level security refuses removing these groups');
+      for (const g of groups)
+        await tx.query(
+          `insert into inst.assignment_groups (id, tenant_id, class_id, assignment_id, number, name, members, formed_by, formed_at)
+           values ($1, $2, $3, $4, $5, $6, ${list(7)}, $8, $9)`,
+          [g.id, g.tenantId, g.classId, g.assignmentId, g.number, g.name, JSON.stringify(g.members), g.formedBy, g.formedAt],
+        );
+    },
+    async groups(assignmentId) {
+      const rows = await tx.query<GroupRow>(
+        `select id, tenant_id, class_id, assignment_id, number, name, members, formed_by, formed_at
+           from inst.assignment_groups where assignment_id = $1 order by number`,
+        [assignmentId],
+      );
+      return rows.map((r): Group => ({
+        id: r.id,
+        tenantId: r.tenant_id,
+        classId: r.class_id,
+        assignmentId: r.assignment_id,
+        number: r.number,
+        name: r.name,
+        members: r.members,
+        formedBy: r.formed_by,
+        formedAt: Number(r.formed_at),
       }));
     },
   };

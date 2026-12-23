@@ -39,6 +39,8 @@ const submission = (status: Submission['status']): Submission => ({
   penalty: 0,
   version: 1,
   dueAt: null,
+  groupId: null,
+  members: null,
 });
 const grade = (id: string, by: string, at: number, level = 'strong'): Grade => ({
   id,

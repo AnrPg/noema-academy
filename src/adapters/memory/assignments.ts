@@ -1,16 +1,20 @@
 /**
  * AssignmentStore in memory, as cloud/sql/institutions/013_assignments.sql: the generated row rules (policyOf), the
  * column grants (once made, only the state and the late policy change) and the state trigger (draft → published, once).
- * Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
+ * Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
+import type { Group } from '../../contracts/groups.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
 
 export interface AssignmentTables {
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
   extensions: Extension[];
+  groups: Group[];
+  /** the submissions' assignments, to tell whether work started */
+  submissions: Map<string, { assignmentId: string }>;
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
@@ -19,6 +23,8 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
   const pa = policyOf('assignments');
   const pv = policyOf('assignment_variants');
   const px = policyOf('assignment_extensions');
+  const pg = policyOf('assignment_groups');
+  const grow = (g: Group) => ({ tenant_id: g.tenantId, class_id: g.classId, formed_by: g.formedBy });
   const row = (a: Assignment) => ({
     tenant_id: a.tenantId,
     class_id: a.classId,
@@ -88,6 +94,33 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
         db.t.extensions
           .filter(x => x.assignmentId === assignmentId && rowAllowed(px.select, xrow(x), f))
           .sort((a, b) => (a.learnerId < b.learnerId ? -1 : 1)),
+      );
+    },
+    setGroups(assignmentId, groups) {
+      const was = db.t.groups.filter(g => g.assignmentId === assignmentId);
+      if (pg.delete === undefined || was.some(g => !rowAllowed(pg.select, grow(g), f) || !rowAllowed(pg.delete as never, grow(g), f)))
+        return refused('removing these groups');
+      for (const g of groups)
+        if (g.assignmentId !== assignmentId || !parent(g) || !rowAllowed(pg.insert, grow(g), f)) return refused('this group');
+      // the triggers: not once work started; a learner in one group; a group of 1 to 10
+      if ((was.length || groups.length) && [...db.t.submissions.values()].some(s => s.assignmentId === assignmentId))
+        return Promise.reject(new Error('the groups stay as they are once work started'));
+      const all = groups.flatMap(g => g.members);
+      if (new Set(all).size !== all.length || groups.some(g => g.members.length < 1 || g.members.length > 10))
+        return Promise.reject(new Error('a learner in one group, a group of 1 to 10'));
+      if (new Set(groups.map(g => g.number)).size !== groups.length || groups.some(g => g.number < 1 || g.number > 250))
+        return Promise.reject(new Error('a group number once'));
+      if (
+        new Set(groups.map(g => g.id)).size !== groups.length ||
+        groups.some(g => db.t.groups.some(x => x.id === g.id && x.assignmentId !== assignmentId))
+      )
+        return Promise.reject(new Error('group exists'));
+      db.t.groups = [...db.t.groups.filter(g => g.assignmentId !== assignmentId), ...groups];
+      return Promise.resolve();
+    },
+    groups(assignmentId) {
+      return Promise.resolve(
+        db.t.groups.filter(g => g.assignmentId === assignmentId && rowAllowed(pg.select, grow(g), f)).sort((a, b) => a.number - b.number),
       );
     },
   };

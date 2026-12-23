@@ -5,6 +5,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Group } from '../../contracts/groups.ts';
 import type { Submission, SubmissionPart } from '../../contracts/submissions.ts';
 import type { TenancyFactory } from './tenancy.contract.ts';
 import { assignmentSchool, sampleAssignment, T0, TN } from './assignments.contract.ts';
@@ -29,6 +30,8 @@ const submission = (id: string, assignmentId: string, learnerId: string, classId
   penalty: 0,
   version: 1,
   dueAt: null,
+  groupId: null,
+  members: null,
 });
 const part = (id: string, s: Submission, name = 'page.jpg'): SubmissionPart => ({
   id,
@@ -206,6 +209,77 @@ export function submissionsContract(name: string, make: TenancyFactory): void {
       };
       assert.equal(await run('l', tx => tx.submit.handIn(again)), true);
       assert.equal((await run('t', tx => tx.submit.get(s.id)))?.text, 'second');
+    });
+
+    test('a group hands in one submission: any member starts it and sends parts, every member reads it; groups stay once work started', async () => {
+      const run = await published();
+      // a second learner in t's class
+      await run('o', tx =>
+        tx.tenancy.addMembership({ tenantId: TN, personId: 'n', roles: ['learner'], status: 'active', createdAt: T0, updatedAt: T0 }),
+      );
+      await run('n', tx => tx.enrolment.accept('ABCDEFGH', 'en_n1', T0 + 1));
+      const group = (id: string, number: number, members: string[], by = 't'): Group => ({
+        id,
+        tenantId: TN,
+        classId: 'cl_tclass1',
+        assignmentId: 'as_subm0001',
+        number,
+        name: null,
+        members,
+        formedBy: by,
+        formedAt: T0 + 5,
+      });
+      await assert.rejects(
+        run('l', tx => tx.assign.setGroups('as_subm0001', [group('gp_bylearner', 1, ['l', 'n'], 'l')])),
+        'a learner forms none',
+      );
+      await assert.rejects(
+        run('t', tx => tx.assign.setGroups('as_subm0001', [group('gp_twice001', 1, ['l', 'n']), group('gp_twice002', 2, ['n'])])),
+        'a learner in one group',
+      );
+      await run('t', tx => tx.assign.setGroups('as_subm0001', [group('gp_first001', 1, ['l'])]));
+      await run('t', tx => tx.assign.setGroups('as_subm0001', [group('gp_pair0001', 1, ['l', 'n'])]));
+      assert.deepEqual(
+        (await run('n', tx => tx.assign.groups('as_subm0001'))).map(g => [g.id, g.members]),
+        [['gp_pair0001', ['l', 'n']]],
+        'formed again: replaced; the class reads them',
+      );
+      await assert.rejects(
+        run('l', tx => tx.assign.setGroups('as_subm0001', [])),
+        'a learner removes none',
+      );
+      const own = submission('sb_grp00001', 'as_subm0001', 'l');
+      await assert.rejects(
+        run('l', tx => tx.submit.start(own)),
+        'in a group, not on their own',
+      );
+      const s: Submission = { ...own, groupId: 'gp_pair0001', members: ['l', 'n'] };
+      assert.equal(await run('l', tx => tx.submit.start(s)), true);
+      assert.equal(await run('n', tx => tx.submit.start({ ...s, id: 'sb_grp00002', learnerId: 'n' })), false, 'one per group');
+      assert.equal((await run('n', tx => tx.submit.of('as_subm0001', 'n')))?.id, 'sb_grp00001', 'the other member finds it');
+      await run('n', tx => tx.submit.addPart({ ...part('sp_grpn0001', s), learnerId: 'n' }));
+      assert.deepEqual(
+        (await run('l', tx => tx.submit.parts(s.id))).map(p => [p.id, p.learnerId]),
+        [['sp_grpn0001', 'n']],
+        'a member reads the parts another sent',
+      );
+      await run('l', tx => tx.submit.markUploaded('sp_grpn0001', T0 + 30));
+      const handed: Submission = {
+        ...s,
+        status: 'submitted',
+        clientKey: 'key-grp00001',
+        text: 'ours',
+        receivedAt: T0 + 100,
+        submittedAt: T0 + 100,
+        timeSource: 'server',
+      };
+      assert.equal(await run('n', tx => tx.submit.handIn(handed)), true, 'any member hands it in');
+      assert.equal((await run('l', tx => tx.submit.get(s.id)))?.text, 'ours');
+      assert.equal(await run('m', tx => tx.submit.get(s.id)), null, 'nobody else');
+      await assert.rejects(
+        run('t', tx => tx.assign.setGroups('as_subm0001', [])),
+        'the groups stay once work started',
+      );
     });
   });
 }

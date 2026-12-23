@@ -88,6 +88,7 @@ declare
   a      jsonb := '{}';
   k      text[] := '{}';
   n      bigint;
+  t      text;
   v_anon text := 'erased:' || p_request;
 begin
   select * into r from inst.erasure_requests where id = p_request for update;
@@ -186,6 +187,29 @@ begin
       execute 'update inst.webhook_subscriptions set created_by = $3 where tenant_id = $1 and created_by = $2'
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('webhook_subscriptions_created_by', n);
+    end if;
+    -- group work (016_groups.sql): the person leaves their groups; a group's work stays with the others, as the next
+    -- member's, and goes below only when nobody is left
+    if to_regclass('inst.assignment_groups') is not null then
+      execute 'delete from inst.assignment_groups where tenant_id = $1 and members = array[$2]::text[]' using r.tenant_id, r.subject_id;
+      execute 'update inst.assignment_groups set members = array_remove(members, $2) where tenant_id = $1 and $2 = any (members)'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; a := a || jsonb_build_object('assignment_groups_members', n);
+      for t in select unnest(array['submission_parts', 'submission_versions', 'submission_grades', 'submission_comments']) loop
+        execute format('update inst.%I x set learner_id = (array_remove(s.members, $2))[1] from inst.submissions s
+                         where x.submission_id = s.id and s.tenant_id = $1 and s.group_id is not null
+                           and x.learner_id = $2 and cardinality(array_remove(s.members, $2)) > 0', t)
+          using r.tenant_id, r.subject_id;
+      end loop;
+      -- (the submission's own row last: the rows above find the group's work by it)
+      execute 'update inst.submissions set learner_id = (array_remove(members, $2))[1]
+                where tenant_id = $1 and learner_id = $2 and group_id is not null and cardinality(array_remove(members, $2)) > 0'
+        using r.tenant_id, r.subject_id;
+      for t in select unnest(array['submissions', 'submission_parts', 'submission_versions', 'submission_grades', 'submission_comments']) loop
+        execute format('update inst.%I set members = array_remove(members, $2) where tenant_id = $1 and $2 = any (members)', t)
+          using r.tenant_id, r.subject_id;
+      end loop;
+      get diagnostics n = row_count; a := a || jsonb_build_object('submissions_members', n);
     end if;
     -- submissions (014_submissions.sql): the person's own go, with their parts (whose files wait for the worker)
     if to_regclass('inst.submissions') is not null then

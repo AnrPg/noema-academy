@@ -94,6 +94,12 @@ export interface Submission {
    * for version 1, none for a later version (never late)
    */
   readonly dueAt: number | null;
+  /**
+   * Group work (docs/adr/039): the group whose work it is, and its members (the learner who started it among them);
+   * null for a learner's own work
+   */
+  readonly groupId: string | null;
+  readonly members: readonly string[] | null;
 }
 
 /** A hand-in as it was before a teacher asked for the work again. */

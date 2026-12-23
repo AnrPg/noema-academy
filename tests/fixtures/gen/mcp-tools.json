@@ -1797,6 +1797,10 @@
                     "type": "string",
                     "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
                   },
+                  "groupId": {
+                    "type": "string",
+                    "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
+                  },
                   "version": {
                     "type": "integer",
                     "minimum": 1,

@@ -793,6 +793,143 @@ Example (teacher): Chapter 3 for Friday
 {"tenantId":"tn_abc123","classId":"cl_abc123","title":"Newton’s laws: practice","packId":"phys-mechanics","chapter":3,"dueAt":"2027-01-15T18:00:00Z"}
 ```
 
+## `assign.form_groups`
+
+Form an assignment's groups of the learners it is for: by hand (each learner in one group, 1 to 10 a group, a name if you like) or at random of about a size. A group hands in one submission, which every member reads, and its grade goes to every member; learners in no group work on their own. Forming them again replaces them, an empty list ends group work, until work on it has started. A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C7 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/assign/form-groups` |
+| MCP | — |
+| Scopes | `assign:write` |
+| Emits | `GroupsFormed` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "members"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 250
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    }
+  },
+  "required": [
+    "tenantId",
+    "assignmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assignmentId": {
+      "type": "string",
+      "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 250
+          },
+          "name": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "members"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "assignmentId",
+    "groups"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Two by hand
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","groups":[{"name":"Lab A","members":["u_ana","u_ben"]},{"members":["u_cleo","u_dan","u_eve"]}]}
+```
+
+Example (teacher): At random, in threes
+
+```json
+{"tenantId":"tn_abc123","assignmentId":"as_abc123","size":3}
+```
+
 ## `assign.get_due_for`
 
 What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager.
@@ -1850,6 +1987,20 @@ Output:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "groupId": {
+      "type": "string",
+      "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
     "versions": {
       "type": "array",
       "items": {
@@ -2832,6 +2983,10 @@ Output:
           "submissionId": {
             "type": "string",
             "pattern": "^sb_[A-Za-z0-9_-]{6,64}$"
+          },
+          "groupId": {
+            "type": "string",
+            "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
           },
           "version": {
             "type": "integer",
@@ -4269,6 +4424,20 @@ Output:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "groupId": {
+      "type": "string",
+      "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
     "already": {
       "type": "boolean"
     }
@@ -4538,6 +4707,20 @@ Output:
     "dueAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "groupId": {
+      "type": "string",
+      "pattern": "^gp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 10
     },
     "already": {
       "type": "boolean"
