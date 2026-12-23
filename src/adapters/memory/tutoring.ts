@@ -8,6 +8,7 @@
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
+import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { RelationTuple } from '../../ports/access.ts';
 import type { TutoringStore } from '../../ports/tutoring.ts';
 
@@ -20,17 +21,21 @@ export interface TutoringTables {
   /** key: tenant|tutor */
   tutorAvailability: Map<string, Availability>;
   tutorBookings: Map<string, Booking>;
+  tutorPackages: LessonPackage[];
+  tutorLedger: LedgerEntry[];
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 const overlaps = (a: { startsAt: number; endsAt: number }, from: number, to: number) => a.startsAt < to && a.endsAt > from;
 const byStart = (a: { startsAt: number }, b: { startsAt: number }) => a.startsAt - b.startsAt;
 
-/** What goes with a client: its notes and bookings (the foreign keys' cascade). */
+/** What goes with a client: its notes, bookings, packages and ledger (the foreign keys' cascade). */
 export function dropClients(t: TutoringTables, gone: ReadonlySet<string>): void {
   for (const id of gone) t.tutorClients.delete(id);
   t.tutorNotes = t.tutorNotes.filter(n => !gone.has(n.clientId));
   for (const [k, b] of t.tutorBookings) if (gone.has(b.clientId)) t.tutorBookings.delete(k);
+  t.tutorPackages = t.tutorPackages.filter(p => !gone.has(p.clientId));
+  t.tutorLedger = t.tutorLedger.filter(e => !gone.has(e.clientId));
 }
 
 export function tutoringFor(db: { t: TutoringTables }, f: RowFacts): TutoringStore {

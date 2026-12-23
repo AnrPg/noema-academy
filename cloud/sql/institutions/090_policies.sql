@@ -398,6 +398,26 @@ create policy tutor_bookings_read on inst.tutor_bookings for select using (tutor
 create policy tutor_bookings_create on inst.tutor_bookings for insert with check (booked_by = inst.current_person() and inst.person_holds(tenant_id) and (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)));
 create policy tutor_bookings_change on inst.tutor_bookings for update using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)) with check (status = 'cancelled' and cancelled_by = inst.current_person());
 
+-- tutor_packages
+alter table inst.tutor_packages enable row level security;
+drop policy if exists tutor_packages_read on inst.tutor_packages;
+drop policy if exists tutor_packages_create on inst.tutor_packages;
+drop policy if exists tutor_packages_change on inst.tutor_packages;
+drop policy if exists tutor_packages_remove on inst.tutor_packages;
+drop policy if exists tutor_packages_own on inst.tutor_packages;
+create policy tutor_packages_read on inst.tutor_packages for select using (tutor_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or learner_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy tutor_packages_create on inst.tutor_packages for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tutor_ledger
+alter table inst.tutor_ledger enable row level security;
+drop policy if exists tutor_ledger_read on inst.tutor_ledger;
+drop policy if exists tutor_ledger_create on inst.tutor_ledger;
+drop policy if exists tutor_ledger_change on inst.tutor_ledger;
+drop policy if exists tutor_ledger_remove on inst.tutor_ledger;
+drop policy if exists tutor_ledger_own on inst.tutor_ledger;
+create policy tutor_ledger_read on inst.tutor_ledger for select using (tutor_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or learner_id = inst.current_person() or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy tutor_ledger_create on inst.tutor_ledger for insert with check (tutor_id = inst.current_person() and recorded_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
 -- submission_versions
 alter table inst.submission_versions enable row level security;
 drop policy if exists submission_versions_read on inst.submission_versions;

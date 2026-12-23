@@ -355,7 +355,7 @@
       "name": "ChargeRecorded",
       "type": "noema.tutor.ChargeRecorded.v1",
       "context": "C12",
-      "from": ["tutor.record_charge"],
+      "from": ["tutor.record_charge", "tutor.add_package"],
       "process": false,
       "codes": ["Ι3"],
       "privacy": "ids_only",
@@ -1869,6 +1869,30 @@
       }
     },
     {
+      "name": "PaymentPending",
+      "type": "noema.tutor.PaymentPending.v1",
+      "context": "C12",
+      "from": ["tutor.record_payment", "tutor.refund"],
+      "process": false,
+      "codes": ["Ι3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "PaymentRecorded",
+      "type": "noema.tutor.PaymentRecorded.v1",
+      "context": "C12",
+      "from": ["tutor.record_payment"],
+      "process": false,
+      "codes": ["Ι3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "PedagogyBindingSaved",
       "type": "noema.pedagogy.PedagogyBindingSaved.v1",
       "context": "C17",
@@ -2212,6 +2236,18 @@
       "from": ["tdev.record_reflection"],
       "process": false,
       "codes": ["Τ4"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "RefundRecorded",
+      "type": "noema.tutor.RefundRecorded.v1",
+      "context": "C12",
+      "from": ["tutor.refund"],
+      "process": false,
+      "codes": ["Ι3"],
       "privacy": "ids_only",
       "schema": {
         "type": "object"

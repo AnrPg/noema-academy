@@ -117,6 +117,8 @@ again; `assign.draft_from_lesson` lets Claude draft an assignment that only a pe
 `019_tutoring.sql` (private tutoring: clients, notes, availability, bookings; installs `btree_gist`) runs after
 `018_ai_draft.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `tutor.*` operations need the
 scopes `tutor:read` and `tutor:write` (docs/adr/042).
+`020_payments.sql` (a tutor's ledger and lesson packages, append-only) runs after `019_tutoring.sql` and before
+`090_policies.sql`, with `006_retention.sql` again; payments go through the `manual` provider until a vendor (docs/adr/043).
 
 ## noema-worker
 

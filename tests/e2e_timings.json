@@ -131,6 +131,7 @@
 "rubric_peer": 2,
 "ai_draft": 2,
 "booking_conflict": 2,
+"tutor_ledger": 2,
 "subject_switch": 7,
 "thermal": 1,
 "thinking_types": 13,

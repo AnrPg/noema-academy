@@ -9,11 +9,11 @@ import type { Availability, Booking, Client } from '../../contracts/tutoring.ts'
 import type { Role } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
-const T0 = Date.UTC(2027, 0, 4, 10);
-const H = 3_600_000;
-const TN = 'tn_tutor01';
+export const T0 = Date.UTC(2027, 0, 4, 10);
+export const H = 3_600_000;
+export const TN = 'tn_tutor01';
 
-const client = (id: string, learnerId: string, tutorId = 't', over: Partial<Client> = {}): Client => ({
+export const client = (id: string, learnerId: string, tutorId = 't', over: Partial<Client> = {}): Client => ({
   id,
   tenantId: TN,
   tutorId,
@@ -37,7 +37,7 @@ const availability = (tutorId: string): Availability => ({
   lateCancelPercent: 100,
   setAt: T0,
 });
-const booking = (id: string, c: Client, start: number, by: string, hours = 1): Booking => ({
+export const booking = (id: string, c: Client, start: number, by: string, hours = 1): Booking => ({
   id,
   tenantId: TN,
   tutorId: c.tutorId,
@@ -55,7 +55,7 @@ const booking = (id: string, c: Client, start: number, by: string, hours = 1): B
 });
 
 // o owns the tenant, t and u tutor, l and m learn, g is l's guardian; x is outside
-async function practice(make: TenancyFactory) {
+export async function practice(make: TenancyFactory) {
   const run = await make();
   const s = sampleTenant(TN, 'o');
   await run('o', tx => tx.tenancy.createTenant(s.tenant, s.owner));

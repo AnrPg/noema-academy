@@ -12,6 +12,7 @@ import { pgSubmissionStore } from './submissions.ts';
 import { pgFeedbackStore } from './feedback.ts';
 import { pgPeerStore } from './peer.ts';
 import { pgTutoringStore } from './tutoring.ts';
+import { pgLedgerStore } from './ledger.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
 import { pgWebhookStore } from './webhooks.ts';
@@ -180,6 +181,7 @@ export const pgTenancyTx =
         feedback: pgFeedbackStore(tx),
         peer: pgPeerStore(tx),
         tutoring: pgTutoringStore(tx),
+        ledger: pgLedgerStore(tx),
         outbox: pgOutbox(tx),
       });
     });

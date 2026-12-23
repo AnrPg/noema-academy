@@ -29,6 +29,8 @@ import type { Group } from '../../contracts/groups.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
+import { ledgerFor } from './ledger.ts';
+import type { LedgerEntry, LessonPackage } from '../../contracts/payments.ts';
 import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
@@ -90,6 +92,8 @@ interface Tables {
   tutorNotes: ClientNote[];
   tutorAvailability: Map<string, Availability>;
   tutorBookings: Map<string, Booking>;
+  tutorPackages: LessonPackage[];
+  tutorLedger: LedgerEntry[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -140,6 +144,8 @@ const copy = (t: Tables): Tables => ({
   tutorNotes: [...t.tutorNotes],
   tutorAvailability: new Map(t.tutorAvailability),
   tutorBookings: new Map(t.tutorBookings),
+  tutorPackages: [...t.tutorPackages],
+  tutorLedger: [...t.tutorLedger],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -760,6 +766,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         const clients = new Set(
           [...db.t.tutorClients.values()].filter(c => c.tenantId === t && (c.learnerId === who || c.tutorId === who)).map(c => c.id),
         );
+        erased['tutor_ledger'] = db.t.tutorLedger.filter(e => clients.has(e.clientId)).length;
+        erased['tutor_packages'] = db.t.tutorPackages.filter(p => clients.has(p.clientId)).length;
         dropClients(db.t, clients);
         erased['tutor_clients'] = clients.size;
         erased['tutor_availability'] = db.t.tutorAvailability.delete(`${t}|${who}`) ? 1 : 0;
@@ -1744,6 +1752,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tutorNotes: [],
     tutorAvailability: new Map(),
     tutorBookings: new Map(),
+    tutorPackages: [],
+    tutorLedger: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1791,6 +1801,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             feedback: feedbackFor(db, factsFor(db, person)),
             peer: peerFor(db, factsFor(db, person)),
             tutoring: tutoringFor(db, factsFor(db, person)),
+            ledger: ledgerFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

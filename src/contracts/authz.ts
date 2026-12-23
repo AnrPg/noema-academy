@@ -631,6 +631,33 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
     updateCheck: { all: [{ is: { column: 'status', value: 'cancelled' } }, { self: 'cancelled_by' }] },
   },
+  // a tutor's ledger and lesson packages (docs/adr/043): the client's tutor records, in their own name (the triggers keep
+  // it to their own client); the tutor, the client's learner, the paying guardian and the tenant's managers read; never
+  // changed or deleted
+  {
+    table: 'tutor_packages',
+    select: {
+      any: [
+        { self: 'tutor_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { self: 'learner_id' },
+        manager('tenant_id'),
+      ],
+    },
+    insert: { all: [{ self: 'tutor_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tutor_ledger',
+    select: {
+      any: [
+        { self: 'tutor_id' },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'learner_id' } },
+        { self: 'learner_id' },
+        manager('tenant_id'),
+      ],
+    },
+    insert: { all: [{ self: 'tutor_id' }, { self: 'recorded_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
   // asking for work again (docs/adr/038): a class's teachers and the tenant's managers, in their own name (the trigger
   // copies what was handed in and opens the next version); read as the submission is
   {
