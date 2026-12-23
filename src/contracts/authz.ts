@@ -24,6 +24,8 @@ export const ACTIONS = [
   'learner.assess',
   'audit.read',
   'oversight.decide',
+  'consent.manage',
+  'dpa.sign',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -149,6 +151,109 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         { self: 'decided_by' },
       ],
     },
+  },
+  {
+    // consents (I1-CONS): the learner, their guardians and the tenant's managers see them
+    table: 'consents',
+    select: {
+      any: [
+        { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    // given by the learner for themselves, or by a guardian; it starts given
+    insert: {
+      all: [
+        { self: 'given_by' },
+        { is: { column: 'status', value: 'given' } },
+        { isNull: 'withdrawn_at' },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }, { is: { column: 'basis', value: 'self' } }] },
+            {
+              all: [
+                { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+                { is: { column: 'basis', value: 'guardian' } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    // the learner or a guardian withdraws it (once); the withdrawal names them
+    update: {
+      all: [
+        { is: { column: 'status', value: 'given' } },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+          ],
+        },
+      ],
+    },
+    updateCheck: {
+      all: [
+        { is: { column: 'status', value: 'withdrawn' } },
+        { self: 'withdrawn_by' },
+        {
+          any: [
+            { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] },
+            { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'subject_id' } },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // who is under the age of consent: marked by a manager or a guardian, seen by the learner too
+    table: 'under_age',
+    select: {
+      any: [
+        { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+        { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'marked_by' },
+        { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+      ],
+    },
+    update: { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+    updateCheck: {
+      all: [
+        { self: 'marked_by' },
+        { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+      ],
+    },
+    delete: { any: [manager('tenant_id'), { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }] },
+  },
+  {
+    // a request that a guardian consent: made by a manager or the learner, seen by them and the guardian
+    table: 'guardian_requests',
+    select: {
+      any: [
+        {
+          all: [{ member: { tenant: 'tenant_id' } }, { any: [{ self: 'subject_id' }, { self: 'guardian_id' }, { self: 'requested_by' }] }],
+        },
+        manager('tenant_id'),
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'requested_by' },
+        { any: [manager('tenant_id'), { all: [{ self: 'subject_id' }, { member: { tenant: 'tenant_id' } }] }] },
+      ],
+    },
+  },
+  {
+    // the DPA: every member sees whether the tenant signed it; only its owner signs, and a signature is never changed
+    table: 'dpa_signatures',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'signed_by' }, { member: { tenant: 'tenant_id', roles: ['owner'] } }] },
   },
 ];
 

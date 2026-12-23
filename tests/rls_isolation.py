@@ -36,10 +36,10 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql, 003_authz.sql, 004_audit.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 005_consent.sql and the generated 090_policies.sql run, and run again (idempotent)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['audit_log', 'grants', 'memberships', 'oversight_items', 'person_state', 'relations', 'service_principals', 'tenants'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['audit_log', 'consents', 'dpa_signatures', 'grants', 'guardian_requests', 'memberships', 'oversight_items', 'person_state', 'relations', 'service_principals', 'tenants', 'under_age'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -164,12 +164,37 @@ try:
     ok(psql("update inst.oversight_items set status = 'approved', decided_by = 'b' where id = 'ov_1' returning 1", 'b') == ['1'], "B's owner approves it")
     ok(psql("select inst.oversight_use('ov_1')", 'b') == ['f'] and psql("select inst.oversight_use('ov_1')", 't') == ['t'] and psql("select inst.oversight_use('ov_1')", 't') == ['f'], 'only the requester uses the approval, once')
 
+    # consents: the learner or a guardian gives and withdraws; managers read; a yes/no for any member; only the owner signs the DPA
+    psql("update inst.memberships set status = 'active' where tenant_id = 'tn_b' and person_id = 'g'", 'b')
+    psql("insert into inst.relations (tenant_id, subject_id, relation, object_id, created_by) values ('tn_b', 'g', 'guardian_of', 'l', 'b')", 'b')
+    cons = "insert into inst.consents (id, tenant_id, subject_id, purpose, text_version, basis, given_by, given_at) values ('{id}', 'tn_b', 'l', 'learning_data', 'learning_data@2026-12-23', '{basis}', '{by}', {at})"
+    psql(cons.format(id='cs_1', basis='self', by='l', at=1), 'l')
+    ok(psql(cons.format(id='cs_2', basis='guardian', by='t', at=2), 't', expect_error=True), 'a teacher cannot consent for a learner')
+    ok(psql(cons.format(id='cs_2', basis='guardian', by='b', at=2), 'b', expect_error=True), '… nor a manager')
+    ok(psql(cons.format(id='cs_2', basis='self', by='g', at=2), 'g', expect_error=True), 'a guardian consents only as guardian')
+    psql(cons.format(id='cs_2', basis='guardian', by='g', at=2), 'g')
+    ok(psql("select count(*) from inst.consents", 'b') == ['2'] and psql("select count(*) from inst.consents", 'g') == ['2'] and psql("select count(*) from inst.consents", 't') == ['0'] and psql("select count(*) from inst.consents", 'a') == ['0'], "the learner's consents: the guardian and B's owner read them, a teacher and A's owner do not")
+    ok(psql("select inst.consent_in_force('tn_b', 'l', 'learning_data')", 't') == ['t'] and psql("select inst.consent_in_force('tn_b', 'l', 'learning_data')", 'a') == ['f'], 'whether it is in force: a yes for a member, nothing for an outsider')
+    ok(psql("update inst.consents set status = 'withdrawn', withdrawn_by = 'b', withdrawn_at = 3 returning 1", 'b') == [], 'a manager cannot withdraw it')
+    ok(psql("update inst.consents set status = 'withdrawn', withdrawn_by = 'g', withdrawn_at = 3 where status = 'given' returning 1", 'g') == ['1', '1'], 'the guardian withdraws it')
+    ok(psql("select inst.consent_in_force('tn_b', 'l', 'learning_data')", 't') == ['f'], '… and it is no longer in force')
+    ok(psql("update inst.consents set status = 'given', withdrawn_by = null, withdrawn_at = null returning 1", 'l', expect_error=True) or psql("update inst.consents set status = 'given', withdrawn_by = null, withdrawn_at = null returning 1", 'l') == [], 'a withdrawal is not undone (a new consent is given instead)')
+    ok(psql("insert into inst.under_age (tenant_id, person_id, adult_on, marked_by, marked_at) values ('tn_b', 'l', '2029-09-01', 't', 1)", 't', expect_error=True), 'a teacher cannot mark a learner under age')
+    psql("insert into inst.under_age (tenant_id, person_id, adult_on, marked_by, marked_at) values ('tn_b', 'l', '2029-09-01', 'b', 1)", 'b')
+    ok(psql("select adult_on from inst.under_age", 'l') == ['2029-09-01'] and psql("select count(*) from inst.under_age", 't') == ['0'], 'the learner sees their mark, a teacher does not')
+    dpa = "insert into inst.dpa_signatures (tenant_id, text_version, signed_by, signer_name, signer_role, signed_at) values ('tn_b', 'dpa@2026-12-23', '{by}', 'N', 'R', 1)"
+    psql("insert into inst.memberships (tenant_id, person_id, roles) values ('tn_b', 'ad', '{admin}')", 'b')
+    ok(psql(dpa.format(by='ad'), 'ad', expect_error=True), 'an admin does not sign the DPA')
+    psql(dpa.format(by='b'), 'b')
+    ok(psql("select text_version from inst.dpa_signatures", 't') == ['dpa@2026-12-23'] and psql("select count(*) from inst.dpa_signatures", 'a') == ['0'], "B's members see it, A's owner does not")
+    ok(psql("update inst.dpa_signatures set signer_name = 'X' returning 1", 'b', expect_error=True) or psql("update inst.dpa_signatures set signer_name = 'X' returning 1", 'b') == [], 'a signature is never changed')
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
-    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 13 and failed and failed.group(1) == '0',
-       f'the TenancyStore, AccessStore and AuditStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    ok(r.returncode == 0 and passed and int(passed.group(1)) >= 18 and failed and failed.group(1) == '0',
+       f'the TenancyStore, AccessStore, AuditStore and ConsentStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)

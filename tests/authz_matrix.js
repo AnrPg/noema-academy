@@ -43,6 +43,9 @@ const ok = (cond, what) => {
     'grant.issue': ['owner', 'admin'],
     'audit.read': ['owner', 'admin'],
     'oversight.decide': ['owner', 'admin'],
+    'consent.manage': ['owner', 'admin'],
+    // the owner alone signs the DPA
+    'dpa.sign': ['owner'],
   };
   // actions about learner L: role → the relation cases that allow
   const ABOUT = {

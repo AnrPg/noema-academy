@@ -4,6 +4,7 @@
  * ever see the tenants that person belongs to and their own memberships (cloud/sql/institutions/002_tenancy.sql). The
  * memory adapter keeps the same rules in code. Contract: src/ports/contract/tenancy.contract.ts.
  */
+import type { ConsentStore } from './consent.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
 import type { AuditStore, OversightStore } from './audit.ts';
@@ -40,6 +41,8 @@ export interface TenancyTx {
   /** the audit log and the oversight queue (X1-AUD), in the same transaction */
   readonly audit: AuditStore;
   readonly oversight: OversightStore;
+  /** consents, under-age marks, guardian requests and the DPA (I1-CONS), in the same transaction */
+  readonly consent: ConsentStore;
   readonly outbox: ServerOutbox;
 }
 

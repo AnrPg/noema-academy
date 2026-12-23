@@ -12,6 +12,8 @@ import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleAuditOperations, oversightGuard } from '../features/compliance/application/audit.ts';
+import { handleDpaOperations } from '../features/compliance/application/dpa.ts';
+import { handleConsentOperations } from '../features/identity/application/consent.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import type { TenancyUnitOfWork } from '../ports/tenancy.ts';
@@ -66,6 +68,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'iam:read',
   'iam:write',
   'audit:read',
+  'audit:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -150,6 +153,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // the audit log (X1-AUD)
     handleAuditOperations(own, { transact: tenancy, now });
+    // consents and the DPA (I1-CONS)
+    handleConsentOperations(own, { transact: tenancy, now, newId });
+    handleDpaOperations(own, { transact: tenancy, now, newId });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));
   }
   const verifier =

@@ -36,8 +36,12 @@ export interface RoleDefinition {
 
 const all = (as: readonly Action[]): Permission[] => as.map(action => ({ action }));
 export const BUILTIN_ROLES: readonly RoleDefinition[] = Object.freeze([
-  { role: 'owner', summary: 'Answers for the tenant: everything an admin does.', permissions: all(ACTIONS) },
-  { role: 'admin', summary: 'Runs the tenant: its settings, people, relations, service principals and grants.', permissions: all(ACTIONS) },
+  { role: 'owner', summary: 'Answers for the tenant: everything an admin does, and signs the DPA.', permissions: all(ACTIONS) },
+  {
+    role: 'admin',
+    summary: 'Runs the tenant: its settings, people, relations, consents, service principals and grants (the owner alone signs the DPA).',
+    permissions: all(ACTIONS.filter(a => a !== 'dpa.sign')),
+  },
   {
     role: 'teacher',
     summary: 'Teaches: sees and assesses the learners they teach, and those of a teacher they co-teach with.',
@@ -215,11 +219,22 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'iam.issue_grant': 'grant.issue',
   'audit.search': 'audit.read',
   'audit.verify_chain': 'audit.read',
+  // a manager asks a guardian (a learner may ask for themselves: the consent rules below)
+  'iam.request_guardian_consent': 'consent.manage',
+  'audit.get_dpa': 'tenant.read',
+  'audit.sign_dpa': 'dpa.sign',
 });
-/** Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the role list). */
+/**
+ * Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the
+ * role list; a learner's consents are given, withdrawn and read by the learner or a guardian of theirs, and read by the
+ * tenant's managers: src/features/identity/domain/consent.ts).
+ */
 export const SELF_OPERATIONS: readonly string[] = Object.freeze([
   'org.create_tenant',
   'iam.list_my_memberships',
   'iam.switch_membership',
   'iam.list_roles',
+  'iam.record_consent',
+  'iam.withdraw_consent',
+  'iam.get_consents',
 ]);

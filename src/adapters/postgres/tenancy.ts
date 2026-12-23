@@ -3,6 +3,7 @@
  * first names the person (`noema.person`, local to the transaction); row-level security then shows that person only their
  * tenants and memberships, whatever the query asks. Statements are parameterised.
  */
+import { pgConsentStore } from './consent.ts';
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 import type { TenancyStore, TenancyUnitOfWork } from '../../ports/tenancy.ts';
@@ -156,6 +157,7 @@ export const pgTenancyTx =
         access: pgAccessStore(tx),
         audit: pgAuditStore(tx),
         oversight: pgOversightStore(tx),
+        consent: pgConsentStore(tx),
         outbox: pgOutbox(tx),
       });
     });

@@ -206,6 +206,241 @@ Example (admin): Stop the nightly report
 {"servicePrincipalId":"sp_abc123","revision":1}
 ```
 
+## `iam.get_consents`
+
+A learner’s consents: the one in force for each purpose, the history, whether they are under the age of consent and the requests to guardians. The learner, a guardian of theirs, or a manager of the tenant.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/iam/get-consents` |
+| MCP | `noema_iam_get_consents` |
+| Scopes | `iam:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnerId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "underAge": {
+      "type": "boolean"
+    },
+    "adultOn": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "inForce": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cs_[A-Za-z0-9_-]{6,64}$"
+          },
+          "purpose": {
+            "enum": [
+              "learning_data",
+              "ai_features",
+              "communications",
+              "media",
+              "research"
+            ]
+          },
+          "textVersion": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "basis": {
+            "enum": [
+              "self",
+              "guardian"
+            ]
+          },
+          "givenBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "enum": [
+              "given",
+              "withdrawn"
+            ]
+          },
+          "givenAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "textVersion",
+          "basis",
+          "givenBy",
+          "status",
+          "givenAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cs_[A-Za-z0-9_-]{6,64}$"
+          },
+          "purpose": {
+            "enum": [
+              "learning_data",
+              "ai_features",
+              "communications",
+              "media",
+              "research"
+            ]
+          },
+          "textVersion": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "basis": {
+            "enum": [
+              "self",
+              "guardian"
+            ]
+          },
+          "givenBy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "enum": [
+              "given",
+              "withdrawn"
+            ]
+          },
+          "givenAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "textVersion",
+          "basis",
+          "givenBy",
+          "status",
+          "givenAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "guardianId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "learning_data",
+                "ai_features",
+                "communications",
+                "media",
+                "research"
+              ]
+            }
+          },
+          "requestedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "id",
+          "guardianId",
+          "purposes",
+          "requestedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "learnerId",
+    "underAge",
+    "inForce",
+    "history",
+    "requests"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): What did I agree to?
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_learner"}
+```
+
 ## `iam.issue_grant`
 
 Allow a service principal some actions in its tenant, until a time. Only an owner or admin, and only actions the issuer may do themselves.
@@ -247,11 +482,13 @@ Input:
           "learner.view",
           "learner.assess",
           "audit.read",
-          "oversight.decide"
+          "oversight.decide",
+          "consent.manage",
+          "dpa.sign"
         ]
       },
       "minItems": 1,
-      "maxItems": 12
+      "maxItems": 14
     },
     "expiresAt": {
       "type": "string",
@@ -295,7 +532,9 @@ Output:
           "learner.view",
           "learner.assess",
           "audit.read",
-          "oversight.decide"
+          "oversight.decide",
+          "consent.manage",
+          "dpa.sign"
         ]
       }
     },
@@ -496,7 +735,9 @@ Output:
                     "learner.view",
                     "learner.assess",
                     "audit.read",
-                    "oversight.decide"
+                    "oversight.decide",
+                    "consent.manage",
+                    "dpa.sign"
                   ]
                 },
                 "via": {
@@ -537,6 +778,247 @@ Example (guardian): What may a guardian see?
 
 ```json
 {}
+```
+
+## `iam.record_consent`
+
+Give consent for one purpose, to one version of its text: the learner for themselves, or a guardian for a learner under the age of consent.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/record-consent` |
+| MCP | — |
+| Scopes | `iam:write` |
+| Emits | `ConsentRecorded` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "purpose": {
+      "enum": [
+        "learning_data",
+        "ai_features",
+        "communications",
+        "media",
+        "research"
+      ]
+    },
+    "textVersion": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnerId",
+    "purpose",
+    "textVersion"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^cs_[A-Za-z0-9_-]{6,64}$"
+    },
+    "purpose": {
+      "enum": [
+        "learning_data",
+        "ai_features",
+        "communications",
+        "media",
+        "research"
+      ]
+    },
+    "textVersion": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]{1,48}@[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "basis": {
+      "enum": [
+        "self",
+        "guardian"
+      ]
+    },
+    "givenBy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "status": {
+      "enum": [
+        "given",
+        "withdrawn"
+      ]
+    },
+    "givenAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "withdrawnAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "id",
+    "purpose",
+    "textVersion",
+    "basis",
+    "givenBy",
+    "status",
+    "givenAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (learner): Consent to learning data
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_learner","purpose":"learning_data","textVersion":"learning_data@2026-12-23"}
+```
+
+## `iam.request_guardian_consent`
+
+Mark a learner as under the age of consent (until a day, when given) and ask one of their guardians to consent for them. A manager of the tenant, or the learner themselves.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/request-guardian-consent` |
+| MCP | — |
+| Scopes | `iam:write` |
+| Emits | `GuardianConsentRequested` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "guardianId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "purposes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "learning_data",
+          "ai_features",
+          "communications",
+          "media",
+          "research"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "adultOn": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnerId",
+    "guardianId",
+    "purposes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^gq_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "guardianId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "purposes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "learning_data",
+          "ai_features",
+          "communications",
+          "media",
+          "research"
+        ]
+      }
+    },
+    "adultOn": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  },
+  "required": [
+    "requestId",
+    "learnerId",
+    "guardianId",
+    "purposes"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Ask a parent
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_learner","guardianId":"p_parent","purposes":["learning_data"],"adultOn":"2029-09-01"}
 ```
 
 ## `iam.switch_membership`
@@ -634,4 +1116,91 @@ Example (teacher): Switch to my school
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `iam.withdraw_consent`
+
+Withdraw consent for one purpose: from the next event on, nothing is processed for it. The learner or a guardian of theirs, at any time.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C1 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/iam/withdraw-consent` |
+| MCP | — |
+| Scopes | `iam:write` |
+| Emits | `ConsentWithdrawn` |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "learnerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "purpose": {
+      "enum": [
+        "learning_data",
+        "ai_features",
+        "communications",
+        "media",
+        "research"
+      ]
+    }
+  },
+  "required": [
+    "tenantId",
+    "learnerId",
+    "purpose"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "purpose": {
+      "enum": [
+        "learning_data",
+        "ai_features",
+        "communications",
+        "media",
+        "research"
+      ]
+    },
+    "withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^cs_[A-Za-z0-9_-]{6,64}$"
+      }
+    }
+  },
+  "required": [
+    "purpose",
+    "withdrawn"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (guardian): Stop AI features
+
+```json
+{"tenantId":"tn_abc123","learnerId":"p_learner","purpose":"ai_features"}
 ```
