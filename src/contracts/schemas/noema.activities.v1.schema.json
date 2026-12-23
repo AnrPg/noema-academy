@@ -23,7 +23,12 @@
           "title": "runtime",
           "enum": ["html-app@1", "sim-spec@1", "py-module@1", "h5p@1", "wasm-module@1", "external-embed@1", "code@1"]
         },
-        "entry": { "title": "entry", "type": "string", "pattern": "^activities/[a-z0-9][a-z0-9-]{1,60}/(code/)?[A-Za-z0-9_.-]+$", "description": "the activity's main file; a code@1 item's entry is one of its starter files, in code/ (docs/INTERACTIVE_CODE.md §3)" },
+        "entry": {
+          "title": "entry",
+          "type": "string",
+          "pattern": "^activities/[a-z0-9][a-z0-9-]{1,60}/(code/)?[A-Za-z0-9_.-]+$",
+          "description": "the activity's main file; a code@1 item's entry is one of its starter files, in code/ (docs/INTERACTIVE_CODE.md §3)"
+        },
         "stateVersion": { "title": "stateVersion", "type": "integer", "minimum": 1, "default": 1 },
         "capabilities": {
           "title": "capabilities",
