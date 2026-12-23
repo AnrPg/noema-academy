@@ -69,13 +69,22 @@ const teacherView = (a: Assignment): Record<string, unknown> => ({
   createdBy: a.createdBy,
   createdAt: iso(a.createdAt),
   ...(a.publishedAt !== null ? { publishedAt: iso(a.publishedAt) } : {}),
+  ...(a.aiDraft
+    ? {
+        aiDraft: {
+          ref: a.aiDraft.ref,
+          ...(a.aiDraft.approvedBy !== null ? { approvedBy: a.aiDraft.approvedBy } : {}),
+          ...(a.aiDraft.approvedAt !== null ? { approvedAt: iso(a.aiDraft.approvedAt) } : {}),
+        },
+      }
+    : {}),
 });
 
 /** What a learner sees: their own due time and items, the phase at `now`; never who else it went to. */
 const learnerView = (a: Assignment, v: AssignmentVariant | null, x: Extension | null, now: number): Record<string, unknown> => {
   const due = effectiveDue(a, v, x);
   // the others it went to are not the learner's to see
-  const rest = teacherView({ ...a, learners: null });
+  const rest = teacherView({ ...a, learners: null, aiDraft: null });
   return {
     ...rest,
     source: { ...a.source, items: effectiveItems(a, v) },
@@ -109,6 +118,8 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
     no === 'not_member' ? noTenant() : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
   const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
   const when = (raw: string): number => Date.parse(raw);
+  /** an agent or a service, not a person */
+  const automated = (ctx: CallContext): boolean => ctx.principal.kind === 'agent' || ctx.principal.kind === 'service';
 
   /** a change to a class's assignments: refused (and audited) unless the person teaches it or manages the tenant */
   const running = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, classId: string) => {
@@ -157,10 +168,13 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
     return no ? refusal('assign.read', no) : null;
   };
 
-  const create = (kind: 'pack' | 'bank') => async (input: Common & Record<string, unknown>, ctx: CallContext) => {
+  const ACTIONS = { pack: 'assign.create_from_pack', bank: 'assign.create_from_bank', lesson: 'assign.draft_from_lesson' } as const;
+  const create = (kind: 'pack' | 'bank' | 'lesson') => async (input: Common & Record<string, unknown>, ctx: CallContext) => {
     const person = ctx.principal.id;
     const now = d.now();
-    const action = kind === 'pack' ? 'assign.create_from_pack' : 'assign.create_from_bank';
+    const action = ACTIONS[kind];
+    // an agent's draft names the call it came from: its oversight review item names the same (docs/adr/041)
+    const aiDraftRef = kind === 'lesson' && automated(ctx) ? (ctx.correlationId ?? `draft_${d.newId()}`) : undefined;
     return d.transact(person, async tx => {
       const run = await running(tx, ctx, now, action, input.tenantId, input.classId);
       if ('error' in run) return err(run.error);
@@ -182,9 +196,10 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         points: input.points ?? null,
         by: person,
         at: now,
+        ...(aiDraftRef !== undefined ? { aiDraftRef } : {}),
       };
       const a =
-        kind === 'pack'
+        kind !== 'bank'
           ? assignmentFrom.pack(draft, {
               packId: input['packId'] as string,
               ...(input['chapter'] !== undefined ? { chapter: input['chapter'] as number } : {}),
@@ -196,17 +211,24 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
       if (problem) return err(rule(problem, problem === 'due_in_past' ? 'the due time has passed' : 'a section is named with its chapter'));
       await tx.assign.create(a);
       await audited(tx, ctx, now, a.tenantId, action, a.id, [a.classId]);
-      const e = event(ctx, 'noema.assign.AssignmentCreated.v1', a.id, a.tenantId, {
-        assignmentId: a.id,
-        classId: a.classId,
-        tenantId: a.tenantId,
-      });
+      const e = event(
+        ctx,
+        kind === 'lesson' ? 'noema.assign.AssignmentDrafted.v1' : 'noema.assign.AssignmentCreated.v1',
+        a.id,
+        a.tenantId,
+        {
+          assignmentId: a.id,
+          classId: a.classId,
+          tenantId: a.tenantId,
+        },
+      );
       await tx.outbox.append([e]);
       return ok({ data: teacherView(a), events: [e.id] });
     });
   };
   bus.handle('assign.create_from_pack', create('pack'));
   bus.handle('assign.create_from_bank', create('bank'));
+  bus.handle('assign.draft_from_lesson', create('lesson'));
 
   bus.handle('assign.publish', async (input: { tenantId: string; assignmentId: string }, ctx) => {
     const person = ctx.principal.id;
@@ -225,10 +247,24 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         `ev_published_${a.id}`,
       );
       if (a.status !== 'draft') return ok({ data: { ...teacherView(a), already: true }, events: [e.id] });
+      // an agent's draft reaches learners only once a person approved it, and publishing it is that approval
+      if (a.aiDraft && automated(ctx)) {
+        await denied(tx, ctx, now, a.tenantId, 'assign.publish', a.id, 'ai_draft');
+        return err(
+          new NoemaError('auth.forbidden', 'a person publishes a draft Claude made', {
+            params: { action: 'assign.publish', reason: 'ai_draft' },
+          }),
+        );
+      }
       if (a.dueAt <= now) return err(rule('due_in_past', 'the due time has passed: set a later one first'));
       if (!(await tx.assign.publish(a.id, now))) return err(noAssignment(a.id));
-      const published: Assignment = { ...a, status: 'published', publishedAt: now };
-      await audited(tx, ctx, now, a.tenantId, 'assign.publish', a.id, [a.classId]);
+      const published: Assignment = {
+        ...a,
+        status: 'published',
+        publishedAt: now,
+        aiDraft: a.aiDraft ? { ...a.aiDraft, approvedBy: person, approvedAt: now } : null,
+      };
+      await audited(tx, ctx, now, a.tenantId, 'assign.publish', a.id, a.aiDraft ? [a.classId, 'ai_draft_approved'] : [a.classId]);
       // each learner it goes to hears of it in the app (and by e-mail or push as they chose)
       const to = (await learnersOf(tx, a.classId)).filter(l => addressedTo(a, l));
       await tell(tx, {

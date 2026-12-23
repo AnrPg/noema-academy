@@ -15,7 +15,8 @@
  *    a grade.
  *  · Asking again keeps what was handed in as an earlier version (with its grades and comments) and opens the next one,
  *    with a due time of its own or none; the learner is told (kind assign.resubmit). At most 20 versions.
- *  · A learner reads the rubric of what was published to them, and their own grade and comments.
+ *  · A learner reads the rubric of what was published to them, and their own grade and comments; with the grade, its
+ *    event for their learning log (tutor.exercise_graded) when their share contract lets it through (docs/adr/041).
  * Every change and refusal is audited; events carry ids only.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -35,6 +36,7 @@ import type { CallContext, OperationBus } from '../../platform/application/opera
 import { addressedTo, mayReadAssignments, mayRunAssignments, type AssignRefusal } from '../domain/assignment.ts';
 import { anchorProblem, maxPointsOf, rubricProblem, scaled, scoreOf } from '../domain/grading.ts';
 import { peerPlan } from '../domain/peer.ts';
+import { gradeLogEvent } from '../domain/learner-log.ts';
 
 export interface FeedbackDeps {
   readonly transact: TenancyUnitOfWork;
@@ -526,6 +528,8 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
       if (!s) return err(noSubmission());
       const [r, grades, comments] = await Promise.all([tx.feedback.rubric(a.id), tx.feedback.grades(s.id), tx.feedback.comments(s.id)]);
       const latest = grades[0];
+      // the learner's own grade, for their learning log, when their share contract lets it through (docs/adr/041)
+      const logEvent = latest && learner === person ? gradeLogEvent(a, latest, person, await tx.share.mine(a.tenantId)) : null;
       return ok({
         data: {
           assignmentId: a.id,
@@ -536,6 +540,7 @@ export function handleFeedbackOperations(bus: OperationBus, d: FeedbackDeps): vo
           // the teachers see every grade given; the learner the one that counts
           ...(who.teacher ? { history: grades.slice(1).map(g => gradeView(g, r, a)) } : {}),
           comments: comments.map(commentView),
+          ...(logEvent ? { logEvent } : {}),
         },
       });
     }),

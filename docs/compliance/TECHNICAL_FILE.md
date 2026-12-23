@@ -49,6 +49,8 @@ before it closes; `tests/compliance_file.py` checks it.
 - The learner sees first: the observation and the next step, the evidence and support one tap away (decision Σ-Β).
 - Operations carry `risk.humanOversight`; `review` and `approve` wait for a human. Any decision can be overridden; the
   override is recorded.
+- An assignment Claude drafts from a lesson (ADR 041) reaches learners only when a person of the class publishes it,
+  which approves it and settles its review item; Claude cannot publish it.
 
 ## 6. Accuracy, robustness, cybersecurity (art. 15)
 

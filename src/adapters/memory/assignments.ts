@@ -1,11 +1,12 @@
 /**
  * AssignmentStore in memory, as cloud/sql/institutions/013_assignments.sql: the generated row rules (policyOf), the
  * column grants (once made, only the state and the late policy change) and the state trigger (draft → published, once).
- * Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
+ * An agent's draft (018_ai_draft.sql) is approved by the person who publishes it. Groups (016_groups.sql): replaced only before work started, a learner in one group. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { Assignment, AssignmentVariant, Extension } from '../../contracts/assignments.ts';
 import type { Group } from '../../contracts/groups.ts';
+import type { OversightItem } from '../../contracts/audit.ts';
 import type { AssignmentStore } from '../../ports/assignments.ts';
 
 export interface AssignmentTables {
@@ -15,6 +16,8 @@ export interface AssignmentTables {
   groups: Group[];
   /** the submissions' assignments, to tell whether work started */
   submissions: Map<string, { assignmentId: string }>;
+  /** the oversight queue: publishing an agent's draft settles its review item (018_ai_draft.sql) */
+  oversight: Map<string, OversightItem>;
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
@@ -47,7 +50,8 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
     create(a) {
       if (!rowAllowed(pa.insert, row(a), f)) return refused('this assignment');
       if (db.t.assignments.has(a.id)) return Promise.reject(new Error(`assignment ${a.id} exists`));
-      db.t.assignments.set(a.id, a);
+      // made with no approval (the trigger of 018_ai_draft.sql)
+      db.t.assignments.set(a.id, a.aiDraft ? { ...a, aiDraft: { ref: a.aiDraft.ref, approvedBy: null, approvedAt: null } } : a);
       return Promise.resolve();
     },
     get(id) {
@@ -63,7 +67,14 @@ export function assignmentsFor(db: { t: AssignmentTables }, f: RowFacts): Assign
     publish(id, at) {
       const a = db.t.assignments.get(id);
       if (!changeable(a) || a.status !== 'draft') return Promise.resolve(false);
-      db.t.assignments.set(id, { ...a, status: 'published', publishedAt: at });
+      // an agent's draft: publishing it is the person's approval (the trigger of 018_ai_draft.sql), which settles the
+      // review item its drafting call left (inst.oversight_settle)
+      const aiDraft = a.aiDraft ? { ...a.aiDraft, approvedBy: f.person, approvedAt: at } : null;
+      db.t.assignments.set(id, { ...a, status: 'published', publishedAt: at, aiDraft });
+      if (aiDraft)
+        for (const [k, i] of db.t.oversight)
+          if (i.tenantId === a.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === aiDraft.ref)
+            db.t.oversight.set(k, { ...i, status: 'approved', decidedBy: f.person, decidedAt: at });
       return Promise.resolve(true);
     },
     setLatePolicy(id, policy) {

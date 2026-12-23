@@ -772,6 +772,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         [db.t.extensions, erased['assignment_extensions']] = count(db.t.extensions, x => x.tenantId === t && x.learnerId === who);
         let named = 0;
         let assigned = 0;
+        let approved = 0;
         for (const [k, x] of db.t.assignments) {
           if (x.tenantId !== t) continue;
           let next = x;
@@ -782,6 +783,11 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (x.createdBy === who) {
             next = { ...next, createdBy: anon };
             assigned++;
+          }
+          // who approved an agent's draft stays as evidence of human oversight, anonymised
+          if (next.aiDraft?.approvedBy === who) {
+            next = { ...next, aiDraft: { ...next.aiDraft, approvedBy: anon } };
+            approved++;
           }
           if (next !== x) db.t.assignments.set(k, next);
         }
@@ -794,6 +800,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         Object.assign(anonymised, {
           assignments_learners: named,
           assignments_created_by: assigned,
+          assignments_approved_by: approved,
           assignment_variants_set_by: setBy,
           assignment_extensions_granted_by: grantedBy,
         });

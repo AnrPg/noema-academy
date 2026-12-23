@@ -1,6 +1,7 @@
 /**
  * Assignments, part 1 (plan A1-ASG, docs/adr/035), context C7, on the server (noema-api). Making, publishing and
  * adjusting an assignment are a teacher's own acts, so they are not served to agents over MCP; reading what is due is.
+ * Claude may only draft one from a lesson (assign.draft_from_lesson, docs/adr/041), which a person of the class publishes.
  */
 import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
@@ -86,6 +87,8 @@ const ASSIGNMENT_PROPS = {
   createdBy: str(),
   createdAt: WHEN,
   publishedAt: WHEN,
+  /** drafted by an agent (docs/adr/041): the call it came from, and who approved it by publishing it */
+  aiDraft: obj({ ref: str(), approvedBy: str(), approvedAt: WHEN }, ['ref']),
 };
 const ASSIGNMENT_REQUIRED = [
   'id',
@@ -354,10 +357,50 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     runs: 'server',
   }),
   command({
+    name: 'assign.draft_from_lesson',
+    context: 'C7',
+    summary:
+      'Claude drafts an assignment for a class from a lesson of a study pack (its chapter, a section of it, chosen exercises) with instructions it wrote. It stays a draft and waits in the oversight queue: only a teacher of the class or a manager publishes it (assign.publish), which approves it; Claude cannot. Run as a teacher of the class or a manager.',
+    audiences: ['agent', 'teacher', 'admin'],
+    input: obj(
+      {
+        ...common,
+        packId: str({ pattern: PACK_ID_PATTERN }),
+        chapter: int({ minimum: 1, maximum: 999 }),
+        section: str({ pattern: '^[A-Za-z0-9_.-]{1,80}$' }),
+        exercises: ITEMS,
+      },
+      ['tenantId', 'classId', 'title', 'dueAt', 'packId', 'chapter'],
+    ),
+    output: assignment,
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['AssignmentDrafted'],
+    // not a high-risk use (it neither evaluates nor steers a learner); a person approves it before learners see it
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
+    nextActions: ['assign.preview', 'assign.publish'],
+    examples: [
+      {
+        title: 'Homework from today’s lesson',
+        audience: 'agent',
+        input: {
+          tenantId: 'tn_abc123',
+          classId: 'cl_abc123',
+          title: 'Practice: Newton’s second law',
+          instructions: 'Work through the five exercises; show each step.',
+          packId: 'phys-mechanics',
+          chapter: 3,
+          exercises: ['e3.1', 'e3.4', 'e3.7', 'e3.9', 'e3.12'],
+          dueAt: '2027-01-15T18:00:00Z',
+        },
+      },
+    ],
+    runs: 'server',
+  }),
+  command({
     name: 'assign.publish',
     context: 'C7',
     summary:
-      'Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager.',
+      'Publish a draft: the learners it goes to see it and are told (in the app, and by e-mail or push as they chose). Publishing again changes nothing. A teacher of the class or a manager; a draft Claude made is published only by a person, which approves it.',
     audiences: ['admin', 'teacher'],
     input: ref,
     output: obj({ ...ASSIGNMENT_PROPS, already: bool(), recipients: int({ minimum: 0 }) }, [...ASSIGNMENT_REQUIRED, 'already']),
@@ -987,7 +1030,7 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assign.get_feedback',
     context: 'C7',
     summary:
-      'The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades).',
+      'The feedback on a piece of work: the rubric, the grade that counts (each criterion’s level and comment, the points, the late penalty, the points on the assignment’s scale) and the comments in the work. Your own, or a learner’s for a teacher of the class or a manager (who also see earlier grades). A learner reading their own also gets the grade as an event for their learning log (tutor.exercise_graded) when their share contract with the class names that kind and covers the pack.',
     audiences: ['admin', 'teacher', 'learner'],
     input: obj({ tenantId: TENANT_ID, assignmentId: ASSIGNMENT_ID, learnerId: PERSON }, ['tenantId', 'assignmentId']),
     output: obj(
@@ -999,6 +1042,18 @@ export const ASSIGN_OPERATIONS: readonly OperationDescriptor[] = [
         grade,
         history: arr(grade),
         comments: arr(comment),
+        /** the learner's own: the grade as an event of their learning log, when their share contract lets it through */
+        logEvent: obj(
+          {
+            type: oneOf(['tutor.exercise_graded']),
+            id: str(),
+            subject: str(),
+            item: str(),
+            hlc: str(),
+            data: obj({ ok: bool(), score: { type: 'number', minimum: 0, maximum: 1 } }, ['ok', 'score']),
+          },
+          ['type', 'id', 'subject', 'item', 'hlc', 'data'],
+        ),
       },
       ['assignmentId', 'submissionId', 'learnerId', 'comments'],
     ),

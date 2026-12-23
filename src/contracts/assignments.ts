@@ -10,6 +10,8 @@
  *    variant names only what changes, never why (no accommodation's reason is stored).
  *  · Its late policy decides what a submission after the (learner's) due time gets: accepted, accepted with a penalty
  *    per day, or refused.
+ *  · Claude may draft one from a lesson over MCP (assign.draft_from_lesson, docs/adr/041): it stays a draft, waits in
+ *    the oversight queue, and only a person who runs the class publishes it, which approves it.
  */
 
 export const ASSIGNMENT_ID_PATTERN = '^as_[A-Za-z0-9_-]{6,64}$';
@@ -67,6 +69,17 @@ export interface Assignment {
   readonly createdBy: string;
   readonly createdAt: number;
   readonly publishedAt: number | null;
+  /** drafted by an agent (docs/adr/041); null: made by a person */
+  readonly aiDraft: AiDraft | null;
+}
+
+/** An agent's draft: the call it came from, and the person who approved it by publishing it. */
+export interface AiDraft {
+  /** the drafting call's correlation id, which its oversight review item names */
+  readonly ref: string;
+  readonly approvedBy: string | null;
+  /** epoch ms */
+  readonly approvedAt: number | null;
 }
 
 /** A learner's own version: other items, extra days. Only what changes; never a reason. */
