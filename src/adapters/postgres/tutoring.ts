@@ -1,0 +1,234 @@
+/**
+ * TutoringStore over cloud/sql/institutions/019_tutoring.sql (plan T1-TUT, docs/adr/042), in the tenancy transaction
+ * (row-level security names the person; the triggers keep clients, notes and bookings to their tutor; the exclusion
+ * constraint refuses an overlapping booking, which `book` answers with false: nothing is inserted). Statements are parameterised; lists
+ * travel as JSON.
+ */
+import type { Availability, Booking, Client, ClientNote, Payer, WeeklyRule } from '../../contracts/tutoring.ts';
+import type { SqlClient } from '../../ports/sql.ts';
+import type { TutoringStore } from '../../ports/tutoring.ts';
+
+interface ClientRow {
+  id: string;
+  tenant_id: string;
+  tutor_id: string;
+  learner_id: string;
+  name: string;
+  payer: Payer;
+  guardian_id: string | null;
+  created_at: number | string;
+}
+const clientOf = (r: ClientRow): Client => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  tutorId: r.tutor_id,
+  learnerId: r.learner_id,
+  name: r.name,
+  payer: r.payer,
+  guardianId: r.guardian_id,
+  createdAt: Number(r.created_at),
+});
+const CLIENT = 'id, tenant_id, tutor_id, learner_id, name, payer, guardian_id, created_at';
+
+interface NoteRow {
+  id: string;
+  tenant_id: string;
+  client_id: string;
+  tutor_id: string;
+  text: string;
+  written_at: number | string;
+}
+const noteOf = (r: NoteRow): ClientNote => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  clientId: r.client_id,
+  tutorId: r.tutor_id,
+  text: r.text,
+  writtenAt: Number(r.written_at),
+});
+
+interface AvailabilityRow {
+  tenant_id: string;
+  tutor_id: string;
+  time_zone: string;
+  rules: WeeklyRule[];
+  lesson_minutes: number;
+  buffer_minutes: number;
+  notice_hours: number;
+  horizon_days: number;
+  free_cancel_hours: number;
+  late_cancel_percent: number;
+  set_at: number | string;
+}
+const availabilityOf = (r: AvailabilityRow): Availability => ({
+  tenantId: r.tenant_id,
+  tutorId: r.tutor_id,
+  timeZone: r.time_zone,
+  rules: r.rules,
+  lessonMinutes: r.lesson_minutes,
+  bufferMinutes: r.buffer_minutes,
+  noticeHours: r.notice_hours,
+  horizonDays: r.horizon_days,
+  freeCancelHours: r.free_cancel_hours,
+  lateCancelPercent: r.late_cancel_percent,
+  setAt: Number(r.set_at),
+});
+
+interface BookingRow {
+  id: string;
+  tenant_id: string;
+  tutor_id: string;
+  client_id: string;
+  learner_id: string;
+  starts_at: number | string;
+  ends_at: number | string;
+  status: Booking['status'];
+  booked_by: string;
+  booked_at: number | string;
+  cancelled_by: string | null;
+  cancelled_at: number | string | null;
+  late: boolean;
+  reason: string;
+}
+const bookingOf = (r: BookingRow): Booking => ({
+  id: r.id,
+  tenantId: r.tenant_id,
+  tutorId: r.tutor_id,
+  clientId: r.client_id,
+  learnerId: r.learner_id,
+  startsAt: Number(r.starts_at),
+  endsAt: Number(r.ends_at),
+  status: r.status,
+  bookedBy: r.booked_by,
+  bookedAt: Number(r.booked_at),
+  cancelledBy: r.cancelled_by,
+  cancelledAt: r.cancelled_at === null ? null : Number(r.cancelled_at),
+  late: r.late,
+  reason: r.reason,
+});
+const BOOKING =
+  'id, tenant_id, tutor_id, client_id, learner_id, starts_at, ends_at, status, booked_by, booked_at, cancelled_by, cancelled_at, late, reason';
+
+export function pgTutoringStore(tx: SqlClient): TutoringStore {
+  return {
+    async addClient(c) {
+      await tx.query(`insert into inst.tutor_clients (${CLIENT}) values ($1, $2, $3, $4, $5, $6, $7, $8)`, [
+        c.id,
+        c.tenantId,
+        c.tutorId,
+        c.learnerId,
+        c.name,
+        c.payer,
+        c.guardianId,
+        c.createdAt,
+      ]);
+    },
+    async client(id) {
+      const rows = await tx.query<ClientRow>(`select ${CLIENT} from inst.tutor_clients where id = $1`, [id]);
+      return rows[0] ? clientOf(rows[0]) : null;
+    },
+    async clients(tenantId, tutorId) {
+      const rows = await tx.query<ClientRow>(
+        `select ${CLIENT} from inst.tutor_clients where tenant_id = $1 and tutor_id = $2 order by name, id`,
+        [tenantId, tutorId],
+      );
+      return rows.map(clientOf);
+    },
+    async addNote(n) {
+      await tx.query(
+        'insert into inst.tutor_client_notes (id, tenant_id, client_id, tutor_id, text, written_at) values ($1, $2, $3, $4, $5, $6)',
+        [n.id, n.tenantId, n.clientId, n.tutorId, n.text, n.writtenAt],
+      );
+    },
+    async notes(clientId) {
+      const rows = await tx.query<NoteRow>(
+        `select id, tenant_id, client_id, tutor_id, text, written_at from inst.tutor_client_notes
+          where client_id = $1 order by written_at desc, id desc`,
+        [clientId],
+      );
+      return rows.map(noteOf);
+    },
+    async setAvailability(a) {
+      await tx.query(
+        `insert into inst.tutor_availability (tenant_id, tutor_id, time_zone, rules, lesson_minutes, buffer_minutes, notice_hours,
+                                              horizon_days, free_cancel_hours, late_cancel_percent, set_at)
+         values ($1, $2, $3, ($4::text)::jsonb, $5, $6, $7, $8, $9, $10, $11)
+         on conflict (tenant_id, tutor_id) do update set time_zone = excluded.time_zone, rules = excluded.rules,
+           lesson_minutes = excluded.lesson_minutes, buffer_minutes = excluded.buffer_minutes, notice_hours = excluded.notice_hours,
+           horizon_days = excluded.horizon_days, free_cancel_hours = excluded.free_cancel_hours,
+           late_cancel_percent = excluded.late_cancel_percent, set_at = excluded.set_at`,
+        [
+          a.tenantId,
+          a.tutorId,
+          a.timeZone,
+          JSON.stringify(a.rules),
+          a.lessonMinutes,
+          a.bufferMinutes,
+          a.noticeHours,
+          a.horizonDays,
+          a.freeCancelHours,
+          a.lateCancelPercent,
+          a.setAt,
+        ],
+      );
+    },
+    async availability(tenantId, tutorId) {
+      const rows = await tx.query<AvailabilityRow>('select * from inst.tutor_availability where tenant_id = $1 and tutor_id = $2', [
+        tenantId,
+        tutorId,
+      ]);
+      return rows[0] ? availabilityOf(rows[0]) : null;
+    },
+    async book(b) {
+      // the exclusion constraint answers an overlap with "nothing inserted" (DO NOTHING takes exclusion constraints)
+      const rows = await tx.query<{ id: string }>(
+        `insert into inst.tutor_bookings (${BOOKING}) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         on conflict do nothing returning id`,
+        [
+          b.id,
+          b.tenantId,
+          b.tutorId,
+          b.clientId,
+          b.learnerId,
+          b.startsAt,
+          b.endsAt,
+          b.status,
+          b.bookedBy,
+          b.bookedAt,
+          b.cancelledBy,
+          b.cancelledAt,
+          b.late,
+          b.reason,
+        ],
+      );
+      return rows.length === 1;
+    },
+    async booking(id) {
+      const rows = await tx.query<BookingRow>(`select ${BOOKING} from inst.tutor_bookings where id = $1`, [id]);
+      return rows[0] ? bookingOf(rows[0]) : null;
+    },
+    async busy(tenantId, tutorId, from, to) {
+      const rows = await tx.query<{ starts_at: number | string; ends_at: number | string }>(
+        'select starts_at, ends_at from inst.tutor_busy($1, $2, $3, $4)',
+        [tenantId, tutorId, from, to],
+      );
+      return rows.map(r => ({ startsAt: Number(r.starts_at), endsAt: Number(r.ends_at) }));
+    },
+    async bookings(tenantId, tutorId, from, to) {
+      const rows = await tx.query<BookingRow>(
+        `select ${BOOKING} from inst.tutor_bookings
+          where tenant_id = $1 and tutor_id = $2 and starts_at < $4 and ends_at > $3 order by starts_at, id`,
+        [tenantId, tutorId, from, to],
+      );
+      return rows.map(bookingOf);
+    },
+    async cancel(id, at, late, reason) {
+      const rows = await tx.query<{ id: string }>(
+        `update inst.tutor_bookings set status = 'cancelled', cancelled_by = inst.current_person(), cancelled_at = $2, late = $3, reason = $4
+          where id = $1 and status = 'confirmed' returning id`,
+        [id, at, late, reason],
+      );
+      return rows.length === 1;
+    },
+  };
+}

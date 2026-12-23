@@ -356,6 +356,48 @@ create policy peer_reviews_read on inst.peer_reviews for select using (reviewer_
 create policy peer_reviews_create on inst.peer_reviews for insert with check (assigned_by = inst.current_person() and (inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy peer_reviews_change on inst.peer_reviews for update using (reviewer_id = inst.current_person()) with check (reviewer_id = inst.current_person());
 
+-- tutor_clients
+alter table inst.tutor_clients enable row level security;
+drop policy if exists tutor_clients_read on inst.tutor_clients;
+drop policy if exists tutor_clients_create on inst.tutor_clients;
+drop policy if exists tutor_clients_change on inst.tutor_clients;
+drop policy if exists tutor_clients_remove on inst.tutor_clients;
+drop policy if exists tutor_clients_own on inst.tutor_clients;
+create policy tutor_clients_read on inst.tutor_clients for select using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy tutor_clients_create on inst.tutor_clients for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tutor_client_notes
+alter table inst.tutor_client_notes enable row level security;
+drop policy if exists tutor_client_notes_read on inst.tutor_client_notes;
+drop policy if exists tutor_client_notes_create on inst.tutor_client_notes;
+drop policy if exists tutor_client_notes_change on inst.tutor_client_notes;
+drop policy if exists tutor_client_notes_remove on inst.tutor_client_notes;
+drop policy if exists tutor_client_notes_own on inst.tutor_client_notes;
+create policy tutor_client_notes_read on inst.tutor_client_notes for select using (tutor_id = inst.current_person());
+create policy tutor_client_notes_create on inst.tutor_client_notes for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tutor_availability
+alter table inst.tutor_availability enable row level security;
+drop policy if exists tutor_availability_read on inst.tutor_availability;
+drop policy if exists tutor_availability_create on inst.tutor_availability;
+drop policy if exists tutor_availability_change on inst.tutor_availability;
+drop policy if exists tutor_availability_remove on inst.tutor_availability;
+drop policy if exists tutor_availability_own on inst.tutor_availability;
+create policy tutor_availability_read on inst.tutor_availability for select using (inst.person_holds(tenant_id));
+create policy tutor_availability_create on inst.tutor_availability for insert with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tutor_availability_change on inst.tutor_availability for update using (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (tutor_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tutor_bookings
+alter table inst.tutor_bookings enable row level security;
+drop policy if exists tutor_bookings_read on inst.tutor_bookings;
+drop policy if exists tutor_bookings_create on inst.tutor_bookings;
+drop policy if exists tutor_bookings_change on inst.tutor_bookings;
+drop policy if exists tutor_bookings_remove on inst.tutor_bookings;
+drop policy if exists tutor_bookings_own on inst.tutor_bookings;
+create policy tutor_bookings_read on inst.tutor_bookings for select using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id) or inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy tutor_bookings_create on inst.tutor_bookings for insert with check (booked_by = inst.current_person() and inst.person_holds(tenant_id) and (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)));
+create policy tutor_bookings_change on inst.tutor_bookings for update using (tutor_id = inst.current_person() or learner_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', learner_id)) with check (status = 'cancelled' and cancelled_by = inst.current_person());
+
 -- submission_versions
 alter table inst.submission_versions enable row level security;
 drop policy if exists submission_versions_read on inst.submission_versions;

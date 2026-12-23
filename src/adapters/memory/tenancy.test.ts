@@ -15,6 +15,7 @@ import { assignmentsContract } from '../../ports/contract/assignments.contract.t
 import { submissionsContract } from '../../ports/contract/submissions.contract.ts';
 import { feedbackContract } from '../../ports/contract/feedback.contract.ts';
 import { peerContract } from '../../ports/contract/peer.contract.ts';
+import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
 import { memoryOutbox } from './dispatch.ts';
 import { memoryTenancy } from './tenancy.ts';
@@ -86,3 +87,4 @@ assignmentsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transa
 submissionsContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 feedbackContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 peerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+tutoringContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

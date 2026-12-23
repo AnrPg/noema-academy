@@ -14,6 +14,7 @@ import type { AssignmentStore } from './assignments.ts';
 import type { SubmissionStore } from './submissions.ts';
 import type { FeedbackStore } from './feedback.ts';
 import type { PeerStore } from './peer.ts';
+import type { TutoringStore } from './tutoring.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -71,6 +72,7 @@ export interface TenancyTx {
   /** rubrics, grades and comments (plan A1-ASG, part 3) */
   readonly feedback: FeedbackStore;
   readonly peer: PeerStore;
+  readonly tutoring: TutoringStore;
   readonly outbox: ServerOutbox;
 }
 

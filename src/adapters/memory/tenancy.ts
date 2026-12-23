@@ -28,6 +28,8 @@ import type { Submission, SubmissionPart, SubmissionVersion } from '../../contra
 import type { Group } from '../../contracts/groups.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
+import { dropClients, tutoringFor } from './tutoring.ts';
+import type { Availability, Booking, Client, ClientNote } from '../../contracts/tutoring.ts';
 import type { FileGarbage } from '../../ports/submissions.ts';
 import { SHARE_CONTRACT_ID_PATTERN, type ShareContract, type SharedEvent } from '../../contracts/share.ts';
 import type { ShareStore, ShareTotals } from '../../ports/share.ts';
@@ -84,6 +86,10 @@ interface Tables {
   variants: AssignmentVariant[];
   groups: Group[];
   peerReviews: PeerReview[];
+  tutorClients: Map<string, Client>;
+  tutorNotes: ClientNote[];
+  tutorAvailability: Map<string, Availability>;
+  tutorBookings: Map<string, Booking>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -130,6 +136,10 @@ const copy = (t: Tables): Tables => ({
   variants: [...t.variants],
   groups: [...t.groups],
   peerReviews: [...t.peerReviews],
+  tutorClients: new Map(t.tutorClients),
+  tutorNotes: [...t.tutorNotes],
+  tutorAvailability: new Map(t.tutorAvailability),
+  tutorBookings: new Map(t.tutorBookings),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -745,6 +755,26 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         anonymised['peer_reviews_reviewer_id'] = wrote;
+        // tutoring: the person's clients, as a learner or as a tutor, go with their notes and bookings, and their
+        // availability; who booked or cancelled someone else's lesson stays, anonymised
+        const clients = new Set(
+          [...db.t.tutorClients.values()].filter(c => c.tenantId === t && (c.learnerId === who || c.tutorId === who)).map(c => c.id),
+        );
+        dropClients(db.t, clients);
+        erased['tutor_clients'] = clients.size;
+        erased['tutor_availability'] = db.t.tutorAvailability.delete(`${t}|${who}`) ? 1 : 0;
+        let booked = 0;
+        let cancelled = 0;
+        for (const [k, b] of db.t.tutorBookings) {
+          if (b.tenantId !== t) continue;
+          const next = {
+            ...b,
+            bookedBy: b.bookedBy === who ? (booked++, anon) : b.bookedBy,
+            cancelledBy: b.cancelledBy === who ? (cancelled++, anon) : b.cancelledBy,
+          };
+          db.t.tutorBookings.set(k, next);
+        }
+        Object.assign(anonymised, { tutor_bookings_booked_by: booked, tutor_bookings_cancelled_by: cancelled });
         db.t.versions = db.t.versions.filter(v => !theirs.has(v.submissionId));
         // who asked for work again stays, anonymised
         let asked = 0;
@@ -1710,6 +1740,10 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     variants: [],
     groups: [],
     peerReviews: [],
+    tutorClients: new Map(),
+    tutorNotes: [],
+    tutorAvailability: new Map(),
+    tutorBookings: new Map(),
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1756,6 +1790,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             submit: submissionsFor(db, factsFor(db, person)),
             feedback: feedbackFor(db, factsFor(db, person)),
             peer: peerFor(db, factsFor(db, person)),
+            tutoring: tutoringFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);
