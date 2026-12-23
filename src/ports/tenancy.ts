@@ -9,6 +9,7 @@ import type { RetentionStore } from './retention.ts';
 import type { ClassroomStore } from './classroom.ts';
 import type { ShareStore } from './share.ts';
 import type { NotifyStore } from './notify.ts';
+import type { WebhookStore } from './webhooks.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -58,6 +59,7 @@ export interface TenancyTx {
   readonly share: ShareStore;
   /** notifications and the person's choices (TH1-NOT), in the same transaction */
   readonly notify: NotifyStore;
+  readonly hooks: WebhookStore;
   readonly outbox: ServerOutbox;
 }
 

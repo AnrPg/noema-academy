@@ -95,6 +95,7 @@ suites() {
   run classspace node --experimental-strip-types --no-warnings "$ROOT/tests/classspace.js"   # C4-SPACE gate: a learner sees only their classes; an attached Roadmap reaches them
   run share_contract node --experimental-strip-types --no-warnings "$ROOT/tests/share_contract.js"   # E1-SHARE gate: 20 events, only the allowed ones leave; teacher and learner see the same
   run notifications_quiet node --experimental-strip-types --no-warnings "$ROOT/tests/notifications_quiet.js"   # TH1-NOT gate: quiet hours per time zone; e-mail after them, in the person’s language
+  run webhooks node --experimental-strip-types --no-warnings "$ROOT/tests/webhooks.js"   # P0-HOOK gate: Standard Webhooks signatures, retries, replay with the same id
   # foreign languages (docs/LANGUAGES.md §11): content validator, reference checker, runtime, the course, the UI
   run lang_rules python3 "$ROOT/tests/lang_rules.py"
   run lang_validate python3 "$ROOT/tests/lang_validate.py"

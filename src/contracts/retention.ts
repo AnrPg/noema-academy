@@ -73,6 +73,13 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     maxDays: 730,
     basis: 'A notification only points to something elsewhere; it is kept while it may still be looked up (GDPR art. 5(1)(e)).',
   },
+  {
+    id: 'webhook_deliveries',
+    defaultDays: 30,
+    minDays: 7,
+    maxDays: 90,
+    basis: 'What was sent to a webhook is kept only while it may be sent again or looked into (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

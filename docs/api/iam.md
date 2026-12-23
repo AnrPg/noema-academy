@@ -486,11 +486,12 @@ Input:
           "consent.manage",
           "dpa.sign",
           "retention.manage",
-          "erasure.request"
+          "erasure.request",
+          "webhook.manage"
         ]
       },
       "minItems": 1,
-      "maxItems": 16
+      "maxItems": 17
     },
     "expiresAt": {
       "type": "string",
@@ -538,7 +539,8 @@ Output:
           "consent.manage",
           "dpa.sign",
           "retention.manage",
-          "erasure.request"
+          "erasure.request",
+          "webhook.manage"
         ]
       }
     },
@@ -743,7 +745,8 @@ Output:
                     "consent.manage",
                     "dpa.sign",
                     "retention.manage",
-                    "erasure.request"
+                    "erasure.request",
+                    "webhook.manage"
                   ]
                 },
                 "via": {

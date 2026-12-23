@@ -226,6 +226,11 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   // retention periods: any member reads them, a manager sets them (M2-RET)
   'audit.get_retention': 'tenant.read',
   'audit.set_retention': 'retention.manage',
+  // webhooks: the tenant's managers (P0-HOOK)
+  'hooks.subscribe': 'webhook.manage',
+  'hooks.unsubscribe': 'webhook.manage',
+  'hooks.list': 'webhook.manage',
+  'hooks.replay': 'webhook.manage',
 });
 /**
  * Operations about the asker themselves or about no tenant: their own rules (create a tenant, list or switch theirs, the

@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { newWebhookSecret, verifyWebhook, webhookHeaders, webhookSignature } from './standard.ts';
+import { httpWebhookSender } from './http.ts';
+import { endpointProblem, isPrivateAddress, WEBHOOK_EVENTS } from '../../contracts/webhooks.ts';
+
+test('Standard Webhooks: the secret, the signature over "id.timestamp.body", and its check', () => {
+  const secret = newWebhookSecret(n => new Uint8Array(n).fill(7));
+  assert.match(secret, /^whsec_[A-Za-z0-9+/=]{32}$/);
+  const body = '{"type":"x"}';
+  // by hand, as a receiver would
+  const key = Buffer.from(secret.slice('whsec_'.length), 'base64');
+  const want = 'v1,' + createHmac('sha256', key).update(`msg_1.1700000000.${body}`).digest('base64');
+  assert.equal(webhookSignature(secret, 'msg_1', 1700000000, body), want);
+  const h = webhookHeaders(secret, 'msg_1', 1700000000, body);
+  assert.ok(verifyWebhook(secret, h, body, 1700000100));
+  assert.ok(!verifyWebhook(secret, h, body + ' ', 1700000100), 'another body');
+  assert.ok(!verifyWebhook(secret, h, body, 1700000400), 'too old');
+  assert.ok(!verifyWebhook(newWebhookSecret(), h, body, 1700000100), 'another secret');
+  assert.ok(
+    verifyWebhook(secret, { ...h, 'webhook-signature': `v1,AAAA ${h['webhook-signature'] ?? ''}` }, body, 1700000100),
+    'one of several',
+  );
+});
+
+test('endpoints: https to a public name only; private and cluster addresses are refused', () => {
+  assert.equal(endpointProblem('https://hooks.example.org/noema'), null);
+  assert.equal(endpointProblem('http://hooks.example.org/'), 'not_https');
+  assert.equal(endpointProblem('https://u:p@hooks.example.org/'), 'credentials');
+  for (const u of [
+    'https://localhost/',
+    'https://10.0.0.5/',
+    'https://192.168.1.2/',
+    'https://169.254.169.254/',
+    'https://[::1]/',
+    'https://noema-api/',
+    'https://db.svc.cluster.local/',
+  ])
+    assert.equal(endpointProblem(u), 'private_host', u);
+  for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '100.64.0.1', '::1', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1'])
+    assert.ok(isPrivateAddress(ip), ip);
+  for (const ip of ['8.8.8.8', '172.32.0.1', '2001:4860:4860::8888']) assert.ok(!isPrivateAddress(ip), ip);
+  assert.ok(
+    WEBHOOK_EVENTS.includes('InvitationAccepted') &&
+      !WEBHOOK_EVENTS.includes('AttemptRecorded') &&
+      !WEBHOOK_EVENTS.includes('NotificationsRead'),
+  );
+});
+
+test('the sender: refuses a name that resolves to a private address; signs what it sends', async () => {
+  const work = {
+    id: 'wd_1',
+    subscriptionId: 'wh_1',
+    url: 'https://hooks.example.org/x?y=1',
+    secret: newWebhookSecret(),
+    eventId: 'ev1',
+    body: '{}',
+    attempts: 1,
+  };
+  const posted: Record<string, string>[] = [];
+  const sender = (addresses: string[]) =>
+    httpWebhookSender({
+      resolve: () => Promise.resolve(addresses),
+      post: (_u, _a, headers) => {
+        posted.push(headers);
+        return Promise.resolve(204);
+      },
+    });
+  assert.deepEqual(await sender(['10.0.0.7']).send(work, 1_700_000_000_000), { error: 'private_address' });
+  assert.deepEqual(await sender(['93.184.215.14', '127.0.0.1']).send(work, 1_700_000_000_000), { error: 'private_address' });
+  assert.equal(posted.length, 0);
+  assert.deepEqual(await sender(['93.184.215.14']).send(work, 1_700_000_000_000), { status: 204 });
+  const h = posted[0] ?? {};
+  assert.equal(h['webhook-id'], 'ev1');
+  assert.ok(verifyWebhook(work.secret, h, '{}', 1_700_000_000));
+});

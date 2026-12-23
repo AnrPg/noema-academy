@@ -1,0 +1,44 @@
+# ADR 034 · Webhooks by Standard Webhooks: a tenant's events to its own systems, signed, retried, replayable
+
+* **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan P0-HOOK (PR 12, second part).
+* **See:** ADR 013 (events and the outbox), 021 (interoperability), 023 (retention and erasure), 024 (the share
+  contract), 030 (the worker), https://www.standardwebhooks.com
+
+## Context
+
+An institution wants its own systems (a student information system, a timetable, a chat) to hear of what happens in its
+tenant without asking every minute: a new member, a class, an enrolment that ended. Its endpoint may be down; it must be
+able to tell our messages from forgeries, and to ask for what it missed.
+
+## Decision
+
+- **Standard Webhooks.** Each request is a POST with `webhook-id` (the event's id), `webhook-timestamp` (seconds) and
+  `webhook-signature` (`v1,` and the base64 HMAC-SHA256 of `id.timestamp.body` keyed with the secret); the body is
+  `{ type, timestamp, data }` with the CloudEvent as data. The secret (`whsec_` and 24 random bytes) is made by the
+  server and shown once, at `hooks.subscribe`; the database lets the API write it and never read it back (column
+  grants), so only the worker uses it.
+- **Who and what.** The tenant's managers (owner, admin: action `webhook.manage`) subscribe an https endpoint to kinds of
+  the tenant's own events, at most 20 subscriptions per tenant. Only events that carry ids only, and none about a
+  learner's learning (contexts C13 to C15) or a person's own notifications, can be named: what a tenant sees of a
+  learner's learning goes through a share contract (ADR 024), never a webhook.
+- **The worker sends.** Its subscriber `integrations_webhooks` turns each event into one delivery per active
+  subscription of the event's tenant that names its kind (once: a repeat of the event adds none), and sends what is due.
+  2xx: sent. 408, 429, 5xx, a timeout (10 s) or no answer: tried again after 5 s, 5 min, 30 min, 2 h, 5 h and 10 h,
+  then failed. 410: failed, and the subscription stops. Any other answer: failed. A claim is named by its try's
+  number, so a stopped worker's late word changes nothing; the worker's functions refuse inside a person's unit of work.
+- **No calls inside.** An endpoint must be https to a public host name (no credentials, no private, loopback, link-local
+  or cluster address); at sending time the worker resolves the name, refuses it when any address it resolves to is
+  private, and connects to the address it checked, following no redirect.
+- **Replay.** `hooks.replay` sends again the events named, or those since a time (only the failed ones, if asked), at
+  most 1000: each is a new delivery with the same `webhook-id`, signed at its own time. `hooks.unsubscribe` stops a
+  subscription; what waits for it is cancelled.
+- Operations `hooks.subscribe`, `hooks.unsubscribe`, `hooks.list`, `hooks.replay`; events `WebhookSubscribed`,
+  `WebhookUnsubscribed`, `WebhookReplayed`. None is served to agents over MCP.
+- Retention: category `webhook_deliveries` (default 30 days, 7 to 90). Erasure: the `enrolment` context deletes what was
+  sent naming the person and anonymises the subscriptions they made.
+
+## Consequences
+
+- The tenant's own systems are its business (it is the controller); the DPIA records that events with ids leave to
+  endpoints the tenant chose.
+- The screens (Settings › Webhooks) come with UI-2 (PR 19).

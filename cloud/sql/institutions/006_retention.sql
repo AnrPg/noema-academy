@@ -178,6 +178,15 @@ begin
         using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('notifications_created_by', n);
     end if;
+    -- webhooks (011_webhooks.sql): what was sent naming the person goes; the subscriptions they made stay, anonymised
+    if to_regclass('inst.webhook_deliveries') is not null then
+      execute 'delete from inst.webhook_deliveries where tenant_id = $1 and position(to_jsonb($2::text)::text in body) > 0'
+        using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('webhook_deliveries', n);
+      execute 'update inst.webhook_subscriptions set created_by = $3 where tenant_id = $1 and created_by = $2'
+        using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('webhook_subscriptions_created_by', n);
+    end if;
     -- the enrolment context (007_enrolment.sql); a database without it has nothing to erase there
     if to_regclass('inst.enrolments') is not null then
       execute 'delete from inst.enrolments where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
@@ -283,6 +292,14 @@ begin
                                                                      where p.tenant_id = x.tenant_id and p.category = ''notifications''), 180)'
       using p_now;
     get diagnostics n = row_count; out := out || jsonb_build_object('notifications', n);
+  end if;
+  -- webhook deliveries (011_webhooks.sql), once old enough
+  if to_regclass('inst.webhook_deliveries') is not null then
+    execute 'delete from inst.webhook_deliveries x
+              where x.created_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''webhook_deliveries''), 30)'
+      using p_now;
+    get diagnostics n = row_count; out := out || jsonb_build_object('webhook_deliveries', n);
   end if;
   return out;
 end $$;

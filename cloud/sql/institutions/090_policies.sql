@@ -267,3 +267,24 @@ drop policy if exists notification_deliveries_remove on inst.notification_delive
 drop policy if exists notification_deliveries_own on inst.notification_deliveries;
 create policy notification_deliveries_read on inst.notification_deliveries for select using (person_id = inst.current_person());
 create policy notification_deliveries_create on inst.notification_deliveries for insert with check (false);
+
+-- webhook_subscriptions
+alter table inst.webhook_subscriptions enable row level security;
+drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;
+drop policy if exists webhook_subscriptions_create on inst.webhook_subscriptions;
+drop policy if exists webhook_subscriptions_change on inst.webhook_subscriptions;
+drop policy if exists webhook_subscriptions_remove on inst.webhook_subscriptions;
+drop policy if exists webhook_subscriptions_own on inst.webhook_subscriptions;
+create policy webhook_subscriptions_read on inst.webhook_subscriptions for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy webhook_subscriptions_create on inst.webhook_subscriptions for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and created_by = inst.current_person() and status = 'active');
+create policy webhook_subscriptions_change on inst.webhook_subscriptions for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'disabled');
+
+-- webhook_deliveries
+alter table inst.webhook_deliveries enable row level security;
+drop policy if exists webhook_deliveries_read on inst.webhook_deliveries;
+drop policy if exists webhook_deliveries_create on inst.webhook_deliveries;
+drop policy if exists webhook_deliveries_change on inst.webhook_deliveries;
+drop policy if exists webhook_deliveries_remove on inst.webhook_deliveries;
+drop policy if exists webhook_deliveries_own on inst.webhook_deliveries;
+create policy webhook_deliveries_read on inst.webhook_deliveries for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
+create policy webhook_deliveries_create on inst.webhook_deliveries for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending' and replay = 'true');

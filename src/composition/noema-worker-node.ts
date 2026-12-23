@@ -11,6 +11,10 @@ import { pgDeliveryQueue } from '../adapters/postgres/notify.ts';
 import { brevoMailer } from '../adapters/brevo/mailer.ts';
 import { deliverDue } from '../features/communication/application/deliver.ts';
 import { loadEmailCatalogs } from './email-catalogs.ts';
+import { pgWebhookQueue } from '../adapters/postgres/webhooks.ts';
+import { httpWebhookSender } from '../adapters/webhooks/http.ts';
+import { deliverWebhooks, WEBHOOK_SUBSCRIBER, webhookConsumer } from '../features/integrations/application/webhooks.ts';
+import { WEBHOOK_EVENTS } from '../contracts/webhooks.ts';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -69,6 +73,12 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     env['NOEMA_EMAIL_I18N_DIR'] ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'email'),
   );
   const deliveries = { queue: pgDeliveryQueue(sql), mailer, catalogs, siteUrl, now: Date.now };
+  // P0-HOOK: the events a webhook may want become deliveries; the sender refuses private addresses
+  const hooks = { queue: pgWebhookQueue(sql), sender: httpWebhookSender(), now: Date.now };
+  worker.subscribe(
+    { id: WEBHOOK_SUBSCRIBER, kind: 'webhook', events: WEBHOOK_EVENTS },
+    webhookConsumer({ queue: hooks.queue, now: Date.now }),
+  );
   // set by the signal handler, read by the loops
   const run = { stopping: false };
   const stopped = (): boolean => run.stopping;
@@ -81,6 +91,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     while (!stopped()) {
       await worker.tick().catch(failed('noema.worker.tick'));
       await deliverDue(deliveries).catch(failed('noema.worker.deliver'));
+      await deliverWebhooks(hooks).catch(failed('noema.worker.webhooks'));
       if (!stopped()) await sleep(1000);
     }
   })();

@@ -31,6 +31,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   their quiet hours, naming no one and carrying no content. The address is read from Supabase Auth at sending time and
   sent to Brevo (a processor of the owner) with the e-mail; kept for `notifications` (default 180 days).
 
+- Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
+  learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept
+  for `webhook_deliveries` (default 30 days); an erasure deletes what names the person.
+
 ## 4. Measures and residual risk
 
 - List the measures in force, the residual risk and the decision (go, go with conditions, no go). Sign-off by the DPO.
