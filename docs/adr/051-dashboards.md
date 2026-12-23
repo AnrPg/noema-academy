@@ -34,4 +34,4 @@ comes from, that a guardian see only what they may, and that no number stand on 
 
 - The learning log's numbers (time studied, streaks) are not on a guardian's dashboard: they enter only through the
   learner's share contract, in a later part, as a tile with its own source.
-- Screens come in UI-2 (PR 19): each tile is a number, its label in the UI languages and a link to its source.
+- Screens come in UI-2 (PR 19): each tile is a number, its label in the UI languages and a link to its source. The dashboard is the home of the grades area (#/inst/grades, src/features/gradebook/ui/inst-dashboard.ts); a tile whose source has no screen of its own (the tenant's class list and gradebook) shows its number with ⓘ naming the formula and the records.

@@ -46,4 +46,4 @@ lock, corrections that leave a trace, and progress on learning outcomes against 
 - The gradebook evaluates learning outcomes (AI Act Annex III point 3(b)) but is no AI system: every number is the
   teacher's or a mean of them. The technical file says so; a function that proposes grades would get its own section.
 - A tenant's scale is never changed or deleted once made, so old conversions stay true; a new one is made instead.
-- Screens come in UI-2 (PR 19); the pending-work board is the second part of PR 16.
+- Screens come in UI-2 (PR 19); the pending-work board is the second part of PR 16. The screens of UI-2 (src/features/gradebook/ui/inst-*.ts, #/inst/grades/class/…) show the gradebook per class, record and correct a grade with a reason code and a note (kept as "<code>: <note>" in the entry's reason), set up categories, the scale and the threshold, make a tenant's own scale, lock a period, and show a learner's grades and outcome progress.

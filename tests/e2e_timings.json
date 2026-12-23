@@ -142,6 +142,7 @@
 "inst_tutor": 40,
 "inst_class": 120,
 "inst_assign": 150,
+"inst_grades": 120,
 "distractor_stats": 2,
 "dashboards": 2,
 "subject_switch": 7,

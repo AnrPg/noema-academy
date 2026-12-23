@@ -47,4 +47,4 @@ context (C19), additive and hidden when a tenant is switched off.
   missing. The DPIA records it; a tenant that does not want it removes the guardian relation.
 - If the reads ever grow too slow for a whole school, a projection table fed by the outbox can replace the function
   behind the same port without changing the operation.
-- Screens come in UI-2 (PR 19); the dashboards per role (G1-DASH) build on this board.
+- Screens come in UI-2 (PR 19); the dashboards per role (G1-DASH) build on this board. The board's screen is #/inst/grades/board (src/features/gradebook/ui/inst-board.ts), with a part per way the person stands.
