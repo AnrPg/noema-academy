@@ -134,6 +134,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/VISUAL.md` | 17,420 | 4,355 | when the agent reads it (skill references/, connector guide) | 142 | 65 | pictures (§5) |
 | `docs/INTERACTIVE_H5P.md` | 17,221 | 4,305 | when the agent reads it (skill references/, connector guide) | 125 | 57 |  |
 | `docs/language-packs.md` | 15,708 | 3,927 | when the agent reads it (skill references/, connector guide) | 101 | 53 |  |
+| `docs/INTERACTIVE_CODE.md` | 13,813 | 3,453 | when the agent reads it (skill references/, connector guide) | 106 | 60 |  |
 | `tools/lang_sources/briefs/foundations.txt` | 13,047 | 3,261 | when the agent reads it (skill references/, connector guide) | 46 | 39 |  |
 | `docs/library/timeline.md` | 12,547 | 3,136 | when the agent reads it (skill references/, connector guide) | 117 | 27 |  |
 | `docs/INTERACTIVE_WASM.md` | 12,295 | 3,073 | when the agent reads it (skill references/, connector guide) | 89 | 54 |  |
@@ -148,7 +149,6 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `skill/noema-pack-builder/LANGUAGES.md` | 9,218 | 2,304 | when the agent reads it (skill references/, connector guide) | 52 | 38 |  |
 | `docs/INTERACTIVE_XAPI.md` | 8,687 | 2,171 | when the agent reads it (skill references/, connector guide) | 67 | 30 |  |
 | `docs/library/space.md` | 8,457 | 2,114 | when the agent reads it (skill references/, connector guide) | 73 | 18 |  |
-| `docs/INTERACTIVE_CODE.md` | 8,354 | 2,088 | when the agent reads it (skill references/, connector guide) | 67 | 36 |  |
 | `docs/INTERACTIVE_GAMEKIT.md` | 8,182 | 2,045 | when the agent reads it (skill references/, connector guide) | 68 | 37 |  |
 | `tools/lang_sources/briefs/field.txt` | 7,713 | 1,928 | when the agent reads it (skill references/, connector guide) | 31 | 26 |  |
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |

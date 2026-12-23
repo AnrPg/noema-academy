@@ -6176,7 +6176,7 @@
   },
   "engine.act.code.readonly": "Read only",
   "@engine.act.code.readonly": {
-    "description": "Tooltip of a file tab in a coding activity: the learner can read this file but not change it."
+    "description": "Small mark beside the name of a file tab in a coding activity: the learner can read this file but not change it."
   },
   "engine.act.code.editor": "Code editor: {file}",
   "@engine.act.code.editor": {
@@ -6285,6 +6285,102 @@
   "engine.act.code.score": "Tests passed: {passed} of {total}",
   "@engine.act.code.score": {
     "description": "Status line after Run tests; {passed} and {total} are numbers."
+  },
+  "engine.act.code.editorReadonly": "Code editor: {file} (read only)",
+  "@engine.act.code.editorReadonly": {
+    "description": "Accessible name of the code editor of a coding activity when the file shown cannot be changed (a read-only file, the model answer); {file} = the file shown."
+  },
+  "engine.act.code.runKeyMac": "Run (⌘+Enter)",
+  "@engine.act.code.runKeyMac": {
+    "description": "Tooltip of the Run button of a coding activity on a Mac or iPad, with its keyboard shortcut."
+  },
+  "engine.act.code.stop": "Stop",
+  "@engine.act.code.stop": {
+    "description": "Button of a coding activity, shown while the program or the tests run: stop them."
+  },
+  "engine.act.code.stopped": "Stopped.",
+  "@engine.act.code.stopped": {
+    "description": "Status line of a coding activity after the learner pressed Stop."
+  },
+  "engine.act.code.resetYes": "Put it back",
+  "@engine.act.code.resetYes": {
+    "description": "Button under the question before Start over in a coding activity: yes, put back the starting code."
+  },
+  "engine.act.code.resetNo": "Keep my code",
+  "@engine.act.code.resetNo": {
+    "description": "Button under the question before Start over in a coding activity: no, keep the learner's changes."
+  },
+  "engine.act.code.tabHint": "Tab indents. To leave the editor, press Esc, then Tab.",
+  "@engine.act.code.tabHint": {
+    "description": "Small hint under the code editor (and its description for screen readers): how to leave it with the keyboard, since Tab indents there."
+  },
+  "engine.act.code.rowsMissing": "Rows missing from your result",
+  "@engine.act.code.rowsMissing": {
+    "description": "Caption of a small table under a failed SQL test: rows the query should have returned and did not."
+  },
+  "engine.act.code.rowsExtra": "Rows that should not be in your result",
+  "@engine.act.code.rowsExtra": {
+    "description": "Caption of a small table under a failed SQL test: rows the query returned and should not have."
+  },
+  "engine.act.code.rowsMore": "… and {n} more",
+  "@engine.act.code.rowsMore": {
+    "description": "Under a table of differing rows of a failed SQL test, when only the first rows are shown; {n} = how many more."
+  },
+  "engine.act.code.noModule": "This activity does not offer the module {name}. Use only the modules the task names.",
+  "@engine.act.code.noModule": {
+    "description": "Error of a Python coding activity: the learner's code imports a module this activity does not provide; {name} = the module, e.g. sklearn."
+  },
+  "engine.act.code.runDone": "Run finished.",
+  "@engine.act.code.runDone": {
+    "description": "Status line of a coding activity after the program ran without an error."
+  },
+  "engine.act.code.runFailed": "The run ended with an error. See the output.",
+  "@engine.act.code.runFailed": {
+    "description": "Status line of a coding activity after the program stopped with an error or ran too long."
+  },
+  "engine.act.code.scoreWeighted": "Tests passed: {passed} of {total} · score {pct}%",
+  "@engine.act.code.scoreWeighted": {
+    "description": "Status line after Run tests when the tests count differently; {passed} and {total} are numbers, {pct} = the score as a percentage."
+  },
+  "engine.act.code.stale": "The code changed since the last test run. Run the tests again.",
+  "@engine.act.code.stale": {
+    "description": "Status line of a coding activity after the learner edited the code: the last test result no longer counts."
+  },
+  "engine.act.code.notRun": "Not run: an earlier test used up the time.",
+  "@engine.act.code.notRun": {
+    "description": "Under a test of a coding activity that was skipped because an earlier test ran out of time."
+  },
+  "engine.act.code.tampered": "This result did not come from the tests: the program interfered with them.",
+  "@engine.act.code.tampered": {
+    "description": "Under a test of a coding activity whose result did not come from the test harness (the learner's program sent a result itself)."
+  },
+  "engine.act.code.ended": "The program ended before the test could run.",
+  "@engine.act.code.ended": {
+    "description": "Under a test of a coding activity: the learner's program stopped (e.g. a top-level return or exit) before the test's own code ran."
+  },
+  "engine.act.code.outputCut": "The output was too long and was cut.",
+  "@engine.act.code.outputCut": {
+    "description": "Under the output of a coding activity when the program printed more than the activity keeps."
+  },
+  "engine.act.code.rowsShown": "Rows: {n} (the first {shown} shown)",
+  "@engine.act.code.rowsShown": {
+    "description": "Under a result table of a SQL activity that is too long to show whole; {n} = all its rows, {shown} = the rows shown."
+  },
+  "engine.act.code.rowsCut": "The result was too large to compare row by row.",
+  "@engine.act.code.rowsCut": {
+    "description": "Under a failed SQL test: the query returned too many rows to compare them."
+  },
+  "engine.act.code.rowsColumns": "Columns expected: {want} · yours: {got}",
+  "@engine.act.code.rowsColumns": {
+    "description": "Under a failed SQL test: the column names it expects and those the query returned (lists of names)."
+  },
+  "engine.act.code.rowsCount": "Rows expected: {want} · yours: {got}",
+  "@engine.act.code.rowsCount": {
+    "description": "Under a failed SQL test: how many rows it expects and how many the query returned."
+  },
+  "engine.act.code.rowsOrder": "The right rows, but in another order from row {n} on.",
+  "@engine.act.code.rowsOrder": {
+    "description": "Under a failed SQL test that checks the order: the first row (counted from 1) that is in the wrong place."
   },
   "engine.py.title": "Python for activities",
   "@engine.py.title": {

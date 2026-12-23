@@ -1,7 +1,8 @@
 /* The code editor of code@1 and the code workshop (docs/INTERACTIVE_CODE.md §5): CodeMirror 6 (MIT) with the language's syntax,
    line numbers, brackets, indentation, undo, search, completion of the language's words, and a marked line (the step the
    debugger shows). Colours are classes (tok-*, @lezer/highlight's classHighlighter) that 32_activities.css paints with the app's
-   tokens, so light and dark themes follow. Tab indents; Escape then Tab leaves the editor (CodeMirror's own rule). */
+   tokens, so light and dark themes follow. Tab indents; Escape then Tab leaves the editor (CodeMirror's own rule, which the plain
+   editor of editor-door.ts copies), and the activity's hint (aria-describedby) says so. */
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
@@ -87,6 +88,10 @@ export function createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEdito
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
         ro.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
         aria.of(EditorView.contentAttributes.of({ 'aria-label': o.label })),
+        EditorView.contentAttributes.of({
+          ...(o.describedBy ? { 'aria-describedby': o.describedBy } : {}),
+          ...(readOnly ? { 'aria-readonly': 'true' } : {}),
+        }),
         EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),
         EditorView.updateListener.of(u => {
           if (u.docChanged && !quiet) o.onChange(u.state.doc.toString());

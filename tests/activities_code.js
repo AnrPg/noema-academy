@@ -123,7 +123,7 @@ const PY_ACT = {
   task: 'task', strings: S(['task', 'tSum', 'tOut', 'tBad']),
 };
 
-const results = p => p.evaluate(() => LOG.filter(l => l.type === 'result').map(l => ({ ok: l.ok, ...l.payload })));
+const results = p => p.evaluate(() => LOG.filter(l => l.type === 'result' && l.payload.detail !== 'stale').map(l => ({ ok: l.ok, ...l.payload })));
 async function setCode(p, text) { await p.evaluate(t => { document.querySelector('.code-ed').noemaEditor.replace(t); }, text); }
 async function click(p, label) { await p.evaluate(l => { [...document.querySelectorAll('.code-bar button')].find(b => b.textContent === l).click(); }, label); }
 async function settle(p) { await p.waitForFunction(() => !document.querySelector('.code-bar button').disabled, null, { timeout: 60000 }); await sleep(50); }
@@ -171,8 +171,8 @@ const testMarks = p => p.evaluate(() => [...document.querySelectorAll('.code-tes
     ok(st && st.ok && /hey/.test(st.payload.data.files['main.js']), 'A state: the learner\'s file is saved');
     await p.evaluate(([a, s]) => mount(a, s), [JS_ACT, st.payload]);
     ok((await p.evaluate(() => document.querySelector('.code-ed').noemaEditor.get())).includes('hey'), 'A state: the saved file comes back');
-    p.once('dialog', d => d.accept());
     await click(p, 'engine.act.code.reset');
+    await p.click('[data-code="reset-yes"]');
     ok((await p.evaluate(() => document.querySelector('.code-ed').noemaEditor.get())).includes('return 0;'), 'A reset: the starter comes back');
     await setCode(p, 'while (true) {}\n');
     const t0 = Date.now();
@@ -180,6 +180,66 @@ const testMarks = p => p.evaluate(() => [...document.querySelectorAll('.code-tes
     ok(/engine\.act\.code\.timeout/.test(await outText(p)) && Date.now() - t0 < 6000, `A endless loop stopped after timeMs (${Date.now() - t0} ms)`);
     await p.evaluate(() => H.reveal());
     ok(await p.evaluate(() => !!document.querySelector('.code-answer')), 'A reveal: the model answer tab');
+
+    // A (review 1): Stop, a stale test result, the in-place Start over, the keyboard way out, the tabs, the pending save on close
+    await p.evaluate(a => mount(a), { ...JS_ACT, timeMs: 10000 });
+    await setCode(p, 'while (true) {}\n');
+    await click(p, 'engine.act.code.run');
+    await p.waitForSelector('[data-code="stop"]:not([hidden])', { timeout: 3000 });
+    const t1 = Date.now();
+    await p.click('[data-code="stop"]'); await settle(p);
+    const stp = await p.evaluate(() => ({ status: document.querySelector('.code-status').textContent, stopHidden: document.querySelector('[data-code="stop"]').hidden }));
+    ok(Date.now() - t1 < 2000 && stp.status === 'engine.act.code.stopped' && stp.stopHidden, 'A stop: Stop ends the run at once — ' + JSON.stringify(stp));
+    await setCode(p, JS_ACT.solution['main.js'] + 'const name = input("Name? ");\nconsole.log("hi " + name);\n');
+    await click(p, 'engine.act.code.runTests'); await settle(p);
+    ok((await p.evaluate(() => LOG.filter(l => l.type === 'result').pop().payload)).passed === true, 'A stop: the runner works again after Stop');
+    await setCode(p, 'function total() { return 1; }\n');
+    const sl = await p.evaluate(() => ({ last: LOG.filter(l => l.type === 'result').pop(), status: document.querySelector('.code-status').textContent, dim: document.querySelector('.code-tests').classList.contains('stale') }));
+    ok(sl.last.ok && sl.last.payload.passed === false && sl.last.payload.detail === 'stale' && sl.status === 'engine.act.code.stale' && sl.dim, 'A stale: an edit after Run tests withdraws the pass — ' + JSON.stringify(sl));
+    const before = await p.evaluate(() => LOG.filter(l => l.type === 'result').length);
+    await setCode(p, 'function total() { return 2; }\n');
+    ok((await p.evaluate(() => LOG.filter(l => l.type === 'result').length)) === before, 'A stale: only the first edit sends it');
+    await click(p, 'engine.act.code.reset');
+    const askd = await p.evaluate(() => ({ ask: !document.querySelector('.code-ask').hidden, focus: document.activeElement?.dataset.code }));
+    await p.keyboard.press('Escape');
+    ok(askd.ask && askd.focus === 'reset-no' && (await p.evaluate(() => document.querySelector('.code-ed').noemaEditor.get())).includes('return 2'), 'A reset: asks in place, Escape keeps the code — ' + JSON.stringify(askd));
+    // the keyboard: Tab indents; Escape then Tab leaves (both editors); the hint describes the editor
+    const leaves = async sel => {
+      await p.focus(sel);
+      await p.keyboard.press('Tab');
+      const stay = await p.evaluate(s => document.activeElement === document.querySelector(s), sel);
+      await p.keyboard.press('Escape'); await p.keyboard.press('Tab');
+      const gone = await p.evaluate(s => document.activeElement !== document.querySelector(s), sel);
+      return { stay, gone, described: await p.evaluate(s => { const d = document.querySelector(s).getAttribute('aria-describedby'); return !!d && document.getElementById(d)?.textContent === 'engine.act.code.tabHint'; }, sel) };
+    };
+    const kc = await leaves('.code-ed .cm-content');
+    ok(kc.stay && kc.gone && kc.described, 'A keys (CodeMirror): Tab indents, Esc then Tab leaves, the hint describes it — ' + JSON.stringify(kc));
+    // the plain editor (before CodeMirror has loaded): the same rule, checked in one step, before the swap
+    const kp = await p.evaluate(a => {
+      const piece = window.__noemaEditorPiece; delete window.__noemaEditorPiece;
+      mount(a);
+      window.__noemaEditorPiece = piece;
+      const area = document.querySelector('.code-ed .code-area');
+      if (!area) return null;
+      const key = k => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); area.dispatchEvent(e); return e.defaultPrevented; };
+      const d = area.getAttribute('aria-describedby');
+      return { indents: key('Tab'), esc: (key('Escape'), !key('Tab')), again: key('Tab'), described: !!d && document.getElementById(d)?.textContent === 'engine.act.code.tabHint' };
+    }, { ...JS_ACT, id: 'js-plain' });
+    ok(kp && kp.indents && kp.esc && kp.described, 'A keys (plain editor): Tab indents, Esc then Tab leaves, the hint describes it — ' + JSON.stringify(kp));
+    // the file tabs: the ARIA tabs pattern; a read-only file says so
+    await p.evaluate(a => mount(a), { ...JS_ACT, id: 'js-two', files: { ...JS_ACT.files, 'lib.js': '// helper\n' }, readonly: ['lib.js'] });
+    const tabsA = await p.evaluate(() => [...document.querySelectorAll('.code-tab')].map(b => ({ sel: b.getAttribute('aria-selected'), ti: b.tabIndex, ctl: b.getAttribute('aria-controls') === document.querySelector('.code-ed').id, ro: !!b.querySelector('.code-ro') })));
+    await p.focus('.code-tab[aria-selected="true"]'); await p.keyboard.press('ArrowRight');
+    const tabsB = await p.evaluate(() => ({ focus: document.activeElement.textContent, label: document.querySelector('.code-ed').noemaEditor && document.querySelector('.code-ed [aria-label]')?.getAttribute('aria-label'), panel: document.querySelector('.code-ed').getAttribute('role') }));
+    ok(tabsA.length === 2 && tabsA[0].sel === 'true' && tabsA[0].ti === 0 && tabsA[1].ti === -1 && tabsA.every(t => t.ctl) && !tabsA[0].ro && tabsA[1].ro && tabsB.focus.startsWith('lib.js') && /editorReadonly/.test(tabsB.label) && tabsB.panel === 'tabpanel',
+      'A tabs: one Tab stop, arrows move, read only shown and named — ' + JSON.stringify({ tabsA, tabsB }));
+    ok(await p.evaluate(() => !document.querySelector('.code-out[aria-live]') && document.querySelector('.code-status').getAttribute('aria-live') === 'polite'), 'A live: only the status is a live region');
+    // close() writes the pending save
+    await p.keyboard.press('ArrowLeft');
+    await setCode(p, 'const last = 1;\n');
+    const flushed = await p.evaluate(() => { H.close(); return LOG.filter(l => l.type === 'state').pop(); });
+    ok(flushed && /last = 1/.test(flushed.payload.data.files['main.js']), 'A close: the last edit is saved');
+    await p.evaluate(() => { window.H = null; });
 
     // B TypeScript
     await p.evaluate(a => mount(a), TS_ACT);

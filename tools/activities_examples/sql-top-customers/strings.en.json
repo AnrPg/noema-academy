@@ -1,5 +1,8 @@
 {
  "title": "The customers who spend most",
- "task": "The tables customers and orders are ready. Write one query that lists each customer with at least one order: the name, the number of orders and the total spent, largest total first.",
- "tRows": "Name, number of orders and total, largest total first"
+ "task": "The tables customers and orders are ready. Write one query that lists each customer with at least one order: the name, the number of orders and the total spent, in columns named name, orders and spent. Put the largest total first; equal totals in the order of the name.",
+ "tRows": "Name, number of orders and total, largest total first (equal totals by name)",
+ "tColumns": "The columns are called name, orders and spent",
+ "tWho": "Only the customers with at least one order, each with the right count and total",
+ "tUnchanged": "The query leaves the tables as they were"
 }

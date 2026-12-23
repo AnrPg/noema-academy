@@ -582,6 +582,7 @@ def build_skill(out_zip):
                 with open(f, 'rb') as fh: ex[os.path.relpath(f, ex_root).replace(os.sep, '/')] = base64.b64encode(fh.read()).decode('ascii')
         z.writestr('noema-pack-builder/scripts/activities_examples.json', json.dumps({'format': 'noema.files/v1', 'files': ex}))
         z.writestr('noema-pack-builder/scripts/activity_host/noema-core.js', bundle_text('harness'))   # NoemaCore of the harness (build/harness.js): the data contracts, the engine library and the typed runtimes (src/runtimes: sim-spec@1, html-app@1, wasm-module@1, py-module@1)
+        z.writestr('noema-pack-builder/scripts/activity_host/editor.js', bundle_text('editor'))   # the code editor of code@1 (CodeMirror, build/editor.js; the harness inlines it)
         for f in ('32_activities.js', '32_activities.css'): z.write(os.path.join(ENGINE, 'src', f), f'noema-pack-builder/scripts/activity_host/{f}')
         z.writestr('noema-pack-builder/scripts/activity_host/host_words.json', json.dumps(host_words(), ensure_ascii=False))   # the harness shows the runtimes' words in each language, as the app does
         h5pv = os.path.join(ENGINE, 'vendor', 'h5p', '3.8.2')   # h5p@1: the app's own H5P player for the harness, with its licences and readable source (GPL-3.0)

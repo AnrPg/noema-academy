@@ -9,7 +9,28 @@ import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModul
 import { createEditor } from './editor-door.ts';
 import { createPythonRunner } from './python.ts';
 import { createSandboxRunner } from './sandbox.ts';
-import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTest } from './types.ts';
+import type { CodeError, CodeJob, CodeRunner, CodeRunResult, CodeTable, CodeTest } from './types.ts';
+
+/** a runner that can stop the job it is running (the job's run() then resolves; the runner takes the next job). Optional: where a
+    runner has no stop(), Stop closes it and the next job starts a fresh one */
+type Stoppable = CodeRunner & { stop?(): void };
+/** the rows a SQL rows test missed and the rows it should not have had (the sandbox sends them for a failed rows test) */
+type Rows = readonly (readonly unknown[])[];
+type RowsDiff = {
+  readonly columns?: { readonly want: readonly string[]; readonly got: readonly string[] };
+  readonly count?: { readonly want: number; readonly got: number };
+  readonly missing?: Rows;
+  readonly extra?: Rows;
+  readonly order?: number;
+  readonly cut?: boolean;
+};
+/** what the runners may add to the port's result: output cut at the limit (R4), a table's full row count */
+type Result = CodeRunResult & { readonly truncated?: boolean; readonly tables?: readonly (CodeTable & { readonly rowCount?: number })[] };
+const ANSWER = '\u0000answer';
+const isMac = (): boolean => {
+  const n = typeof navigator === 'undefined' ? null : (navigator as Navigator & { userAgentData?: { platform?: string } });
+  return /mac|iphone|ipad|ipod/i.test(n?.userAgentData?.platform ?? n?.platform ?? '');
+};
 
 export const RUNTIME = 'code@1';
 type Obj = Readonly<Record<string, unknown>>;
@@ -66,8 +87,11 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     let current = entry,
       closed = false,
       busy = false,
-      runner: CodeRunner | null = null,
+      mode: 'run' | 'test' = 'run',
+      job = 0,
+      runner: Stoppable | null = null,
       saveT: ReturnType<typeof setTimeout> | undefined,
+      fresh = false,
       revealed = false;
 
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -100,36 +124,72 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', host.t('engine.act.code.files'));
     const tabOf: Record<string, HTMLButtonElement> = {};
-    for (const n of names) {
-      const b = el('button', 'code-tab', n);
+    const uid = 'code-' + Math.random().toString(36).slice(2, 9);
+    const ed = el('div', 'code-ed');
+    ed.id = uid + '-panel';
+    // the ARIA tabs pattern: one Tab stop (the selected tab), the arrow keys, Home and End move between the files
+    function addTab(n: string, text: string, cls = ''): void {
+      const b = el('button', 'code-tab' + cls, text);
       b.type = 'button';
+      b.id = uid + '-tab-' + String(Object.keys(tabOf).length);
       b.setAttribute('role', 'tab');
-      if (readonly.has(n)) b.title = host.t('engine.act.code.readonly');
+      b.setAttribute('aria-controls', ed.id);
+      b.tabIndex = -1;
+      b.setAttribute('aria-selected', 'false');
+      if (readonly.has(n)) b.append(el('span', 'code-ro', host.t('engine.act.code.readonly')));
       b.addEventListener('click', () => {
         show(n);
+      });
+      b.addEventListener('keydown', e => {
+        const all = Object.keys(tabOf),
+          i = all.indexOf(n);
+        const to =
+          e.key === 'ArrowRight'
+            ? (i + 1) % all.length
+            : e.key === 'ArrowLeft'
+              ? (i - 1 + all.length) % all.length
+              : e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? all.length - 1
+                  : -1;
+        const next = all[to];
+        if (to < 0 || next == null) return;
+        e.preventDefault();
+        show(next);
+        tabOf[next]?.focus();
       });
       tabOf[n] = b;
       tabs.append(b);
     }
-    if (names.length > 1 || Object.keys(solution).length) root.append(tabs);
+    for (const n of names) addTab(n, n);
+    const tabbed = (): void => {
+      ed.setAttribute('role', 'tabpanel');
+      root.insertBefore(tabs, ed);
+    };
 
-    // the editor (editor.ts: CodeMirror with the language's syntax; Ctrl/Cmd+Enter runs)
-    const ed = el('div', 'code-ed');
+    // the editor (editor.ts: CodeMirror with the language's syntax; Ctrl/Cmd+Enter runs); under it, how to leave it with the keyboard
     root.append(ed);
+    const hint = el('p', 'code-hint', host.t('engine.act.code.tabHint'));
+    hint.id = uid + '-hint';
+    root.append(hint);
+    if (names.length > 1 || Object.keys(solution).length) tabbed();
     const editor = createEditor(ed, {
       lang,
       label: host.t('engine.act.code.editor', { file: entry }),
+      describedBy: hint.id,
       onRun: () => void go('run'),
       onChange: text => {
-        if (current === '\u0000answer' || readonly.has(current)) return;
+        if (current === ANSWER || readonly.has(current) || files[current] === text) return;
         files[current] = text;
         saveSoon();
+        stale();
       },
     });
 
     function show(n: string): void {
       current = n;
-      const answer = n === '\u0000answer';
+      const answer = n === ANSWER;
       editor.set(
         answer
           ? Object.entries(solution)
@@ -138,10 +198,13 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           : (files[n] ?? ''),
         answer || readonly.has(n),
       );
-      editor.label(host.t('engine.act.code.editor', { file: answer ? host.t('engine.act.code.answer') : n }));
+      const file = answer ? host.t('engine.act.code.answer') : n;
+      editor.label(host.t(answer || readonly.has(n) ? 'engine.act.code.editorReadonly' : 'engine.act.code.editor', { file }));
       for (const [k, b] of Object.entries(tabOf)) {
         b.setAttribute('aria-selected', String(k === n));
+        b.tabIndex = k === n ? 0 : -1;
         b.classList.toggle('on', k === n);
+        if (k === n) ed.setAttribute('aria-labelledby', b.id);
       }
     }
 
@@ -157,23 +220,58 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
 
     const bar = el('div', 'code-bar');
     const runB = button(host.t('engine.act.code.run'), 'primary', () => void go('run'));
-    runB.title = host.t('engine.act.code.runKey');
+    runB.title = host.t(isMac() ? 'engine.act.code.runKeyMac' : 'engine.act.code.runKey');
     const testB = button(host.t('engine.act.code.runTests'), '', () => void go('test'));
-    const resetB = button(host.t('engine.act.code.reset'), 'ghost', () => {
-      if (!confirm(host.t('engine.act.code.resetAsk'))) return;
-      for (const n of Object.keys(starter)) files[n] = starter[n] ?? '';
-      show(current === '\u0000answer' ? entry : current);
-      saveSoon();
-    });
+    const stopB = button(host.t('engine.act.code.stop'), '', stop);
+    stopB.hidden = true;
+    const resetB = button(host.t('engine.act.code.reset'), 'ghost', askReset);
     runB.dataset.code = 'run';
     testB.dataset.code = 'tests';
+    stopB.dataset.code = 'stop';
     resetB.dataset.code = 'reset';
-    bar.append(runB, testB, resetB);
-    root.append(bar, status);
+    bar.append(runB, testB, stopB, resetB);
+    // Start over asks in place (the app's own words and buttons, no browser dialog)
+    const ask = el('div', 'code-ask');
+    ask.setAttribute('role', 'group');
+    const askText = el('p', 'code-ask-q', host.t('engine.act.code.resetAsk'));
+    askText.id = uid + '-ask';
+    ask.setAttribute('aria-labelledby', askText.id);
+    const yesB = button(host.t('engine.act.code.resetYes'), 'danger', () => {
+      endAsk();
+      for (const n of Object.keys(starter)) files[n] = starter[n] ?? '';
+      show(current === ANSWER ? entry : current);
+      saveSoon();
+      stale();
+      resetB.focus();
+    });
+    const noB = button(host.t('engine.act.code.resetNo'), 'ghost', () => {
+      endAsk();
+      resetB.focus();
+    });
+    yesB.dataset.code = 'reset-yes';
+    noB.dataset.code = 'reset-no';
+    ask.append(askText, yesB, noB);
+    ask.hidden = true;
+    ask.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      endAsk();
+      resetB.focus();
+    });
+    function askReset(): void {
+      ask.hidden = false;
+      resetB.hidden = true;
+      noB.focus();
+    }
+    function endAsk(): void {
+      ask.hidden = true;
+      resetB.hidden = false;
+    }
+    // the input comes before the buttons: it is set before Run
     if (lang !== 'sql') root.append(stdinBox);
+    root.append(bar, ask, status);
 
     const outBox = el('div', 'code-out');
-    outBox.setAttribute('aria-live', 'polite');
     outBox.hidden = true;
     const testsBox = el('ol', 'code-tests');
     testsBox.setAttribute('aria-label', host.t('engine.act.code.tests'));
@@ -191,11 +289,11 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         const li = el('li', 'code-test' + (r ? (r.ok ? ' ok' : ' bad') : ''));
         const mark = el('span', 'code-mark', r ? (r.ok ? '✓' : '✗') : '·');
         mark.setAttribute('aria-hidden', 'true');
-        const name = t.hidden ? host.t('engine.act.code.hiddenTest', { n: ++hiddenN }) : tt(t.label) || t.label;
+        const name = t.hidden ? host.t('engine.act.code.hiddenTest', { n: host.num(++hiddenN) }) : tt(t.label) || t.label;
         const text = el('span', 'code-tname', name);
         li.append(mark, text);
         if (r) {
-          const sr = el('span', 'sr-only', ' ' + host.t(r.ok ? 'engine.act.code.passed' : 'engine.act.code.failed'));
+          const sr = el('span', 'code-sr', ' ' + host.t(r.ok ? 'engine.act.code.passed' : 'engine.act.code.failed'));
           li.append(sr);
         }
         if (r && !r.ok && !t.hidden) {
@@ -205,12 +303,55 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           else if (t.rows) why.textContent = host.t('engine.act.code.rowsDiffer');
           else if (t.query != null) why.textContent = host.t('engine.act.code.checkFalse');
           if (why.textContent) li.append(why);
+          const diff = (r as { diff?: RowsDiff }).diff;
+          if (t.rows && diff && !r.error) {
+            const note = (text: string): void => {
+              li.append(el('div', 'code-why', text));
+            };
+            const list = (c: readonly string[]): string => c.join(', ');
+            if (diff.cut) note(host.t('engine.act.code.rowsCut'));
+            if (diff.columns) note(host.t('engine.act.code.rowsColumns', { want: list(diff.columns.want), got: list(diff.columns.got) }));
+            if (diff.count && diff.count.want !== diff.count.got)
+              note(host.t('engine.act.code.rowsCount', { want: host.num(diff.count.want), got: host.num(diff.count.got) }));
+            if (typeof diff.order === 'number') note(host.t('engine.act.code.rowsOrder', { n: host.num(diff.order + 1) }));
+            if (Array.isArray(diff.missing) && diff.missing.length)
+              li.append(rowsTable(host.t('engine.act.code.rowsMissing'), diff.missing, diff.columns?.want ?? t.columns));
+            if (Array.isArray(diff.extra) && diff.extra.length)
+              li.append(rowsTable(host.t('engine.act.code.rowsExtra'), diff.extra, diff.columns?.got ?? t.columns));
+          }
         }
         testsBox.append(li);
       });
     }
+    /** a small table of rows under a failed SQL test (at most 10), with its caption */
+    function rowsTable(caption: string, rows: Rows, columns?: readonly string[]): HTMLElement {
+      const wrap = el('div', 'code-table code-diff');
+      const table = el('table');
+      table.append(el('caption', '', caption));
+      if (columns?.length) {
+        const head = el('tr');
+        for (const c of columns) head.append(el('th', '', c));
+        table.append(head);
+      }
+      for (const row of rows.slice(0, 10)) {
+        const tr = el('tr');
+        for (const v of Array.isArray(row) ? row : [row]) tr.append(cell(v));
+        table.append(tr);
+      }
+      wrap.append(table);
+      if (rows.length > 10) wrap.append(el('div', 'code-rows', host.t('engine.act.code.rowsMore', { n: host.num(rows.length - 10) })));
+      return wrap;
+    }
+    const cell = (v: unknown): HTMLElement =>
+      el('td', v == null ? 'null' : '', v == null ? 'NULL' : typeof v === 'object' ? JSON.stringify(v) : String(v as string | number));
     function errText(e: CodeError): string {
       if (e.type === 'Timeout') return host.t('engine.act.code.timeout', { s: host.num(timeMs / 1000) });
+      if (e.type === 'NotRun') return host.t('engine.act.code.notRun');
+      if (e.type === 'Tampered') return host.t('engine.act.code.tampered');
+      if (e.type === 'Ended') return host.t('engine.act.code.ended');
+      // Python: a module the activity does not offer (not in its "packages"): say so, not Pyodide's advice about micropip
+      const mod = e.type === 'ModuleNotFoundError' ? /No module named '([^']+)'/.exec(e.message) : null;
+      if (mod?.[1]) return host.t('engine.act.code.noModule', { name: mod[1] });
       const where =
         e.file && e.line
           ? host.t('engine.act.code.at', { file: e.file, line: host.num(e.line) })
@@ -223,7 +364,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       status.textContent = text;
       status.hidden = !text;
     }
-    function paintRun(r: CodeRunResult): void {
+    function paintRun(r: Result): void {
       outBox.replaceChildren();
       outBox.hidden = false;
       const add = (cls: string, text: string): void => {
@@ -239,10 +380,20 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         table.append(head);
         for (const row of tb.rows) {
           const tr = el('tr');
-          for (const v of row) tr.append(el('td', v == null ? 'null' : '', v == null ? 'NULL' : String(v as string | number)));
+          for (const v of row) tr.append(cell(v));
           table.append(tr);
         }
-        wrap.append(table, el('div', 'code-rows', host.t('engine.act.code.rows', { n: tb.rows.length })));
+        const count = typeof tb.rowCount === 'number' ? tb.rowCount : tb.rows.length;
+        wrap.append(
+          table,
+          el(
+            'div',
+            'code-rows',
+            count > tb.rows.length
+              ? host.t('engine.act.code.rowsShown', { n: host.num(count), shown: host.num(tb.rows.length) })
+              : host.t('engine.act.code.rows', { n: host.num(count) }),
+          ),
+        );
         outBox.append(wrap);
       }
       for (const png of r.images ?? []) {
@@ -251,6 +402,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         img.alt = host.t('engine.act.code.figure');
         outBox.append(img);
       }
+      if (r.truncated) outBox.append(el('p', 'code-none', host.t('engine.act.code.outputCut')));
       if (r.timeout) add('e', host.t('engine.act.code.timeout', { s: host.num(timeMs / 1000) }));
       if (r.error) add('e', errText(r.error));
       if (!outBox.childElementCount) outBox.append(el('p', 'code-none', host.t('engine.act.code.noOutput')));
@@ -267,21 +419,42 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           if (p.phase === 'loading' && p.totalBytes)
             say(host.t('engine.act.py.loading', { done: mb(Number(p.bytes) || 0), total: mb(Number(p.totalBytes)) }));
           else if (p.phase === 'starting' || p.phase === 'loading') say(host.t('engine.act.py.starting'));
-          else if (p.phase === 'ready') say('');
+          else if (p.phase === 'ready') say(busy ? host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing') : '');
         });
       } else runner = createSandboxRunner(host, holder);
       return runner;
     }
     const mb = (n: number): string => host.t('engine.common.sizeMB', { size: host.num(n / 1e6, { maximumFractionDigits: 1 }) });
 
-    async function go(mode: 'run' | 'test'): Promise<void> {
+    function setBusy(on: boolean): void {
+      busy = on;
+      runB.disabled = testB.disabled = on;
+      stopB.hidden = !on;
+    }
+    /** Stop: the job is dropped (its answer, if one comes, is not shown); the runner stops it, or is closed and made again */
+    function stop(): void {
+      if (!busy || closed) return;
+      job++;
+      const R = runner;
+      if (R?.stop) R.stop();
+      else {
+        runner = null;
+        R?.close();
+      }
+      setBusy(false);
+      say(host.t('engine.act.code.stopped'));
+      runB.focus();
+    }
+
+    async function go(m: 'run' | 'test'): Promise<void> {
       if (busy || closed) return;
       const R = getRunner();
       if (!R) return;
-      busy = true;
-      runB.disabled = testB.disabled = true;
+      mode = m;
+      const mine = ++job;
+      setBusy(true);
       say(host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing'));
-      const job: CodeJob = {
+      const sent: CodeJob = {
         mode,
         language: lang,
         files: { ...files },
@@ -292,16 +465,16 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         tests,
         timeMs,
       };
-      let r: CodeRunResult;
+      const code = { ...files };
+      let r: Result;
       try {
-        r = await R.run(job);
+        r = await R.run(sent);
       } catch (e) {
         host.warn('[noema] code@1', act.id, e);
         r = { stdout: '', stderr: '', fail: 'build' };
       }
-      busy = false;
-      if (isClosed()) return;
-      runB.disabled = testB.disabled = false;
+      if (isClosed() || mine !== job) return; // closed, or stopped: this answer is not wanted
+      setBusy(false);
       say('');
       if (r.fail) {
         say(host.t(r.fail === 'offline' || r.fail === 'fetch' ? 'engine.act.code.offline' : 'engine.act.code.cannotRun'));
@@ -309,6 +482,7 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       }
       if (mode === 'run') {
         paintRun(r);
+        say(host.t(r.error || r.timeout ? 'engine.act.code.runFailed' : 'engine.act.code.runDone'));
         out('event', { name: 'code.run', data: { ok: !r.error && !r.timeout } });
         return;
       }
@@ -319,19 +493,46 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       const got = tests.reduce((s, t, i) => s + (res[i]?.ok ? t.weight : 0), 0);
       const pass = res.filter(x => x.ok).length;
       const all = pass === tests.length;
-      say(host.t(all ? 'engine.act.code.allPass' : 'engine.act.code.score', { passed: pass, total: tests.length }));
+      const score = Math.round((got / total) * 1000) / 1000;
+      // the weights differ: the score is not "passed of total", so it is shown beside it
+      const weighted = tests.some(t => t.weight !== tests[0]?.weight);
+      const n = { passed: host.num(pass), total: host.num(tests.length) };
+      say(
+        all
+          ? host.t('engine.act.code.allPass')
+          : weighted
+            ? host.t('engine.act.code.scoreWeighted', { ...n, pct: host.num(Math.round(score * 100)) })
+            : host.t('engine.act.code.score', n),
+      );
       out('event', { name: 'code.tests', data: { passed: pass, total: tests.length } });
-      out('result', { score: Math.round((got / total) * 1000) / 1000, passed: all, detail: `${String(pass)}/${String(tests.length)}` });
+      // the code changed while the tests ran: the result is already stale
+      const same = Object.keys(code).every(k => code[k] === files[k]);
+      out('result', same ? { score, passed: all, detail: `${String(pass)}/${String(tests.length)}` } : STALE);
+      fresh = same;
+      testsBox.classList.toggle('stale', !same);
+      if (!same) say(host.t('engine.act.code.stale'));
+    }
+    /** the tests' result no longer matches the code on screen: Check must not grade it (R6). The grade becomes "not passed" until
+        the tests run again, and the status says why */
+    const STALE = { score: 0, passed: false, detail: 'stale' } as const;
+    function stale(): void {
+      if (!fresh || closed) return;
+      fresh = false;
+      out('result', STALE);
+      testsBox.classList.add('stale');
+      say(host.t('engine.act.code.stale'));
     }
     function isClosed(): boolean {
       return closed; // close() may have run while a job ran
     }
+    function save(): void {
+      saveT = undefined;
+      const mine = Object.fromEntries(Object.entries(files).filter(([n, t]) => !readonly.has(n) && t !== starter[n]));
+      out('state', { version: Number(act.stateVersion) || 1, data: { files: mine } });
+    }
     function saveSoon(): void {
       clearTimeout(saveT);
-      saveT = setTimeout(() => {
-        const mine = Object.fromEntries(Object.entries(files).filter(([n, t]) => !readonly.has(n) && t !== starter[n]));
-        out('state', { version: Number(act.stateVersion) || 1, data: { files: mine } });
-      }, 400);
+      saveT = setTimeout(save, 400);
     }
 
     show(entry);
@@ -342,8 +543,12 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
 
     function close(): void {
       if (closed) return;
+      // the last edits are written before the activity goes (a pending save is not dropped)
+      if (saveT !== undefined) {
+        clearTimeout(saveT);
+        save();
+      }
       closed = true;
-      clearTimeout(saveT);
       runner?.close();
       editor.destroy();
       root.remove();
@@ -358,15 +563,8 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
         // after Check: the model answer, read-only, beside the learner's files
         if (closed || revealed || !Object.keys(solution).length) return;
         revealed = true;
-        const b = el('button', 'code-tab code-answer', host.t('engine.act.code.answer'));
-        b.type = 'button';
-        b.setAttribute('role', 'tab');
-        b.addEventListener('click', () => {
-          show('\u0000answer');
-        });
-        tabOf['\u0000answer'] = b;
-        tabs.append(b);
-        if (!tabs.isConnected) root.insertBefore(tabs, ed);
+        addTab(ANSWER, host.t('engine.act.code.answer'), ' code-answer');
+        if (!tabs.isConnected) tabbed();
       },
     };
   }

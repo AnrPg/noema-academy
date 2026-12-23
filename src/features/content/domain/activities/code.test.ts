@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkCodeItem } from './code.ts';
+import { CODE_LIM, checkCodeItem, riskyRegex } from './code.ts';
 import { engineUses, gameUses } from './registry.ts';
 
 const strings = {
@@ -74,6 +74,48 @@ test('code@1: one run must fit one message', () => {
   const big = 'x'.repeat(30 * 1024);
   const e = checkCodeItem({ ...good(), files: { 'main.py': big, 'b.py': big }, readonly: [], solution: undefined }).join('\n');
   assert.match(e, /together over 48 KB/);
+});
+
+test('code@1: everything a run carries counts in its size (sql.setup and stdin too)', () => {
+  const big = 'x'.repeat(30 * 1024);
+  const py = checkCodeItem({ ...good(), files: { 'main.py': big }, readonly: [], solution: undefined, stdin: 'y'.repeat(16 * 1024) });
+  assert.deepEqual(
+    py.filter(e => /together over/.test(e)),
+    [],
+  );
+  const py2 = checkCodeItem({
+    ...good(),
+    files: { 'main.py': big },
+    readonly: [],
+    solution: undefined,
+    stdin: 'y'.repeat(16 * 1024),
+    tests: [{ label: 'tEmpty', code: 'z'.repeat(8 * 1024) }, ...good().tests.slice(1)],
+    setup: 'w'.repeat(8 * 1024),
+  }).join('\n');
+  assert.match(py2, /files, setup, sql\.setup, stdin and tests together are over 56 KB/);
+  const sql = checkCodeItem({
+    ...good(),
+    language: 'sql',
+    entry: 'activities/sum/q.sql',
+    files: { 'q.sql': big },
+    readonly: undefined,
+    solution: undefined,
+    packages: undefined,
+    sql: { engine: 'sqlite', setup: 'v'.repeat(30 * 1024) },
+    tests: [{ label: 'tEmpty', rows: [[1]] }],
+  }).join('\n');
+  assert.match(sql, /together are over 56 KB/);
+});
+
+test('code@1: the regular expression of an output test cannot freeze the page', () => {
+  for (const safe of ['^4\\.0$', '\\d+ items?', '(ab|cd)+', '[(+*)]+x', '\\(a+\\)+', 'a{2}(b{3})+', '(?:x|y)?z*'])
+    assert.equal(riskyRegex(safe), null, safe);
+  for (const bad of ['(a+)+$', '(\\w*)*', '(\\d+,)*', '((ab)+c)+', '(?:a|b+){2,}', '(x+){1,9}', '(a)\\1', '(?<n>a)\\k<n>'])
+    assert.notEqual(riskyRegex(bad), null, bad);
+  assert.match(riskyRegex('a'.repeat(CODE_LIM.regex + 1)) ?? '', /at most 500 characters/);
+  const e = checkCodeItem({ ...good(), tests: [{ label: 'tEmpty', output: '^(a+)+$', match: 'regex' }] }).join('\n');
+  assert.match(e, /tests\[0\]\.output: a repeated group/);
+  assert.deepEqual(checkCodeItem({ ...good(), tests: [{ label: 'tEmpty', output: '^4\\.0\\s*$', match: 'regex' }] }), []);
 });
 
 test('code@1: practice of the real skill counts neither in the mix of engines nor in the minigames', () => {

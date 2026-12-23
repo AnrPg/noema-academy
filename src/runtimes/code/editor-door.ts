@@ -6,6 +6,8 @@
 export interface EditorOptions {
   readonly lang: string;
   readonly label: string;
+  /** the id of the element that says how to leave the editor with the keyboard (aria-describedby) */
+  readonly describedBy?: string;
   onChange(text: string): void;
   onRun(): void;
 }
@@ -58,7 +60,9 @@ export function loadEditor(): Promise<EditorPiece | null> {
   }));
 }
 
-/** the plain editor: line numbers beside a text area (Tab indents, Shift+Tab unindents; Escape then Tab leaves) */
+/** the plain editor: line numbers beside a text area. Tab indents, Shift+Tab unindents; the way out is CodeMirror's, so both editors
+    behave the same: Escape, then Tab (or Shift+Tab) within 2 s leaves; Ctrl+M (Shift+Alt+M on macOS) makes Tab move focus until
+    pressed again */
 function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
   const gutter = document.createElement('pre');
   gutter.className = 'code-gutter';
@@ -72,14 +76,17 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
     ['autocomplete', 'off'],
     ['autocorrect', 'off'],
     ['aria-label', o.label],
+    ['aria-describedby', o.describedBy ?? ''],
   ] as const)
-    area.setAttribute(k, v);
+    if (v) area.setAttribute(k, v);
   const wrap = document.createElement('div');
   wrap.className = 'code-plain';
   wrap.append(gutter, area);
   parent.append(wrap);
   const ind = o.lang === 'python' ? '    ' : '  ';
-  let escaped = false;
+  // -1: Tab indents; 0: Tab moves focus (Ctrl+M); > 0: Tab moves focus until this time (Escape, then Tab)
+  let tabFocus = -1;
+  const mac = /mac|iphone|ipad/i.test(typeof navigator === 'undefined' ? '' : navigator.platform);
   const lines = (): void => {
     const n = area.value.split('\n').length;
     gutter.textContent = Array.from({ length: n }, (_, i) => String(i + 1)).join('\n');
@@ -92,11 +99,8 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
     lines();
     o.onChange(area.value);
   });
-  area.addEventListener('keyup', e => {
-    escaped = e.key === 'Escape' ? true : e.key === 'Tab' ? escaped : false;
-  });
   area.addEventListener('blur', () => {
-    escaped = false;
+    if (tabFocus > 0) tabFocus = -1;
   });
   area.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -104,7 +108,18 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): CodeEditor {
       o.onRun();
       return;
     }
-    if (e.key !== 'Tab' || area.readOnly || e.altKey || e.ctrlKey || e.metaKey || escaped) return;
+    if (mac ? e.shiftKey && e.altKey && e.code === 'KeyM' : e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      tabFocus = tabFocus === 0 ? -1 : 0;
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (tabFocus !== 0) tabFocus = Date.now() + 2000;
+      return;
+    }
+    if (e.key === 'Tab' && tabFocus > -1 && (tabFocus === 0 || Date.now() <= tabFocus)) return; // leaves the editor
+    if (tabFocus > 0 && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) tabFocus = -1;
+    if (e.key !== 'Tab' || area.readOnly || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const v = area.value,
       a = area.selectionStart,

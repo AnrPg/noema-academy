@@ -107,7 +107,7 @@ export const ENTRIES = [
   { name: 'lesson-updates', in: 'src/composition/lesson-updates-piece.ts', kind: 'lazy', shared: 'ui', out: 'lesson-updates.js', budgetKB: 96 },   // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 5888 },   // (5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
-  { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 512 },   // the runtimes' checks and code for the node suites
+  { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 560 },   // the runtimes' checks and code for the node suites (560: code@1's sandbox, grading and Python harness, ADR 052)
   { name: 'roadmaps-node', in: 'src/composition/roadmaps-node.ts', kind: 'node', format: 'cjs', out: 'roadmaps-node.cjs', budgetKB: 256 },
 ];
 const WORKER_BUDGET_KB = 600;   // each src/**/<name>.worker.ts

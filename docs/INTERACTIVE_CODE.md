@@ -37,11 +37,33 @@ browser: they come with the server runner.
   storage, no access to the app) and a Content-Security-Policy that allows only the runner's own script (by its hash), `blob:`
   workers, WebAssembly and **`connect-src 'none'`**: `fetch`, XHR, WebSocket, `importScripts` and new workers make no request
   (`tests/activities_code.js` D counts them with a beacon server).
+* That is how JavaScript, TypeScript and SQL run. Python does not get a new Worker per run or per test: it runs in one interpreter
+  per page, kept between runs (see below and §6).
 * A run that takes longer than `timeMs` (default 5 s, 0.5–10 s) is **stopped** (the Worker is terminated; Python's runner is
   restarted) and says so. An endless loop never freezes the page.
+* How `timeMs` counts (§6): **Run** gets `timeMs`. In Python each test gets its own `timeMs`, and the first import of the listed
+  packages does not count against it. A JavaScript, TypeScript or SQL test run has **one** budget for all its tests together. A **Stop**
+  button ends a run or a test run at once, in every language.
 * Python runs in py-module@1's runner (its own sandboxed frame and Worker, the step budget), with the item's files written to a
   fresh folder each time.
+* The folder is fresh, the interpreter is not: modules the learner's code changes, and the state of the libraries it imported,
+  can outlive a run. Tests must not depend on a clean interpreter.
 * Output is cut at 16 KB per stream; a SQL result at 500 rows.
+* Correction to the line above: JavaScript, TypeScript and SQL keep 16,384 characters of stdout and stderr together
+  (`CODE_LIM.outputChars`); Python cuts its output to fit the runner's reply (about 50,000 Latin or 6,000 Greek or Cyrillic
+  characters), keeping the error first. Either way the output then says that it was cut. 16 KB (`CODE_LIM.output`) is also the most
+  an output test's expected `output` may hold.
+* Correction to the line before it, since the phase 1 review: every Python run and every test starts from a clean slate on the
+  shared interpreter. The work folder is emptied, and builtins, `sys.modules` (the learner's own modules are removed), `sys.path`,
+  the standard streams, the recursion limit, `os.environ`, warnings, the random seeds and matplotlib are put back
+  (`src/runtimes/code/python.ts`). An `exit()` or `sys.exit()` before a code test's own code ends fails that test.
+* JavaScript and TypeScript run in strict mode. `isMain` is true in Run and in output tests and false in code tests, like Python's
+  `__name__ == "__main__"`: code that reads input at the top level belongs under `if (isMain) { … }`. After the main part ends, Run
+  and output tests wait, within the budget, for the timers the program set.
+* What the tests grade cannot be forged by accident: each run carries a secret the harness keeps out of the learner's reach
+  (JavaScript also locks `assert`, `assertEqual` and `input`), and a Run of Python carries no tests. A determined learner who
+  rewrites other built-ins, or reads the harness's frames in Python, may still fool a test; tests compare with `assert` /
+  `assertEqual`.
 
 ## 3. In a pack
 
@@ -82,11 +104,20 @@ Every test has a `label` (a key of the string tables), and may have `weight` (de
 the learner only "Hidden test n" and ✓ / ✗, never its code or its expected output; a visible failure says why (the assertion's
 message, expected / printed, the rows that differ).
 
+A rows test compares the **last result set** the learner's statements return: a statement that returns no rows (an UPDATE after the
+SELECT) does not replace it. The result is cut at 500 rows before it is compared, so an expected result has at most 500 rows.
+
 **Grading.** A sim exercise uses the activity with `"grade": {"mode": "reported"}`: the activity reports `{score, passed, detail}`
 after each **Run the tests** ("3/4"). `checks` grading is refused (the app does not see a program's values).
 
 **Limits.** Files 32 KB each and 48 KB together; one run (files, setup, tests) at most 56 KB (it travels in one message of the
 activity protocol); test code 8 KB; `stdin` 16 KB.
+
+The 56 KB cover everything one run carries: the files, `setup`, `sql.setup`, `stdin` and the tests. Only a Python run travels in one
+message (py-module@1's `py:step`, at most 64 KB); JavaScript, TypeScript and SQL reach the sandbox over a private channel, and keep
+the same limit so that no item depends on its language. An output test with `"match": "regex"` has a pattern of at most 500
+characters, with no repeated group that repeats inside (such as `(a+)+` or `(\d+,)*`) and no back-reference: the pattern runs on the
+page, and such a pattern could freeze it (`riskyRegex` in `code.ts`).
 
 **Practice, not a model.** code@1 is practice of a real skill, not a simulation: it counts neither in the mix of engines
 (`pack.engines`, Q9) nor in the share of minigames (`pack.games`, Q10). A chapter about programming still needs its explorations and
@@ -96,12 +127,15 @@ games for the ideas; code@1 is where the learner writes the code.
 
 1. `python3 activity_new.py SUBJECT_DIR my-id --runtime code@1` (a Python function, from `code-median`) or
    `--from sql-top-customers` (a SQL query over two tables).
+   The new item's `entry` is the reference's own entry (`code/main.py`, `code/query.sql`), whatever other files `code/` holds.
 2. Write the task, the starter files (enough to start, never the answer), the model answer and the tests: the obvious case,
    the edge cases (empty input, repeats, unsorted, large values), the mistakes learners make. Hide the tests that would give the
    answer away, keep the ones that say what is asked visible.
 3. `python3 activity_lint.py SUBJECT_DIR` (the rules above) → `python3 activity_test.py SUBJECT_DIR`: every language starts, and
    **the model answer passes every test while the starter files do not**. Python items need the pinned Python files
    (`NOEMA_PYODIDE_SITE`, as for py-module@1).
+   The languages are checked for their words (each string table starts the activity); the tests are graded once, in English when
+   the item has English strings, because tests do not depend on the language.
 4. Add the block (`{"t": "interactive", "activity": "my-id"}`) or the sim exercise (`"grade": {"mode": "reported"}`).
 
 ## 5. In the app
@@ -113,3 +147,28 @@ inside themselves, the page never sideways. The words are the app's (`engine.act
 
 The runtime is `src/runtimes/code` (`runtime.ts` the view, `sandbox.ts` JavaScript / TypeScript / SQL, `python.ts` Python); the
 checks are `src/features/content/domain/activities/code.ts` (the app, the connector and the tools share them).
+
+## 6. The runners: time, output and size
+
+Every language is an adapter behind one port, `CodeRunner.run(job)` in `src/runtimes/code/types.ts`: the activity (`runtime.ts`)
+hands it the learner's files, `setup`, `stdin` and the tests, and gets back what the program printed, its error, its tables and
+figures, and one result per test. The limits are those of `CODE_LIM` in `src/features/content/domain/activities/code.ts`, stated
+once for every adapter:
+
+| | Run | Run the tests |
+|---|---|---|
+| JavaScript, TypeScript | one new Worker, stopped after `timeMs` | one new Worker per test; **one** budget for the whole test run |
+| SQL | one new Worker, stopped after `timeMs` | one new Worker per test; **one** budget for the whole test run |
+| Python | the shared interpreter, stopped after `timeMs` (then restarted) | each test stopped after its own `timeMs`; the tests that finished before a stop keep their result |
+
+* `timeMs` is 500–10,000 ms (default 5,000). Python's first start (the runtime and the listed packages, with their first import) has
+  its own budget and never counts against `timeMs`.
+* **Stop** ends what runs now: the Worker is terminated, or Python's interpreter is restarted (the next press starts it again).
+* Output: 16,384 characters of stdout and stderr together in JavaScript, TypeScript and SQL (`CODE_LIM.outputChars`), and what
+  fits the runner's reply in Python; cut in the runner and marked as cut; a SQL result at 500 rows (a cut result never passes a rows
+  test, and a rows test compares the last statement's result);
+  at most two small figures (PNG) per Python run.
+* Size: one run's job at most 56 KB (`CODE_LIM.jobBytes`, §3 "Limits"), because a Python job travels in one 64 KB `py:step`
+  message.
+* What a run sends back is data: the activity compares it with the tests (output modes, rows, check queries) on the page, and an
+  output test's regular expression is kept safe by the check (§3).

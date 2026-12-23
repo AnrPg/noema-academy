@@ -20,7 +20,7 @@ VERSION = '0.27.7'
 CDN = f'https://cdn.jsdelivr.net/pyodide/v{VERSION}/full/'
 CORE = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']
 PACKAGES = ['numpy', 'scipy', 'micropip']   # the owner's choice (docs/adr/001 D7); scipy and micropip load only when an activity asks
-# the scientific libraries of Pyodide that activities may list (code@1 and py-module@1, docs/INTERACTIVE_CODE.md §4; owner, 2026-12-23:
+# the scientific libraries of Pyodide that activities may list (code@1 and py-module@1, docs/INTERACTIVE_CODE.md §1 "Python packages"; owner, 2026-12-23:
 # "frameworks and libraries used in AI, computer science, biology, mathematics, physics, data engineering"); each loads only when an
 # activity lists it. Keep in step with PY_BASE in src/features/content/domain/activities/rules.ts (tests/activities.js checks it).
 PACKAGES += ['pandas', 'matplotlib', 'sympy', 'networkx', 'scikit-learn', 'statsmodels', 'scikit-image', 'pywavelets', 'biopython',
