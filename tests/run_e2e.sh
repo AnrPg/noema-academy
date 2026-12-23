@@ -102,6 +102,7 @@ suites() {
   run resubmission node --experimental-strip-types --no-warnings "$ROOT/tests/resubmission.js"   # A1-ASG gate, part 4: work asked for again keeps every version, each graded on its own, late only against its own due time
   run group_work node --experimental-strip-types --no-warnings "$ROOT/tests/group_work.js"   # A1-ASG gate, part 5: a group hands in once, every member reads it and gets the grade; groups stay once work started
   run rubric_peer node --experimental-strip-types --no-warnings "$ROOT/tests/rubric_peer.js"   # A1-ASG gate of PR 14: a rubric's grade works out the same again; nobody reviews their own work
+  run org_small node --experimental-strip-types --no-warnings "$ROOT/tests/org_small.js"   # O1-ORG gate: a tutor with five learners is set up in four steps; members read the settings, managers change them
   run booking_conflict node --experimental-strip-types --no-warnings "$ROOT/tests/booking_conflict.js"   # T1-TUT gate of PR 15: a second booking of the same hour is refused; summer time changes keep the wall time
   run tutor_ledger node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_ledger.js"   # T1-TUT gate of PR 15 part 2: a booking charged once, packages cover lessons, refunds never pass their payment
   run tutor_report node --experimental-strip-types --no-warnings "$ROOT/tests/tutor_report.js"   # T1-TUT gate of PR 15 part 3: a report is sent as previewed, once; reminders a day ahead, once

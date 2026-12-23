@@ -29,6 +29,8 @@ import type { Group } from '../../contracts/groups.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
+import { orgFor } from './org.ts';
+import type { OrgSettings } from '../../contracts/org.ts';
 import { ledgerFor } from './ledger.ts';
 import { gradebookFor } from './gradebook.ts';
 import { pendingFor } from './pending.ts';
@@ -111,6 +113,7 @@ interface Tables {
   gradeScales: Scale[];
   gradeEntries: GradeEntry[];
   classReteach: Reteach[];
+  orgSettings: Map<string, OrgSettings>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -171,6 +174,7 @@ const copy = (t: Tables): Tables => ({
   gradeScales: [...t.gradeScales],
   gradeEntries: [...t.gradeEntries],
   classReteach: [...t.classReteach],
+  orgSettings: new Map(t.orgSettings),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -1827,6 +1831,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     gradeScales: [],
     gradeEntries: [],
     classReteach: [],
+    orgSettings: new Map(),
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -1879,6 +1884,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             pending: pendingFor(db, factsFor(db, person)),
             insight: insightFor(db, factsFor(db, person)),
             quality: itemStatsFor(db, factsFor(db, person)),
+            org: orgFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

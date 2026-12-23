@@ -4,7 +4,7 @@
 
 Πηγές: [λειτουργίες](https://claude.ai/artifact/4PmoLemHWtjkt8exffesC2) (κλειδωμένο), [20 άξονες](https://claude.ai/artifact/83DZKQs6T8N3YNvjxaHQuD) (κλειδωμένο), [έλεγχος παιδαγωγικής](https://claude.ai/artifact/Q2WMaBwWe2MooWMk1xYNRq) (κλειδωμένο), [αρχιτεκτονική](https://claude.ai/artifact/LTrkdPGzLPcef1n17vtYhg), [λεπτομέρειες ανά λειτουργία](https://claude.ai/artifact/PVJcrcD7nL1Gd9E4tdHSC1), [κατάλογος συμβολαίων](https://claude.ai/artifact/UzXKPidAQnaT9NZh8Gxt7t).
 
-Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 353 λειτουργίες API/MCP, 210 γεγονότα. Κατάσταση: approved.
+Σύνολο: 85 εργασίες σε 27 πακέτα και 7 φάσεις, 127 κωδικοί λειτουργιών, 356 λειτουργίες API/MCP, 211 γεγονότα. Κατάσταση: approved.
 
 ## Κανόνες
 
@@ -1013,6 +1013,8 @@ flowchart TB
 - Προαπαιτεί: `I1-TEN`.
 - Contexts: C2. ADR: 010. Μοτίβα: Aggregate.
 - Αρχεία: `src/features/org`.
+- Λειτουργίες (3): `org.get_settings`, `org.get_setup`, `org.update_settings`.
+- Γεγονότα (1): `OrgSettingsChanged`.
 - Παραδοτέα: Μονάδα ενός επιπέδου για ιδιαίτερο/φροντιστήριο.
 - Αποδοχή: Ιδιαίτερος με 5 μαθητές στήνεται σε <5 λεπτά.
 - Πύλη: tests/org_small.js

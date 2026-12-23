@@ -12,6 +12,7 @@ import { pgSubmissionStore } from './submissions.ts';
 import { pgFeedbackStore } from './feedback.ts';
 import { pgPeerStore } from './peer.ts';
 import { pgTutoringStore } from './tutoring.ts';
+import { pgOrgStore } from './org.ts';
 import { pgLedgerStore } from './ledger.ts';
 import { pgGradebookStore } from './gradebook.ts';
 import { pgPendingStore } from './pending.ts';
@@ -190,6 +191,7 @@ export const pgTenancyTx =
         pending: pgPendingStore(tx),
         insight: pgInsightStore(tx),
         quality: pgItemStatsStore(tx),
+        org: pgOrgStore(tx),
         outbox: pgOutbox(tx),
       });
     });
