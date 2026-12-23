@@ -35,7 +35,9 @@ The learning log belongs to the learner. An institution needs to see the learnin
   person is a member already) and the enrolment. One enrolment per invitation and person: accepting again, also while
   another acceptance races it, answers the same enrolment and the same `InvitationAccepted` (its id is the enrolment's;
   the outbox writes an event id once). No learner is admitted before the tenant's owner signed the DPA, nor past the
-  tenant's member limit. A learner who says they are under the age of consent is marked so, and the answer asks for a
+  tenant's member limit (a membership that ended starts again only if there is room). An invited membership becomes
+  active by accepting. Nobody joins while their erasure runs: the acceptance and the erasure's enrolment and identity
+  steps take the same lock per tenant. A learner who says they are under the age of consent is marked so, and the answer asks for a
   guardian next (docs/adr/023).
 - Codes cannot be guessed: 31^8 of them, the API's limit per caller, and at most 10 unknown codes per person in 15
   minutes. Every change and refusal is audited.

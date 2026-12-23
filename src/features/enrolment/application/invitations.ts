@@ -300,6 +300,12 @@ export function handleInvitationOperations(bus: OperationBus, d: InvitationDeps)
         return ok({ data: { id: i.id, state: 'revoked' }, events: [e.id] });
       }
       if (!(await tx.enrolment.revoke(i.id, now))) {
+        // revoked by someone else meanwhile: done, the same event
+        if ((await tx.enrolment.invitation(i.id))?.status === 'revoked') {
+          const e = revokedEvent();
+          await tx.outbox.append([e]);
+          return ok({ data: { id: i.id, state: 'revoked' }, events: [e.id] });
+        }
         await denied(tx, ctx, now, i.tenantId, 'enrol.revoke_invitation', i.id, 'not_allowed');
         return err(
           new NoemaError('auth.forbidden', 'enrol.revoke_invitation refused (not_allowed)', {

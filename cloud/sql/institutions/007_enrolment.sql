@@ -81,21 +81,30 @@ begin
     return jsonb_build_object('status', 'no_dpa');
   end if;
   perform pg_advisory_xact_lock(hashtextextended('inst.memberships:' || t.id, 0));
+  -- nobody joins while their erasure runs: erase_step takes the same lock for its enrolment and identity steps
+  if exists (select 1 from inst.erasure_requests x where x.tenant_id = t.id and x.subject_id = v_person
+               and x.status in ('requested', 'running')) then
+    return jsonb_build_object('status', 'suspended');
+  end if;
   select * into m from inst.memberships where tenant_id = t.id and person_id = v_person for update;
-  if not found then
+  if found and m.status = 'suspended' then return jsonb_build_object('status', 'suspended'); end if;
+  if not found or m.status = 'ended' then
+    -- an ended membership holds no place either: both take one only if the tenant has room
     if (select count(*) from inst.memberships where tenant_id = t.id and status <> 'ended') >= t.max_members then
       return jsonb_build_object('status', 'full');
     end if;
-    insert into inst.memberships (tenant_id, person_id, roles, status) values (t.id, v_person, array[i.role], 'active');
+    if not found then
+      insert into inst.memberships (tenant_id, person_id, roles, status) values (t.id, v_person, array[i.role], 'active');
+    else
+      update inst.memberships set roles = array[i.role], status = 'active', updated_at = now()
+       where tenant_id = t.id and person_id = v_person;
+    end if;
     v_joined := true;
-  elsif m.status = 'suspended' then
-    return jsonb_build_object('status', 'suspended');
-  elsif m.status = 'ended' then
-    update inst.memberships set roles = array[i.role], status = 'active', updated_at = now()
-     where tenant_id = t.id and person_id = v_person;
-    v_joined := true;
-  elsif not (i.role = any (m.roles)) then
-    update inst.memberships set roles = m.roles || i.role, status = 'active', updated_at = now()
+  elsif m.status <> 'active' or not (i.role = any (m.roles)) then
+    -- an invited membership becomes active by accepting; the role is added when missing
+    update inst.memberships
+       set roles = case when i.role = any (m.roles) then m.roles else m.roles || i.role end, status = 'active',
+           updated_at = now()
      where tenant_id = t.id and person_id = v_person;
   end if;
   update inst.invitations set uses = uses + 1 where id = i.id;

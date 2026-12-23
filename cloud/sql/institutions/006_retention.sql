@@ -98,6 +98,10 @@ begin
   if found then
     return jsonb_build_object('erased', s.erased, 'anonymised', s.anonymised, 'retained', to_jsonb(s.retained));
   end if;
+  if p_context in ('enrolment', 'identity') then
+    -- the lock inst.accept_invitation (007) holds: an acceptance either commits before this step or sees the request
+    perform pg_advisory_xact_lock(hashtextextended('inst.memberships:' || r.tenant_id, 0));
+  end if;
   -- an active owner is never erased (they hand the tenant over first): checked at every step, with the subject's
   -- membership locked, so a role given after the request was asked cannot slip through
   perform 1 from inst.memberships m where m.tenant_id = r.tenant_id and m.person_id = r.subject_id for update;

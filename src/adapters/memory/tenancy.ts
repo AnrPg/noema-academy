@@ -718,19 +718,31 @@ function enrolmentFor(db: { t: Tables }, person: string): EnrolmentStore {
       const t = db.t.tenants.get(i.tenantId);
       if (!t || t.status !== 'active' || !t.enabled) return no('suspended');
       if (i.role === 'learner' && !db.t.dpas.some(d => d.tenantId === t.id)) return no('no_dpa');
+      // nobody joins while their erasure runs (the erasure's steps are separate transactions)
+      if (
+        [...db.t.erasures.values()].some(
+          x => x.tenantId === t.id && x.subjectId === person && (x.status === 'requested' || x.status === 'running'),
+        )
+      )
+        return no('suspended');
       const k = key(t.id, person);
       const m = db.t.members.get(k);
+      if (m?.status === 'suspended') return no('suspended');
       let joined = false;
-      if (!m) {
+      if (!m || m.status === 'ended') {
+        // an ended membership holds no place either: both take one only if the tenant has room
         const count = [...db.t.members.values()].filter(x => x.tenantId === t.id && x.status !== 'ended').length;
         if (count >= t.maxMembers) return no('full');
-        db.t.members.set(k, { tenantId: t.id, personId: person, roles: [i.role], status: 'active', createdAt: at, updatedAt: at });
+        db.t.members.set(
+          k,
+          m
+            ? { ...m, roles: [i.role], status: 'active', updatedAt: at }
+            : { tenantId: t.id, personId: person, roles: [i.role], status: 'active', createdAt: at, updatedAt: at },
+        );
         joined = true;
-      } else if (m.status === 'suspended') return no('suspended');
-      else if (m.status === 'ended') {
-        db.t.members.set(k, { ...m, roles: [i.role], status: 'active', updatedAt: at });
-        joined = true;
-      } else if (!m.roles.includes(i.role)) db.t.members.set(k, { ...m, roles: [...m.roles, i.role], updatedAt: at });
+      } else if (m.status !== 'active' || !m.roles.includes(i.role))
+        // an invited membership becomes active by accepting; the role is added when missing
+        db.t.members.set(k, { ...m, roles: m.roles.includes(i.role) ? m.roles : [...m.roles, i.role], status: 'active', updatedAt: at });
       db.t.invitations.set(i.id, { ...i, uses: i.uses + 1 });
       const e: Enrolment = {
         id: enrolmentId,

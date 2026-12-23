@@ -117,6 +117,28 @@ const ok = (cond, what) => {
   now += 16 * 60_000;
   ok(code(await bus.call('enrol.get_invitation', { code: inv.code }, who('u'))) === 'ok', '… and may try again later');
 
+  // memberships that already exist: an invited one becomes active; an ended one takes a place only if there is room
+  const open = (await invite('o', { role: 'learner', maxUses: 50, days: 30 })).value.data;
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'v', roles: ['learner'], status: 'invited', createdAt: now, updatedAt: now }));
+  ok(code(await accept('v', open.code)) === 'ok', 'v, invited already, accepts');
+  ok((await store.transact('v', tx => tx.tenancy.myMembership(tenantId)))?.status === 'active', '… and is an active member now');
+  await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'w', roles: ['learner'], status: 'ended', createdAt: now, updatedAt: now }));
+  const full = await store.transact('o', async tx => {
+    const t = await tx.tenancy.getTenant(tenantId);
+    return tx.tenancy.saveTenant({ ...t, maxMembers: await tx.tenancy.countMembers(tenantId), revision: t.revision + 1 }, t.revision);
+  });
+  ok(full, 'the practice is made full');
+  ok(rule(await accept('w', open.code)) === 'full', 'w, whose membership ended, finds no room');
+  await store.transact('o', async tx => {
+    const t = await tx.tenancy.getTenant(tenantId);
+    return tx.tenancy.saveTenant({ ...t, maxMembers: 100, revision: t.revision + 1 }, t.revision);
+  });
+  ok(code(await accept('w', open.code)) === 'ok' && (await store.transact('w', tx => tx.tenancy.myMembership(tenantId)))?.status === 'active', '… and comes back once there is');
+
+  // nobody joins while their erasure runs
+  await store.transact('o', tx => tx.retention.requestErasure({ id: 'er1', tenantId, subjectId: 'y', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
+  ok(rule(await accept('y', open.code)) === 'suspended', 'y, being erased, cannot join');
+
   // all of it in the audit log, and the chain holds
   const log = (await bus.call('audit.search', { tenantId, limit: 500 }, who('o'))).value.data.entries.map(e => `${e.action}:${e.outcome}`);
   for (const want of ['enrol.create_invitation:ok', 'enrol.create_invitation:denied', 'enrol.accept_invitation:ok', 'enrol.accept_invitation:denied', 'enrol.revoke_invitation:ok'])

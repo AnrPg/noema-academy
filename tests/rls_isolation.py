@@ -240,9 +240,19 @@ try:
     ok(sorted(answers) == ['already', 'already', 'already', 'enrolled'], 'four acceptances at once by the same person: one enrolment (' + ', '.join(sorted(answers)) + ')')
     ok(psql("select count(*) from inst.enrolments where person_id = 'z'", 'b') == ['1'] and psql("select uses from inst.invitations where id = 'iv_1'", 'b') == ['1'], '… and one use')
     ok(psql("select roles from inst.memberships where tenant_id = 'tn_b' and person_id = 'z'", 'z') == ['{learner}'], 'z is a learner of B')
+    # an invited membership becomes active; an ended one takes a place only if there is room; nobody joins while erased
+    psql(inv.format(id='iv_2', code='BCDEFGHJ', role='learner', uses=50, by='t'), 't')
+    psql("insert into inst.memberships (tenant_id, person_id, roles, status) values ('tn_b', 'vi', '{learner}', 'invited'), ('tn_b', 'we', '{learner}', 'ended')")
+    ok(psql("select inst.accept_invitation('BCDEFGHJ', 'en_v', 10) ->> 'status'", 'vi') == ['enrolled'] and psql("select status from inst.memberships where tenant_id = 'tn_b' and person_id = 'vi'") == ['active'], 'an invited member accepts and becomes active')
+    psql("update inst.tenants set max_members = (select count(*) from inst.memberships where tenant_id = 'tn_b' and status <> 'ended') where id = 'tn_b'")
+    ok(psql("select inst.accept_invitation('BCDEFGHJ', 'en_w', 10) ->> 'status'", 'we') == ['full'] and psql("select status from inst.memberships where tenant_id = 'tn_b' and person_id = 'we'") == ['ended'], 'an ended member finds a full tenant full')
+    psql("update inst.tenants set max_members = 100 where id = 'tn_b'")
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_e', 'tn_b', 'we', 'b', 10)")
+    ok(psql("select inst.accept_invitation('BCDEFGHJ', 'en_w', 10) ->> 'status'", 'we') == ['suspended'], 'nobody joins while their erasure runs')
+    psql("delete from inst.erasure_requests where id = 'er_e'")
     ok(psql("select inst.invitation_preview('ABCDEFGH', 10) ->> 'tenantName'", 'y') != [] and psql("select count(*) from inst.invitations", 'y') == ['0'], 'someone outside sees what a code leads to, not the invitations')
-    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 'z', revoked_at = 11 returning 1", 'z') == [], 'a learner cannot revoke it')
-    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 't', revoked_at = 11 returning 1", 't') == ['1'], 'its maker revokes it')
+    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 'z', revoked_at = 11 where id = 'iv_1' returning 1", 'z') == [], 'a learner cannot revoke it')
+    ok(psql("update inst.invitations set status = 'revoked', revoked_by = 't', revoked_at = 11 where id = 'iv_1' returning 1", 't') == ['1'], 'its maker revokes it')
     ok(psql("select inst.accept_invitation('ABCDEFGH', 'en_9', 12) ->> 'status'", 'y') == ['revoked'], 'a revoked invitation lets nobody in')
 
     # the TenancyStore contract over the same database, as noema_app
