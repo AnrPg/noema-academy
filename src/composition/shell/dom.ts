@@ -209,7 +209,10 @@ export function menuButton(
 
 /** Buttons in one row when they all fit, else one under the other (never ragged). */
 export function fitRow(...kids: Kid[]): HTMLElement {
-  const r = h('div', { class: 'ns-fitrow' }, ...kids);
+  return fitting(h('div', { class: 'ns-fitrow' }, ...kids));
+}
+/** A row (.ns-fitrow) that stacks its buttons when they do not all fit. */
+export function fitting<E extends HTMLElement>(r: E): E {
   let w = -1;
   const fit = (): void => {
     if (!r.isConnected || r.clientWidth === w) return;

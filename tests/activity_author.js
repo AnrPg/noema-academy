@@ -302,7 +302,7 @@ console.log('— documents, files, zip');
   const src = ['src/features/author/domain', 'src/features/author/application', 'src/ui/screens/author'].map(rdAll).join('\n');   // the author's code: its domain, application and screens
   const used = [...new Set([...src.matchAll(/\b(?:TT|T)\('([\w.]+)'/g)].map(m => m[1]))].filter(k => !/\.$/.test(k));
   ok(used.every(k => k in EN), 'every word the code asks for is in en.arb ' + used.filter(k => !(k in EN)));
-  const views = fs.readFileSync(path.join(ROOT, 'engine', 'app', 'study.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src', 'composition', 'shell', 'author-page.ts'), 'utf8');   // the menu item (the study area's subject ⋮), and the route (its page)
+  const views = fs.readFileSync(path.join(ROOT, 'src', 'composition', 'study-area.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src', 'composition', 'shell', 'author-page.ts'), 'utf8');   // the menu item (the study area's subject ⋮), and the route (its page)
   const routeKeys = [...views.matchAll(/tE\('engine\.author\.([\w.]+)'/g)].map(m => m[1]);
   ok(routeKeys.length >= 4 && routeKeys.every(k => k in EN), 'the route and its menu item use catalog words ' + routeKeys);
   const titles = new Set(); (function tw(o) { if (Array.isArray(o)) o.forEach(tw); else if (o && typeof o === 'object') { if (typeof o.title === 'string') titles.add(o.title); Object.values(o).forEach(tw); } })([sim, regSchema]);

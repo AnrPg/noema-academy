@@ -12,7 +12,7 @@ import { EMPTY_FRAME, RAIL_PX, type FrameModel, type FrameTab, type NoemaShellFr
 import { ENGINE_ROUTES, placeOf } from '../../ui/screens/shell/routes.ts';
 import { studyFrame, type StudyFramePage } from './study-frame.ts';
 import type { ShellArt, ShellContext, TutorVars } from '../../ui/screens/shell/base.ts';
-import { closePops, fitRow, h, menuButton, modal, popMenu, tipped, tone, type DomKit, type Kid, type MenuEntry } from './dom.ts';
+import { closePops, fitRow, fitting, h, menuButton, modal, popMenu, tipped, tone, type DomKit, type Kid, type MenuEntry } from './dom.ts';
 import { jsonOf, putJson, type DeviceKv } from './kv.ts';
 import { community, legacy, type EngineApi, type SubjectMeta } from './legacy.ts';
 import type { Themes } from './themes.ts';
@@ -877,6 +877,7 @@ export function createHost(core: HostCore) {
     popMenu: (anchor: HTMLElement, items: readonly MenuEntry[], o?: { down?: boolean }) => popMenu(kit, anchor, items, o),
     closePops,
     fitRow,
+    fitting,
     tipped,
     meMenu,
     /* the learner's places */
