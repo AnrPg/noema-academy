@@ -34,6 +34,10 @@
                    suites that run the older Roadmap files in a vm (tests/roadmaps_core.js). Not in the site.
      engines-node.cjs  src/engines/node.ts — the engine library with every engine in hand, CommonJS, for the node suites
                    (tests/engines.cjs). Not in the site.
+     langcore.js   src/composition/langcore.ts — the language runtime (src/features/languages/domain, the port of engine/langcore.js)
+                   as an IIFE that sets globalThis.NoemaLang, its words through NoemaI18n. Not in the site until the old file goes.
+     langcore-node.cjs  src/composition/langcore-node.ts — the same for Node: require(…) is the NoemaLang object, its words English
+                   (tools/i18n/node.js); the parity harness tools/lang_parity.mjs compares it with engine/langcore.js. Not in the site.
      noema-tools.cjs  src/composition/noema-tools.ts — the Node bridge of the Python tools (tools/noema_core.py): the content
                    checks (src/features/content) as a CLI. The skill zip carries it as scripts/noema-tools.cjs. Not in the site.
      engine/tokens.css  the design tokens (src/ui/tokens, tools/tokens.mjs), written next to engine.css on every build.
@@ -78,7 +82,9 @@ const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4'];   // Base
 /** kind: page = a script of the site and the one-file bundle; worker = a Worker of the app; sw = the service worker;
     harness = a browser script for pages other than the app (not in the site); dev = a browser script the development pages load
     on demand (not in the site or the one-file bundle); node = a bundle for Node (format esm | cjs)
-    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui' }} Entry */
+    @typedef {{ name: string, in: string, kind: 'page' | 'lazy' | 'worker' | 'sw' | 'harness' | 'dev' | 'node', out: string, budgetKB: number, format?: 'esm' | 'cjs', shared?: 'ui', defaultExport?: true }} Entry */
+/** defaultExport (a cjs node bundle): module.exports is the entry's default export itself (require(…) gives that object, as the older
+    CommonJS files did), not a namespace with a `default` field */
 /** lazy = a script of the site and the one-file bundle the page runs only when it needs it (the one-file bundle keeps it as
     text: <script type="text/plain" id="noema-lazy:<name>">) */
 const APP_KB = 640;   // + 54 KB attempt v2 and the 9 learner-action event types of the learning log (noema.events/v1: error.cause_reported, hint.used, self_explanation.given, prediction.recorded, reflection.recorded, study_method.chosen, alternative.chosen, disagreement.recorded, tutor.exercise_graded; ADR 025), whose compiled contract is on the start path like every event's; + 2 KB indexed sources (rag:<id> pp. a–b) counted in a step's material coverage (roadmaps/domain/agents.ts indexedFiles); + 4 KB the Roadmap chapters lined up with their pack (roadmaps/domain/chapters.ts alignPackChapters, matchChapters); + 8 KB the device store (src/adapters/browser/kv-mirror.ts: the account in IndexedDB, no 5 MB cap); + 20 KB (TD-13 C): the 🌐 translator, the 文A bridges' service and the viewer's door (NoemaCore.mt, .bridges, .viewer), from engine/mt.js and engine/bridge.js (64 KB of start-path scripts deleted); + 8 KB the Roadmaps domain's chapters added to a step and its languages (chapters.ts); + 24 KB (area 4, phase 3): the community's eager half (the search's, the vault's and the reports' models, the host; the screens are build/community.js); + 8 KB the language courses service (NoemaCore.languages). The core of the start path (with build/ui.js): phase 2's core (the learning log, sync, read models, Roadmaps
@@ -108,6 +114,10 @@ export const ENTRIES = [
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 5888 },   // (5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38
   { name: 'runtimes-node', in: 'src/runtimes/node.ts', kind: 'node', format: 'cjs', out: 'runtimes-node.cjs', budgetKB: 512 },   // the runtimes' checks and code for the node suites
   { name: 'roadmaps-node', in: 'src/composition/roadmaps-node.ts', kind: 'node', format: 'cjs', out: 'roadmaps-node.cjs', budgetKB: 256 },
+  // the language runtime (src/features/languages/domain, the port of engine/langcore.js, phase P1): NoemaLang for a page or a script
+  // (IIFE, globalThis.NoemaLang) and for Node (require(…) is NoemaLang); not in the site until engine/langcore.js is deleted
+  { name: 'langcore', in: 'src/composition/langcore.ts', kind: 'harness', out: 'langcore.js', budgetKB: 512 },
+  { name: 'langcore-node', in: 'src/composition/langcore-node.ts', kind: 'node', format: 'cjs', defaultExport: true, out: 'langcore-node.cjs', budgetKB: 512 },
 ];
 const WORKER_BUDGET_KB = 600;   // each src/**/<name>.worker.ts
 
@@ -285,7 +295,8 @@ function options(e, workers) {
   if (e.kind === 'node') {
     const format = e.format ?? 'esm';
     return { ...common, platform: 'node', format, target: 'node22', packages: 'bundle',
-      ...(format === 'esm' ? { banner: { js: "import { createRequire as __noemaRequire } from 'node:module'; const require = __noemaRequire(import.meta.url);" } } : {}) };
+      ...(format === 'esm' ? { banner: { js: "import { createRequire as __noemaRequire } from 'node:module'; const require = __noemaRequire(import.meta.url);" } } : {}),
+      ...(e.defaultExport ? { footer: { js: 'module.exports = module.exports.default;' } } : {}) };
   }
   return { ...common, platform: 'browser', format: 'iife', target: BROWSERS,
     ...(e.kind === 'page' ? { plugins: [...common.plugins, pageContracts()] } : e.shared === 'ui' ? { plugins: [...common.plugins, uiShared()] } : {}) };

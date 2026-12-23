@@ -38,6 +38,8 @@ jobs:
         run: npm run test:gen
       - name: bundles (esbuild) within their size budgets
         run: npm run build
+      - name: the language runtime's TypeScript port agrees with engine/langcore.js on every course (tools/lang_parity.mjs)
+        run: node tools/lang_parity.mjs
   tools:
     name: tools · ${{ matrix.os }} · py${{ matrix.py }}
     strategy:
