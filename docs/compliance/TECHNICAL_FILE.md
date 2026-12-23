@@ -136,6 +136,14 @@ It is no AI system and takes no decision about a person.
   interval, and is held back under 5 learners; groups are proposals the teacher plans or not; no ranking of learners.
   Tests: tests/class_insight.js, src/features/analytics/domain/insight.test.ts.
 
+### Ξ23
+
+- **Status:** planned (LX-CLASS, phase 2). A teacher's observation in two taps, counter-evidence, a re-estimate and a
+  learner's disagreement (`learn.record_teacher_observation`, `learn.add_counter_evidence`, `learn.request_reestimate`,
+  `learn.disagree`) enter the evaluation of Ξ1 and Ξ5 with their own observation condition.
+- **Oversight:** a learner sees what a teacher recorded about them and may disagree; the disagreement is shown beside the
+  state and kept on the record.
+
 ### Ξ28
 
 - **Status:** built (L2-EVAL, LX-OUT, phase 1). Pre-declared outcome measures and guard measures; no experiments between
