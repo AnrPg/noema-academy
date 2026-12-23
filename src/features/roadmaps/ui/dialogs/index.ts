@@ -77,6 +77,11 @@ export interface RoadmapDialogs {
   exportMap(account: string, roadmapId: string): void;
 }
 
+/** Defines the dialogs' elements once (again: nothing happens). */
+export function defineRoadmapDialogs(registry: CustomElementRegistry = customElements): void {
+  for (const [tag, ctor] of Object.entries(DIALOG_ELEMENTS)) if (!registry.get(tag)) registry.define(tag, ctor);
+}
+
 export function roadmapDialogs(data: RoadmapsData, i18n: I18n): RoadmapDialogs {
   const P = (): RoadmapsData['dialogs'] => data.dialogs;
   const api: RoadmapDialogs = {

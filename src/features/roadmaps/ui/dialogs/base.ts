@@ -1,16 +1,18 @@
 /**
  * The base of the Roadmap dialogs: a Roadmap element drawn in the light DOM inside an overlay of the older screens
  * (`.noema-overlay > .noema-ovbox`), so the page's sheets (engine/src/30_shell.css: cg-*, cm-*) and the browser suites read
- * the classes they always read. Each dialog is opened by dialogs.ts, which hands it `close` (the overlay's).
+ * the classes they always read. Each dialog is opened by open.ts, which hands it `close` (the overlay's). The dialogs are
+ * the lazy piece build/roadmap-dialogs.js on build/ui.js's Lit and kit: of src/ui they import only its shared core.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { MessageParams } from '../../../../ports/i18n.ts';
-import { RoadmapElement } from '../element.ts';
+import { NoemaElement } from '../../../../ui/core/element.ts';
+import { requestRoadmapsData, type RoadmapsData } from '../data.ts';
 import type { DialogsPort } from './port.ts';
 
 export type Part = TemplateResult | string | typeof nothing | null | undefined;
 
-export abstract class RoadmapDialog extends RoadmapElement {
+export abstract class RoadmapDialog extends NoemaElement {
   static override properties = { account: { type: String } };
   declare account: string;
   /** closes the overlay the dialog is in (set by the opener) */
@@ -25,9 +27,20 @@ export abstract class RoadmapDialog extends RoadmapElement {
     return this;
   }
 
+  #data: RoadmapsData | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.style.display = 'contents';
+    this.#data = requestRoadmapsData(this);
+  }
+
+  /** The screens' data port (throws when the dialog is not in the app: a wiring mistake). */
+  protected get data(): RoadmapsData {
+    const d = this.#data ?? requestRoadmapsData(this);
+    if (!d) throw new Error(`<${this.localName}> is not inside a Roadmaps data provider`);
+    this.#data = d;
+    return d;
   }
 
   protected get dlg(): DialogsPort {

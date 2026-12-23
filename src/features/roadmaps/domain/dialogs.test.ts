@@ -41,7 +41,13 @@ import {
   type FileAssignment,
   type NewRoadmapDraft,
 } from './dialogs.ts';
-import type { Roadmap } from './model.ts';
+import type { Roadmap, Step } from './model.ts';
+
+const node = (c: Roadmap, id: string): Step => {
+  const n = c.nodes[id];
+  if (!n) throw new Error('no step ' + id);
+  return n;
+};
 
 const map = (): Roadmap => ({
   id: 'r1',
@@ -51,7 +57,13 @@ const map = (): Roadmap => ({
   status: 'ready',
   nodes: {
     kin: { id: 'kin', title: 'Kinematics', summary: 'motion in one dimension', role: 'foundation' },
-    en: { id: 'en', title: 'Energy and work', role: 'intro', chapters: [{ ref: 'c1', title: 'Work' }], pack: { id: 'p1', status: 'ready' } },
+    en: {
+      id: 'en',
+      title: 'Energy and work',
+      role: 'intro',
+      chapters: [{ ref: 'c1', title: 'Work' }],
+      pack: { id: 'p1', status: 'ready' },
+    },
     app: { id: 'app', title: 'Rockets', role: 'application', pack: { id: 'p2', status: 'app', auto: true } },
   },
   edges: [
@@ -84,9 +96,18 @@ test('a new Roadmap: its language, its AI, its checks and its blank options', ()
     prefetch: '3',
     budget: '',
   };
-  assert.equal(checkNewRoadmap(d, () => true), 'needGoal');
-  assert.equal(checkNewRoadmap({ ...d, goal: 'Quantum' }, () => false), 'needKey');
-  assert.equal(checkNewRoadmap({ ...d, goal: 'Quantum', provider: 'claudeapp' }, () => false), null);
+  assert.equal(
+    checkNewRoadmap(d, () => true),
+    'needGoal',
+  );
+  assert.equal(
+    checkNewRoadmap({ ...d, goal: 'Quantum' }, () => false),
+    'needKey',
+  );
+  assert.equal(
+    checkNewRoadmap({ ...d, goal: 'Quantum', provider: 'claudeapp' }, () => false),
+    null,
+  );
   assert.deepEqual(blankOptions({ ...d, goal: 'Quantum' }), {
     goal: 'Quantum',
     language: 'en',
@@ -129,13 +150,16 @@ test('the planning: its stages, its status, plan now', () => {
 });
 
 test('subjects on steps: words, likeness, the best step, suggestions, the warning', () => {
-  assert.deepEqual([...titleWords('Introduction to Énergie and Work')], ['énergie'.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''), 'work']);
+  assert.deepEqual(
+    [...titleWords('Introduction to Énergie and Work')],
+    ['énergie'.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''), 'work'],
+  );
   assert.equal(likeness('Energy and work', 'Work and energy basics'), 1);
   assert.equal(likeness('', 'x'), 0);
   const c = map();
   assert.equal(bestStepFor(c, 'Work & Energy'), 'en');
   assert.equal(bestStepFor(c, 'Cooking'), null);
-  c.nodes['en'] = { ...c.nodes['en']!, pack: { id: 's1', assigned: true } };
+  c.nodes['en'] = { ...node(c, 'en'), pack: { id: 's1', assigned: true } };
   assert.equal(bestStepFor(c, 'Work & Energy'), null, 'a step taught by another subject is never proposed');
   assert.deepEqual(
     [
@@ -156,7 +180,13 @@ test('subjects on steps: words, likeness, the best step, suggestions, the warnin
   );
   assert.deepEqual(placeOf([]), { kind: 'shelf' });
   assert.deepEqual(placeOf([{ c, nid: 'kin' }]), { kind: 'step', title: 'Kinematics' });
-  assert.deepEqual(placeOf([{ c, nid: 'kin' }, { c, nid: 'en' }]), { kind: 'steps', n: 2 });
+  assert.deepEqual(
+    placeOf([
+      { c, nid: 'kin' },
+      { c, nid: 'en' },
+    ]),
+    { kind: 'steps', n: 2 },
+  );
   const subs = [
     { id: 'a', title: 'Algebra', description: 'numbers' },
     { id: 'lang:el', title: 'Greek' },
@@ -192,8 +222,8 @@ test('page ranges, and the steps that read the same file', () => {
   assert.equal(formatPageRange([3, 9]), '3–9');
   assert.equal(formatPageRange(null), '');
   const c = map();
-  c.nodes['kin']!.material = { files: [{ name: 'a.pdf', fileId: 'f1' }] };
-  c.nodes['en']!.material = { files: [{ name: 'a.pdf', fileId: 'f1' }] };
+  node(c, 'kin').material = { files: [{ name: 'a.pdf', fileId: 'f1' }] };
+  node(c, 'en').material = { files: [{ name: 'a.pdf', fileId: 'f1' }] };
   assert.deepEqual(
     stepsSharingFile(c, 'kin', { fileId: 'f1' }).map(n => n.id),
     ['en'],
@@ -236,7 +266,10 @@ test("an imported map's files: matches, the learner's choices, tabs, assignments
     [1, 2],
   );
   assert.equal(filesOfStep(A, 's1'), 1);
-  assert.deepEqual(assignmentsOf([f1, f2, f3], A, id => id === 's1'), [{ file: f1, targets: [{ id: 's1', range: null, how: 'name' }] }]);
+  assert.deepEqual(
+    assignmentsOf([f1, f2, f3], A, id => id === 's1'),
+    [{ file: f1, targets: [{ id: 's1', range: null, how: 'name' }] }],
+  );
 });
 
 test('the small picture of an imported map', () => {
@@ -251,7 +284,14 @@ test('the small picture of an imported map', () => {
 
 test("a step's sources: the subject's, without the step's own files", () => {
   const p = {
-    sources: { sources: [{ id: 's1', title: 'Book' }, { id: 's2', title: 'Notes' }, { id: 'own', title: 'Mine' }], chapters: { c1: 's1' } },
+    sources: {
+      sources: [
+        { id: 's1', title: 'Book' },
+        { id: 's2', title: 'Notes' },
+        { id: 'own', title: 'Mine' },
+      ],
+      chapters: { c1: 's1' },
+    },
     chapters: [
       { id: 'c1', title: 'One' },
       { id: 'c2', title: 'Two', src: 's1' },

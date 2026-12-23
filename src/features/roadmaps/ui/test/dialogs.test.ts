@@ -5,17 +5,26 @@ import '../../../../ui/test/dom.ts';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { defineUi } from '../../../../ui/index.ts';
-import { defineRoadmapsUi, roadmapDialogs } from '../index.ts';
+import { defineRoadmapsUi } from '../index.ts';
+import { defineRoadmapDialogs, roadmapDialogs } from '../dialogs/index.ts';
 import { cleanup, fakeData, host, roadmap, services } from './fixtures.ts';
 import { flush } from './query.ts';
+import type { Roadmap, Step } from '../../domain/model.ts';
+
+const node = (c: Roadmap, id: string): Step => {
+  const n = c.nodes[id];
+  if (!n) throw new Error('no step ' + id);
+  return n;
+};
 
 defineUi();
 defineRoadmapsUi();
+defineRoadmapDialogs();
 afterEach(cleanup);
 
-const $ = <E extends Element = HTMLElement>(sel: string): E => {
-  const e = document.querySelector<E>(sel);
-  if (!e) throw new Error(`no ${sel}`);
+const $ = <E extends Element = HTMLElement>(sel: string, of: new () => E = HTMLElement as unknown as new () => E): E => {
+  const e = document.querySelector(sel);
+  if (!(e instanceof of)) throw new Error(`no ${sel}`);
   return e;
 };
 const click = (sel: string): void => {
@@ -35,12 +44,13 @@ test('a new Roadmap: the six parts in the overlay, the goal checked, then built 
   await flush();
   assert.ok($('.noema-overlay .noema-ovbox.cg-box noema-roadmap-new'));
   assert.equal(document.querySelectorAll('.cg-steps > li.cg-step').length, 6);
-  assert.equal($<HTMLSelectElement>('select.cm-provider').value, 'claudeapp');
-  assert.ok($('.cm-appinfo') && $('noema-roadmap-keys .cm-keys'));
+  assert.equal($('select.cm-provider', HTMLSelectElement).value, 'claudeapp');
+  $('.cm-appinfo'); // throws when it is not there
+  $('noema-roadmap-keys .cm-keys');
   click('.cg-go');
   await flush();
   assert.match($('.cg-kstat.bad').textContent, /👆/);
-  $<HTMLTextAreaElement>('textarea[name=goal]').value = 'Quantum mechanics';
+  $('textarea[name=goal]', HTMLTextAreaElement).value = 'Quantum mechanics';
   click('.cm-attachfirst');
   click('.cg-go');
   await flush();
@@ -64,7 +74,7 @@ test('attach a subject to a step: search, pick, the warning, attach', async () =
   await api.attachDialog('me', { cid: 'r1', nid: 'b', onDone: x => (done = x.subjectId) });
   await flush();
   assert.equal(document.querySelectorAll('.cm-attachchip').length, 1, 'no language course');
-  assert.ok($<HTMLButtonElement>('.cm-attachgo').disabled);
+  assert.ok($('.cm-attachgo', HTMLButtonElement).disabled);
   click('.cm-attachchip');
   await flush();
   assert.equal($('.cm-attachchip').getAttribute('aria-pressed'), 'true');
@@ -83,7 +93,7 @@ test('put a subject on a map: the step it most likely teaches is chosen', async 
   const sels = document.querySelectorAll<HTMLSelectElement>('noema-roadmap-attach select');
   assert.equal(sels.length, 2);
   assert.equal(sels[1]?.value, 'b');
-  assert.ok(!$<HTMLButtonElement>('.cm-attachgo').disabled);
+  assert.ok(!$('.cm-attachgo', HTMLButtonElement).disabled);
 });
 
 test('attach many: suggest matches, then attach them', async () => {
@@ -102,7 +112,7 @@ test('attach many: suggest matches, then attach them', async () => {
 
 test('the step editor: links, chapters, save; review sends it to be prepared', async () => {
   const { d, api } = setup();
-  d.c.nodes['b']!.chapters = [
+  node(d.c, 'b').chapters = [
     { ref: 'c1', title: 'Work' },
     { ref: 'c2', title: 'Power' },
   ];
@@ -128,7 +138,7 @@ test('the step editor: links, chapters, save; review sends it to be prepared', a
 
 test("a step's sources: its own files, opened in the viewer", async () => {
   const { d, api } = setup();
-  d.c.nodes['b']!.material = { files: [{ name: 'book.pdf', range: [3, 9] }] };
+  node(d.c, 'b').material = { files: [{ name: 'book.pdf', range: [3, 9] }] };
   api.stepSources('me', 'r1', 'b');
   await flush();
   assert.equal(document.querySelectorAll('.cm-srcbox .cm-srcrow').length, 1);
@@ -142,7 +152,10 @@ test('import a map: read, shown as a picture and a list, imported', async () => 
   d.dialogs.parsed = {
     format: 'outline',
     title: 'Bio',
-    nodes: { x: { id: 'x', title: 'Cells', role: 'foundation' }, y: { id: 'y', title: 'DNA', role: 'intro', chapters: [{ ref: 'c', title: 'c' }] } },
+    nodes: {
+      x: { id: 'x', title: 'Cells', role: 'foundation' },
+      y: { id: 'y', title: 'DNA', role: 'intro', chapters: [{ ref: 'c', title: 'c' }] },
+    },
     edges: [{ from: 'x', to: 'y' }],
     order: ['x', 'y'],
     warnings: [],
@@ -150,14 +163,14 @@ test('import a map: read, shown as a picture and a list, imported', async () => 
   };
   api.importMap('me');
   await flush();
-  const ta = $<HTMLTextAreaElement>('.cm-maptext');
+  const ta = $('.cm-maptext', HTMLTextAreaElement);
   ta.value = 'Bio\n- Cells\n- DNA';
   ta.dispatchEvent(new Event('input'));
   await new Promise(r => setTimeout(r, 300));
   await flush();
   assert.match($('.cm-detect').textContent, /✓/);
   assert.equal(document.querySelectorAll('.cm-mnode').length, 2);
-  assert.equal($<HTMLInputElement>('input[name=title]').value, 'Bio');
+  assert.equal($('input[name=title]', HTMLInputElement).value, 'Bio');
   click('.cg-go');
   await flush();
   assert.ok(d.calls.includes('import Bio 2'));
@@ -181,7 +194,7 @@ test('the settings: save, export, delete', async () => {
   assert.ok(d.calls.includes('remove r1') && gone);
 });
 
-test('plan now: by the Claude app the map opens; here the planning goes on', async () => {
+test('plan now: by the Claude app the map opens; nodeInfo', () => {
   const { d, api } = setup();
   d.c.provider = 'claudeapp';
   d.c.status = 'attach';

@@ -22,7 +22,8 @@ import { provideServices, type UiServices } from '../ui/core/services.ts';
 import { defineUi } from '../ui/index.ts';
 import type { PickerAccount, PickerData } from '../ui/screens/shell/account-picker.ts';
 import { defineShell } from '../ui/screens/shell/index.ts';
-import { defineRoadmapsUi, provideRoadmapsData, roadmapDialogs, type RoadmapDialogs } from '../features/roadmaps/ui/index.ts';
+import { defineRoadmapsUi, provideRoadmapsData } from '../features/roadmaps/ui/index.ts';
+import type { RoadmapDialogs } from '../features/roadmaps/ui/dialogs/index.ts';
 import type { BellItem } from '../ui/screens/shell/notices.ts';
 import type { ProgressModel } from '../ui/screens/shell/progress.ts';
 import type { CharacterInfo, SettingsData } from '../ui/screens/shell/settings.ts';
@@ -37,6 +38,7 @@ import { phase2, settingsCopy } from './shell/learning.ts';
 import { learningProgressData, nextStepData, type LearnerUiDeps } from './shell/learner-ui.ts';
 import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shell/legacy.ts';
 import { createThemes, type Themes } from './shell/themes.ts';
+import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 
@@ -72,7 +74,15 @@ export function createApp(win: Window = window): App {
     lessonUpdates = lessonUpdatesDoor(win as never, { document }, (document.currentScript as HTMLScriptElement | null)?.src);
   // 🧭 the Roadmap screens' data port (roadmaps-ui.ts) and the Roadmap dialogs (NoemaShell.roadmaps, alias window.NoemaCurMap)
   const roadmapsData = legacyRoadmapsData(win),
-    roadmaps = roadmapDialogs(roadmapsData, noemaI18n());
+    roadmaps = roadmapDialogsDoor(
+      roadmapsData,
+      noemaI18n(),
+      { document, customElements: win.customElements },
+      (document.currentScript as HTMLScriptElement | null)?.src,
+      (e, where) => {
+        core.errors.report(e, { where, severity: 'warning' });
+      },
+    );
   const N = createCore(core) as NoemaCoreObject & NoemaAreas & AppExtras;
   const session = {
     get: (): unknown => {
