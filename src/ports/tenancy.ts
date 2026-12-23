@@ -19,6 +19,7 @@ import type { LedgerStore } from './payments.ts';
 import type { GradebookStore } from './gradebook.ts';
 import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
+import type { ItemStatsStore } from './quality.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -81,6 +82,8 @@ export interface TenancyTx {
   readonly gradebook: GradebookStore;
   readonly pending: PendingWorkStore;
   readonly insight: ClassInsightStore;
+  /** the quality statistics of exercises (LX-QUAL), read only */
+  readonly quality: ItemStatsStore;
   readonly outbox: ServerOutbox;
 }
 

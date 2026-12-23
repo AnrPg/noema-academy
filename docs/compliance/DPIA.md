@@ -76,6 +76,10 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   learners is never shown; each share comes with its uncertainty; who needs help is a list, never a ranking. The pack's
   tags of wrong options come from the teacher's device; the server reads no packs. Reteaching lessons name learners of
   the class only; an erasure takes the person out of them and keeps who planned one, anonymised.
+  Content quality from mistakes (ADR 048): the worker counts the answers learners share with their class into
+  statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
+  A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
+  tenant's. An erasure has them worked out again without the person.
 
 - Webhooks (ADR 034, P0-HOOK): a tenant's managers may send the tenant's events (ids only; none about a learner's
   learning) to endpoints of their own, signed; the tenant is the controller of what it receives. What was sent is kept

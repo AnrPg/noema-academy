@@ -6,7 +6,9 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import { filesFrom, otlpHeaders } from './api.ts';
 import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
 import { pgLessonReminders } from '../adapters/postgres/tutoring.ts';
+import { pgItemStatsWork } from '../adapters/postgres/quality.ts';
 import { collectFiles } from '../features/assignments/application/file-garbage.ts';
+import { refreshItemStats } from '../features/content/application/quality.ts';
 import { createWorker } from './noema-worker.ts';
 import { pgTenancyTx } from '../adapters/postgres/tenancy.ts';
 import { ERASURE_SUBSCRIBER, erasureSaga, exportJob, sweepRetention } from '../features/compliance/application/retention.ts';
@@ -151,6 +153,11 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const remind = setInterval(() => {
     void reminders.remind(Date.now(), 86_400_000, 200).catch(failed('noema.worker.reminders'));
   }, 300_000);
+  // LX-QUAL: the statistics of the exercises whose learners shared new answers, every five minutes (docs/adr/048)
+  const stats = { work: pgItemStatsWork(sql), now: Date.now, newId };
+  const quality = setInterval(() => {
+    void refreshItemStats(stats).catch(failed('noema.worker.quality'));
+  }, 300_000);
   const purge = setInterval(() => {
     void worker.purge().catch(() => 0);
     void sweepRetention(tenancy, Date.now(), name).catch(failed('noema.worker.retention'));
@@ -158,7 +165,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
   const flush = setInterval(() => void tracer.flush(), 10_000);
   const stop = async (): Promise<void> => {
     run.stopping = true;
-    for (const t of [purge, flush, sweepFiles, remind]) clearInterval(t);
+    for (const t of [purge, flush, sweepFiles, remind, quality]) clearInterval(t);
     await Promise.all([events, webhooks, ...lanes]);
     await tracer.flush();
     await sql.end();
