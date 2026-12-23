@@ -6,17 +6,17 @@ Generated from the operation registry. Do not edit.
 
 The statistics of a class’s exercises (or, for a manager, the whole tenant’s) from the answers its learners share: per exercise the learners, the share right (p), how well it tells the stronger from the weaker (D), and per option who chose it; flags for a person to check: unused, chosen_by_best (its answers then stop counting and the rest are worked out again), negative_discrimination, leak_suspect, help_first. Shares in basis points. Without a subject, the subjects analysed.
 
-|         |                                                      |
-| ------- | ---------------------------------------------------- |
-| Kind    | query                                                |
-| Context | C6                                                   |
-| Version | 1.0.0                                                |
-| HTTP    | `GET /v1/library/get-distractor-stats`               |
-| MCP     | —                                                    |
-| Scopes  | `library:read`                                       |
-| Emits   | —                                                    |
-| Errors  | `auth.forbidden`, `input.invalid`, `state.not_found` |
-| Runs    | server                                               |
+| | |
+|---|---|
+| Kind | query |
+| Context | C6 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/library/get-distractor-stats` |
+| MCP | — |
+| Scopes | `library:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
 
 Input:
 
@@ -44,7 +44,9 @@ Input:
       "type": "boolean"
     }
   },
-  "required": ["tenantId"],
+  "required": [
+    "tenantId"
+  ],
   "additionalProperties": false
 }
 ```
@@ -153,25 +155,54 @@ Output:
                 "flags": {
                   "type": "array",
                   "items": {
-                    "enum": ["unused", "chosen_by_best", "negative_discrimination", "leak_suspect", "help_first"]
+                    "enum": [
+                      "unused",
+                      "chosen_by_best",
+                      "negative_discrimination",
+                      "leak_suspect",
+                      "help_first"
+                    ]
                   }
                 }
               },
-              "required": ["option", "key", "n", "share", "upper", "lower", "flags"],
+              "required": [
+                "option",
+                "key",
+                "n",
+                "share",
+                "upper",
+                "lower",
+                "flags"
+              ],
               "additionalProperties": false
             }
           },
           "flags": {
             "type": "array",
             "items": {
-              "enum": ["unused", "chosen_by_best", "negative_discrimination", "leak_suspect", "help_first"]
+              "enum": [
+                "unused",
+                "chosen_by_best",
+                "negative_discrimination",
+                "leak_suspect",
+                "help_first"
+              ]
             }
           },
           "voided": {
             "type": "boolean"
           }
         },
-        "required": ["item", "n", "p", "d", "helped", "options", "flags", "voided"],
+        "required": [
+          "item",
+          "n",
+          "p",
+          "d",
+          "helped",
+          "options",
+          "flags",
+          "voided"
+        ],
         "additionalProperties": false
       }
     },
@@ -205,12 +236,21 @@ Output:
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           }
         },
-        "required": ["subject", "learners", "answers", "hidden", "rounds", "computedAt"],
+        "required": [
+          "subject",
+          "learners",
+          "answers",
+          "hidden",
+          "rounds",
+          "computedAt"
+        ],
         "additionalProperties": false
       }
     }
   },
-  "required": ["tenantId"],
+  "required": [
+    "tenantId"
+  ],
   "additionalProperties": false
 }
 ```
@@ -218,36 +258,36 @@ Output:
 Example (teacher): A wrong option the strongest choose
 
 ```json
-{ "tenantId": "tn_abc123", "classId": "cl_abc123", "subject": "physics", "flaggedOnly": true }
+{"tenantId":"tn_abc123","classId":"cl_abc123","subject":"physics","flaggedOnly":true}
 ```
 
 Example (admin): The subjects analysed in the whole tenant
 
 ```json
-{ "tenantId": "tn_abc123" }
+{"tenantId":"tn_abc123"}
 ```
 
 Example (teacher): A learner asks for the class’s statistics
 
 ```json
-{ "tenantId": "tn_abc123", "classId": "cl_abc123", "subject": "physics" }
+{"tenantId":"tn_abc123","classId":"cl_abc123","subject":"physics"}
 ```
 
 ## `library.tag_distractor`
 
 Propose an error tag for a wrong option (a failure subtype and/or a misconception); a person approves it before the pack changes.
 
-|         |                                                                          |
-| ------- | ------------------------------------------------------------------------ |
-| Kind    | command                                                                  |
-| Context | C6                                                                       |
-| Version | 1.0.0                                                                    |
-| HTTP    | `POST /v1/library/tag-distractor`                                        |
-| MCP     | —                                                                        |
-| Scopes  | `library:write`                                                          |
-| Emits   | `DistractorTagged`                                                       |
-| Errors  | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
-| Runs    | device                                                                   |
+| | |
+|---|---|
+| Kind | command |
+| Context | C6 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/library/tag-distractor` |
+| MCP | — |
+| Scopes | `library:write` |
+| Emits | `DistractorTagged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | device |
 
 Input:
 
@@ -283,7 +323,11 @@ Input:
       "maxLength": 1000
     }
   },
-  "required": ["subject", "exercise", "option"],
+  "required": [
+    "subject",
+    "exercise",
+    "option"
+  ],
   "additionalProperties": false
 }
 ```
@@ -298,10 +342,17 @@ Output:
       "type": "string"
     },
     "status": {
-      "enum": ["proposed", "approved", "rejected"]
+      "enum": [
+        "proposed",
+        "approved",
+        "rejected"
+      ]
     }
   },
-  "required": ["id", "status"],
+  "required": [
+    "id",
+    "status"
+  ],
   "additionalProperties": false
 }
 ```
@@ -309,11 +360,11 @@ Output:
 Example (agent): The Quality agent proposes a tag
 
 ```json
-{ "subject": "dna", "exercise": "ch2-q4", "option": 2, "failure": "near_neighbor_swap" }
+{"subject":"dna","exercise":"ch2-q4","option":2,"failure":"near_neighbor_swap"}
 ```
 
 Example (agent): A tag naming nothing
 
 ```json
-{ "subject": "dna", "exercise": "ch2-q4", "option": 2 }
+{"subject":"dna","exercise":"ch2-q4","option":2}
 ```

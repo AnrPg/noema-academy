@@ -18,14 +18,14 @@ before it closes; `tests/compliance_file.py` checks it.
 
 ## 2. Risk management system (art. 9)
 
-| Risk                                    | Measure                                                                                                                    | Where                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| A wrong diagnosis labels a learner      | Hypotheses carry support levels, not certainties; "needs a check" when evidence is thin; the learner sees and can disagree | ADR 026, learning experience §3, §5 |
-| Help counted as mastery                 | Evidence keeps its condition; mastery only from independent evidence                                                       | ADR 025                             |
-| Over-intervention, fatigue              | Intervention budget per session, quiet mode, quiet hours                                                                   | ADR 028, settings `wellbeing.*`     |
-| A new agent misbehaves                  | Rollout modes: observe_only, then soft_block, then hard_block, with measurement at each step                               | ADR 016, ADR 019                    |
-| A defective exercise blames the learner | ⚑ invalidates its evidence (`item_defect`), everything resting on it is recomputed                                         | ADR 025, 026                        |
-| Pseudo-science ("learning styles")      | The governor refuses proposals that rely on it                                                                             | ADR 019                             |
+| Risk | Measure | Where |
+|---|---|---|
+| A wrong diagnosis labels a learner | Hypotheses carry support levels, not certainties; "needs a check" when evidence is thin; the learner sees and can disagree | ADR 026, learning experience §3, §5 |
+| Help counted as mastery | Evidence keeps its condition; mastery only from independent evidence | ADR 025 |
+| Over-intervention, fatigue | Intervention budget per session, quiet mode, quiet hours | ADR 028, settings `wellbeing.*` |
+| A new agent misbehaves | Rollout modes: observe_only, then soft_block, then hard_block, with measurement at each step | ADR 016, ADR 019 |
+| A defective exercise blames the learner | ⚑ invalidates its evidence (`item_defect`), everything resting on it is recomputed | ADR 025, 026 |
+| Pseudo-science ("learning styles") | The governor refuses proposals that rely on it | ADR 019 |
 
 ## 3. Data and data governance (art. 10)
 
@@ -72,6 +72,11 @@ before it closes; `tests/compliance_file.py` checks it.
 
 Each section: **Status** (planned · built · in service), the task, the decision it takes, its inputs, the human oversight,
 the measures, the tests.
+
+The gradebook (plan G1-BOOK, ADR 045) evaluates learning outcomes (Annex III point 3(b)) but is no AI system: a teacher
+records every grade, the final grade and the progress on each outcome are weighted means worked out again from those
+grades every time, and the mastery threshold is the teacher's (0.75–0.95). It is kept here because a later function
+that proposes grades or levels from it would be one: such a function gets its own code and section before it is built.
 
 Content quality from mistakes (plan LX-QUAL, feature Ξ27, ADR 048) counts shared answers into statistics per exercise
 and flags signs of a defect by fixed thresholds; it evaluates content, not learners, and a person decides every change.

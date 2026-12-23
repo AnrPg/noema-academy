@@ -39,6 +39,8 @@ jobs:
         with:
           context: .
           load: true
+          # /healthz says which build runs (the staging smoke test waits for it)
+          build-args: NOEMA_API_VERSION=${{ steps.tag.outputs.tag }}+${{ github.sha }}
           tags: ${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -48,8 +50,8 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name api -p 8787:8787 "${{ steps.tag.outputs.image }}:${{ steps.tag.outputs.tag }}"
-          for i in $(seq 1 20); do curl -fsS localhost:8787/healthz && exit 0; sleep 1; done
-          docker logs api; exit 1
+          for i in $(seq 1 20); do curl -fsS localhost:8787/healthz | grep -q '"version":"${{ steps.tag.outputs.tag }}+${{ github.sha }}"' && exit 0; sleep 1; done
+          curl -sS localhost:8787/healthz; docker logs api; exit 1
       # ghcr.io now and then answers "unknown blob" mid-push (both jobs upload shared layers at once): try again
       - name: Push
         run: |

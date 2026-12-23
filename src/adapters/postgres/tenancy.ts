@@ -13,6 +13,8 @@ import { pgFeedbackStore } from './feedback.ts';
 import { pgPeerStore } from './peer.ts';
 import { pgTutoringStore } from './tutoring.ts';
 import { pgLedgerStore } from './ledger.ts';
+import { pgGradebookStore } from './gradebook.ts';
+import { pgPendingStore } from './pending.ts';
 import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
@@ -183,6 +185,8 @@ export const pgTenancyTx =
         peer: pgPeerStore(tx),
         tutoring: pgTutoringStore(tx),
         ledger: pgLedgerStore(tx),
+        gradebook: pgGradebookStore(tx),
+        pending: pgPendingStore(tx),
         quality: pgItemStatsStore(tx),
         outbox: pgOutbox(tx),
       });

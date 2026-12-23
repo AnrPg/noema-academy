@@ -16,12 +16,12 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
 
 ## 3. Risks to rights and freedoms
 
-| Risk                          | Likelihood | Severity | Measures                                                        |
-| ----------------------------- | ---------- | -------- | --------------------------------------------------------------- |
-| Profiling a learner wrongly   |            |          | support levels, "needs a check", learner disagreement, override |
-| Data reaching a third party   |            |          | device-only records, share contract, presenters per audience    |
-| Discouragement, dark patterns |            |          | no guilt texts, no default leaderboard, intervention budget     |
-| Children's data               |            |          | picture or QR login, no messaging with strangers                |
+| Risk | Likelihood | Severity | Measures |
+|---|---|---|---|
+| Profiling a learner wrongly | | | support levels, "needs a check", learner disagreement, override |
+| Data reaching a third party | | | device-only records, share contract, presenters per audience |
+| Discouragement, dark patterns | | | no guilt texts, no default leaderboard, intervention budget |
+| Children's data | | | picture or QR login, no messaging with strangers |
 
 - Shared learning data (ADR 018, E1-SHARE): only kinds of events the learner accepted, for the subjects and days named,
   raw or as daily totals, filtered on the device and checked again by the server; never reflections, predictions,
@@ -63,6 +63,14 @@ turns one on (GDPR art. 35; AI Act art. 27 for the fundamental-rights impact).
   or bank details are kept: the `manual` provider records what the tutor received.
   Progress reports (ADR 044): a draft is the tutor's alone; a sent report is read by the client's learner, the paying
   guardian and the tenant's managers, and never changed. Reminders and their e-mails carry no names and no times.
+  The gradebook (ADR 045): a class's teachers and the tenant's managers record grades and read them all; a learner
+  reads their own, a guardian their child's. Entries are never changed: a correction is a new entry with its reason,
+  and the audit marks it by codes, never the reason's words. The final grade is never stored. An erasure takes the
+  learner's entries and keeps who recorded, set or made the rest, anonymised.
+  The pending-work board (ADR 046): read when asked from the assignments' own tables, it stores nothing. A class's
+  teachers and the tenant's managers see the class's pending work, a learner their own. A guardian sees, for their
+  ward only, each assignment's title, due time and whether it is handed in, late or missing; never the work, its files
+  or its grade. Reading it is not audited and sends no event.
   Content quality from mistakes (ADR 048): the worker counts the answers learners share with their class into
   statistics per exercise and option; no row names a learner and an exercise with fewer than five learners is not kept.
   A class's teachers read their class's (they already read the shared answers), the tenant's managers the whole
