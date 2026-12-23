@@ -96,7 +96,7 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
     },
     async spaces(tenantId) {
       const rows = await tx.query<SpaceRow>(
-        `select ${SPACE} from inst.class_spaces where tenant_id = $1 order by created_at desc, id desc limit 500`,
+        `select ${SPACE} from inst.class_spaces where tenant_id = $1 order by created_at desc, id desc`,
         [tenantId],
       );
       return rows.map(spaceOf);
@@ -107,6 +107,10 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
         [tenantId, classId],
       );
       return { teacher: rows[0]?.teacher === true, member: rows[0]?.member === true };
+    },
+    async writable(tenantId) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.class_write_allowed($1) as ok', [tenantId]);
+      return rows[0]?.ok === true;
     },
     async post(p) {
       const rows = await tx.query<PostRow>(
@@ -127,10 +131,9 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
       return rows.map(postOf);
     },
     async pinned(classId) {
-      const rows = await tx.query<PostRow>(
-        `select ${POST} from inst.class_posts where class_id = $1 and pinned order by seq desc limit 50`,
-        [classId],
-      );
+      const rows = await tx.query<PostRow>(`select ${POST} from inst.class_posts where class_id = $1 and pinned order by seq desc`, [
+        classId,
+      ]);
       return rows.map(postOf);
     },
     async attach(r) {
@@ -154,7 +157,7 @@ export function pgClassroomStore(tx: SqlClient): ClassroomStore {
         `select e.id, e.tenant_id, e.person_id, e.invitation_id, e.role, e.class_id, e.from_ms, e.until_ms
            from inst.enrolments e
           where e.class_id = $1 and e.until_ms is null and exists (select 1 from inst.class_spaces c where c.id = $1)
-          order by e.from_ms, e.id limit 2000`,
+          order by e.from_ms, e.id`,
         [classId],
       );
       return rows.map(r => ({

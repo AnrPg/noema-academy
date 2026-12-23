@@ -67,3 +67,8 @@ The learning log belongs to the learner. An institution needs to see the learnin
   to the plan's four: a member needs to find their classes and a class's material.
 - Erasure: the `enrolment` context also anonymises what the person made in classes (the class, its posts, the Roadmaps
   they attached): the other members still learn from them.
+- Nobody writes in a tenant's classes while their erasure is open: a write first calls `inst.class_write_allowed`, which
+  takes the lock the erasure's enrolment and identity steps take, so the write either commits before the step (and is
+  anonymised by it) or is refused. Once a tenant is switched off, only its managers read its classes (as authorize()
+  decides). A post and an attachment name their class together with its tenant (a composite foreign key), so nothing of
+  one tenant is filed under another's class.

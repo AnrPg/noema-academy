@@ -866,6 +866,13 @@ function classroomFor(db: { t: Tables }, person: string): ClassroomStore {
     standing(tenantId, classId) {
       return Promise.resolve({ teacher: f.inClass(tenantId, classId, true), member: f.inClass(tenantId, classId, false) });
     },
+    writable(tenantId) {
+      return Promise.resolve(
+        ![...db.t.erasures.values()].some(
+          x => x.tenantId === tenantId && x.subjectId === person && (x.status === 'requested' || x.status === 'running'),
+        ),
+      );
+    },
     post(p) {
       const c = db.t.spaces.get(p.classId);
       if (!c || c.tenantId !== p.tenantId || !rowAllowed(pp.insert, postRow(p), f)) return refused('this post');

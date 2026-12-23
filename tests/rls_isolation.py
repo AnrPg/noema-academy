@@ -272,6 +272,11 @@ try:
     ok(psql("select roadmap_id from inst.class_roadmaps", 'z') == ['cphys2'], 'an attached Roadmap reaches the class’s learner')
     ok(psql("select count(*) from inst.enrolments where class_id = 'cl_bclass1'", 't') == ['1'] and psql("select count(*) from inst.enrolments", 'z') == ['2'], 'its teacher sees the class’s enrolments; a learner only their own')
 
+    ok(psql("insert into inst.class_roadmaps (tenant_id, class_id, roadmap_id, title, attached_by, attached_at) values ('tn_a', 'cl_bclass1', 'cphys3', 'X', 'a', 24)", 'a', expect_error=True) and psql("insert into inst.class_posts (id, tenant_id, class_id, author_id, body, created_at) values ('cp_9', 'tn_a', 'cl_bclass1', 'a', 'X', 24)", expect_error=True), "a post or an attachment names a class of its own tenant only (even A's owner, even as the database's owner)")
+    psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_t', 'tn_b', 't', 'b', 25)")
+    ok(psql("select inst.class_write_allowed('tn_b')", 't') == ['f'] and psql("select inst.class_write_allowed('tn_b')", 'z') == ['t'], 'nobody writes in classes while their erasure is open')
+    psql("delete from inst.erasure_requests where id = 'er_t'")
+
     # the TenancyStore contract over the same database, as noema_app
     env = dict(os.environ, NOEMA_TEST_DATABASE_URL=f'postgres://noema_app@127.0.0.1:{PORT}/postgres', NOEMA_TEST_ADMIN_URL=f'postgres://postgres@127.0.0.1:{PORT}/postgres')
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/adapters/postgres/tenancy.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True)

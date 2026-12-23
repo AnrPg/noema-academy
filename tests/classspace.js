@@ -104,9 +104,29 @@ const ok = (cond, what) => {
   ok(tview.members.map(x => x.personId).join() === 'l' && tview.space.teacher, 't sees the class’s learners');
   ok((await call('class.get_space', { tenantId, classId: chemistry.id }, 'm')).value.data.roadmaps.length === 0, 'm’s class has no Roadmap');
 
+  // attached again: no second event is written
+  const attachedEvents = (await outbox.pending(500)).filter(row => row.event.type === 'noema.class.ClassRoadmapAttached.v1');
+  ok(attachedEvents.length === 1, 'one ClassRoadmapAttached in the outbox');
+
+  // nobody writes in classes while their erasure is open
+  await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_t', tenantId, subjectId: 't', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
+  ok(reason(await call('class.post', { tenantId, classId: physics.id, body: 'Late note' }, 't')) === 'erasing', 't, being erased, posts nothing');
+  ok(reason(await call('class.create_space', { tenantId, title: 'Another' }, 't')) === 'erasing', '… nor makes a class');
+  ok(reason(await call('class.attach_roadmap', { tenantId, classId: physics.id, roadmapId: 'cother1', title: 'Other' }, 't')) === 'erasing', '… nor attaches');
+  ok(code(await call('class.post', { tenantId, classId: physics.id, body: 'Owner note' }, 'o')) === 'ok', 'the owner still posts');
+
+  // a tenant switched off: its classes are read by its managers only
+  await store.transact('o', async tx => {
+    const t = await tx.tenancy.getTenant(tenantId);
+    return tx.tenancy.saveTenant({ ...t, enabled: false, revision: t.revision + 1 }, t.revision);
+  });
+  ok(reason(await call('class.list_spaces', { tenantId }, 'l')) === 'tenant_suspended', 'l reads no class of a switched-off practice');
+  ok(reason(await call('class.get_space', { tenantId, classId: physics.id }, 'l')) === 'tenant_suspended' && reason(await call('class.get_stream', { tenantId, classId: physics.id }, 'l')) === 'tenant_suspended', '… nor a class or its stream');
+  ok(code(await call('class.get_stream', { tenantId, classId: physics.id }, 'o')) === 'ok', 'the owner still does');
+
   // events and the audit log
   const types = (await outbox.pending(500)).map(row => row.event.type);
-  ok(types.filter(t => t === 'noema.class.ClassRoadmapAttached.v1').length === 1 && types.filter(t => t === 'noema.class.ClassPostCreated.v1').length === 26 && types.filter(t => t === 'noema.class.ClassSpaceCreated.v1').length === 2, 'one event per class, post and attachment');
+  ok(types.filter(t => t === 'noema.class.ClassRoadmapAttached.v1').length === 1 && types.filter(t => t === 'noema.class.ClassPostCreated.v1').length === 27 && types.filter(t => t === 'noema.class.ClassSpaceCreated.v1').length === 2, 'one event per class, post and attachment');
   const log = (await call('audit.search', { tenantId, limit: 500 }, 'o')).value.data.entries.map(e => `${e.action}:${e.outcome}`);
   for (const want of ['class.create_space:ok', 'class.create_space:denied', 'class.post:ok', 'class.post:denied', 'class.attach_roadmap:ok', 'class.attach_roadmap:denied', 'enrol.create_invitation:denied'])
     ok(log.includes(want), `audited: ${want}`);

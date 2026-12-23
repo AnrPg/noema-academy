@@ -17,6 +17,12 @@ export function mayCreateSpace(asker: string, tenant: Tenant | null, m: Membersh
   return holds(m, MANAGERS) || holds(m, ['teacher']) ? null : 'not_allowed';
 }
 
+/** Read a tenant's classes: a member; once the tenant is switched off, only its managers (as authorize() decides). */
+export function mayReadClasses(asker: string, tenant: Tenant | null, m: Membership | null): ClassRefusal | null {
+  if (!member(asker, tenant, m) || !tenant) return 'not_member';
+  return tenant.enabled || holds(m, MANAGERS) ? null : 'tenant_suspended';
+}
+
 /** Post in a class's stream, attach a Roadmap to it, invite people into it. */
 export function mayRunClass(asker: string, tenant: Tenant | null, m: Membership | null, s: ClassStanding): ClassRefusal | null {
   if (!member(asker, tenant, m) || !tenant) return 'not_member';

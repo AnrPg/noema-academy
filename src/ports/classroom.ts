@@ -21,6 +21,9 @@ export interface ClassroomStore {
   /** The tenant's classes the person may see, newest first. */
   spaces(tenantId: string): Promise<readonly ClassSpace[]>;
   standing(tenantId: string, classId: string): Promise<ClassStanding>;
+  /** May the person write in the tenant's classes now: not while their erasure is open. Call it first in a writing unit
+   *  of work: it holds off the erasure's steps until the unit of work ends. */
+  writable(tenantId: string): Promise<boolean>;
   /** Refused unless the person teaches the class or manages the tenant; the stream gives it its place (seq). */
   post(p: Omit<ClassPost, 'seq'>): Promise<ClassPost>;
   /** A page of the stream, newest first: posts before `before` (a seq; null: from the newest). */

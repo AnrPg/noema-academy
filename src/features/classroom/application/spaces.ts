@@ -24,7 +24,7 @@ import type { ClassStanding } from '../../../ports/classroom.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { mayCreateSpace, mayRunClass, type ClassRefusal } from '../domain/space.ts';
+import { mayCreateSpace, mayReadClasses, mayRunClass, type ClassRefusal } from '../domain/space.ts';
 
 export interface ClassroomDeps {
   readonly transact: TenancyUnitOfWork;
@@ -88,8 +88,20 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
     return { space: s, standing: await tx.classroom.standing(tenantId, classId) };
   };
 
+  /** nobody writes in a tenant's classes while their erasure is open (checked first: it holds the erasure off) */
+  const erasing = (): NoemaError =>
+    new NoemaError('input.constraint', 'your data in this tenant is being erased', { params: { rule: 'erasing' } });
+
+  /** a read of the tenant's classes: a member; once the tenant is switched off, only a manager */
+  const reading = async (tx: TenancyTx, person: string, tenantId: string): Promise<NoemaError | null> => {
+    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const no = mayReadClasses(person, tenant, m);
+    return no ? refusal('class.read', no) : null;
+  };
+
   /** a change to a class: refused (and audited) unless the person teaches it or manages the tenant */
   const running = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, classId: string) => {
+    const writable = await tx.classroom.writable(tenantId);
     const [tenant, m, seen] = await Promise.all([
       tx.tenancy.getTenant(tenantId),
       tx.tenancy.myMembership(tenantId),
@@ -104,6 +116,10 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
       await denied(tx, ctx, now, tenantId, action, classId, no);
       return { error: refusal(action, no) } as const;
     }
+    if (!writable) {
+      await denied(tx, ctx, now, tenantId, action, classId, 'erasing');
+      return { error: erasing() } as const;
+    }
     return { space: seen.space } as const;
   };
 
@@ -111,11 +127,16 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
     const person = ctx.principal.id;
     const now = d.now();
     return d.transact(person, async tx => {
+      const writable = await tx.classroom.writable(input.tenantId);
       const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
       const no = mayCreateSpace(person, tenant, m);
       if (no) {
         if (m) await denied(tx, ctx, now, input.tenantId, 'class.create_space', null, no);
         return err(refusal('class.create_space', no));
+      }
+      if (!writable) {
+        await denied(tx, ctx, now, input.tenantId, 'class.create_space', null, 'erasing');
+        return err(erasing());
       }
       if (input.unitId !== undefined && tenant?.structure !== 'units')
         return err(
@@ -139,7 +160,8 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
 
   bus.handle('class.list_spaces', async (input: { tenantId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
-      if (!(await tx.tenancy.myMembership(input.tenantId))) return err(noTenant());
+      const no = await reading(tx, ctx.principal.id, input.tenantId);
+      if (no) return err(no);
       const spaces = await tx.classroom.spaces(input.tenantId);
       const views = await Promise.all(spaces.map(async s => spaceView(s, await tx.classroom.standing(input.tenantId, s.id))));
       return ok({ data: { spaces: views } });
@@ -148,6 +170,8 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
 
   bus.handle('class.get_space', async (input: { tenantId: string; classId: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
+      const no = await reading(tx, ctx.principal.id, input.tenantId);
+      if (no) return err(no);
       const seen = await visible(tx, input.tenantId, input.classId);
       if (!seen) return err(noClass(input.classId));
       const [roadmaps, members] = await Promise.all([tx.classroom.roadmaps(seen.space.id), tx.classroom.members(seen.space.id)]);
@@ -193,6 +217,8 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
 
   bus.handle('class.get_stream', async (input: { tenantId: string; classId: string; cursor?: string; limit?: number }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
+      const no = await reading(tx, ctx.principal.id, input.tenantId);
+      if (no) return err(no);
       const seen = await visible(tx, input.tenantId, input.classId);
       if (!seen) return err(noClass(input.classId));
       const limit = Math.min(input.limit ?? 20, MAX_STREAM_PAGE);
@@ -230,7 +256,7 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
       const fresh = await tx.classroom.attach(r);
       const kept = fresh ? r : ((await tx.classroom.roadmaps(r.classId)).find(x => x.roadmapId === r.roadmapId) ?? r);
       if (fresh) await audited(tx, ctx, now, r.tenantId, 'class.attach_roadmap', r.classId, [r.roadmapId]);
-      // attached again: the same event as the first time, written once
+      // attached again: the same event's id as the first time; it is written only for a new attachment
       const e = event(
         ctx,
         'noema.class.ClassRoadmapAttached.v1',
@@ -239,7 +265,7 @@ export function handleClassroomOperations(bus: OperationBus, d: ClassroomDeps): 
         { classId: r.classId, tenantId: r.tenantId, roadmapId: r.roadmapId },
         `ev_attached_${r.classId}_${r.roadmapId}`,
       );
-      await tx.outbox.append([e]);
+      if (fresh) await tx.outbox.append([e]);
       return ok({ data: { classId: r.classId, roadmap: roadmapView(kept), already: !fresh }, events: [e.id] });
     });
   });
