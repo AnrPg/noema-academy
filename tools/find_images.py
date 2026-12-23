@@ -14,7 +14,7 @@ import os, sys, json, urllib.request, urllib.parse
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(encoding='utf-8', errors='replace')
     except Exception: pass
-SITE = os.environ.get('NOEMA_SITE', 'https://noema-lite.netlify.app').rstrip('/')
+SITE = os.environ.get('NOEMA_SITE', 'https://noema-staging.anr.4kq.net').rstrip('/')
 UA = 'noema-lite/1.0 (https://noema-lite.netlify.app; personal study app; picture finder)'
 
 def get_json(url):
