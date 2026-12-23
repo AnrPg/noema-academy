@@ -81,3 +81,11 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   `INST_AREAS` names it. A nav entry may carry a badge (`InstNavBadge`: a count read when the tenant is chosen and again
   when a screen dispatches `noema-inst-badges`, hidden at 0, with words for screen readers); the notifications use it
   for the number unread.
+- The screens show and sign the DPA version the server names (`audit.get_dpa` `currentVersion`, the version in force of
+  src/contracts/consent.ts and docs/compliance/DPA.md); the consent texts they show carry the same date
+  (`<purpose>@<date>`, src/features/org/ui/inst-consent.ts), so a new compliance text needs no change in the screens'
+  code and the demo school signs what the server admits.
+- build/inst.js is built with its Lit templates' white space collapsed (tools/esbuild.mjs `collapseTemplates`, the
+  entry's `templates: 'collapse'`): in the static text of every `html`, `svg` and `css` tagged template, a run of spaces
+  becomes one and a run with line breaks keeps only its line breaks, except in a template that holds `<pre>` or
+  `<textarea>`. With all six areas the piece went from 280 KB to 248 KB and stays within its 256 KB budget.

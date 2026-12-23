@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, test } from 'node:test';
 import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
 import { auditQuery } from '../features/org/ui/inst-audit.ts';
-import { consentRows, DPA_VERSION } from '../features/org/ui/inst-consent.ts';
+import { consentRows, consentVersion, DPA_VERSION } from '../features/org/ui/inst-consent.ts';
 import { inviteInput } from '../features/org/ui/inst-members.ts';
 import { settingsChange } from '../features/org/ui/inst-settings.ts';
 import { seedAdmin } from './inst-admin-seed.ts';
@@ -181,7 +181,7 @@ describe('the screens', () => {
     give.click();
     await until(() => el.querySelector('.ia-item [aria-pressed="true"]'));
     const c = await fake.client(me).iamGetConsents({ tenantId: demo.school.id, learnerId: me });
-    assert.equal(c.inForce[0]?.textVersion, 'learning_data@2027-02-01');
+    assert.equal(c.inForce[0]?.textVersion, consentVersion('learning_data'));
     (el.querySelector('.ia-item [aria-pressed="true"]') as HTMLButtonElement).click();
     await until(() => !el.querySelector('.ia-item [aria-pressed="true"]'));
     const exp = [...el.querySelectorAll('.ia-card .ia-actions button')].find(b => /αρχείου/.test(b.textContent)) as HTMLButtonElement;

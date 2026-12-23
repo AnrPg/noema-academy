@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { afterEach, before, describe, test } from 'node:test';
 import { ASSIGN_DEVICE, HandInOutbox } from '../features/assignments/ui/inst-device.ts';
 import { localIn } from '../features/assignments/ui/inst-kit.ts';
+import { consentVersion } from '../features/org/ui/inst-consent.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instScreens } from './inst-screens.ts';
 import { instServices, mountInstScreen, until } from './inst-test-kit.ts';
@@ -247,7 +248,7 @@ describe('the area assign', { concurrency: 1 }, () => {
     await teacher.assignPublish(ref);
     await mine.assignSubmit({ ...ref, clientKey: 'key-outsider-1', text: 'F = ma' });
     await teacher.assignGradeWithRubric({ ...ref, learnerId: me, choices: [{ criterion: 'w', level: 'a' }] });
-    await mine.iamRecordConsent({ tenantId, learnerId: me, purpose: 'learning_data', textVersion: 'learning_data@2027-02-01' });
+    await mine.iamRecordConsent({ tenantId, learnerId: me, purpose: 'learning_data', textVersion: consentVersion('learning_data') });
     const c = await teacher.learnSetShareContract({
       tenantId,
       action: 'propose',

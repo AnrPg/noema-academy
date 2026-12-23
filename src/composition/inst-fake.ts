@@ -15,6 +15,7 @@
 import { createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
+import { DPA_VERSION } from '../contracts/consent.ts';
 import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { memoryJobStore, memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy, type MemoryTenancy } from '../adapters/memory/tenancy.ts';
@@ -175,7 +176,7 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
       createdAt: fake.now(),
     }),
   );
-  await owner.auditSignDpa({ tenantId: school.id, textVersion: 'dpa@2027-02-01', signerName: 'Demo Owner', signerRole: 'Owner' });
+  await owner.auditSignDpa({ tenantId: school.id, textVersion: DPA_VERSION, signerName: 'Demo Owner', signerRole: 'Owner' });
   const space = await teacher.classCreateSpace({ tenantId: school.id, title: 'Maths B' });
   const inv = await teacher.enrolCreateInvitation({ tenantId: school.id, role: 'learner', classId: space.id });
   for (const p of DEMO.learners) await as(p).enrolAcceptInvitation({ code: inv.code });
@@ -204,7 +205,7 @@ export async function seedDemoSchool(fake: FakeInstitutions): Promise<DemoSchool
   // the teacher's own practice, with the first learner as a client and a lesson tomorrow
   const practice = await teacher.orgCreateTenant({ kind: 'tutor', name: 'Demo Tutoring', country: 'GR' });
   await member(practice.id, first, 'learner', DEMO.teacher);
-  await teacher.auditSignDpa({ tenantId: practice.id, textVersion: 'dpa@2027-02-01', signerName: 'Demo Teacher', signerRole: 'Owner' });
+  await teacher.auditSignDpa({ tenantId: practice.id, textVersion: DPA_VERSION, signerName: 'Demo Teacher', signerRole: 'Owner' });
   const client = await teacher.tutorAddClient({ tenantId: practice.id, learnerId: first, name: 'Ana' });
   await teacher.tutorSetAvailability({
     tenantId: practice.id,

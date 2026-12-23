@@ -6,15 +6,20 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instError, instLoading, InstLoad } from '../../../ui/screens/inst/kit.ts';
-import { CONSENT_PURPOSES, type ConsentPurpose } from '../../../contracts/consent.ts';
+import { CONSENT_PURPOSES, DPA_VERSION, type ConsentPurpose } from '../../../contracts/consent.ts';
 import type { IamGetConsentsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import type { I18n } from '../../../ports/i18n.ts';
 import { AdminScreen, classPeople, field, formValues, peopleList, when } from './inst-admin-kit.ts';
 
-/** the version of the DPA text this app shows (its words: inst.admin.dpa.text.1–5) */
-export const DPA_VERSION = 'dpa@2027-02-01';
-/** the date of the consent texts this app shows (inst.admin.purpose.<purpose>.text): version <purpose>@<date> */
-export const CONSENT_TEXT_DATE = '2027-02-01';
+/**
+ * the version of the DPA in force (src/contracts/consent.ts, docs/compliance/DPA.md; its words here:
+ * inst.admin.dpa.text.1–5). The screen shows and signs the version the server names (audit.get_dpa currentVersion);
+ * this constant is only the version the app was built with.
+ */
+export { DPA_VERSION };
+/** the date of the consent texts this app shows (inst.admin.purpose.<purpose>.text), the date of the compliance texts
+ *  in force (the DPA's): version <purpose>@<date> */
+export const CONSENT_TEXT_DATE = DPA_VERSION.slice(DPA_VERSION.indexOf('@') + 1);
 export const consentVersion = (p: ConsentPurpose): string => `${p}@${CONSENT_TEXT_DATE}`;
 export const DPA_POINTS = [1, 2, 3, 4, 5] as const;
 
@@ -72,11 +77,11 @@ export class AdminConsent extends AdminScreen {
     this.consents = null;
   }
 
-  async #sign(e: Event): Promise<void> {
+  async #sign(e: Event, version: string): Promise<void> {
     const c = this.ctx;
     const v = formValues(e);
     if (!c || v['agree'] !== 'on') return;
-    const input = { tenantId: c.tenant.id, textVersion: DPA_VERSION, signerName: v['name'] ?? '', signerRole: v['role'] ?? '' };
+    const input = { tenantId: c.tenant.id, textVersion: version, signerName: v['name'] ?? '', signerRole: v['role'] ?? '' };
     if (await this.act('sign', input, key => c.ops.auditSignDpa(input, { idempotencyKey: key }))) {
       this.toast('inst.admin.dpa.signedNow');
       await this.#dpa.reload();
@@ -119,7 +124,7 @@ export class AdminConsent extends AdminScreen {
     const c = this.ctx;
     const owner = !!c?.can('owner');
     return this.#dpa.render(this.i18n, d => {
-      const current = d.signed && d.textVersion === DPA_VERSION;
+      const current = d.signed && d.textVersion === d.currentVersion;
       return html`${
         d.signed
           ? html`<p>
@@ -137,20 +142,24 @@ export class AdminConsent extends AdminScreen {
         current
           ? nothing
           : html`<details open>
-                <summary>${this.t('inst.admin.dpa.read', { version: DPA_VERSION })}</summary>
+                <summary>${this.t('inst.admin.dpa.read', { version: d.currentVersion })}</summary>
                 <ol>
                   ${DPA_POINTS.map(n => html`<li>${this.t(`inst.admin.dpa.text.${n}`)}</li>`)}
                 </ol>
               </details>
               ${
                 owner
-                  ? html`<form @submit=${(e: Event) => void this.#sign(e)}>
+                  ? html`<form @submit=${(e: Event) => void this.#sign(e, d.currentVersion)}>
                       <div class="ia-grid">
                         ${field('ad-name', this.t('inst.admin.dpa.name'), html`<input id="ad-name" name="name" required maxlength="200" autocomplete="name" />`)}
                         ${field('ad-role', this.t('inst.admin.dpa.role'), html`<input id="ad-role" name="role" required maxlength="200" autocomplete="organization-title" />`)}
                       </div>
                       <label class="ia-check"
-                        ><input type="checkbox" name="agree" required />${this.t('inst.admin.dpa.agree', { version: DPA_VERSION })}</label
+                        ><input
+                          type="checkbox"
+                          name="agree"
+                          required
+                        />${this.t('inst.admin.dpa.agree', { version: d.currentVersion })}</label
                       >
                       ${this.busy === 'sign' || this.failure ? this.failed() : nothing}
                       <div class="ia-actions">

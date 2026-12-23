@@ -9,6 +9,7 @@
  *    the first learner wrong on q3–q7 (needs help);
  *  · a second class, Physics, with a learner invitation (its code), for the join page.
  */
+import { consentVersion } from '../features/org/ui/inst-consent.ts';
 import { DEMO, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 
 export interface ClassDemo extends DemoSchool {
@@ -52,7 +53,7 @@ export async function seedClassDemo(fake: FakeInstitutions): Promise<ClassDemo> 
     const sc = await teacher.learnSetShareContract({ tenantId, action: 'propose', enrolmentId: enrolment.id, terms });
     contracts[p] = sc.id;
     const me = fake.client(p);
-    await me.iamRecordConsent({ tenantId, learnerId: p, purpose: 'learning_data', textVersion: 'learning_data@2027-02-01' });
+    await me.iamRecordConsent({ tenantId, learnerId: p, purpose: 'learning_data', textVersion: consentVersion('learning_data') });
     if (i >= 5) continue;
     await me.learnSetShareContract({ tenantId, action: 'accept', contractId: sc.id });
     const events = [answer('q1', true, 0, T + 10 + i), answer('q2', false, 1, T + 20 + i)];

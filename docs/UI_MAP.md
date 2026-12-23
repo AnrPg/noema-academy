@@ -226,6 +226,61 @@ both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it sho
 | States | Loading; an error in the interface language with Try again; nothing yet; signed out (Sign in); not in any institution yet; an address that is no page or not for the role (Back to the overview) |
 `tests/inst_shell.js` checks the area at 320 px and on desktop (no sideways scroll, axe), the switch and its memory, and the words in en, el, ru, de and fr.
 
+The sub-lists below name each area's screens and their paths (relative to `#/inst/`); each area's gate checks them at
+320 px and on desktop (no sideways scroll, axe), their main actions once, and the words in five languages.
+
+### Tutoring (`#/inst/tutor…`, docs/adr/042–044; the tutor: owner, admin, teacher; "Private lessons" for a learner or guardian)
+| Screen | What it does |
+|---|---|
+| **Your clients** (`tutor`) | The tutor's clients; a new client |
+| **Lessons** (`tutor/calendar`) | The calendar of lessons: book, move, cancel |
+| **Weekly hours** (`tutor/hours`) | The hours the tutor is free each week, on the tutor's clock |
+| **Client** (`tutor/client/:clientId`) | One client: lessons, notes, balance, packages of lessons |
+| **Ledger** (`tutor/client/:clientId/ledger`) | Charges, payments received and refunds |
+| **Progress report** (`tutor/client/:clientId/report/:reportId?`) | Write a report and send it |
+| **Private lessons** (`tutor/mine`, `tutor/lessons/:clientId`, `…/report/:reportId`) | The learner's or guardian's side: their lessons and the reports sent to them |
+
+`tests/inst_tutor.js` is this area's gate.
+
+### Classes (`#/inst/class…`, docs/adr/018, 047)
+| Screen | What it does |
+|---|---|
+| **My classes** (`class`) | The classes the person is in; New class (owner, admin, teacher: `class/new`) |
+| **Class** (`class/:classId`) | The class's space and its stream |
+| **Invite people** (`class/:classId/invite`) | Invitations to the class: a code and a link, revoke |
+| **Join** (`class/join/:code`) | Joining a class from an invitation |
+| **Class picture** (`class/:classId/picture`) | What a class knows, where it gets stuck, the wrong answers it picks (owner, admin, teacher) |
+| **What I share** (`class/sharing`, `class/sharing/:contractId`) | A learner's sharing agreements: what each class sees of their learning |
+
+`tests/inst_class.js` is this area's gate.
+
+### Assignments (`#/inst/assign…`, docs/adr/035–041)
+| Screen | What it does |
+|---|---|
+| **Assignments** (`assign`) | The teacher's classes and their assignments; New assignment (`assign/new/:classId`) |
+| **Assignment** (`assign/c/:classId/:assignmentId`) | One assignment: rubric, late work, groups, peer review, Claude's draft to publish |
+| **Hand-ins** (`…/work`) | Who handed in, who did not, who is late |
+| **Grading** (`…/work/:learnerId`) | Grade with the rubric, comments, ask for it again, an extension, earlier versions |
+| **My assignments** (`assign/mine`, `assign/mine/:assignmentId`) | A learner's work: hand in (kept on the device until it is sent), feedback |
+| **Peer review** (`assign/mine/:assignmentId/review/:reviewId`) | A learner reviews a classmate's work |
+
+`tests/inst_assign.js` is this area's gate.
+
+### Grades (`#/inst/grades…`, docs/adr/045, 046, 048, 051)
+| Screen | What it does |
+|---|---|
+| **Grades overview** (`grades`) | The dashboard of the person's role, each tile naming its source |
+| **Work to do** (`grades/board`) | What waits to be graded, handed in, or is late |
+| **Gradebook** (`grades/class/:classId`) | A class's grades; Record a grade (`…/record`), Set up the gradebook (`…/setup`), Lock a period (`…/lock`) |
+| **Outcomes** (`grades/class/:classId/outcomes`) | Progress per outcome |
+| **A learner's grades** (`grades/class/:classId/learner/:learnerId`) | One learner's grades in a class |
+| **Content quality** (`grades/quality`) | Item statistics, flags and voided evidence (owner, admin, teacher) |
+
+`tests/inst_grades.js` is this area's gate.
+
+### Notifications (`#/inst/notify…`, docs/adr/033, 034)
+The rows **Notifications** and **Webhooks** of the table above; `tests/inst_notify.js` is this area's gate.
+
 ### Admin (`#/inst/admin…`, the owner and admins; "My data" for everyone)
 | Screen | What it does |
 |---|---|
