@@ -11,22 +11,7 @@
  * every course next to it (`peers`; [] skips them).
  */
 import { type CourseTree, exists, join } from './course-tree.ts';
-import {
-  canon,
-  capFirst,
-  cellErrors,
-  cellParts,
-  hasMarks,
-  isHan,
-  joinTokens,
-  letters,
-  nfc,
-  pinyinSplit,
-  pinyinSyllableErrors,
-  pinyinTone,
-  stripMarks,
-  UD_POS,
-} from './langlib.ts';
+import { canon, capFirst, cellErrors, cellParts, joinTokens, nfc, stripMarks, UD_POS } from './langlib.ts';
 import {
   arr,
   chars,
@@ -37,7 +22,6 @@ import {
   isPyInt,
   iter,
   Issues,
-  plen,
   pyIn,
   pyRepr,
   pyStr,
@@ -49,7 +33,9 @@ import {
 import { scriptCheck } from './script-check.ts';
 import { checkGenerators } from './validate-generators.ts';
 import { applies, coursePaths, lessonFunctions, orderConflicts, peerCourses, type Path, topoOrder, TYPOLOGIES } from './validate-order.ts';
+import { checkForms, checkWordShape } from './validate-lexeme.ts';
 import { checkProfile } from './validate-profile.ts';
+import { D19_NATIVES, d19Required, EXERCISE_TYPES, FUNCTION_CATEGORIES, REALIZATION_STATUS } from './validate-rules.ts';
 import {
   checkDecls,
   checkFeatures,
@@ -62,31 +48,12 @@ import {
   world,
 } from './validate-world.ts';
 
-/** exercise types a function may ask for (docs/LANGUAGES.md §6), + P9 — listening and speaking (§6.8) */
-const GENERATORS = new Set([
-  ...['quiz', 'sentence_meaning'],
-  ...['glyph_form', 'transliterate', 'vowelize', 'tone_mark', 'char_compose', 'trace', 'spell'],
-  ...['learn_batch', 'recognize', 'picture_name', 'exhaustive_recall', 'field_map', 'gender_article', 'principal_parts', 'measure_word'],
-  ...['root_family', 'compound_split', 'sense_split', 'collocation', 'confusables', 'intensity_scale'],
-  ...['paradigm', 'inflect', 'analyze', 'morph_build', 'root_pattern', 'agree'],
-  ...['build_sentence', 'word_order', 'transform', 'contrast', 'parse', 'gloss', 'proofread', 'combine'],
-  ...['translate', 'rewrite', 'expand', 'guided_compose', 'graded_reader', 'number_words', 'clock', 'date', 'register', 'dialogue_turn'],
-  ...['parallel_translate', 'parallel_align', 'which_language', 'cognate_bridge', 'compare_rule'],
-  ...['register_pick', 'nuance_pick', 'connotation', 'idiom_meaning', 'example_cloze', 'sense_pick', 'etymology_link'],
-  ...['listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak'],
-]);
-const STATUS = new Set(['realized', 'periphrastic', 'absent']);
+const GENERATORS = EXERCISE_TYPES;
+const STATUS = REALIZATION_STATUS;
 const NODE_KINDS = new Set(['core', 'field', 'lesson']);
-const GENDERED_NOUNS = new Set(['de', 'ar', 'he', 'fr', 'es', 'it', 'pt', 'ru', 'el', 'hi']);
-/** supported natives = the UI locales' languages (R1, 2026-10-11) */
-export const D19_NATIVES = ['en', 'el', 'ru', 'fr', 'ar', 'de', 'hi', 'zh', 'ja', 'it', 'es', 'sq', 'pt', 'tr'];
-const D19_GROUPS = ['type:fusional', 'type:agglutinating', 'type:isolating', 'type:polysynthetic', 'branch:Semitic'];
-const D19_REQUIRED = (L: string): string[] => [...D19_NATIVES.filter(c => c !== L), ...D19_GROUPS];
-/** D20: non-vocabulary aspects */
-const CATEGORIES = new Set([
-  ...['overview', 'script', 'phonology', 'morphology', 'morphosyntax', 'syntax', 'semantics', 'pragmatics', 'lexicon'],
-  ...['reading', 'writing', 'speaking', 'listening', 'production', 'culture'],
-]);
+const D19_REQUIRED = d19Required;
+const CATEGORIES = FUNCTION_CATEGORIES;
+export { D19_NATIVES };
 const sIn = (s: ReadonlySet<string>, v: unknown): boolean => typeof v === 'string' && s.has(v);
 const sortedList = (s: ReadonlySet<string>): string => sorted(s).join(', ');
 
@@ -539,43 +506,8 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
         });
         if (!arr(senses).length) needStr(v, w, x, 'role');
         if (!isObj(get(x, 'ref'))) v.E(w, '“ref” is required (how the word was checked)');
-        let forms = get(x, 'forms');
         const pos = get(x, 'pos');
-        const key = truthy(get(x, 'class')) ? `${S(pos)}.${S(get(x, 'class'))}` : S(pos);
-        const req = hasKey(pcells, key) ? get(pcells, key) : hasKey(pcells, S(pos)) ? get(pcells, S(pos)) : [];
-        if (forms !== undefined && forms !== null && !isObj(forms)) {
-          v.E(w, '“forms” must be an object');
-          forms = {};
-        }
-        const fobj = isObj(forms) ? forms : {};
-        const seen = new Map<string, string>();
-        for (const [c, f] of Object.entries(fobj)) {
-          for (const e of cellErrors(c, extra)) v.E(w, `cell ${c}: ${e}`);
-          const cc = canon(c);
-          if (seen.has(cc)) v.E(w, `cells ${seen.get(cc) ?? ''} and ${c} are the same`);
-          seen.set(cc, c);
-          if (!(typeof f === 'string' && f.trim())) v.E(w, `cell ${c}: empty form`);
-          else if (marks && letters(f).length > 1 && !hasMarks(L, f))
-            v.E(w, `cell ${c}: “${f}” has no vowel marks (store ${L} forms fully vocalized)`);
-        }
-        for (const c of iter(req)) if (!seen.has(canon(c))) v.E(w, `missing cell ${S(c)}`);
-        let plene = truthy(get(x, 'plene')) ? get(x, 'plene') : {};
-        if (!isObj(plene)) {
-          v.E(w, '“plene” must map cells to the full unvocalized spelling');
-          plene = {};
-        }
-        for (const [c, f] of Object.entries(plene as Obj)) {
-          if (!seen.has(canon(c))) v.E(w, `plene: no cell ${c}`);
-          else if (hasMarks(L, S(f))) v.E(w, `plene ${c}: “${S(f)}” must be written without vowel marks`);
-        }
-        const cc = hasKey(citation, key) ? get(citation, key) : get(citation, S(pos));
-        if (truthy(cc) && truthy(fobj)) {
-          const sc = seen.get(canon(cc));
-          if (sc === undefined) v.E(w, `missing citation cell ${S(cc)}`);
-          else if (fobj[sc] !== get(x, 'lemma')) v.E(w, `the lemma “${S(get(x, 'lemma'))}” must be the ${S(cc)} form “${S(fobj[sc])}”`);
-        }
-        const lemma = hasKey(x, 'lemma') ? S(get(x, 'lemma')) : '';
-        if (marks && letters(lemma).length > 1 && !hasMarks(L, lemma)) v.E(w, 'the lemma has no vowel marks');
+        checkForms(v, w, L, x, pcells, citation, marks, extra);
         checkProfile(
           v,
           w,
@@ -591,39 +523,7 @@ export function validateCourse(t: CourseTree, root: string, o: ValidateOptions =
             v.E(w, `no wordFeatures for ${S(pos)} in ${L}: declare the parameters of this part of speech (an empty list if it has none)`);
           checkFeatures(v, w, x, decls);
         }
-        for (const ct of dicts(get(x, 'contrasts'))) {
-          if (!iter(get(x, 'senses')).includes(get(ct, 'concept')))
-            v.E(w, `contrasts: “${S(get(ct, 'concept'))}” is not one of the word's concepts`);
-          for (const k of ['axis', 'value']) needStr(v, w + ' · contrasts', ct, k);
-        }
-        if (pos === 'NOUN' && GENDERED_NOUNS.has(L) && get(x, 'class') !== 'plt' && !pyIn(get(x, 'gender'), ['MASC', 'FEM', 'NEUT']))
-          v.E(w, 'gender is required (MASC, FEM or NEUT)');
-        if (L === 'zh') {
-          const lm = chars(lemma);
-          const hans = lm.filter(isHan);
-          if (hans.length !== lm.length) v.E(w, `“${lemma}” must be written in characters only`);
-          const trad = get(x, 'trad');
-          if (!truthy(trad) || plen(S(trad)) !== lm.length)
-            v.E(w, 'the traditional form (trad) is required, with as many characters as the lemma');
-          const syl = pinyinSplit(hasKey(x, 'pinyin') ? S(get(x, 'pinyin')) : '');
-          const lastSyl = syl.at(-1) ?? '';
-          const baseOf = (s: string): string => {
-            const r = pinyinTone(s);
-            return typeof r === 'string' ? (r[0] ?? '') : r[0];
-          };
-          const erhuaish = lemma.endsWith('儿') && syl.length > 0 && lastSyl.endsWith('r') && lm.length > 1 && baseOf(lastSyl) !== 'er';
-          if (!syl.length) v.E(w, 'pinyin is required (syllables separated by spaces)');
-          else if (syl.length !== lm.length - (erhuaish ? 1 : 0))
-            // erhua: 哪儿 nǎr
-            v.E(w, `${syl.length} pinyin syllables for ${lm.length} characters`);
-          const erhua = erhuaish && syl.length === lm.length - 1;
-          syl.forEach((s, i) => {
-            for (const e of pinyinSyllableErrors(erhua && i === syl.length - 1 ? chars(s).slice(0, -1).join('') : s)) v.E(w, e); // huìr, nǎr: the syllable without its r
-          });
-          const ms = hasKey(get(x, 'features'), 'measure') ? get(get(x, 'features'), 'measure') : get(x, 'measure');
-          if (pos === 'NOUN' && !truthy(ms) && !truthy(get(x, 'measureNone')))
-            v.E(w, 'a noun needs its measure word(s) (features.measure), or {"none": "<why>"} (人们)');
-        }
+        checkWordShape(v, w, L, x);
       }
       for (const a of dicts(get(d, 'absent'))) {
         const cid = get(a, 'concept'),
