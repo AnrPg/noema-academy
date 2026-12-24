@@ -4,12 +4,15 @@
    engines' Worker bundles (`noema-worker:`, tools/esbuild.mjs noemaWorkers), and appends the function's Netlify config (its
    paths) as a literal `export const config`, which Netlify reads statically. */
 import data from 'virtual:noema-connector-data';
+import roadmapsEn from 'legacy:i18n/roadmaps/en.arb';
+import messageFormat from 'legacy:engine/vendor/intl-messageformat.iife.js';
 import * as contracts from '../contracts/index.ts';
 import { nodeEngines } from '../engines/node.ts';
 import { engineFrom } from '../connector/engine/index.ts';
 import { LEGACY_SOURCES } from '../connector/engine/sources.ts';
 import { createConnector, type ConnectorData, type ConnectorSecrets, type Router } from '../connector/index.ts';
 import { bridgesDomain, roadmapsDomain } from './roadmaps.ts';
+import { connectorWords } from './connector-words.ts';
 
 /** Wire the connector: the app's engine files (loaded once per instance, in a scope of their own) with the new code they read
     as `NoemaCore` — the data contracts, the engine library with every engine in hand (the pack checks run synchronously),
@@ -33,9 +36,11 @@ function withSite(d: ConnectorData): ConnectorData {
 }
 
 export function register(d: ConnectorData = withSite(data), o: { fetch?: typeof fetch; secrets?: ConnectorSecrets } = {}): Router {
-  const engine = engineFrom(LEGACY_SOURCES, {
-    NoemaCore: Object.freeze({ version: 1, contracts, engines: nodeEngines(), roadmaps: roadmapsDomain, bridges: bridgesDomain }),
-  });
+  const engine = engineFrom(
+    LEGACY_SOURCES,
+    { NoemaCore: Object.freeze({ version: 1, contracts, engines: nodeEngines(), roadmaps: roadmapsDomain, bridges: bridgesDomain }) },
+    { words: connectorWords(roadmapsEn, messageFormat) },
+  );
   return createConnector({ ...d, engine, secrets: o.secrets ?? secretsFromEnv(), fetch: o.fetch ?? ((input, init) => fetch(input, init)) });
 }
 

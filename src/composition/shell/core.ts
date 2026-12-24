@@ -6,6 +6,7 @@
  * The other areas add their parts to it (engine/app/*.js: the library, sharing and Explore, Roadmaps and Claude, the
  * language courses) until phase 3 replaces them.
  */
+import { cloudAccountId } from '../../ports/auth.ts';
 import { CHARACTER_EMOJI } from '../../features/shell/domain/characters.ts';
 import { APP_DB } from '../../adapters/browser/storage.ts';
 import { isCloudAccount } from '../../features/sync/application/outbox.ts';
@@ -347,7 +348,7 @@ export function createCore(core0: NoemaCoreBridge) {
   function cloudAccount(): Account | null {
     const s = W().NoemaCloud?.session();
     if (!s) return null;
-    const id = 'u_' + s.user.id,
+    const id = cloudAccountId(s.user),
       prof = jget<{ name?: string; emoji?: string }>(P + id + ':a:profile', {});
     return {
       id,

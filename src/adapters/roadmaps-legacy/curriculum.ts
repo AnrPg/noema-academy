@@ -9,10 +9,27 @@
  * runs, a vm's window in the node suites. Nothing is touched when this module is imported. A later phase replaces this
  * adapter (the scripts become ports of their own); the feature never changes for it.
  */
-import type { Severity } from '../../kernel/errors.ts';
+import { NoemaError, type Severity } from '../../kernel/errors.ts';
+import { accountRecordKey } from '../../ports/storage.ts';
 
 type Fn = (...a: never[]) => unknown;
 type Rec = Record<string, unknown>;
+/** A subject's card as the Roadmap builder reads it (structurally its SubjectMeta, curriculum-ports.ts). */
+export interface SubjectMeta {
+  id: string;
+  kind?: string;
+  title?: string;
+  description?: string;
+  version?: string | null;
+  [k: string]: unknown;
+}
+/** A value as text, as the older code read it: '' for null or undefined, JSON for an object (as the domain's asText). */
+const asText = (x: unknown): string => {
+  if (typeof x === 'string') return x;
+  if (x == null) return '';
+  if (typeof x === 'number' || typeof x === 'boolean' || typeof x === 'bigint') return x.toString();
+  return typeof x === 'object' ? JSON.stringify(x) : ''; // a function or a symbol: no text
+};
 /** What the AI used (NoemaLLM's counts). */
 interface Usage {
   input?: number;
@@ -30,6 +47,7 @@ export interface CurriculumGlobals {
     getPackById?(acc: string | null, id: string): Promise<unknown>;
     subjectsFor?(acc: string | null): Promise<readonly ({ id: string } & Rec)[]>;
     deleteSubject?(o: object): Promise<unknown>;
+    unlinkFromStep?(acc: string, id: string, step?: { roadmap: string; node: string | null }): void;
     notice?(text: string): unknown;
     toast?(text: string, ms?: number): unknown;
   };
@@ -91,7 +109,11 @@ export interface CurriculumGlobals {
     contribute?(acc: string | null, cid: string, nid: string): Promise<unknown>;
     start?(acc: string | null): unknown;
   };
-  document?: { visibilityState?: string; addEventListener?(type: string, f: () => void): void };
+  document?: {
+    visibilityState?: string;
+    addEventListener?(type: string, f: () => void): void;
+    removeEventListener?(type: string, f: () => void): void;
+  };
 }
 
 /** A skill job of NoemaClaude (engine/claude.js keeps more fields; the feature reads these). */
@@ -101,7 +123,26 @@ export interface LegacyJob {
   [k: string]: unknown;
 }
 
-const missing = (name: string): Error => new Error(`${name} is not loaded`);
+const missing = (name: string): NoemaError => new NoemaError('dependency.unavailable', `${name} is not loaded`);
+
+/** A card of the library as the picker reads it: its words are text, whatever the card holds (a newer connector's, a mistake). */
+export function subjectMeta(r: { id: unknown } & Rec): SubjectMeta {
+  const text = (k: string): Partial<Record<string, string>> => (r[k] === undefined || r[k] === null ? {} : { [k]: asText(r[k]) });
+  return {
+    ...r,
+    id: asText(r.id),
+    ...text('kind'),
+    ...text('title'),
+    ...text('description'),
+    version: typeof r['version'] === 'string' ? r['version'] : null,
+  };
+}
+/** A skill job as NoemaClaude keeps it: an object with its id (the same object, which the store keeps by identity). */
+function asJob(x: unknown): LegacyJob {
+  if (!x || typeof x !== 'object' || typeof (x as { id?: unknown }).id !== 'string')
+    throw new NoemaError('invariant.failed', 'NoemaClaude answered with something that is not a job');
+  return x as LegacyJob;
+}
 
 /** An ICU message of the English catalog with its parameters, without the i18n runtime (the connector, node). */
 function formatEnglish(g: CurriculumGlobals, k: string, p: object | undefined, report: (e: unknown) => void): string {
@@ -119,8 +160,12 @@ function formatEnglish(g: CurriculumGlobals, k: string, p: object | undefined, r
   }
 }
 
-/** The ports of the Roadmap builder over the page's globals (read at each call). */
-export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
+/** A shared Roadmap's claims as the builder calls them (NoemaCore.roadmaps.share). */
+export type ShareClaims = NonNullable<CurriculumGlobals['NoemaCurShare']>;
+
+/** The ports of the Roadmap builder over the page's globals (read at each call). share: the sharing service, from the
+    composition root's container (the app); without it (the node suites, the connector) the page's NoemaCurShare. */
+export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?: () => ShareClaims | undefined } = {}) {
   const report = (where: string, e: unknown, severity: Severity = 'error'): void => {
     const E = page().NoemaCore?.errors;
     if (E) E.report(e, { where, severity });
@@ -151,12 +196,11 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
     (() => {
       throw missing('Noema');
     })();
-  const shareOf = () => page().NoemaCurShare;
-  /** A skill job as NoemaClaude keeps it (an object with its id and budget). */
-  const asJob = (x: unknown): LegacyJob => x as LegacyJob;
+  const shareOf = (): ShareClaims | undefined => (o.share ? o.share() : page().NoemaCurShare);
 
   return {
     kv: {
+      accountKey: accountRecordKey,
       get: (k: string): string | null => {
         try {
           return store().get(k);
@@ -177,6 +221,20 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
       },
       keys: (prefix: string): readonly string[] => store().keys(prefix),
     },
+    /* this device's keys go straight to its store: Noema.kv would time them for the sync as an account's */
+    device: {
+      get: (k: string): string | null => {
+        try {
+          return store().get(k);
+        } catch (e) {
+          report('roadmaps.device', e, 'warning');
+          return null;
+        }
+      },
+      set: (k: string, v: string): void => {
+        store().set(k, v);
+      },
+    },
     words: {
       t: (k: string, p?: Readonly<Rec>): string => {
         const I = page().NoemaI18n;
@@ -196,11 +254,15 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
       const I = page().NoemaCore?.i18n;
       return I ? { ui: I.locale(), chain: I.chain() } : null;
     },
-    onVisible: (f: () => void): void => {
-      const d = page().document;
-      d?.addEventListener?.('visibilitychange', () => {
-        if (d.visibilityState === 'visible') f();
-      });
+    onVisible: (f: () => void): (() => void) => {
+      const d = page().document,
+        h = (): void => {
+          if (d?.visibilityState === 'visible') f();
+        };
+      d?.addEventListener?.('visibilitychange', h);
+      return () => {
+        d?.removeEventListener?.('visibilitychange', h);
+      };
     },
     llm: {
       pick: (acc: string | null, provider: string | undefined): string | null => page().NoemaLLM?.pick(acc, provider) ?? null,
@@ -261,8 +323,11 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
         const N = noema(); // 📦 an attached subject may be a library one
         return N.loadSubject ? N.loadSubject(acc, id) : N.getPackById ? N.getPackById(acc, id) : null;
       },
-      subjectsFor: async (acc: string | null) => (await page().Noema?.subjectsFor?.(acc)) ?? [],
+      subjectsFor: async (acc: string | null): Promise<SubjectMeta[]> => ((await page().Noema?.subjectsFor?.(acc)) ?? []).map(subjectMeta),
       deleteSubject: (o: object): Promise<unknown> => noema().deleteSubject?.(o) ?? Promise.resolve(null),
+      unlinkFromStep: (acc: string | null, id: string, step?: { roadmap: string; node: string | null }): void => {
+        if (acc) page().Noema?.unlinkFromStep?.(acc, id, step);
+      },
       notice: (text: string): void => {
         const N = page().Noema;
         if (N?.notice) N.notice(text);

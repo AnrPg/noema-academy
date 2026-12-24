@@ -10,10 +10,18 @@ import type { Roadmap } from '../domain/model.ts';
 
 /** The account's key-value store: full keys (noema1:<account>:a:<name>); a write syncs like every account key. */
 export interface RoadmapKv {
+  /** the full key of an account's record (noema1:<account>:a:<name>) */
+  accountKey(acc: string, name: string): string;
   get(key: string): string | null;
   set(key: string, text: string): void;
   delete(key: string): void;
   keys(prefix: string): readonly string[];
+}
+
+/** This device's own store (noema-device:… keys): never synced, never an account's. */
+export interface DeviceStore {
+  get(key: string): string | null;
+  set(key: string, text: string): void;
 }
 
 export type WordParams = Readonly<Record<string, string | number | boolean | null | undefined>>;
@@ -175,6 +183,8 @@ export interface RoadmapLibrary {
   loadSubject(acc: string | null, id: string): Promise<unknown>;
   subjectsFor(acc: string | null): Promise<readonly SubjectMeta[]>;
   deleteSubject(o: { id: string; curriculum: null }): Promise<unknown>;
+  /** 📚 the subject's card no longer names a Roadmap step (step: only when it names that one; node null: any of its steps) */
+  unlinkFromStep(acc: string | null, subjectId: string, step?: { roadmap: string; node: string | null }): void;
   notice(text: string): void;
   toast(text: string, ms?: number): void;
   progressOf(acc: string | null, subjectId: string): ProgressFold | null;
@@ -213,6 +223,8 @@ export interface RoadmapShare {
 /** Everything the three services need. */
 export interface CurriculumDeps {
   readonly kv: RoadmapKv;
+  /** the step generator's ⏸ of "prepare ahead" (this device only) */
+  readonly device: DeviceStore;
   readonly words: RoadmapWords;
   readonly reporter: RoadmapReporter;
   readonly clock: Pick<Clock, 'now' | 'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval'>;
@@ -227,6 +239,6 @@ export interface CurriculumDeps {
   readonly share: RoadmapShare;
   /** The reader's UI locale and its fallback chain (null: no I18n port, the connector: the own words). */
   readonly locale: () => { ui: string; chain: readonly string[] } | null;
-  /** Called when the page is shown again. */
-  readonly onVisible: (f: () => void) => void;
+  /** Called when the page is shown again → stop listening. */
+  readonly onVisible: (f: () => void) => () => void;
 }
