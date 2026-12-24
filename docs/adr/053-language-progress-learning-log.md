@@ -32,6 +32,17 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   lapses kept. Nothing changes for the learner until the next answer. The track keeps the fields the runtime reads (`ivl`,
   `streak`, `due`, `last`, `reps`, `lapses`, `ease`) and adds `s` and `d`. Grades: SM-2 quality < 3 → again, 3 → hard,
   4 → good, 5 → easy (true → good, false → again).
+- **When a word is known under FSRS-6** (2026-12-24, review P1-R1-02; the default while the owner decides — the other
+  choices are "as before (SM-2)" and "three right answers the same day"). The item states were tuned for SM-2, where two right
+  answers the same day give an interval of 3 days and make a word `known_r`; FSRS-6 with no learning steps does not grow the
+  stability the same day. On purpose, not by accident: **a word (or letter) is known on a track only after a right answer on a
+  later day than its first right one**, with no wrong answer between. An FSRS track's `streak` counts the days with a right
+  answer in a row (more right answers the same day count once; a wrong one: 0; an imported SM-2 streak keeps its count and its
+  last day), and `trackKnown` (lang-learner.ts) reads an FSRS track (one with `s`) as known at a streak of 2 whatever its
+  interval; an SM-2 track keeps its rule (interval ≥ 3 and the last 2 answers right), so nothing changes without the log and
+  until a track's next answer. `mastered` stays an interval of 21 days. The node states (`known`, `mastered`), the known sets
+  R and P (production, sentence choice), D23's strict mode and the script stage follow from the item states. Tested by
+  `src/composition/language-progress-hook.test.ts` (the hook over a scripted session, same day vs next day, both schedulers).
 - **Migration** (`progress-migration.ts`, `LanguageProgress.migrate`): every record becomes one event with a content id, so a run
   repeated adds nothing and a record an older app changed adds one import that the fold merges. The old keys stay in the KV as
   the backup (nothing deletes them); a test proves that the fold of the migrated events equals the records and that

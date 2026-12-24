@@ -669,6 +669,11 @@ Using a word correctly inside a grammar or production exercise counts as a revie
 
 **States are never stored**: they are computed from the two tracks every time (`langcore.itemState`), so they cannot drift. SM-2: wrong → interval 1 day, streak 0; right → 1, 3, then interval × ease (2.5 at start, never below 1.3).
 
+**Under FSRS-6 (the learning log, ADR 053, 2026-12-24).** A track scheduled by FSRS-6 is known only after a right answer on a
+later day than its first right one (no same-day learning steps): its streak counts the days with a right answer in a row, and a
+streak of 2 makes it known (`known_r` for R, `known_p` for P) whatever its interval; two right answers on the day a word is
+learned leave it `learning`. SM-2 tracks (no log) keep the rule above; `mastered` stays P ivl ≥ 21 d.
+
 ### 5.2 Nodes (per language)
 `locked → open → learning → known → mastered`.
 * **Opens** when every prerequisite node is `known` **in the same language** (D2) — or, for a prerequisite of kind `lesson`, **passed**: all its words introduced and its lesson check (§6.7) done with ≥ 80 % (stored as `check: { day, score }` in the node's key). Foundations therefore move on in days, not weeks; their words keep coming back in the reviews until they are known.

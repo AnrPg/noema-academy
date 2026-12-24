@@ -13,7 +13,7 @@ import { memoryEventStore } from '../adapters/memory/event-store.ts';
 import { memoryStorage } from '../adapters/memory/storage.ts';
 import { LanguageProgress, progressHook } from '../features/languages/application/progress.ts';
 import * as N from '../features/languages/domain/lang-api.ts';
-import { setProgressHook } from '../features/languages/domain/lang-learner.ts';
+import { setProgressHook, type Grade } from '../features/languages/domain/lang-learner.ts';
 import type { Course, Learner } from '../features/languages/domain/lang-types.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
@@ -221,4 +221,117 @@ test('saveSettings keeps a copy: the runtime changing its settings object in pla
   assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 2);
   assert.deepEqual(A.progress.records(C.id)['settings'], { languages: ['de'], speaker: 'el' });
   assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 0);
+});
+
+/* P1-R1-02 (ADR 053, on purpose): under FSRS-6 a word is known only after a right answer on a later day than its first right
+   one; the same answers without the log (SM-2) keep the old rule (an interval of 3 days and 2 right answers in a row). */
+test('known after a right answer on a later day (FSRS-6); two right answers the same day are not enough; SM-2 as before', async () => {
+  const A = device('dA');
+  value(await A.log.open(ACC));
+  value(await A.progress.open(ACC));
+  const de = Object.keys(C.lang['de']?.lex ?? {}),
+    lesson = (id: string): string => String(C.lang['de']?.lex[id]?.node);
+  /** a scripted session: [word, [grade, day]…] answered on the r track → the word's state */
+  const run = (L: Learner, id: string, answers: ReadonlyArray<readonly [Grade, number]>): string => {
+    for (const [g, day] of answers) N.review(C, L, 'de', id, 'r', g, day);
+    return N.itemState(C, L, 'de', id, { [lesson(id)]: 'open' });
+  };
+  const scripts: ReadonlyArray<readonly [string, ReadonlyArray<readonly [Grade, number]>, string, string]> = [
+    // what, answers, FSRS-6 (the hook), SM-2 (no hook)
+    [
+      'good twice the same day',
+      [
+        ['good', 10],
+        ['good', 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+    [
+      'easy twice the same day',
+      [
+        ['easy', 10],
+        ['easy', 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+    [
+      'good, then good the next day',
+      [
+        ['good', 10],
+        ['good', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'hard, then hard the next day',
+      [
+        ['hard', 10],
+        ['hard', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'again, good the same day, good the next day',
+      [
+        ['again', 10],
+        ['good', 10],
+        ['good', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'good, good the next day, then again',
+      [
+        ['good', 10],
+        ['good', 11],
+        ['again', 12],
+      ],
+      'learning',
+      'learning',
+    ],
+    [
+      'four right answers the same day',
+      [
+        [true, 10],
+        [true, 10],
+        [true, 10],
+        [true, 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+  ];
+  setProgressHook(progressHook(A.progress, () => true, A.errors));
+  try {
+    for (const [i, [what, answers, fsrs]] of scripts.entries()) {
+      const L = N.newLearner(C);
+      assert.equal(run(L, de[i] ?? '', answers), fsrs, 'FSRS-6: ' + what);
+      assert.equal(typeof L.langs['de']?.items[de[i] ?? '']?.r?.['s'], 'number', 'scheduled by the hook');
+    }
+  } finally {
+    setProgressHook(null);
+  }
+  for (const [i, [what, answers, , sm2]] of scripts.entries())
+    assert.equal(run(N.newLearner(C), de[i] ?? '', answers), sm2, 'SM-2: ' + what);
+
+  // what follows: the known set P (production) and the node states read the same rule
+  setProgressHook(progressHook(A.progress, () => true, A.errors));
+  try {
+    const L = N.newLearner(C),
+      id = de[scripts.length] ?? '';
+    run(L, id, [
+      ['good', 20],
+      ['good', 20],
+    ]);
+    assert.ok(!N.known(C, L, 'de').P.has(id), 'not asked in production on the day it was learned');
+    run(L, id, [['good', 21]]);
+    assert.ok(N.known(C, L, 'de').P.has(id), 'asked in production from the next day');
+  } finally {
+    setProgressHook(null);
+  }
 });

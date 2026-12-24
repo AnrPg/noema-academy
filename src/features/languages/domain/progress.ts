@@ -106,7 +106,8 @@ export function fromSm2(track: unknown): CardMemory | null {
 export interface ScheduledTrack {
   reps: number;
   lapses: number;
-  /** Right answers in a row (a wrong one: 0); the runtime's states read it (langcore trackOk). */
+  /** Days in a row with a right answer (a wrong one: 0; more right answers the same day count once): the runtime's states
+      read it (lang-learner.ts trackKnown — a word is known only after a right answer on a later day than its first one). */
   streak: number;
   ease: number;
   ivl: number;
@@ -128,11 +129,19 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
   const f = scheduler({ parameters: fsrs.parameters, retention: fsrs.retention, learningSteps: [], relearningSteps: [] });
   let m = fromSm2(seed),
     streak = isObj(seed) ? nat(seed['streak']) : 0,
+    // the day a right answer last counted (an imported streak counted its last day already)
+    okDay = streak > 0 && isObj(seed) ? num(seed['last']) : null,
     day = 0;
   for (const r of reviews) {
     const at = dayMs(r.day);
     m = f.review(m ?? newCard(at), r.rating, at);
-    streak = r.rating > 1 ? streak + 1 : 0;
+    if (r.rating === 1) {
+      streak = 0;
+      okDay = null;
+    } else if (okDay === null || r.day > okDay) {
+      streak++; // the first right answer of a later day: FSRS has no same-day learning steps, so neither does the streak
+      okDay = r.day;
+    }
     day = r.day;
   }
   if (!m) throw new Error('replayTrack: nothing to replay'); // a caller replays only a track with a review

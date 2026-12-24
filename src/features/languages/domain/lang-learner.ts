@@ -193,8 +193,17 @@ export function review(C: Course, L: Learner, code: string, lexId: string, track
 /* ---------- states (always derived from the tracks — nothing to drift) ---------- */
 export const ITEM_STATES = ['locked', 'ready', 'seen', 'learning', 'known_r', 'known_p', 'mastered'];
 export const rank = (s: string | undefined): number => ITEM_STATES.indexOf(String(s));
-export const trackOk = (t: Track | undefined, minIvl: number, minStreak: number): boolean =>
-  !!t && t.ivl >= minIvl && t.streak >= minStreak;
+/** A track scheduled by FSRS-6 (ADR 053: it carries the memory s, d); its streak counts days with a right answer. */
+const byDays = (t: Track): boolean => typeof t['s'] === 'number';
+/**
+ * Known on this track (§5.1: learning → known_r, known_r → known_p). SM-2 (no hook): an interval of 3 days or more and the
+ * last 2 answers right. FSRS-6 (ADR 053, on purpose): right on 2 days in a row — a word is known only after a right answer
+ * on a later day than its first right one; more right answers the same day do not make it known (FSRS has no same-day
+ * learning steps). Node states, the known sets R and P, D23's strict mode and the script stage all follow from this.
+ */
+export const trackKnown = (t: Track | undefined): boolean => !!t && t.streak >= 2 && (byDays(t) || t.ivl >= 3);
+/** Mastered on this track (§5.1: known_p → mastered): an interval of 21 days or more, the last answer right. */
+export const trackMastered = (t: Track | undefined): boolean => !!t && t.ivl >= 21 && t.streak >= 1;
 export function itemState(
   C: Course,
   L: Learner,
@@ -206,9 +215,9 @@ export function itemState(
   const ns = (nodeStates || {})[String(C.lang[code]?.lex[lexId]?.node)];
   if (!it || (it.seen == null && !it.r && !it.p)) return ns && !['locked', 'skipped', 'unprepared'].includes(ns) ? 'ready' : 'locked'; // above the depth (§9.6) or not written yet: still locked
   if (!it.r && !it.p) return 'seen';
-  if (!trackOk(it.r, 3, 2)) return 'learning';
-  if (!trackOk(it.p, 3, 2)) return 'known_r';
-  if (!trackOk(it.p, 21, 1)) return 'known_p';
+  if (!trackKnown(it.r)) return 'learning';
+  if (!trackKnown(it.p)) return 'known_r';
+  if (!trackMastered(it.p)) return 'known_p';
   return 'mastered';
 }
 const NODE_DONE = new Set(['known', 'mastered', 'skipped', 'passed']);

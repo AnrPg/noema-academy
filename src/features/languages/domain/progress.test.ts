@@ -229,6 +229,87 @@ test('answers after the migration are scheduled by FSRS-6, at day granularity, i
   );
 });
 
+test('the streak of an FSRS track counts days with a right answer (ADR 053: known only after a later day)', () => {
+  const at = (xs: ReadonlyArray<readonly [number, 1 | 2 | 3 | 4]>) => xs.map(([day, rating], i) => ({ day, rating, hlc: `h${i}` }));
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [10, 3],
+        [10, 4],
+      ]),
+    ).streak,
+    1,
+    'the same day counts once',
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [11, 3],
+      ]),
+    ).streak,
+    2,
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 1],
+        [10, 3],
+        [12, 2],
+      ]),
+    ).streak,
+    2,
+    'a wrong answer starts the count again',
+  );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [10, 3],
+        [11, 3],
+        [11, 1],
+      ]),
+    ).streak,
+    0,
+  );
+  // an imported SM-2 streak already counted its last day; a later day adds one
+  const seed = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 11, last: 10 };
+  assert.equal(replayTrack(seed, at([[10, 3]])).streak, 1);
+  assert.equal(replayTrack(seed, at([[11, 3]])).streak, 2);
+  assert.equal(replayTrack({ ...seed, streak: 0 }, at([[10, 3]])).streak, 1, 'after a wrong last answer the same day counts');
+  // the states: an FSRS track by its days, an SM-2 track by its interval and answers (as before)
+  const known = (t: Json): string => N.glyphTrackState({ seen: 1, r: t as never });
+  assert.equal(
+    known(
+      replayTrack(
+        undefined,
+        at([
+          [10, 4],
+          [10, 4],
+        ]),
+      ) as unknown as Json,
+    ),
+    'learning',
+  );
+  assert.equal(
+    known(
+      replayTrack(
+        undefined,
+        at([
+          [10, 3],
+          [11, 3],
+        ]),
+      ) as unknown as Json,
+    ),
+    'known_r',
+  );
+  assert.equal(known({ reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10 }), 'known_r', 'SM-2: as before');
+});
+
 test("checks, ladder steps and grammar functions follow langcore's rules; settings: the latest", () => {
   const subject = 'lang:' + COURSE;
   const evs = [
