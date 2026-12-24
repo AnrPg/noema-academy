@@ -11,6 +11,9 @@ import { claudePageOf, legacyClaude } from './claude.ts';
 import { legacyDrills } from './drills.ts';
 import { legacyPolyProd } from './polyprod.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
+import { legacyScript, legacyTyping, reportError } from './script.ts';
+import { legacySpeech, type SpeechRuntime } from './speech.ts';
+import { browserSpeech } from '../browser/speech.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
@@ -27,10 +30,22 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     },
     ...legacyDrills(rt),
   });
+  const own = rt as SpeechRuntime, // the names of engine/lang/99zz_rt.js the script and speech groups read (script.ts, speech.ts)
+    typing = legacyTyping(own);
   const ports: LangScreenPorts = Object.freeze({
     course,
     claude: legacyClaude(rt, claudePageOf(win)),
     polyprod: legacyPolyProd(rt, win),
+    script: legacyScript(own, course, typing, win),
+    speech: legacySpeech(
+      own,
+      course,
+      typing,
+      browserSpeech(win, (e, where) => {
+        reportError(win, e, where, 'debug');
+      }),
+      win,
+    ),
   });
   made.set(rt, ports);
   return ports;

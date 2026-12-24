@@ -32,6 +32,13 @@
  *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
  *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
  *   noema-lang-added     the languages a package added, in the course settings (languages/lang-claude.ts)
+ *   noema-lang-script    🔤 the script lane, #/script/<code>; noema-lang-script-run a drill of it, noema-lang-glyph-intro a new
+ *                        letter, noema-lang-mark-levels ⚙️ the vowel marks (languages/lang-script.ts)
+ *   noema-lang-script-ex the script exercises (languages/lang-script-ex.ts); noema-lang-typein an answer field in any script
+ *                        (languages/lang-typein.ts)
+ *   noema-lang-listen    🎧 listening and speaking, #/listen/<code>; noema-lang-speech-settings ⚙️ › 🎧, noema-lang-read-aloud
+ *                        the reader's whole text, noema-lang-speakers the 🔊 of the page (languages/lang-listen.ts)
+ *   noema-lang-speech-ex the speech exercises (languages/lang-speech-ex.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -53,6 +60,11 @@ import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } 
 import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
 import { NoemaLangCmp, NoemaLangPolyRun, NoemaLangPolystrip } from './languages/lang-poly.ts';
 import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
+import { NoemaLangGlyphIntro, NoemaLangMarkLevels, NoemaLangScript, NoemaLangScriptRun } from './languages/lang-script.ts';
+import { NoemaLangScriptEx } from './languages/lang-script-ex.ts';
+import { NoemaLangTypein } from './languages/lang-typein.ts';
+import { NoemaLangListen, NoemaLangReadAloud, NoemaLangSpeakers, NoemaLangSpeechSettings } from './languages/lang-listen.ts';
+import { NoemaLangSpeechEx } from './languages/lang-speech-ex.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -140,6 +152,17 @@ export const AREA5_ELEMENTS = {
   'noema-lang-read': NoemaLangRead,
   'noema-lang-prodrun': NoemaLangProdRun,
   'noema-lang-tutor': NoemaLangTutor,
+  'noema-lang-script': NoemaLangScript,
+  'noema-lang-script-run': NoemaLangScriptRun,
+  'noema-lang-glyph-intro': NoemaLangGlyphIntro,
+  'noema-lang-mark-levels': NoemaLangMarkLevels,
+  'noema-lang-script-ex': NoemaLangScriptEx,
+  'noema-lang-typein': NoemaLangTypein,
+  'noema-lang-listen': NoemaLangListen,
+  'noema-lang-speech-settings': NoemaLangSpeechSettings,
+  'noema-lang-read-aloud': NoemaLangReadAloud,
+  'noema-lang-speakers': NoemaLangSpeakers,
+  'noema-lang-speech-ex': NoemaLangSpeechEx,
 } as const;
 
 declare global {
@@ -174,6 +197,17 @@ declare global {
     'noema-lang-read': NoemaLangRead;
     'noema-lang-prodrun': NoemaLangProdRun;
     'noema-lang-tutor': NoemaLangTutor;
+    'noema-lang-script': NoemaLangScript;
+    'noema-lang-script-run': NoemaLangScriptRun;
+    'noema-lang-glyph-intro': NoemaLangGlyphIntro;
+    'noema-lang-mark-levels': NoemaLangMarkLevels;
+    'noema-lang-script-ex': NoemaLangScriptEx;
+    'noema-lang-typein': NoemaLangTypein;
+    'noema-lang-listen': NoemaLangListen;
+    'noema-lang-speech-settings': NoemaLangSpeechSettings;
+    'noema-lang-read-aloud': NoemaLangReadAloud;
+    'noema-lang-speakers': NoemaLangSpeakers;
+    'noema-lang-speech-ex': NoemaLangSpeechEx;
   }
 }
 

@@ -9,6 +9,8 @@
 import type { ClaudePort } from './claude.ts';
 import type { CoursePort } from './course.ts';
 import type { PolyProdPort } from './polyprod.ts';
+import type { ScriptPort } from './script.ts';
+import type { SpeechPort } from './speech.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -35,4 +37,8 @@ export interface LangScreenPorts {
   readonly claude: ClaudePort;
   /** ⇄ the compare lane, the polyglot drills, ✍️ writing, 📖 reading, 🎓 the language tutor (polyprod.ts) */
   readonly polyprod: PolyProdPort;
+  /** 🔤 scripts and input: the script lane, letters and characters, script drills, the answer field (script.ts) */
+  readonly script: ScriptPort;
+  /** 🎧 listening and speaking: the lane, the settings, the speech exercises, the device's voices (speech.ts) */
+  readonly speech: SpeechPort;
 }
