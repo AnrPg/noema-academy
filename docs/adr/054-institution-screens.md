@@ -156,3 +156,21 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
   by pasting its share link (the code in it is taken).
 - A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.
+
+#### The class screens as the owner chose them (phase 2 screen choices)
+
+- A class's page shows Stream, Material and People as tabs (the kit's `noema-tabs`; People only to its teachers and the
+  tenant's managers); "Write to the class…" unfolds the writing box and "Attach a Roadmap" the attach form only when
+  pressed, and Invite people and Class picture sit under the title's ⋮ menu (`noema-menu`).
+- Opening the invitations of a class shows a learner invitation ready to share: the newest open one this device made for
+  the class, else one made at once (up to 30 people, for 14 days), at most once per visit; "Change" unfolds who joins, how
+  many and for how long and makes another, and the open invitations fold below with Copy link and Withdraw.
+- What I share is one card per sharing agreement with what the class sees; its switch starts sharing only after the terms
+  are shown (Agree and share, Decline or Not now) and stops it only after "Stop sharing?"; Details opens the agreement's
+  own page, which keeps its terms, what the class has seen and the latest shared activities.
+- The class picture is one table of exercises (each exercise once: the insight's knows, stuck and reteach rows and the
+  misconception map's items), where it gets stuck first: the share right as a bar with its range where the server gives
+  one (a dash otherwise, never a share computed on the device), the wrong options with the most given first, and Plan a
+  lesson where the class gets stuck or a group still gives one wrong option; on a phone each row is a card. Who may need
+  help, the courses, the misconceptions, the kinds of mistake and the planned lessons fold below, and the filter unfolds
+  from the title's row.

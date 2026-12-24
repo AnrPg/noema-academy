@@ -11,6 +11,7 @@ import {
   cleanCode,
   groupContracts,
   pctRange,
+  pictureRows,
   rememberedInvitations,
   rememberInvitation,
   unranked,
@@ -45,6 +46,9 @@ const button = (el: Element, label: RegExp): HTMLButtonElement => {
   if (!b) throw new Error(`no button ${String(label)} in: ${text(el).slice(0, 300)}`);
   return b;
 };
+/** the labels of a screen's tabs (noema-tabs draws them in its shadow) */
+const tabsOf = (el: Element): string[] =>
+  ((el.querySelector('noema-tabs') as unknown as { tabs?: readonly { label: string }[] } | null)?.tabs ?? []).map(t => t.label);
 const fill = (form: HTMLFormElement, values: Record<string, string>): void => {
   for (const [k, v] of Object.entries(values)) (form.elements.namedItem(k) as HTMLInputElement).value = v;
 };
@@ -140,6 +144,49 @@ describe('the routes and the nav', () => {
 });
 
 describe('the screens', () => {
+  test('the picture is one row per exercise: stuck first (lowest share), then no share, then known; nothing computed', () => {
+    const rows = pictureRows(
+      {
+        knows: { items: [{ subject: 'm', item: 'q1', learners: 6, right: 9000, range: [7000, 9800] }] },
+        stuck: [
+          { subject: 'm', item: 'q3', learners: 5, right: 5000, range: [2000, 8000] },
+          { subject: 'm', item: 'q2', learners: 5, right: 2000, range: [500, 5000], commonWrong: { choice: '1', learners: 5 } },
+        ],
+        reteach: [{ subject: 'm', item: 'q2', choice: '1', learners: ['a', 'b', 'c', 'd', 'e'] }],
+      },
+      {
+        items: [
+          {
+            subject: 'm',
+            item: 'q2',
+            learners: 5,
+            answers: 9,
+            wrong: [
+              { choice: '2', learners: 1 },
+              { choice: '1', learners: 5, misconception: 'x' },
+            ],
+          },
+          { subject: 'm', item: 'q9', learners: 7, answers: 20, wrong: [{ choice: '0', learners: 5 }] },
+        ],
+      },
+    );
+    assert.deepEqual(
+      rows.map(r => [
+        r.item,
+        r.band,
+        r.right ?? null,
+        r.wrong.map(w => w.choice).join(''),
+        r.again?.learners.length ?? 0,
+        r.answers ?? null,
+      ]),
+      [
+        ['q2', 'stuck', 2000, '12', 5, 9],
+        ['q3', 'stuck', 5000, '', 0, null],
+        ['q9', '', null, '0', 0, 20],
+        ['q1', 'knows', 9000, '', 0, null],
+      ],
+    );
+  });
   test('my classes: a teacher sees every class and makes one; a learner sees their own', async () => {
     const { ctx } = await ctxOf(DEMO.teacher);
     const el = await mountInstScreen('class.list', ctx);
@@ -178,19 +225,38 @@ describe('the screens', () => {
     assert.match(text(el), /Welcome to Maths B/);
     assert.match(text(el), /Pinned/);
     assert.match(text(el), /Fractions/);
-    assert.match(text(el), /People \(\d+\)/);
+    assert.match(tabsOf(el).join(' '), /Stream Material People \(\d+\)/);
     assert.match(text(el), /Ana Pappa/);
     assert.match(text(el), /No name yet/);
     assert.doesNotMatch(text(el), /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no id on the class page (S3-02)');
-    const forms = el.querySelectorAll('form');
-    fill(forms[0] as HTMLFormElement, { body: 'Test on Friday.' });
-    submit(forms[0] ?? null);
-    await until(() => /Test on Friday/.test(text(el)));
-    fill(el.querySelectorAll('form')[1] as HTMLFormElement, {
+    assert.ok(!el.querySelector('form'), 'the writing box and the attach form are folded');
+    assert.ok(
+      el.querySelector(`noema-menu-item[href="${ctx.href('class.invite', { classId: demo.classId })}"]`),
+      'Invite people in the ⋮ menu',
+    );
+    assert.ok(
+      el.querySelector(`noema-menu-item[href="${ctx.href('class.picture', { classId: demo.classId })}"]`),
+      'Class picture in the ⋮ menu',
+    );
+    assert.deepEqual(
+      [...el.querySelectorAll('noema-tabs > [slot]')].map(x => x.getAttribute('slot')),
+      ['stream', 'material', 'people'],
+      'Stream, Material and People as tabs',
+    );
+    const write = button(el, /Write to the class/);
+    write.click();
+    const post = await until(() => el.querySelector<HTMLFormElement>('#ic-stream form'));
+    assert.equal(write.getAttribute('aria-expanded'), 'true');
+    fill(post, { body: 'Test on Friday.' });
+    submit(post);
+    await until(() => /Test on Friday/.test(text(el)) && !el.querySelector('#ic-stream form'));
+    button(el, /Attach a Roadmap/).click();
+    const attach = await until(() => el.querySelector<HTMLFormElement>('#ic-material form'));
+    fill(attach, {
       roadmapId: 'https://example.org/#/roadmap/shared/cgeometry02',
       title: 'Geometry',
     });
-    submit(el.querySelectorAll('form')[1] ?? null);
+    submit(attach);
     await until(() => /Geometry/.test(text(el)));
     const sp = await fake.client(DEMO.teacher).classGetSpace({ tenantId: demo.school.id, classId: demo.classId });
     assert.ok(
@@ -203,27 +269,47 @@ describe('the screens', () => {
     await until(() => mine.querySelector('h1'));
     assert.match(text(mine), /Test on Friday/);
     assert.ok(!mine.querySelector('form'), 'a learner neither posts nor attaches');
+    assert.ok(!mine.querySelector('.ic-write, noema-menu, #ic-people'), 'no writing box, no ⋮ menu, no People tab for a learner');
     assert.doesNotMatch(text(mine), /People/);
     assert.doesNotMatch(text(mine), /Class picture/);
   });
 
-  test('invitations: made, listed from this device, withdrawn', async () => {
+  test('invitations: one ready at once, another by Change, listed from this device, withdrawn', async () => {
     const { ctx } = await ctxOf(DEMO.teacher, { classId: demo.classId });
     const el = await mountInstScreen('class.invite', ctx);
-    await until(() => el.querySelector('form'));
+    const ready = await until(() => el.querySelector('.ic-ready [role="status"] .ic-code'));
+    const code = text(ready).trim();
+    assert.match(code, /^[A-Z0-9]{8}$/, 'a learner invitation is ready without a press');
+    assert.match(text(el), new RegExp(`#/inst/class/join/${code}`));
+    assert.match(text(el), /Learner · up to 30 · until/);
+    assert.ok(!el.querySelector('form'), 'the settings are folded under Change');
+    document.body.replaceChildren();
+    // opened again: the same invitation, not a second one
+    const again = await mountInstScreen('class.invite', ctx);
+    await until(() => again.querySelector('.ic-ready [role="status"] .ic-code'));
+    assert.equal(text(again.querySelector('.ic-ready .ic-code') as Element).trim(), code);
+    assert.match(text(again), /Open invitations \(1\)/);
+    button(again, /Change/).click();
+    const form = await until(() => again.querySelector<HTMLFormElement>('#ic-change'));
     assert.deepEqual(
-      [...el.querySelectorAll('select[name="role"] option')].map(o => (o as HTMLOptionElement).value),
+      [...form.querySelectorAll('select[name="role"] option')].map(o => (o as HTMLOptionElement).value),
       ['learner'],
       'a teacher invites learners only',
     );
-    submit(el.querySelector('form'));
-    await until(() => el.querySelector('.ia-card[role="status"] .ic-code'));
-    const code = text(el.querySelector('.ia-card[role="status"] .ic-code') as Element).trim();
-    assert.match(code, /^[A-Z0-9]{8}$/);
-    assert.match(text(el), new RegExp(`#/inst/class/join/${code}`));
-    await until(() => el.querySelectorAll('section[aria-labelledby="ic-open"] ul li').length === 1);
-    button(el, /Withdraw/).click();
-    await until(() => /No open invitation/.test(text(el)));
+    fill(form, { uses: '5', days: '3' });
+    submit(form);
+    await until(() => /Open invitations \(2\)/.test(text(again)));
+    const second = text(again.querySelector('.ic-ready .ic-code') as Element).trim();
+    assert.notEqual(second, code);
+    assert.match(text(again), /up to 5/);
+    const withdraws = (): HTMLButtonElement[] =>
+      [...again.querySelectorAll<HTMLButtonElement>('.ic-open button')].filter(x => /Withdraw/.test(text(x)));
+    for (let n = withdraws().length; n > 0; n--) {
+      withdraws()[0]?.click();
+      await until(() => withdraws().length === n - 1);
+    }
+    await until(() => /No open invitation/.test(text(again)));
+    assert.ok(button(again, /Make an invitation/), 'none ready after withdrawing: one press makes one');
     const got = await fake.client(DEMO.learners[0] ?? '').enrolGetInvitation({ code });
     assert.equal(got.state, 'revoked');
   });
@@ -254,10 +340,17 @@ describe('the screens', () => {
   test('sharing: the learner reads the terms, agrees, then sees what the class saw', async () => {
     const fay = DEMO.learners[5] ?? '';
     const list = await mountInstScreen('class.sharing', (await ctxOf(fay)).ctx);
-    await until(() => list.querySelector('#ic-waiting'));
-    assert.match(text(list), /Waiting for your answer/);
+    const sw = await until(() => list.querySelector<HTMLButtonElement>('.ic-share [role="switch"]'));
     assert.match(text(list), /Maths B/);
+    assert.match(text(list), /Waiting/);
     assert.match(text(list), /1 enrolment/);
+    assert.equal(sw.getAttribute('aria-checked'), 'false');
+    assert.equal(sw.getAttribute('aria-label'), 'Share with Maths B');
+    sw.click();
+    await until(() => list.querySelector('.ic-confirm dl'));
+    assert.match(text(list), /Never shared/, 'the terms before the answer');
+    button(list, /Not now/).click();
+    await until(() => !list.querySelector('.ic-confirm'));
     document.body.replaceChildren();
     const { ctx, toasts } = await ctxOf(fay, { contractId: demo.contracts[fay] ?? '' });
     const el = await mountInstScreen('class.contract', ctx);
@@ -278,6 +371,29 @@ describe('the screens', () => {
     assert.match(text(ana), /7 times/);
   });
 
+  test('sharing from the list: the switch agrees after the terms, or stops after a question', async () => {
+    const eve = DEMO.learners[5] ?? '';
+    // a fresh proposal for a learner who has not answered (the seed's sixth learner may have answered in the test above)
+    const { ctx, toasts } = await ctxOf(eve);
+    const el = await mountInstScreen('class.sharing', ctx);
+    const sw = await until(() => el.querySelector<HTMLButtonElement>('.ic-share [role="switch"]'));
+    const on = sw.getAttribute('aria-checked') === 'true';
+    sw.click();
+    await until(() => el.querySelector('.ic-confirm'));
+    button(el, on ? /^\s*Stop sharing\s*$/ : /Agree and share/).click();
+    await until(() => toasts.length);
+    // agreed: the switch is on; stopped: the agreement is over and has no switch any more
+    await until(() =>
+      on
+        ? /Ended/.test(text(el)) && !el.querySelector('.ic-share [role="switch"]')
+        : el.querySelector('.ic-share [role="switch"]')?.getAttribute('aria-checked') === 'true',
+    );
+    assert.ok(
+      el.querySelector(`a[href="${ctx.href('class.contract', { contractId: demo.contracts[eve] ?? '' })}"]`),
+      'Details opens the agreement',
+    );
+  });
+
   test('the class picture names items and options by the server’s title and label when it gives them (agreed contract)', async () => {
     const { ctx } = await ctxOf(DEMO.teacher, { classId: demo.classId });
     const ops = ctx.ops;
@@ -291,7 +407,7 @@ describe('the screens', () => {
     wrapped.reportGetClassInsight = async i => titled(await ops.reportGetClassInsight(i));
     wrapped.reportGetClassMisconceptionMap = async i => titled(await ops.reportGetClassMisconceptionMap(i));
     const el = await mountInstScreen('class.picture', { ...ctx, ops: wrapped });
-    await until(() => el.querySelector('#ic-knows'));
+    await until(() => el.querySelector('#ic-table'));
     const t = text(el);
     assert.match(t, /Halves and quarters/);
     assert.doesNotMatch(t, /maths-s01 · q2/);
@@ -304,23 +420,25 @@ describe('the screens', () => {
     );
     const { ctx, toasts } = await ctxOf(DEMO.teacher, { classId: demo.classId });
     const el = await mountInstScreen('class.picture', ctx);
-    await until(() => el.querySelector('#ic-knows'));
+    await until(() => el.querySelector('#ic-table'));
     const t = text(el);
     assert.match(t, /5 of 6 learners share/);
     assert.match(t, /maths-s01 · q1/);
     assert.match(t, /100\s?%/);
-    assert.match(t, /option B \(5 learners\)/);
+    assert.match(t, /Option B · 5 learners/);
+    const rows = [...el.querySelectorAll('#ic-table tbody tr')].map(r => text(r.querySelector('th') as Element));
+    assert.ok(/q2/.test(rows[0] ?? '') && rows.some(r => /q1/.test(r)), 'one row per exercise, where it gets stuck first');
+    assert.ok(!el.querySelector('#ic-filter'), 'the filter is folded');
     assert.match(t, /Ana P/);
     assert.doesNotMatch(t, /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no id on the picture (S3-02)');
     assert.match(t, /add denominators/, 'a tag in words (S3-18)');
     assert.match(t, /rows are hidden to protect privacy/);
-    const again = el.querySelector('#ic-again')?.closest('section') as Element;
-    button(again, /Plan a lesson/).click();
+    button(el.querySelector('#ic-table tbody tr') as Element, /Plan a lesson/).click();
     await until(() => el.querySelector('.ic-plan'));
     assert.match(text(el.querySelector('.ic-plan') as Element), /For 5 learners/);
     submit(el.querySelector('.ic-plan'));
     await until(() => toasts.length);
-    await until(() => /Again: q2/.test(text(el.querySelector('#ic-planned')?.closest('section') as Element)));
+    await until(() => /Again: q2/.test(text(el.querySelector('#ic-planned') as Element)));
     stop();
     // a learner is not let in by the server either
     const learner = fake.client(DEMO.learners[0] ?? '');
@@ -333,7 +451,7 @@ describe('the screens', () => {
     await until(() => el.querySelector('h1'));
     const t = text(el);
     assert.doesNotMatch(t, /inst\.class\./);
-    assert.match(t, /Αναρτήσεις/);
+    assert.match(tabsOf(el).join(' '), /Αναρτήσεις/);
     assert.doesNotMatch(t, /Stream|Material|Attach/);
   });
 });

@@ -1,22 +1,17 @@
 inst.class.type.*   # inst.class.type.<event type>: the kinds of events of a share contract (src/features/classroom/ui/inst-share.ts)
 inst.class.share.state.*   # a contract's state pill (inst-share.ts)
 inst.class.share.detail.*   # raw or daily totals (inst-share.ts)
-inst.class.share.group.*   # the groups of contracts (inst-share.ts)
 inst.class.share.done.*   # the toast after an answer (inst-share.ts)
 inst.class.share.refused.*   # a refusal's rule (inst-share.ts)
 inst.class.join.state.*   # an invitation that cannot be used (inst-classes.ts)
 inst.class.pic.helpLine.*   # who needs help, by basis (inst-picture.ts)
 inst.class.pic.knows   # the picture's sections (inst-picture.ts)
-inst.class.pic.stuck
 inst.class.pic.help
-inst.class.pic.again
-inst.class.pic.map
 inst.class.pic.knowsTip   # a section's tip, built from its id (inst-picture.ts)
-inst.class.pic.stuckTip
 inst.class.pic.helpTip
-inst.class.pic.againTip
 inst.class.share.with   # the terms of a contract, through T(...) (inst-share.ts)
 inst.class.share.subjects
 inst.class.share.kinds
 inst.class.share.detail
 inst.class.share.when
+inst.class.share.short.*   # how much detail, short, on a card of What I share (inst-share.ts)
