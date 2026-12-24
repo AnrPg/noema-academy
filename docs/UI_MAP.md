@@ -325,3 +325,5 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | Result | Each condition ✓/✗ with “found … · want …” (the API call in ⓘ), the score bar (the sum in its tooltip), a dot per attempt, **Check again** |
 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
+
+**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync.

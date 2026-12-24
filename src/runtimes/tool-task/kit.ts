@@ -117,32 +117,70 @@ export function tooltips(root: HTMLElement): () => void {
   };
 }
 
-/** a labelled text field (its own id, the label tied to it); `secret`: hidden, with a Show / Hide button */
+/** the attributes that keep password managers from offering to save or fill a field (review T11): browsers ignore
+    autocomplete="off" on a password field, so a key is never one — a text field drawn as dots (CSS -webkit-text-security,
+    .tt-secret), outside any <form>, with the opt-outs 1Password, LastPass, Bitwarden and Dashlane read */
+export const NO_PASSWORD_MANAGER: Readonly<Record<string, string>> = {
+  autocomplete: 'off',
+  'data-1p-ignore': 'true',
+  'data-lpignore': 'true',
+  'data-bwignore': 'true',
+  'data-form-type': 'other',
+};
+
+/** a labelled text field (its own id, the label tied to it); `secret`: drawn as dots, with a Show / Hide button. Never a
+    password field and never in a form: a key must not land in the browser's password manager (synced to the learner's cloud) */
 export function field(
   t: T,
   o: { readonly id: string; readonly label: string; readonly placeholder?: string; readonly secret?: boolean; readonly hint?: Child },
 ): { readonly el: HTMLElement; readonly input: HTMLInputElement } {
   const input = h('input', {
     id: o.id,
-    class: 'tt-input',
-    type: o.secret ? 'password' : 'text',
-    autocomplete: 'off',
+    class: 'tt-input' + (o.secret ? ' tt-secret' : ''),
+    type: 'text',
+    ...NO_PASSWORD_MANAGER,
     spellcheck: 'false',
     autocapitalize: 'off',
+    autocorrect: 'off',
     placeholder: o.placeholder ?? null,
   });
   const wrap = h('div', { class: 'tt-in' }, input);
   if (o.secret) {
     const toggle = btn(t('engine.act.tool.link.show'), { cls: 'ghost', ico: 'eye', iconOnly: true });
+    toggle.setAttribute('aria-pressed', 'false');
     toggle.addEventListener('click', () => {
-      const hidden = input.type === 'password';
-      input.type = hidden ? 'text' : 'password';
-      toggle.replaceChildren(icon(document, hidden ? 'eyeoff' : 'eye'));
-      const words = t(hidden ? 'engine.act.tool.link.hide' : 'engine.act.tool.link.show');
+      const shown = !input.classList.toggle('tt-secret');
+      toggle.replaceChildren(icon(document, shown ? 'eyeoff' : 'eye'));
+      toggle.setAttribute('aria-pressed', String(shown));
+      const words = t(shown ? 'engine.act.tool.link.hide' : 'engine.act.tool.link.show');
       toggle.setAttribute('aria-label', words);
       toggle.dataset.tip = words;
     });
     wrap.append(toggle);
   }
-  return { el: h('div', { class: 'tt-field' }, h('label', { for: o.id }, o.label), wrap, o.hint ?? null), input };
+  const hintId = o.hint ? o.id + '-d' : null;
+  if (hintId) input.setAttribute('aria-describedby', hintId);
+  return {
+    el: h(
+      'div',
+      { class: 'tt-field' },
+      h('label', { for: o.id }, o.label),
+      wrap,
+      o.hint ? h('div', { class: 'tt-ctx', id: hintId }, o.hint) : null,
+    ),
+    input,
+  };
+}
+
+/** a time in the learner's interface language (the page's lang), with the day when it is not today (review T17) */
+export function timeText(ms: number, now: number, lang?: string): string {
+  const d = new Date(ms);
+  if (!Number.isFinite(ms) || ms <= 0) return '—';
+  const sameDay = new Date(now).toDateString() === d.toDateString();
+  const loc = lang || (typeof document !== 'undefined' ? document.documentElement.lang : '') || undefined;
+  try {
+    return new Intl.DateTimeFormat(loc, sameDay ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 16).replace('T', ' ');
+  }
 }

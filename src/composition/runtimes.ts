@@ -11,15 +11,18 @@ import * as codePython from '../runtimes/code/python.ts';
 import * as codeSandbox from '../runtimes/code/sandbox.ts';
 import * as codeSqlPlan from '../runtimes/code/sqlplan.ts';
 import * as pyRunner from '../runtimes/py-module/runner.ts';
-import { toolsPiece, withDeviceTools, type ToolsPiece } from './tools-piece.ts';
+import { lazyToolTask, toolsLoader, toolsUrlNextTo } from './tools-door.ts';
 
-// tool-task@1 gets the device's tools (the gateway and the learner's linked tools): wired here, the composition of this piece,
-// because the runtime may not reach adapters itself (src/composition/tools-piece.ts)
+// tool-task@1 is its own piece, build/tools.js (src/composition/tools-piece.ts: its runtime, styles and the device's tools —
+// the AWS adapter, the vault of keys, the linked tools — on the path of no other activity, review T22). The build leaves its
+// code out of this file (tools/esbuild.mjs `without`); its entry here loads build/tools.js, next to this script.
+const loadTools = toolsLoader(
+  toolsUrlNextTo(((globalThis as { document?: Document }).document?.currentScript as HTMLScriptElement | null | undefined)?.src),
+);
 const piece: RuntimesPiece = Object.freeze({
-  plugins: RUNTIME_PLUGINS.map(p => (p.manifest.id === 'tool-task@1' ? withDeviceTools(p) : p)),
+  plugins: RUNTIME_PLUGINS.map(p => (p.manifest.id === 'tool-task@1' ? lazyToolTask(p, loadTools) : p)),
 });
 (globalThis as { __noemaRuntimesPiece?: RuntimesPiece }).__noemaRuntimesPiece = piece;
-(globalThis as { __noemaToolsPiece?: ToolsPiece }).__noemaToolsPiece = toolsPiece;
 
 /** the code@1 modules the code workshop reuses (build/workshop.js, tools/esbuild.mjs runtimesShared, ADR 056): one copy, here.
  * The editor door is one of them because it keeps the loading of build/editor.js (one CodeMirror on the page); the SQL plan's

@@ -6,11 +6,17 @@
    src/adapters/databricks/tool.ts: a warehouse that is already running, a row limit, a byte limit and a wait that cancels):
 
    · one statement, that starts with SELECT or WITH, at most 4000 characters, with no comment and no ";" but a last one;
-   · none of the words that write, change settings or call out (INSERT, MERGE, CREATE, SET, COPY, CALL, EXECUTE…), wherever
-     they stand outside a quoted text or a quoted name;
-   · none of the functions that reach outside the tables (secret(), http_request(), read_files(), the ai_… functions…).
+   · the text is TOKENISED first (review T4): plain texts '…' and "…" without any backslash, ASCII words, numbers and
+     symbols; refused outright: a backslash anywhere, a raw or prefixed text (r'…', R"…", x'…'), a triple quote, a
+     backtick-quoted name (`…`, which also hides path reads such as json.`s3://…`), and any character outside ASCII that is
+     not inside a text;
+   · none of the words that write (INSERT, UPDATE, DELETE, MERGE, CREATE, DROP, COPY, CALL, EXECUTE, INTO…) as a bare word
+     of the statement — a word inside a text, after a "." (t.comment) or called as a function (replace(…)) is not one;
+   · none of the functions that reach outside the tables (secret(), http_request(), read_files() and every read_…, the ai_…
+     functions, IDENTIFIER(…) which names a function or table by a text…), checked on the called name's last part.
 
-   It refuses some harmless statements (a column named `update` must be quoted); it is a guard, not a SQL parser. */
+   It refuses some harmless statements (a column named `update` cannot be written: backticks are refused); it is a guard,
+   not a SQL parser. */
 
 export interface ToolQuery {
   /** the result's id in the snapshot (sql.results[id=…]) */
@@ -24,63 +30,44 @@ export interface ToolQuery {
 export const QUERY_ID_RE = /^[a-z][a-z0-9-]{0,40}$/;
 export const SQL_MAX = 4000;
 
-/** words that write, change the session or the catalogue, or run something else, in any dialect Databricks SQL accepts */
-const WRITE_WORDS = [
+/** words that make a statement that starts with SELECT or WITH write or run something else (WITH … INSERT INTO, MERGE…),
+    refused as bare words; the words of other statements (SET, USE, CACHE, COMMENT ON…) cannot follow a SELECT, so a column
+    of that name is fine (review T21) */
+const WRITE_WORDS = new Set([
   'insert',
   'update',
   'delete',
   'merge',
   'upsert',
+  'into',
+  'overwrite',
+  'truncate',
   'create',
   'drop',
   'alter',
-  'truncate',
-  'replace',
   'rename',
   'grant',
   'revoke',
-  'deny',
   'copy',
-  'optimize',
-  'vacuum',
-  'refresh',
   'call',
   'execute',
   'exec',
-  'set',
-  'reset',
-  'use',
+  'declare',
+  'optimize',
+  'vacuum',
+  'refresh',
   'msck',
   'repair',
-  'cache',
-  'uncache',
-  'analyze',
   'restore',
   'clone',
-  'load',
-  'unload',
-  'declare',
-  'into',
-  'put',
-  'remove',
   'undrop',
-  'comment',
-  'apply',
-  'sync',
-  'fsck',
-];
-/** functions that read secrets or files, call the network or a model, or reach the JVM */
-const OUTSIDE_FUNCTIONS = [
+  'uncache',
+]);
+/** functions that read secrets or files, call the network or a model, reach the JVM, or name something by a text */
+const OUTSIDE_FUNCTIONS = new Set([
   'secret',
   'try_secret',
   'http_request',
-  'read_files',
-  'read_kafka',
-  'read_kinesis',
-  'read_pubsub',
-  'read_pulsar',
-  'read_statestore',
-  'read_state_metadata',
   'cloud_files_state',
   'vector_search',
   'java_method',
@@ -88,39 +75,61 @@ const OUTSIDE_FUNCTIONS = [
   'try_reflect',
   'remote_query',
   'url_fetch',
-];
+  'identifier',
+  'stream',
+]);
+const outsideFunction = (name: string): boolean =>
+  OUTSIDE_FUNCTIONS.has(name) || name.startsWith('ai_') || name.startsWith('read_') || name.startsWith('try_read_');
 
-/** the statement with its quoted texts and quoted names blanked, or why it cannot be read */
-function blankQuoted(sql: string): string | { why: string } {
-  let out = '';
+interface Token {
+  readonly kind: 'word' | 'text' | 'number' | 'symbol';
+  /** a word in lower case, a symbol as it is; a text's content is not kept */
+  readonly v: string;
+}
+
+const isWordChar = (c: string): boolean => /^[A-Za-z0-9_]$/.test(c);
+
+/** the statement's tokens, or why it cannot be read safely */
+function tokenize(sql: string): Token[] | { why: string } {
+  if (sql.includes('\\')) return { why: 'no backslash (an escape reads differently in a raw text)' };
+  if (sql.includes('`')) return { why: 'no backtick-quoted names (`…`)' };
+  if (sql.includes("'''") || sql.includes('"""')) return { why: 'no triple-quoted texts' };
+  const out: Token[] = [];
   let i = 0;
   while (i < sql.length) {
     const c = sql[i] ?? '';
-    if (c === "'" || c === '"' || c === '`') {
-      let j = i + 1;
-      let closed = false;
-      while (j < sql.length) {
-        const d = sql[j] ?? '';
-        if (d === '\\' && c !== '`') {
-          j += 2;
-          continue;
-        }
-        if (d === c) {
-          if (sql[j + 1] === c) {
-            j += 2;
-            continue;
-          }
-          closed = true;
-          break;
-        }
-        j++;
-      }
-      if (!closed) return { why: 'a quoted text or name is not closed' };
-      out += c === '`' ? ' q ' : " '' ";
-      i = j + 1;
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
+      i++;
       continue;
     }
-    out += c;
+    if (c === "'" || c === '"') {
+      // a text right after a name is a prefixed one: r'…' (raw, no escapes), x'…'…
+      if (i > 0 && isWordChar(sql[i - 1] ?? '')) return { why: "no prefixed texts (r'…', x'…')" };
+      const end = sql.indexOf(c, i + 1);
+      if (end < 0) return { why: 'a quoted text is not closed' };
+      out.push({ kind: 'text', v: '' });
+      i = end + 1;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      let j = i + 1;
+      while (j < sql.length && isWordChar(sql[j] ?? '')) j++;
+      out.push({ kind: 'word', v: sql.slice(i, j).toLowerCase() });
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(c)) {
+      let j = i + 1;
+      while (j < sql.length && /[A-Za-z0-9_.]/.test(sql[j] ?? '')) j++;
+      out.push({ kind: 'number', v: sql.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (c.charCodeAt(0) > 126 || c.charCodeAt(0) < 32) return { why: 'only ASCII outside quoted texts' };
+    const two = sql.slice(i, i + 2);
+    if (two === '--' || two === '/*' || two === '*/' || c === '#') return { why: 'no comments' };
+    if (c === '$' || c === '{' || c === '}') return { why: 'no variables or templates (${…}, {{…}})' };
+    out.push({ kind: 'symbol', v: c });
     i++;
   }
   return out;
@@ -131,20 +140,20 @@ export function sqlProblem(sql: unknown): string | null {
   if (typeof sql !== 'string' || !sql.trim()) return 'sql is a SELECT statement';
   if (sql.length > SQL_MAX) return `sql has at most ${String(SQL_MAX)} characters`;
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(sql)) return 'sql holds a control character';
-  const blank = blankQuoted(sql);
-  if (typeof blank !== 'string') return `sql: ${blank.why}`;
-  if (/--|\/\*|\*\/|#/.test(blank)) return 'sql: no comments';
-  const body = blank.replace(/;\s*$/, '');
-  if (body.includes(';')) return 'sql is one statement (no ";" inside)';
-  if (body.includes('$') || body.includes('{') || body.includes('}')) return 'sql: no variables or templates (${…}, {{…}})';
-  const words = body.toLowerCase().match(/[a-z_][a-z0-9_]*/g) ?? [];
-  if (words[0] !== 'select' && words[0] !== 'with') return 'sql starts with SELECT or WITH';
-  for (const w of words) if (WRITE_WORDS.includes(w)) return `sql only reads: ${w.toUpperCase()} is not allowed`;
-  const calls = body.toLowerCase().match(/[a-z_][a-z0-9_.]*\s*\(/g) ?? [];
-  for (const c of calls) {
-    const name = c.replace(/\s*\($/, '');
-    const last = name.slice(name.lastIndexOf('.') + 1);
-    if (OUTSIDE_FUNCTIONS.includes(last) || last.startsWith('ai_')) return `sql only reads tables: ${last}() is not allowed`;
+  const toks = tokenize(sql);
+  if (!Array.isArray(toks)) return `sql: ${toks.why}`;
+  const body = toks.length && toks[toks.length - 1]?.v === ';' && toks[toks.length - 1]?.kind === 'symbol' ? toks.slice(0, -1) : toks;
+  if (body.some(t => t.kind === 'symbol' && t.v === ';')) return 'sql is one statement (no ";" inside)';
+  const first = body[0];
+  if (!(first?.kind === 'word' && (first.v === 'select' || first.v === 'with'))) return 'sql starts with SELECT or WITH';
+  for (const [k, t] of body.entries()) {
+    if (t.kind !== 'word') continue;
+    const before = body[k - 1];
+    const after = body[k + 1];
+    const qualified = before?.kind === 'symbol' && before.v === '.';
+    const called = after?.kind === 'symbol' && after.v === '(';
+    if (called && outsideFunction(t.v)) return `sql only reads tables: ${t.v}() is not allowed`;
+    if (!qualified && !called && WRITE_WORDS.has(t.v)) return `sql only reads: ${t.v.toUpperCase()} is not allowed`;
   }
   return null;
 }

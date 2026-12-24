@@ -198,3 +198,15 @@ test('S3-17: a token that could not be refreshed is tried again, and the call ne
   await assert.rejects(t2.call('report.get_x', {}), (e: unknown) => e instanceof NoemaError && e.code === 'dependency.unavailable');
   assert.equal(s2.length, 0);
 });
+
+test('a call cannot replace the headers the transport sets, in any spelling', async () => {
+  const { t, seen } = setup([() => envelope({ ok: true })]);
+  await t.callWith(
+    'assign.publish',
+    {},
+    { headers: { Authorization: 'Bearer evil', 'Idempotency-Key': 'k', 'noema-tool-credential': 'abc' } },
+  );
+  assert.notEqual(seen[0]?.headers.get('authorization'), 'Bearer evil');
+  assert.notEqual(seen[0]?.headers.get('idempotency-key'), 'k');
+  assert.equal(seen[0]?.headers.get('noema-tool-credential'), 'abc');
+});

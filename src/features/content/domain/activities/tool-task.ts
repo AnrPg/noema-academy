@@ -85,6 +85,8 @@ export function checkToolTaskItem(a: Obj): string[] {
   else if (a.costNote != null) key(a.costNote, 'costNote', false);
   if (a.region != null && !(typeof a.region === 'string' && /^[a-z]{2}(-[a-z]+)+-\d{1,2}$/.test(a.region)))
     E.push('region must be a region of the tool (e.g. "eu-central-1")');
+  else if (typeof a.region === 'string' && /^(?:cn|us-gov|us-iso[a-z]?|eu-iso[a-z]?)-/.test(a.region))
+    E.push(`region ${a.region} is in another AWS partition (China, GovCloud, ISO): the tool reaches the standard partition only`);
 
   if (a.prepare != null) for (const m of prepareProblems(tool.id, a.prepare)) E.push(`prepare: ${m}`);
   // fixed read-only queries the author declares (Databricks SQL): one SELECT each, nothing that writes or calls out

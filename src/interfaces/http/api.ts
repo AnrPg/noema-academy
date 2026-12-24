@@ -15,7 +15,7 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
 import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
-import { decodeToolCredential } from '../../contracts/tool-task.ts';
+import { TOOL_CREDENTIAL_LIM, decodeToolCredential } from '../../contracts/tool-task.ts';
 import { TOOL_CREDENTIAL_OPERATIONS } from '../../contracts/operations/catalog/tools.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
 import { correlationOf, IDEMPOTENCY_KEY_PATTERN, invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
@@ -227,7 +227,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
           new NoemaError(
             'input.invalid',
             TOOL_CREDENTIAL_OPERATIONS.has(op.name)
-              ? 'Noema-Tool-Credential must be base64url of {kind, id?, secret, session?}'
+              ? `Noema-Tool-Credential must be base64url of {kind, id?, secret, session?, tenant?}, at most ${String(TOOL_CREDENTIAL_LIM.header)} characters`
               : `${op.name} takes no tool credential`,
             { params: { path: '/Noema-Tool-Credential', rule: 'pattern' } },
           ),

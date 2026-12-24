@@ -8,20 +8,36 @@ import assert from 'node:assert/strict';
 import type { ToolTaskSource } from '../tool.ts';
 
 const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
+/** a pack as tools/noema_lib.py builds it: `activities` is the registry {format, items, parts?} (review T2), each tool task its
+    activities.json entry with task.json merged in */
 const PACK = {
   id: 'data-eng',
-  activities: [
-    { id: 'quiz-1', runtime: 'quiz@1' },
-    {
-      id: 'orders-table',
-      runtime: 'tool-task@1',
-      tool: 'databricks@1',
-      checks: [{ id: 'table', path: 'unity.catalogs[name=main]', op: 'exists' }],
-      pass: 1,
-      queries: [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders' }],
-    },
-  ],
+  v: 3,
+  activities: {
+    format: 'noema.activities/v1',
+    items: [
+      { id: 'quiz-1', runtime: 'quiz@1', strings: {} },
+      {
+        id: 'orders-table',
+        runtime: 'tool-task@1',
+        entry: 'activities/orders-table/task.json',
+        tool: 'databricks@1',
+        environments: ['free-account'],
+        goal: 'goal',
+        steps: [
+          { id: 'make', text: 's1', hints: ['h1', 'h2'], checks: ['table'] },
+          { id: 'fill', text: 's2', hints: ['h3'], checks: ['table'] },
+        ],
+        checks: [{ id: 'table', path: 'unity.catalogs[name=main]', op: 'exists' }],
+        pass: 1,
+        queries: [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders' }],
+        strings: {},
+        sha256: '0'.repeat(64),
+      },
+    ],
+  },
 };
+const CHECKS = PACK.activities.items[1]?.checks;
 
 export function toolTaskSourceContract(name: string, make: (packs: Readonly<Record<string, unknown>>) => ToolTaskSource): void {
   describe(`ToolTaskSource contract: ${name}`, () => {
@@ -30,10 +46,17 @@ export function toolTaskSourceContract(name: string, make: (packs: Readonly<Reco
       const r = await s.find({ publisher: PUBLISHER, subject: 'data-eng', activityId: 'orders-table' });
       assert.ok(r.ok && r.value);
       assert.equal(r.value.tool, 'databricks@1');
-      assert.deepEqual(r.value.assertions, PACK.activities[1]?.checks);
+      assert.deepEqual(r.value.assertions, CHECKS);
       assert.equal(r.value.pass, 1);
+      assert.equal(r.value.hints, 3, 'the hints of every step, the most a learner can have used');
       assert.deepEqual(r.value.queries, [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders' }]);
       assert.match(r.value.packSha256, /^[0-9a-f]{64}$/);
+    });
+    test('an older pack whose activities are a plain list is read too', async () => {
+      const s = make({ [`${PUBLISHER}/old`]: { id: 'old', activities: PACK.activities.items } });
+      const r = await s.find({ publisher: PUBLISHER, subject: 'old', activityId: 'orders-table' });
+      assert.ok(r.ok && r.value);
+      assert.deepEqual(r.value.assertions, CHECKS);
     });
     test('no pack, no such activity, an activity that is not a tool task, a bad reference: null', async () => {
       const s = make({ [`${PUBLISHER}/data-eng`]: PACK });

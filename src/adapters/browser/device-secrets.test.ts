@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deviceSecretsContract } from '../../ports/contract/device-secrets.contract.ts';
 import { memoryDeviceSecrets } from '../memory/device-secrets.ts';
-import { browserDeviceSecrets, type SecretsBackend } from './device-secrets.ts';
+import { browserDeviceSecrets, forgetDeviceSecrets, type SecretsBackend } from './device-secrets.ts';
 
 function memoryBackend(): SecretsBackend & { all(): unknown[] } {
   const stores = new Map<string, Map<string, unknown>>();
@@ -49,4 +49,17 @@ test('the browser’s key cannot be read out, and each value has its own IV', as
   assert.equal(await browserDeviceSecrets({ backend: b }).get('a|x'), 'same');
   await b.delete('key', 'aes-gcm-1');
   assert.equal(await browserDeviceSecrets({ backend: b }).get('a|x'), null);
+});
+
+test('forgetDeviceSecrets: one account’s records go, the others stay; an empty prefix removes nothing', async () => {
+  const b = memoryBackend();
+  const s = browserDeviceSecrets({ backend: b });
+  await s.put('acc-1|tool:aws@1', 'a');
+  await s.put('acc-1|pref:localstack', 'http://localhost:4566');
+  await s.put('acc-10|tool:aws@1', 'b');
+  await s.put('acc-2|tool:aws@1', 'c');
+  assert.equal(await forgetDeviceSecrets('', b), 0);
+  assert.equal(await forgetDeviceSecrets('acc-1|', b), 2);
+  assert.deepEqual(await s.names(''), ['acc-10|tool:aws@1', 'acc-2|tool:aws@1']);
+  assert.equal(await s.get('acc-10|tool:aws@1'), 'b', 'the key still opens what is left');
 });

@@ -9,6 +9,7 @@
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
 import { isPrivateAddress } from '../../contracts/webhooks.ts';
+import { addressBytes, isSpecialAddress } from './addresses.ts';
 import { MAX_ANSWER, type ToolFetch } from './rest.ts';
 
 export interface PinnedFetchOptions {
@@ -60,21 +61,35 @@ function httpsSend(u: URL, address: string, init: Parameters<ToolFetch>[1]): Pro
   });
 }
 
-/** a ToolFetch that reaches only public addresses over https, pinned to the address it checked */
+/** errors after which the next checked address is tried (no answer came from this one) */
+const NEXT_ADDRESS = new Set(['ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'EADDRNOTAVAIL', 'EAFNOSUPPORT']);
+
+/** a ToolFetch that reaches only public addresses over https, pinned to an address it checked */
 export function pinnedFetch(o: PinnedFetchOptions = {}): ToolFetch {
   const resolve = o.resolve ?? systemResolve;
   const send = o.send ?? httpsSend;
+  const special = (a: string): boolean => isPrivateAddress(a) || isSpecialAddress(a);
   return async (url, init) => {
     const u = new URL(url);
     if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443'))
       throw new Error('tools are reached over https on port 443 only');
-    if (isPrivateAddress(u.hostname) || /^[\d.]+$|:/.test(u.hostname)) throw new Error('tools are reached by name, not by address');
+    if (addressBytes(u.hostname) || /^[\d.]+$|:/.test(u.hostname)) throw new Error('tools are reached by name, not by address');
     const addresses = await resolve(u.hostname);
-    const address = addresses[0];
-    if (!address) throw new Error('the tool’s name resolves to no address');
-    // every address of the name must be public: a name with one private address is refused whole
-    if (addresses.some(isPrivateAddress)) throw new Error('the tool’s name resolves to a private address');
-    const r = await send(u, address, init);
-    return { status: r.status, text: () => Promise.resolve(r.body) };
+    if (!addresses.length) throw new Error('the tool’s name resolves to no address');
+    // every address of the name must be public (IANA's special-purpose ranges, review T16): one private address refuses it whole
+    if (addresses.some(special)) throw new Error('the tool’s name resolves to a private address');
+    // the checked addresses in turn: one that cannot be reached (an IPv6 address on a host without IPv6) gives way to the next
+    let last: unknown = null;
+    for (const address of addresses) {
+      try {
+        const r = await send(u, address, init);
+        return { status: r.status, text: () => Promise.resolve(r.body) };
+      } catch (e) {
+        last = e;
+        const code = (e as { code?: unknown } | null)?.code;
+        if (init.signal?.aborted || typeof code !== 'string' || !NEXT_ADDRESS.has(code)) throw e;
+      }
+    }
+    throw last instanceof Error ? last : new Error('no address of the tool answered');
   };
 }

@@ -33,6 +33,21 @@ export interface AwsClientOptions {
 }
 
 export const REGION_RE = /^[a-z]{2}(-[a-z]+)+-\d{1,2}$/;
+/** the regions of AWS's other partitions (China, GovCloud, the ISO clouds): their hosts are not amazonaws.com, so this tool
+    refuses them with a clear message rather than calling a host that cannot answer (review T20) */
+export const OTHER_PARTITION_RE = /^(?:cn|us-gov|us-iso[a-z]?|eu-iso[a-z]?)-/;
+/** a bucket's region as GetBucketLocation answers it: empty (or null) is us-east-1, the legacy "EU" is eu-west-1 */
+export const bucketRegion = (location: string): string => {
+  const l = location.trim();
+  return !l ? 'us-east-1' : l === 'EU' ? 'eu-west-1' : l;
+};
+const regionError = (r: string): NoemaError =>
+  OTHER_PARTITION_RE.test(r)
+    ? new NoemaError('input.invalid', `${r} is in another AWS partition (China, GovCloud, ISO), which this tool does not reach`, {
+        params: { path: '/region', rule: 'tool.region' },
+      })
+    : new NoemaError('input.invalid', 'not an AWS region', { params: { path: '/region' } });
+const regionOk = (r: string): boolean => REGION_RE.test(r) && !OTHER_PARTITION_RE.test(r);
 /** LocalStack's well-known keys: it checks no signature, but every call is signed the same way as on AWS */
 const LOCALSTACK_KEYS: AwsKeys = { accessKeyId: 'test', secretAccessKey: 'test' };
 
@@ -95,7 +110,7 @@ export function awsClient(o: AwsClientOptions): AwsClient {
   const local = (o.localstackUrl ?? 'http://localhost:4566').replace(/\/+$/, '');
   const regionOf = (s: ToolSession): string | NoemaError => {
     const r = s.region ?? o.region ?? 'us-east-1';
-    return REGION_RE.test(r) ? r : new NoemaError('input.invalid', 'not an AWS region', { params: { path: '/region' } });
+    return regionOk(r) ? r : regionError(r);
   };
   const keysOf = (s: ToolSession): AwsKeys | NoemaError => {
     if (s.environment === 'localstack') return LOCALSTACK_KEYS;
@@ -118,7 +133,7 @@ export function awsClient(o: AwsClientOptions): AwsClient {
       const keys = keysOf(session);
       if (keys instanceof NoemaError) return err(keys);
       const signRegion = c.service === 'iam' && session.environment !== 'localstack' ? 'us-east-1' : (c.region ?? region);
-      if (!REGION_RE.test(signRegion)) return err(new NoemaError('input.invalid', 'not an AWS region', { params: { path: '/region' } }));
+      if (!regionOk(signRegion)) return err(regionError(signRegion));
       const base = session.environment === 'localstack' ? local : hostOf(c.service, signRegion);
       const q = Object.entries(c.query ?? {})
         .map(([k, v]) => `${uriEncode(k)}=${uriEncode(v)}`)

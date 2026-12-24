@@ -240,6 +240,13 @@
   margin: 0;
   font-size: 13px;
   color: var(--bad);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tt-err > p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .tt-err:empty {
   display: none;
@@ -529,7 +536,7 @@ html.tt-open {
   .tt-rail {
     flex-direction: column;
     border-bottom: 0;
-    border-right: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
     padding: 12px 8px;
     gap: 2px;
     overflow-y: auto;
@@ -563,7 +570,7 @@ html.tt-open {
 }
 .tt-menu {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 4px);
   z-index: 2;
   min-width: 220px;
@@ -594,10 +601,6 @@ html.tt-open {
 }
 .tt-mi:hover {
   background: var(--bg2);
-}
-[dir='rtl'] .tt-menu {
-  right: auto;
-  left: 0;
 }
 
 /* hints, the cost note, a watched step */
@@ -1085,4 +1088,106 @@ html.tt-open {
 .tt-fs h3[tabindex='-1']:focus,
 .tt-live:focus {
   outline: none;
+}
+
+/* review round 1 (T5, T8, T9, T11, T24) */
+/* a key is a text field drawn as dots, never a password field (no password manager offers to save it) */
+.tt-input.tt-secret {
+  -webkit-text-security: disc;
+  font-family: var(--mono);
+  letter-spacing: 0.08em;
+}
+/* on a phone the rail shows each stop's number and the current stop's words (the others' words stay for screen readers) */
+@media (max-width: 699px) {
+  .tt-rail button:not(.on) .rl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tt-rail button:not(.on) {
+    flex: 0 0 44px;
+  }
+  .tt-rail button.on {
+    flex: 1 1 auto;
+    max-width: 60%;
+    grid-auto-flow: column;
+    grid-template-columns: 26px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    padding-inline: 4px 8px;
+    background: var(--c-bg);
+  }
+}
+/* what the tool could not read: a short note above the list, and "not read" on the conditions it touches */
+.tt-partial {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+.tt-partial p {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.tt-partial .tt-i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--warn);
+  margin-block-start: 1px;
+}
+.tt-conds li.unread .tt-dot {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.tt-conds li.unread .o .why {
+  color: var(--warn);
+}
+.tt-verdict {
+  margin: 0;
+  outline: none;
+}
+/* how to start LocalStack for this site */
+.tt-lshelp {
+  color: var(--ink);
+}
+.tt-lshelp p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.tt-cmd {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg2);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+/* the command is one block: not the page's inline code pill on each wrapped line */
+.tt-cmd code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+.tt-ask {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
 }

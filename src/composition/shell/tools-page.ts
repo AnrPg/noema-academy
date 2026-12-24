@@ -4,7 +4,13 @@
  * build/runtimes.js: the page loads that piece the first time (NoemaCore.runtimes, as the activities do) and mounts it with the
  * account's settings (the courses' choices) and the frame's words. The row shows where tool tasks are switched on
  * (NOEMA_CONFIG.activities["tool-task@1"], opt-in, ADR 057) and the page answers its address always.
+ *
+ * Log out on a shared device (review T12): signing out (engine/cloud.js, the event noema:signout) removes that account's linked
+ * tools from this device — its keys and its LocalStack address in "noema-device-secrets" — without loading build/tools.js (no key
+ * is needed to delete). The account is noted first (localStorage), so a removal the page's reload cut short ends at the next
+ * start. Switching to another account keeps them: each account only ever reads its own (src/features/tool-tasks/application/links.ts).
  */
+import { forgetDeviceSecrets } from '../../adapters/browser/device-secrets.ts';
 import { h } from './dom.ts';
 import type { Chrome } from './host.ts';
 
@@ -61,34 +67,17 @@ const NAMES: Readonly<Record<string, string>> = {
 /** are tool tasks switched on here (the row on Data and sync shows then) */
 export const toolTasksOn = (): boolean => W().NOEMA_CONFIG?.activities?.['tool-task@1'] === true;
 
-/** the row "Linked tools" on Settings › Data and sync */
-export function linkedToolsRow(): HTMLElement | null {
-  if (!toolTasksOn()) return null;
-  return h(
-    'a',
-    { class: 'subrow ns-toolsrow', href: '#/me/tools' },
-    h(
-      'span',
-      { class: 'grow' },
-      h('b', {}, tE('engine.act.tool.set.title')),
-      h('div', { class: 'tiny' }, tE('engine.act.tool.set.rowSub')),
-    ),
-    h('span', { 'aria-hidden': 'true' }, '›'),
-  );
-}
-
 /** draws #/me/tools[/<tool>] */
 export function toolsPage(shell: ToolsPageShell, app: ToolsPageApp, tool: string | null): void {
   const known = tool && Object.prototype.hasOwnProperty.call(NAMES, tool) ? tool : null;
   const title = tE('engine.act.tool.set.title');
   const crumbs: (readonly [string, (string | null)?])[] = [
     [app.L('settings'), '#/me'],
-    [app.L('data'), '#/me/data'],
-    known ? [title, '#/me/tools'] : [title],
+    known ? [tE('engine.act.tool.set.accounts'), '#/me/tools'] : [tE('engine.act.tool.set.accounts')],
   ];
   if (known) crumbs.push([NAMES[known] ?? known]);
   const box = h('div', { class: 'ns-panel ns-tools' });
-  shell.page({ tab: 'me', crumbs, back: known ? '#/me/tools' : '#/me/data' }, h('h1', {}, known ? (NAMES[known] ?? known) : title), box);
+  shell.page({ tab: 'me', crumbs, back: known ? '#/me/tools' : '#/me' }, h('h1', {}, known ? (NAMES[known] ?? known) : title), box);
   const hash = location.hash;
   const fmt = (ms: number): string => {
     const d = new Date(ms);
@@ -131,3 +120,56 @@ export function toolsPage(shell: ToolsPageShell, app: ToolsPageApp, tool: string
     },
   );
 }
+
+/** the accounts whose linked tools are still to be removed from this device (not synced: it is this device's) */
+const WIPE_KEY = 'noema-tools-wipe';
+const pending = (): string[] => {
+  try {
+    const v = JSON.parse(globalThis.localStorage.getItem(WIPE_KEY) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && !!x) : [];
+  } catch {
+    return [];
+  }
+};
+const note = (list: readonly string[]): void => {
+  try {
+    if (list.length) globalThis.localStorage.setItem(WIPE_KEY, JSON.stringify(list));
+    else globalThis.localStorage.removeItem(WIPE_KEY);
+  } catch (e) {
+    // no localStorage (private mode, blocked storage): the removal is tried now only, and the reason kept in the console
+    console.warn('[noema] linked tools: pending removal not noted', e); // i18n-ignore (a console line)
+  }
+};
+
+/** removes the linked tools of these accounts from this device (and of any still noted) → the accounts done */
+export async function forgetLinkedTools(accounts: readonly string[], forget = forgetDeviceSecrets): Promise<readonly string[]> {
+  const all = [...new Set([...pending(), ...accounts.filter(Boolean)])];
+  if (!all.length) return [];
+  note(all);
+  const done: string[] = [];
+  for (const a of all) {
+    try {
+      await forget(`${a}|`);
+      done.push(a);
+    } catch (e) {
+      console.warn('[tools] the linked tools of an account could not be removed yet', e);
+    }
+  }
+  note(pending().filter(a => !done.includes(a)));
+  return done;
+}
+
+/** listens for sign-outs (once per page) and ends a removal a reload cut short */
+export function watchSignOut(): void {
+  const g = globalThis as { addEventListener?: typeof addEventListener; indexedDB?: IDBFactory; __noemaToolsWipe?: boolean };
+  if (!g.addEventListener || !g.indexedDB || g.__noemaToolsWipe) return;
+  g.__noemaToolsWipe = true;
+  g.addEventListener('noema:signout', (e: Event) => {
+    const person = (e as CustomEvent<{ person?: unknown } | null>).detail?.person;
+    if (typeof person === 'string' && person) void forgetLinkedTools([person]);
+  });
+  if (pending().length) void forgetLinkedTools([]);
+}
+
+// from the start of the page (build/ui.js): a sign-out on any screen removes the account's linked tools
+watchSignOut();

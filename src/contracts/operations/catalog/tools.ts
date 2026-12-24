@@ -41,7 +41,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Foundry): observe the tool with the learner’s key and grade the task’s assertions.',
     description:
-      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, the checks come from the published pack, not from the input. LocalStack is checked on the device, not here.',
+      'The key comes in the Noema-Tool-Credential header (base64url of {kind, id, secret, session?, tenant?}; kind aws-keys, token or entra-client), for this call only: it is not part of the input, not kept with the idempotency receipt, not logged and not stored. The server reaches only the tool’s own hosts (TOOL_CATALOG apiHosts) in a checked region; a learner’s own host (Databricks, Foundry) must match them and resolve to a public address. With publisher and subject, or with tenantId (which then needs them), the checks, pass and queries come from the published pack and never from the input: such a check is refused (input.constraint, rule tool.published) when the published task cannot be read. Only a learner’s own local pack is graded with the assertions sent (assertionsFrom device). Patterns of matches run in linear time; the published pack is read with a size cap and cached a few minutes. At most 30 checks a minute and two at a time per person. LocalStack is checked on the device, not here.',
     audiences: ['learner'],
     runs: 'server',
     mcp: false,
@@ -85,6 +85,10 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         assertions: arr(assertion, { minItems: 1, maxItems: TOOL_LIM.assertions }),
         hintsUsed: int({ minimum: 0, maximum: 100 }),
         pass: num({ minimum: 0, maximum: 1 }),
+        probe: bool({
+          description:
+            'a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher',
+        }),
       },
       ['activityId', 'tool', 'environment', 'assertions', 'hintsUsed'],
     ),
@@ -97,8 +101,10 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
         observedAt: str(),
         partial: arr(obj({ key: str(), code: str() }, ['key', 'code'])),
         assertionsFrom: oneOf(['published', 'device'], {
-          description: 'where the checks graded came from: the published pack, or (an unpublished or local pack) the device',
+          description:
+            'where the checks graded came from: the published pack, or (a learner’s own unpublished or local pack) the device — a device grade proves nothing to anyone else and never reaches an audit log',
         }),
+        probe: bool({ description: 'the answer of a link test: nothing was recorded' }),
       },
       ['score', 'passed', 'detail', 'results', 'observedAt'],
     ),
@@ -106,6 +112,7 @@ export const TOOL_OPERATIONS: readonly OperationDescriptor[] = [
       'tool.credential_missing',
       'tool.denied',
       'tool.unreachable',
+      'dependency.timeout',
       'plugin.unknown',
       'input.constraint',
       'dependency.unavailable',

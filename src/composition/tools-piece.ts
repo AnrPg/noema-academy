@@ -1,51 +1,126 @@
 /**
- * The device's tools for tool-task@1, in build/runtimes.js (docs/adr/057, docs/TOOL_TASKS.md §16): one set per page, made the
- * first time it is needed — the learner's secrets (DeviceSecrets: IndexedDB + AES-GCM under a non-extractable key; in memory
- * where the page has neither), the gateway with the AWS adapter at the learner's LocalStack, the check through our API
- * (learn.check_tool_task with the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl) and the
- * learner's linked tools. Handed to the runtime (RuntimeHost.tools and toolLinks) and to Settings › Linked tools
- * (window.__noemaToolsPiece.settings, mounted by src/composition/shell/tools-page.ts).
+ * The entry of build/tools.js (tools/esbuild.mjs, kind "lazy"; review T22): tool-task@1 and the device's tools, loaded only
+ * when a tool task first needs its runtime or Settings › Linked tools opens (src/composition/tools-door.ts, from
+ * build/runtimes.js). Nothing of it is on the path of the other activities. It holds (docs/adr/057, docs/TOOL_TASKS.md §16):
+ *   · the runtime's code (src/runtimes/tool-task) and its styles, put into the page once as a <style> (they are not in
+ *     engine.css);
+ *   · the learner's secrets (DeviceSecrets: IndexedDB + AES-GCM under a non-extractable key; in memory where the page has
+ *     neither), each record named by the open account (no shared fallback name: with no account, nothing is kept);
+ *   · the courses' choices (ToolPlaces) in the account's settings, read and written in one step on the account's store
+ *     (Noema.kv), the open lesson's copy (S.settings) told at once (review T30); a page without that store (a test page) gives
+ *     its own with useSettings;
+ *   · the gateway with the AWS adapter at the learner's LocalStack, and the check through our API (learn.check_tool_task with
+ *     the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl), naming the published pack the open
+ *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3).
+ * It hands itself over on globalThis.__noemaToolsPiece.
  */
+import css from '../runtimes/tool-task/css/tool-task.css' with { type: 'text' };
 import { OPERATION_KINDS, BODY_QUERIES } from '../contracts/generated/ops-sdk.ts';
 import { httpOpsTransport, type HttpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { browserDeviceSecrets } from '../adapters/browser/device-secrets.ts';
+import { settingsToolPlaces, type SettingsKv } from '../adapters/browser/tool-places.ts';
 import { memoryDeviceSecrets } from '../adapters/memory/device-secrets.ts';
 import type { DeviceSecrets } from '../ports/device-secrets.ts';
 import type { Tool } from '../ports/tool.ts';
-import type { RuntimeHost, RuntimeModule, RuntimePlugin } from '../runtimes/types.ts';
+import { readToolPlaces, withToolPlace, type ToolPlaces } from '../ports/tool-places.ts';
+import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
+import toolTaskModule from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
-import { createDeviceTools, type DeviceTools } from './tool-tasks-device.ts';
+import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
 
 interface PageGlobals {
   NOEMA_CONFIG?: { apiUrl?: unknown };
-  Noema?: { account?: { id?: string } | null };
+  Noema?: {
+    account?: { id?: string } | null;
+    kv?: (SettingsKv & { accountKey?(name: string): string }) | null;
+    subject?: { id?: unknown } | null;
+    subjectMeta?: { id?: unknown; publicFrom?: unknown; publicId?: unknown } | null;
+  };
   NoemaCloud?: { token?: () => Promise<string | null> };
   NoemaI18n?: { locale?: string };
+  /** the open lesson's copy of the account's settings (engine/src/10_core.js) */
+  S?: { settings?: Record<string, unknown> } | null;
 }
 const G = (): PageGlobals => globalThis as unknown as PageGlobals;
 
-/** the account settings a choice is kept in (the engine's copy in a lesson, the frame's on Settings): the last to ask wins */
+/** a page's own settings (a test page without the account's store) */
 export interface SettingsAccess {
   get(key: string): unknown;
   set(key: string, value: unknown): void;
 }
 
 export interface ToolsPiece {
+  /** tool-task@1 as the runtimes' registry loads it: its host given the device's tools */
+  readonly module: RuntimeModule;
   /** the device's tools (made once) */
   tools(o?: { readonly extra?: readonly Tool[] }): DeviceTools;
-  /** where the course's choices are read and written now */
+  /** where the courses' choices are kept on a page without the account's store (Noema.kv): a test page */
   useSettings(s: SettingsAccess): void;
   /** Settings › Linked tools: draws into box; → what to call when the page goes */
   settings(box: HTMLElement, d: Omit<ToolSettingsDeps, 'links'>): () => void;
 }
 
+const STYLE_ID = 'noema-tool-task-css';
+/** tool-task@1's styles, once per document */
+function style(doc: Document | undefined): void {
+  if (!doc?.head || doc.getElementById(STYLE_ID)) return;
+  const el = doc.createElement('style');
+  el.id = STYLE_ID;
+  el.textContent = css;
+  doc.head.append(el);
+}
+
 let made: DeviceTools | null = null;
-let settings: SettingsAccess = { get: () => undefined, set: () => undefined };
+let own: SettingsAccess | null = null;
 let transport: { url: string; t: HttpOpsTransport } | null = null;
 
 function secrets(): DeviceSecrets {
   const g = globalThis as { indexedDB?: IDBFactory; crypto?: Crypto };
   return g.indexedDB && g.crypto?.subtle ? browserDeviceSecrets() : memoryDeviceSecrets();
+}
+
+const account = (): string | null => {
+  const id = G().Noema?.account?.id;
+  return typeof id === 'string' && id ? id : null;
+};
+
+/** the courses' choices: in the account's settings on the app's store; else the page's own (useSettings) */
+function places(): ToolPlaces {
+  const page: ToolPlaces = {
+    all: () => readToolPlaces(own?.get('toolPlaces')),
+    set(subject, tool, place) {
+      own?.set('toolPlaces', withToolPlace(readToolPlaces(own.get('toolPlaces')), subject, tool, place));
+    },
+  };
+  const app = (): ToolPlaces | null => {
+    const kv = G().Noema?.kv;
+    if (!kv?.accountKey || !account()) return null;
+    const accountKey = kv.accountKey.bind(kv);
+    return settingsToolPlaces({
+      kv,
+      key: () => (account() ? accountKey('settings') : null),
+      mirror: v => {
+        const s = G().S?.settings;
+        if (s) s.toolPlaces = v;
+      },
+    });
+  };
+  return {
+    all: () => (app() ?? page).all(),
+    set: (subject, tool, place) => {
+      (app() ?? page).set(subject, tool, place);
+    },
+  };
+}
+
+/** the published pack the open course comes from: a course added from Explore (Noema.subjectMeta, src/composition/library-area.ts) */
+function published(): PublishedRef | null {
+  const N = G().Noema;
+  const m = N?.subjectMeta;
+  const open = N?.subject?.id;
+  if (!m || typeof m.publicFrom !== 'string' || typeof m.publicId !== 'string') return null;
+  if (typeof open === 'string' && typeof m.id === 'string' && m.id !== open) return null; // the meta of another subject
+  return { publisher: m.publicFrom, subject: m.publicId };
 }
 
 /** our API's transport, made for the address the page has */
@@ -70,18 +145,27 @@ function api(): HttpOpsTransport | null {
 }
 
 const piece: ToolsPiece = {
+  module: {
+    create: (host: RuntimeHost) => {
+      style((globalThis as { document?: Document }).document);
+      const { gateway, links } = piece.tools();
+      return toolTaskModule.create({ ...host, tools: gateway, toolLinks: links });
+    },
+  },
   tools(o = {}) {
     made ??= createDeviceTools({
       fetch: (url, init) => fetch(url, init),
       now: () => Date.now(),
       secrets: secrets(),
-      account: () => G().Noema?.account?.id ?? 'local',
-      settings: {
-        get: k => settings.get(k),
-        set: (k, v) => {
-          settings.set(k, v);
-        },
-      },
+      account,
+      places: places(),
+      published,
+      // anything answering at all: an opaque answer without CORS is enough (LocalStack running, but refusing this origin)
+      reachable: url =>
+        fetch(url, { mode: 'no-cors', cache: 'no-store' }).then(
+          () => true,
+          () => false,
+        ),
       call: G().NOEMA_CONFIG?.apiUrl
         ? (input, headers) => {
             const t = api();
@@ -96,30 +180,12 @@ const piece: ToolsPiece = {
     return made;
   },
   useSettings(s) {
-    settings = s;
+    own = s;
   },
   settings(box, d) {
+    style(box.ownerDocument);
     return mountToolSettings(box, { ...d, links: piece.tools().links });
   },
 };
 export const toolsPiece: ToolsPiece = Object.freeze(piece);
-
-/** tool-task@1's plugin, its host given the device's tools */
-export function withDeviceTools(p: RuntimePlugin): RuntimePlugin {
-  return Object.freeze({
-    ...p,
-    entry: () =>
-      p.entry().then((m): RuntimeModule => ({
-        create: (host: RuntimeHost) => {
-          toolsPiece.useSettings({
-            get: k => host.setting(k),
-            set: (k, v) => {
-              host.setSetting(k, v);
-            },
-          });
-          const { gateway, links } = toolsPiece.tools();
-          return m.create({ ...host, tools: gateway, toolLinks: links });
-        },
-      })),
-  });
-}
+(globalThis as { __noemaToolsPiece?: ToolsPiece }).__noemaToolsPiece = toolsPiece;

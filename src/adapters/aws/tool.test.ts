@@ -228,3 +228,40 @@ test('aws@1 prepare specs: what the content checks refuse', () => {
   assert.match(prepareProblems('aws@1', { tables: [{ name: 'orders', key: { name: 'id', type: 'X' } }] }).join(), /a table is/);
   assert.match(prepareProblems('aws@1', { users: [{ name: 'a b' }] }).join(), /a user is/);
 });
+
+test('aws@1 reads only the services the task names (T7); a legacy "EU" bucket is in eu-west-1, other partitions refused (T20)', async () => {
+  const urls: string[] = [];
+  const fetch: AwsFetch = url => {
+    urls.push(url);
+    const u = new URL(url);
+    const body =
+      u.pathname === '/'
+        ? '<ListAllMyBucketsResult><Buckets><Bucket><Name>old-logs</Name></Bucket></Buckets></ListAllMyBucketsResult>'
+        : u.search === '?location='
+          ? '<LocationConstraint>EU</LocationConstraint>'
+          : u.search === '?versioning='
+            ? '<VersioningConfiguration><Status>Enabled</Status></VersioningConfiguration>'
+            : '<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>';
+    return Promise.resolve({ status: 200, text: () => Promise.resolve(body) });
+  };
+  const t = awsTool({ fetch, now: () => NOW });
+  const o = await t.observe({ environment: 'real', region: 'eu-central-1', credential: KEY, parts: ['s3'] });
+  assert.ok(o.ok, o.ok ? '' : o.error.message);
+  assert.deepEqual(Object.keys(o.value.data), ['s3']);
+  assert.ok(
+    urls.every(u => new URL(u).host.startsWith('s3.')),
+    'no IAM, Lambda or DynamoDB call',
+  );
+  const b = (o.value.data.s3 as { buckets: { name: string; region: string; versioning: string }[] }).buckets[0];
+  assert.deepEqual([b?.name, b?.region, b?.versioning], ['old-logs', 'eu-west-1', 'Enabled']);
+  assert.ok(
+    urls.some(u => new URL(u).host === 's3.eu-west-1.amazonaws.com'),
+    'the bucket is read in eu-west-1',
+  );
+  for (const region of ['cn-north-1', 'us-gov-west-1', 'us-isob-east-1']) {
+    const r = await t.observe({ environment: 'real', region, credential: KEY });
+    assert.ok(!r.ok && r.error.code === 'input.invalid' && /another AWS partition/.test(r.error.message), region);
+  }
+  const none = await t.observe({ environment: 'real', region: 'eu-central-1', credential: KEY, parts: [] });
+  assert.ok(none.ok && Object.keys(none.value.data).length === 0, 'nothing asked, nothing read');
+});

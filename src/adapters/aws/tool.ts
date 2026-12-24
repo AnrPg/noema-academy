@@ -12,9 +12,19 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../kernel/result.ts';
 import { TOOL_CATALOG, TOOL_LIM, evaluate, type Json, type ToolDescriptor, type ToolSnapshot } from '../../contracts/tool-task.ts';
 import type { PrepareReceipt, ResetReport, Tool, ToolSession } from '../../ports/tool.ts';
-import { awsClient, credentialRefused, awsErrorCode, path, type AwsCall, type AwsClientOptions, type AwsResponse } from './client.ts';
+import {
+  awsClient,
+  bucketRegion,
+  credentialRefused,
+  awsErrorCode,
+  path,
+  type AwsCall,
+  type AwsClientOptions,
+  type AwsResponse,
+} from './client.ts';
 import { at, kids, parseXml, textOf, type XmlEl } from './xml.ts';
 import { readAwsPrepare } from '../../contracts/tool-prepare.ts';
+import { readParts } from '../tool-http/parts.ts';
 
 const DESCRIPTOR = TOOL_CATALOG['aws@1'] as ToolDescriptor;
 const MAX = TOOL_LIM.listItems;
@@ -99,8 +109,7 @@ export function awsTool(o: AwsClientOptions): Tool {
       if (s.environment !== 'localstack') {
         const loc = await must({ service: 's3', method: 'GET', path: path(name), query: { location: '' } }, s);
         if (!loc.ok) return loc;
-        const r = (xml(loc.value)?.text ?? '').trim();
-        region = r || 'us-east-1';
+        region = bucketRegion(xml(loc.value)?.text ?? '');
       }
       const where = region ? { region } : {};
       const ver = await must({ service: 's3', method: 'GET', path: path(name), query: { versioning: '' }, ...where }, s);
@@ -244,21 +253,22 @@ export function awsTool(o: AwsClientOptions): Tool {
 
   async function observe(s: ToolSession): AsyncResult<ToolSnapshot> {
     if (s.signal?.aborted) return err(new NoemaError('compute.cancelled', 'the call was stopped'));
-    const data: Obj = {};
-    const partial: { key: string; code: string }[] = [];
-    const parts: readonly [string, (x: ToolSession) => AsyncResult<Json>][] = [
-      ['s3', s3],
-      ['iam', iamPart],
-      ['lambda', lambda],
-      ['dynamodb', dynamodb],
-    ];
-    for (const [key, read] of parts) {
-      const r = await read(s);
-      if (r.ok) data[key] = r.value;
-      else if (r.error.code === 'tool.denied' && !credentialRefused(r.error)) partial.push({ key, code: r.error.code });
-      else return r;
-    }
-    if (partial.length === parts.length) return err(new NoemaError('tool.denied', 'the key may read none of S3, IAM, Lambda and DynamoDB'));
+    // only the services the task's assertions name, each within its share of the deadline, the snapshot under its byte cap
+    // (review T7); one at a time, so the calls keep their order (the recorded LocalStack replays need it)
+    const read = await readParts(
+      s,
+      [
+        ['s3', s3],
+        ['iam', iamPart],
+        ['lambda', lambda],
+        ['dynamodb', dynamodb],
+      ],
+      { now: o.now, refused: credentialRefused, concurrency: 1 },
+    );
+    if (!read.ok) return read;
+    const { data, partial } = read.value;
+    if (read.value.tried > 0 && read.value.denied === read.value.tried)
+      return err(new NoemaError('tool.denied', 'the key may read none of S3, IAM, Lambda and DynamoDB that the task needs'));
     return ok({ tool: DESCRIPTOR.id, environment: s.environment, at: o.now(), data, ...(partial.length ? { partial } : {}) });
   }
 

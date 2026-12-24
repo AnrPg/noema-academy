@@ -116,3 +116,12 @@ export function browserDeviceSecrets(o: { readonly backend?: SecretsBackend; rea
     },
   };
 }
+
+/** removes every value whose name starts with a prefix, without the key (nothing is decrypted): an account's records when it
+    logs out of a shared device (src/composition/shell/tools-page.ts, docs/adr/057 "The token rule") → how many were removed */
+export async function forgetDeviceSecrets(prefix: string, backend: SecretsBackend = indexedDbBackend(indexedDB)): Promise<number> {
+  if (!prefix) return 0; // never everything
+  const names = (await backend.keys(SECRETS)).filter(k => k.startsWith(prefix));
+  for (const n of names) await backend.delete(SECRETS, n);
+  return names.length;
+}

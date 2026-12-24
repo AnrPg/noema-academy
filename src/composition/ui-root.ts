@@ -35,7 +35,7 @@ import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
 import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
-import { linkedToolsRow, toolsPage } from './shell/tools-page.ts';
+import { toolTasksOn, toolsPage } from './shell/tools-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -742,6 +742,7 @@ export function createApp(win: Window = window): App {
         themes.putSettings({ world: w });
         shell.drawTabs();
       },
+      ...(toolTasksOn() ? { accounts: { title: tW('engine.act.tool.set.accounts'), sub: tW('engine.act.tool.set.accountsSub') } } : {}),
       workshop: {
         value: () => {
           const v = settings()['workshop'];
@@ -852,9 +853,6 @@ export function createApp(win: Window = window): App {
       shell.go(sec === 'help' ? '#/' : '#/me');
     };
     if (sec === 'data') {
-      // Linked tools (#/me/tools): the learner's own accounts for tool tasks, kept on this device (docs/TOOL_TASKS.md §16)
-      const tools = linkedToolsRow();
-      if (tools) body.before(tools);
       E.accView('cloud', body, close);
       const b2 = h('div', { class: 'accbody ns-accbody' });
       v.append(h('h2', { class: 'ns-h2' }, L('backup')), b2);

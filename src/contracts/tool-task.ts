@@ -8,6 +8,7 @@
    This module is pure (no I/O) so that the content checks (src/features/content), the runtime (src/runtimes/tool-task),
    the adapters (src/adapters/*) and the API's handler share one engine and one catalogue of tools. */
 import { fromBase64, toBase64, utf8Bytes, utf8Text } from '../kernel/bytes.ts';
+import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
 
 /** the runtime id of a tool task */
 export const TOOL_TASK = 'tool-task@1';
@@ -237,7 +238,7 @@ export interface Assertion {
   readonly op: AssertionOp;
   /** equals: the value; includes: a value the array must hold */
   readonly value?: Json;
-  /** matches: a regular expression (no repeated groups, no back-references, ≤ 200 characters) */
+  /** matches: a pattern of the linear-time subset of regular expressions (src/contracts/tool-pattern.ts; ≤ 200 characters) */
   readonly pattern?: string;
   /** range: the bounds of every number selected; count: the bounds of how many values the path selects */
   readonly min?: number;
@@ -374,18 +375,12 @@ export function select(data: Json, path: readonly PathSegment[]): Json[] {
   return nodes;
 }
 
-/** why a pattern of "matches" is refused, or null: a repeated group or a back-reference could take long on a long value */
+/** why a pattern of "matches" is refused, or null. A pattern is not run with RegExp (a backtracking engine: review T1) but
+    with the linear-time matcher of src/contracts/tool-pattern.ts, which takes a subset of RegExp's syntax: literals, classes,
+    anchors, ? * + {n,m} on one atom, groups and | never quantified, no back-references or look-arounds. */
 export function patternProblem(p: unknown): string | null {
-  if (typeof p !== 'string' || !p) return 'pattern must be a non-empty regular expression';
-  if (p.length > TOOL_LIM.pattern) return `pattern has at most ${String(TOOL_LIM.pattern)} characters`;
-  if (/\\[1-9]|\\k</.test(p)) return 'pattern: no back-references';
-  if (/\)(?:[*+?]|\{\d)/.test(p)) return 'pattern: a group may not be repeated (write the repetition inside the group)';
-  try {
-    new RegExp(p, 'u');
-  } catch {
-    return 'pattern is not a valid regular expression';
-  }
-  return null;
+  const c = compilePattern(p);
+  return c.ok ? null : c.why;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -552,9 +547,11 @@ export function evaluateOne(a: Assertion, data: Json): AssertionResult {
     case 'includes':
       return out(quant(v => Array.isArray(v) && (v as readonly Json[]).some(x => jsonEqual(x, a.value))));
     case 'matches': {
-      if (patternProblem(a.pattern)) return out(false);
-      const re = new RegExp(a.pattern ?? '', 'u');
-      return out(quant(v => typeof v === 'string' && re.test(v.slice(0, TOOL_LIM.matchChars))));
+      const c = compilePattern(a.pattern);
+      if (!c.ok) return out(false);
+      // one step budget for every value the path selects: a match that runs out of it fails (never runs long)
+      const budget = { left: PATTERN_LIM.steps };
+      return out(quant(v => typeof v === 'string' && c.pattern.test(v.slice(0, TOOL_LIM.matchChars), budget) === true));
     }
     case 'range':
       return out(quant(v => isNum(v) && (a.min === undefined || v >= a.min) && (a.max === undefined || v <= a.max)));
@@ -622,9 +619,14 @@ export const encodeToolCredential = (c: ToolCredential): string =>
     .replace(/\//g, '_')
     .replace(/=+$/, '');
 
-/** the credential of a header, or null when it is not one (at most 4 KB; the fields' sizes checked) */
+/** the sizes a credential header takes (review T13): a delegated Microsoft Entra token is often 2–4 KB, an AWS session token
+    with session tags or from SSO well over 1 KB; still bounded, under the API server's header limit (Node: 16 KB in all) */
+export const TOOL_CREDENTIAL_LIM = Object.freeze({ header: 12_288, secret: 6_144, session: 4_096, id: 256 });
+
+/** the credential of a header, or null when it is not one (at most TOOL_CREDENTIAL_LIM.header characters; the fields' sizes
+    checked) */
 export function decodeToolCredential(h: string): ToolCredential | null {
-  if (!/^[A-Za-z0-9_-]{8,4096}$/.test(h)) return null;
+  if (h.length > TOOL_CREDENTIAL_LIM.header || !/^[A-Za-z0-9_-]{8,}$/.test(h)) return null;
   try {
     const std = h.replace(/-/g, '+').replace(/_/g, '/');
     const bytes = fromBase64(std + '='.repeat((4 - (std.length % 4)) % 4));
@@ -633,11 +635,15 @@ export function decodeToolCredential(h: string): ToolCredential | null {
     if (!isRecord(v) || !(TOOL_CREDENTIAL_KINDS as readonly unknown[]).includes(v.kind)) return null;
     const kind = v.kind as ToolCredentialKind;
     const str = (x: unknown, max: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= max;
-    if (!str(v.secret, 2048) || (v.id !== undefined && !str(v.id, 256)) || (v.session !== undefined && !str(v.session, 2048))) return null;
+    const L = TOOL_CREDENTIAL_LIM;
+    if (!str(v.secret, L.secret) || (v.id !== undefined && !str(v.id, L.id)) || (v.session !== undefined && !str(v.session, L.session)))
+      return null;
     for (const k of Object.keys(v)) if (!['kind', 'id', 'secret', 'session', 'tenant'].includes(k)) return null;
     // a tenant belongs to an Entra app only, and an Entra app needs its client id and its tenant
     if (
-      kind === 'entra-client' ? !(str(v.id, 256) && typeof v.tenant === 'string' && ENTRA_TENANT_RE.test(v.tenant)) : v.tenant !== undefined
+      kind === 'entra-client'
+        ? !(str(v.id, L.id) && typeof v.tenant === 'string' && ENTRA_TENANT_RE.test(v.tenant))
+        : v.tenant !== undefined
     )
       return null;
     return {

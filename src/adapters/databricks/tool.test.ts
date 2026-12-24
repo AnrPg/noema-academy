@@ -180,3 +180,30 @@ test('databricks@1: a part the token may not read is partial; a refused token st
   const moved = await databricksTool({ fetch: forbid('/api/2.1/unity-catalog', 302), now: () => NOW }).observe(SESSION);
   assert.ok(!moved.ok && moved.error.code === 'tool.unreachable', 'a redirect is not followed');
 });
+
+test('databricks@1 reads only the parts the task names, the queries within the time left, a slow part as partial (T7)', async () => {
+  const f = fixtureFetch(FX);
+  f.setState('done');
+  const t = databricksTool({ fetch: f.fetch, now: () => NOW });
+  const w = await t.observe({ ...SESSION, queries: [], parts: ['warehouses'] });
+  assert.ok(w.ok, w.ok ? '' : w.error.message);
+  assert.deepEqual(Object.keys(w.value.data), ['warehouses']);
+  assert.deepEqual([...new Set(f.routes.map(r => r.split('?')[0]))], ['GET /api/2.0/sql/warehouses'], 'one call, not the whole workspace');
+  // the queries share the deadline: 8 s left gives a 6 s wait; 5 s left runs none (the API waits at least 5 s)
+  const q = await t.observe({ ...SESSION, parts: ['sql'], until: NOW + 8_000 });
+  assert.ok(q.ok, q.ok ? '' : q.error.message);
+  const sent = f.sent.filter(x => x.includes('/api/2.0/sql/statements')).pop() ?? '';
+  assert.equal((JSON.parse((JSON.parse(sent) as { init: { body: string } }).init.body) as { wait_timeout: string }).wait_timeout, '6s');
+  const late = await t.observe({ ...SESSION, parts: ['sql'], until: NOW + 5_000 });
+  assert.ok(late.ok);
+  assert.deepEqual(late.value.partial, [{ key: 'sql', code: 'dependency.timeout' }]);
+  // a part whose server never answers is left out in time; the others are exact
+  const hang: ToolFetch = (url, init) => (url.includes('/jobs/') ? new Promise(() => undefined) : f.fetch(url, init));
+  let clock = NOW;
+  const slow = databricksTool({ fetch: hang, now: () => clock });
+  clock = Date.now();
+  const s = await slow.observe({ ...SESSION, queries: [], parts: ['jobs', 'warehouses'], until: clock + 300 });
+  assert.ok(s.ok, s.ok ? '' : s.error.message);
+  assert.deepEqual(s.value.partial, [{ key: 'jobs', code: 'dependency.timeout' }]);
+  assert.ok(Array.isArray(s.value.data.warehouses));
+});

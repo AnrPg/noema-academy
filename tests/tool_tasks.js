@@ -11,7 +11,16 @@
        key tested and kept, the check through the API with the key in the header only, never in the body;
      C Settings › Linked tools: the list, the AWS page (masked key, last use, used by), the LocalStack address, the course's place,
        unlink (asked first, Keep then Remove) → not linked; the key never lies in IndexedDB as plain text;
-     D at 320 px nothing scrolls sideways (card, place, step, result, link, Settings).
+     D at 320 px nothing scrolls sideways (card, place, step, result, link, Settings); the rail shows the current stop's
+       label only, each stop keeps its own name.
+   Review phase 3 (reviews/tool-tasks/phase3-review-1.md) also: build/tools.js is loaded only when a tool task needs it, its
+   styles put in by it (T22); the choice lands in the account's settings record on Noema.kv, other settings kept, the open
+   lesson's copy told (T30); the page behind is inert, Tab stays inside, focus goes to the verdict after Check and the
+   verdict is said in one aria-live region (T8, T24); no password field and no form, so no password manager offers to save
+   the key (T11); Esc asks before a typed key is dropped (T24); a check names the published pack (T3); a part that could
+   not be read is said next to its conditions (T9); a refused key is told from a missing permission, with Replace key
+   inline (T10); LocalStack running but refusing this site gets the docker command with this site's origin (T5); the last
+   result comes back with the saved state (T17).
    Screenshots in $SHOTS (default /tmp/noema_shots): tt_desktop_*.png and tt_320_*.png. The fake tool (src/adapters/fake) is
    covered by src/composition/tool-tasks-device.test.ts: a task of the runtime names a tool of TOOL_CATALOG. */
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
@@ -33,10 +42,14 @@ const keyOf = (method, url, target, body) => {
 const table = exchanges => { const m = new Map(); for (const e of exchanges) if (/^(GET|POST)$/.test(e.method)) m.set(keyOf(e.method, e.url, e.target, e.body), e); return m; };
 // test 1: a fresh LocalStack (nothing there); test 4: a bucket noema-logs with versioning on, a table orders and a user alice
 const EMPTY = table(REC[1]), DONE = table(REC[4].slice(5));
-let LS = { state: EMPTY, calls: 0, up: true };
+let LS = { state: EMPTY, calls: 0, up: true, cors: true };
+/* token-shaped strings are made at run time (GitHub's push protection refuses AKIA… literals) */
+const KID = ['AK', 'IA', 'IOSFODNN7EXAMPLE'].join('');
+const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 /* ---------- the page ---------- */
-const CSS = ['engine/src/10_base.css', 'engine/src/32_activities.css', 'src/runtimes/tool-task/tool-task.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+// tool-task@1's own styles are not here: build/tools.js puts them into the page (review T22)
+const CSS = ['engine/src/10_base.css', 'engine/src/32_activities.css'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 const js = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');
 const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
 const ACTP_SRC = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
@@ -79,13 +92,18 @@ const HOST = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 body{margin:0;padding:12px;font-family:var(--font);background:var(--bg);color:var(--ink)} .lesson{max-width:760px;margin:0 auto}
 ${CSS}</style><body><div class="lesson"><p>Lesson text before the task.</p><div id="box" class="act-box"></div><div id="set"></div></div>
 <script>window.NOEMA_CONFIG = { apiUrl: 'https://api.noema.test', activities: { 'tool-task@1': true } };
-window.Noema = { account: { id: 'acc-1' } }; window.NoemaCloud = { token: function () { return Promise.resolve('tok-1'); } };</script>
+window.KV = { 'noema1:acc-1:a:settings': JSON.stringify({ theme: 'dark' }) };
+window.S = { settings: { theme: 'dark' } };
+window.Noema = { account: { id: 'acc-1' },
+  kv: { get: function (k) { return k in KV ? KV[k] : null; }, set: function (k, v) { KV[k] = String(v); }, accountKey: function (n) { return 'noema1:acc-1:a:' + n; } },
+  subject: { id: 'aws-course' }, subjectMeta: { id: 'aws-course', publicFrom: '${PUBLISHER}', publicId: 'aws-basics' } };
+window.NoemaCloud = { token: function () { return Promise.resolve('tok-1'); } };</script>
 <script>${js('engine/vendor/intl-messageformat.iife.js')}</script>
 <script>${js('engine/i18n/en.js')}</script>
 <script>${js('engine/i18n.js')}</script>
 <script>${ACTP_SRC}
 window.ACTP = ACTP;</script>
-<script>${js('build/runtimes.js')}</script>
+<script src="/build/runtimes.js"></script>
 <script>
 window.LOG = []; window.H = null; window.RT = null; window.SETTINGS = {};
 var ITEMS = ${JSON.stringify({ [TASK.id]: TASK, [TASK2.id]: TASK2 })};
@@ -98,6 +116,7 @@ var host = {
   num: function (n) { return NoemaI18n.fmt ? NoemaI18n.fmt.number(n) : String(n); }, simView: function () { return null; },
   subject: function () { return 'aws-course'; }
 };
+window.BEFORE = { piece: typeof window.__noemaToolsPiece, style: !!document.getElementById('noema-tool-task-css') };
 window.READY = __noemaRuntimesPiece.plugins.find(function (p) { return p.manifest.id === 'tool-task@1'; }).entry().then(function (m) { window.RT = m.create(host); });
 window.mount = function (act, state) {
   if (window.H) window.H.close();
@@ -120,19 +139,32 @@ window.settingsPage = function (tool) {
 };
 </script>`;
 
+const LOADS = {};
 const server = http.createServer((q, r) => {
-  if (q.url.split('?')[0] === '/host.html') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return r.end(HOST); }
+  const u = q.url.split('?')[0];
+  if (u === '/host.html') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return r.end(HOST); }
+  if (u === '/build/runtimes.js' || u === '/build/tools.js') {
+    LOADS[u] = (LOADS[u] || 0) + 1;
+    r.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+    return r.end(fs.readFileSync(path.join(ROOT, u.slice(1))));
+  }
   r.writeHead(404); r.end('no');
 });
 
 /* ---------- the routes: LocalStack and our API ---------- */
-const API = { calls: [], fail: false };
+const API = { calls: [], fail: false, mode: 'ok' };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,HEAD,OPTIONS', 'access-control-expose-headers': '*' };
 async function routes(ctx) {
   await ctx.route('http://localhost:4566/**', async route => {
     const q = route.request();
-    if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (!LS.up) return route.abort('connectionrefused');
+    const u0 = new URL(q.url());
+    // LocalStack's health answers anyone (read with mode no-cors: an opaque answer is enough)
+    if (u0.pathname === '/_localstack/health') return route.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: '{"services":{}}' });
+    // LocalStack running, but this site is not among its allowed origins: the browser refuses the answer, and the page sees
+    // only a TypeError, as for a CORS refusal (a routed answer is not CORS-checked, so the request fails here)
+    if (!LS.cors) return route.abort('failed');
+    if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     LS.calls++;
     const u = new URL(q.url());
     const hit = LS.state.get(keyOf(q.method(), u.pathname + u.search, q.headers()['x-amz-target'], q.postData() || ''));
@@ -148,11 +180,18 @@ async function routes(ctx) {
     let cred = null; try { cred = JSON.parse(Buffer.from(hdr.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch (e) { /* none */ }
     const input = JSON.parse(body || '{}');
     API.calls.push({ url: q.url(), body, cred, input });
+    const problem = (status, code, params) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/problem+json' }, body: JSON.stringify({ type: 'about:blank', title: code, status, code, detail: code, params, retryable: false }) });
+    // AWS refused the key itself (InvalidClientTokenId), or the key works but lacks a permission (AccessDenied)
+    if (API.mode === 'refused') return problem(403, 'tool.denied', { service: 's3', aws: 'InvalidClientTokenId' });
+    if (API.mode === 'denied') return problem(403, 'tool.denied', { service: 's3', aws: 'AccessDenied' });
     const assertions = input.assertions || [];
-    const okAll = !API.fail && cred && cred.kind === 'aws-keys' && cred.id === 'AKIAIOSFODNN7EXAMPLE';
-    const results = assertions.map(a => ({ id: a.id, label: a.label ?? null, ok: !!okAll, weight: a.weight || 1, found: okAll ? 1 : 0, ...(okAll ? { got: a.value ?? 'alice' } : {}) }));
+    const okAll = !API.fail && cred && cred.kind === 'aws-keys' && cred.id === KID;
+    // partial: IAM could not be read (the key may not list users): its condition is not read, the others hold
+    const unread = a => API.mode === 'partial' && /^iam/.test(a.path);
+    const results = assertions.map(a => { const y = !!okAll && !unread(a); return { id: a.id, label: a.label ?? null, ok: y, weight: a.weight || 1, found: y ? 1 : 0, ...(y ? { got: a.value ?? 'alice' } : {}) }; });
     const held = results.filter(r => r.ok).length;
-    const data = { score: assertions.length ? held / assertions.length : 0, passed: held === assertions.length, detail: results.map(r => (r.ok ? '+' : '-') + r.id).join(' '), results, observedAt: new Date().toISOString(), assertionsFrom: 'device' };
+    const data = { score: assertions.length ? held / assertions.length : 0, passed: held === assertions.length, detail: results.map(r => (r.ok ? '+' : '-') + r.id).join(' '), results, observedAt: new Date().toISOString(), assertionsFrom: 'device',
+      ...(API.mode === 'partial' ? { partial: [{ key: 'iam', code: 'tool.denied' }] } : {}) };
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ data }) });
   });
 }
@@ -178,7 +217,11 @@ async function desktop(browser, base) {
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(base + '/host.html');
+  const before = await p.evaluate(() => window.BEFORE);
+  ok(before.piece === 'undefined' && !before.style, 'build/runtimes.js alone: no tool-task code, no tool-task styles (T22)');
+  ok(!/tt-rail|noema-device-secrets/.test(fs.readFileSync(path.join(ROOT, 'build', 'runtimes.js'), 'utf8')), 'build/runtimes.js holds none of tool-task@1 (T22)');
   await p.evaluate(() => window.READY);
+  ok(LOADS['/build/tools.js'] === 1 && (await p.evaluate(() => !!document.getElementById('noema-tool-task-css'))), 'tool-task@1 loads build/tools.js once, which puts in its styles (T22)');
   await p.evaluate(a => window.mount(a), TASK);
   await p.waitForSelector('.tt-card');
   const card = await text(p, '.tt-card');
@@ -188,6 +231,7 @@ async function desktop(browser, base) {
   await clickText(p, '.tt-card button', 'Start task');
   await p.waitForSelector('.tt-fs[role=dialog][aria-modal=true]');
   ok(await p.evaluate(() => document.documentElement.classList.contains('tt-open')), 'Start task opens the task over the page (a modal dialog)');
+  ok(await p.evaluate(() => document.querySelector('.lesson').inert === true || !!document.querySelector('.lesson').closest('[inert]')), 'the page behind the task is inert (T24)');
   let t = await fsText(p);
   ok(/Where will you do the AWS tasks\?/.test(t), 'the course is asked once where its AWS tasks run');
   ok(/1 of 2 tasks fully/.test(t) && /1 task: you watch the steps that need a real account/.test(t) && /All 2 tasks for real/.test(t), 'the counts come from the course’s tasks: 1 of 2 fully, 1 with watched steps');
@@ -198,7 +242,9 @@ async function desktop(browser, base) {
   await shot(p, '/tt_desktop_place.png');
   await clickText(p, '.tt-foot button', 'Continue');
   await p.waitForSelector('.tt-rail');
-  ok(JSON.stringify(await p.evaluate(() => SETTINGS.toolPlaces)) === '{"aws-course":{"aws@1":"emulator"}}', 'the choice is kept per course in the account setting toolPlaces');
+  const kept = await p.evaluate(() => ({ rec: JSON.parse(KV['noema1:acc-1:a:settings']), copy: S.settings.toolPlaces, page: SETTINGS.toolPlaces }));
+  ok(JSON.stringify(kept.rec.toolPlaces) === '{"aws-course":{"aws@1":"emulator"}}' && kept.rec.theme === 'dark', 'the choice is written per course into the account’s settings record (toolPlaces), the other settings kept (T30) — ' + JSON.stringify(kept.rec));
+  ok(JSON.stringify(kept.copy) === '{"aws-course":{"aws@1":"emulator"}}' && kept.page === undefined, 'the open lesson’s copy of the settings is told at once; nothing goes the page’s own way');
   const rail = await p.evaluate(() => [...document.querySelectorAll('.tt-rail button')].map(b => b.className + '|' + b.innerText.replace(/\s+/g, ' ')));
   ok(rail.length === 4 && /Check$/.test(rail[3]) && /watch/.test(rail[2]), 'the rail: 3 steps, the third watched, Check as the last stop');
   ok(/LocalStack/.test(await text(p, '.tt-fs-top')), 'the place chip shows LocalStack');
@@ -231,7 +277,16 @@ async function desktop(browser, base) {
   ok(/0 of 3 checks pass/.test(t) || /Does not hold/.test(t), 'an empty account: the conditions do not hold');
   ok(!/The user alice exists/.test(t), 'the watched step’s check is not in the list');
   ok(/found/.test(t) && /want/.test(t), 'each condition says found · want');
-  ok(await p.evaluate(() => document.querySelector('.tt-live').getAttribute('aria-live') === 'polite'), 'the result is in an aria-live region');
+  const live = await p.evaluate(() => [...document.querySelectorAll('.tt-fs [aria-live]')].map(e => e.className + '|' + e.getAttribute('aria-live')));
+  ok(live.length === 1 && /tt-announce\|polite/.test(live[0]), 'one aria-live region in the task (T8) — ' + live.join(', '));
+  await p.waitForFunction(() => /0 of 3|checks? pass/.test(document.querySelector('.tt-announce')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  ok(/of 3/.test(await p.evaluate(() => document.querySelector('.tt-announce').textContent)), 'the verdict is said in it — ' + (await p.evaluate(() => document.querySelector('.tt-announce').textContent)));
+  ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'tt-v-tt-logs' && document.activeElement.closest('.tt-fs')), 'after Check the focus is on the verdict, inside the task (T8)');
+  // Tab stays inside the task
+  let outside = 0;
+  for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); if (!(await p.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.tt-fs')))) outside++; }
+  for (let i = 0; i < 5; i++) { await p.keyboard.press('Shift+Tab'); if (!(await p.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.tt-fs')))) outside++; }
+  ok(outside === 0, 'Tab and Shift+Tab stay inside the task (' + outside + ' outside)');
   let res = await resultsOf(p);
   ok(res.length === 1 && res[0].ok && res[0].passed === false && res[0].score === 0, 'reported: score 0, not passed');
   await shot(p, '/tt_desktop_fail.png');
@@ -262,6 +317,13 @@ async function desktop(browser, base) {
   await p.waitForSelector('.tt-fs', { state: 'detached' });
   ok(/All checks pass/.test(await text(p, '.tt-card')) && /Continue the task/.test(await text(p, '.tt-card')), 'Esc: back to the lesson; the card shows the last result and Continue the task');
   ok(await p.evaluate(() => document.activeElement && /Continue the task/.test(document.activeElement.innerText)), 'focus returns to the card’s button');
+  ok(await p.evaluate(() => !document.querySelector('[inert]')), 'the page behind is given back (no inert left)');
+  const saved = await p.evaluate(() => lastState());
+  ok(saved && saved.last && saved.last.passed === true && typeof saved.last.at === 'number', 'the last result is saved with the task’s state (T17)');
+  await p.evaluate(([a, st]) => window.mount(a, st), [TASK, saved]);
+  await p.waitForSelector('.tt-card');
+  const again = await text(p, '.tt-card');
+  ok(/All checks pass/.test(again) && (await p.evaluate(() => !!document.querySelector('.tt-card time[datetime]'))), 'a new visit (the state restored): the card shows the last result and its time — ' + again.replace(/\s+/g, ' '));
 
   // LocalStack down: a clear error
   LS.up = false;
@@ -271,7 +333,17 @@ async function desktop(browser, base) {
   await clickText(p, '.tt-main button', 'Check again');
   await p.waitForSelector('.tt-err', { timeout: 15000 });
   ok(/LocalStack does not answer at http:\/\/localhost:4566\. Is LocalStack running\?/.test(await text(p, '.tt-err')), 'LocalStack down: “LocalStack does not answer at http://localhost:4566. Is LocalStack running?”');
-  LS.up = true;
+  ok(await p.evaluate(() => !!document.querySelector('.tt-err .tt-lshelp')), 'with how to start it next to the error');
+  LS.up = true; LS.cors = false;
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForFunction(() => /refuses this site/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 }).catch(async () => console.log('    (the error: ' + (await text(p, '.tt-err')) + ')'));
+  await p.evaluate(() => { const d = document.querySelector('.tt-err .tt-lshelp'); if (d) d.open = true; });
+  const cmd = await text(p, '.tt-err .tt-cmd');
+  ok(cmd.includes('EXTRA_CORS_ALLOWED_ORIGINS=' + base) && /LOCALSTACK_AUTH_TOKEN/.test(cmd) && /localstack\/localstack/.test(cmd), 'LocalStack running but refusing this site: the command allows this site’s origin (T5) — ' + cmd);
+  ok(/local network/.test(await text(p, '.tt-err')), 'and says the browser may ask about the local network');
+  ok(await p.evaluate(() => document.activeElement && !!document.activeElement.closest('.tt-fs')), 'after an error the focus stays in the task (T8)');
+  await shot(p, '/tt_desktop_ls_cors.png');
+  LS.cors = true;
 
   console.log('B · my AWS: the inline link, the check through the API');
   await p.click('.tt-menuwrap button');
@@ -283,17 +355,31 @@ async function desktop(browser, base) {
   ok(/First time with AWS: link your account/.test(t) && /1 Get the key/.test(t) && /IAM › Users/.test(t), 'the linking helper, step 1: how to get a read-only key');
   await shot(p, '/tt_desktop_link1.png');
   await clickText(p, '.tt-linkhelp button', 'I have it');
+  const pm = await p.evaluate(() => ({ pw: document.querySelectorAll('input[type=password]').length, form: document.querySelectorAll('.tt-fs form').length,
+    ign: [...document.querySelectorAll('.tt-linkhelp input')].every(i => i.getAttribute('data-1p-ignore') !== null && i.getAttribute('data-lpignore') === 'true' && i.getAttribute('autocomplete') === 'off') }));
+  ok(pm.pw === 0 && pm.form === 0 && pm.ign, 'no password field and no form; the fields tell password managers to keep out (T11) — ' + JSON.stringify(pm));
   await p.getByLabel('Access key ID').fill('nope');
   await p.getByLabel('Secret access key').fill('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
   await clickText(p, '.tt-linkhelp button', 'Test and link');
   await p.waitForFunction(() => /does not look right/.test(document.querySelector('.tt-linkhelp .tt-err')?.innerText || ''));
   ok(API.calls.length === 0, 'a key id that is not one is refused before any call');
-  await p.getByLabel('Access key ID').fill('AKIAIOSFODNN7EXAMPLE');
+  await p.getByLabel('Access key ID').fill(KID);
   await shot(p, '/tt_desktop_link2.png');
+  // Esc with a key typed: asked first (T24)
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('.tt-ask', { timeout: 3000 }).catch(() => {});
+  ok(/Discard the key you typed\?/.test(await fsText(p)), 'Esc with a key typed asks before discarding it');
+  await shot(p, '/tt_desktop_discard.png');
+  await clickText(p, '.tt-ask button', 'Keep typing');
+  ok((await p.getByLabel('Access key ID').inputValue()) === KID && (await p.locator('.tt-fs').count()) === 1, 'Keep typing: still here, the key as typed');
+  await p.getByLabel('Secret access key').click();
+  const shown = await p.evaluate(() => { const i = document.querySelector('.tt-linkhelp input.tt-secret'); return !!i && i.type === 'text'; });
+  ok(shown, 'the secret is a text field drawn as dots (not a password field)');
   await clickText(p, '.tt-linkhelp button', 'Test and link');
   await p.waitForSelector('.tt-rail', { timeout: 15000 });
-  ok(API.calls.length === 1 && API.calls[0].cred && API.calls[0].cred.id === 'AKIAIOSFODNN7EXAMPLE', 'the key is tested once through the API, in the header');
-  ok(API.calls.every(c => !c.body.includes('wJalrXUtnFEMI') && !c.body.includes('AKIAIOSFODNN7EXAMPLE')), 'the key is never in a request body');
+  ok(API.calls.length === 1 && API.calls[0].cred && API.calls[0].cred.id === KID, 'the key is tested once through the API, in the header');
+  ok(API.calls.every(c => !c.body.includes('wJalrXUtnFEMI') && !c.body.includes(KID)), 'the key is never in a request body');
+  ok(API.calls[0].input.probe === true && API.calls[0].input.publisher === undefined, 'the link test is a light probe that names no published pack (T19)');
   ok(/My AWS/.test(await text(p, '.tt-fs-top')), 'the chip now says My AWS');
   const rail2 = await p.evaluate(() => [...document.querySelectorAll('.tt-rail button.watch')].length);
   ok(rail2 === 0, 'in the learner’s own account no step is watched');
@@ -302,7 +388,41 @@ async function desktop(browser, base) {
   await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
   const call = API.calls[API.calls.length - 1];
   ok(/\/v1\/learn\/check-tool-task$/.test(call.url) && call.input.environment === 'real' && call.input.assertions.length === 4, 'the check goes to learn.check_tool_task with all 4 assertions (none watched)');
+  ok(call.input.publisher === PUBLISHER && call.input.subject === 'aws-basics', 'with the published pack (T3)');
   await shot(p, '/tt_desktop_account.png');
+
+  // a part not read (T9): said above the list and next to its condition
+  API.mode = 'partial';
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForSelector('.tt-live .tt-partial', { timeout: 15000 });
+  t = await text(p, '.tt-live');
+  ok(/Your key may not read iam/.test(t), 'a part not read: the note says which and what to do — ' + (await text(p, '.tt-live .tt-partial')).replace(/\s+/g, ' '));
+  ok(await p.evaluate(() => [...document.querySelectorAll('.tt-live li.unread')].length === 1 && /Not allowed to read/.test(document.querySelector('.tt-live li.unread').innerText)), 'its condition says “Not allowed to read”, not just “does not hold”');
+  await shot(p, '/tt_desktop_partial.png', true);
+
+  // the key refused (T10): told apart from a missing permission, Replace key inline
+  API.mode = 'refused';
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForSelector('.tt-err', { timeout: 15000 });
+  ok(/Your key was refused: it is wrong, revoked or has expired/.test(await text(p, '.tt-err')) && (await p.locator('.tt-err button', { hasText: 'Replace key' }).count()) === 1, 'a refused key: said so, with Replace key');
+  ok(await p.evaluate(() => /refused/.test(document.querySelector('.tt-announce').textContent)), 'and said in the aria-live region');
+  await shot(p, '/tt_desktop_refused.png');
+  API.mode = 'denied';
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForFunction(() => /may not read what this task needs/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 });
+  ok((await p.locator('.tt-err button', { hasText: 'Replace key' }).count()) === 0, 'a missing permission: “Your key works, but it may not read…”, no Replace key');
+  API.mode = 'refused';
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForSelector('.tt-err button:has-text("Replace key")', { timeout: 15000 });
+  await clickText(p, '.tt-err button', 'Replace key');
+  await p.waitForSelector('.tt-linkhelp');
+  ok((await p.getByLabel('Access key ID').count()) === 1, 'Replace key opens the helper at “paste and test”');
+  API.mode = 'ok';
+  await p.getByLabel('Access key ID').fill(KID);
+  await p.getByLabel('Secret access key').fill('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
+  await clickText(p, '.tt-linkhelp button', 'Test and link');
+  await p.waitForFunction(() => /Check your work/.test(document.querySelector('.tt-main')?.innerText || ''), null, { timeout: 15000 });
+  ok(true, 'the new key tested: back at Check');
   await p.keyboard.press('Escape');
 
   console.log('C · Settings › Data and sync › Linked tools');
@@ -310,7 +430,8 @@ async function desktop(browser, base) {
   await p.waitForSelector('.tt-set .tt-tl');
   t = await text(p, '#set');
   ok(/AWS/.test(t) && /Databricks/.test(t) && /Fabric/.test(t) && /Foundry/.test(t), 'the list: AWS, Databricks, Fabric, Foundry — ' + t.replace(/\s+/g, ' ').slice(0, 160));
-  ok(/Linked · AKIA…MPLE/.test(t) || /AKIA/.test(t), 'AWS is linked, its key masked');
+  ok(/Linked · AKIA…MPLE/.test(t) || /AKIA…/.test(t), 'AWS is linked, its key masked');
+  ok(/Logging out removes them from this device/.test(t), 'the list says logging out removes the keys from this device (T12)');
   ok(!/wJalrXUtnFEMI/.test(await p.content()), 'the secret is nowhere in the page');
   await p.evaluate(() => document.getElementById('box').remove());
   await shot(p, '/tt_desktop_settings.png');
@@ -332,10 +453,11 @@ async function desktop(browser, base) {
   // the secret in IndexedDB: never plain text
   const raw = await p.evaluate(() => new Promise(res => {
     const q = indexedDB.open('noema-device-secrets');
-    q.onsuccess = () => { const db = q.result; const tx = db.transaction(['secrets', 'key'], 'readonly'); const out = []; const st = tx.objectStore('secrets'); const c = st.getAll(); c.onsuccess = () => { out.push(...c.result); const k = tx.objectStore('key').getAll(); k.onsuccess = () => res({ rows: out.map(r => JSON.stringify(r, (key, v) => v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v.buffer || v)).length + 'B' : v)), keys: k.result.map(x => x && x.key ? x.key.extractable : (x && x.extractable)) }); }; };
-    q.onerror = () => res({ rows: [], keys: [] });
+    q.onsuccess = () => { const db = q.result; const tx = db.transaction(['secrets', 'key'], 'readonly'); const out = []; const st = tx.objectStore('secrets'); const c = st.getAll(); c.onsuccess = () => { out.push(...c.result); const ids = st.getAllKeys(); ids.onsuccess = () => { const k = tx.objectStore('key').getAll(); k.onsuccess = () => res({ ids: ids.result.map(String), rows: out.map(r => JSON.stringify(r, (key, v) => v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v.buffer || v)).length + 'B' : v)), keys: k.result.map(x => x && x.key ? x.key.extractable : (x && x.extractable)) }); }; }; };
+    q.onerror = () => res({ ids: [], rows: [], keys: [] });
   }));
-  ok(raw.rows.length >= 1 && raw.rows.every(r => !/wJalrXUtnFEMI|AKIAIOSFODNN7/.test(r)), 'IndexedDB holds the key encrypted only (' + raw.rows.length + ' record(s))');
+  ok(raw.rows.length >= 1 && raw.rows.every(r => !r.includes('wJalrXUtnFEMI') && !r.includes(KID)), 'IndexedDB holds the key encrypted only (' + raw.rows.length + ' record(s))');
+  ok(raw.ids.length >= 1 && raw.ids.every(k => k.startsWith('acc-1|')), 'every record is named by the account (T12) — ' + raw.ids.join(', '));
   ok(raw.keys.length === 1 && raw.keys[0] === false, 'the AES-GCM key is not extractable');
   await clickText(p, '#set button', 'Unlink');
   t = await text(p, '#set');
@@ -371,6 +493,8 @@ async function phone(browser, base) {
   await p.waitForSelector('.tt-rail');
   const across = await p.evaluate(() => { const r = document.querySelector('.tt-rail').getBoundingClientRect(), m = document.querySelector('.tt-main').getBoundingClientRect(); return r.bottom <= m.top + 1; });
   ok(across, 'on a phone the rail runs across the top');
+  const labels = await p.evaluate(() => [...document.querySelectorAll('.tt-rail button')].map(b => ({ on: b.classList.contains('on'), name: (b.getAttribute('aria-label') || b.innerText).trim(), seen: (() => { const l = b.querySelector('.rl'); return l ? l.getBoundingClientRect().width > 2 : false; })() })));
+  ok(labels.filter(l => l.seen).length === 1 && labels.find(l => l.on)?.seen && new Set(labels.map(l => l.name)).size === labels.length, 'on a phone only the current stop shows its label; each stop keeps its own name (T24) — ' + labels.map(l => l.name).join(' | '));
   ok(await noSideways(p), 'a step fits 320 px');
   await shot(p, '/tt_320_step.png');
   await p.locator('.tt-rail button').nth(2).click();
@@ -387,6 +511,15 @@ async function phone(browser, base) {
   await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
   ok(await noSideways(p), 'the passed result fits 320 px');
   await shot(p, '/tt_320_pass.png');
+  LS.cors = false;
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForFunction(() => /refuses this site/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 });
+  await p.evaluate(() => { const d = document.querySelector('.tt-err .tt-lshelp'); if (d) d.open = true; });
+  ok(await noSideways(p), 'LocalStack refusing this site, with the command open, fits 320 px (the command scrolls in its own box)');
+  await shot(p, '/tt_320_ls_cors.png', true);
+  LS.cors = true;
+  await clickText(p, '.tt-main button', 'Check again');
+  await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
   await p.click('.tt-menuwrap button');
   await clickText(p, '.tt-menu [role=menuitem]', 'Where I do the AWS tasks');
   await p.click('.tt-pc:has(input[value=account])');

@@ -29,6 +29,11 @@ export interface ToolSession {
   readonly queries?: readonly ToolQuery[];
   /** a call that takes longer is stopped */
   readonly signal?: AbortSignal;
+  /** the top-level keys of describe().observes to read (review T7: only what the task's assertions name); none: all of them */
+  readonly parts?: readonly string[];
+  /** when the observation must be over (epoch ms, the adapter's clock): an adapter shares the time out between its parts and
+      queries, and a part that cannot finish in time is left out as `partial` (code dependency.timeout) */
+  readonly until?: number;
 }
 
 /** what prepare() made, so that reset() removes exactly that and nothing the learner made */
@@ -89,6 +94,8 @@ export interface ToolCheckRequest {
   readonly subject?: string;
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
+  /** a link's test: one assertion, only its part read, no event and no audit (learn.check_tool_task probe, review T19) */
+  readonly probe?: boolean;
   readonly pass?: number;
 }
 
@@ -98,6 +105,8 @@ export interface PublishedToolTask {
   readonly assertions: readonly Assertion[];
   readonly pass?: number;
   readonly queries?: readonly ToolQuery[];
+  /** how many hints its steps have in all: the most a learner can have used (the server clamps hintsUsed to it) */
+  readonly hints?: number;
   /** the sha256 of the pack file it was read from (the provenance of the check) */
   readonly packSha256: string;
 }
