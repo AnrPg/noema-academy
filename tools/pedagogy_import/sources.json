@@ -1,0 +1,8 @@
+{
+ "releases": {
+  "1.0.0": {
+   "commit": "f4a286df773e8c98026dc9fa65269a22fa175217",
+   "note": "not recorded when 1.0.0 was made (PD1-CAT); found afterwards as the newest commit of Little Kenling's main (2026-12-22, 'Merge GitHub main (PRs 123, 124 …)') whose fresh import gives 1.0.0 byte for byte"
+  }
+ }
+}

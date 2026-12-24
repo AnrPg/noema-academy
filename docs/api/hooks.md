@@ -421,6 +421,7 @@ Input:
           "LearningExportRequested",
           "LessonPlanCreated",
           "LessonPlanPublished",
+          "LessonPlanUpdated",
           "LibraryItemApproved",
           "LibraryItemPublished",
           "LibraryItemRejected",
@@ -538,7 +539,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 209
+      "maxItems": 210
     },
     "description": {
       "type": "string",

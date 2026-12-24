@@ -3,14 +3,19 @@
  * the ACL (acl.mts) → library/pedagogy/<version>.json, a release noema-api imports with pedagogy.import_release.
  * Deterministic: the same source, additions (noema.json), id table (idmap.json) and approved corrections (corrections.json)
  * give the same bytes. A release never changes: a version already written with other content is refused.
+ * Each release records the source commit it was made from (sources.json): a release is made only from a clean checkout,
+ * and --check imports afresh from THAT commit (git archive of the checkout into a temporary folder), so the check holds
+ * however far the source has moved on since.
  *
  *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.0.0
- *     [--out <file>] [--check]   (--check: only compare with the file already written)
+ *     [--out <file>] [--check]   (--check: only compare with the file already written, imported from its recorded commit)
  *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --decisions
  *     prints the decisions pedagogy.import_release carries with the release: the proposals its corrections came from
  *     (approved) and those listed under "rejected" in corrections.json.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policyFor, type Binding } from '../../src/features/agents/domain/policy.ts';
@@ -25,6 +30,38 @@ const arg = (name: string): string | undefined => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const readJson = <T,>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as T;
+
+/** what a release is read from in the source: its code (the ontology and the modules it imports) and the learning units (read_source.mts) */
+export const SOURCE_PATHS = ['src', 'content/learning'] as const;
+/** the source commit each release was made from: version → { commit } (sources.json) */
+export type SourceCommits = Readonly<Record<string, { readonly commit: string; readonly note?: string }>>;
+export const SOURCES_FILE = path.join(HERE, 'sources.json');
+export const sourceCommits = (): SourceCommits => (fs.existsSync(SOURCES_FILE) ? readJson<{ releases: SourceCommits }>(SOURCES_FILE).releases : {});
+
+const git = (root: string, ...args: string[]): string => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+
+/** The checkout's commit, refused when what the importer reads has changes not committed (a release must be reproducible). */
+const cleanCommit = (root: string): string => {
+  const commit = git(root, 'rev-parse', 'HEAD');
+  if (git(root, 'status', '--porcelain', '--', ...SOURCE_PATHS))
+    throw new Error(`${root}: ${SOURCE_PATHS.join(', ')} have changes not committed; a release is made from a commit`);
+  return commit;
+};
+
+/** The source as it was at a commit: the paths the importer reads, extracted from the checkout's history (read-only). */
+const sourceAt = (root: string, commit: string): string => {
+  try {
+    git(root, 'cat-file', '-e', `${commit}^{commit}`);
+  } catch {
+    throw new Error(`${root} does not have the commit ${commit} this release was made from: run git -C ${root} fetch`);
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pedagogy-source-'));
+  const tar = path.join(dir, 'source.tar');
+  execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
+  execFileSync('tar', ['-xf', tar, '-C', dir]);
+  fs.rmSync(tar);
+  return dir;
+};
 
 export const SOURCE_NAME = 'Little Kenling pedagogy ontology (its ADRs 0017, 0019, 0020), through the noema-academy ACL';
 
@@ -60,7 +97,14 @@ const main = async (): Promise<void> => {
   const version = arg('version') ?? '1.0.0';
   const out = path.resolve(arg('out') ?? path.join(ROOT, 'library/pedagogy', `${version}.json`));
   const idmapFile = path.join(HERE, 'idmap.json');
-  const { snapshot, revision } = await readSource(sourceRoot);
+  const check = process.argv.includes('--check');
+  const recorded = sourceCommits()[version]?.commit;
+  if (check && !recorded) throw new Error(`no source commit is recorded for ${version} in ${path.relative(ROOT, SOURCES_FILE)}`);
+  const revision = check && recorded ? recorded : cleanCommit(sourceRoot);
+  const readFrom = check ? sourceAt(sourceRoot, revision) : sourceRoot;
+  const { snapshot } = await readSource(readFrom).finally(() => {
+    if (readFrom !== sourceRoot) fs.rmSync(readFrom, { recursive: true, force: true });
+  });
   const additions = readJson<NoemaAdditions>(path.join(HERE, 'noema.json'));
   const corrections = readJson<{ corrections: ApprovedCorrection[] }>(path.join(HERE, 'corrections.json')).corrections;
   const idmap = fs.existsSync(idmapFile) ? readJson<IdMap>(idmapFile) : undefined;
@@ -81,16 +125,21 @@ const main = async (): Promise<void> => {
   const text = releaseText(release);
   const hash = releaseHash(release);
   const had = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
-  if (process.argv.includes('--check')) {
-    if (had !== text) throw new Error(`${path.relative(ROOT, out)} differs from a fresh import of ${sourceRoot} (${revision})`);
-    console.log(`pedagogy_import: ${path.relative(ROOT, out)} is what the source gives (${hash})`);
+  if (check) {
+    if (had !== text) throw new Error(`${path.relative(ROOT, out)} differs from a fresh import of ${sourceRoot} at ${revision}`);
+    console.log(`pedagogy_import: ${path.relative(ROOT, out)} is what the source gives at ${revision} (${hash})`);
     return;
   }
   if (had !== null && had !== text)
     throw new Error(`${path.relative(ROOT, out)} exists with other content: a release never changes; write a new --version`);
+  if (recorded && recorded !== revision)
+    throw new Error(`${version} was made from ${recorded}, not ${revision}: a release never changes; write a new --version`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);
   fs.writeFileSync(idmapFile, `${JSON.stringify(ids, null, 1)}\n`);
+  const releases = { ...sourceCommits(), [version]: { commit: revision } };
+  const sorted = Object.fromEntries(Object.entries(releases).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
+  fs.writeFileSync(SOURCES_FILE, `${JSON.stringify({ releases: sorted }, null, 1)}\n`);
   for (const n of notes) console.log(`  note: ${n}`);
   console.log(
     `pedagogy_import: ${path.relative(ROOT, out)} — ${String(release.axes.length)} axes, ${String(release.terms.length)} terms, ` +

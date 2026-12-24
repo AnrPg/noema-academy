@@ -1,0 +1,59 @@
+{
+  "@@locale": "en",
+  "inst.tdev.criterion.accuracy": "Accuracy",
+  "@inst.tdev.criterion.accuracy": {
+    "description": "A criterion of diagnostic competence: the hypothesis names the virtual learner’s hidden misconception. One or two words."
+  },
+  "inst.tdev.criterion.probing": "Probing",
+  "@inst.tdev.criterion.probing": {
+    "description": "A criterion of diagnostic competence: the questions asked tell the possible ideas apart. One or two words."
+  },
+  "inst.tdev.criterion.reconstruction": "Error reconstruction",
+  "@inst.tdev.criterion.reconstruction": {
+    "description": "A criterion of diagnostic competence: predicting the learner’s other answers and naming the kind of error. One or two words."
+  },
+  "inst.tdev.criterion.assessment": "Judging the questions",
+  "@inst.tdev.criterion.assessment": {
+    "description": "A criterion of diagnostic competence: judging which exercises tell two ideas apart (assessment of assessment). One to three words."
+  },
+  "inst.tdev.engine.dialogue@1": "Classroom moments",
+  "@inst.tdev.engine.dialogue@1": {
+    "description": "The kind of a short teaching simulation: a classroom situation, one move at a time. Two or three words."
+  },
+  "inst.tdev.engine.diagnosis@1": "Diagnosing a learner",
+  "@inst.tdev.engine.diagnosis@1": {
+    "description": "The kind of a short teaching simulation: finding the hidden idea behind a virtual learner’s errors. Two or three words."
+  },
+  "inst.tdev.suggestion.misconceptions_in_class": "{classes, plural, one {A wrong answer recurs in one of your classes: practise finding the idea behind it} other {A wrong answer recurs in # of your classes: practise finding the idea behind it}}",
+  "@inst.tdev.suggestion.misconceptions_in_class": {
+    "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes show the pattern."
+  },
+  "inst.tdev.suggestion.stuck_items": "{classes, plural, one {One of your classes gets stuck on several exercises: practise retrieval and feedback} other {# of your classes get stuck on several exercises: practise retrieval and feedback}}",
+  "@inst.tdev.suggestion.stuck_items": {
+    "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes get stuck on several exercises."
+  },
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Some learners in one of your classes need help: practise wait time and open questions} other {Some learners in # of your classes need help: practise wait time and open questions}}",
+  "@inst.tdev.suggestion.learners_need_help": {
+    "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes have learners who need help."
+  },
+  "inst.tdev.suggestion.diagnostic_accuracy": "Your diagnoses often miss the hidden idea: practise one more",
+  "@inst.tdev.suggestion.diagnostic_accuracy": {
+    "description": "A private training suggestion, seen only by the teacher, from their own diagnostic profile (criterion accuracy is weak)."
+  },
+  "inst.tdev.suggestion.diagnostic_probing": "Ask questions that tell the ideas apart: practise one more diagnosis",
+  "@inst.tdev.suggestion.diagnostic_probing": {
+    "description": "A private training suggestion, seen only by the teacher, from their own diagnostic profile (criterion probing is weak)."
+  },
+  "inst.tdev.suggestion.diagnostic_reconstruction": "Predict what the learner would answer next: practise one more diagnosis",
+  "@inst.tdev.suggestion.diagnostic_reconstruction": {
+    "description": "A private training suggestion, seen only by the teacher, from their own diagnostic profile (criterion reconstruction is weak)."
+  },
+  "inst.tdev.suggestion.diagnostic_assessment": "Judge which questions tell two ideas apart: practise one more diagnosis",
+  "@inst.tdev.suggestion.diagnostic_assessment": {
+    "description": "A private training suggestion, seen only by the teacher, from their own diagnostic profile (criterion assessment is weak)."
+  },
+  "inst.tdev.suggestion.first_steps": "Start with two short simulations: a classroom moment and a diagnosis",
+  "@inst.tdev.suggestion.first_steps": {
+    "description": "A private training suggestion for a teacher who has not trained yet."
+  }
+}

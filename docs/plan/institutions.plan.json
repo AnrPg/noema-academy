@@ -2985,7 +2985,7 @@
    "gate_fixture": "tests/pedagogy_import.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PD2-PLAN",
@@ -3050,7 +3050,7 @@
    "gate_fixture": "tests/dimension_check.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "TD0-BASE",
@@ -3089,10 +3089,12 @@
     "tdev.get_rehearsal",
     "tdev.get_simulation_view",
     "tdev.replay",
+    "tdev.set_enabled",
     "tdev.start_rehearsal",
     "tdev.start_simulation"
    ],
    "events": [
+    "RehearsalCompleted",
     "RehearsalStarted",
     "SimulationActionTaken",
     "SimulationCompleted",
@@ -3103,7 +3105,7 @@
    "gate_fixture": "tests/simulation_seed.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "PD2-AI",
@@ -3147,7 +3149,7 @@
    "gate_fixture": "tests/draft_review.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-PED",
@@ -3169,7 +3171,8 @@
     "C16"
    ],
    "adrs": [
-    "027"
+    "027",
+    "064"
    ],
    "patterns": [
     "Policy",
@@ -3195,6 +3198,7 @@
     "pedagogy.preview_plan",
     "pedagogy.publish_policy",
     "pedagogy.save_binding",
+    "plan.list_class_predictions",
     "plan.record_class_prediction"
    ],
    "events": [
@@ -3206,7 +3210,7 @@
    "gate_fixture": "tests/pedagogy_policy.js + tests/teacher_prediction.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "done"
   },
   {
    "id": "LX-TDX",
@@ -3257,7 +3261,7 @@
    "gate_fixture": "tests/diagnostic_competence.js + tests/training_suggestions.js",
    "migration": "Προσθετικό: καμία υπάρχουσα ροή του noema-academy δεν αλλάζει συμπεριφορά.",
    "rollback": "Feature flag ανά tenant σε off· τα δεδομένα μένουν, η λειτουργία κρύβεται.",
-   "status": "planned"
+   "status": "in_progress"
   },
   {
    "id": "UI-3",

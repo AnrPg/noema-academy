@@ -1,0 +1,51 @@
+/**
+ * LessonPlanStore (plan PD2-PLAN, docs/adr/060): a tenant's learning outcomes, the frameworks they came with, their maps
+ * to items and to other outcomes, and its lesson plans. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as
+ * the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and the trigger of
+ * cloud/sql/institutions/033_lesson_plans.sql decide: a tenant's members read its outcomes, frameworks and maps; its
+ * teachers and managers define and map outcomes in their own name, its managers import frameworks; a plan is read by its
+ * author, the teachers of its class and the managers, and once published by the class's learners; it changes only while
+ * a draft (its author, a teacher of its class, a manager), is published once, and then never changes.
+ * Memory: src/adapters/memory/planning.ts; Postgres: src/adapters/postgres/planning.ts. Contract:
+ * src/ports/contract/planning.contract.ts.
+ */
+import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap, PlanStatus } from '../contracts/planning.ts';
+
+export interface OutcomeQuery {
+  readonly frameworkId?: string;
+  readonly subject?: string;
+  readonly limit: number;
+}
+
+export interface PlanQuery {
+  readonly classId?: string;
+  readonly status?: PlanStatus;
+  readonly limit: number;
+}
+
+export interface LessonPlanStore {
+  /** Keep an outcome (its id is new); never changed. */
+  addOutcome(o: LearningOutcome): Promise<void>;
+  /** The outcomes named, as the person may read them (ids not found are left out). */
+  outcomesById(tenantId: string, ids: readonly string[]): Promise<readonly LearningOutcome[]>;
+  /** A tenant's outcomes, by framework and code, then by when they were made. */
+  outcomes(tenantId: string, q: OutcomeQuery): Promise<readonly LearningOutcome[]>;
+  /** The framework kept under this name and version, or null. */
+  framework(tenantId: string, name: string, version: string): Promise<OutcomeFramework | null>;
+  /** Keep a framework and its outcomes together (the outcomes name it). */
+  addFramework(f: OutcomeFramework, outcomes: readonly LearningOutcome[]): Promise<void>;
+  /** Keep a map of an outcome; never changed. */
+  addMap(m: OutcomeMap): Promise<void>;
+  /** The maps of these outcomes (as the outcome or as the target). */
+  maps(tenantId: string, outcomeIds: readonly string[]): Promise<readonly OutcomeMap[]>;
+  /** Keep a new plan (a draft, revision 1). */
+  createPlan(p: LessonPlan): Promise<void>;
+  /** A plan the person may read, or null. */
+  plan(id: string): Promise<LessonPlan | null>;
+  /** Plans the person may read in a tenant, the newest change first. */
+  plans(tenantId: string, q: PlanQuery): Promise<readonly LessonPlan[]>;
+  /** Replace a draft's content from the revision read (its revision grows by one); false: not a draft, moved on or not allowed. */
+  savePlan(p: LessonPlan, expectedRevision: number): Promise<boolean>;
+  /** Publish a draft from the revision read; the person who asks is its publisher. False: not a draft, moved on or not allowed. */
+  publishPlan(id: string, at: number, expectedRevision: number): Promise<boolean>;
+}

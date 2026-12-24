@@ -44,7 +44,12 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   data in `noema.json`: the sub-axis, the four objective taxonomies Little Kenling lacks, the added terms, 18 dimensions,
   which terms need which dimensions, and which catalogue term each policy term binds (rules read from
   `src/features/agents/domain/policy.ts`). `corrections.json` holds approved corrections, applied after the ACL.
-  `import.mts` writes `library/pedagogy/<version>.json`, deterministically, and refuses to rewrite a version.
+  `import.mts` writes `library/pedagogy/<version>.json`, deterministically, and refuses to rewrite a version. Each
+  release records the source commit it was read from (`tools/pedagogy_import/sources.json`; only a clean checkout makes
+  a release), and the gate (`tests/pedagogy_import.js`) imports afresh from that commit, not from the checkout's
+  current state, so the source moving on never breaks it (decided 2026-12-24, phase 3 integration: 1.0.0 had no
+  recorded commit and the gate failed once Little Kenling made its axes optional; its commit was found by reproducing
+  it, release 1.0.0 itself is unchanged).
 - **Operations** (`src/contracts/operations/catalog/pedagogy.ts`, on noema-api): `pedagogy.get_axis`,
   `pedagogy.get_term`, `pedagogy.search_terms` (scope `pedagogy:read`, every signed-in person), `pedagogy.propose_correction`
   (scope `pedagogy:write`, every signed-in person; at most 20 open each; the event carries ids only) and

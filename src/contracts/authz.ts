@@ -438,6 +438,71 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
   },
+  // learning outcomes and lesson plans (docs/adr/060): a tenant's members read its outcomes, frameworks and maps; its
+  // teachers and managers define and map outcomes in their own name; only managers import frameworks; never changed
+  {
+    table: 'learning_outcomes',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'outcome_frameworks',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'imported_by' }, manager('tenant_id')] },
+  },
+  {
+    table: 'outcome_maps',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [{ self: 'made_by' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  // a lesson plan: its author, the teachers of its class and the managers read and change it while it is a draft; once
+  // published (the trigger of 033_lesson_plans.sql: once, then never changed) the class's learners read it too
+  {
+    table: 'lesson_plans',
+    select: {
+      any: [
+        { self: 'made_by' },
+        { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } },
+        manager('tenant_id'),
+        { all: [{ inClass: { tenant: 'tenant_id', class: 'class_id' } }, { is: { column: 'status', value: 'published' } }] },
+      ],
+    },
+    insert: {
+      all: [
+        { self: 'made_by' },
+        { is: { column: 'status', value: 'draft' } },
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ isNull: 'class_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+    update: {
+      all: [
+        { member: { tenant: 'tenant_id', roles: TUTORS } },
+        { any: [{ self: 'made_by' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
+      ],
+    },
+  },
+  // pedagogy at run time (LX-PED, docs/adr/064): every member reads the tenant's draft bindings and published policies;
+  // its owner and admins save and publish, in their own name; a published policy is never changed
+  {
+    table: 'pedagogy_bindings',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'saved_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'saved_by' }] },
+  },
+  {
+    table: 'pedagogy_policies',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'published_by' }] },
+  },
+  // a teacher's predictions for a class (Ξ24): theirs alone (not a manager's, not a co-teacher's); a teacher of the class
+  // records one in their own name; never changed
+  {
+    table: 'class_predictions',
+    select: { self: 'made_by' },
+    insert: { all: [{ self: 'made_by' }, { inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }] },
+  },
   {
     // notification choices (TH1-NOT): a person's own
     table: 'notify_prefs',
@@ -837,6 +902,26 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     table: 'webhook_deliveries',
     select: manager('tenant_id'),
     insert: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }, { is: { column: 'replay', value: 'true' } }] },
+  },
+  // teacher development (docs/adr/062, 063): a person's rehearsals and runs are theirs alone — no manager, no head
+  // teacher reads them; the tenant's switch is read by every member and set by its managers
+  {
+    table: 'tdev_switches',
+    select: { member: { tenant: 'tenant_id' } },
+    insert: { all: [manager('tenant_id'), { self: 'set_by' }] },
+    update: manager('tenant_id'),
+    updateCheck: { all: [manager('tenant_id'), { self: 'set_by' }] },
+  },
+  {
+    table: 'tdev_rehearsals',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+  },
+  {
+    table: 'tdev_simulations',
+    select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
+    update: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id', roles: TUTORS } }] },
   },
 ];
 

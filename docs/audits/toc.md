@@ -160,7 +160,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/UI_MAP.md` | 36,666 | 9,166 | not shipped to agents (repository docs) | 290 | 111 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,676 | 8,169 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TOOL_TASKS.md` | 23,523 | 5,880 | not shipped to agents (repository docs) | 186 | 83 |  |
-| `docs/API_SERVER.md` | 21,199 | 5,299 | not shipped to agents (repository docs) | 132 | 71 |  |
+| `docs/API_SERVER.md` | 22,756 | 5,689 | not shipped to agents (repository docs) | 136 | 74 |  |
 | `docs/TECH_DEBT.md` | 20,769 | 5,192 | not shipped to agents (repository docs) | 136 | 83 |  |
 | `docs/TUTOR_MODE.md` | 19,206 | 4,801 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 16,091 | 4,022 | not shipped to agents (repository docs) | 122 | 69 |  |
@@ -171,13 +171,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
 | `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |
 | `docs/BOOKMARKS.md` | 8,023 | 2,005 | not shipped to agents (repository docs) | 62 | 29 |  |
+| `docs/PEDAGOGY.md` | 7,854 | 1,963 | not shipped to agents (repository docs) | 61 | 34 |  |
 | `docs/CONVERSATIONS.md` | 7,730 | 1,932 | not shipped to agents (repository docs) | 78 | 25 |  |
 | `docs/SHARING.md` | 7,647 | 1,911 | not shipped to agents (repository docs) | 65 | 27 |  |
 | `docs/SOURCES.md` | 7,215 | 1,803 | not shipped to agents (repository docs) | 63 | 26 |  |
 | `docs/REPORTS.md` | 6,997 | 1,749 | not shipped to agents (repository docs) | 47 | 13 |  |
 | `docs/SOCIAL.md` | 6,183 | 1,545 | not shipped to agents (repository docs) | 52 | 25 |  |
 | `docs/NEW_FRAME_AND_LANGUAGES.md` | 6,084 | 1,521 | not shipped to agents (repository docs) | 56 | 21 |  |
-| `docs/PEDAGOGY.md` | 5,531 | 1,382 | not shipped to agents (repository docs) | 44 | 27 |  |
 | `docs/SHELF_AND_LANGUAGES.md` | 5,151 | 1,287 | not shipped to agents (repository docs) | 36 | 20 |  |
 | `docs/WORD_PARAMETERS_PLAN.md` | 4,738 | 1,184 | not shipped to agents (repository docs) | 46 | 6 |  |
 | `docs/TUTORING.md` | 4,097 | 1,024 | not shipped to agents (repository docs) | 26 | 16 |  |

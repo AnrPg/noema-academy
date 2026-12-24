@@ -32,8 +32,14 @@ import { handlePendingOperations } from '../features/analytics/application/pendi
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
-import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handlePlanDraftOperations } from '../features/planning/application/draft.ts';
+import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
+import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
+import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
+import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
 import type { ToolFetch } from '../adapters/tool-http/rest.ts';
@@ -156,11 +162,16 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  // lesson planning: a teacher's own predictions (docs/adr/064), reteaching lessons
+  'plan:read',
   'plan:write',
   'library:read',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
   'pedagogy:write',
+  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
+  'tdev:read',
+  'tdev:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -334,7 +345,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleDashboardOperations(own, { transact: tenancy, now });
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
-    handlePedagogyOperations(own, { transact: pedagogy, now, newId });
+    const catalog = catalogReader();
+    handlePedagogyOperations(own, { transact: pedagogy, now, newId }, catalog);
+    // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/060)
+    handlePlanDraftOperations(own, handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId }));
+    // teacher development: rehearsals, simulations on the teaching engines (plugins of kind simulation), diagnoses of
+    // virtual learners and private training suggestions (docs/adr/062, 063)
+    handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
+    // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/064)
+    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
+    handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

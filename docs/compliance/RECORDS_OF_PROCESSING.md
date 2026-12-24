@@ -177,3 +177,29 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** F1-DSP, P0-WRK.
 - **Subjects and data:** ids in events, inbox entries and jobs.
 - **Retention:** until dispatched or finished, then with their context.
+
+### P16 · Lesson plans and learning outcomes
+
+- **Tasks:** PD2-PLAN, PD2-AI.
+- **Subjects and data:** teachers and managers: who made, changed and published a lesson plan, an outcome, a framework
+  or a map; plans name items and outcomes, never learners.
+- **Retention:** with the tenant; on a person's erasure, who made or published them is anonymised.
+
+### P17 · Teacher training
+
+- **Tasks:** TD0-BASE, LX-TDX.
+- **Purpose:** let a teacher rehearse lessons and practise teaching and diagnosis in simulations, privately (ADR 062,
+  063). **Basis:** the institution's legitimate interest in its staff's training, offered and not required.
+- **Subjects and data:** the institution's teachers, owners and admins who train; their rehearsals (a title, catalogue
+  terms), runs (scenario, seed, moves, scores) and the switch's setter. The suggestions read counts of the class
+  picture (P10) of the teacher's own classes and are not stored.
+- **Recipients:** the teacher alone; no manager, no head teacher. **Retention:** while the person is a member; erased with
+  the person (erasure context `enrolment`), carried in their export.
+
+### P18 · Pedagogy policy and teacher predictions
+
+- **Tasks:** LX-PED.
+- **Subjects and data:** staff who save a binding or publish a policy (their id); teachers' predictions for a class
+  (subject or exercise, basis points, from when), compared with the class's shared answers each time, never stored.
+- **Retention:** a policy is kept while its tenant exists; after an erasure its author stays anonymised. A teacher's
+  predictions go with the teacher's erasure and are part of their export.

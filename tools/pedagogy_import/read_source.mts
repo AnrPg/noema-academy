@@ -1,7 +1,8 @@
 /**
  * Reads Little Kenling's pedagogy ontology from a checkout of its repository (read-only) into the ACL's snapshot
  * (acl.mts SourceSnapshot): its TypeScript catalogue is bundled with esbuild and evaluated (it only builds data), its
- * learning units are read for their summaries. The only place that knows where the source keeps things.
+ * learning units are read for their summaries. The only place that knows where the source keeps things; which commit
+ * is read is import.mts's (sources.json).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,7 @@ interface SourceModule {
 
 const UNIT_DIRS = ['term', 'approach', 'technique', 'theory', 'type'];
 
-export async function readSource(root: string): Promise<{ snapshot: SourceSnapshot; revision: string }> {
+export async function readSource(root: string): Promise<{ snapshot: SourceSnapshot }> {
   const ontology = path.join(root, 'src/domain/ontology');
   if (!fs.existsSync(path.join(ontology, 'catalog.ts')))
     throw new Error(`${root}: no src/domain/ontology/catalog.ts (not a Little Kenling checkout)`);
@@ -53,13 +54,6 @@ export async function readSource(root: string): Promise<{ snapshot: SourceSnapsh
     const f = path.join(root, 'content/learning/map/units', `axis-${a.id}.json`);
     if (fs.existsSync(f)) axisUnits[a.id] = { summary: (JSON.parse(fs.readFileSync(f, 'utf8')) as { summary?: Text }).summary ?? {} };
   }
-  let revision = 'unknown';
-  try {
-    const head = fs.readFileSync(path.join(root, '.git/HEAD'), 'utf8').trim();
-    revision = head.startsWith('ref: ') ? fs.readFileSync(path.join(root, '.git', head.slice(5)), 'utf8').trim() : head;
-  } catch {
-    /* not a git checkout: the revision stays unknown */
-  }
   return {
     snapshot: {
       axes: m.AXES,
@@ -69,6 +63,5 @@ export async function readSource(root: string): Promise<{ snapshot: SourceSnapsh
       units,
       axisUnits,
     },
-    revision,
   };
 }

@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Simulation } from '../../../contracts/tdev.ts';
+import { chooseScenarios, compileLibrary, scenarioOf, scenarioProblems, SCENARIO_FILE, SCENARIOS } from './scenarios.ts';
+import { diagnosticProfileOf, progressOf } from './profile.ts';
+import { trainingSuggestions } from './suggestions.ts';
+import { mayTrain } from './access.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.0.0.json'), 'utf8')) as { terms: { id: string }[] };
+
+test('the scenarios are sound: five languages, catalogue terms, libraries checked by the error-tags code', () => {
+  assert.deepEqual(scenarioProblems(SCENARIO_FILE, new Set(release.terms.map(t => t.id))), []);
+  assert.ok(SCENARIOS.filter(s => s.engine === 'dialogue@1').length >= 3);
+  assert.ok(SCENARIOS.filter(s => s.engine === 'diagnosis@1').length >= 2);
+});
+
+test('a broken scenario is caught', () => {
+  const s = SCENARIOS[0];
+  assert.ok(s);
+  const broken = { ...s, terms: ['no-such-term'], title: { ...s.title, de: '' } };
+  const p = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [broken] }, new Set(release.terms.map(t => t.id)));
+  assert.ok(p.some(x => x.includes('no-such-term')));
+  assert.ok(p.some(x => x.includes('no de text')));
+});
+
+test('the library compiles to what each misconception predicts (from the tagged options)', () => {
+  const d = scenarioOf('decimals-larger');
+  assert.ok(d && d.engine === 'diagnosis@1');
+  const lib = compileLibrary(d);
+  const ll = lib.misconceptions.find(m => m.id === 'longer-is-larger');
+  assert.ok(ll);
+  assert.equal(ll.predicts['d1'], 0, '0.25 > 0.3 for longer-is-larger');
+  assert.equal(ll.predicts['d2'], undefined, 'and right on 0.4 vs 0.45');
+  assert.deepEqual(ll.failures, ['proactive_interference']);
+});
+
+test('a rehearsal chooses the scenarios sharing most terms; without any, one of each kind', () => {
+  assert.equal(chooseScenarios(['predict-observe-explain', 'cognitive-conflict'])[0], 'heavy-falls-faster');
+  const none = chooseScenarios([]);
+  assert.deepEqual(
+    none.map(id => scenarioOf(id)?.engine),
+    ['dialogue@1', 'diagnosis@1'],
+  );
+});
+
+const run = (id: string, scenarioId: string, total: number | null, at: number, criteria: Record<string, number> = {}): Simulation => ({
+  id,
+  tenantId: 'tn_x00001',
+  personId: 't',
+  rehearsalId: null,
+  scenarioId,
+  scenarioVersion: '1.0.0',
+  engine: scenarioOf(scenarioId)?.engine ?? 'dialogue@1',
+  seed: 1,
+  actions: [],
+  status: total === null ? 'running' : 'completed',
+  result: total === null ? null : { criteria, total },
+  startedAt: at,
+  updatedAt: at,
+  completedAt: total === null ? null : at,
+  revision: 1,
+});
+
+test('progress and the diagnostic profile come from the teacher’s own runs', () => {
+  const sims = [
+    run('sim_a00001', 'wait-time', 6000, 1),
+    run('sim_a00002', 'wait-time', 9000, 2),
+    run('sim_a00003', 'decimals-larger', 5000, 3, { accuracy: 10_000, probing: 5000, reconstruction: 2500, assessment: 2500 }),
+    run('sim_a00004', 'fractions-compare-add', null, 4),
+  ];
+  const p = progressOf(sims, SCENARIOS);
+  assert.equal(p.completed, 3);
+  assert.equal(p.scenarios.find(s => s.scenarioId === 'wait-time')?.best, 9000);
+  assert.ok(p.terms.includes('wait-time'));
+  const d = diagnosticProfileOf(sims);
+  assert.equal(d.diagnoses, 1);
+  assert.equal(d.weakest, 'reconstruction');
+  const sug = trainingSuggestions([], p, d, SCENARIOS).map(s => s.code);
+  assert.deepEqual(sug, ['diagnostic_probing', 'diagnostic_reconstruction', 'diagnostic_assessment']);
+});
+
+test('suggestions from class patterns count classes and cells, never name anyone', () => {
+  const p = progressOf([], SCENARIOS);
+  const d = diagnosticProfileOf([]);
+  const out = trainingSuggestions(
+    [
+      { stuck: 3, commonWrong: 1, reteach: 1, needHelp: 2 },
+      { stuck: 0, commonWrong: 0, reteach: 0, needHelp: 0 },
+    ],
+    p,
+    d,
+    SCENARIOS,
+  );
+  assert.deepEqual(
+    out.map(s => s.code),
+    ['misconceptions_in_class', 'stuck_items', 'learners_need_help', 'first_steps'],
+  );
+  assert.deepEqual(out[0], {
+    code: 'misconceptions_in_class',
+    scenarios: ['decimals-larger', 'fractions-compare-add'],
+    terms: ['error-analysis', 'diagnostic-test'],
+    classes: 1,
+    cells: 1,
+  });
+  assert.deepEqual(Object.keys(out[2] ?? {}).sort(), ['cells', 'classes', 'code', 'scenarios', 'terms']);
+});
+
+test('who trains: an active owner, admin or teacher; the switch off refuses', () => {
+  const tenant = {
+    id: 'tn_x00001',
+    kind: 'tutor' as const,
+    name: 'x',
+    country: 'GR',
+    status: 'active' as const,
+    enabled: true,
+    maxMembers: 30,
+    structure: 'single' as const,
+    createdBy: 'o',
+    createdAt: 0,
+    updatedAt: 0,
+    revision: 1,
+  };
+  const m = (roles: ('teacher' | 'learner')[]) => ({
+    tenantId: tenant.id,
+    personId: 't',
+    roles,
+    status: 'active' as const,
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  assert.equal(mayTrain('t', tenant, m(['teacher']), true, true), null);
+  assert.equal(mayTrain('t', tenant, m(['learner']), true, false), 'not_allowed');
+  assert.equal(mayTrain('t', tenant, m(['teacher']), false, false), 'switched_off');
+  assert.equal(mayTrain('t', { ...tenant, status: 'suspended' }, m(['teacher']), true, true), 'tenant_suspended');
+  assert.equal(mayTrain('t', { ...tenant, status: 'suspended' }, m(['teacher']), true, false), null);
+  assert.equal(mayTrain('x', tenant, m(['teacher']), true, false), 'not_member');
+});
