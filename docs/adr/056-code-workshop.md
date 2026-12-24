@@ -1,6 +1,7 @@
 # ADR 056 · The code workshop (#/playground): projects on the device, a Python step-through and a SQL view
 
-* **Status:** accepted (2026-12-24); PR 2 of the plan "teach software tools inside the app".
+* **Status:** accepted (2026-12-24); PR 2 of the plan "teach software tools inside the app". Amended 2026-12-24 after the phase-2
+  review (docs: reviews/code-activities/phase2-review-1.md, W2–W6, W13–W15, W20–W23, W27, W29).
 * **See:** ADR 052 (code@1: the sandbox and the runners this page reuses), docs/INTERACTIVE_CODE.md ("The code workshop"),
   docs/UI_MAP.md ("Code workshop"), the owner's picks in the clickable mockups (2026-12-24).
 
@@ -18,22 +19,60 @@ workshop keeps, the owner chose projects with snapshots.
   runner, so it lives in `src/composition` (it wires runtimes, the shell and storage); the project rules are pure domain code
   (`src/features/workshop/domain`).
 - **Projects with snapshots, on the device.** A project is a named set of files in one language (Python, JavaScript, TypeScript,
-  SQL) with its entry and input, kept in the account store (`Noema.kv`: `a:workshop` index, `a:workshop.p.<id>` per project), so
-  the device's sync and backups carry it. Each Run that changed something saves a snapshot; a project keeps its last 20. Limits:
-  16 files and 200,000 characters a project.
+  SQL) with its entry and input, kept in the account store (`Noema.kv`), so the device's sync and backups carry it. Each Run that
+  changed something saves a snapshot; a project keeps its last 20. Limits: 16 files and 200,000 characters a project.
+  - **No synced list.** The list of projects is the project keys that exist (`a:workshop.p.<id>`), never an id array in one key:
+    the sync merges a record field by field and the newer device's array would drop the other device's projects. Which project
+    is open is the device's own (`meta:workshop.current`, not synced, not in backups). The older index `a:workshop` hands its open
+    project to the device once and is removed.
+  - **History apart from the files.** A project's key holds its files; its snapshots (and the activity's files as last handed
+    over) are `a:workshop.s.<id>`, written only when a Run keeps a snapshot. Typing rewrites a few KB, not the 20 snapshots; an older
+    project's snapshots move there the next time it is saved.
+- **The language list never converts by itself.** Picking another language for an open project asks: a new project in that
+  language, convert this one, or cancel. Examples list every language, grouped.
+- **Run starts the entry.** Run runs the project's entry (▸, moved only by ⋮ › Run this file first). The open file runs once through
+  an explicit "Run <file>" under the editor; nothing moves the entry as a side effect.
+- **The workshop never makes a project by itself.** With none, the page shows New and the examples; a project the learner did not
+  make never counts for the tab.
+- **One set of runners a page load.** The sandbox, one Python service (one loader frame) and the Python runner are made once and
+  closed 5 minutes after the learner leaves the page; the Python runner is made again only when a project's packages differ. The
+  runners' code is build/runtimes.js's (`RUNTIMES_SHARED`), so build/workshop.js is 64 KB.
 - **From a lesson and back.** The code@1 runtime shows "Open in workshop" when the host offers `RuntimeHost.openWorkshop`; the
   activity's project is made from its files the first time and reused after, and "Back to exercise" returns to the lesson's
   address.
 - **Who sees the tab.** Settings › What I learn › Code workshop: Automatic (default), Show or Hide. Automatic shows it to a learner
-  who met a coding activity, studies a subject of a coding or data group, or already has projects. The page is always reachable by
+  who met a coding activity, studies a subject of a coding or data group, or already has projects. The subjects noted are one
+  record (`a:workshop.met`, merged field by field by the sync) and count while they are not hidden or removed. The page is always reachable by
   its address and from every coding activity.
 - **Python step-through.** The Python harness runs the program under `sys.settrace` in the learner's files only and returns a
   compact trace (shared heap snapshots, paged under the runner's reply limit; at most 1,000 steps, 60 % of `timeMs`, capped frames,
-  objects and text; a class's own `__repr__` is never called). The view draws a timeline above the editor, frames and objects with
-  arrows, and the stack as a trail, with a text alternative for screen readers.
-- **SQL view.** `SandboxRunner.sqlInfo(setup, query)` runs in the same sealed frame on a fresh database and returns SQLite's
-  `EXPLAIN QUERY PLAN` of the last statement and the schema (columns, keys, indexes, row counts). The view shows Result · Plan ·
-  Schema, the plan as a tree with plain-language hints.
+  variables (60 a frame), objects and text). The view draws a timeline above the editor, frames and objects with arrows, and the
+  stack as a trail, with a text alternative for screen readers.
+  - **Static inspection.** The picture is read through the built-in types' own slots (`type.__dict__`, the C containers' methods,
+    `BaseException.args`): no `__repr__`, `__str__`, `__getattribute__`, property or metaclass of the learner's runs for it. (The
+    first version claimed only "a class's own `__repr__` is never called" while `hasattr`, `vars` and an exception's `__str__` could
+    still run learner code; review W29.)
+  - **Bounded memory.** The trace keeps the objects it saw alive (so an id is not reused) up to 64 MB of objects only it still holds,
+    then lets the oldest go; when it ends it drops all it held and runs `gc.collect()`, so the next Run has the memory it had before
+    (review W1).
+- **SQL view.** `SandboxRunner.sqlInfo(setup, query, { signal })` runs in the same sealed frame on a fresh database and returns
+  SQLite's `EXPLAIN QUERY PLAN` of the last statement and the schema (columns, keys, indexes, row counts). The view shows Result ·
+  Plan · Schema, the plan as a tree with plain-language hints; a table's or column's name is a button that inserts it at the
+  editor's cursor.
+  - The Result is drawn as soon as the run answers; Plan and Schema fill in through `SqlView.update` when `sqlInfo` answers, and the
+    chosen tab stays across Runs (one view per SQL project).
+  - `sqlInfo` repeats the setup in its own Worker, so it is cancellable: `SandboxRunner.stop()` ends it with the run, and so does the
+    caller's `AbortSignal` (a new Run, a project switch); it answers `{ fail: 'stopped' }`. It is not asked after a run that timed
+    out, failed or met an error in the setup; the view then says why Plan and Schema are empty.
+  - The pure plan helpers (`planTree`, `planHint`, `ident`) are `src/runtimes/code/sqlplan.ts`: the runner imports them, never the
+    DOM view (review W20).
+- **One copy of the runners on the page.** build/workshop.js is built with `shared: 'runtimes'` (tools/esbuild.mjs
+  `runtimesShared`): an import of a module listed in `RUNTIMES_SHARED` (src/composition/runtimes.ts — the sandbox, the Python
+  harness, the py runner) reads it from build/runtimes.js, which the page loads first (`NoemaCore.runtimes.load('code@1')` before the
+  piece, src/composition/shell/workshop-page.ts). The piece shrinks from about 380 KB to about 65 KB (measured 2026-12-24), and a learner who comes from an
+  activity parses sucrase and the runners once (review W21). Until `RUNTIMES_SHARED` exists the plugin shares nothing and the piece
+  keeps its own copy. Trade-off: build/runtimes.js evaluates those three modules when it loads (a few ms), even for a page that only
+  needs another runtime.
 
 ## Consequences
 
@@ -41,5 +80,11 @@ workshop keeps, the owner chose projects with snapshots.
 - Projects grow the account store; the caps keep each one small.
 - Subjects never opened cannot make the tab appear, because the registry does not list a pack's runtimes (a later registry field
   could).
-- Workshop Python projects load no extra packages yet (`packages: []`); the server runner (PR 4) and a package picker come later.
+- A project made from an activity carries the activity's `setup` and `packages`; free Python projects load no extra packages yet
+  (a package picker and the server runner, PR 4, come later).
 - Bundles: build/workshop.js (lazy), ui.js budget 480 KB, runtimes-node.cjs budget 600 KB.
+- The bar fits two rows at 320 px (Back and the projects button; the language, Run, Debug and Stop), Back, Debug and Stop as icons
+  with their words as accessible name and tooltip (review W27).
+- The frame's tabs: a learner with every place on has nine tabs (Today, Knowledge, Languages, Discover, Vault, People, Workshop,
+  Institutions, Progress), about 35 px each on a 320 px phone, under the 44 px touch target. Folding the extra ones into a "More"
+  tab on phones is an IA decision left to the owner (review W23); the Workshop tab stays before Progress until then.

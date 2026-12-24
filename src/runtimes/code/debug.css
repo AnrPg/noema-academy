@@ -24,7 +24,11 @@
   overflow: visible;
 }
 .dbg-bar {
-  fill: var(--c-bg, color-mix(in srgb, var(--c) 12%, transparent));
+  /* strong enough to read against the card when the calls stay one deep (W22) */
+  fill: color-mix(in srgb, var(--c) 32%, transparent);
+}
+.dbg-bars-wrap {
+  border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
 }
 .dbg-bar-on {
   fill: color-mix(in srgb, var(--c) 55%, transparent);
@@ -107,11 +111,23 @@
   padding: 4px 10px;
   border-bottom: 1px solid var(--line);
 }
-.dbg-mem-t {
+/* scoped twice: the page's own h3 (the shell's display font, 1.05rem) must not win */
+.dbg .dbg-mem-t {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font: normal 600 12px/1.5 var(--font, system-ui, sans-serif);
+  letter-spacing: 0;
+  text-wrap: wrap;
   color: var(--ink2);
+}
+.dbg-all {
+  margin-left: auto;
+  font-size: 12px;
+  min-height: 28px;
+  padding: 0 8px;
+}
+.dbg-all.on {
+  color: var(--c-ink, var(--ink));
+  border-color: color-mix(in srgb, var(--c) 55%, var(--line));
 }
 .dbg-trail {
   list-style: none;
@@ -154,7 +170,7 @@
   stroke-width: 1.3;
   fill: none;
 }
-.dbg-ah {
+.dbg-arrows path.dbg-ah {
   fill: var(--ink3);
   stroke: none;
 }
@@ -255,11 +271,32 @@
 .dbg-obj.chg {
   border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
 }
-.dbg-obj-t {
+.dbg-obj-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
   padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.dbg-obj-t {
   font: 11px var(--font, system-ui);
   color: var(--ink3);
-  border-bottom: 1px solid var(--line);
+}
+.dbg-obj-n {
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  color: var(--c-ink, var(--ink2));
+}
+.dbg-obj-n[hidden] {
+  display: none;
+}
+/* an item whose object is far down or up the column: its number instead of an arrow (W11) */
+.dbg-chip {
+  font: 600 11px var(--mono, ui-monospace, monospace);
+  color: var(--c-ink, var(--ink2));
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  border-radius: 6px;
+  padding: 0 4px;
+  white-space: nowrap;
 }
 .dbg-obj-b {
   padding: 3px 8px;

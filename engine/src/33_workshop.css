@@ -1,7 +1,9 @@
 /* The code workshop (#/playground, src/composition/workshop-screen.ts; docs/UI_MAP.md "Code workshop"): pale and quiet. The side
    list of projects, files and examples beside the editor from 840 px of the page's width, folded into one button below it; the
    editor and the output side by side from 640 px, the output under the editor below it. Nothing scrolls sideways at 320 px: only
-   the editor, the output and its tables scroll inside themselves. */
+   the editor, the output and its tables scroll inside themselves. Below 480 px the bar keeps to two rows: Back and the project
+   button on the first, the language and the run buttons on the second; Back, Debug and Stop show their icon alone (their words stay
+   their accessible name, and their title is the tooltip). */
 /* the page takes the frame's whole width (the other pages keep 760 px), so the list, the editor and the output fit side by side */
 body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
 .ws { container-type: inline-size; display: grid; gap: 10px; min-width: 0; color: var(--ink); }
@@ -9,6 +11,9 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
 .ws-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--sw, 1.8); stroke-linecap: var(--cap, round); stroke-linejoin: round; }
 .ws-run .ws-ic path { fill: currentColor; }
 .ws-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+/* the bar's two groups: where you are (Back, the projects-and-files button) and what you do (the language, Run, Debug, Stop) */
+.ws-nav { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.ws-act { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; margin-inline-start: auto; }
 .ws-bar .btn.small { min-height: 36px; padding: 6px 12px; gap: 6px; font-weight: 600; }
 .ws-grow { flex: 1 1 0; min-width: 0; }
 .ws-lang { width: auto; min-height: 36px; padding: 4px 8px; max-width: 100%; }
@@ -55,8 +60,38 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
 .ws-when { font-variant-numeric: tabular-nums; color: var(--ink); }
 .ws-what { color: var(--ink3); flex: 1 1 auto; min-width: 0; }
 .ws-restore.btn.small { padding: 4px 10px; font-size: 13px; }
+/* the language list's question (a new project in that language, or convert this one) */
+.ws-ask { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); font-size: 14px; }
+.ws-ask p { margin: 0; }
+.ws-askbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+/* under the editor: the status, and "Run <file>" when the open file is not the one Run starts; Python's first download */
+.ws-edfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
+.ws-edfoot .ws-status { flex: 1 1 12em; min-width: 0; }
+.ws-runthis.btn.small { min-height: 32px; padding: 4px 10px; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-prog { width: 100%; height: 4px; accent-color: var(--c); }
+.ws-sql { min-width: 0; }
+/* the examples, grouped by language */
+.ws-exlang { margin: 6px 8px 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.ws-exlang:first-child { margin-top: 2px; }
+/* no project yet: New and the examples */
+.ws-empty { display: grid; gap: 8px; align-content: start; justify-items: start; min-width: 0; padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
+.ws-empty h2, .ws-empty h3, .ws-empty p { margin: 0; }
+.ws-empty h3 { margin-top: 8px; font-size: 13px; color: var(--ink2); }
+.ws-empty .ws-examples { justify-self: stretch; }
 .ws-undo { position: sticky; bottom: 8px; z-index: 3; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 100%; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.5); }
 .ws-undo .btn.small { padding: 4px 12px; font-size: 13px; background: transparent; color: inherit; border-color: color-mix(in srgb, var(--bg) 50%, transparent); }
+@container (max-width: 479px) {
+  /* two rows: where you are, then what you do; Back, Debug and Stop show their icon alone (aria-label or their hidden words name
+     them, and their title is the tooltip) */
+  .ws-nav { flex-basis: 100%; }
+  .ws-nav .ws-sidebtn { flex: 1 1 auto; }
+  .ws-act { flex: 1 1 100%; margin-inline-start: 0; }
+  .ws-act .ws-lang { flex: 0 1 auto; min-width: 0; max-width: 45%; margin-inline-end: auto; }
+  .ws-bar .ws-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ws-bar .btn.small.ws-back, .ws-bar .btn.small.ws-debug, .ws-bar .btn.small.ws-stop { flex: none; width: 36px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .ws-back .ws-ic, .ws-debug .ws-ic, .ws-stop .ws-ic { width: 18px; height: 18px; }
+  .ws-bar .btn.small.ws-run { padding: 6px 10px; }
+}
 @container (min-width: 640px) {
   .ws-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
@@ -65,3 +100,5 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
   .ws-body { grid-template-columns: 210px minmax(0, 1fr); }
   .ws-side, .ws-sideopen .ws-side { display: grid; }
 }
+/* the tutor's character sits in the bottom corner on phones: keep the page's end and the Undo bar clear of it (as the glossary dock does) */
+@media (max-width: 759px) { .ws { padding-bottom: 88px; } .ws-undo { margin-inline-end: 72px; } }

@@ -1,15 +1,21 @@
 /**
  * The code workshop's page (#/playground; docs/INTERACTIVE_CODE.md "The code workshop", docs/UI_MAP.md "Code workshop"): the learner's projects
  * and their files in a side list (it folds into one button on a phone), the language, Run, Debug (Python), Stop, the Input box,
- * and the output beside the editor (below it under 640 px). It reuses code@1's parts: the editor door (createEditor), the browser
- * sandbox (JavaScript, TypeScript, SQL) and the Python runner on the app's Pyodide service; the SQL view (Result · Plan · Schema)
- * and the Python debugger (the memory picture) come in as plugins (workshop-piece.ts). Projects are pure data
- * (src/features/workshop/domain): this file draws them and keeps them through the store the page gives it.
+ * and the output beside the editor (below it under 640 px). It reuses code@1's parts: the editor door (createEditor), and the
+ * runners the piece keeps for the whole page load (workshop-piece.ts: the browser sandbox for JavaScript, TypeScript and SQL, the
+ * Python runner on the app's Pyodide service); the SQL view (Result · Plan · Schema) and the Python debugger (the memory picture)
+ * come in as plugins. Projects are pure data (src/features/workshop/domain): this file draws them and keeps them through the store
+ * the piece gives it.
+ *
+ * What the page never does by itself: make a project (a first visit shows an empty page with New and the examples), change a
+ * project's language (the language list asks: a new project in that language, or convert this one), or move the file Run starts
+ * (Run starts the project's entry; "Run <file>" runs the open file once).
  */
-import { EXAMPLES, examplesOf, isSqlSetup, type Example } from '../features/workshop/domain/examples.ts';
+import { EXAMPLES, isSqlSetup, type Example } from '../features/workshop/domain/examples.ts';
 import {
   EXT,
   LANGUAGES,
+  activityCopy,
   addFile,
   addSnapshot,
   byRecent,
@@ -21,6 +27,7 @@ import {
   languageOf,
   newProject,
   projectOfActivity,
+  relink,
   renameFile,
   renameProject,
   restoreFile,
@@ -29,32 +36,56 @@ import {
   setEntry,
   setFile,
   setLanguage,
-  withBack,
   type ActivityFiles,
   type Project,
+  type ProjectHistory,
   type WorkshopLanguage,
 } from '../features/workshop/domain/projects.ts';
-import { createPyService } from '../runtimes/py-module/runner.ts';
 import { createEditor, type CodeEditor } from '../runtimes/code/editor-door.ts';
 import type { mountDebugger, traceRun } from '../runtimes/code/debug/index.ts';
-import { createPythonRunner } from '../runtimes/code/python.ts';
-import { createSandboxRunner, type SandboxRunner } from '../runtimes/code/sandbox.ts';
+import type { createPythonRunner } from '../runtimes/code/python.ts';
+import type { SandboxRunner } from '../runtimes/code/sandbox.ts';
 import type { SqlViewData, SqlView } from '../runtimes/code/sqlview.ts';
 import type { CodeJob, CodeRunner, CodeRunResult } from '../runtimes/code/types.ts';
-import type { RuntimeHost } from '../runtimes/types.ts';
 import { h } from './shell/dom.ts';
 import type { MenuEntry } from './shell/dom.ts';
 
-/** the projects on this device (the page keeps them in the account's store: shell/workshop-page.ts) */
+/** how a write went: saved, refused because the account is paused (in use on another device, just restored), or no space */
+export type SaveResult = 'ok' | 'paused' | 'full';
+/** the projects on this device (the piece keeps them in the account's store: workshop-store.ts) */
 export interface WorkshopStore {
+  /** the projects (without their histories) */
   list(): Project[];
   get(id: string): Project | null;
-  /** false: it could not be saved (the device's storage is full) */
-  put(p: Project): boolean;
+  put(p: Project): SaveResult;
+  /** a project's snapshots and the activity's files as last handed over (read only when needed) */
+  history(id: string): ProjectHistory;
+  putHistory(id: string, h: ProjectHistory): SaveResult;
   remove(id: string): void;
+  /** the project open on this device (not synced) */
   current(): string | null;
   setCurrent(id: string | null): void;
+  count(): number;
   newId(): string;
+}
+/** the Python runner the workshop uses */
+export type PyRunner = ReturnType<typeof createPythonRunner>;
+/** the runners of the page load (workshop-piece.ts): made when first needed, kept across visits */
+export interface WorkshopRunners {
+  sandbox(): SandboxRunner;
+  pyAvailable(): boolean;
+  /** the bytes Python and these packages still have to download (0: all on the device), or null when unknown */
+  pyMissing(packages: readonly string[]): Promise<number | null>;
+  /** the Python runner with these packages (made again when they change) */
+  python(packages: readonly string[]): PyRunner;
+  /** the Python runner's progress (py:status) goes to f; null: nowhere */
+  onPyStatus(f: ((p: Readonly<Record<string, unknown>>) => void) | null): void;
+  /** stops what runs now */
+  stop(): void;
+  /** the page is open: the runners stay */
+  hold(): void;
+  /** the page was left: the runners close after a while */
+  release(): void;
 }
 /** the Python debugger (src/runtimes/code/debug): a trace of a run, and the memory picture that steps through it */
 export interface WorkshopDebugger {
@@ -65,11 +96,12 @@ export interface WorkshopDebugger {
 export type MountSqlView = (
   box: HTMLElement,
   data: SqlViewData,
-  opts: { t: (key: string, vars?: Record<string, unknown>) => string; num: (n: number) => string },
+  opts: { t: (key: string, vars?: Record<string, unknown>) => string; num: (n: number) => string; insert?: (text: string) => void },
 ) => SqlView;
 
 export interface WorkshopDeps {
   readonly store: WorkshopStore;
+  readonly runners: WorkshopRunners;
   /** the app's words (engine.* keys) */
   readonly t: (key: string, vars?: Record<string, unknown>) => string;
   readonly num: (n: number) => string;
@@ -77,8 +109,6 @@ export interface WorkshopDeps {
   /** the frame's ⋮ menu button */
   readonly menuButton: (items: () => readonly MenuEntry[], o: { label: string; cls?: string }) => HTMLElement;
   readonly go: (hash: string) => void;
-  /** what the runners need of the app (the engine's files, the deployment's settings, the activity protocol's envelope) */
-  readonly host: Pick<RuntimeHost, 'asset' | 'warn' | 'config' | 'message'>;
   /** the number of projects changed: the Workshop tab may show now */
   readonly changed: () => void;
   readonly debugger: WorkshopDebugger | null;
@@ -111,6 +141,9 @@ const ICON: Readonly<Record<string, string>> = {
 const RUN_MS = 10_000;
 const SAVE_MS = 400;
 const UNDO_MS = 8000;
+/** how long a refused save waits before it is tried again (ms) */
+const RETRY_MS = 5000;
+let seq = 0;
 
 function icon(name: string): SVGSVGElement {
   const NS = 'http://www.w3.org/2000/svg';
@@ -126,52 +159,58 @@ function icon(name: string): SVGSVGElement {
 
 /** the workshop in a page; it keeps its projects through deps.store */
 export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
-  const { store, t } = deps;
+  const { store, t, runners } = deps;
   const k = (key: string, vars?: Record<string, unknown>): string => t('engine.workshop.' + key, vars);
   const kc = (key: string, vars?: Record<string, unknown>): string => t('engine.act.code.' + key, vars);
+  const uid = 'ws' + String(++seq);
   let project: Project | null = null,
     file = '',
     editor: CodeEditor | null = null,
     editorLang = '',
     saveT: ReturnType<typeof setTimeout> | undefined,
     undoT: ReturnType<typeof setTimeout> | undefined,
+    /** the open project holds changes the store refused (tried again with the next change, and when the tab is hidden) */
+    dirty = false,
+    /** the status line says a save failed (cleared by the next save that works) */
+    saveMsg = false,
     busy = false,
+    /** what the busy job is: a Run, or a Debug's trace */
+    doing: 'run' | 'debug' = 'run',
     view: 'out' | 'debug' | 'history' = 'out',
     lastResult: CodeRunResult | null = null,
     lastSql: SqlViewData | null = null,
     sqlView: SqlView | null = null,
+    /** the SQL view's plan and schema being asked (Stop, another Run or another project ends it) */
+    info: AbortController | null = null,
     dbg: { destroy(): void } | null = null,
     sideOpen = false,
+    pyFirst = false,
     renaming: { kind: 'project' | 'file'; id: string } | null = null;
-  /** the activity's files as "Open in workshop" handed them over this visit (for "Take the exercise's code again") */
-  const handed = new Map<string, ActivityFiles>();
+  /** each project's last result this visit (a run that ends after the learner opened another project waits for its own) */
+  const results = new Map<string, { r: CodeRunResult; sql: SqlViewData | null }>();
   const life = { over: false };
   const gone = (): boolean => life.over;
-
-  /* ---------- the runners: made when first needed ---------- */
-  const hidden = h('div', { class: 'code-runner ws-hidden', 'aria-hidden': 'true' });
-  let sandbox: SandboxRunner | null = null;
-  let py: ReturnType<typeof createPythonRunner> | null = null;
-  let pyService: ReturnType<typeof createPyService> | null = null;
-  const sb = (): SandboxRunner => (sandbox ??= createSandboxRunner(deps.host, hidden));
-  const pyS = (): ReturnType<typeof createPyService> => (pyService ??= createPyService(deps.host));
-  const pyR = (): ReturnType<typeof createPythonRunner> =>
-    (py ??= createPythonRunner(pyS(), { id: 'workshop', runtime: 'code@1', timeMs: RUN_MS }, hidden, undefined, {
-      match: (p, s, ms) => sb().matchRegex(p, s, ms),
-      close: () => undefined,
-    }));
+  /** the open project's id (read after an await: the learner may have opened another one meanwhile) */
+  const openId = (): string | undefined => project?.id;
+  runners.hold();
 
   /* ---------- the page ---------- */
   const status = h('div', { class: 'ws-status', role: 'status', 'aria-live': 'polite' });
+  const prog = h('progress', { class: 'ws-prog', hidden: true, 'aria-hidden': 'true' }) as HTMLProgressElement;
   const undoBar = h('div', { class: 'ws-undo', role: 'status', 'aria-live': 'polite', hidden: true });
-  const backBtn = h('button', { type: 'button', class: 'btn small ws-back', hidden: true, title: k('backTip') }, icon('back'), k('back'));
+  const backBtn = h(
+    'button',
+    { type: 'button', class: 'btn small ws-back', hidden: true, title: k('backTip'), 'aria-label': k('back') },
+    icon('back'),
+    h('span', { class: 'ws-lbl' }, k('back')),
+  );
   backBtn.addEventListener('click', () => {
     const b = project?.from?.back;
     if (b) deps.go(b);
   });
   const sideBtn = h(
     'button',
-    { type: 'button', class: 'btn small ws-sidebtn', 'aria-expanded': 'false', title: k('sideTip') },
+    { type: 'button', class: 'btn small ws-sidebtn', 'aria-expanded': 'false', 'aria-controls': uid + '-side', title: k('sideTip') },
     icon('files'),
   );
   const sideLabel = h('span', { class: 'ws-sidename' });
@@ -184,9 +223,21 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     icon('play'),
     kc('run'),
   );
-  const debugBtn = h('button', { type: 'button', class: 'btn small ws-debug', title: k('debugTip') }, icon('bug'), k('debug'));
-  const stopBtn = h('button', { type: 'button', class: 'btn small ws-stop', hidden: true }, icon('stop'), kc('stop'));
-  const bar = h('div', { class: 'ws-bar' }, backBtn, sideBtn, langSel, h('span', { class: 'ws-grow' }), runBtn, debugBtn, stopBtn);
+  const debugBtn = h(
+    'button',
+    { type: 'button', class: 'btn small ws-debug', title: k('debugTip'), 'aria-label': k('debug') },
+    icon('bug'),
+    h('span', { class: 'ws-lbl' }, k('debug')),
+  );
+  const stopBtn = h('button', { type: 'button', class: 'btn small ws-stop', hidden: true, title: kc('stop') }, icon('stop'), kc('stop'));
+  const bar = h(
+    'div',
+    { class: 'ws-bar' },
+    h('div', { class: 'ws-nav' }, backBtn, sideBtn),
+    h('div', { class: 'ws-act' }, langSel, runBtn, debugBtn, stopBtn),
+  );
+  /** the language list's question: a new project in that language, or convert the open one */
+  const ask = h('div', { class: 'ws-ask', role: 'group', hidden: true });
 
   const projList = h('ul', { class: 'ws-list ws-projects', 'aria-label': k('projects') });
   const fileList = h('ul', { class: 'ws-list ws-files', 'aria-label': k('files') });
@@ -200,48 +251,93 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     { type: 'button', class: 'ns-iconbtn ws-add ws-newfile', title: k('newFile'), 'aria-label': k('newFile') },
     icon('plus'),
   );
+  const filesHead = h('div', { class: 'ws-head' }, h('h2', {}, k('files')), newFileBtn);
   const exList = h('ul', { class: 'ws-list ws-examples' });
   const exBox = h('details', { class: 'ws-ex' }, h('summary', {}, k('examples')), exList);
   const side = h(
     'aside',
-    { class: 'ws-side', 'aria-label': k('sideTip') },
+    { class: 'ws-side', id: uid + '-side', 'aria-label': k('sideTip') },
     h('div', { class: 'ws-head' }, h('h2', {}, k('projects')), newProjBtn),
     projList,
-    h('div', { class: 'ws-head' }, h('h2', {}, k('files')), newFileBtn),
+    filesHead,
     fileList,
     exBox,
   );
   const edBox = h('div', { class: 'code-ed ws-ed' });
   /** the debugger's timeline, above the editor (decision 4 B: the memory picture) */
   const tlBox = h('div', { class: 'ws-tl', hidden: true });
+  /** "Run <file>": the open file once, when it is not the one Run starts */
+  const runThisBtn = h('button', { type: 'button', class: 'btn small ghost ws-runthis', hidden: true });
   const stdin = h('textarea', { class: 'code-in', rows: 3, spellcheck: 'false', 'aria-label': kc('input') }) as HTMLTextAreaElement;
   const stdinBox = h('details', { class: 'code-stdin ws-stdin' }, h('summary', {}, kc('input')), stdin) as HTMLDetailsElement;
   const tabs = h('div', { class: 'ws-tabs', role: 'tablist', 'aria-label': k('views') });
-  const outBox = h('div', { class: 'ws-out', role: 'tabpanel', tabindex: '0' });
+  const outBox = h('div', { class: 'ws-out', role: 'tabpanel', tabindex: '0', id: uid + '-out' });
+  /** the SQL view stays while the project stays (its chosen tab too): Run updates it */
+  const sqlBox = h('div', { class: 'ws-sql', hidden: true });
   const outCol = h('div', { class: 'ws-outcol' }, stdinBox, tabs, outBox);
-  const split = h('div', { class: 'ws-split' }, h('div', { class: 'ws-edcol' }, tlBox, edBox, status), outCol);
-  const el = h('div', { class: 'ws' }, bar, h('div', { class: 'ws-body' }, side, split), undoBar, hidden);
+  const split = h(
+    'div',
+    { class: 'ws-split' },
+    h('div', { class: 'ws-edcol' }, tlBox, edBox, h('div', { class: 'ws-edfoot' }, status, runThisBtn), prog),
+    outCol,
+  );
+  /** no project yet: New and the examples (the workshop makes none by itself) */
+  const emptyList = h('ul', { class: 'ws-list ws-examples' });
+  const emptyNew = h('button', { type: 'button', class: 'btn small primary ws-emptynew' }, icon('plus'));
+  const emptyNewLabel = h('span', {});
+  emptyNew.append(emptyNewLabel);
+  const empty = h(
+    'section',
+    { class: 'ws-empty', hidden: true },
+    h('h2', {}, k('emptyTitle')),
+    h('p', { class: 'muted' }, k('emptyLine')),
+    emptyNew,
+    h('h3', {}, k('examples')),
+    emptyList,
+  );
+  const el = h('div', { class: 'ws' }, bar, ask, h('div', { class: 'ws-body' }, side, split, empty), undoBar);
 
   /* ---------- saving ---------- */
+  function sayFailed(r: SaveResult): void {
+    if (r === 'ok') {
+      if (saveMsg) status.textContent = '';
+      saveMsg = false;
+      return;
+    }
+    saveMsg = true;
+    status.textContent = k(r === 'paused' ? 'savePaused' : 'saveFailed');
+  }
+  /** the open project as it is now, written to the store (a refusal keeps it here, dirty, and says why) */
   function save(p: Project): void {
     project = p;
-    if (!store.put(p)) status.textContent = k('saveFailed');
+    const r = store.put(p);
+    dirty = r !== 'ok';
+    sayFailed(r);
+    if (dirty && saveT === undefined) saveT = setTimeout(flush, RETRY_MS); // tried again a little later too
   }
   const saveSoon = (): void => {
     clearTimeout(saveT);
     saveT = setTimeout(flush, SAVE_MS);
   };
+  /** the editor's text and the Input box into the open project, saved now */
   function flush(): void {
     clearTimeout(saveT);
     saveT = undefined;
-    if (!project || !editor || !file) return;
-    const next = setFile(project, file, editor.get(), deps.now());
-    if (next === null) {
-      status.textContent = k('full');
-      return;
+    if (!project) return;
+    let next: Project = project;
+    if (editor && file) {
+      const n = setFile(next, file, editor.get(), deps.now());
+      if (n === null) status.textContent = k('full');
+      else next = n;
     }
-    if (next !== project) save(next);
+    if (stdin.value !== next.stdin) next = { ...next, stdin: stdin.value, updatedAt: deps.now() };
+    if (next !== project || dirty) save(next);
   }
+  const onHide = (): void => {
+    if (document.visibilityState === 'hidden') flush();
+  };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', onHide);
 
   /* ---------- the undo bar ---------- */
   function offerUndo(text: string, undo: () => void): void {
@@ -284,6 +380,13 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     editor.label(kc('editor', { file: name }));
     drawSide();
   }
+  function dropEditor(): void {
+    editor?.destroy();
+    editor = null;
+    editorLang = '';
+    edBox.replaceChildren();
+    file = '';
+  }
 
   /* ---------- the side list: projects, files, examples ---------- */
   const startRename = (kind: 'project' | 'file', id: string): void => {
@@ -319,7 +422,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   }
 
   function projectMenu(p: Project): readonly MenuEntry[] {
-    const got = p.from ? handed.get(p.id) : undefined;
+    const again = p.from ? store.history(p.id).activity : undefined;
     return [
       {
         label: k('rename'),
@@ -341,12 +444,12 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
           setView('history');
         },
       },
-      got
+      again
         ? {
             label: k('refresh'),
             sub: k('refreshSub'),
             run: () => {
-              refreshFromActivity(p, got);
+              refreshFromActivity(p.id);
             },
           }
         : null,
@@ -363,7 +466,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   function fileMenu(name: string): readonly MenuEntry[] {
     const p = project;
     if (!p) return [];
-    const code = languageOf(name) === p.language;
+    const code = languageOf(name) === p.language && !(p.language === 'sql' && isSqlSetup(name));
     return [
       {
         label: k('rename'),
@@ -381,7 +484,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         ? {
             label: k('runFirst'),
             run: () => {
-              save(setEntry(p, name, deps.now()));
+              flush();
+              if (project) save(setEntry(project, name, deps.now()));
               drawSide();
             },
           }
@@ -397,6 +501,29 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       },
     ];
   }
+  /** the examples of every language, grouped, the chosen language first */
+  function exampleItems(): HTMLElement[] {
+    const first = langSel.value as WorkshopLanguage;
+    const order = [first, ...LANGUAGES.filter(l => l !== first)];
+    return order.flatMap(l => {
+      const list = EXAMPLES.filter(e => e.language === l);
+      if (!list.length) return [];
+      return [
+        h('li', { class: 'ws-exlang', role: 'presentation' }, LANG_NAME[l]),
+        ...list.map(ex => {
+          const b = h(
+            'button',
+            { type: 'button', class: 'ws-item ws-exitem', 'data-example': ex.id, title: k('ex.' + ex.id + '.line') },
+            h('span', { class: 'ws-name' }, k('ex.' + ex.id + '.title')),
+          );
+          b.addEventListener('click', () => {
+            fromExample(ex);
+          });
+          return h('li', { class: 'ws-row' }, b);
+        }),
+      ];
+    });
+  }
 
   function drawSide(): void {
     const list = byRecent(store.list());
@@ -407,11 +534,10 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         if (renaming?.kind === 'project' && renaming.id === p.id)
           li.append(
             renameInput(p.name, v => {
-              const r = v === null ? null : renameProject(p, v, deps.now());
-              if (r && r !== p) {
-                store.put(r);
-                if (project?.id === r.id) project = r;
-              } else if (v !== null && v.trim() === '') status.textContent = k('badName');
+              const r = v === null ? null : renameProject(project?.id === p.id ? project : p, v, deps.now());
+              if (r && r.id === project?.id) save(r);
+              else if (r) sayFailed(store.put(r));
+              else if (v !== null && v.trim() === '') status.textContent = k('badName');
               drawSide();
             }),
           );
@@ -462,11 +588,12 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
                 }),
               );
             else {
+              const entry = n === p.entry;
               const b = h(
                 'button',
-                { type: 'button', class: 'ws-item', 'aria-current': n === file ? 'true' : null, title: n === p.entry ? k('runsFirst') : n },
+                { type: 'button', class: 'ws-item', 'aria-current': n === file ? 'true' : null, title: entry ? k('runsFirst') : n },
                 h('span', { class: 'ws-name' }, n),
-                n === p.entry ? h('span', { class: 'ws-entry', 'aria-label': k('runsFirst') }, icon('play')) : null,
+                entry ? h('span', { class: 'ws-entry' }, icon('play'), h('span', { class: 'code-sr' }, k('runsFirst'))) : null,
               );
               b.addEventListener('click', () => {
                 showFile(n);
@@ -481,62 +608,103 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
           })
         : []),
     );
-    const lang = p?.language ?? 'python';
-    exList.replaceChildren(
-      ...examplesOf(lang).map(ex => {
-        const b = h(
-          'button',
-          { type: 'button', class: 'ws-item ws-exitem', 'data-example': ex.id, title: k('ex.' + ex.id + '.line') },
-          h('span', { class: 'ws-name' }, k('ex.' + ex.id + '.title')),
-        );
-        b.addEventListener('click', () => {
-          fromExample(ex);
-        });
-        return h('li', { class: 'ws-row' }, b);
-      }),
-    );
-    sideLabel.textContent = p ? (file ? `${p.name} · ${file}` : p.name) : k('projects');
     if (p) langSel.value = p.language;
+    exList.replaceChildren(...exampleItems());
+    sideLabel.textContent = p ? (file ? `${p.name} · ${file}` : p.name) : k('projects');
+    filesHead.hidden = !p;
+    fileList.hidden = !p;
     backBtn.hidden = !p?.from;
-    stdinBox.hidden = p?.language === 'sql'; // SQL reads no input
+    stdinBox.hidden = !p || p.language === 'sql'; // SQL reads no input
     debugBtn.hidden = p?.language !== 'python';
     debugBtn.toggleAttribute('disabled', !deps.debugger || busy);
     if (!deps.debugger) debugBtn.title = k('debugSoon');
+    runBtn.toggleAttribute('disabled', busy || !p);
+    runBtn.title = p ? k('runTip', { file: p.entry, keys: kc(isMac() ? 'runKeyMac' : 'runKey') }) : kc(isMac() ? 'runKeyMac' : 'runKey');
+    const other = thisFile();
+    runThisBtn.hidden = !other || busy;
+    if (other) {
+      runThisBtn.textContent = k('runThis', { file: other });
+      runThisBtn.title = k('runThisTip', { file: other, entry: p?.entry ?? '' });
+    }
+  }
+  /** the open file, when it is code of the project's language that Run would not start (it can run once by itself) */
+  function thisFile(): string | null {
+    const p = project;
+    if (!p || !file || file === p.entry || languageOf(file) !== p.language) return null;
+    if (p.language === 'sql' && isSqlSetup(file)) return null;
+    return file;
+  }
+  /** the editor and the output, or the empty page */
+  function drawMain(): void {
+    const none = !project;
+    split.hidden = none;
+    empty.hidden = !none;
+    if (none) {
+      emptyNewLabel.textContent = k('langNew', { lang: LANG_NAME[langSel.value as WorkshopLanguage] });
+      emptyList.replaceChildren(...exampleItems());
+    }
   }
 
   /* ---------- projects ---------- */
   function open(id: string): void {
+    flush(); // first: the typing of the last moments is saved before the project is read again
     const p = store.get(id);
     if (!p) return;
-    flush();
     const same = project?.id === p.id;
+    if (!same) leaveProject();
+    hideAsk();
     project = p;
+    dirty = false;
     store.setCurrent(p.id);
     stdin.value = p.stdin;
     stdinBox.open = !!p.stdin;
-    lastResult = null;
-    lastSql = null;
-    clearDebug();
+    const res = results.get(p.id);
+    lastResult = res?.r ?? null;
+    lastSql = res?.sql ?? null;
     const f = same && file && p.files[file] !== undefined ? file : p.entry;
     file = '';
     showFile(f);
-    if (view === 'debug') view = 'out';
+    drawMain();
     drawOut();
     drawSide();
   }
-  function create(p: Project): void {
-    if (!store.put(p)) {
-      status.textContent = k('saveFailed');
-      return;
+  /** what belongs to the open project only: its debugger, its SQL view, the plan being asked */
+  function leaveProject(): void {
+    info?.abort();
+    info = null;
+    clearDebug();
+    sqlView?.destroy();
+    sqlView = null;
+    sqlBox.replaceChildren();
+    if (view === 'debug') view = 'out';
+  }
+  function showEmpty(): void {
+    leaveProject();
+    hideAsk();
+    project = null;
+    dirty = false;
+    lastResult = null;
+    lastSql = null;
+    dropEditor();
+    drawMain();
+    drawSide();
+  }
+  function create(p: Project, h0?: ProjectHistory): boolean {
+    flush();
+    const r = store.put(p);
+    if (r !== 'ok') {
+      sayFailed(r);
+      return false;
     }
+    if (h0) store.putHistory(p.id, h0);
     deps.changed();
     open(p.id);
+    return true;
   }
   const names = (): string[] => store.list().map(p => p.name);
-  function newFree(): void {
-    const lang = project?.language ?? 'python';
-    create(newProject({ id: store.newId(), name: freeName(k('newName'), names()), language: lang, now: deps.now() }));
-    startRename('project', project?.id ?? '');
+  function newFree(lang: WorkshopLanguage = (project?.language ?? langSel.value) as WorkshopLanguage): void {
+    if (create(newProject({ id: store.newId(), name: freeName(k('newName'), names()), language: lang, now: deps.now() })))
+      startRename('project', project?.id ?? '');
   }
   function fromExample(ex: Example): void {
     const p = newProject({
@@ -557,45 +725,110 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   function removeProject(p: Project): void {
     flush();
     const kept = store.get(p.id) ?? p;
+    const keptH = store.history(p.id);
     store.remove(p.id);
+    results.delete(p.id);
     if (project?.id === p.id) {
       project = null;
-      file = '';
       const next = byRecent(store.list())[0];
       if (next) open(next.id);
-      else create(newProject({ id: store.newId(), name: k('newName'), language: kept.language, now: deps.now() }));
+      else showEmpty();
     }
     drawSide();
     deps.changed();
     offerUndo(k('deleted', { name: kept.name }), () => {
-      store.put(kept);
-      deps.changed();
-      open(kept.id);
+      if (!create(kept)) return;
+      store.putHistory(kept.id, keptH);
     });
   }
-  function refreshFromActivity(p: Project, a: ActivityFiles): void {
-    flush();
-    const cur = store.get(p.id) ?? p;
-    const fresh = fromActivity(a, { id: cur.id, name: cur.name, now: deps.now() });
+  /** "Take the exercise's code again": the activity's files as last handed over; the learner's files are kept in History */
+  function refreshFromActivity(id: string): void {
+    open(id);
+    const cur = project;
+    const a = cur?.from ? store.history(cur.id).activity : undefined;
+    if (!cur?.from || !a) return;
+    const fresh = fromActivity(
+      { ...a, activityId: cur.from.activityId, subjectId: cur.from.subjectId, back: cur.from.back },
+      { id: cur.id, name: cur.name, now: deps.now() },
+    );
     if (!fresh) return;
-    save({
-      ...addSnapshot(cur, deps.now(), 'activity'),
-      files: fresh.files,
-      entry: fresh.entry,
-      language: fresh.language,
-      updatedAt: deps.now(),
-    });
+    const h0 = store.history(cur.id);
+    store.putHistory(cur.id, addSnapshot(h0, cur.files, deps.now(), 'activity'));
+    save({ ...fresh, from: cur.from, createdAt: cur.createdAt });
+    stdin.value = fresh.stdin;
     file = '';
     showFile(fresh.entry);
     status.textContent = k('refreshed');
+    if (view === 'history') drawOut();
   }
+
+  /* ---------- the language list: a new project in that language, or convert the open one (asked, never by itself) ---------- */
+  function hideAsk(): void {
+    ask.hidden = true;
+    ask.replaceChildren();
+    if (project) langSel.value = project.language;
+  }
+  function askLanguage(to: WorkshopLanguage): void {
+    const p = project;
+    if (!p) {
+      drawMain(); // no project: the list picks the language of New and the examples' order
+      drawSide();
+      return;
+    }
+    if (to === p.language) {
+      hideAsk();
+      return;
+    }
+    const q = h('p', { id: uid + '-ask' }, k('langAsk', { name: p.name, from: LANG_NAME[p.language], to: LANG_NAME[to] }));
+    const mk = h('button', { type: 'button', class: 'btn small primary ws-asknew' }, k('langNew', { lang: LANG_NAME[to] }));
+    const cv = h('button', { type: 'button', class: 'btn small ws-askconvert' }, k('langConvert'));
+    const no = h('button', { type: 'button', class: 'btn small ghost ws-askno' }, t('engine.core.cancel'));
+    mk.addEventListener('click', () => {
+      hideAsk();
+      newFree(to);
+    });
+    cv.addEventListener('click', () => {
+      hideAsk();
+      convert(to);
+    });
+    no.addEventListener('click', () => {
+      hideAsk();
+      langSel.focus();
+    });
+    ask.setAttribute('aria-labelledby', uid + '-ask');
+    ask.replaceChildren(q, h('div', { class: 'ws-askbtns' }, mk, cv, no));
+    ask.hidden = false;
+  }
+  function convert(to: WorkshopLanguage): void {
+    flush();
+    const p = project;
+    if (!p) return;
+    const r = setLanguage(p, to, deps.now());
+    if (!r) {
+      status.textContent = k('full');
+      langSel.value = p.language;
+      return;
+    }
+    save(r);
+    leaveProject();
+    results.delete(r.id);
+    lastResult = null;
+    lastSql = null;
+    view = 'out';
+    file = '';
+    showFile(r.entry);
+    drawOut();
+  }
+  langSel.addEventListener('change', () => {
+    askLanguage(langSel.value as WorkshopLanguage);
+  });
 
   /* ---------- files ---------- */
   function newFile(): void {
     const p = project;
     if (!p) return;
     flush();
-    const a = addFile(p, `main.${EXT[p.language]}`, deps.now());
+    const a = addFile(project ?? p, `main.${EXT[p.language]}`, deps.now());
     if (!a) {
       status.textContent = k('full');
       return;
@@ -605,10 +838,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     startRename('file', a.name);
   }
   function dupFile(name: string): void {
-    const p = project;
-    if (!p) return;
+    if (!project) return;
     flush();
-    const d = duplicateFile(p, name, deps.now());
+    const d = duplicateFile(project, name, deps.now());
     if (!d) {
       status.textContent = k('full');
       return;
@@ -617,9 +849,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     showFile(d.name);
   }
   function delFile(name: string): void {
-    const p = project;
-    if (!p) return;
+    if (!project) return;
     flush();
+    const p = project;
     const d = deleteFile(p, name, deps.now());
     if (!d) return;
     save(d.project);
@@ -629,14 +861,14 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     } else drawSide();
     const pid = p.id;
     offerUndo(k('fileDeleted', { name }), () => {
-      const cur = store.get(pid);
+      if (project?.id === pid) flush();
+      const cur = project?.id === pid ? project : store.get(pid);
       if (!cur) return;
       const back = restoreFile(cur, d.undo, deps.now());
-      store.put(back);
       if (project?.id === pid) {
-        project = back;
+        save(back);
         showFile(d.undo.name in back.files ? d.undo.name : file);
-      }
+      } else sayFailed(store.put(back));
     });
   }
 
@@ -668,6 +900,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
           {
             type: 'button',
             role: 'tab',
+            id: `${uid}-tab-${v}`,
+            'aria-controls': uid + '-out',
             class: 'ws-tab' + (v === view ? ' on' : ''),
             'aria-selected': String(v === view),
             'data-view': v,
@@ -691,34 +925,40 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         return b;
       }),
     );
+    outBox.setAttribute('aria-labelledby', `${uid}-tab-${view}`);
   }
   function drawOut(): void {
     drawTabs();
-    for (const c of [...outBox.children]) if (!c.classList.contains('ws-dbg')) c.remove();
+    for (const c of [...outBox.children]) if (c !== sqlBox && !c.classList.contains('ws-dbg')) c.remove();
     const dbgEl = outBox.querySelector<HTMLElement>(':scope > .ws-dbg'); // i18n-ignore (a selector)
     if (dbgEl) dbgEl.hidden = view !== 'debug';
     tlBox.hidden = view !== 'debug' || !dbg;
-    if (view !== 'out') {
-      sqlView?.destroy();
-      sqlView = null;
-    }
+    const mountSql = view === 'out' && project?.language === 'sql' ? deps.sqlView : null;
+    sqlBox.hidden = !mountSql;
     if (view === 'history') {
       outBox.append(historyEl());
       return;
     }
     if (view === 'debug') return;
-    if (project?.language === 'sql' && deps.sqlView) {
-      const box = h('div', { class: 'ws-sql' });
-      outBox.append(box);
-      sqlView?.destroy();
-      sqlView = deps.sqlView(box, lastSql ?? { result: lastResult }, { t, num: deps.num });
+    if (mountSql) {
+      const data = lastSql ?? { result: lastResult };
+      if (!sqlBox.isConnected) outBox.prepend(sqlBox);
+      if (sqlView) sqlView.update(data);
+      else
+        sqlView = mountSql(sqlBox, data, {
+          t,
+          num: deps.num,
+          insert: text => {
+            editor?.insert?.(text);
+          },
+        });
       return;
     }
     outBox.append(resultEl(lastResult));
   }
   function historyEl(): HTMLElement {
     const p = project;
-    const snaps = p ? [...p.snapshots].reverse() : [];
+    const snaps = p ? [...store.history(p.id).snapshots].reverse() : [];
     if (!snaps.length) return h('p', { class: 'code-none' }, k('historyEmpty'));
     const fmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'short', timeStyle: 'medium' });
     return h(
@@ -727,14 +967,16 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       ...snaps.map(s => {
         const b = h('button', { type: 'button', class: 'btn small ws-restore', title: k('restoreTip') }, k('restore'));
         b.addEventListener('click', () => {
+          flush();
           const cur = project;
           if (!cur) return;
-          flush();
-          const r = restoreSnapshot(store.get(cur.id) ?? cur, s.at, deps.now());
+          const r = restoreSnapshot(cur, store.history(cur.id), s.at, deps.now());
           if (!r) return;
-          save(r);
+          const was = file; // the open file stays open when the snapshot has it
+          store.putHistory(cur.id, r.history);
+          save(r.project);
           file = '';
-          showFile(r.files[file] !== undefined ? file : r.entry);
+          showFile(r.project.files[was] !== undefined ? was : r.project.entry);
           status.textContent = k('restored');
           drawOut();
         });
@@ -802,74 +1044,138 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       };
     }
     const files = Object.fromEntries(Object.entries(p.files).filter(([n]) => runsIn(n, lang)));
-    return { mode: 'run', language: lang, files, entry, stdin: stdin.value, setup: '', sqlSetup: '', tests: [], timeMs: RUN_MS };
-  }
-  /** the file Run starts: the open file when it is code of the project's language, else the project's entry */
-  function entryNow(): string {
-    const p = project;
-    if (!p) return '';
-    if (
-      file &&
-      languageOf(file) === p.language &&
-      !(p.language === 'sql' && isSqlSetup(file) && p.files[p.entry] !== undefined && file !== p.entry && !isSqlSetup(p.entry))
-    )
-      return file;
-    return p.entry;
+    // the activity's hidden setup runs before the learner's code, as in the lesson (code@1)
+    return { mode: 'run', language: lang, files, entry, stdin: p.stdin, setup: p.setup ?? '', sqlSetup: '', tests: [], timeMs: RUN_MS };
   }
   function setBusy(on: boolean): void {
     busy = on;
-    runBtn.toggleAttribute('disabled', on);
+    runBtn.toggleAttribute('disabled', on || !project);
     debugBtn.toggleAttribute('disabled', on || !deps.debugger);
-    stopBtn.hidden = !on;
+    stopBtn.hidden = !on && !info;
     langSel.disabled = on;
+    runThisBtn.hidden = on || !thisFile();
+    if (!on) {
+      prog.hidden = true;
+      pyFirst = false;
+    }
   }
-  async function run(): Promise<void> {
+  /** a Run keeps a snapshot of the files (none when nothing changed since the last one) */
+  function snapshot(p: Project): void {
+    const h0 = store.history(p.id);
+    const h1 = addSnapshot(h0, p.files, deps.now(), 'run');
+    if (h1 !== h0) store.putHistory(p.id, h1);
+  }
+  const mb = (n: number): string => t('engine.common.sizeMB', { size: deps.num(Math.round(n / 1e5) / 10) });
+  /** Python's first download: what it costs is said before, its progress shown while it comes */
+  runners.onPyStatus(p => {
+    if (gone() || !busy) return;
+    if (p.phase === 'loading' && p.totalBytes && pyFirst) {
+      prog.hidden = false;
+      prog.max = Number(p.totalBytes);
+      prog.value = Number(p.bytes) || 0;
+      status.textContent = t('engine.act.py.loading', { done: mb(Number(p.bytes) || 0), total: mb(Number(p.totalBytes)) });
+    } else if (p.phase === 'starting' || p.phase === 'loading') {
+      if (!pyFirst) status.textContent = t('engine.act.py.starting');
+      else prog.removeAttribute('value');
+    } else if (p.phase === 'ready') {
+      prog.hidden = true;
+      status.textContent = doing === 'debug' ? k('tracing') : kc('running');
+    }
+  });
+  /** the Python runner for the project, or null (said why) when Python cannot run here */
+  async function python(p: Project): Promise<PyRunner | null> {
+    if (!runners.pyAvailable()) {
+      results.set(p.id, { r: { stdout: '', stderr: '', fail: 'unavailable' }, sql: null });
+      lastResult = { stdout: '', stderr: '', fail: 'unavailable' };
+      setView('out');
+      return null;
+    }
+    const missing = await runners.pyMissing(p.packages ?? []);
+    if (gone()) return null;
+    if (missing) {
+      pyFirst = true;
+      status.textContent = k('pyFirst', { size: t('engine.common.sizeMB', { size: deps.num(Math.max(1, Math.round(missing / 1e6))) }) });
+    }
+    return runners.python(p.packages ?? []);
+  }
+  async function run(only?: string): Promise<void> {
     if (busy || !project) return;
     flush();
-    const p0 = project,
-      entry = entryNow();
-    if (entry !== p0.entry) save(setEntry(p0, entry, deps.now()));
-    const p = addSnapshot(project, deps.now(), 'run');
-    if (p !== project) save(p);
+    const p = project;
+    const entry = only && p.files[only] !== undefined ? only : p.entry;
+    if (p.files[entry] === undefined) return;
+    info?.abort();
+    snapshot(p);
     const j = job(p, entry);
-    let runner: CodeRunner;
-    if (p.language === 'python') {
-      if (!pyS().available()) {
-        lastResult = { stdout: '', stderr: '', fail: 'unavailable' };
-        setView('out');
-        return;
-      }
-      runner = pyR();
-    } else runner = sb();
+    doing = 'run';
     setBusy(true);
     status.textContent = kc('running');
     stopBtn.focus({ preventScroll: true });
     editor?.mark(null);
+    let runner: CodeRunner | null;
+    if (p.language === 'python') runner = await python(p);
+    else runner = runners.sandbox();
+    if (gone()) return;
+    if (!runner) {
+      setBusy(false);
+      status.textContent = '';
+      return;
+    }
     let r: CodeRunResult;
     try {
       r = await runner.run(j);
     } catch (e) {
-      deps.host.warn('[noema] workshop run', e); // i18n-ignore (a console line)
+      console.warn('[noema] workshop run', e); // i18n-ignore (a console line)
       r = { stdout: '', stderr: '', fail: 'build' };
     }
     if (gone()) return;
     setBusy(false);
+    results.set(p.id, { r, sql: null });
+    if (openId() !== p.id) {
+      // another project is open now: this result waits for its own project
+      status.textContent = '';
+      drawSide();
+      return;
+    }
     runBtn.focus({ preventScroll: true });
     lastResult = r;
     lastSql = null;
     status.textContent = r.fail === 'stopped' ? kc('stopped') : r.error || r.fail || r.timeout ? kc('runFailed') : kc('runDone');
     if (r.error?.line && (r.error.file ?? entry) === file) editor?.mark(r.error.line, 'error');
-    if (p.language === 'sql' && deps.sqlView && !r.fail) {
-      const info = await sb().sqlInfo(j.sqlSetup, j.files[entry] ?? '');
-      if (gone()) return;
-      lastSql =
-        'fail' in info
-          ? { result: r, infoFail: info.fail }
-          : { result: r, plan: info.plan, schema: info.schema, ...(info.planError ? { planError: info.planError } : {}) };
-    }
     view = 'out';
     drawOut();
     drawSide();
+    // the SQL view: the result is shown now; the plan and the schema follow (not after a run that left no database to read)
+    if (p.language === 'sql' && deps.sqlView && !r.fail && !r.timeout && r.error?.type !== 'SetupError')
+      void sqlInfo(p.id, j.sqlSetup, j.files[entry] ?? '', r);
+  }
+  async function sqlInfo(pid: string, setup: string, query: string, r: CodeRunResult): Promise<void> {
+    info?.abort();
+    const ac = new AbortController();
+    info = ac;
+    stopBtn.hidden = false;
+    let got: Awaited<ReturnType<SandboxRunner['sqlInfo']>>;
+    try {
+      got = await runners.sandbox().sqlInfo(setup, query, { signal: ac.signal });
+    } catch (e) {
+      console.warn('[noema] workshop sql info', e); // i18n-ignore (a console line)
+      got = { fail: 'build' };
+    }
+    if (info === ac) {
+      info = null;
+      stopBtn.hidden = !busy;
+    }
+    if (gone() || (ac.signal.aborted && !('fail' in got && got.fail === 'stopped'))) return;
+    const sql: SqlViewData =
+      'fail' in got
+        ? { result: r, infoFail: got.fail }
+        : { result: r, plan: got.plan, schema: got.schema, ...(got.planError ? { planError: got.planError } : {}) };
+    const res = results.get(pid);
+    if (res?.r !== r) return; // a newer run of the project
+    res.sql = sql;
+    if (project?.id !== pid) return;
+    lastSql = sql;
+    if (view === 'out') drawOut();
   }
   function clearDebug(): void {
     dbg?.destroy();
@@ -883,28 +1189,36 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     const D = deps.debugger;
     if (busy || !project || project.language !== 'python' || !D) return;
     flush();
-    if (!pyS().available()) {
-      lastResult = { stdout: '', stderr: '', fail: 'unavailable' };
-      setView('out');
-      return;
-    }
-    const p = addSnapshot(project, deps.now(), 'run');
-    if (p !== project) save(p);
-    const entry = entryNow();
+    const p = project;
+    info?.abort();
+    snapshot(p);
+    const entry = p.entry;
     const j = job(p, entry);
+    doing = 'debug';
     setBusy(true);
     status.textContent = k('tracing');
     clearDebug();
+    const runner = await python(p);
+    if (gone()) return;
+    if (!runner) {
+      setBusy(false);
+      status.textContent = '';
+      return;
+    }
     let trace: Awaited<ReturnType<typeof traceRun>>;
     try {
-      trace = await D.traceRun(pyR(), { files: j.files, entry, stdin: j.stdin });
+      trace = await D.traceRun(runner, { files: j.files, entry, stdin: j.stdin, setup: j.setup });
     } catch (e) {
-      deps.host.warn('[noema] workshop debug', e); // i18n-ignore (a console line)
+      console.warn('[noema] workshop debug', e); // i18n-ignore (a console line)
       trace = { files: [], entry, steps: [], stdout: '', maxSteps: 0, fail: 'build' };
     }
     if (gone()) return;
     setBusy(false);
     status.textContent = '';
+    if (openId() !== p.id) {
+      drawSide(); // another project is open now: this trace is not its own
+      return;
+    }
     const ed = editor;
     if (!ed) return;
     if (!trace.steps.length) {
@@ -916,6 +1230,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         ...(trace.timeout ? { timeout: true } : {}),
         ...(trace.fail ? { fail: trace.fail } : {}),
       };
+      results.set(p.id, { r: lastResult, sql: null });
       setView('out');
       return;
     }
@@ -929,7 +1244,8 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       timelineBox: tlBox,
       // a step in another file of the project: the editor shows that file, with the step's line
       onStep: (_i, step) => {
-        if (step.file && step.file !== file && project?.files[step.file] !== undefined) {
+        if (project?.id !== p.id) return;
+        if (step.file && step.file !== file && project.files[step.file] !== undefined) {
           showFile(step.file);
           editor?.mark(step.line > 0 ? step.line : null, step.event === 'error' ? 'error' : 'step');
         }
@@ -943,59 +1259,42 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   runBtn.addEventListener('click', () => {
     void run();
   });
+  runThisBtn.addEventListener('click', () => {
+    const f = thisFile();
+    if (f) void run(f);
+  });
   debugBtn.addEventListener('click', () => {
     void debug();
   });
   stopBtn.addEventListener('click', () => {
-    sandbox?.stop();
-    py?.stop();
+    info?.abort();
+    if (busy) runners.stop();
   });
-  langSel.addEventListener('change', () => {
-    const p = project;
-    if (!p) return;
-    flush();
-    const r = setLanguage(p, langSel.value as WorkshopLanguage, deps.now());
-    if (!r) {
-      status.textContent = k('full');
-      langSel.value = p.language;
-      return;
-    }
-    save(r);
-    clearDebug();
-    lastResult = null;
-    lastSql = null;
-    view = 'out';
-    file = '';
-    showFile(r.entry);
-    drawOut();
+  stdin.addEventListener('input', saveSoon);
+  newProjBtn.addEventListener('click', () => {
+    newFree();
   });
-  stdin.addEventListener('input', () => {
-    const p = project;
-    if (p && p.stdin !== stdin.value) save({ ...p, stdin: stdin.value, updatedAt: deps.now() });
+  emptyNew.addEventListener('click', () => {
+    newFree(langSel.value as WorkshopLanguage);
   });
-  newProjBtn.addEventListener('click', newFree);
   newFileBtn.addEventListener('click', newFile);
 
-  /* ---------- the first project ---------- */
-  const first = (): void => {
-    const cur = store.current();
-    const p = (cur ? store.get(cur) : null) ?? byRecent(store.list())[0];
-    if (p) open(p.id);
-    else {
-      const ex = EXAMPLES[0];
-      if (ex) fromExample(ex);
-    }
-  };
-  first();
+  /* ---------- the first project: the one open on this device, else the latest; none → the empty page ---------- */
+  const cur = store.current();
+  const first = (cur ? store.get(cur) : null) ?? byRecent(store.list())[0];
+  if (first) open(first.id);
+  else showEmpty();
 
   return {
     el,
     openActivity(a) {
+      flush();
+      const copy = activityCopy(a);
       const had = projectOfActivity(store.list(), a.activityId, a.subjectId ?? null);
       if (had) {
-        const p = withBack(had, a.back);
-        store.put(p);
-        handed.set(p.id, a);
+        const p = relink(had, a);
+        if (p !== had) sayFailed(store.put(p));
+        store.putHistory(p.id, { ...store.history(p.id), activity: copy });
         open(p.id);
         return;
       }
@@ -1004,18 +1303,24 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         status.textContent = k('cannotOpen');
         return;
       }
-      handed.set(p.id, a);
-      create(p);
+      create(p, { snapshots: [], activity: copy });
     },
     destroy() {
       flush();
+      if (busy || info) {
+        info?.abort();
+        runners.stop();
+      }
       life.over = true;
+      clearTimeout(saveT);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      runners.onPyStatus(null);
+      runners.release();
       clearTimeout(undoT);
       clearDebug();
       sqlView?.destroy();
       editor?.destroy();
-      sandbox?.close();
-      py?.close();
     },
   };
 }

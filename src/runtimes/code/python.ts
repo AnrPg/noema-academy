@@ -36,9 +36,17 @@
      not followed) and records per event (call, line, return, exception) the line, the stack of the item's frames with their
      variables, and the objects reachable from them. Frames and objects are interned (an equal snapshot is stored once, a step holds
      their indices, a heap equal to the step before is left out), so the text stays small. A step shows at most FRAMES frames (the
-     global one and the innermost calls; k: how many between them are left out). A trace stops at MAXS steps, at 60 % of the time
-     budget, or at TBYTES characters; its text goes back in pages of PAGE characters (base64), the first with the trace step, the
-     rest with trace-page steps that name its token. */
+     global one and the innermost calls; k: how many between them are left out) and at most VARS names a frame (m: how many more).
+     A trace stops at MAXS steps, at 60 % of the time budget, or before the step that would pass TBYTES characters (stop "size":
+     the steps so far come back, never more than PAGES pages); its text goes back in pages of PAGE characters (base64), the first
+     with the trace step, the rest with trace-page steps that name its token.
+     The tracer reads objects without running the learner's code: values by their exact builtin type (a str, bytes or bytearray
+     sliced before its repr, a huge int by its size), containers (list, tuple, dict, set, deque, array, dict views, and their
+     subclasses) through the builtin type's own C methods, instances of Python classes through their __dict__ and __slots__ found
+     in the classes' own dicts, exceptions through their args; a C type's repr only when it cannot reach another object (range,
+     Decimal, date, a numpy array of numbers…), any other value as "<Type object>". It holds every object it saw (its id must not
+     go to another object) until it holds HOLD bytes, then lets go of the ones only it holds; a frame's number is forgotten at its
+     return. After the run it drops everything and collects the garbage, so nothing of a Debug stays alive for the next Run. */
 import type { PyService, RunnerPort } from '../py-module/runner.ts';
 import type { ActivityItem } from '../types.ts';
 import { OUT_MAX, outputMatches } from './grade.ts';
@@ -77,7 +85,7 @@ export const importsOf = (packages: readonly string[]): string[] => [
 /** the harness: a py-module@1 "activity" whose step(job) runs the learner's code (no network: the runner's sandbox) */
 export const HARNESS = String.raw`
 __builtins__ = dict(__import__('builtins').__dict__)   # the harness's own builtins: rebinding builtins.exec does not reach it
-import sys, io, os, json, traceback, builtins, importlib, base64, shutil, random, time, warnings, types
+import sys, io, os, json, traceback, builtins, importlib, base64, shutil, random, time, warnings, types, gc, collections, array
 import noema
 os.environ['MPLBACKEND'] = 'Agg'   # matplotlib draws into pictures: the runner has no page
 warnings.filterwarnings('ignore', message='.*non-interactive.*cannot be shown')   # plt.show(): the figures are shown under the output
@@ -431,199 +439,415 @@ def _make(H, PB, KNOWN, JSP):
         return rep
 
     # ---- the debugger: trace_step, page_step (see the note at the top of python.ts) ----
-    MAXS, TBYTES, PAGE = 1000, 1500000, 40000
-    OBJS, ITEMS, DEPTH, TEXT, FRAMES = 120, 40, 12, 80, 40
+    MAXS, TBYTES, PAGE, PAGES = 1000, 1500000, 40000, 60
+    OBJS, ITEMS, DEPTH, TEXT, FRAMES, VARS = 120, 40, 12, 80, 40, 60
+    HOLD = 64 << 20   # bytes of objects the trace may keep alive after the program let go of them (for their identity)
     mono, ascii_ = time.monotonic, base64.b64encode
     TR = {'tok': '', 'pages': ()}
+    # how the tracer reads an object: through the C slots of the builtin types, never through a method (or a property, a
+    # __getattribute__, a metaclass) that the learner's code could define
+    TNAME, TFLAGS, TMRO, TDICT, TMOD = (type.__dict__[k].__get__ for k in ('__name__', '__flags__', '__mro__', '__dict__',
+                                                                         '__module__'))
+    BARGS = BaseException.__dict__['args'].__get__
+    MPITEMS = types.MappingProxyType.items
+    issub, refcount, gc_collect, osize = issubclass, sys.getrefcount, gc.collect, object.__sizeof__
+    GetSet, Member, MethodType = types.GetSetDescriptorType, types.MemberDescriptorType, types.MethodType
+    Deque, Array = collections.deque, array.array
+    _d = {}
+    DKEYS, DVALS, DITEMS = type(_d.keys()), type(_d.values()), type(_d.items())
+    # the builtin containers: the kind the picture draws, the size, the first ITEMS items (or pairs), each by the C type's own slots
+    SEQS = ((list, 'list', list.__len__, lambda v: list.__getitem__(v, slice(0, ITEMS))),
+            (tuple, 'tuple', tuple.__len__, lambda v: tuple.__getitem__(v, slice(0, ITEMS))),
+            (Deque, 'list', Deque.__len__, Deque.__iter__),
+            (Array, 'list', Array.__len__, lambda v: Array.__getitem__(v, slice(0, ITEMS))),
+            (set, 'set', set.__len__, set.__iter__),
+            (frozenset, 'frozenset', frozenset.__len__, frozenset.__iter__),
+            (DKEYS, 'set', DKEYS.__len__, DKEYS.__iter__),
+            (DVALS, 'list', DVALS.__len__, DVALS.__iter__))
+    SIZED = (list, tuple, dict, set, frozenset, Deque, Array)
+    MAPS = ((dict, dict.__len__, dict.items), (DITEMS, DITEMS.__len__, DITEMS.__iter__))
+    # the C types whose repr shows only their own numbers or names (it cannot reach an object of the learner's classes)
+    SAFE = frozenset((('builtins', n) for n in ('range', 'memoryview', 'ellipsis', 'NotImplementedType', 'generator',
+                     'coroutine', 'async_generator', 'builtin_function_or_method', 'method-wrapper', 'wrapper_descriptor',
+                     'method_descriptor', 'cell'))) | frozenset((('decimal', 'Decimal'), ('datetime', 'date'),
+                     ('datetime', 'timedelta'), ('datetime', 'timezone')))
 
     class TraceStop(BaseException):
         pass
 
+    def short(s, n):
+        return s if len_(s) <= n else s[:n - 1] + '…'
+
+    def seq_of(t):
+        for c, k, ln, it in SEQS:
+            if t is c or issub(t, c): return k, ln, it
+        return None
+
+    def map_of(t):
+        for c, ln, it in MAPS:
+            if t is c or issub(t, c): return ln, it
+        return None
+
+    def leaf(v, t, n=TEXT):
+        # the text of a value that is no object of the picture, or None: built from the value's own data, its repr cut before
+        # it is made (a slice of a long text, the size of a huge number)
+        if v is None: return 'None'
+        if t is bool: return 'True' if v else 'False'
+        if t is int:
+            b = int.bit_length(v)
+            return repr_(v) if b < 3000 else ('-' if v < 0 else '') + '≈10^%d' % int(b * 0.30103)
+        if t is float: return float.__repr__(v)
+        if t is complex: return complex.__repr__(v)
+        if t is str: return short(repr_(v[:n]), n)
+        if t is bytes or t is bytearray: return short(repr_(v[:n]), n)
+        return None
+
+    def first(it, k):
+        # the first k items of an iterator (a set, a dict's items) without copying all of it
+        out = []
+        for x in it:
+            if len_(out) >= k: break
+            out.append(x)
+        return out
+
+    def exc_text(e):
+        # "Name: message" of an exception from its args (its __str__, which the learner's class may define, is not called)
+        n = TNAME(type_(e))
+        try: a = BARGS(e)
+        except BaseException: a = ()
+        if type_(a) is not tuple_ or not a: return n
+        parts = []
+        for x in a[:4]:
+            tx = type_(x)
+            s = x[:300] if tx is str_ and len_(a) == 1 and not issub(type_(e), KeyError) else leaf(x, tx, 120)
+            parts.append(s if s is not None else '<%s object>' % TNAME(tx))
+        return short(n + ': ' + ', '.join(parts), 300)
+
+    def other(v, t):
+        # a value of any other type: a C type known to be safe by its repr, else its type's name
+        n = TNAME(t)
+        if issub(t, BaseException): return exc_text(v)
+        if TFLAGS(t) & 256:   # a type of C code (a class of Python code, the learner's or a library's, is never immutable)
+            m = TMOD(t)
+            if type_(m) is str_:
+                if issub(t, type): return "<class '%s'>" % n
+                ok = (m, n) in SAFE
+                try:
+                    if m == 'numpy':
+                        # numpy's own numbers; an array of numbers (not of objects), small enough for its repr
+                        if n == 'ndarray':
+                            if v.dtype.hasobject: ok = False
+                            elif v.size > 200: return 'array(shape=%s, dtype=%s)' % (v.shape, v.dtype)
+                            else: ok = True
+                        else: ok = n != 'object_' and any_(TNAME(c) == 'generic' for c in TMRO(t))
+                    elif m == 'datetime' and (n == 'datetime' or n == 'time'):
+                        tz = v.tzinfo   # its repr shows its tzinfo's: only Python's own timezone
+                        tt = type_(tz)
+                        ok = tz is None or (TFLAGS(tt) & 256 and TNAME(tt) == 'timezone')
+                    if ok: return short(repr_(v), TEXT)
+                except BaseException:
+                    return '?'
+        if t is MethodType:
+            f = v.__func__
+            if type_(f) is FunctionType: return '<bound method %s>' % short(f.__qualname__, 60)
+        return '<%s object>' % n
+
     def tracer(files, budget):
         WD = WORK + '/'
         seps = (',', ':')
-        st = {'steps': [], 'F': [], 'O': [], 'size': 0, 'stop': None, 'h': None, 'out': None, 't0': mono()}
-        Fi, Oi, refs, fids, keep, pend = {}, {}, {}, {}, [], set()
+        st = {'steps': [], 'last': None, 'F': [], 'O': [], 'size': 0, 'stop': None, 'h': None, 'out': None, 't0': mono(),
+              'n': 0, 'held': 0, 'cap': HOLD, 'view': ()}
+        # refs: id → (ref, the object, its size): the object stays alive while the trace holds it, so that its id is not
+        # given to another object (released when only the trace holds it and the trace holds more than HOLD bytes);
+        # fids: a frame's id → its number, while the frame runs (it is forgotten at its return)
+        Fi, Oi, refs, fids, pend, layouts = {}, {}, {}, {}, set(), {}
         names = sorted(files)
-        PRIM = (int, float, complex)
 
-        def short(s, n):
-            return s if len(s) <= n else s[:n - 1] + '…'
+        def layout(t):
+            # how an instance of a class of Python code keeps its attributes: the C slot of its __dict__ (or None) and its
+            # __slots__, found in the classes' own dicts (no lookup the class could intercept); cached by the type (held)
+            e = layouts.get(id(t))
+            if e is not None and e[0] is t: return e
+            dd, slots = None, []
+            for c in TMRO(t):
+                for k, x in MPITEMS(TDICT(c)):
+                    if type_(k) is not str_: continue
+                    if k == '__dict__':
+                        if dd is None and type_(x) is GetSet: dd = x
+                    elif type_(x) is Member and not (k.startswith('__') and k.endswith('__')) and len_(slots) < ITEMS:
+                        slots.append((k, x))
+            e = layouts[id(t)] = (t, dd, tuple_(slots))
+            return e
 
-        def text(v, n=TEXT):
-            # repr, short; the repr of a class of the learner's own (its __repr__ could loop or fail) is not called
-            t = type(v)
-            if not (t.__flags__ & 256) and t.__repr__ is not object.__repr__: return '<%s object>' % t.__name__
-            try: return short(repr(v[:n] if t is str else v), n)
-            except BaseException: return '?'
+        def size(v, t):
+            # what holding the object costs (shallow: a list's slots, not its items, which are counted as objects of their own)
+            try:
+                for c in SIZED:
+                    if t is c or issub(t, c): return c.__sizeof__(v)
+                return osize(v)
+            except BaseException:
+                return 64
 
-        def first(it, k):
-            # the first k items of an iterable (a set, a dict's items) without copying all of it
-            out = []
-            for x in it:
-                if len(out) >= k: break
-                out.append(x)
-            return out
+        def ref(v, t, q):
+            i = id(v)
+            e = refs.get(i)
+            if e is None:
+                st['n'] += 1
+                z = size(v, t)
+                e = refs[i] = (st['n'], v, z)
+                st['held'] += z
+            q.append(v)
+            return e[0]
+
+        def callable_inst(t):
+            # an instance of the class can be called (read in the classes' own dicts, not looked up on the object)
+            for c in TMRO(t):
+                if '__call__' in TDICT(c): return True
+            return False
 
         def val(v, q):
-            t = type(v)
-            if v is None or t is bool: return [t.__name__, repr(v)]
-            if t in PRIM: return [t.__name__, text(v, 40)]
-            if t is str: return ['str', text(v)]
-            if t in (list, tuple, dict, set, frozenset) or t is FunctionType or (isinstance(v, type) and not (v.__flags__ & 256)) \
-                    or (not isinstance(v, (ModuleType, type)) and hasattr(v, '__dict__') and not callable(v)):
-                r = refs.get(id(v))
-                if r is None:
-                    r = refs[id(v)] = len(refs) + 1
-                    keep.append(v)   # alive until the trace ends: its id is not reused by another object
-                q.append(v)
-                return r
-            if t is ModuleType: return ['module', getattr(v, '__name__', '?')]
-            return [t.__name__, text(v, 60)]
+            t = type_(v)
+            s = leaf(v, t)
+            if s is not None: return [TNAME(t), s if t is not int else short(s, 40)]
+            if t is FunctionType or seq_of(t) or map_of(t): return ref(v, t, q)
+            if issub(t, type):
+                if not (TFLAGS(v) & 256): return ref(v, t, q)   # a class of Python code
+                return ['type', "<class '%s'>" % TNAME(v)]
+            if t is ModuleType:
+                try: d = ModuleType.__dict__['__dict__'].__get__(v)
+                except BaseException: d = None
+                nm = dget(d, '__name__') if type_(d) is dict_ else None
+                return ['module', nm if type_(nm) is str_ else '?']
+            if not (TFLAGS(t) & 256):
+                if issub(t, str_): return [TNAME(t), short(repr_(str_.__getitem__(v, slice(0, TEXT))), TEXT)]
+                if issub(t, int) and not issub(t, bool): return [TNAME(t), short(int.__repr__(v), 40)]
+                if issub(t, float): return [TNAME(t), float.__repr__(v)]
+                if not issub(t, BaseException) and not callable_inst(t): return ref(v, t, q)
+            return [TNAME(t), short(other(v, t), TEXT)]
 
-        def attrs(d, q):
-            # an instance's or a class's own attributes (not the dunder ones), at most ITEMS
-            return [[['str', repr(k)], val(x, q)] for k, x in first(((k, x) for k, x in d.items()
-                    if type(k) is str and not (k.startswith('__') and k.endswith('__'))), ITEMS)]
+        def attrs(items, q):
+            # an instance's or a class's own attributes (not the dunder ones), at most ITEMS; how many more
+            out, more = [], 0
+            for k, x in items:
+                if type_(k) is not str_ or (k.startswith('__') and k.endswith('__')): continue
+                if len_(out) < ITEMS: out.append([['str', short(repr_(k), TEXT)], val(x, q)])
+                else: more += 1
+            return out, more
 
         def obj(v, q):
-            t = type(v)
-            o = {'r': refs[id(v)], 't': t.__name__}
-            if t in (list, tuple, set, frozenset):
-                o['k'] = t.__name__
-                o['i'] = [val(x, q) for x in (v[:ITEMS] if t in (list, tuple) else first(v, ITEMS))]
-                if len(v) > ITEMS: o['m'] = len(v) - ITEMS
-            elif t is dict:
+            t = type_(v)
+            o = {'r': refs[id(v)][0], 't': TNAME(t)}
+            s, m = seq_of(t), map_of(t)
+            if s:
+                k, ln, it = s
+                o['k'] = k
+                o['i'] = [val(x, q) for x in first(it(v), ITEMS)]
+                n = ln(v)
+                if n > ITEMS: o['m'] = n - ITEMS
+            elif m:
+                ln, it = m
                 o['k'] = 'dict'
-                o['d'] = [[val(k, q), val(x, q)] for k, x in first(v.items(), ITEMS)]
-                if len(v) > ITEMS: o['m'] = len(v) - ITEMS
+                o['d'] = [[val(a, q), val(b, q)] for a, b in first(it(v), ITEMS)]
+                n = ln(v)
+                if n > ITEMS: o['m'] = n - ITEMS
             elif t is FunctionType:
                 c = v.__code__
                 o['k'] = 'function'
                 o['s'] = '%s(%s)' % (v.__name__, ', '.join(c.co_varnames[:c.co_argcount + c.co_kwonlyargcount]))
-            elif isinstance(v, type):
+            elif issub(t, type):
                 o['k'] = 'class'
-                o['s'] = v.__name__
-                o['d'] = attrs(v.__dict__, q)
+                o['s'] = TNAME(v)
+                o['d'], mo = attrs(MPITEMS(TDICT(v)), q)
+                if mo: o['m'] = mo
             else:
                 o['k'] = 'instance'
-                try: d = vars(v)
-                except BaseException: d = {}
-                o['d'] = attrs(d if type(d) is dict else {}, q)
+                _, dd, slots = layout(t)
+                items = []
+                for k, x in slots:
+                    try: items.append((k, x.__get__(v, t)))
+                    except BaseException: pass
+                d = None
+                if dd is not None:
+                    try: d = dd.__get__(v, t)
+                    except BaseException: d = None
+                if d is not None and issub(type_(d), dict_): items.extend(dict.items(d))
+                o['d'], mo = attrs(items, q)
+                if mo: o['m'] = mo
             return o
 
         def intern(table, index, o):
             s = dumps(o, separators=seps)
             i = index.get(s)
             if i is None:
-                i = index[s] = len(table)
+                i = index[s] = len_(table)
                 table.append(s)
-                st['size'] += len(s) + 1
+                st['size'] += len_(s) + 1
             return i
 
         def own(f):
             return f.f_code.co_filename.startswith(WD)
 
+        def release():
+            # the trace holds more than it may: first the objects that only the trace still holds (the program let go of them),
+            # then, still past HOLD, every object the last step did not show; a released object that shows up again is new
+            for _ in range(4):
+                gone = [i for i, e in refs.items() if refcount(e[1]) <= 2]
+                if not gone: break
+                for i in gone:
+                    e = refs.pop(i); st['held'] -= e[2]; e = None
+            if st['held'] > HOLD:
+                view = st['view']
+                for i in [i for i in refs if i not in view]:
+                    e = refs.pop(i); st['held'] -= e[2]; e = None
+            st['cap'] = max(HOLD, st['held'] + HOLD // 2)
+
         def record(frame, event, arg):
-            n = len(st['steps'])
-            if n >= MAXS: st['stop'] = 'steps'; raise TraceStop()
+            if len_(st['steps']) >= MAXS: st['stop'] = 'steps'; raise TraceStop()
             if mono() - st['t0'] > budget: st['stop'] = 'time'; raise TraceStop()
-            if st['size'] > TBYTES: st['stop'] = 'size'; raise TraceStop()
+            if st['held'] > st['cap']: release()
             stack, f = [], frame
             while f is not None:
                 if own(f): stack.append(f)
                 f = f.f_back
             stack.reverse()
-            hid = len(stack) - FRAMES
+            hid = len_(stack) - FRAMES
             if hid > 0: stack = stack[:1] + stack[hid + 1:]   # deep recursion: the global frame and the FRAMES - 1 innermost calls
+            mF, mO, size0 = len_(st['F']), len_(st['O']), st['size']
             q, fr = [], []
             for f in stack:
                 fid = fids.get(id(f))
                 if fid is None:
-                    fid = fids[id(f)] = len(fids) + 1
-                    keep.append(f)
+                    st['n'] += 1
+                    fid = fids[id(f)] = st['n']
                 g = f.f_code.co_name == '<module>'
                 try: loc = f.f_globals if g else f.f_locals
                 except BaseException: loc = {}
-                vs = [[k, val(x, q)] for k, x in list(loc.items())
-                      if isinstance(k, str) and not (k.startswith('__') and k.endswith('__')) and type(x) is not ModuleType
-                      and not (g and k.startswith('_noema'))]
+                vs, more = [], 0
+                tl = type_(loc)   # a dict (Python 3.12), or 3.13's FrameLocalsProxy (C): read by its type's own items
+                its = dict.items(loc) if issub(tl, dict_) else tl.items(loc) if TFLAGS(tl) & 256 and TNAME(tl) == 'FrameLocalsProxy' \
+                    else ()
+                for k, x in its:
+                    if type_(k) is not str_ or (k.startswith('__') and k.endswith('__')) or type_(x) is ModuleType \
+                            or (g and k.startswith('_noema')): continue
+                    if len_(vs) < VARS: vs.append([short(k, 120), val(x, q)])
+                    else: more += 1
                 d = {'i': fid, 'n': f.f_code.co_name, 'l': f.f_lineno, 'v': vs}
+                if more: d['m'] = more
                 if f is frame and event == 'return': d['r'] = val(arg, q)
                 fr.append(intern(st['F'], Fi, d))
             # the objects reachable from the frames, breadth first, at most OBJS of them and DEPTH links deep
             hs, seen, lvl = [], set(), 0
-            while q and len(hs) < OBJS and lvl <= DEPTH:
+            while q and len_(hs) < OBJS and lvl <= DEPTH:
                 nq = []
                 for v in q:
-                    if id(v) in seen or len(hs) >= OBJS: continue
+                    if id(v) in seen or len_(hs) >= OBJS: continue
                     seen.add(id(v))
                     hs.append(intern(st['O'], Oi, obj(v, nq)))
                 q, lvl = nq, lvl + 1
+            q = nq = v = None
             hs.sort()
             rel = os.path.relpath(frame.f_code.co_filename, WORK)
             s = {'e': event, 'l': frame.f_lineno, 'f': names.index(rel) if rel in names else 0, 's': fr,
                  'o': st['out'].tell() if st['out'] is not None else 0}
-            if hs != st['h']: s['h'] = hs; st['h'] = hs
+            if hs != st['h']: s['h'] = hs
             if hid > 0: s['k'] = hid
             if event == 'exception':
-                try: s['x'] = short('%s: %s' % (arg[0].__name__, arg[1]), 300)
+                try: s['x'] = exc_text(arg[1])
                 except BaseException: s['x'] = '?'
-            st['size'] += 60 + 4 * len(fr) + (4 * len(hs) if 'h' in s else 0)
-            st['steps'].append(s)
+            js = dumps(s, separators=seps)
+            if st['size'] + len_(js) + 1 > TBYTES:
+                # this step would pass the size: the trace ends with the step before (its snapshots go)
+                for x in st['F'][mF:]: del Fi[x]
+                for x in st['O'][mO:]: del Oi[x]
+                del st['F'][mF:], st['O'][mO:]
+                st['size'] = size0
+                st['stop'] = 'size'
+                raise TraceStop()
+            st['size'] += len_(js) + 1
+            st['steps'].append(js)
+            st['last'], st['h'], st['view'] = s, hs, seen
 
         def local(frame, event, arg):
             if st['stop']: return None
             if event == 'exception': pend.add(id(frame))
             elif event == 'line': pend.discard(id(frame))
-            elif event == 'return' and id(frame) in pend:
-                pend.discard(id(frame))   # the frame is left by an exception that goes on: no step of its own
-                return local
-            if event == 'return' and frame.f_code.co_name == '<module>':
-                event = 'line'   # a module's end: the last state, with no return value of its own
-            record(frame, event, arg)
+            elif event == 'return':
+                if id(frame) in pend:
+                    pend.discard(id(frame))   # the frame is left by an exception that goes on: no step of its own
+                    fids.pop(id(frame), None)
+                    return local
+            ev = 'line' if event == 'return' and frame.f_code.co_name == '<module>' else event   # a module's end: its last state
+            try: record(frame, ev, arg)
+            except MemoryError: st['stop'] = 'size'; raise TraceStop()
+            if event == 'return': fids.pop(id(frame), None)   # its id may go to another frame now
             return local
 
         def glob(frame, event, arg):
             if st['stop'] or not own(frame): return None
-            if frame.f_code.co_name != '<module>': record(frame, event, arg)   # a module's start is its first line, not a call
+            if frame.f_code.co_name != '<module>':   # a module's start is its first line, not a call
+                try: record(frame, event, arg)
+                except MemoryError: st['stop'] = 'size'; raise TraceStop()
             return local
 
         def bind(out):
             st['out'] = out
             st['t0'] = mono()
 
-        return glob, bind, st, names
+        def close():
+            # after the run: the trace lets go of everything it held (its tables are text; the objects and frames are not)
+            refs.clear(); fids.clear(); Fi.clear(); Oi.clear(); pend.clear(); layouts.clear()
+            st['view'] = (); st['out'] = None
+
+        return glob, bind, st, names, close
 
     def trace_step(job, n):
         # one traced run (job: files, entry, setup, stdin, timeMs): the first page of the trace and how many pages it has
         files = dict_(job['files'])
         t0 = mono()
         budget = max(0.2, min(float(job.get('timeMs') or 5000), 10000.0) / 1000.0 * 0.6)
-        g, bind, st, names = tracer(files, budget)
-        r = run(job, job.get('stdin') or '', True, None, False, (g, bind))
-        error = r.get('error')
-        if st['stop'] and error and error.get('type') == 'TraceStop': error = None
-        so = r.get('stdout') or ''
-        steps = st['steps']
-        if error and steps:
-            last = dict_(steps[-1])
-            last.pop('h', None); last.pop('x', None)
-            last['e'] = 'error'
-            last['o'] = len(so)
-            if error.get('file') in names and error.get('line'):
-                last['f'] = names.index(error['file']); last['l'] = error['line']
-            steps.append(last)
-        head = {'v': 1, 'files': names, 'entry': job['entry'], 'stdout': so[:20000], 'max': MAXS,
-                'ms': int((mono() - t0) * 1000)}
-        if error: head['error'] = error
-        if st['stop']: head['stop'] = st['stop']
-        h = dumps(head)
-        body = (h[:-1] + ',"steps":[' + ','.join(dumps(s, separators=(',', ':')) for s in steps) + '],"F":[' + ','.join(st['F']) +
-                '],"O":[' + ','.join(st['O']) + ']}')
-        pages = tuple_(ascii_(body[i:i + PAGE].encode('ascii')).decode('ascii') for i in range(0, max(1, len(body)), PAGE))
+        g, bind, st, names, close = tracer(files, budget)
+        try:
+            r = run(job, job.get('stdin') or '', True, None, False, (g, bind))
+            g = bind = None
+            close()
+            error = r.get('error')
+            if st['stop'] and error and error.get('type') == 'TraceStop': error = None
+            so = r.get('stdout') or ''
+            r = None
+            steps, last = st['steps'], st['last']
+            if error and steps and last is not None:
+                last = dict_(last)
+                last.pop('h', None); last.pop('x', None)
+                last['e'] = 'error'
+                last['o'] = len_(so)
+                if error.get('file') in names and error.get('line'):
+                    last['f'] = names.index(error['file']); last['l'] = error['line']
+                steps.append(dumps(last, separators=(',', ':')))
+            if error and type_(error.get('message')) is str_: error['message'] = error['message'][:2000]
+            head = {'v': 1, 'files': names, 'entry': job['entry'], 'stdout': so[:20000], 'max': MAXS,
+                    'ms': int((mono() - t0) * 1000)}
+            if error: head['error'] = error
+
+            def body():
+                if st['stop']: head['stop'] = st['stop']
+                h = dumps(head)
+                return (h[:-1] + ',"steps":[' + ','.join(steps) + '],"F":[' + ','.join(st['F']) + '],"O":[' + ','.join(st['O']) +
+                        ']}')
+            b = body()
+            while len_(b) > PAGE * PAGES and steps:
+                # never more pages than the page takes (it would read as a failure): the trace so far, said to stop at its size
+                if len_(steps) > 1: del steps[max(1, len_(steps) * 3 // 4):]
+                else: del steps[:]
+                st['stop'] = 'size'
+                b = body()
+            pages = tuple_(ascii_(b[i:i + PAGE].encode('ascii')).decode('ascii') for i in range(0, max(1, len_(b)), PAGE))
+            b = None
+        finally:
+            st['steps'] = st['F'] = st['O'] = None
+            close()
+            gc_collect()   # the cycles the learner's objects (and their frames, through the trace function) made go now
         TR['tok'], TR['pages'] = urandom(8).hex(), pages
-        return {'n': n, 'tok': TR['tok'], 'k': len(pages), 'p': pages[0]}
+        return {'n': n, 'tok': TR['tok'], 'k': len_(pages), 'p': pages[0]}
 
     def page_step(job, n):
         # another page of the last trace (job: tok, i)

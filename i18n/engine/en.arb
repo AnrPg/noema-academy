@@ -12735,6 +12735,10 @@
   "@engine.act.code.debug.more": {
     "description": "Debugger: at the end of a long list or dictionary, how many items are not drawn. {n} = a number."
   },
+  "engine.act.code.debug.allArrows": "Show all arrows",
+  "@engine.act.code.debug.allArrows": {
+    "description": "Debugger: a toggle button in the memory picture's header. Off: an item that refers to an object far down or up the list of objects shows that object's number (→ 3) instead of an arrow, so the picture does not turn into a tangle. On: every such item gets its arrow too."
+  },
   "engine.act.code.debug.printed": "Printed: {text}",
   "@engine.act.code.debug.printed": {
     "description": "Debugger: the line under the timeline at a step where the program printed something. {text} = what it printed (shown in bold)."
@@ -13018,6 +13022,46 @@
   "engine.workshop.saveFailed": "Not saved: this device’s storage is full.",
   "@engine.workshop.saveFailed": {
     "description": "Code workshop: the project could not be saved."
+  },
+  "engine.workshop.savePaused": "Not saved: this account is in use on another device. Your changes stay on this page.",
+  "@engine.workshop.savePaused": {
+    "description": "Code workshop: a save was refused because the account is paused (in use on another device, or just restored)."
+  },
+  "engine.workshop.runTip": "Runs {file}, the file that runs first ({keys})",
+  "@engine.workshop.runTip": {
+    "description": "Code workshop: tooltip of Run. {file} = the project's entry file; {keys} = the keyboard shortcut text (e.g. Ctrl+Enter)."
+  },
+  "engine.workshop.runThis": "Run {file}",
+  "@engine.workshop.runThis": {
+    "description": "Code workshop: small button under the editor that runs the open file once, when it is not the file that runs first. {file} = the open file's name."
+  },
+  "engine.workshop.runThisTip": "Runs only {file}, this time. Run still starts with {entry}.",
+  "@engine.workshop.runThisTip": {
+    "description": "Code workshop: tooltip of 'Run {file}'. {file} = the open file; {entry} = the file Run starts."
+  },
+  "engine.workshop.langAsk": "“{name}” is a {from} project. Start a new {to} project, or convert this one to {to}?",
+  "@engine.workshop.langAsk": {
+    "description": "Code workshop: question shown after picking another language in the language list. {name} = the project's name; {from}, {to} = language names (Python, SQL…)."
+  },
+  "engine.workshop.langNew": "New {lang} project",
+  "@engine.workshop.langNew": {
+    "description": "Code workshop: button that makes a new project in a language. {lang} = a language name (Python, JavaScript, TypeScript, SQL)."
+  },
+  "engine.workshop.langConvert": "Convert this project",
+  "@engine.workshop.langConvert": {
+    "description": "Code workshop: button that converts the open project to the language just picked."
+  },
+  "engine.workshop.emptyTitle": "No projects yet",
+  "@engine.workshop.emptyTitle": {
+    "description": "Code workshop: heading of the page when the learner has no project."
+  },
+  "engine.workshop.emptyLine": "Write and run your own code here. Start a new project or open an example.",
+  "@engine.workshop.emptyLine": {
+    "description": "Code workshop: line under 'No projects yet'."
+  },
+  "engine.workshop.pyFirst": "Python downloads once (about {size}), then works offline.",
+  "@engine.workshop.pyFirst": {
+    "description": "Code workshop: shown before the first Python run on this device. {size} = a size, e.g. '17 MB'."
   },
   "engine.workshop.cannotOpen": "This exercise cannot be opened in the workshop.",
   "@engine.workshop.cannotOpen": {

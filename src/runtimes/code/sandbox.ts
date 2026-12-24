@@ -57,8 +57,8 @@ import {
 } from './grade.ts';
 import type { SandboxTable } from './grade.ts';
 import { joinProgram, toJs, whereIs } from './program.ts';
-import { planTree } from './sqlview.ts';
-import type { PlanRow } from './sqlview.ts';
+import { planTree } from './sqlplan.ts';
+import type { PlanRow } from './sqlplan.ts';
 import type {
   CodeError,
   CodeJob,
@@ -86,8 +86,17 @@ export interface SandboxRunner extends CodeRunner {
   matchRegex(pattern: string, text: string, timeMs: number): Promise<boolean | 'timeout' | 'unavailable'>;
   /** the code workshop's SQL view (sqlview.ts): in a fresh database of the same sealed frame, the setup, then the query's statements
       but its last; then EXPLAIN QUERY PLAN of the last statement, and the tables (sqlite_schema, pragma table_info, index_list,
-      index_info, foreign_key_list, count(*)) after it. Under SQL_INFO_MS; never changes what run() does. */
-  sqlInfo(setup: string, query: string): Promise<SqlInfo>;
+      index_info, foreign_key_list, count(*)) after it. Under SQL_INFO_MS; never changes what run() does. It can be ended like a run:
+      opts.signal aborting, or stop(), ends its Worker at once and it answers { fail: 'stopped' } (an aborted signal: before it
+      starts). The caller draws a run's Result first and asks sqlInfo afterwards; it need not ask after a run that timed out,
+      failed or met an error in the setup (the SQL view then says why Plan and Schema are empty). */
+  sqlInfo(setup: string, query: string, opts?: SqlInfoOpts): Promise<SqlInfo>;
+}
+
+/** how a sqlInfo can be ended before it answers */
+export interface SqlInfoOpts {
+  /** aborting it ends the sqlInfo (its Worker in the frame is stopped): it answers { fail: 'stopped' } */
+  readonly signal?: AbortSignal;
 }
 
 /** the time budget of sqlInfo (ms, after the setup: the query's earlier statements, the plan and the tables together) */
@@ -449,11 +458,20 @@ function frameMain(
         return;
       }
       const h: Handle = { aborted: false, kill: null };
+      jobs.set(id, h); // a 'stop' with its id ends its Worker (SandboxRunner.stop, or the caller's signal)
       once(sqlJs + '\n' + SQLI, { module: sqlModule, setup: tx(d.setup), sql: tx(d.sql) }, Number(d.ms) || 0, null, h).then(
         ({ r }) => {
-          port?.postMessage({ k: 'done', id, r: r.timeout ? { fail: 'timeout' } : r.crash || r.stopped ? { fail: 'build' } : r });
+          jobs.delete(id);
+          port?.postMessage({
+            k: 'done',
+            id,
+            r: r.stopped || h.aborted ? { fail: 'stopped' } : r.timeout ? { fail: 'timeout' } : r.crash ? { fail: 'build' } : r,
+          });
         },
-        (x: unknown) => port?.postMessage({ k: 'done', id, r: { fail: 'build', message: String(x) } }),
+        (x: unknown) => {
+          jobs.delete(id);
+          port?.postMessage({ k: 'done', id, r: { fail: 'build', message: String(x) } });
+        },
       );
       return;
     }
@@ -585,6 +603,8 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     frame: HTMLIFrameElement | null = null,
     unlisten: (() => void) | null = null,
     cur: { id: string; stopped: boolean; halt: (r: CodeRunResult) => void } | null = null;
+  /** the sqlInfo calls that have not answered yet: each one's way to end it (stop() ends them all) */
+  const infos = new Map<string, () => void>();
   const waits = new Map<string, (r: Obj) => void>();
 
   /** builds the sandboxed frame and resolves with its port (null: it did not start in 15 s, or cannot be built here) */
@@ -865,6 +885,7 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     }
   }
   function stop(): void {
+    for (const end of [...infos.values()]) end();
     const c = cur;
     if (!c) return;
     cur = null;
@@ -882,14 +903,40 @@ export function createSandboxRunner(host: Pick<RuntimeHost, 'asset' | 'warn'>, b
     return r.timeout === true ? 'timeout' : r.rx === true;
   }
 
-  async function sqlInfo(setup: string, query: string): Promise<SqlInfo> {
+  async function sqlInfo(setup: string, query: string, opts: SqlInfoOpts = {}): Promise<SqlInfo> {
+    const { signal } = opts;
     if (closed) return { fail: 'closed' };
-    const s = await sql();
-    if (s !== 'ok') return { fail: s };
+    if (signal?.aborted) return { fail: 'stopped' };
     const id = 'q' + String(++seq);
-    const r = await ask({ k: 'sqlinfo', id, setup, sql: query, ms: SQL_INFO_MS }, id);
-    if (typeof r.fail === 'string') return { fail: r.fail };
-    return sqlInfoOf(r);
+    let ended = false;
+    let halt: (r: Obj) => void = () => undefined;
+    const halted = new Promise<Obj>(res => {
+      halt = res;
+    });
+    const end = (): void => {
+      if (ended) return;
+      ended = true;
+      infos.delete(id);
+      if (waits.delete(id)) live?.postMessage({ k: 'stop', id });
+      halt({ fail: 'stopped' });
+    };
+    infos.set(id, end);
+    signal?.addEventListener('abort', end, { once: true });
+    try {
+      const work = async (): Promise<Obj> => {
+        const s = await sql();
+        if (s !== 'ok') return { fail: s };
+        if (ended) return { fail: 'stopped' };
+        return ask({ k: 'sqlinfo', id, setup, sql: query, ms: SQL_INFO_MS }, id, () => !ended && !closed);
+      };
+      const r = await Promise.race([work(), halted]);
+      if (typeof r.fail === 'string') return { fail: r.fail };
+      return sqlInfoOf(r);
+    } finally {
+      ended = true;
+      infos.delete(id);
+      signal?.removeEventListener('abort', end);
+    }
   }
 
   return {

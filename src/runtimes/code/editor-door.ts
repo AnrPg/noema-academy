@@ -28,6 +28,9 @@ export interface CodeEditor {
   set(text: string, readOnly: boolean, at?: EditorCaret): void;
   /** replaces the whole text as an edit the learner made (undo, onChange): the tests and the workshop's examples */
   replace(text: string): void;
+  /** puts text in at the caret (over the selection) as an edit the learner made, and focuses the editor: the workshop's SQL view
+      inserts a table's or a column's name */
+  insert?(text: string): void;
   label(text: string): void;
   /** marks one line (1-based) as the step shown, or none; the line scrolls into view */
   mark(line: number | null, kind?: 'step' | 'error'): void;
@@ -179,6 +182,12 @@ function plainEditor(parent: HTMLElement, o: EditorOptions): PlainEditor {
       area.value = text;
       area.dispatchEvent(new Event('input'));
     },
+    insert(text) {
+      if (area.readOnly) return;
+      area.focus();
+      area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+      area.dispatchEvent(new Event('input'));
+    },
     label(text) {
       area.setAttribute('aria-label', text);
     },
@@ -226,6 +235,9 @@ export function createEditor(parent: HTMLElement, o: EditorOptions): CodeEditor 
     },
     replace: t => {
       impl.replace(t);
+    },
+    insert: t => {
+      impl.insert?.(t);
     },
     label(t) {
       label = t;

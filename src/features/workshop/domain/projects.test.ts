@@ -5,6 +5,7 @@ import { EXAMPLES, examplesOf, isSqlSetup } from './examples.ts';
 import {
   FILES_MAX,
   LANGUAGES,
+  NO_HISTORY,
   PROJECT_CHARS_MAX,
   SNAPSHOTS_MAX,
   addFile,
@@ -16,7 +17,10 @@ import {
   freeName,
   fromActivity,
   languageOf,
+  isCodeField,
   newProject,
+  parseHistory,
+  parseMet,
   parseProject,
   projectOfActivity,
   renameFile,
@@ -38,7 +42,6 @@ test('a new project: one starter file of its language, the name cleaned', () => 
   assert.equal(P0.name, 'My first');
   assert.deepEqual(Object.keys(P0.files), ['main.py']);
   assert.equal(P0.entry, 'main.py');
-  assert.equal(P0.snapshots.length, 0);
   for (const l of LANGUAGES)
     assert.ok(
       Object.keys(newProject({ id: 'x', name: 'x', language: l, now: 0 }).files)[0]?.endsWith(
@@ -95,30 +98,53 @@ test('bounds: too many files or too much text is refused', () => {
   assert.equal(setFile(P0, 'main.py', P0.files['main.py'] ?? '', 2), P0, 'no change: the same project');
 });
 
-test('the language: switching finds or makes a code file; the entry is a code file of it', () => {
+test('the language: converting finds or makes a code file; untouched starters of the old language go', () => {
   const s = setLanguage(P0, 'sql', 2);
   assert.ok(s);
   assert.equal(s.language, 'sql');
   assert.equal(s.entry, 'main.sql');
+  assert.deepEqual(Object.keys(s.files), ['main.sql'], 'the untouched Python starter went');
   const back = setLanguage(s, 'python', 3);
   assert.equal(back?.entry, 'main.py');
-  assert.equal(setEntry(s, 'main.py', 4), s, 'a file of another language is not the entry');
+  assert.ok(back);
+  assert.deepEqual(Object.keys(back.files), ['main.py'], 'back and forth leaves no stray starter');
+  const mine = setFile(P0, 'main.py', 'print(42)\n', 4);
+  assert.ok(mine);
+  const js = setLanguage(mine, 'javascript', 5);
+  assert.deepEqual(Object.keys(js?.files ?? {}), ['main.py', 'main.js'], 'the learner’s own code stays');
+  const two = addFile(P0, 'b.py', 6)?.project;
+  assert.ok(two);
+  const m = setFile(two, 'b.py', 'x = 1\n', 6);
+  assert.ok(m);
+  assert.equal(setEntry(m, 'b.py', 7).entry, 'b.py');
+  const sq = setLanguage(P0, 'sql', 8);
+  assert.ok(sq);
+  const withPy = addFile(sq, 'x.py', 9)?.project;
+  assert.ok(withPy);
+  assert.equal(setEntry(withPy, 'x.py', 10), withPy, 'a file of another language is not the entry');
 });
 
 test('snapshots: one per changed run, at most 20, restore keeps the current files first', () => {
   let p = P0;
-  p = addSnapshot(p, 10);
-  assert.equal(addSnapshot(p, 11), p, 'an unchanged run adds none');
-  for (let i = 0; i < 30; i++) p = addSnapshot(setFile(p, 'main.py', `print(${String(i)})\n`, 20 + i) ?? p, 20 + i);
-  assert.equal(p.snapshots.length, SNAPSHOTS_MAX);
-  assert.equal(p.snapshots[0]?.files['main.py'], 'print(10)\n', 'the oldest went first');
-  const first = p.snapshots[0];
+  let h = addSnapshot(NO_HISTORY, p.files, 10);
+  assert.equal(addSnapshot(h, p.files, 11), h, 'an unchanged run adds none');
+  for (let i = 0; i < 30; i++) {
+    p = setFile(p, 'main.py', `print(${String(i)})\n`, 20 + i) ?? p;
+    h = addSnapshot(h, p.files, 20 + i);
+  }
+  assert.equal(h.snapshots.length, SNAPSHOTS_MAX);
+  assert.equal(h.snapshots[0]?.files['main.py'], 'print(10)\n', 'the oldest went first');
+  const first = h.snapshots[0];
   assert.ok(first);
-  const r = restoreSnapshot(p, first.at, 100);
+  const changed = setFile(p, 'main.py', 'print("unsaved")\n', 99);
+  assert.ok(changed);
+  const r = restoreSnapshot(changed, h, first.at, 100);
   assert.ok(r);
-  assert.equal(r.files['main.py'], 'print(10)\n');
-  assert.equal(r.snapshots.length, SNAPSHOTS_MAX, 'still at most 20');
-  assert.equal(restoreSnapshot(p, 12345, 100), null);
+  assert.equal(r.project.files['main.py'], 'print(10)\n');
+  assert.equal(r.history.snapshots.length, SNAPSHOTS_MAX, 'still at most 20');
+  assert.equal(r.history.snapshots.at(-1)?.files['main.py'], 'print("unsaved")\n', 'the files of now were kept first');
+  assert.equal(r.history.snapshots.at(-1)?.label, 'restore');
+  assert.equal(restoreSnapshot(p, h, 12345, 100), null);
 });
 
 test('from an activity: its files (SQL setup as setup.sql), the way back, the same project next time', () => {
@@ -139,6 +165,22 @@ test('from an activity: its files (SQL setup as setup.sql), the way back, the sa
   assert.equal(projectOfActivity([P0, p], 'code-join', 'db'), p);
   assert.equal(projectOfActivity([P0, p], 'code-join', 'other'), null);
   assert.equal(withBack(p, '#/run').from?.back, '#/run');
+  const py = fromActivity(
+    {
+      activityId: 'np',
+      back: '#/',
+      language: 'python',
+      files: { 'main.py': 'print(helper())' },
+      entry: 'main.py',
+      setup: 'def helper():\n    return 1\n',
+      packages: ['numpy', 'pandas', 'bad name', 7] as unknown as string[],
+    },
+    { id: 'np1', name: 'NP', now: 1 },
+  );
+  assert.ok(py);
+  assert.equal(py.setup, 'def helper():\n    return 1\n', 'the hidden setup comes along');
+  assert.deepEqual(py.packages, ['numpy', 'pandas'], 'and the packages (names only)');
+  assert.deepEqual(parseProject(JSON.parse(JSON.stringify(py))), py, 'and are kept');
   assert.equal(fromActivity({ ...a, language: 'cobol' }, { id: 'x', name: 'x', now: 1 }), null);
   assert.equal(safeBack('javascript:alert(1)'), '#/');
   assert.equal(safeBack('#/ch/1'), '#/ch/1');
@@ -147,16 +189,14 @@ test('from an activity: its files (SQL setup as setup.sql), the way back, the sa
 test('projects: rename, duplicate (a free copy without history)', () => {
   assert.equal(renameProject(P0, '  ', 2), null);
   assert.equal(renameProject(P0, 'Sorting', 2)?.name, 'Sorting');
-  const withSnap = addSnapshot(P0, 3);
   const p = fromActivity(
-    { activityId: 'a', back: '#/', language: 'python', files: { 'main.py': 'x=1' }, entry: 'main.py' },
+    { activityId: 'a', back: '#/', language: 'python', files: { 'main.py': 'x=1' }, entry: 'main.py', packages: ['numpy'] },
     { id: 'q', name: 'Q', now: 1 },
   );
   assert.ok(p);
-  const d = duplicateProject(addSnapshot(p, 4), { id: 'q2', name: 'Q 2', now: 9 });
+  const d = duplicateProject(p, { id: 'q2', name: 'Q 2', now: 9 });
   assert.equal(d.from, undefined);
-  assert.equal(d.snapshots.length, 0);
-  assert.equal(withSnap.snapshots.length, 1);
+  assert.deepEqual(d.packages, ['numpy'], 'a copy still runs: its packages stay');
 });
 
 test('what storage gives back is checked', () => {
@@ -177,21 +217,39 @@ test('what storage gives back is checked', () => {
   assert.deepEqual(Object.keys(p.files), ['a.py']);
   assert.equal(p.entry, 'a.py');
   assert.equal(p.name, 'p');
-  assert.equal(p.snapshots.length, 1);
   assert.equal(p.from?.back, '#/');
+  assert.equal(parseHistory({ snapshots: [{ at: 1, files: { 'a.py': '' } }, 'junk'] }).snapshots.length, 1, 'a history is checked too');
+  assert.deepEqual(parseHistory('junk'), NO_HISTORY);
+  const h = parseHistory({
+    activity: { language: 'sql', files: { 'q.sql': 'SELECT 1;' }, entry: 'q.sql', sqlSetup: 'CREATE TABLE t(a);' },
+  });
+  assert.equal(h.activity?.sqlSetup, 'CREATE TABLE t(a);', 'the activity’s files as handed over are kept');
   assert.deepEqual(parseProject(JSON.parse(JSON.stringify(P0))), P0, 'a project round-trips');
 });
 
 test('who sees the Workshop tab', () => {
-  const none = { override: undefined, codeSubjects: [], studied: [], subjectInfo: () => null, projects: 0 };
+  const none = { override: undefined, met: {}, current: () => true, projects: 0 };
   assert.equal(workshopEligible(none), null);
   assert.equal(workshopEligible({ ...none, override: 'on' }), 'on');
-  assert.equal(workshopEligible({ ...none, override: 'off', codeSubjects: ['x'], projects: 3 }), null);
-  assert.equal(workshopEligible({ ...none, codeSubjects: ['x'] }), 'activity');
-  assert.equal(workshopEligible({ ...none, studied: ['db'], subjectInfo: id => (id === 'db' ? { group: 'data-cloud' } : null) }), 'field');
-  assert.equal(workshopEligible({ ...none, studied: ['bio'], subjectInfo: () => ({ group: 'life-sciences' }) }), null);
-  assert.equal(workshopEligible({ ...none, studied: ['x'], subjectInfo: () => ({ code: true }) }), 'field');
+  assert.equal(workshopEligible({ ...none, override: 'off', met: { x: 'activity' }, projects: 3 }), null);
+  assert.equal(workshopEligible({ ...none, met: { x: 'activity', y: 'field' } }), 'activity');
+  assert.equal(workshopEligible({ ...none, met: { db: 'field' } }), 'field');
+  assert.equal(
+    workshopEligible({ ...none, met: { db: 'field' }, current: () => false }),
+    null,
+    'a hidden or removed subject no longer counts',
+  );
+  assert.equal(
+    workshopEligible({ ...none, met: { x: 'activity', db: 'field' }, current: id => id === 'db' }),
+    'field',
+    'only the subjects still studied',
+  );
   assert.equal(workshopEligible({ ...none, projects: 1 }), 'projects');
+  assert.ok(
+    isCodeField({ group: 'data-cloud' }) && isCodeField({ code: true }) && !isCodeField({ group: 'life-sciences' }) && !isCodeField(null),
+  );
+  assert.deepEqual(parseMet(['a', 3]), { a: 'activity' }, 'the older list of subjects with a code@1 activity');
+  assert.deepEqual(parseMet({ a: 'field', b: 'x', __proto__: 'activity' }), { a: 'field' });
 });
 
 test('examples: two or three per language, each runs its entry', () => {

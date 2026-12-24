@@ -251,6 +251,10 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           files: { ...files },
           entry,
           ...(sqlSetup ? { sqlSetup } : {}),
+          ...(typeof act.setup === 'string' && act.setup ? { setup: act.setup } : {}),
+          ...(Array.isArray(act.packages) && act.packages.length
+            ? { packages: act.packages.filter((x): x is string => typeof x === 'string') }
+            : {}),
           stdin: stdinArea.value,
         });
       });
