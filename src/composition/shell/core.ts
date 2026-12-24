@@ -56,7 +56,7 @@ const KEEP = '[class*="emo"],[data-emoji],.md,.lesson,.ns-ico,script,style,texta
     stores as NoemaCore's (src/adapters/browser/storage.ts APP_DB: the sync's outbox, the learning log), so both use it at once. */
 /** The restore points of one account together stay under this (a learner's data is a few MB; the newest point is always kept). */
 const RESTORE_BUDGET = 40 * 1024 * 1024;
-/** The device's cache of a cloud account's subjects (engine/app/library.js), when the library area is loaded. */
+/** The device's cache of a cloud account's subjects (src/features/library/application/pack-cache.ts), when the library area is loaded. */
 interface CacheHooks {
   confirmedCopies?: (acc: string) => Promise<Set<string>>;
   keepCopy?: (acc: string, id: string, value: unknown, part: string, o: { fromCloud?: boolean }) => Promise<void>;

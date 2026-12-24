@@ -88,14 +88,34 @@ export interface Part {
   steps?: string[];
 }
 
+/** A file of the Roadmap's own material (c.files[<file id>]; editing.ts addMaterial). */
+export interface RoadmapFile {
+  name?: string;
+  size?: number;
+  type?: string;
+  pages?: number | null;
+  outline?: unknown[];
+  sha256?: string | null;
+  added?: string;
+}
+/** A shared file of the Roadmap's material (c.shared.files[<file id>]). */
+export interface SharedFile {
+  path: string;
+  chunks?: number;
+  name?: string;
+  type?: string;
+  size?: number;
+  sha256?: string | null;
+}
 export interface SharedInfo {
   role?: string;
   ended?: boolean;
   ownerName?: string;
+  files?: Record<string, SharedFile>;
   [k: string]: unknown;
 }
 
-/** One participant's view of a shared step (rows of noema_curriculum_steps, engine/curshare.js remoteOf). */
+/** One participant's view of a shared step (rows of noema_curriculum_steps, domain/share.ts remoteOf). */
 export interface RemoteStep {
   status?: string;
   mine?: boolean;
@@ -144,6 +164,8 @@ export interface Roadmap {
   /** 🌐 the languages its packs and its own words get (chapters.ts RoadmapLanguages); none: the pack rules' default */
   languages?: { translations: string[]; bridges?: string[]; at?: string };
   log?: { t: number; m: string; via?: string }[];
+  /** the Roadmap's own files (its material), by file id */
+  files?: Record<string, RoadmapFile>;
   [k: string]: unknown;
 }
 

@@ -154,7 +154,7 @@ export const savedSince = (c: Roadmap, nid: string, meta: PackMeta | null | unde
 export interface SettleOptions {
   claims?: readonly KvRow[];
   packs?: readonly KvRow[];
-  /** 👥 what the other participants prepared / are preparing (engine/curshare.js remoteOf), for a shared Roadmap */
+  /** 👥 what the other participants prepared / are preparing (domain/share.ts remoteOf), for a shared Roadmap */
   remote?: Record<string, RemoteStep> | null;
   now: number;
   lease?: number;

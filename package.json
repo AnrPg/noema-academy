@@ -15,7 +15,7 @@
     "pretypecheck": "npm run contracts --silent",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prelint": "npm run contracts --silent",
-    "lint": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js . --max-warnings 0",
+    "lint": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "contracts": "node tools/contracts.mjs",

@@ -9,6 +9,7 @@ import type { LevelService } from '../application/levels.ts';
 import type { TestQuestion } from '../domain/levels.ts';
 import type { Roadmap } from '../domain/model.ts';
 import type { StepStatus } from '../domain/status.ts';
+import type { DialogsPort } from './dialogs/port.ts';
 
 export type { TestQuestion };
 
@@ -64,6 +65,8 @@ export interface RoadmapsData {
   readonly art: ArtPort;
   /** 🌐 texts other learners shared, translated on request (docs/i18n.md §11) */
   readonly translate: TranslatePort;
+  /** the dialogs' needs (a new Roadmap, its planning, a step's editor and sources, importing a map, the settings) */
+  readonly dialogs: DialogsPort;
 }
 
 /** 🌐 Machine translation of a shared text, on the learner's request (their own key; consent, caps and policy are the app's). */

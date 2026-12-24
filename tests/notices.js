@@ -1,4 +1,4 @@
-/* 🔔 News that arrives (a step ready, a subject attached, a new part, links added — engine/curjobs.js through Noema.notice,
+/* 🔔 News that arrives (a step ready, a subject attached, a new part, links added — the Roadmaps' jobs (src/features/roadmaps/application/jobs.ts) through Noema.notice,
    src/composition/shell/kv.ts NoticeStore): at most 2 short toasts on screen at once; a 3rd moves them all to the bell, where they wait
    (on this device) until cleared one by one or with “Clear all”. The toasts never stack up over the page.
    Driven through the real inbox (NoemaCurJobs.App.poll) with 4 “links added” answers, the cloud calls stubbed.

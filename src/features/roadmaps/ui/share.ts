@@ -271,7 +271,7 @@ export class NoemaRoadmapShare extends RoadmapElement {
     else if (!this.data.cloudOn(this.account)) body = html`<p class="status bad">☁️ ${this.t('roadmap.map.share.needCloud')}</p>`;
     else if (!c.shared || c.shared.ended) {
       const mine = Object.values(c.nodes).filter(n => n.pack?.status === 'ready' && !n.pack['shared']).length;
-      body = this.#notShared(mine, Object.keys((c['files'] as object | undefined) ?? {}).length);
+      body = this.#notShared(mine, Object.keys(c.files ?? {}).length);
     } else {
       const R = Object.values(c.remote ?? {}),
         ready = R.filter(x => x.status === 'ready');

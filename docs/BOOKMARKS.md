@@ -9,6 +9,7 @@ bookmark has a small popover (a note, a highlight colour, take it away, all book
 | `src/features/study/ui/bookmarks.ts` | the 🔖 buttons in the study pages, the popover, the selection bar, the highlights |
 | `src/features/bookmarks/ui/page.ts` | the page `#/bookmarks` |
 | `engine/app/study.js` (`accountRecord('bookmarks')`), `engine/cloud.js` (`mergeValue`) | storage and sync |
+| `src/composition/study-area.ts` (`accountRecord('bookmarks')`, since TD-13 A/B: `engine/app/study.js` is deleted) | the study area's storage of them, synced by `engine/cloud.js` (`mergeValue`) |
 | `engine/src/38_media.css` | the highlights and the popover |
 
 ## 1. What can be kept
