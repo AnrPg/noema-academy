@@ -6,6 +6,8 @@
  *   InstLoad              a controller that loads a screen's data from `ctx` (again when the tenant changes) and draws
  *                         its state: loading, error (translated, with Try again), empty, ready
  *   instLoading / instError / instEmpty   the three states as templates, for a part of a screen
+ *   InstScreen.failedHead()   the screen's name as its h1, above a failed or not-found state that replaces the whole
+ *                         screen, so the page keeps a heading that the area focuses after a move (S3R3-08)
  *   errorText(i18n, e)    an error's words in the interface language (inst.err.<code>, then err.<code>, then a general text)
  *   adoptInstCss(doc, name, css)   a screen's own stylesheet, adopted once (every rule under its own class)
  *   instPeople(ops, tenantId)   the names of a tenant's people (iam.get_people, by 50, kept) — InstContext.people
@@ -97,6 +99,14 @@ export class InstScreen extends NoemaScreen {
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst', INST_CSS);
+  }
+
+  /**
+   * the heading of a state that stands for the whole screen (it could not be read, or names nothing the person may open):
+   * the screen's name from the registry, so a screen reader hears where it is and the area moves the focus there
+   */
+  protected failedHead(): TemplateResult {
+    return html`<div class="ia-head"><h1 tabindex="-1">${this.t(this.ctx?.title ?? 'inst.state.notFoundTitle')}</h1></div>`;
   }
 
   /** the screen's I18n, for its helpers (InstCommand) */

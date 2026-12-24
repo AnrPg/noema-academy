@@ -9,6 +9,7 @@
  */
 import type { Role } from '../../../contracts/tenancy.ts';
 import { ORG_TERMS, type OrgTerm, type OrgTermOverride } from '../../../contracts/org.ts';
+import type { IconName } from '../../kit/icons.ts';
 import { opens, type InstArea, type InstRegistry, type InstScreenDef, type InstTenant } from './registry.ts';
 
 export const SPACE_KINDS = ['work', 'tutor', 'school', 'family'] as const;
@@ -67,6 +68,11 @@ export interface SectionDef {
   readonly areas?: readonly InstArea[];
   /** its sub-tabs, in order (absent: the nav entries of its screens) */
   readonly subs?: readonly string[];
+  /**
+   * its sub-tabs on a phone (phase-3 review S3R3-13): one row of equal columns, each an icon over a short name (an i18n
+   * key, a word of the full name, which stays the link's accessible name), by screen id; absent: the row wraps
+   */
+  readonly tabs?: Readonly<Record<string, { readonly icon: IconName; readonly short?: string }>>;
 }
 
 const today = (label = 'inst.space.sec.today'): SectionDef => ({
@@ -83,6 +89,12 @@ const teaching: SectionDef = {
   label: { key: 'inst.space.sec.teaching' },
   areas: ['teach', 'catalog', 'training'],
   subs: ['teach.home', 'teach.plans', 'catalog.home', 'training.home'],
+  tabs: {
+    'teach.home': { icon: 'today' },
+    'teach.plans': { icon: 'edit', short: 'inst.space.tab.plans' },
+    'catalog.home': { icon: 'book', short: 'inst.space.tab.catalog' },
+    'training.home': { icon: 'target' },
+  },
 };
 const messages: SectionDef = {
   key: 'messages',

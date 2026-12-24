@@ -980,7 +980,7 @@
   "@inst.plan.policy.coverage": {
     "description": "Fold: what each term makes the app do."
   },
-  "inst.plan.policy.labelsCount": "{n, plural, one {# more term is a design label only.} other {# more terms are design labels only.}}",
+  "inst.plan.policy.labelsCount": "{n, plural, one {# more term only describes the plan.} other {# more terms only describe the plan.}}",
   "@inst.plan.policy.labelsCount": {
     "description": "How many terms are labels only."
   },

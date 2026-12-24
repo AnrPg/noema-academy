@@ -20,6 +20,10 @@ const kinds = (ctx: InstContext): Promise<{ readonly draft: number; readonly ai:
       draft: mine.filter(x => kindOf(x) === 'draft').length,
       ai: mine.filter(x => kindOf(x) === 'ai').length,
     }));
+    // a failed read is not kept: Try again on the page reads it again (S3R3-05)
+    p.catch(() => {
+      reads.delete(ctx);
+    });
     reads.set(ctx, p);
   }
   return p;
@@ -41,6 +45,7 @@ export const PLAN_TILES: readonly TeachingTile[] = [
     screen: 'teach.plans',
     query: { show: 'ai' },
     label: 'inst.teach.tile.review',
+    name: 'inst.teach.tile.reviewName',
     icon: 'spark',
     order: 11,
     roles: PLANNERS,
@@ -53,6 +58,7 @@ export const PLAN_TILES: readonly TeachingTile[] = [
     // the screen on "All outcomes" (an empty framework): the tenant's outcomes, as the count (S3-11)
     query: { framework: '' },
     label: 'inst.teach.tile.outcomes',
+    name: 'inst.teach.tile.outcomesName',
     icon: 'target',
     order: 12,
     roles: PLANNERS,

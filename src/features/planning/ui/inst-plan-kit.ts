@@ -358,15 +358,16 @@ export class PlanScreen extends InstScreen {
   /**
    * A screen that could not be read, with Try again: "not found" (`missing`, the screen's own words) when the address
    * names nothing the person may open (not_found, or an id that is no id: invalid_input), else the error's own words
-   * (the server cannot be reached, the role may not …).
+   * (the server cannot be reached, the role may not …), below the screen's name as its h1 (S3R3-08).
    */
   protected readFailure(e: unknown, missing: string, retry: () => void): TemplateResult {
     const code = typeof e === 'object' && e !== null ? (e as { code?: unknown }).code : undefined;
     const words = code === 'state.not_found' || code === 'input.invalid' ? this.t(missing) : errorText(this.i18n, e);
-    return html`<div class="ia-state ia-error" role="alert">
-      <p>${words}</p>
-      ${btn(this.t('inst.state.retry'), 'regenerate', retry, { cls: 'lp-retry' })}
-    </div>`;
+    return html`${this.failedHead()}
+      <div class="ia-state ia-error" role="alert">
+        <p>${words}</p>
+        ${btn(this.t('inst.state.retry'), 'regenerate', retry, { cls: 'lp-retry' })}
+      </div>`;
   }
 
   /** a plan's status as a pill: Draft, Claude's draft (to review) or Published */

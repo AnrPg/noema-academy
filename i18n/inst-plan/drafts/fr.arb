@@ -245,7 +245,7 @@
   "inst.plan.policy.keptLine": "Le défaut {what} reste exclu : {why}.",
   "inst.plan.policy.labels": "Ils décrivent seulement le plan ; l’app n’en fait rien : {terms}.",
   "inst.plan.policy.coverage": "Ce que chaque terme fait faire à l’app",
-  "inst.plan.policy.labelsCount": "{n, plural, one {# autre terme n’est qu’une étiquette de conception.} many {# autres termes ne sont que des étiquettes de conception.} other {# autres termes ne sont que des étiquettes de conception.}}",
+  "inst.plan.policy.labelsCount": "{n, plural, one {# autre terme décrit seulement le plan.} many {# autres termes décrivent seulement le plan.} other {# autres termes décrivent seulement le plan.}}",
   "inst.plan.savedWithPhases": "Enregistré, avec tes modifications des phases.",
   "inst.plan.publish.ask": "Publier ce plan ?",
   "inst.plan.publish.askClass": "Les apprenants de {name} verront ce plan. Le publier ?",

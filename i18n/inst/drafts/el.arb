@@ -149,5 +149,7 @@
   "inst.term.lessons": "Μαθήματα",
   "inst.term.lessons.university": "Διαλέξεις",
   "inst.err.input.constraint.ai_draft_unpublished": "Δημοσίευσε ή απόρριψε πρώτα το προσχέδιο του Claude: δεν αντιγράφεται ούτε αρχειοθετείται όσο περιμένει έλεγχο.",
-  "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το πρόχειρο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει."
+  "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το προσχέδιο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει.",
+  "inst.space.tab.plans": "Σχέδια",
+  "inst.space.tab.catalog": "Κατάλογος"
 }

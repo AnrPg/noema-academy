@@ -68,6 +68,8 @@ export interface InstContext {
   /** the route's parameters (':clientId' → params.clientId) and the address's query (after ?) */
   readonly params: Readonly<Record<string, string>>;
   readonly query: Query;
+  /** the i18n key of the screen's name (its registry `title`): the heading of its failed or not-found state (S3R3-08) */
+  readonly title?: string;
   /** true when the person has one of these roles in the tenant */
   can(...roles: readonly Role[]): boolean;
   /** the address of a screen of the registry, e.g. href('tutor.client', { clientId }) */

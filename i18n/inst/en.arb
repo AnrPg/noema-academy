@@ -420,6 +420,14 @@
   "@inst.space.sec.teaching": {
     "description": "Section (tab) of the workspace: lesson plans, the pedagogy catalogue and teacher training."
   },
+  "inst.space.tab.plans": "Plans",
+  "@inst.space.tab.plans": {
+    "description": "The Teaching section's sub-tab “Lesson plans” on a phone, under its icon: one short word taken from the full name (which stays the link's accessible name)."
+  },
+  "inst.space.tab.catalog": "Catalogue",
+  "@inst.space.tab.catalog": {
+    "description": "The Teaching section's sub-tab “Pedagogy catalogue” on a phone, under its icon: one short word taken from the full name (which stays the link's accessible name)."
+  },
   "inst.space.sec.work": "Work",
   "@inst.space.sec.work": {
     "description": "Section (tab) of the workspace: assignments and exams to set and grade."

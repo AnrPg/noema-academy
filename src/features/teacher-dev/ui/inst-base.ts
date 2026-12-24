@@ -17,7 +17,7 @@ import { adoptInstCss, errorText, InstCommand, InstLoad, instLoading, InstScreen
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { TdevLocale } from '../../../contracts/tdev.ts';
 import { TRAINING_CSS } from './inst-css.ts';
-import { outOfTen, tdevLocale } from './model.ts';
+import { isSwitchedOff, outOfTen, tdevLocale } from './model.ts';
 
 /** a button: a line icon and its words; `run` absent: it submits its form */
 export const btn = (
@@ -45,12 +45,7 @@ export const muted = (text: string | TemplateResult): TemplateResult => html`<p 
 /** the route of a run by its engine */
 export const runScreen = (engine: string): string => (engine === 'diagnosis@1' ? 'training.diagnose' : 'training.sim');
 
-/** the reason an operation of a switched-off feature is refused with (src/features/org/application/features.ts) */
-export const isSwitchedOff = (e: unknown): boolean =>
-  typeof e === 'object' &&
-  e !== null &&
-  (e as { code?: unknown }).code === 'auth.forbidden' &&
-  ((e as { params?: { reason?: unknown } }).params?.reason ?? '') === 'switched_off';
+export { isSwitchedOff };
 
 const codeOf = (e: unknown): string =>
   typeof e === 'object' && e !== null && typeof (e as { code?: unknown }).code === 'string' ? (e as { code: string }).code : '';
