@@ -54,6 +54,9 @@ nothing in the code held to it as a type.
 
   Phase 1 applied this to the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js), the frame (src/composition/shell/host.ts, src/ui/screens/shell), `engine/cloud.js` and `engine/src/10_core.js`.
 
+  Note (2026-12-24): the areas `engine/app/*.js` are deleted (TD-13 A/B and P2); their code is `src/composition/*-area.ts`
+  and `src/composition/shell/languages.ts`, under the same rule.
+
 ## Consequences
 
 - Failures that were invisible now land in the journal, with a `where` that names the place, for example

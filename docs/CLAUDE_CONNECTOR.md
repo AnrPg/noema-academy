@@ -11,7 +11,7 @@ creating the account:
 | The user… | never leaves noema-academy | chats with Claude in Claude's app |
 | Skill | **uploaded automatically** by the app (Skills API, with the user's key) | optional — the connector gives Claude the same toolkit |
 | Result | imported into the picker automatically | saved by the connector → appears in the picker |
-| Code | `src/features/pack-builder` + `claudeGuide()` in the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js) | `src/connector` (+ skill zip) — see **The connector's code** below |
+| Code | `src/features/pack-builder` + `claudeGuide()` in the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, src/composition/shell/languages.ts) | `src/connector` (+ skill zip) — see **The connector's code** below |
 
 Why not "log in with your Claude subscription" inside noema-academy? Anthropic allows subscription logins
 only in its own apps; third-party apps must use an API key. Way B keeps the subscription inside

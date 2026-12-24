@@ -51,3 +51,7 @@ prompts, checks and merges inline, and the reading help (transliteration, vowel 
   content, packages, refills: `application/course-jobs.ts`, formerly `95_claude.js`) are `NoemaCore.languages.courseJobs`;
   they ask, check and poll through this `.claude` (one instance, so one inbox poll at a time) and keep only the storage and
   the merges. There is one Speech port and one browser adapter (this ADR's); P2's own SpeechDevice port is gone.
+- Note (2026-12-24, P2 waves 1 and 2, the decision unchanged): of the old views named above, `95_claude.js` is deleted — its
+  course jobs are `src/features/languages/application/course-jobs.ts`, its device side `src/adapters/browser/lang-courses.ts`,
+  its screens `src/adapters/lang-legacy/claude.ts` and `src/ui/screens/languages/lang-claude.ts`; the Languages tab's glue
+  (`engine/app/languages.js`) is `src/composition/shell/languages.ts`.
