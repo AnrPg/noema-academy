@@ -1229,7 +1229,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       {
         action: 'plan.duplicate_lesson_plan',
         event: 'LessonPlanDuplicated',
-        ai: false,
+        // a copy of Claude's draft not yet published stays Claude's draft: reviewed first, approved by its publisher (ADR 061)
+        ai: src.status === 'draft' && src.aiRef !== null,
         pedagogy: () => src.pedagogy,
         data: { from: src.id },
       },

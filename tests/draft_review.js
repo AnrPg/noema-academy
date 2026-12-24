@@ -288,9 +288,12 @@ const ok = (cond, what) => {
     const aiDel = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to delete', minutes: 30 }, 't')).value.data;
     ok(code(await call('plan.delete_draft', { tenantId, planId: aiDel.id, revision: aiDel.revision }, 't')) === 'ok' && (await itemsOf('plan:' + aiDel.id)).every(i => i.status === 'rejected' && i.decidedBy === 't'), 'deleting Claude’s draft rejects its review item, by t');
 
+    const aiCopySrc = (await agent('plan.create_lesson_plan', { tenantId, classId, title: 'Claude, to copy', minutes: 30 }, 't')).value.data;
+    const aiCopy = (await call('plan.duplicate_lesson_plan', { tenantId, planId: aiCopySrc.id, title: 'Claude, to copy (copy)' }, 't')).value?.data;
+    ok(aiCopy?.aiDrafted === true && aiCopy.id !== aiCopySrc.id, 'a copy of Claude’s draft not yet published stays Claude’s draft: no way around the review');
     const copy = await call('plan.duplicate_lesson_plan', { tenantId, planId, title: 'Falling bodies (copy)' }, 't');
     const c = copy.value?.data;
-    ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s draft copied by t: a draft of t’s own, unmarked: ' + why(copy));
+    ok(code(copy) === 'ok' && c.status === 'draft' && c.aiDrafted === false && c.title === 'Falling bodies (copy)' && c.classId === classId, 'Claude’s published plan copied by t: a draft of t’s own, unmarked: ' + why(copy));
     const src0 = (await call('plan.get_lesson_plan', { tenantId, planId }, 't')).value.data;
     ok(JSON.stringify(c.phases) === JSON.stringify(src0.phases) && JSON.stringify(c.pedagogy) === JSON.stringify(src0.pedagogy) && JSON.stringify(c.outcomes) === JSON.stringify(src0.outcomes), 'with its phases, outcomes and pedagogy');
     ok((await itemsOf('plan:' + c.id)).length === 0 && (await events('LessonPlanDuplicated')).at(-1)?.data.from === planId, 'no review item copied; LessonPlanDuplicated names the source');
