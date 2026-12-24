@@ -484,6 +484,43 @@
       }
     },
     {
+      "name": "WorkspaceOpened",
+      "type": "noema.code.WorkspaceOpened.v1",
+      "context": "C13",
+      "from": ["code.open_workspace"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId", "activityId", "image", "reused"],
+        "properties": {
+          "workspaceId": { "type": "string" },
+          "activityId": { "type": "string" },
+          "image": { "type": "string" },
+          "reused": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WorkspaceClosed",
+      "type": "noema.code.WorkspaceClosed.v1",
+      "context": "C13",
+      "from": ["code.close_workspace"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId"],
+        "properties": {
+          "workspaceId": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "ConsentRecorded",
       "type": "noema.iam.ConsentRecorded.v1",
       "context": "C1",

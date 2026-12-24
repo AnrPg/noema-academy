@@ -5,14 +5,17 @@
  *   POST /v1/run   a RunJob as JSON, signed by the API (Noema-Runner-Signature: HMAC-SHA256 with NOEMA_RUNNER_SECRET over
  *                  method, path, time and the body's hash; 60 s window; each signature once) → 200 { result } or problem
  *                  details (application/problem+json) with the NoemaError's code
- *   GET  /healthz  200 { ok, running, waiting }
+ *   GET  /healthz  200 { ok, running, waiting, workspaces }
+ *   /v1/workspaces …  terminal workspaces (phase 4b): src/composition/runner-workspaces.ts
  *
  * Settings (the environment):
  *   NOEMA_RUNNER_SECRET            the key shared with the API (at least 32 characters; required)
  *   NOEMA_RUNNER_BACKEND           docker (default) | kubernetes
  *   NOEMA_RUNNER_MAX_RUNS          runs at once (default 8); NOEMA_RUNNER_QUEUE jobs waiting for a slot (default 2 × that)
  *   NOEMA_RUNNER_IMAGE_PREFIX      default ghcr.io/anrpg/noema-run-; NOEMA_RUNNER_IMAGE_TAG default RUNNER_IMAGE_TAG
- *   NOEMA_RUNNER_IMAGES            per-language image references, "lang=ref,lang=ref" (local and test images)
+ *   NOEMA_RUNNER_IMAGES            per-language image references, "lang=ref,lang=ref" (local and test images); a
+ *                                  workspace image is "ws-<id>=ref" (ws-workspace=noema-run-workspace:dev)
+ *   NOEMA_RUNNER_MAX_WORKSPACES    terminal workspaces at once (default 20)
  *   docker:     NOEMA_RUNNER_DOCKER_SOCKET (default /var/run/docker.sock), NOEMA_RUNNER_DOCKER_RUNTIME (runsc for gVisor)
  *   kubernetes: NOEMA_RUNNER_NAMESPACE (default: the pod's own), NOEMA_RUNNER_RUNTIME_CLASS (default gvisor; empty = none),
  *               NOEMA_RUNNER_KUBECONFIG (outside the cluster: k3d), NOEMA_RUNNER_K8S_SPLIT_STREAMS=1 (Kubernetes ≥ 1.32
@@ -33,6 +36,15 @@ import { kubernetesSandboxes } from '../adapters/sandboxes/kubernetes.ts';
 import { connectionFromKubeconfig, inClusterConnection, kubeHttps } from '../adapters/sandboxes/kube-config.ts';
 import { MIN_SECRET_CHARS, replayCache, SIGNATURE_HEADER, verifyRequest } from '../adapters/runner-http/signature.ts';
 import { RUN_PATH } from '../adapters/runner-http/runner-http.ts';
+import { randomBytes } from 'node:crypto';
+import type { Duplex } from 'node:stream';
+import type { WorkspaceImage } from '../contracts/workspaces.ts';
+import type { Workspaces } from '../ports/workspaces.ts';
+import { createWorkspaceManager, type WorkspaceManager } from '../features/code-runner/application/workspaces.ts';
+import { dockerWorkspaces } from '../adapters/sandboxes/docker-workspaces.ts';
+import { kubernetesWorkspaces } from '../adapters/sandboxes/kubernetes-workspaces.ts';
+import { kubeUpgrade } from '../adapters/sandboxes/kube-config.ts';
+import { workspaceRoutes } from './runner-workspaces.ts';
 
 export interface RunnerEnv {
   readonly PORT?: string;
@@ -50,6 +62,7 @@ export interface RunnerEnv {
   readonly NOEMA_RUNNER_KUBECONFIG?: string;
   readonly NOEMA_RUNNER_K8S_SPLIT_STREAMS?: string;
   readonly NOEMA_RUNNER_IMAGE_PULL_SECRET?: string;
+  readonly NOEMA_RUNNER_MAX_WORKSPACES?: string;
   readonly KUBERNETES_SERVICE_HOST?: string;
   readonly KUBERNETES_SERVICE_PORT?: string;
 }
@@ -79,6 +92,40 @@ export function imageResolver(env: RunnerEnv): (lang: RunLanguage) => string {
   const prefix = env.NOEMA_RUNNER_IMAGE_PREFIX ?? RUNNER_IMAGE_PREFIX;
   const tag = env.NOEMA_RUNNER_IMAGE_TAG ?? RUNNER_IMAGE_TAG;
   return lang => overrides.get(lang.id) ?? `${prefix}${lang.image ?? lang.id}:${tag}`;
+}
+
+/** a workspace image's reference: "ws-<id>" of NOEMA_RUNNER_IMAGES, or the prefix, the image and the tag */
+export function workspaceImageResolver(env: RunnerEnv): (img: WorkspaceImage) => string {
+  const overrides = imageOverrides(env.NOEMA_RUNNER_IMAGES);
+  const prefix = env.NOEMA_RUNNER_IMAGE_PREFIX ?? RUNNER_IMAGE_PREFIX;
+  const tag = env.NOEMA_RUNNER_IMAGE_TAG ?? RUNNER_IMAGE_TAG;
+  return img => overrides.get(`ws-${img.id}`) ?? `${prefix}${img.image}:${tag}`;
+}
+
+/** the workspaces of NOEMA_RUNNER_BACKEND (phase 4b) */
+export function workspacesFrom(env: RunnerEnv, now: () => number): Workspaces {
+  const backend = env.NOEMA_RUNNER_BACKEND ?? 'docker';
+  if (backend === 'kubernetes') {
+    const conn = env.NOEMA_RUNNER_KUBECONFIG
+      ? connectionFromKubeconfig(readFileSync(env.NOEMA_RUNNER_KUBECONFIG, 'utf8'), {
+          ...(env.NOEMA_RUNNER_NAMESPACE ? { namespace: env.NOEMA_RUNNER_NAMESPACE } : {}),
+        })
+      : inClusterConnection(env, env.NOEMA_RUNNER_NAMESPACE);
+    if (!conn.ok) throw conn.error;
+    return kubernetesWorkspaces({
+      http: kubeHttps(conn.value),
+      upgrade: kubeUpgrade(conn.value),
+      namespace: conn.value.namespace,
+      runtimeClass: env.NOEMA_RUNNER_RUNTIME_CLASS ?? 'gvisor',
+      ...(env.NOEMA_RUNNER_IMAGE_PULL_SECRET ? { pullSecret: env.NOEMA_RUNNER_IMAGE_PULL_SECRET } : {}),
+      now,
+    });
+  }
+  return dockerWorkspaces({
+    ...(env.NOEMA_RUNNER_DOCKER_SOCKET ? { socketPath: env.NOEMA_RUNNER_DOCKER_SOCKET } : {}),
+    runtime: env.NOEMA_RUNNER_DOCKER_RUNTIME ?? '',
+    now,
+  });
 }
 
 /** the sandboxes of NOEMA_RUNNER_BACKEND */
@@ -113,6 +160,7 @@ export function sandboxesFrom(env: RunnerEnv, now: () => number): Sandboxes {
 
 export interface RunnerParts {
   readonly sandboxes?: Sandboxes;
+  readonly workspaces?: Workspaces;
   readonly now?: () => number;
   readonly newId?: () => string;
   readonly log?: (level: 'info' | 'warn' | 'error', event: string, attrs?: Record<string, string | number | boolean>) => void;
@@ -120,7 +168,10 @@ export interface RunnerParts {
 
 export interface RunnerService {
   readonly runner: ServerCodeRunner;
+  readonly workspaces: WorkspaceManager;
   handle(req: IncomingMessage, res: ServerResponse): void;
+  /** a WebSocket upgrade (the terminal of a workspace) */
+  upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void;
   /** no new run is taken from now on */
   drain(): void;
 }
@@ -161,6 +212,23 @@ export function createRunnerService(env: RunnerEnv, parts: RunnerParts = {}): Ru
   });
   const seen = replayCache();
   let draining = false;
+  const workspaces = createWorkspaceManager({
+    workspaces: parts.workspaces ?? workspacesFrom(env, now),
+    imageOf: workspaceImageResolver(env),
+    now,
+    newId: () =>
+      randomBytes(15)
+        .toString('base64url')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '0')
+        .slice(0, 20),
+    newNonce: () => randomBytes(16).toString('hex'),
+    max: count(env.NOEMA_RUNNER_MAX_WORKSPACES, 20, 1000),
+    report: (what, e) => {
+      log('warn', 'noema.runner.workspace_' + what, { 'error.code': e.code, message: e.message.slice(0, 200) });
+    },
+  });
+  const wsRoutes = workspaceRoutes({ manager: workspaces, secret, seen, now, draining: () => draining, log });
 
   function readBody(req: IncomingMessage): Promise<Buffer | null> {
     return new Promise((resolve, reject) => {
@@ -218,15 +286,20 @@ export function createRunnerService(env: RunnerEnv, parts: RunnerParts = {}): Ru
 
   return {
     runner,
+    workspaces,
     drain: () => {
       draining = true;
+    },
+    upgrade: (req, socket, head) => {
+      wsRoutes.upgrade(req, socket, head);
     },
     handle(req, res) {
       const path = (req.url ?? '/').split('?')[0];
       if (req.method === 'GET' && path === '/healthz') {
-        json(res, draining ? 503 : 200, { ok: !draining, ...runner.load() });
+        json(res, draining ? 503 : 200, { ok: !draining, ...runner.load(), workspaces: workspaces.load().open });
         return;
       }
+      if (wsRoutes.handle(req, res)) return;
       if (req.method !== 'POST' || path !== RUN_PATH) {
         req.resume();
         problem(res, new NoemaError('state.not_found', 'no such route', { status: 404 }));
@@ -253,6 +326,9 @@ export function startRunner(env: RunnerEnv, parts: RunnerParts = {}): { readonly
   const server = createServer((req, res) => {
     service.handle(req, res);
   });
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    service.upgrade(req, socket, head);
+  });
   // a run may take minutes with its queue: the socket waits for it
   server.requestTimeout = 300_000;
   server.keepAliveTimeout = 65_000;
@@ -264,6 +340,14 @@ export function startRunner(env: RunnerEnv, parts: RunnerParts = {}): { readonly
   sweep();
   const sweeper = setInterval(sweep, 60_000);
   sweeper.unref();
+  // workspaces: "Closes in 2 min" and the idle close are told within 15 s
+  const wsSweeper = setInterval(() => {
+    void service.workspaces.sweep().then(r => {
+      if (!r.ok)
+        process.stderr.write(JSON.stringify({ level: 'warn', event: 'noema.runner.workspace_sweep', 'error.code': r.error.code }) + '\n');
+    });
+  }, 15_000);
+  wsSweeper.unref();
   const port = new Promise<number>(resolve => {
     server.listen(Number(env.PORT ?? '8790'), () => {
       const a = server.address();
@@ -276,6 +360,8 @@ export function startRunner(env: RunnerEnv, parts: RunnerParts = {}): { readonly
       new Promise<void>(done => {
         service.drain();
         clearInterval(sweeper);
+        clearInterval(wsSweeper);
+        void service.workspaces.closeAll();
         server.close(() => {
           done();
         });

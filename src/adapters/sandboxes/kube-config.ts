@@ -8,8 +8,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
+import type { Duplex } from 'node:stream';
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type Result } from '../../kernel/result.ts';
+import { clientHandshake, upgradeVia } from '../websocket/websocket.ts';
 
 export interface KubeConnection {
   /** https://host:port */
@@ -193,4 +195,43 @@ export function kubeHttps(c: KubeConnection, o: { readonly timeoutMs?: number } 
       req.on('error', reject);
       req.end(data);
     });
+}
+
+/** a WebSocket to the API (pods/exec, docs/adr/072 "Phase 4b"): the path with its query and the sub-protocols offered, in
+    order → the socket after the 101 and the protocol the API chose, or the answer that refused it */
+export type KubeUpgrade = (
+  path: string,
+  protocols: readonly string[],
+) => Promise<
+  | { readonly ok: true; readonly socket: Duplex; readonly head: Buffer; readonly protocol: string | null }
+  | { readonly ok: false; readonly status: number; readonly text: string }
+>;
+
+/** WebSockets to the API over node:https with the connection's CA, client certificate or token */
+export function kubeUpgrade(c: KubeConnection, o: { readonly timeoutMs?: number } = {}): KubeUpgrade {
+  const base = new URL(c.server);
+  return async (path, protocols) => {
+    const r = await clientHandshake(
+      upgradeVia(headers =>
+        request({
+          protocol: base.protocol,
+          hostname: base.hostname.replace(/^\[|\]$/g, ''),
+          port: base.port || 443,
+          method: 'GET',
+          path: (base.pathname.replace(/\/$/, '') || '') + path,
+          headers: { ...headers, ...(c.token ? { authorization: `Bearer ${c.token}` } : {}) },
+          ...(c.ca ? { ca: c.ca } : {}),
+          ...(c.cert ? { cert: c.cert } : {}),
+          ...(c.key ? { key: c.key } : {}),
+          rejectUnauthorized: c.insecure !== true,
+          timeout: o.timeoutMs ?? 15_000,
+          agent: false,
+        }),
+      ),
+      { protocols },
+    );
+    return 'socket' in r
+      ? { ok: true, socket: r.socket, head: r.head, protocol: r.protocol }
+      : { ok: false, status: r.status, text: r.body };
+  };
 }

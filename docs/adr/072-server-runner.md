@@ -82,6 +82,75 @@ streamed GUI programs) on the same service.
   first); exec/attach streams for workspaces come with phase 4b (a terminal over a WebSocket with a one-time ticket), GUI
   workspaces with 4c. The gitops repository is not changed in this phase.
 
+## The screens (added 2026-12-24)
+
+The owner picked them from the mockups (question 1 A, question 2 B); they follow the "Not in 4a" bullet above.
+
+- **Where a language runs is shown where it is chosen.** The workshop's language list is grouped "In your browser" and
+  "On our server"; a server language keeps a cloud mark and an ⓘ with its limits, read from `RUN_LANGUAGES`. A code@1
+  activity in a server language says so above its editor.
+- **One status line in the console's header** for a run on our server: Running, then Done with the exit code and the
+  times (queued, compiled, ran), or why it stopped (compile error with its line and "Go to line N", the time or memory
+  limit, output cut at 64 KB, too many runs, offline, not signed in, runner not reachable). The operation answers once, so
+  the phases are shown after the answer, not live.
+- **Routing in the browser:** code@1 and the workshop call `code.run_server` through the device's operations client
+  (`src/composition/code-server.ts`) for the languages that have an image (`SERVER_LANGUAGES_READY`); code@1's grader runs
+  output and exit-code tests there, one run per distinct input (at most five). The validator asks such an item to be
+  online-only (`requiresNetwork: true`).
+- Details: docs/INTERACTIVE_CODE.md "The server runner: the screens", docs/UI_MAP.md "Code workshop".
+
+## Phase 4b: terminal workspaces (added 2026-12-24)
+
+The owner picked the screen from the mockups (question 3 C, "Terminal first, the step folded"). A workspace is a small Linux
+machine of one learner on the runner (bash, git and the usual tools), kept while they work and reached by a terminal in the
+browser; a tool task (`terminal@1`, docs/TOOL_TASKS.md §19) is checked by reading its state.
+
+- **A port of its own, `Workspaces`** (`src/ports/workspaces.ts`), not exec on `Sandboxes`: a run's sandbox lives seconds and
+  is removed after one wait, a workspace lives up to two hours with a shell that comes back after a reconnect. `create`,
+  `terminal(id, {cols, rows})` (a stream: `write`, `resize`, `onData`, `onEnd`, `close`), `exec(id, argv, {timeoutMs,
+  maxBytes})`, `remove`, `list`. Adapters: Docker (the exec API, hijacked), Kubernetes (pods/exec over a WebSocket,
+  `v5.channel.k8s.io`, else `v4`) and memory; one contract (`src/ports/contract/workspaces.contract.ts`).
+- **The sandbox** has the run's seals: gVisor, no network, a read-only root, `CapDrop ALL`, `no-new-privileges`, user
+  65532, the image's limits (`WORKSPACE_IMAGES` in `src/contracts/workspaces.ts`: `workspace` 1 CPU, 512 MB, 128 processes,
+  a home of 256 MB; `bash` 1 CPU, 256 MB, 128, 128 MB). Its main process copies the task's files (at most 64, 256 KB) from
+  `/in` into the home and waits; the terminal is `bash --rcfile /in/.noema/bashrc -i`, whose rc file keeps the history. The
+  image `cloud/runner/images/workspace/` holds bash, git, coreutils, findutils, grep, sed, gawk, diffutils, less, nano and
+  tree, and no curl or wget.
+- **The manager** (`src/features/code-runner/application/workspaces.ts`, on the runner): one workspace per learner, the
+  same task's back when it is still open, another task replaces it; closed after 15 minutes without typing (said 2 minutes
+  before; Stay keeps it) and after 2 hours whatever happens; at most `NOEMA_RUNNER_MAX_WORKSPACES` at once (default 20, then
+  `runner.busy`); one shell kept across reconnects with its last output, a second browser replaces the first (close code
+  4001), a closed workspace closes its terminal with 4000 and why. The sweeper removes what a dead runner left past its
+  deadline. The owner of a workspace is `ownerKey(person)`, an HMAC of the person's id: the runner never sees the id.
+- **The runner's routes**, signed as `POST /v1/run` (the signed address carries a random `n=` so that the same call twice
+  in a second is not a replay): `POST /v1/workspaces`, `GET` and `DELETE /v1/workspaces/<id>`, `POST
+  /v1/workspaces/<id>/probe`, and the terminal's WebSocket `GET /v1/workspaces/<id>/terminal`
+  (`src/composition/runner-workspaces.ts`). WebSocket (RFC 6455) is our own small module (`src/adapters/websocket/`), no
+  package.
+- **Two operations** (C13, scope `code:write`, `src/contracts/operations/catalog/workspace.ts`): `code.open_workspace`
+  (the activity, the image, the files, the folder to start in, or the id of the workspace to reconnect to) answers the
+  workspace, whether it was reused, and a **one-time ticket** with the terminal's path; `code.close_workspace`. A browser
+  cannot put the learner's token on a WebSocket, so the ticket (`v1.<payload>.<hmac>`, good 30 s, once, bound to the person
+  and the workspace) is in the address. 10 new workspaces in 10 minutes and 30 tickets a minute per person. Events
+  `WorkspaceOpened` and `WorkspaceClosed` (ids only).
+- **The API's proxy** (`src/composition/api-terminal.ts`): `GET /v1/workspaces/terminal?ticket=…&cols=…&rows=…` checks the
+  Origin against `NOEMA_API_ORIGINS`, takes the ticket, allows two terminals per person, opens the runner's terminal first
+  (a closed workspace is 410 before any 101) and then joins the two sockets byte for byte.
+- **The check:** a tool `terminalTool` (`src/adapters/terminal/tool.ts`) whose observation is the runner's probe: a fixed
+  read-only bash script with a nonce, run by exec inside the workspace (10 s, 512 KB), that lists the files, the history
+  (command, exit code, folder) and each git repository (branch, commits, tree, staged, modified, untracked, clean). The
+  learner's own workspace only: `learn.check_tool_task` passes `owner`, and the runner refuses another's.
+- **New error codes:** `workspace.closed` (user: docs/i18n.md §6; 410, permanent: "This workspace has closed and its files
+  are gone. Start a new one."); internal `workspace.ticket` (401).
+- **The browser:** `src/runtimes/tool-task/terminal.ts` (the screen, docs/UI_MAP.md "Tool tasks"), xterm.js 6 with its fit
+  addon (MIT) in the lazy piece `build/terminal.js` (`src/composition/terminal-piece.ts`), the gateway
+  `src/composition/terminal-gateway.ts` over the ops client and a WebSocket to the API.
+- **Limits of this step:** the sessions are in the runner's memory, so one runner replica (a restart closes them); a ticket is
+  one-time per API replica; on Kubernetes the home is an emptyDir owned through `fsGroup`, so git may call a repository in
+  the home itself "dubious"; the learner owns the machine, so they can write a history or a state the probe reads as theirs
+  (the check is practice, not an exam); the image workflow does not build the workspace image yet; a real k3d run is not
+  tested yet (the Kubernetes adapter passes the contract on the fake API server).
+
 ## Consequences
 
 - A learner's program reaches no network (Docker `none`; the NetworkPolicy "runs" gives the run pods no ingress and no

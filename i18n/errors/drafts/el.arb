@@ -95,6 +95,7 @@
   "err.img.picture_too_large": "εικόνα μεγαλύτερη από {max, number} MB",
   "err.img.url_scheme": "η διεύθυνση πρέπει να ξεκινά με https://",
   "err.runner.unavailable": "Τα προγράμματα σε {language} τρέχουν στον διακομιστή κώδικά μας, που δεν είναι διαθέσιμος αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.",
+  "err.workspace.closed": "Αυτός ο χώρος εργασίας έκλεισε και τα αρχεία του διαγράφηκαν. Άνοιξε έναν καινούργιο.",
   "err.ui.selftest.step.signIn": "Σύνδεση, ανανέωση token",
   "err.ui.selftest.step.profile": "Προφίλ",
   "err.ui.selftest.step.progress": "Συγχρονισμός κλειδιού/τιμής (διαδρομές, μαθήματα γλώσσας…)",

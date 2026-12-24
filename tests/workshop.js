@@ -21,6 +21,10 @@
         Bring back under a Run (X5); the SQL plan asked again after a switch (X8); the history within its caps (W3); the races of the
         save; an older project's snapshots moved (X11); offline: a clear message, and no stale "Open in workshop" (X10); the empty
         page, the editor's height, 44 px on a touch screen (X12); the character's small face (W19)
+     K. the languages our server runs (docs/INTERACTIVE_CODE.md "The server runner: the screens"): the list grouped In your browser /
+        On our server, the cloud and the ⓘ of the limits; Run through code.run_server (a fake answer of the suite): Running on our
+        server…, Done with the phases' times, a compile error with its line marked and Go to line N, the time and memory limits, the
+        output cut, too many runs, offline (nothing sent); 320 px
      H. (--python) Python on the pinned Pyodide (tools/fetch_pyodide.py from its cache; no Pyodide → SKIP): Run prints, Debug draws
         the memory picture with its timeline above the editor; an activity's setup and packages come along; an edit
         makes the trace out of date, Debug again (X6); a numpy project after a free one starts Python once (X13)
@@ -533,6 +537,77 @@ const until = async (fn, ms = 15000, step = 150) => { const t = Date.now(); whil
   await pg.evaluate(() => { location.hash = '#/progress'; }); await wait(200);
   await pg.evaluate(() => { localStorage.clear(); }); await ctx2.close();
   await page.reload(); await until(() => page.$('.ws .ws-ed'));
+
+  console.log('K. languages our server runs (the owner\'s picks 1 A and 2 B): the grouped list, code.run_server, the status line');
+  {
+    // our API at the page's own address (no CORS), code.run_server answered by the suite as the server would
+    const sent = []; let mode = 'ok';
+    const RES = o => ({ phase: 'run', exitCode: 0, stdout: 'Hello\n', stderr: '', truncated: false, timedOut: false, oom: false, wallMs: 900, compileMs: 800, runMs: 40, ...o });
+    const ANSWER = {
+      ok: () => RES(),
+      compile: () => RES({ phase: 'compile', exitCode: 1, stdout: '', stderr: '# command-line-arguments\n./main.go:6:6: undefined: fmt.Prinln\n', runMs: 0 }),
+      time: () => RES({ exitCode: null, signal: 'SIGKILL', timedOut: true, stdout: 'Hello\nHello\n', runMs: 10000 }),
+      mem: () => RES({ exitCode: null, oom: true, stdout: 'MB: 1\n' }),
+      cut: () => RES({ truncated: true, stdout: 'Line 1\nLine 2\n', runMs: 1900 }),
+    };
+    await page.route('**/fakeapi/v1/code/run-server', async r => {
+      sent.push(JSON.parse(r.request().postData() || '{}'));
+      await wait(600); // the console says "Running on our server…" meanwhile
+      if (mode === 'rate') return r.fulfill({ status: 429, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'rate', status: 429, code: 'rate.limited', detail: 'too many runs', params: { retryAfterMs: 95000 } }) });
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ operation: 'code.run_server', data: ANSWER[mode]() }) });
+    });
+    await page.evaluate(() => { window.NOEMA_CONFIG = window.NOEMA_CONFIG || {}; window.NOEMA_CONFIG.apiUrl = location.origin + '/fakeapi'; });
+    const groups = await page.$$eval('.ws-lang optgroup', l => l.map(g => [g.label, [...g.querySelectorAll('option')].map(o => o.value).join(',')]));
+    ok(groups.length === 2 && /In your browser/.test(groups[0][0]) && groups[0][1] === 'python,javascript,typescript,sql' && /On our server/.test(groups[1][0]) && groups[1][1] === 'go,rust,java,c,cpp,ruby,php,r,bash',
+      'the language list: two groups, In your browser · On our server (Go … Bash; no language without an image): ' + JSON.stringify(groups));
+    await page.selectOption('.ws-lang', 'go'); await wait(200);
+    await page.click('.ws-asknew'); await wait(400);
+    ok((await cur())?.language === 'go' && Object.keys((await cur()).files).join() === 'main.go', 'a new Go project: main.go');
+    const mark = await page.evaluate(() => { const m = document.querySelector('.ws-langmark'), i = m && m.querySelector('.ws-langinfo'); return { cloud: !!(m && m.querySelector('.code-cloud')), tip: i ? i.getAttribute('aria-label') : '' }; });
+    ok(mark.cloud && /our server.*10 s.*30 s.*256 MB.*64 KB/.test(mark.tip), 'the picked server language keeps the cloud; its ⓘ gives the limits: ' + mark.tip);
+    const srvRun = async () => {
+      await page.click('.ws-run');
+      const busy = await until(() => page.$('.ws-out .code-srv.busy'), 3000, 50);
+      await until(async () => !(await page.$eval('.ws-run', b => b.disabled)) && !(await page.$('.ws-out .code-srv.busy')), 15000);
+      await wait(150);
+      return { busy, line: await page.$eval('.ws-out .code-srv', e => ({ cls: e.className, text: e.querySelector('.code-srvline').textContent, tip: e.querySelector('.code-srvinfo').getAttribute('aria-label') })).catch(() => null) };
+    };
+    let r = await srvRun();
+    ok(r.busy && sent.length === 1 && sent[0].language === 'go' && Array.isArray(sent[0].files) && sent[0].files[0].path === 'main.go' && sent[0].entry === 'main.go',
+      'Run sends code.run_server through the device\'s operations client, files as [{path, text}]: ' + JSON.stringify(sent[0]).slice(0, 120));
+    ok(r.line && /ok/.test(r.line.cls) && /Done/.test(r.line.text) && /exit 0 · run 0\.04 s/.test(r.line.text) && /Queued .* s · compiled in 0\.8 s · ran in 0\.04 s on our server/.test(r.line.tip) && (await outText()).includes('Hello'),
+      '"Running on our server…", then one status line: Done · exit 0 · run 0.04 s, the phases’ times in its ⓘ: ' + (r.line && r.line.text));
+    await page.screenshot({ path: SHOTS + '/ws_server_done.png' });
+    mode = 'compile'; r = await srvRun();
+    const marked = await page.evaluate(() => { const ed = document.querySelector('.ws-ed'); const cm = ed.querySelector('.code-mark-error'); const ta = ed.querySelector('textarea.code-area'); return cm ? cm.textContent : ta ? ta.dataset.mark : ''; });
+    ok(r.line && /bad/.test(r.line.cls) && /Compile error · line 6/.test(r.line.text) && /nothing ran/.test(r.line.text) && /Go to line 6/.test(r.line.text) && (marked === '6' || /Prin/.test(marked)),
+      'a compile error: the line from Go\'s message marked in the editor, "Go to line 6": ' + (r.line && r.line.text) + ' · marked ' + marked);
+    await page.click('.ws-out .code-srvgoto'); await wait(200);
+    ok(await page.evaluate(() => document.querySelector('.ws-ed').contains(document.activeElement)), 'Go to line 6 puts the caret in the editor');
+    await page.screenshot({ path: SHOTS + '/ws_server_compile.png' });
+    mode = 'time'; r = await srvRun();
+    ok(r.line && /warn/.test(r.line.cls) && /Stopped at the 10 s limit/.test(r.line.text) && /loop that never ends/.test(r.line.tip), 'the time limit: ' + (r.line && r.line.text));
+    mode = 'mem'; r = await srvRun();
+    ok(r.line && /memory limit 256 MB/.test(r.line.text), 'the memory limit: ' + (r.line && r.line.text));
+    mode = 'cut'; r = await srvRun();
+    ok(r.line && /output cut at 64 KB/.test(r.line.text) && (await outText()).includes('— output cut at 64 KB —'), 'the output cut at 64 KB, marked at its end: ' + (r.line && r.line.text));
+    mode = 'rate'; r = await srvRun();
+    ok(r.line && /Too many runs: wait 2 min/.test(r.line.text) && /30 runs .* 10 minutes/.test(r.line.tip), 'too many runs: ' + (r.line && r.line.text));
+    const before = sent.length;
+    await ctx.setOffline(true); mode = 'ok'; r = await srvRun();
+    ok(r.line && /Go runs on our server: connect to run it\./.test(r.line.text) && sent.length === before && /Python, JavaScript, TypeScript,? and SQL run in your browser/.test(r.line.tip),
+      'offline: nothing sent, the console says so: ' + (r.line && r.line.text));
+    await page.setViewportSize({ width: 320, height: 760 }); await wait(400);
+    const sx320 = await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth);
+    ok(sx320, '320 px with a server language and its status line: no sideways scroll');
+    await page.screenshot({ path: SHOTS + '/ws_server_offline_320.png', fullPage: true });
+    await ctx.setOffline(false); mode = 'compile'; r = await srvRun();
+    ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), '320 px: the compile error’s line and Go to line fit');
+    await page.screenshot({ path: SHOTS + '/ws_server_compile_320.png', fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 }); await wait(200);
+    await page.unroute('**/fakeapi/v1/code/run-server');
+    await page.evaluate(() => { delete window.NOEMA_CONFIG.apiUrl; });
+  }
 
   if (SITE) {
     console.log('H. Python');

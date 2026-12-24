@@ -1,0 +1,44 @@
+{
+ "tool": "terminal@1",
+ "environments": ["workspace"],
+ "title": "t.title",
+ "goal": "t.goal",
+ "workspace": {
+  "image": "workspace",
+  "files": {
+   "project/README.md": "# My project\n\nA first file to put under version control.\n"
+  },
+  "cwd": "project"
+ },
+ "steps": [
+  {
+   "id": "init",
+   "text": "s.init",
+   "hints": ["h.init1", "h.init2"],
+   "checks": ["repo"],
+   "command": "git init"
+  },
+  {
+   "id": "commit",
+   "text": "s.commit",
+   "hints": ["h.commit1", "h.commit2"],
+   "checks": ["committed", "readme", "message"],
+   "command": "git add README.md && git commit -m \"First commit\""
+  },
+  {
+   "id": "status",
+   "text": "s.status",
+   "hints": ["h.status1"],
+   "checks": ["clean", "looked"],
+   "command": "git status"
+  }
+ ],
+ "checks": [
+  { "id": "repo", "label": "c.repo", "path": "git.repos[path=project]", "op": "exists" },
+  { "id": "committed", "label": "c.committed", "path": "git.repos[path=project].commitCount", "op": "range", "min": 1 },
+  { "id": "readme", "label": "c.readme", "path": "git.repos[path=project].tree", "op": "includes", "value": "README.md" },
+  { "id": "message", "label": "c.message", "path": "git.repos[path=project].commits[0].message", "op": "matches", "pattern": "\\S" },
+  { "id": "clean", "label": "c.clean", "path": "git.repos[path=project].clean", "op": "equals", "value": true },
+  { "id": "looked", "label": "c.looked", "path": "history[*].command", "op": "matches", "pattern": "^git status", "quantifier": "any" }
+ ]
+}

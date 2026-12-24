@@ -1,0 +1,420 @@
+/**
+ * WebSockets (RFC 6455) over node:http's upgrade, without a dependency (docs/adr/072 "Phase 4b"): the terminal goes
+ * browser ⇄ API ⇄ runner, and the runner ⇄ the Kubernetes API (pods/exec), over this one small implementation.
+ *
+ *   acceptUpgrade(req, socket, head, o)   the server's side of the handshake (GET, Upgrade: websocket, version 13, a key of
+ *                                         16 bytes; a sub-protocol of o.protocols when the client offers one) → a WsConn
+ *   refuseUpgrade(socket, status, body)   an HTTP answer instead, and the socket closed
+ *   clientHandshake(open, o)              the client's side: `open` sends the GET with the headers given (node:http or
+ *                                         node:https request), the 101 and its Sec-WebSocket-Accept are checked → the socket
+ *   WsConn                                frames in and out: text and binary messages (fragmented ones joined, at most
+ *                                         maxBytes), ping answered with pong, the close handshake; a client masks what it
+ *                                         sends, a server refuses what is not masked (1002), too large is 1009
+ * No extension is ever negotiated (no permessage-deflate), so two connections can be joined byte for byte (the API's proxy).
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import type { ClientRequest, IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
+
+const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+export const acceptKey = (key: string): string =>
+  createHash('sha1')
+    .update(key + GUID)
+    .digest('base64');
+
+export const OP = { cont: 0, text: 1, binary: 2, close: 8, ping: 9, pong: 10 } as const;
+
+/** one frame: FIN set; masked with a random key when `mask` (a client's frames) */
+export function encodeFrame(opcode: number, payload: Uint8Array, mask: boolean, fin = true): Buffer {
+  const len = payload.length;
+  const ext = len < 126 ? 0 : len < 65536 ? 2 : 8;
+  const head = Buffer.alloc(2 + ext + (mask ? 4 : 0));
+  head[0] = (fin ? 0x80 : 0) | (opcode & 0x0f);
+  head[1] = (mask ? 0x80 : 0) | (ext === 0 ? len : ext === 2 ? 126 : 127);
+  if (ext === 2) head.writeUInt16BE(len, 2);
+  else if (ext === 8) head.writeBigUInt64BE(BigInt(len), 2);
+  if (!mask) return Buffer.concat([head, payload]);
+  const key = randomBytes(4);
+  key.copy(head, 2 + ext);
+  const body = Buffer.from(payload);
+  for (let i = 0; i < body.length; i++) body[i] = (body[i] ?? 0) ^ (key[i & 3] ?? 0);
+  return Buffer.concat([head, body]);
+}
+
+export interface Frame {
+  readonly fin: boolean;
+  readonly opcode: number;
+  readonly masked: boolean;
+  readonly payload: Buffer;
+}
+
+/** frames out of a byte stream; `onError` with a close code when the stream breaks the protocol */
+export class FrameReader {
+  private buf: Buffer = Buffer.alloc(0);
+  private readonly maxFrame: number;
+  private readonly onFrame: (f: Frame) => void;
+  private readonly onError: (code: number, why: string) => void;
+  private failed = false;
+  constructor(maxFrame: number, onFrame: (f: Frame) => void, onError: (code: number, why: string) => void) {
+    this.maxFrame = maxFrame;
+    this.onFrame = onFrame;
+    this.onError = onError;
+  }
+  push(chunk: Buffer): void {
+    if (this.failed) return;
+    this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
+    for (;;) {
+      const b = this.buf;
+      if (b.length < 2) return;
+      const b0 = b[0] ?? 0,
+        b1 = b[1] ?? 0;
+      if (b0 & 0x70) {
+        this.fail(1002, 'reserved bits set (no extension was negotiated)');
+        return;
+      }
+      const masked = (b1 & 0x80) !== 0;
+      let len = b1 & 0x7f;
+      let at = 2;
+      if (len === 126) {
+        if (b.length < 4) return;
+        len = b.readUInt16BE(2);
+        at = 4;
+      } else if (len === 127) {
+        if (b.length < 10) return;
+        const big = b.readBigUInt64BE(2);
+        if (big > BigInt(this.maxFrame)) {
+          this.fail(1009, 'frame too large');
+          return;
+        }
+        len = Number(big);
+        at = 10;
+      }
+      if (len > this.maxFrame) {
+        this.fail(1009, 'frame too large');
+        return;
+      }
+      const need = at + (masked ? 4 : 0) + len;
+      if (b.length < need) return;
+      let payload = b.subarray(at + (masked ? 4 : 0), need);
+      if (masked) {
+        const key = b.subarray(at, at + 4);
+        payload = Buffer.from(payload);
+        for (let i = 0; i < payload.length; i++) payload[i] = (payload[i] ?? 0) ^ (key[i & 3] ?? 0);
+      } else payload = Buffer.from(payload);
+      this.buf = b.subarray(need);
+      const opcode = b0 & 0x0f;
+      const fin = (b0 & 0x80) !== 0;
+      if (opcode >= 8 && (!fin || len > 125)) {
+        this.fail(1002, 'a control frame is short and whole');
+        return;
+      }
+      this.onFrame({ fin, opcode, masked, payload });
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- onFrame may have called fail()
+      if (this.failed) return;
+    }
+  }
+  private fail(code: number, why: string): void {
+    this.failed = true;
+    this.onError(code, why);
+  }
+}
+
+export type WsMessage = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'binary'; readonly bytes: Buffer };
+
+export interface WsConnOptions {
+  readonly role: 'server' | 'client';
+  /** the largest message taken (frames joined); bigger closes with 1009 */
+  readonly maxBytes: number;
+  /** bytes that came with the handshake, before the first read */
+  readonly head?: Buffer;
+}
+
+/** one WebSocket connection over a socket whose handshake is done */
+export class WsConn {
+  readonly socket: Duplex;
+  private readonly role: 'server' | 'client';
+  private readonly maxBytes: number;
+  private parts: Buffer[] = [];
+  private partsLen = 0;
+  private partOp = 0;
+  private closing = false;
+  private ended = false;
+  private messageListeners: ((m: WsMessage) => void)[] = [];
+  private closeListeners: ((code: number, reason: string) => void)[] = [];
+  private readonly reader: FrameReader;
+  constructor(socket: Duplex, o: WsConnOptions) {
+    this.socket = socket;
+    this.role = o.role;
+    this.maxBytes = o.maxBytes;
+    this.reader = new FrameReader(
+      o.maxBytes,
+      f => {
+        this.frame(f);
+      },
+      (code, why) => {
+        this.close(code, why);
+      },
+    );
+    socket.on('data', (c: Buffer) => {
+      this.reader.push(c);
+    });
+    socket.on('close', () => {
+      this.end(1006, '');
+    });
+    socket.on('error', () => {
+      this.end(1006, '');
+    });
+    socket.on('end', () => {
+      this.end(1006, '');
+    });
+    // the bytes that came with the handshake are read once the caller has added its listeners (they may hold a whole message)
+    const head = o.head;
+    if (head?.length)
+      queueMicrotask(() => {
+        this.reader.push(head);
+      });
+  }
+  onMessage(l: (m: WsMessage) => void): void {
+    this.messageListeners.push(l);
+  }
+  onClose(l: (code: number, reason: string) => void): void {
+    if (this.ended) l(1006, '');
+    else this.closeListeners.push(l);
+  }
+  get open(): boolean {
+    return !this.closing && !this.ended;
+  }
+  sendText(text: string): void {
+    this.raw(OP.text, Buffer.from(text, 'utf8'));
+  }
+  sendBinary(bytes: Uint8Array): void {
+    this.raw(OP.binary, bytes);
+  }
+  /** the close handshake: our close frame, then the socket ends when theirs comes (or after 2 s) */
+  close(code = 1000, reason = ''): void {
+    if (this.closing || this.ended) return;
+    this.closing = true;
+    const r = Buffer.from(reason.slice(0, 100), 'utf8');
+    const p = Buffer.alloc(2 + r.length);
+    p.writeUInt16BE(code, 0);
+    r.copy(p, 2);
+    this.write(encodeFrame(OP.close, p, this.role === 'client'));
+    setTimeout(() => {
+      this.socket.destroy();
+    }, 2000).unref();
+  }
+  private raw(op: number, payload: Uint8Array): void {
+    if (!this.open) return;
+    this.write(encodeFrame(op, payload, this.role === 'client'));
+  }
+  private write(b: Buffer): void {
+    if (!this.socket.destroyed && this.socket.writable) this.socket.write(b);
+  }
+  private end(code: number, reason: string): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.socket.destroy();
+    const ls = this.closeListeners;
+    this.closeListeners = [];
+    for (const l of ls) l(code, reason);
+  }
+  private frame(f: Frame): void {
+    if (this.role === 'server' && !f.masked) {
+      this.close(1002, 'a client masks its frames');
+      return;
+    }
+    if (this.role === 'client' && f.masked) {
+      this.close(1002, 'a server does not mask its frames');
+      return;
+    }
+    if (f.opcode === OP.ping) {
+      if (this.open) this.write(encodeFrame(OP.pong, f.payload, this.role === 'client'));
+      return;
+    }
+    if (f.opcode === OP.pong) return;
+    if (f.opcode === OP.close) {
+      const code = f.payload.length >= 2 ? f.payload.readUInt16BE(0) : 1005;
+      const reason = f.payload.subarray(2).toString('utf8');
+      if (!this.closing) {
+        this.closing = true;
+        this.write(encodeFrame(OP.close, f.payload.subarray(0, 2), this.role === 'client'));
+      }
+      this.socket.end();
+      this.end(code, reason);
+      return;
+    }
+    if (f.opcode === OP.text || f.opcode === OP.binary) {
+      if (this.partOp) {
+        this.close(1002, 'a new message inside a fragmented one');
+        return;
+      }
+      this.partOp = f.opcode;
+    } else if (f.opcode !== OP.cont || !this.partOp) {
+      this.close(1002, `opcode ${String(f.opcode)}`);
+      return;
+    }
+    this.partsLen += f.payload.length;
+    if (this.partsLen > this.maxBytes) {
+      this.close(1009, 'message too large');
+      return;
+    }
+    this.parts.push(f.payload);
+    if (!f.fin) return;
+    const all = Buffer.concat(this.parts);
+    const op = this.partOp;
+    this.parts = [];
+    this.partsLen = 0;
+    this.partOp = 0;
+    const m: WsMessage = op === OP.text ? { kind: 'text', text: all.toString('utf8') } : { kind: 'binary', bytes: all };
+    for (const l of this.messageListeners) l(m);
+  }
+}
+
+/** the server's side of the handshake → the connection, or null after an HTTP refusal */
+export function acceptUpgrade(
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+  o: { readonly maxBytes: number; readonly protocols?: readonly string[] },
+): { readonly conn: WsConn; readonly protocol: string | null } | null {
+  const protocol = acceptHandshake(req, socket, o.protocols);
+  if (protocol === false) return null;
+  return { conn: new WsConn(socket, { role: 'server', maxBytes: o.maxBytes, head }), protocol };
+}
+
+/** the handshake is a WebSocket's (version 13, a key of 16 bytes) */
+export function isWebSocketHandshake(req: IncomingMessage): boolean {
+  const key = req.headers['sec-websocket-key'];
+  const upgrade = (req.headers.upgrade ?? '').toLowerCase();
+  const connection = (req.headers.connection ?? '').toLowerCase();
+  return (
+    req.method === 'GET' &&
+    upgrade === 'websocket' &&
+    connection.split(/\s*,\s*/).includes('upgrade') &&
+    req.headers['sec-websocket-version'] === '13' &&
+    typeof key === 'string' &&
+    Buffer.from(key, 'base64').length === 16
+  );
+}
+
+/** the 101 of the server's side, nothing more (a proxy then joins the socket to another): the protocol chosen (null: none),
+    or false after an HTTP refusal */
+export function acceptHandshake(req: IncomingMessage, socket: Duplex, protocols?: readonly string[]): string | null | false {
+  const key = req.headers['sec-websocket-key'];
+  const upgrade = (req.headers.upgrade ?? '').toLowerCase();
+  const connection = (req.headers.connection ?? '').toLowerCase();
+  const version = req.headers['sec-websocket-version'];
+  if (
+    req.method !== 'GET' ||
+    upgrade !== 'websocket' ||
+    !connection.split(/\s*,\s*/).includes('upgrade') ||
+    version !== '13' ||
+    typeof key !== 'string' ||
+    Buffer.from(key, 'base64').length !== 16
+  ) {
+    refuseUpgrade(socket, 400, 'a WebSocket handshake (version 13) was expected');
+    return false;
+  }
+  const offered = (req.headers['sec-websocket-protocol'] ?? '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const protocol = offered.find(p => protocols?.includes(p)) ?? null;
+  socket.write(
+    [
+      'HTTP/1.1 101 Switching Protocols',
+      'Upgrade: websocket',
+      'Connection: Upgrade',
+      `Sec-WebSocket-Accept: ${acceptKey(key)}`,
+      ...(protocol ? [`Sec-WebSocket-Protocol: ${protocol}`] : []),
+      '',
+      '',
+    ].join('\r\n'),
+  );
+  return protocol;
+}
+
+const REASON: Readonly<Record<number, string>> = {
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  410: 'Gone',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+};
+/** an HTTP answer to an upgrade request that is refused (JSON problem details), then the socket ends */
+export function refuseUpgrade(socket: Duplex, status: number, detail: string, code = 'input.invalid'): void {
+  const body = JSON.stringify({ type: 'about:blank', title: code, status, code, detail });
+  if (socket.writable)
+    socket.end(
+      `HTTP/1.1 ${String(status)} ${REASON[status] ?? 'Error'}\r\nContent-Type: application/problem+json\r\nContent-Length: ${String(
+        Buffer.byteLength(body),
+      )}\r\nConnection: close\r\n\r\n${body}`,
+    );
+  socket.destroy();
+}
+
+/** what a client's request gives back: the 101's socket, or the answer that refused it */
+export type UpgradeOutcome =
+  | { readonly ok: true; readonly socket: Duplex; readonly head: Buffer; readonly headers: IncomingMessage['headers'] }
+  | { readonly ok: false; readonly status: number; readonly body: string };
+
+/** the client's side: `open(headers)` sends the GET with these headers and resolves with what came back */
+export async function clientHandshake(
+  open: (headers: Record<string, string>) => Promise<UpgradeOutcome>,
+  o: { readonly protocols?: readonly string[]; readonly headers?: Record<string, string> } = {},
+): Promise<
+  { readonly socket: Duplex; readonly head: Buffer; readonly protocol: string | null } | { readonly status: number; readonly body: string }
+> {
+  const key = randomBytes(16).toString('base64');
+  const outcome = await open({
+    ...(o.headers ?? {}),
+    connection: 'Upgrade',
+    upgrade: 'websocket',
+    'sec-websocket-version': '13',
+    'sec-websocket-key': key,
+    ...(o.protocols?.length ? { 'sec-websocket-protocol': o.protocols.join(', ') } : {}),
+  });
+  if (!outcome.ok) return { status: outcome.status, body: outcome.body };
+  if (outcome.headers['sec-websocket-accept'] !== acceptKey(key)) {
+    outcome.socket.destroy();
+    return { status: 502, body: 'the server answered the handshake with a wrong Sec-WebSocket-Accept' };
+  }
+  const p = outcome.headers['sec-websocket-protocol'];
+  const protocol = typeof p === 'string' && p ? p : null;
+  if (protocol && !o.protocols?.includes(protocol)) {
+    outcome.socket.destroy();
+    return { status: 502, body: `the server chose a sub-protocol that was not offered (${protocol})` };
+  }
+  return { socket: outcome.socket, head: outcome.head, protocol };
+}
+
+/** an `open` for clientHandshake over node:http(s): the request made by `make`, its upgrade or its answer */
+export function upgradeVia(
+  make: (headers: Record<string, string>) => ClientRequest,
+): (headers: Record<string, string>) => Promise<UpgradeOutcome> {
+  return headers =>
+    new Promise(resolve => {
+      const req = make(headers);
+      req.on('upgrade', (res, socket, head) => {
+        resolve({ ok: true, socket, head, headers: res.headers });
+      });
+      req.on('response', res => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => {
+          resolve({ ok: false, status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8').slice(0, 2000) });
+        });
+        res.on('error', () => {
+          resolve({ ok: false, status: res.statusCode ?? 0, body: '' });
+        });
+      });
+      req.on('error', e => {
+        resolve({ ok: false, status: 0, body: e.message });
+      });
+      req.end();
+    });
+}

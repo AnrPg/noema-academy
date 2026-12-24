@@ -95,6 +95,7 @@
   "err.img.picture_too_large": "image de plus de {max, number} Mo",
   "err.img.url_scheme": "l’adresse doit commencer par https://",
   "err.runner.unavailable": "Les programmes en {language} s’exécutent sur notre serveur de code, injoignable pour le moment. Réessaie dans un instant.",
+  "err.workspace.closed": "Cet espace de travail s’est fermé et ses fichiers ont été supprimés. Ouvre-en un nouveau.",
   "err.ui.selftest.step.signIn": "Connexion, renouvellement du jeton",
   "err.ui.selftest.step.profile": "Profil",
   "err.ui.selftest.step.progress": "Synchro clé/valeur (parcours, cours de langue…)",

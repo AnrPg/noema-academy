@@ -111,8 +111,8 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/philo.md` | 41,174 | 10,293 | when the agent reads it (skill references/, connector guide) | 469 | 124 |  |
 | `docs/library/rhetoric.md` | 40,029 | 10,007 | when the agent reads it (skill references/, connector guide) | 284 | 104 |  |
 | `docs/library/simkit.md` | 39,487 | 9,871 | when the agent reads it (skill references/, connector guide) | 341 | 130 |  |
+| `docs/INTERACTIVE_CODE.md` | 38,368 | 9,592 | when the agent reads it (skill references/, connector guide) | 276 | 173 |  |
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
-| `docs/INTERACTIVE_CODE.md` | 34,399 | 8,599 | when the agent reads it (skill references/, connector guide) | 246 | 155 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
 | `docs/GLOSSARY.md` | 33,666 | 8,416 | when the agent reads it (skill references/, connector guide) | 218 | 130 | ontology (§1), glossary |
@@ -155,10 +155,10 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
-| `docs/i18n.md` | 62,648 | 15,662 | not shipped to agents (repository docs) | 436 | 259 |  |
+| `docs/i18n.md` | 62,879 | 15,719 | not shipped to agents (repository docs) | 438 | 260 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 42,566 | 10,641 | not shipped to agents (repository docs) | 328 | 133 |  |
-| `docs/TOOL_TASKS.md` | 35,998 | 8,999 | not shipped to agents (repository docs) | 275 | 148 |  |
+| `docs/UI_MAP.md` | 44,491 | 11,122 | not shipped to agents (repository docs) | 342 | 140 |  |
+| `docs/TOOL_TASKS.md` | 37,989 | 9,497 | not shipped to agents (repository docs) | 284 | 154 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TECH_DEBT.md` | 25,714 | 6,428 | not shipped to agents (repository docs) | 150 | 96 |  |
 | `docs/API_SERVER.md` | 24,575 | 6,143 | not shipped to agents (repository docs) | 145 | 83 |  |

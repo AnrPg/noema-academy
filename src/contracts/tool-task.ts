@@ -13,9 +13,10 @@ import { PATTERN_LIM, compilePattern } from './tool-pattern.ts';
 /** the runtime id of a tool task */
 export const TOOL_TASK = 'tool-task@1';
 
-/** where the learner does the task: a local emulator (LocalStack), their own real account, or a free account of the vendor */
-export type ToolEnvironment = 'localstack' | 'real' | 'free-account';
-export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account'];
+/** where the learner does the task: a local emulator (LocalStack), their own real account, a free account of the vendor, or
+    a terminal workspace of our server runner (terminal@1, docs/adr/072 "Phase 4b") */
+export type ToolEnvironment = 'localstack' | 'real' | 'free-account' | 'workspace';
+export const TOOL_ENVIRONMENTS: readonly ToolEnvironment[] = ['localstack', 'real', 'free-account', 'workspace'];
 
 /** how Noema sees inside the tool (the design doc's five channels; A–C are exact and graded, D–E come later) */
 export type ToolChannel = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -61,6 +62,9 @@ export interface ToolDescriptor {
   /** the key paths of its snapshot, from the top (lists are not written; "*" is any key): an assertion's path and its
       [key=value] filters must follow one of them (pathShapeProblem). A tool without paths is checked on its first key only */
   readonly paths?: readonly string[];
+  /** the tool is a terminal workspace of the server runner (terminal@1): its `scope` is the learner's own workspace id, which
+      the server checks is theirs (the session's `owner`), and the task's "workspace" names its image and files */
+  readonly workspace?: boolean;
 }
 
 /** every tool a pack may name (tool-task@1 "tool"); src/composition/tools.ts registers an adapter for each, and a test
@@ -199,6 +203,39 @@ export const TOOL_CATALOG: Readonly<Record<string, ToolDescriptor>> = Object.fre
       'datasets.schema.name',
       'datasets.schema.type',
       'datasets.schema.nullable',
+    ]),
+  }),
+  // a terminal workspace (docs/TOOL_TASKS.md §19, docs/adr/072 "Phase 4b"): a small Linux machine of the learner's own on
+  // our server runner (bash, git…), observed by a fixed read-only probe the runner runs inside it; nothing costs anything
+  'terminal@1': Object.freeze({
+    id: 'terminal@1',
+    channel: 'C',
+    environments: Object.freeze([
+      Object.freeze({ id: 'workspace' as const, where: 'api' as const, cost: 'none' as const, credential: false }),
+    ]),
+    observes: Object.freeze(['files', 'history', 'git']),
+    prepares: Object.freeze([]),
+    apiHosts: Object.freeze([]),
+    scopePattern: '^[a-z0-9]{20}$',
+    workspace: true,
+    paths: Object.freeze([
+      'files.path',
+      'files.type',
+      'files.size',
+      'history.command',
+      'history.exit',
+      'history.cwd',
+      'git.repos.path',
+      'git.repos.branch',
+      'git.repos.branches',
+      'git.repos.commitCount',
+      'git.repos.commits.id',
+      'git.repos.commits.message',
+      'git.repos.tree',
+      'git.repos.staged',
+      'git.repos.modified',
+      'git.repos.untracked',
+      'git.repos.clean',
     ]),
   }),
 });

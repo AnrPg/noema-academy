@@ -8,7 +8,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [assign](assign.md) | 26 |
 | [audit](audit.md) | 12 |
 | [class](class.md) | 6 |
-| [code](code.md) | 1 |
+| [code](code.md) | 3 |
 | [comm](comm.md) | 8 |
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
