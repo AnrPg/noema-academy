@@ -47,7 +47,7 @@ const noHScroll = page => page.evaluate(() => document.scrollingElement.scrollWi
   await page.goto(url + '?account=anr'); await until(() => page.$('.ns-hello'));
 
   await sec('A. the Languages tab', async () => {
-  ok(JSON.stringify(await page.$$eval('.ns-tab', l => l.map(x => x.dataset.tab))) === '["today","learn","lang","discover","vault","progress"]', 'Knowledge and Languages: the 文A tab is there');
+  ok(JSON.stringify((await page.$$eval('.ns-tab:not(.ns-moretab)', l => l.map(x => x.dataset.tab))).filter(k => k !== 'workshop')) === '["today","learn","lang","discover","vault","progress"]', 'Knowledge and Languages: the 文A tab is there');   // the workshop's tab comes and goes with its server (workshop-page.ts); ⋯ More gathers what does not fit
   await tab(page, 'lang'); await until(() => page.$('.ns-langitem'));
   ok(await hash(page) === '#/lang' && await page.$eval('.ns-tab[data-tab="lang"]', b => b.classList.contains('on')), 'address #/lang, the tab is on');
   const item = await page.$eval(`.ns-langitem[data-course="${COURSE}"]`, b => b.innerText).catch(() => '');
