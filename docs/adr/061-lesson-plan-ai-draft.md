@@ -82,6 +82,14 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   itself; the person who publishes decides.
 - When the review screens come (UI-3), the plan page marks Claude's draft and its publish button says it approves it, as
   the assignment page does (ADR 041).
+- **The review is not skipped (changed 2026-12-24, phase-3 review S3-01).** On the plan page, a draft of Claude's that
+  was not yet reviewed has no publish button: its main button opens the review beside the person's plan; "Approve and
+  publish" appears once the review was saved there (or found nothing to decide), recorded on the device per person,
+  tenant and plan. Every publish, Claude's or not, first asks in place: who will see the plan ("The learners of Maths B
+  will see this plan"), that publishing approves Claude's draft as the person's own, and that a published plan can be
+  neither changed nor taken back — there is no unpublish: a published plan never changes (ADR 060), so a correction is a
+  new plan. The server's rule stays the same: any person who may publish approves by publishing; the review mark on the
+  device is the screens' guard, not a record (the audit log names who published, ADR 060).
 
 ## Alternatives considered
 

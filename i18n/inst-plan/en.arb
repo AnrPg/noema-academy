@@ -180,9 +180,9 @@
   "@inst.plan.title": {
     "description": "Title of a lesson plan page."
   },
-  "inst.plan.notFound": "This plan could not be opened.",
+  "inst.plan.notFound": "This plan was not found. Check the link.",
   "@inst.plan.notFound": {
-    "description": "The plan could not be read."
+    "description": "A screen whose address names no plan the person may open (not found, or no plan id); an outage has its own words."
   },
   "inst.plan.forClass": "For {name}",
   "@inst.plan.forClass": {
@@ -304,9 +304,9 @@
   "@inst.plan.item.subject": {
     "description": "Field: the course or subject of an exercise."
   },
-  "inst.plan.item.item": "Exercise",
+  "inst.plan.item.item": "Exercise id",
   "@inst.plan.item.item": {
-    "description": "Field: the exercise within the course."
+    "description": "The id of an exercise given by hand (as its pack names it)."
   },
   "inst.plan.item.add": "Add an exercise",
   "@inst.plan.item.add": {
@@ -716,9 +716,9 @@
   "@inst.plan.ai.note": {
     "description": "Nothing reaches learners before a person publishes."
   },
-  "inst.plan.ai.none": "This draft could not be opened.",
+  "inst.plan.ai.none": "This draft by Claude was not found. Check the link.",
   "@inst.plan.ai.none": {
-    "description": "The draft could not be read."
+    "description": "A screen whose address names no plan the person may open (not found, or no plan id); an outage has its own words."
   },
   "inst.plan.ai.approvedBy": "Approved by {who}, {when}",
   "@inst.plan.ai.approvedBy": {
@@ -728,7 +728,7 @@
   "@inst.plan.ai.beside": {
     "description": "Field: the teacher’s plan shown beside the draft."
   },
-  "inst.plan.ai.nothing": "Nothing",
+  "inst.plan.ai.nothing": "No plan of mine",
   "@inst.plan.ai.nothing": {
     "description": "Option: compare with nothing."
   },
@@ -972,7 +972,7 @@
   "@inst.plan.policy.keptLine": {
     "description": "What a default would have changed, and why it did not."
   },
-  "inst.plan.policy.labels": "Design labels only: {terms}.",
+  "inst.plan.policy.labels": "These only describe the plan; the app does nothing with them: {terms}.",
   "@inst.plan.policy.labels": {
     "description": "Terms that make the app do nothing."
   },
@@ -983,5 +983,129 @@
   "inst.plan.policy.labelsCount": "{n, plural, one {# more term is a design label only.} other {# more terms are design labels only.}}",
   "@inst.plan.policy.labelsCount": {
     "description": "How many terms are labels only."
+  },
+  "inst.plan.savedWithPhases": "Saved, with your changes to the phases.",
+  "@inst.plan.savedWithPhases": {
+    "description": "Toast: a change saved together with the unsaved changes of the phases."
+  },
+  "inst.plan.publish.ask": "Publish this plan?",
+  "@inst.plan.publish.ask": {
+    "description": "The question before publishing a plan that has no class."
+  },
+  "inst.plan.publish.askClass": "The learners of {name} will see this plan. Publish it?",
+  "@inst.plan.publish.askClass": {
+    "description": "The question before publishing a class plan. {name}: the class."
+  },
+  "inst.plan.publish.final": "A published plan can’t be changed or taken back.",
+  "@inst.plan.publish.final": {
+    "description": "Said before publishing: publishing is final (the server has no unpublish)."
+  },
+  "inst.plan.publish.notYet": "Not yet",
+  "@inst.plan.publish.notYet": {
+    "description": "Closes the question before publishing without publishing."
+  },
+  "inst.plan.ai.approveAsk": "You approve Claude’s draft as your own plan.",
+  "@inst.plan.ai.approveAsk": {
+    "description": "Said before publishing Claude’s draft: publishing it is the person’s approval."
+  },
+  "inst.plan.ai.reviewFirst": "Go through Claude’s draft part by part before you publish it.",
+  "@inst.plan.ai.reviewFirst": {
+    "description": "Why Claude’s draft cannot be published yet: its review was not done."
+  },
+  "inst.plan.unsaved.now": "Unsaved changes to the phases.",
+  "@inst.plan.unsaved.now": {
+    "description": "Above the tabs: the phases were changed and not saved."
+  },
+  "inst.plan.unsaved.restored": "Your unsaved changes to the phases are back.",
+  "@inst.plan.unsaved.restored": {
+    "description": "Above the tabs: the unsaved changes made before leaving the screen were brought back."
+  },
+  "inst.plan.unsaved.discard": "Discard",
+  "@inst.plan.unsaved.discard": {
+    "description": "Button: forget the unsaved changes of the phases."
+  },
+  "inst.plan.phase.fixFirst": "Each phase needs a title and whole minutes from 1 to 600: see Phases.",
+  "@inst.plan.phase.fixFirst": {
+    "description": "A save refused before sending: a phase has no title or wrong minutes."
+  },
+  "inst.plan.phase.titleMissing": "Give the phase a title.",
+  "@inst.plan.phase.titleMissing": {
+    "description": "Under a phase title left empty."
+  },
+  "inst.plan.phase.minutesInvalid": "Whole minutes from 1 to {max}.",
+  "@inst.plan.phase.minutesInvalid": {
+    "description": "Under a phase minutes field that is empty, not whole or out of range. {max}: 600."
+  },
+  "inst.plan.check.unsaved": "The check shows the saved plan. A fix here also saves your changes to the phases.",
+  "@inst.plan.check.unsaved": {
+    "description": "On the check tab while the phases have unsaved changes."
+  },
+  "inst.plan.item.pick": "Exercise",
+  "@inst.plan.item.pick": {
+    "description": "Picker of an exercise to add to a phase (by name)."
+  },
+  "inst.plan.item.other": "Another exercise…",
+  "@inst.plan.item.other": {
+    "description": "Last option of the exercise picker: give an exercise by hand."
+  },
+  "inst.plan.item.name": "Name",
+  "@inst.plan.item.name": {
+    "description": "The name of an exercise given by hand (shown instead of its id)."
+  },
+  "inst.plan.ai.add": "Add Claude’s",
+  "@inst.plan.ai.add": {
+    "description": "Draft review: take Claude’s part where you have none."
+  },
+  "inst.plan.ai.takeAll": "Take all",
+  "@inst.plan.ai.takeAll": {
+    "description": "Draft review: take Claude’s proposal on every part."
+  },
+  "inst.plan.ai.keepAll": "Keep all mine",
+  "@inst.plan.ai.keepAll": {
+    "description": "Draft review: keep your own on every part."
+  },
+  "inst.plan.ai.allParts": "Every part at once",
+  "@inst.plan.ai.allParts": {
+    "description": "Name of the group of Take all / Keep all mine."
+  },
+  "inst.plan.cov.notFound": "This framework could not be found.",
+  "@inst.plan.cov.notFound": {
+    "description": "The outcomes screen names a framework that does not exist."
+  },
+  "inst.plan.ped.use": "Use this template",
+  "@inst.plan.ped.use": {
+    "description": "Step 1: applies the template picked (it changes the plan)."
+  },
+  "inst.plan.ped.skip": "Next, without it",
+  "@inst.plan.ped.skip": {
+    "description": "Step 1: move on without using the template picked."
+  },
+  "inst.plan.ped.useAsk": "Use “{name}” for this plan?",
+  "@inst.plan.ped.useAsk": {
+    "description": "Step 1, before a template is used on a plan without one. {name}: the template."
+  },
+  "inst.plan.ped.useInstead": "Use “{name}” instead of the plan’s template?",
+  "@inst.plan.ped.useInstead": {
+    "description": "Step 1, before another template replaces the plan’s. {name}: the template."
+  },
+  "inst.plan.ped.willAdd": "It adds: {terms}.",
+  "@inst.plan.ped.willAdd": {
+    "description": "What the template would add to the plan. {terms}: term names."
+  },
+  "inst.plan.ped.willDrop": "It takes out: {terms}.",
+  "@inst.plan.ped.willDrop": {
+    "description": "What the template would take out of the plan. {terms}: term names."
+  },
+  "inst.plan.ped.willKeep": "Your chosen terms stay as they are.",
+  "@inst.plan.ped.willKeep": {
+    "description": "The template would change none of the plan’s terms."
+  },
+  "inst.plan.ped.willForget": "The variants declared for the current template are dropped.",
+  "@inst.plan.ped.willForget": {
+    "description": "Using another template drops the variants of the old one."
+  },
+  "inst.plan.list.changed": "changed {date}",
+  "@inst.plan.list.changed": {
+    "description": "In the list of plans: when the plan was last changed (a plan has no lesson date). {date}: a short date."
   }
 }

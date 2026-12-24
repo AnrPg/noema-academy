@@ -128,7 +128,10 @@ export class TeachPlans extends PlanScreen {
                 const line = [
                   p.classId ? (d.names.get(p.classId) ?? this.t('inst.plan.list.someClass')) : this.t('inst.plan.field.noClass'),
                   this.t('inst.plan.minutes', { n: p.minutes }),
-                  p.updatedAt ? this.i18n.format.date(p.updatedAt, { day: 'numeric', month: 'short' }) : '',
+                  // the last change, said so: a plan has no lesson date (docs/adr/054; S3-19)
+                  p.updatedAt
+                    ? this.t('inst.plan.list.changed', { date: this.i18n.format.date(p.updatedAt, { day: 'numeric', month: 'short' }) })
+                    : '',
                 ].filter(Boolean);
                 return html`<li data-kind=${kindOf(p)}>
                   <a class="ia-item" href=${c.href(kindOf(p) === 'ai' ? 'teach.draft' : 'teach.plan', { planId: p.id })}

@@ -9,7 +9,7 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { PlanGetLessonPlanOutput, PlanListTemplatesOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 
 export type Plan = PlanGetLessonPlanOutput;
@@ -142,6 +142,76 @@ export class CatalogWords {
   }
 }
 
+/** an exercise of a plan (or of a prediction): its subject, its id and, when the plan gives it, its name */
+export interface Exercise {
+  readonly subject: string;
+  readonly item: string;
+  readonly title?: string | undefined;
+}
+export const exerciseKey = (x: Pick<Exercise, 'subject' | 'item'>): string => `${x.subject}\u0000${x.item}`;
+
+/**
+ * The names of the exercises the screens know: the server knows exercises by id only (the packs live on the devices), so a
+ * name is the one a lesson plan gives it (this plan's, then the other plans the person reads). An exercise without one is
+ * shown by its id.
+ */
+export class ExerciseNames {
+  readonly #names = new Map<string, string>();
+  /** the names the plans give their exercises (the first plan given wins: pass this plan first) */
+  add(plans: readonly Pick<Plan, 'phases'>[]): this {
+    for (const p of plans)
+      for (const ph of p.phases)
+        for (const it of ph.items ?? []) {
+          const k = exerciseKey(it);
+          if (it.title && !this.#names.has(k)) this.#names.set(k, it.title);
+        }
+    return this;
+  }
+  /** its name, else its id */
+  name(x: Exercise): string {
+    return x.title ?? this.#names.get(exerciseKey(x)) ?? x.item;
+  }
+  /** has it a name (so its id is shown small beside it)? */
+  named(x: Exercise): boolean {
+    return !!(x.title ?? this.#names.get(exerciseKey(x)));
+  }
+  /** its name with its id in small letters beside it when it has one, else its id with its subject */
+  label(x: Exercise): TemplateResult {
+    return this.named(x)
+      ? html`<b>${this.name(x)}</b> <span class="ia-muted lp-id">${x.item}</span>`
+      : html`<b>${x.item}</b> <span class="ia-muted lp-id">${x.subject}</span>`;
+  }
+  /** in plain text (a select's option, a button's words) */
+  text(x: Exercise): string {
+    return this.named(x) ? `${this.name(x)} (${x.item})` : `${x.item} · ${x.subject}`;
+  }
+}
+
+/**
+ * The draft review was done on this device for this plan (docs/adr/061, phase-3 review S3-01): Claude's draft is
+ * approved by publishing it only after the person decided its parts beside their plan. Kept per person, tenant and plan.
+ */
+const reviewedKey = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): string =>
+  `noema.inst.plan.reviewed:${ctx.person}:${ctx.tenant.id}:${planId}`;
+const storage = (): Storage | null => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+};
+export const draftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): boolean =>
+  storage()?.getItem(reviewedKey(ctx, planId)) === '1';
+/** → false when the device could not keep it (storage full or off: the review is asked again) */
+export const markDraftReviewed = (ctx: Pick<InstContext, 'tenant' | 'person'>, planId: string): boolean => {
+  try {
+    storage()?.setItem(reviewedKey(ctx, planId), '1');
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** a field of a form as text ('' for none or a file) */
 export const formText = (f: FormData, name: string): string => {
   const v = f.get(name);
@@ -164,7 +234,14 @@ export const phasesInput = (phases: readonly Phase[]): Phase[] =>
     ...(ph.text ? { text: ph.text } : {}),
     ...(ph.outcomes?.length ? { outcomes: [...ph.outcomes] } : {}),
     ...(ph.items?.length
-      ? { items: ph.items.map(i => ({ subject: i.subject, item: i.item, dims: i.dims.map(d => ({ ...d, values: [...d.values] })) })) }
+      ? {
+          items: ph.items.map(i => ({
+            subject: i.subject,
+            item: i.item,
+            ...(i.title ? { title: i.title } : {}),
+            dims: i.dims.map(d => ({ ...d, values: [...d.values] })),
+          })),
+        }
       : {}),
   }));
 
@@ -217,6 +294,20 @@ export class PlanScreen extends InstScreen {
 
   protected fail(what: string, text: string): void {
     this.#cmd.fail(what, text);
+  }
+
+  /**
+   * A screen that could not be read, with Try again: "not found" (`missing`, the screen's own words) when the address
+   * names nothing the person may open (not_found, or an id that is no id: invalid_input), else the error's own words
+   * (the server cannot be reached, the role may not …).
+   */
+  protected readFailure(e: unknown, missing: string, retry: () => void): TemplateResult {
+    const code = typeof e === 'object' && e !== null ? (e as { code?: unknown }).code : undefined;
+    const words = code === 'state.not_found' || code === 'input.invalid' ? this.t(missing) : errorText(this.i18n, e);
+    return html`<div class="ia-state ia-error" role="alert">
+      <p>${words}</p>
+      ${btn(this.t('inst.state.retry'), 'regenerate', retry, { cls: 'lp-retry' })}
+    </div>`;
   }
 
   /** a plan's status as a pill: Draft, Claude's draft (to review) or Published */
@@ -349,6 +440,7 @@ export const PLAN_CSS = css`
   }
   .ia-plan summary svg.i,
   .ia-plan .lp-note svg.i,
+  .ia-plan .lp-unsaved > svg.i,
   .ia-plan .lp-ico svg.i {
     width: 18px;
     height: 18px;
@@ -582,6 +674,52 @@ export const PLAN_CSS = css`
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
+  }
+  .ia-plan .lp-id {
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  .ia-plan .lp-unsaved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--warn-soft, #fff3d6);
+    color: var(--warn-text, #7a5200);
+  }
+  .ia-plan .lp-unsaved > span {
+    flex: 1 1 160px;
+  }
+  .ia-plan .lp-unsaved > svg.i {
+    flex: none;
+  }
+  .ia-plan .lp-confirm {
+    display: grid;
+    gap: 8px;
+    border-color: var(--ia-acc);
+  }
+  .ia-plan .lp-confirm p {
+    margin: 0;
+  }
+  .ia-plan .lp-fielderr {
+    color: var(--bad-text, #a3251f);
+    font-size: 0.85rem;
+  }
+  .ia-plan [aria-invalid='true'] {
+    border-color: var(--bad-text, #a3251f);
+  }
+  .ia-plan .lp-part h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .ia-plan .lp-preview {
+    display: grid;
+    gap: 4px;
+  }
+  .ia-plan .lp-preview p {
+    margin: 0;
   }
   .ia-plan .lp-move h2,
   .ia-plan .lp-calib h2 {

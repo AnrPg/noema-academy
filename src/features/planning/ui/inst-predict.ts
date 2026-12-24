@@ -12,7 +12,7 @@ import { MAX_PREDICTION_SET, MAX_PREDICTIONS_LISTED } from '../../../contracts/p
 import { icon } from '../../../ui/kit/icons.ts';
 import { instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { btn, planItems, PlanScreen, type Plan } from './inst-plan-kit.ts';
+import { btn, ExerciseNames, planItems, PlanScreen, type Plan } from './inst-plan-kit.ts';
 
 type Row = PlanListClassPredictionsOutput['items'][number];
 type Calibration = NonNullable<PlanListClassPredictionsOutput['calibration']>;
@@ -20,6 +20,8 @@ interface Question {
   readonly key: string;
   readonly subject: string;
   readonly item: string;
+  /** its name, as the plan gives it */
+  readonly title?: string;
 }
 /** one at a time: the questions of the set, where the teacher is, and the shares given so far */
 interface Walk {
@@ -71,6 +73,7 @@ export class TeachPredict extends PlanScreen {
   }
 
   async #load(c: InstContext): Promise<void> {
+    this.failed = null;
     try {
       const plan = await c.ops.planGetLessonPlan({ tenantId: c.tenant.id, planId: c.params['planId'] ?? '' });
       this.plan = plan;
@@ -94,9 +97,14 @@ export class TeachPredict extends PlanScreen {
       const key = keyOf(item.subject, item.item);
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ key, subject: item.subject, item: item.item });
+      out.push({ key, subject: item.subject, item: item.item, ...(item.title ? { title: item.title } : {}) });
     }
     return out;
+  }
+
+  /** the exercises' names, as the plan gives them (S3-03) */
+  get #names(): ExerciseNames {
+    return new ExerciseNames().add(this.plan ? [this.plan] : []);
   }
 
   get #byKey(): ReadonlyMap<string, Row> {
@@ -145,7 +153,7 @@ export class TeachPredict extends PlanScreen {
     return html`<section class="ia-page ia-plan">
       ${
         this.failed
-          ? html`<p class="ia-state ia-error" role="alert">${this.t('inst.plan.notFound')}</p>`
+          ? this.readFailure(this.failed, 'inst.plan.notFound', () => void this.#load(c))
           : !p
             ? html`<div class="ia-state" role="status">${this.t('inst.state.loading')}</div>`
             : this.#page(c, p)
@@ -237,7 +245,7 @@ export class TeachPredict extends PlanScreen {
     const r = by.get(key);
     return html`<div class="ia-card lp-walk" data-mode=${w.mode}>
       <p class="ia-muted" aria-live="polite">${this.t('inst.plan.predict.nOfM', { n: w.at + 1, m: w.keys.length })}</p>
-      <h2 class="lp-q">${q.subject} · ${q.item}</h2>
+      <h2 class="lp-q">${this.#names.label(q)}</h2>
       ${
         w.mode === 'before'
           ? html`<label class="ia-field"
@@ -368,9 +376,9 @@ export class TeachPredict extends PlanScreen {
           <tbody>
             ${qs.map(q => {
               const r = by.get(q.key);
-              const name = `${q.subject} · ${q.item}`;
+              const name = this.#names.text(q);
               return html`<tr data-q=${q.key.replace('\u0000', '/')}>
-                <th scope="row">${name}</th>
+                <th scope="row">${this.#names.label(q)}</th>
                 <td data-l=${this.t('inst.plan.predict.you')}>
                   ${
                     r

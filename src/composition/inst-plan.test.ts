@@ -11,6 +11,7 @@ import { TEACH_SCREENS } from '../features/planning/ui/inst.ts';
 import { parseFramework } from '../features/planning/ui/inst-outcomes.ts';
 import { choicesOf, LEVELS } from '../features/planning/ui/inst-policy.ts';
 import { TeachPredict } from '../features/planning/ui/inst-predict.ts';
+import { markDraftReviewed } from '../features/planning/ui/inst-plan-kit.ts';
 import type { InstContext } from '../ui/screens/inst/registry.ts';
 import { DEMO, fakeInstitutions, type FakeInstitutions } from './inst-fake.ts';
 import { seedPlanDemo, type PlanDemo } from './inst-plan-seed.ts';
@@ -229,5 +230,137 @@ describe('the screens', () => {
     assert.match(text(move), /Rule: /);
     assert.match(text(move), /level \d of 7/);
     assert.match(text(el.querySelector('.lp-cov') as Element), /Changes what the app does/);
+  });
+});
+
+describe('phase-3 review, round 1 (S3-01, -02, -03, -07, -10, -15)', () => {
+  /** a fresh draft of the class, so these tests change nothing the others read */
+  const fresh = async (title: string) =>
+    fake.client(DEMO.teacher).planCreateLessonPlan({
+      tenantId: demo.school.id,
+      classId: demo.classId,
+      title,
+      minutes: 45,
+      outcomes: [demo.outcomes['FR.1'] ?? '', demo.outcomes['FR.2'] ?? ''],
+      phases: [
+        { title: 'Start', minutes: 20, items: [{ subject: 'maths-s01', item: 'q1', title: '  Which is bigger?  ', dims: [] }] },
+        { title: 'Practise', minutes: 25, items: [{ subject: 'maths-s01', item: 'q2', title: ' ', dims: [] }] },
+      ],
+    });
+
+  test('an exercise keeps the name the plan gives it (trimmed; a blank name is none)', async () => {
+    const p = await fresh('Names');
+    assert.equal(p.phases[0]?.items?.[0]?.title, 'Which is bigger?');
+    assert.equal(p.phases[1]?.items?.[0]?.title, undefined);
+    assert.equal(demo.draft.phases[0]?.items?.[0]?.title, 'What does 3/4 mean?');
+  });
+
+  test('the editor shows exercises by name and picks a new one by name', async () => {
+    const { ctx } = await ctxOf(DEMO.teacher, { planId: demo.draft.id });
+    const el = await mountInstScreen('teach.plan', ctx);
+    await until(() => el.querySelector('#lp-phases .lp-phase'));
+    assert.match(text(el.querySelector('#lp-phases') as Element), /What does 3\/4 mean\? q3/);
+    // the other plans' exercises and the class's are offered by name
+    await until(() => el.querySelector('#lp-phases select[name="pick"] option[value="0"]'));
+    const opts = [...(el.querySelector('#lp-phases select[name="pick"]') as HTMLSelectElement).options].map(o => o.textContent.trim());
+    assert.ok(
+      opts.some(o => /^Which is bigger.*\(q1\)$/.test(o)),
+      opts.join(' | '),
+    );
+    assert.ok(opts.at(-1)?.startsWith('Another exercise'));
+  });
+
+  test('unsaved phases survive an outcome change: saved with it, said above the tabs', async () => {
+    const p = await fresh('Keep edits');
+    const { ctx, toasts } = await ctxOf(DEMO.teacher, { planId: p.id });
+    const el = await mountInstScreen('teach.plan', ctx);
+    await until(() => el.querySelector('#lp-phases input[name="title"]'));
+    typeIn(el.querySelector('#lp-phases input[name="title"]'), 'Start EDITED');
+    await settle(el);
+    assert.match(text(el.querySelector('.lp-unsaved') as Element), /Unsaved changes to the phases/);
+    assert.ok((el.querySelector('.lp-publish') as HTMLButtonElement).disabled, 'nothing is published while unsaved');
+    button(el.querySelector('#lp-outcomes') as Element, /Remove/).click();
+    await until(() => toasts.length);
+    assert.match(toasts[0] ?? '', /with your changes to the phases/);
+    const after = await fake.client(DEMO.teacher).planGetLessonPlan({ tenantId: demo.school.id, planId: p.id });
+    assert.equal(after.phases[0]?.title, 'Start EDITED');
+    assert.equal(after.outcomes.length, 1);
+    await until(() => !el.querySelector('.lp-unsaved'));
+  });
+
+  test('minutes: whole minutes from 1 to 600, with their own message; nothing is sent until they are', async () => {
+    const p = await fresh('Minutes');
+    const { ctx } = await ctxOf(DEMO.teacher, { planId: p.id });
+    const el = await mountInstScreen('teach.plan', ctx);
+    await until(() => el.querySelector('#lp-phases input[name="minutes"]'));
+    const min = el.querySelector('#lp-phases input[name="minutes"]') as HTMLInputElement;
+    typeIn(min, '');
+    await settle(el);
+    assert.equal(min.getAttribute('aria-invalid'), 'true');
+    assert.match(text(el.querySelector('.lp-minerr') as Element), /Whole minutes from 1 to 600/);
+    button(el.querySelector('.lp-unsaved') as Element, /Save/).click();
+    await settle(el);
+    assert.match(text(el), /Each phase needs a title and whole minutes/);
+    const after = await fake.client(DEMO.teacher).planGetLessonPlan({ tenantId: demo.school.id, planId: p.id });
+    assert.equal(after.revision, p.revision, 'nothing was saved');
+  });
+
+  test('Claude’s draft: no publish before its review; then publishing asks first, naming the class, and says it is final', async () => {
+    localStorage.clear(); // the review saved by an earlier test is forgotten
+    const { ctx } = await ctxOf(DEMO.teacher, { planId: demo.ai.id });
+    let el = await mountInstScreen('teach.plan', ctx);
+    await until(() => el.querySelector('.ia-head'));
+    assert.ok(!el.querySelector('.lp-publish'), 'no publish button yet');
+    assert.ok(el.querySelector('a.lp-reviewfirst'), 'the main button opens the review');
+    document.body.replaceChildren();
+    markDraftReviewed(ctx, demo.ai.id);
+    el = await mountInstScreen('teach.plan', (await ctxOf(DEMO.teacher, { planId: demo.ai.id })).ctx);
+    await until(() => el.querySelector('.lp-publish'));
+    assert.ok(!el.querySelector('a.lp-reviewfirst'));
+    const pub = el.querySelector('.lp-publish') as HTMLButtonElement;
+    if (!pub.disabled) {
+      pub.click();
+      await settle(el);
+      const ask = text(el.querySelector('.lp-confirm') as Element);
+      assert.match(ask, /will see this plan/);
+      assert.match(ask, /approve Claude’s draft as your own plan/);
+      assert.match(ask, /can’t be changed or taken back/);
+      button(el.querySelector('.lp-confirm') as Element, /Not yet/).click();
+      await settle(el);
+      assert.ok(!el.querySelector('.lp-confirm'));
+    }
+  });
+
+  test('the draft review: no row where Claude proposes nothing; Take all decides every part', async () => {
+    const { ctx } = await ctxOf(DEMO.teacher, { planId: demo.ai.id });
+    const el = await mountInstScreen('teach.draft', ctx);
+    await until(() => el.querySelector('.lp-part'));
+    for (const p of el.querySelectorAll('.lp-part'))
+      assert.doesNotMatch(text(p.querySelectorAll('.lp-cols > div')[1] as Element), /^ ?Claude’s draft —/);
+    assert.ok(el.querySelector('.lp-part h2'), 'each part is a heading under the h1');
+    const save = (): HTMLButtonElement => button(el, /^ ?Save/);
+    assert.ok(save().disabled);
+    button(el, /Take all/).click();
+    await settle(el);
+    assert.ok(!save().disabled);
+    assert.equal(el.querySelectorAll('.lp-take[aria-pressed="true"]').length, el.querySelectorAll('.lp-part').length);
+  });
+
+  test('choosing the pedagogy: another template is only used by “Use this template”, after saying what it changes', async () => {
+    const p = await fresh('Templates');
+    const { ctx } = await ctxOf(DEMO.teacher, { planId: p.id });
+    const el = await mountInstScreen('teach.pedagogy', ctx);
+    await until(() => el.querySelector('input[name="template"]'));
+    const radio = el.querySelector('input[name="template"][value]:not([value=""])') as HTMLInputElement;
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(el);
+    assert.ok(el.querySelector('.lp-use'), 'Use this template');
+    assert.match(text(el.querySelector('.lp-preview') as Element), /Use “.+” for this plan\?/);
+    button(el, /Next, without it/).click();
+    await settle(el);
+    const after = await fake.client(DEMO.teacher).planGetLessonPlan({ tenantId: demo.school.id, planId: p.id });
+    assert.equal(after.pedagogy?.template ?? null, null, 'moving on applied nothing');
+    assert.equal(after.revision, p.revision);
   });
 });

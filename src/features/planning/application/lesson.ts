@@ -215,6 +215,7 @@ const phasesOf = (ps: readonly PhaseInput[]): PlanPhase[] =>
     items: (p.items ?? []).map(i => ({
       subject: i.subject,
       item: i.item,
+      ...(i.title?.trim() ? { title: i.title.trim() } : {}),
       dims: i.dims.map(x => ({ dimension: x.dimension, values: [...new Set(x.values)] })),
     })),
   }));
