@@ -21,6 +21,7 @@ import type { PendingWorkStore } from './pending.ts';
 import type { ClassInsightStore } from './insight.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
+import type { TrainingStore } from './tdev.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Role, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -141,6 +142,8 @@ export interface TenancyTx {
   readonly quality: ItemStatsStore;
   /** a single-level organisation's settings (O1-ORG) */
   readonly org: OrgStore;
+  /** a teacher's own rehearsals and runs, and the tenant's switch for teacher development (TD0-BASE, LX-TDX) */
+  readonly tdev: TrainingStore;
   readonly outbox: ServerOutbox;
 }
 

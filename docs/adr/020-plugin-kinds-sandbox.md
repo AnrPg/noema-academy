@@ -22,3 +22,5 @@ parties must never reach data it was not given.
 ## Consequences
 
 - The plugin registry checks the new fields with the manifest; old manifests keep working (permissions default to none).
+- Phase 3 (ADR 061): a further kind, `simulation` — a teaching simulation engine (`src/engines/teaching`), pure code
+  that folds a run from its scenario, seed and actions; first-party, with no permissions and no data of its own.

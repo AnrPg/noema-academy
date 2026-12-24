@@ -574,6 +574,38 @@ drop policy if exists webhook_deliveries_own on inst.webhook_deliveries;
 create policy webhook_deliveries_read on inst.webhook_deliveries for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy webhook_deliveries_create on inst.webhook_deliveries for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending' and replay = 'true');
 
+-- tdev_switches
+alter table inst.tdev_switches enable row level security;
+drop policy if exists tdev_switches_read on inst.tdev_switches;
+drop policy if exists tdev_switches_create on inst.tdev_switches;
+drop policy if exists tdev_switches_change on inst.tdev_switches;
+drop policy if exists tdev_switches_remove on inst.tdev_switches;
+drop policy if exists tdev_switches_own on inst.tdev_switches;
+create policy tdev_switches_read on inst.tdev_switches for select using (inst.person_holds(tenant_id));
+create policy tdev_switches_create on inst.tdev_switches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+create policy tdev_switches_change on inst.tdev_switches for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+
+-- tdev_rehearsals
+alter table inst.tdev_rehearsals enable row level security;
+drop policy if exists tdev_rehearsals_read on inst.tdev_rehearsals;
+drop policy if exists tdev_rehearsals_create on inst.tdev_rehearsals;
+drop policy if exists tdev_rehearsals_change on inst.tdev_rehearsals;
+drop policy if exists tdev_rehearsals_remove on inst.tdev_rehearsals;
+drop policy if exists tdev_rehearsals_own on inst.tdev_rehearsals;
+create policy tdev_rehearsals_read on inst.tdev_rehearsals for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_rehearsals_create on inst.tdev_rehearsals for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
+-- tdev_simulations
+alter table inst.tdev_simulations enable row level security;
+drop policy if exists tdev_simulations_read on inst.tdev_simulations;
+drop policy if exists tdev_simulations_create on inst.tdev_simulations;
+drop policy if exists tdev_simulations_change on inst.tdev_simulations;
+drop policy if exists tdev_simulations_remove on inst.tdev_simulations;
+drop policy if exists tdev_simulations_own on inst.tdev_simulations;
+create policy tdev_simulations_read on inst.tdev_simulations for select using (person_id = inst.current_person() and inst.person_holds(tenant_id));
+create policy tdev_simulations_create on inst.tdev_simulations for insert with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy tdev_simulations_change on inst.tdev_simulations for update using (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher'])) with check (person_id = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+
 -- the grants that hold whatever file ran before (R2-S1-08): the API changes the roles and status of a membership, never
 -- its name (inst.set_display_name), and the worker-only functions (WORKER_FUNCTIONS) belong to noema_worker once it exists
 do $$

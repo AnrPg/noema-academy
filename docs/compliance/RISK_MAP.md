@@ -51,6 +51,7 @@ tasks here in the same way before it closes.
 | G1-DASH | no AI system | yes | medium | P9 |
 | UI-2 | no AI system | no | medium | — |
 | PD1-CAT | no AI system | yes | low | C5 |
+| TD0-BASE | no AI system | yes | medium | P16 |
 
 ## Tasks
 
@@ -264,3 +265,13 @@ tasks here in the same way before it closes.
 - **Personal data:** yes, minimal. A proposed correction keeps who proposed it and their words, until it is decided.
 - **Risk:** low.
 - **Oversight:** a person approves every correction; nothing is applied by itself.
+
+### TD0-BASE
+
+- **AI Act:** no AI system. Rehearsals and short teaching simulations (ADR 061): engines fold a run from a scenario, a
+  seed and the teacher's moves by fixed rules; nothing is learnt from data and nothing reaches a learner.
+- **Personal data:** yes. A teacher's rehearsals and runs (their moves and scores) are data about how they teach.
+- **Risk:** medium. Practice watched by a manager would become an appraisal; the runs are the teacher's alone: row-level
+  security without a manager rule, no operation that names another person, events with ids only, practice not audited.
+- **Oversight:** the teacher reads and replays every run and its debrief; a manager switches the feature off per tenant
+  (`tdev.enabled`), which keeps the data; erasure deletes it.

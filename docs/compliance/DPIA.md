@@ -305,3 +305,11 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Risks:** free text may hold more than a correction. **Measures:** at most 20 open proposals per person; the event
   carries ids only; a person decides each proposal; nothing is applied by itself.
 - **Residual:** low. **Decision:** go.
+
+### TD0-BASE
+
+- **Processing:** a teacher's rehearsals and simulation runs, their moves and scores (ADR 061).
+- **Risks:** practice turned into appraisal; a run read by a manager. **Measures:** row-level security with no manager
+  rule; no operation takes another person; events carry ids only; practice is not audited; the per-tenant switch keeps
+  the data; erasure and export cover the runs.
+- **Residual:** low. **Decision:** go.

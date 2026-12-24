@@ -59,6 +59,8 @@ import { gradebookFor } from './gradebook.ts';
 import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
+import { trainingFor } from './tdev.ts';
+import type { Rehearsal, Simulation, TdevSwitch } from '../../contracts/tdev.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
@@ -149,6 +151,10 @@ interface Tables {
   gradeScales: Scale[];
   gradeEntries: GradeEntry[];
   classReteach: Reteach[];
+  /** teacher development (034_teacher_dev.sql) */
+  tdevSwitches: Map<string, TdevSwitch>;
+  tdevRehearsals: Rehearsal[];
+  tdevSimulations: Simulation[];
   orgSettings: Map<string, OrgSettings>;
   extensions: Extension[];
   submissions: Map<string, Submission>;
@@ -213,6 +219,9 @@ const copy = (t: Tables): Tables => ({
   gradeScales: [...t.gradeScales],
   gradeEntries: [...t.gradeEntries],
   classReteach: [...t.classReteach],
+  tdevSwitches: new Map(t.tdevSwitches),
+  tdevRehearsals: [...t.tdevRehearsals],
+  tdevSimulations: [...t.tdevSimulations],
   orgSettings: new Map(t.orgSettings),
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
@@ -1130,6 +1139,18 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               },
         );
         Object.assign(anonymised, { class_reteach_learners: grouped, class_reteach_made_by: planned });
+        // teacher development: the person's own rehearsals and runs go; a switch they set stays, anonymised (as 006)
+        const runs = db.t.tdevSimulations.length;
+        db.t.tdevSimulations = db.t.tdevSimulations.filter(x => !(x.tenantId === t && x.personId === who));
+        if (runs > db.t.tdevSimulations.length) erased['tdev_simulations'] = runs - db.t.tdevSimulations.length;
+        const rehearsed = db.t.tdevRehearsals.length;
+        db.t.tdevRehearsals = db.t.tdevRehearsals.filter(x => !(x.tenantId === t && x.personId === who));
+        if (rehearsed > db.t.tdevRehearsals.length) erased['tdev_rehearsals'] = rehearsed - db.t.tdevRehearsals.length;
+        const sw = db.t.tdevSwitches.get(t);
+        if (sw && sw.setBy === who) {
+          db.t.tdevSwitches.set(t, { ...sw, setBy: anon });
+          anonymised['tdev_switches_set_by'] = 1;
+        }
         // tutoring: the person's clients, as a learner or as a tutor. A client with money on record (ledger entries or
         // packages) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports and
         // the bookings no entry charges; the rest waits for the retention category tutor_ledger. Any other client goes
@@ -1431,6 +1452,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         tutor_reports: rows(t.tutorReports, x => inT(x) && x.learnerId === s),
         grade_entries: rows(t.gradeEntries, x => inT(x) && x.learnerId === s),
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
+        tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
+        tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
       };
       return Promise.resolve(out);
     },
@@ -2378,6 +2401,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     gradeScales: [],
     gradeEntries: [],
     classReteach: [],
+    tdevSwitches: new Map(),
+    tdevRehearsals: [],
+    tdevSimulations: [],
     orgSettings: new Map(),
     extensions: [],
     submissions: new Map(),
@@ -2432,6 +2458,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             insight: insightFor(db, factsFor(db, person)),
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
+            tdev: trainingFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

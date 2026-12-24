@@ -62,3 +62,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [056](056-code-workshop.md) | The code workshop (#/playground): projects on the device, a Python step-through and a SQL view | accepted |
 | [057](057-tool-tasks.md) | Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions | proposed |
 | [058](058-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |
+| [061](061-teacher-rehearsal-and-simulations.md) | Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress | accepted |
+| [062](062-diagnostic-competence-and-training-suggestions.md) | Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions | accepted |

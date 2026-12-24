@@ -1,0 +1,17 @@
+{
+  "@@locale": "de",
+  "inst.tdev.criterion.accuracy": "Treffsicherheit",
+  "inst.tdev.criterion.probing": "Nachfragen",
+  "inst.tdev.criterion.reconstruction": "Fehlerrekonstruktion",
+  "inst.tdev.criterion.assessment": "Fragen beurteilen",
+  "inst.tdev.engine.dialogue@1": "Unterrichtsmomente",
+  "inst.tdev.engine.diagnosis@1": "Lernende diagnostizieren",
+  "inst.tdev.suggestion.misconceptions_in_class": "{classes, plural, one {In einer Ihrer Klassen kehrt eine falsche Antwort wieder: Üben Sie, die Vorstellung dahinter zu finden} other {In # Ihrer Klassen kehrt eine falsche Antwort wieder: Üben Sie, die Vorstellung dahinter zu finden}}",
+  "inst.tdev.suggestion.stuck_items": "{classes, plural, one {Eine Ihrer Klassen bleibt bei mehreren Aufgaben hängen: Üben Sie Abrufen und Feedback} other {# Ihrer Klassen bleiben bei mehreren Aufgaben hängen: Üben Sie Abrufen und Feedback}}",
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Einige Lernende in einer Ihrer Klassen brauchen Hilfe: Üben Sie Wartezeit und offene Fragen} other {Einige Lernende in # Ihrer Klassen brauchen Hilfe: Üben Sie Wartezeit und offene Fragen}}",
+  "inst.tdev.suggestion.diagnostic_accuracy": "Ihre Diagnosen verfehlen oft die verborgene Vorstellung: Üben Sie noch eine",
+  "inst.tdev.suggestion.diagnostic_probing": "Stellen Sie Fragen, die die Vorstellungen unterscheiden: Üben Sie noch eine Diagnose",
+  "inst.tdev.suggestion.diagnostic_reconstruction": "Sagen Sie vorher, was die lernende Person als Nächstes antwortet: Üben Sie noch eine Diagnose",
+  "inst.tdev.suggestion.diagnostic_assessment": "Beurteilen Sie, welche Fragen zwei Vorstellungen unterscheiden: Üben Sie noch eine Diagnose",
+  "inst.tdev.suggestion.first_steps": "Beginnen Sie mit zwei kurzen Simulationen: einem Unterrichtsmoment und einer Diagnose"
+}

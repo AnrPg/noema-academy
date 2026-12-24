@@ -163,6 +163,10 @@ feature servers' fixes of the review's second round: the board's window on rows,
 statement-level answer marks, the recount that judges voided exercises afresh, and the one-time backfills recorded in
 `inst.schema_backfills`) runs after `031_platform_r2.sql` and before `090_policies.sql`, and so after every file up to
 `031`.
+`034_teacher_dev.sql` (teacher development, docs/adr/061 and 062: a teacher's rehearsals and simulation runs, each the
+teacher's own, and the tenant's switch `tdev.enabled`) runs after `032_features_r2.sql` and before `090_policies.sql`,
+with `006_retention.sql` and `028_iam.sql` again (erasure and export of the runs); the `tdev.*` operations need the
+scopes `tdev:read` and `tdev:write`, which every person's token carries.
 
 ## noema-worker
 
