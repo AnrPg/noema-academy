@@ -39,7 +39,7 @@ import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
 import type { ChecksPiece } from './contracts.ts';
 import { COMMUNITY_BRIDGE, COMMUNITY_REGISTRATIONS } from './community.ts';
-import { languagesBridge } from './languages.ts';
+import { languageProgress, languagesBridge } from './languages.ts';
 import { COMMUNITY_APP_BRIDGE, COMMUNITY_SCREENS, type Screens } from './community-app.ts';
 import { buildJobRegistry } from './jobs.ts';
 import { browserLearning, learningBridge } from './learning.ts';
@@ -74,6 +74,8 @@ export const APP_REGISTRATIONS: readonly Registration[] = [
   // the learning log (event sourcing, src/features/study): the account's LearningLog over the app's IndexedDB, and the
   // seams it fills: the read models' feed, the sync's event log and old progress, the Roadmap events
   browserLearning,
+  // the language courses' progress on that log (ADR 053): NoemaCore.languages.progress, the runtime's hook
+  languageProgress,
   // the community features (src/features/{search,vault,social,reports}): their Supabase adapters and use cases
   ...COMMUNITY_REGISTRATIONS,
   // the study read models (src/features/study) and the search index's store (src/features/catalog)

@@ -19,7 +19,7 @@ import {
   uniqStr,
 } from './lang-basics.ts';
 import { registerGenerators, type ExerciseItem } from './lang-exercises.ts';
-import { ensureLang, itemState, known, rank, sm2, trackOk, type Grade } from './lang-learner.ts';
+import { answerTrack, ensureLang, itemState, known, progressHook, rank, trackOk, type Grade } from './lang-learner.ts';
 import { tokenize } from './lang-sentences.ts';
 import { lcU, lcX } from './lang-text.ts';
 import { FINALS, marksOf, TONE_MARKS } from './langlib.ts';
@@ -339,17 +339,23 @@ export function glyphTrackState(it: Item | null | undefined): string {
   if (!trackOk(it.p, 21, 1)) return 'known_p';
   return 'mastered';
 }
-export function introduceGlyph(_C: Course, L: Learner, code: string, key: string, day: number): Item {
+function seenGlyph(L: Learner, code: string, key: string, day: number): [Item, boolean] {
   const st = scriptStore(L, code),
-    it = (st.items[key] = st.items[key] || {});
-  if (it.seen == null) it.seen = day;
+    it = (st.items[key] = st.items[key] || {}),
+    fresh = it.seen == null;
+  if (fresh) it.seen = day;
+  return [it, fresh];
+}
+export function introduceGlyph(_C: Course, L: Learner, code: string, key: string, day: number): Item {
+  const [it, fresh] = seenGlyph(L, code, key, day);
+  if (fresh) progressHook()?.introduce(L, { lang: code, kind: 'glyph', key, day });
   return it;
 }
 export function reviewGlyph(C: Course, L: Learner, code: string, key: string, track: string, grade: Grade, day: number): Item {
   if (!scriptModule(C, code)?.items[key]) throw new Error(`unknown letter or character ${key} in ${code}`);
   if (track !== 'r' && track !== 'p') throw new Error('track must be r or p');
-  const it = introduceGlyph(C, L, code, key, day);
-  it[track] = sm2(it[track], grade, day);
+  const [it] = seenGlyph(L, code, key, day); // the answer's event says the letter was met
+  it[track] = answerTrack(L, { lang: code, kind: 'glyph', key, day }, it, track, grade);
   return it;
 }
 export interface ScriptGroupState {

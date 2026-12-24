@@ -79,7 +79,10 @@ export function lessonSteps(
 export function recordStep(C: Course, L: Learner, code: string, nid: string, step: string, day: number): Record<string, number> {
   const S = ensureLang(L, code),
     o = (S.steps[nid] = S.steps[nid] || {});
-  if (o[step] == null) o[step] = day;
+  if (o[step] == null) {
+    o[step] = day;
+    hook?.step(L, code, nid, step, day);
+  }
   return o;
 }
 /** The result of a lesson check (§6.7): score 0…1. The best result counts; ≥ 0.8 passes the lesson (§5.2). */
@@ -89,8 +92,44 @@ export function recordCheck(C: Course, L: Learner, code: string, nid: string, sc
     old: Partial<CheckResult> = S.checks[nid] || {};
   const r: CheckResult = { day, score: +score.toFixed(3), best: Math.max(old.best || 0, +score.toFixed(3)), tries: (old.tries || 0) + 1 };
   S.checks[nid] = r;
+  hook?.check(L, code, nid, score, day);
   return r;
 }
+
+/* ---------- where the answers go besides L (ADR 053) ---------- */
+/** An item the learner met or answered: a word (its lesson node) or a letter / character of the script stage. */
+export interface ProgressRef {
+  readonly lang: string;
+  readonly kind: 'word' | 'glyph';
+  readonly key: string;
+  readonly node?: string;
+  readonly day: number;
+}
+/**
+ * The learner's progress kept elsewhere than in L: the app records every change as an event of the learning log and
+ * schedules a track by FSRS-6 (src/features/languages/application/progress.ts progressHook, installed by the page's
+ * composition). Each method gets the learner L it is about: a learner the app does not keep (a copy for a what-if) is
+ * passed over by the hook. Without a hook (Node, the connector, the parity harness) L alone changes and SM-2 schedules.
+ */
+export interface ProgressHook {
+  /** A word or letter met for the first time. */
+  introduce(L: Learner, ref: ProgressRef): void;
+  /** One answer on a track → the track to keep (scheduled by the hook), or null: SM-2 schedules it here. */
+  review(L: Learner, ref: ProgressRef, track: 'r' | 'p', grade: Grade): Track | null;
+  /** A lesson check's score 0–1. */
+  check(L: Learner, code: string, nid: string, score: number, day: number): void;
+  /** A ladder step done for the first time. */
+  step(L: Learner, code: string, nid: string, step: string, day: number): void;
+  /** A block of answers on a grammar function. */
+  practise(L: Learner, code: string, fid: string, correct: number, total: number, day: number): void;
+}
+let hook: ProgressHook | null = null;
+/** Installs the hook of the app (null: none, the default). */
+export function setProgressHook(h: ProgressHook | null): void {
+  hook = h;
+}
+/** The hook installed (null: none). */
+export const progressHook = (): ProgressHook | null => hook;
 
 /* ---------- spaced repetition (SM-2, day granularity), two tracks per item ---------- */
 const GRADE: Readonly<Record<string, number>> = { true: 4, false: 1, again: 1, hard: 3, good: 4, easy: 5 };
@@ -115,19 +154,39 @@ export function sm2(t: Partial<Track> | null | undefined, grade: Grade, day: num
   s.last = day;
   return s;
 }
+/** The item of a word in L, marked seen on the day when it was not (→ the item, and whether it was met only now). */
+function seenWord(L: Learner, code: string, lexId: string, day: number): [Item, boolean] {
+  const items = ensureLang(L, code).items;
+  const it = (items[lexId] = items[lexId] || {}),
+    fresh = it.seen == null;
+  if (fresh) it.seen = day;
+  return [it, fresh];
+}
+const wordRef = (C: Course, code: string, lexId: string, day: number): ProgressRef => {
+  const node = C.lang[code]?.lex[lexId]?.node;
+  return { lang: code, kind: 'word', key: lexId, day, ...(typeof node === 'string' ? { node } : {}) };
+};
+/** One answer on a track: scheduled by the hook when there is one that keeps L, else by SM-2. */
+export function answerTrack(L: Learner, ref: ProgressRef, it: Item, track: 'r' | 'p', grade: Grade): Track {
+  if (hook) {
+    if (typeof grade !== 'number' && GRADE[String(grade)] == null) throw new Error('unknown grade ' + String(grade));
+    const t = hook.review(L, ref, track, grade);
+    if (t) return t;
+  }
+  return sm2(it[track], grade, ref.day);
+}
 /** Mark an item as introduced (seen) without a review. */
 export function introduce(C: Course, L: Learner, code: string, lexId: string, day: number): Item {
-  const items = ensureLang(L, code).items;
-  const it = (items[lexId] = items[lexId] || {});
-  if (it.seen == null) it.seen = day;
+  const [it, fresh] = seenWord(L, code, lexId, day);
+  if (fresh && hook) hook.introduce(L, wordRef(C, code, lexId, day));
   return it;
 }
 /** One answer. track: 'r' (recognition) | 'p' (production); grade: true/false or again|hard|good|easy or 0–5. */
 export function review(C: Course, L: Learner, code: string, lexId: string, track: string, grade: Grade, day: number): Item {
   if (!C.lang[code]?.lex[lexId]) throw new Error(`unknown word ${lexId} in ${code}`);
   if (track !== 'r' && track !== 'p') throw new Error('track must be r or p');
-  const it = introduce(C, L, code, lexId, day);
-  it[track] = sm2(it[track], grade, day);
+  const [it] = seenWord(L, code, lexId, day); // the answer's event says the word was met
+  it[track] = answerTrack(L, wordRef(C, code, lexId, day), it, track, grade);
   return it;
 }
 
@@ -247,6 +306,7 @@ export function practiceFunction(C: Course, L: Learner, code: string, fid: strin
     last.n += total;
   } else f.log.push({ day, c: correct, n: total });
   if (f.log.length > 60) f.log.splice(0, f.log.length - 60);
+  hook?.practise(L, code, fid, correct, total, day);
   return f;
 }
 /** new → practicing → solid (≥ 2 days, ≥ 10 answers, ≥ 80 % over the last two days) → mastered (≥ 3 days over ≥ 7 days, ≥ 85 % on each of the last three). */

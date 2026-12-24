@@ -2,7 +2,8 @@
  * The language courses of a profile over this device's storage (the keys engine/loader.js and the course runtime write:
  * noema1:<acc>:a:langcourse:<id>, a:langpack:<course>:<code>, a:settings.studyLangs, s:lang:<course>:settings / prefs /
  * the learner records, meta:lastLang, meta:langsum). The choice of languages is written through the Settings port the
- * root hands over (it syncs and stamps a:settings: engine/themes.js putSettings today).
+ * root hands over (it syncs and stamps a:settings: engine/themes.js putSettings today). A course's progress, settings and
+ * preferences are read from the learning log once it is open on the account (ADR 053; the s:lang: keys are its backup).
  */
 import type { Clock } from '../../../ports/clock.ts';
 import type { KeyValueStore } from '../../../ports/storage.ts';
@@ -30,6 +31,17 @@ export interface CoursesDeps {
   readonly library: () => readonly LibraryCourse[];
   /** writes the learner's settings (a:settings) of a profile, merged: the sync-aware writer of the app */
   readonly putSettings: (acc: string, patch: Readonly<Record<string, unknown>>) => void;
+  /** the courses' progress on the learning log (ADR 053): read from it while it is open on the account, else from the
+      KV records it was migrated from (a page without the log: tests, the moment before the log opens) */
+  readonly progress?: () => CourseProgressSource | null;
+}
+
+/** What the courses read of the progress on the learning log (application/progress.ts LanguageProgress has it). */
+export interface CourseProgressSource {
+  isOpen(account: string): boolean;
+  /** the course's records as the KV held them (settings, prefs, lang:<code>:node|fn|script) */
+  records(course: string): Readonly<Record<string, unknown>>;
+  saveSettings(course: string, settings: unknown, prefs: unknown): { readonly ok: boolean };
 }
 
 export interface CoursesService {
@@ -73,6 +85,16 @@ export function coursesService(d: CoursesDeps): CoursesService {
   const obj = (v: unknown): Record<string, unknown> =>
     v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
   const strings = (v: unknown): string[] | null => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : null);
+  /** the progress on the log when it is open on the account */
+  const onLog = (acc: string): CourseProgressSource | null => {
+    const p = d.progress?.() ?? null;
+    return p?.isOpen(acc) ? p : null;
+  };
+  /** a record of a course's progress (settings, prefs) */
+  const record = (acc: string, cid: string, k: 'settings' | 'prefs'): unknown => {
+    const p = onLog(acc);
+    return p ? (p.records(cid)[k] ?? null) : get(`${P}${acc}:s:lang:${cid}:${k}`);
+  };
 
   const own = (acc: string): AccountCourse[] =>
     keys(`${P}${acc}:a:langcourse:`)
@@ -91,7 +113,7 @@ export function coursesService(d: CoursesDeps): CoursesService {
   const courses = (acc: string): CourseInfo[] => listCourses(d.library(), own(acc), cid => added(acc, cid));
   const study = (acc: string): string[] | null => strings(obj(get(`${P}${acc}:a:settings`))['studyLangs']);
   const chosen = (acc: string, m: CourseInfo): string[] =>
-    chosenLangs(m, study(acc), strings(obj(get(`${P}${acc}:s:lang:${m.courseId}:settings`))['languages']));
+    chosenLangs(m, study(acc), strings(obj(record(acc, m.courseId, 'settings'))['languages']));
   const lastKey = (acc: string): string => `${P}${acc}:meta:lastLang`;
   const last = (acc: string): string | null => {
     const v = get(lastKey(acc));
@@ -110,8 +132,11 @@ export function coursesService(d: CoursesDeps): CoursesService {
     chosen,
     studiesAny: (acc, m) => studiesAny(m, study(acc)),
     progress(acc, m) {
-      const pre = `${P}${acc}:s:lang:${m.courseId}:`;
-      const records = keys(pre + 'lang:').map(k => [k.slice(pre.length), get(k)] as const);
+      const pre = `${P}${acc}:s:lang:${m.courseId}:`,
+        p = onLog(acc);
+      const records = p
+        ? Object.entries(p.records(m.courseId)).filter(([k]) => k.startsWith('lang:'))
+        : keys(pre + 'lang:').map(k => [k.slice(pre.length), get(k)] as const);
       const now = d.clock.now();
       const sum = obj(get(`${P}${acc}:meta:langsum`))[m.courseId];
       return courseProgress(
@@ -133,9 +158,10 @@ export function coursesService(d: CoursesDeps): CoursesService {
       return mine.find(m => m.courseId === l) ?? mine.find(m => 'lang:' + m.courseId === o.current) ?? (o.lead ? null : (mine[0] ?? null));
     },
     setCourseLang(acc, courseId, code) {
-      const k = `${P}${acc}:s:lang:${courseId}:prefs`,
-        pr = obj(get(k));
-      d.kv.set(k, JSON.stringify({ ...pr, lang: code }));
+      const p = onLog(acc),
+        pr = obj(record(acc, courseId, 'prefs'));
+      if (p) p.saveSettings(courseId, undefined, { ...pr, lang: code });
+      else d.kv.set(`${P}${acc}:s:lang:${courseId}:prefs`, JSON.stringify({ ...pr, lang: code }));
     },
   };
 }

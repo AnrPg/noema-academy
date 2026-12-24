@@ -46,3 +46,28 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   records; langcore's `sm2` stays only for the parity harness until langcore.js is deleted (P1's last step).
 - +40 KB on the start path (the compiled contract of six event types), budget raised in tools/esbuild.mjs.
 - Once every device runs an app with this, the `s:lang:` rows can go like the old progress rows (docs/SYNC.md §Cleaning up).
+
+## Wiring (phase P1, wave 3)
+
+- **The hook.** The runtime (`src/features/languages/domain/lang-learner.ts`) has a `ProgressHook` installed by
+  `setProgressHook`; `review`, `introduce`, `recordCheck`, `recordStep`, `practiceFunction`, `reviewGlyph`, `introduceGlyph`
+  hand it each change (a word or letter met only once, a step only the first time, an answer without a separate
+  `introduce`). For an answer the hook returns the track to keep; `null` (or no hook: Node, the connector, the parity harness)
+  leaves SM-2 to schedule in L alone, so `sm2` stays the default and the parity harness is unchanged.
+- **In the page.** `src/composition/languages.ts` registers `LanguageProgress` (token `languages.progress`) and exposes
+  `NoemaCore.languages.progress` (open, isOpen, records — a copy —, saveSettings, migrate, onChange, live, hook).
+  `progressHook(progress, live)` (application/progress.ts) records only for the learner the page keeps:
+  `engine/lang/00_base.js` says which (`live(L => L === UI.L)`), so a copy made for a what-if (the script lane's questions
+  "as if the letters were met") records nothing. The page's runtime build installs a hook that looks
+  `NoemaCore.languages.progress.hook` up at each call (`src/composition/langcore-progress.ts`); until engine/langcore.js is
+  deleted it does the same lookup.
+- **Open after the log.** `src/composition/shell/learning.ts` opens the progress right after the learning log (the migration
+  runs then, once; a later run adds only what is new). The rows an older app still writes arrive through the sync
+  (`noema:remote` with `s:lang:` keys) and are migrated as they come.
+- **The course runtime.** `loadLearner()` reads `records(course)` (the fold) through `fromKV`; `save()` records the settings
+  and prefs that changed (`saveSettings`) and writes no KV row; events of another device or tab (`onChange`, never the page's
+  own) read the open course's learner again in place. While the progress is not open (the log could not be opened) the old
+  KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
+- **Courses service.** `src/features/languages/application/courses.ts` reads a course's progress, settings and prefs from
+  the log while it is open on the account, and `setCourseLang` writes the prefs there.
+

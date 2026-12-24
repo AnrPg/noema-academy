@@ -98,7 +98,7 @@ async function answer(page, right) {
   ok(langs.size === 4 && new Set(firstThree).size >= 3, 'the same idea is learned in every language one after the other: ' + firstThree.join(' → '));
   ok(/0 to practise again/.test(await page.locator('.lx-result').innerText()), 'all right → nothing to practise again');
   await page.screenshot({ path: SHOTS + '/lx2_done.png' });
-  const keys = await page.evaluate(p => NoemaCore.storage.kv.keys().filter(k => k.startsWith(p)), `noema1:anr:s:${SUBJ}:`);
+  const keys = await page.evaluate(c => Object.keys(NoemaCore.languages.progress.records(c)).map(k => ':' + k), SUBJ.slice(5));   // the course's records, folded from the learning log (ADR 053)
   ok(keys.some(k => k.endsWith(':lang:de:node:veg.1')) && keys.some(k => k.endsWith(':lang:zh:node:veg.1')), `state stored per language and node (${keys.length} keys)`);
 
   // ---------- wrong answers come back once ----------

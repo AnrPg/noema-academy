@@ -235,7 +235,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, r => /fonts\.(googleapis|gstatic)\.com/.test(r.request().url()) ? r.fulfill({ status: 200, body: '' }) : r.abort());   // no network
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT), SUBJ = 'lang:polyglot-semitic-zh-de';
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the progress is in the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-hero');
   { const r = await page.evaluate(() => { const { C } = NoemaLangUI.UI; return [...document.querySelectorAll('.lx-laneh .lx-lanerow')].map(e => ({ c: e.dataset.lang, fn: e.dataset.fn })).every(x => NoemaLang.lessonFunctions(C, x.c, C.order.find(n => C.nodes[n].kind === 'lesson' && C.lang[x.c].applies[n])).includes(x.fn)); });
     ok(r && await page.locator('.lx-glane').count() === 1, 'home of a new learner: the 📐 lane holds only what the first open lesson teaches'); }
@@ -270,7 +270,7 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
     const after = await page.evaluate(() => Object.values(NoemaLangUI.UI.L.langs.de.fns).reduce((a, f) => a + (f.log || []).reduce((b, e) => b + e.n, 0), 0) - window.__before);
     ok(await page.$('.lx-result:has-text("Session done")') !== null && after > 0 && after <= sess.n + 2, `the session runs to its end; its ${after} grammar answers are recorded (planned: ${sess.n} of ${sess.fn})`);
   }
-  await page.goto(url); await page.evaluate(() => localStorage.clear());   // a new learner again
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the progress is in the learning log too (ADR 053)   // a new learner again
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/'); await page.waitForSelector('.lx-hero');
   // a learner who passed the first foundation lessons in every language
   await page.evaluate(() => { const N = NoemaLang, { C, L } = NoemaLangUI.UI; for (const c of C.languages) for (const nid of C.order.filter(n => C.nodes[n].kind === 'lesson' && C.lang[c].applies[n]).slice(0, 9)) { for (const id of C.lang[c].byNode[nid] || []) N.review(C, L, c, id, 'r', true, 0); N.recordCheck(C, L, c, nid, 1, 0); } NoemaLangUI.save(true); });
@@ -292,8 +292,8 @@ ok(!ws.errors.length && ws.warnings.some(w => /generator 5 \(agree\): makes no e
   await page.goto(url + '?account=anr&subject=' + SUBJ + '#/fn/' + encodeURIComponent(fid) + '/de'); await wait(300);
   await page.click('.lx-gram .lx-feas .lx-practise'); await wait(200);
   const nItems = await runAll(page, () => true);
-  const rec = await page.evaluate(f => ({ log: NoemaLangUI.UI.L.langs.de.fns[f]?.log, st: NoemaLang.functionState(NoemaLangUI.UI.C, NoemaLangUI.UI.L, 'de', f), key: NoemaCore.storage.kv.keys().some(k => k.endsWith(':lang:de:fn:' + f)), res: document.querySelector('.lx-practicedone')?.innerText || '' }), fid);
-  ok(nItems > 3 && rec.log?.[0]?.n === nItems && rec.log[0].c === nItems && rec.st === 'practicing' && rec.key && /Practice done/.test(rec.res), `▶ practise ${fid}: ${nItems} items answered, recorded (practiceFunction, stored key) → ${rec.st}`);
+  const rec = await page.evaluate(f => ({ log: NoemaLangUI.UI.L.langs.de.fns[f]?.log, st: NoemaLang.functionState(NoemaLangUI.UI.C, NoemaLangUI.UI.L, 'de', f), key: Object.keys(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).some(k => k === 'lang:de:fn:' + f), res: document.querySelector('.lx-practicedone')?.innerText || '' }), fid);
+  ok(nItems > 3 && rec.log?.[0]?.n === nItems && rec.log[0].c === nItems && rec.st === 'practicing' && rec.key && /Practice done/.test(rec.res), `▶ practise ${fid}: ${nItems} items answered, recorded (practiceFunction, on the learning log) → ${rec.st}`);
   await page.screenshot({ path: SHOTS + '/lx_grammar_done.png' });
 
   // every widget: one item of each kind from the four languages; right / wrong / keyboard / lang + dir / phone width

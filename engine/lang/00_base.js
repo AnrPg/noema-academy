@@ -238,11 +238,23 @@ function gloss(code, lid) {
 const STATE_SIGN = { locked: '🔒', ready: '○', seen: '◔', learning: '◑', known_r: '◕', known_p: '●', mastered: '★', absent: '—', unprepared: '⏳', open: '○', known: '●', skipped: '⤼', passed: '✔' };
 const STATE_LABEL = new Proxy({}, { get: (o, s) => s === 'na' ? '—' : typeof s === 'string' && STATE_SIGN[s] ? STATE_SIGN[s] + ' ' + LT('lang.state.' + s) : undefined });
 
-/* ---------- learner state: one storage key per (language, node) and per (language, function) ---------- */
+/* ---------- learner state: on the learning log (ADR 053, NoemaCore.languages.progress), scheduled by FSRS-6 ----------
+   Every change the runtime makes to UI.L (review, introduce, recordCheck, recordStep, practiceFunction, reviewGlyph,
+   introduceGlyph) is recorded as an event at once through the runtime's progress hook; save() records the course's settings
+   and the screens' preferences. The old records (one key per (language, node) and per (language, function), §5.6) were moved
+   into the log once and stay in the KV as a backup; without the log (it could not be opened) they are still read and written. */
 const P = () => `noema1:${UI.acc}:s:lang:${UI.id}:`;
-function loadLearner() {
+/** The progress on the learning log when it is open on this account (null: the KV records, as before the log). */
+const LP = () => { const p = window.NoemaCore?.languages?.progress; return p && UI.acc && p.isOpen(UI.acc) ? p : null; };
+/** The course's stored records as langcore toKV wrote them, prefs included (a copy). */
+function storedRecords() {
+  const lp = LP(); if (lp) return lp.records(UI.id);
   const kv = {}, p = P();
   for (const k of NoemaCore.storage.kv.keys(p)) { try { kv[k.slice(p.length)] = JSON.parse(NoemaCore.storage.kv.get(k)); } catch (e) { } }
+  return kv;
+}
+function loadLearner() {
+  const kv = storedRecords();
   UI.prefs = kv.prefs || {};
   const L = N.fromKV(UI.C, kv);
   L.settings.languages = UI.C.languages.slice();   // D21: the course's settings say what it teaches now (the others' progress stays stored)
@@ -250,8 +262,10 @@ function loadLearner() {
 }
 let saveTimer = null;
 function save(now = false) {
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); saveTimer = null;
   const go = () => {
+    saveTimer = null;
+    const lp = LP(); if (lp) { lp.saveSettings(UI.id, UI.L.settings, UI.prefs); return; }   // the progress itself is already in the log
     const kv = N.toKV(UI.C, UI.L); kv.prefs = UI.prefs;
     for (const [k, v] of Object.entries(kv)) {
       const key = P() + k, val = JSON.stringify(v);
@@ -260,10 +274,26 @@ function save(now = false) {
   };
   if (now) go(); else saveTimer = setTimeout(go, 250);
 }
-/** Another device changed this course's progress (docs/SYNC.md): fold the stored copies into what this page holds,
-    so the next save keeps both (the same rules as the cloud: NoemaCloud.mergeValue on s:lang:… keys). */
-function foldRemote(e) {
-  if (!UI.C || e.detail?.acc !== UI.acc) return;
+/** The learner read again in place (a running session keeps writing into UI.L), then what follows from it. */
+function relearn(kv) {
+  const L2 = N.fromKV(UI.C, kv); UI.L.settings = L2.settings; UI.L.langs = L2.langs; UI.prefs = kv.prefs || UI.prefs;
+  if (!studyAnswer()) { const ch = studyChoice(); if (ch.langs.join() !== UI.C.languages.join() && !document.querySelector('.lx-session')) { save(true); return restudy(); } }   // another device chose other languages (before D21's answer)
+  UI.L.settings.languages = UI.C.languages.slice();
+  save();
+  if (!document.querySelector('.lx-session')) render();
+  UI.remoteFolds = (UI.remoteFolds || 0) + 1;
+}
+/** Another device or tab changed this course's progress (its events came through the log's sync, docs/SYNC.md, or an older
+    app's records were moved in): the learner as the log folds it now. */
+function foldRemote(courses) {
+  if (!UI.C || !UI.L || !courses.includes(UI.id) || !LP()) return;
+  if (saveTimer) save(true);   // this page's settings first, so the fold has them
+  relearn(storedRecords());
+}
+/** Without the log: the stored copies another device changed folded into what this page holds, so the next save keeps both
+    (the same rules as the cloud: NoemaCloud.mergeValue on s:lang:… keys). */
+function foldRemoteKV(e) {
+  if (!UI.C || e.detail?.acc !== UI.acc || LP()) return;
   const p = P(), keys = (e.detail.keys || []).filter(k => k.startsWith(p)); if (!keys.length) return;
   const kv = N.toKV(UI.C, UI.L); kv.prefs = UI.prefs;
   for (const full of keys) {
@@ -273,14 +303,13 @@ function foldRemote(e) {
     const m = window.NoemaCloud?.mergeValue ? NoemaCloud.mergeValue('s:lang:' + UI.id + ':' + k, JSON.stringify(kv[k]), raw, true).value : raw;
     try { kv[k] = JSON.parse(m); } catch (x) { }
   }
-  const L2 = N.fromKV(UI.C, kv); UI.L.settings = L2.settings; UI.L.langs = L2.langs; UI.prefs = kv.prefs || UI.prefs;   // in place: a running session keeps writing into UI.L
-  if (!studyAnswer()) { const ch = studyChoice(); if (ch.langs.join() !== UI.C.languages.join() && !document.querySelector('.lx-session')) { save(true); return restudy(); } }   // another device chose other languages (before D21's answer)
-  UI.L.settings.languages = UI.C.languages.slice();
-  save();
-  if (!document.querySelector('.lx-session')) render();
-  UI.remoteFolds = (UI.remoteFolds || 0) + 1;
+  relearn(kv);
 }
-addEventListener('noema:remote', foldRemote);
+addEventListener('noema:remote', foldRemoteKV);
+if (window.NoemaCore?.languages?.progress) {
+  NoemaCore.languages.progress.live(L => L === UI.L);   // only the open course's learner is recorded (not a copy for a what-if)
+  NoemaCore.languages.progress.onChange(foldRemote);
+}
 const today = () => N.dayNumber();
 /** D25: the course's title names only the languages the learner studies (a title made of language names is rebuilt from them). */
 const courseTitle = () => { if (UI.scope) return info(UI.scope).label; const c = UI.C.data.course, names = (UI.C.languages || []).map(x => info(x).label), all = (c.languages || []).map(x => info(x).label); return all.length && all.every(n => c.title.includes(n)) && names.length ? names.join(' · ') : c.title; };
@@ -291,7 +320,7 @@ const activeLangs = () => (UI.L.settings.languages || UI.C.languages).filter(c =
    table and bridge knows only them; the progress of the others stays stored (one key per language and node, §5.6) and is back as
    soon as they are chosen again. Before the learner answers, a course teaches what it taught before (its settings.languages, else all). */
 /** The stored settings of the open course (before the learner state is loaded). */
-const storedCourseSettings = () => { try { return JSON.parse(NoemaCore.storage.kv.get(P() + 'settings') || '{}') || {}; } catch (e) { return {}; } };
+const storedCourseSettings = () => { const lp = LP(); if (lp) return lp.records(UI.id).settings || {}; try { return JSON.parse(NoemaCore.storage.kv.get(P() + 'settings') || '{}') || {}; } catch (e) { return {}; } };
 /** The account's answer (codes) or null when the learner has not answered yet. */
 const studyAnswer = () => { const s = accSettings().studyLangs; return Array.isArray(s) ? s : null; };
 /** N.studyLangs for the open course: {langs, chosen, none}. */

@@ -645,16 +645,27 @@
     return { steps, next, done: !next };
   }
   function recordStep(C, L, code, nid, step, day) {
-    const S = ensureLang(L, code), o = S.steps[nid] = S.steps[nid] || {}; if (o[step] == null) o[step] = day; return o;
+    const S = ensureLang(L, code), o = S.steps[nid] = S.steps[nid] || {}; if (o[step] == null) { o[step] = day; hook()?.step(L, code, nid, step, day); } return o;
   }
   /** The result of a lesson check (§6.7): score 0…1. The best result counts; ≥ 0.8 passes the lesson (§5.2). */
   function recordCheck(C, L, code, nid, score, day) {
     if (C.nodes[nid]?.kind !== 'lesson') throw new Error(`${nid} is not a lesson`);
     const S = ensureLang(L, code), old = S.checks[nid] || {};
     S.checks[nid] = { day, score: +score.toFixed(3), best: Math.max(old.best || 0, +score.toFixed(3)), tries: (old.tries || 0) + 1 };
+    hook()?.check(L, code, nid, score, day);
     return S.checks[nid];
   }
   const PASS = 0.8;
+
+  /* ADR 053: in the app the learner's changes also go to the learning log (NoemaCore.languages.progress.hook, the TS
+     runtime's ProgressHook — src/features/languages/domain/lang-learner.ts), an answer's track scheduled by FSRS-6 there;
+     elsewhere (Node, the connector) there is no hook and SM-2 schedules in L alone. Until this file is deleted (P1). */
+  const hook = () => root.NoemaCore?.languages?.progress?.hook || null;
+  const answer = (L, ref, it, track, grade) => {
+    const h = hook();
+    if (h) { if (typeof grade !== 'number' && GRADE[String(grade)] == null) throw new Error('unknown grade ' + grade); const t = h.review(L, ref, track, grade); if (t) return t; }
+    return sm2(it[track], grade, ref.day);
+  };
 
   /* ---------- spaced repetition (SM-2, day granularity), two tracks per item ---------- */
   const GRADE = { true: 4, false: 1, again: 1, hard: 3, good: 4, easy: 5 };
@@ -672,17 +683,18 @@
     return s;
   }
   /** Mark an item as introduced (seen) without a review. */
-  function introduce(C, L, code, lexId, day) {
+  const wordRef = (C, code, lexId, day) => { const node = C.lang[code]?.lex[lexId]?.node; return { lang: code, kind: 'word', key: lexId, day, ...(typeof node === 'string' ? { node } : {}) }; };
+  function introduce(C, L, code, lexId, day, quiet) {
     const it = ensureLang(L, code).items[lexId] = ensureLang(L, code).items[lexId] || {};
-    if (it.seen == null) it.seen = day;
+    if (it.seen == null) { it.seen = day; if (!quiet) hook()?.introduce(L, wordRef(C, code, lexId, day)); }
     return it;
   }
   /** One answer. track: 'r' (recognition) | 'p' (production); grade: true/false or again|hard|good|easy or 0–5. */
   function review(C, L, code, lexId, track, grade, day) {
     if (!C.lang[code]?.lex[lexId]) throw new Error(`unknown word ${lexId} in ${code}`);
     if (track !== 'r' && track !== 'p') throw new Error('track must be r or p');
-    const it = introduce(C, L, code, lexId, day);
-    it[track] = sm2(it[track], grade, day);
+    const it = introduce(C, L, code, lexId, day, true);   // the answer's event says the word was met
+    it[track] = answer(L, wordRef(C, code, lexId, day), it, track, grade);
     return it;
   }
 
@@ -755,6 +767,7 @@
     const last = f.log[f.log.length - 1];
     if (last && last.day === day) { last.c += correct; last.n += total; } else f.log.push({ day, c: correct, n: total });
     if (f.log.length > 60) f.log.splice(0, f.log.length - 60);
+    hook()?.practise(L, code, fid, correct, total, day);
     return f;
   }
   /** new → practicing → solid (≥ 2 days, ≥ 10 answers, ≥ 80 % over the last two days) → mastered (≥ 3 days over ≥ 7 days, ≥ 85 % on each of the last three). */
@@ -1495,11 +1508,11 @@
     if (!trackOk(it.p, 21, 1)) return 'known_p';
     return 'mastered';
   }
-  function introduceGlyph(C, L, code, key, day) { const st = scriptStore(L, code), it = st.items[key] = st.items[key] || {}; if (it.seen == null) it.seen = day; return it; }
+  function introduceGlyph(C, L, code, key, day, quiet) { const st = scriptStore(L, code), it = st.items[key] = st.items[key] || {}; if (it.seen == null) { it.seen = day; if (!quiet) hook()?.introduce(L, { lang: code, kind: 'glyph', key, day }); } return it; }
   function reviewGlyph(C, L, code, key, track, grade, day) {
     if (!scriptModule(C, code)?.items[key]) throw new Error(`unknown letter or character ${key} in ${code}`);
     if (track !== 'r' && track !== 'p') throw new Error('track must be r or p');
-    const it = introduceGlyph(C, L, code, key, day); it[track] = sm2(it[track], grade, day); return it;
+    const it = introduceGlyph(C, L, code, key, day, true); it[track] = answer(L, { lang: code, kind: 'glyph', key, day }, it, track, grade); return it;
   }
   /** The state of every letter (ar, he) or character (zh) and the stage: {kind, items: {key: state}, groups: [{id, title, items, state, known}],
    *  stage (groups fully known), stages, open (the groups to learn now), complete, known, total}. zh: a character is as known as the best
