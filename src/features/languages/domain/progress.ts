@@ -134,18 +134,21 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
   const f = scheduler({ parameters: fsrs.parameters, retention: fsrs.retention, learningSteps: [], relearningSteps: [] });
   let m = fromSm2(seed),
     streak = isObj(seed) ? nat(seed['streak']) : 0,
-    // the day a right answer last counted (an imported streak counted its last day already)
-    okDay = streak > 0 && isObj(seed) ? num(seed['last']) : null,
     day = 0;
+  // the days a right answer counted since the last wrong one (an imported streak counted its last day already); a set, so
+  // reviews that reach the log out of day order (another device's clock, a back-dated answer) count each day once too
+  const okDays = new Set<number>();
+  const seedDay = streak > 0 && isObj(seed) ? num(seed['last']) : null;
+  if (seedDay !== null) okDays.add(seedDay);
   for (const r of reviews) {
     const at = dayMs(r.day);
     m = f.review(m ?? newCard(at), r.rating, at);
     if (r.rating === 1) {
       streak = 0;
-      okDay = null;
-    } else if (okDay === null || r.day > okDay) {
-      streak++; // the first right answer of a later day: FSRS has no same-day learning steps, so neither does the streak
-      okDay = r.day;
+      okDays.clear();
+    } else if (!okDays.has(r.day)) {
+      streak++; // the first right answer of another day: FSRS has no same-day learning steps, so neither does the streak
+      okDays.add(r.day);
     }
     day = r.day;
   }

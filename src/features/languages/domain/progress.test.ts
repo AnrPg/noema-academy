@@ -286,6 +286,19 @@ test('the streak of an FSRS track counts days with a right answer (ADR 053: know
     ).streak,
     0,
   );
+  assert.equal(
+    replayTrack(
+      undefined,
+      at([
+        [20, 3],
+        [10, 3],
+        [11, 3],
+        [20, 3],
+      ]),
+    ).streak,
+    3,
+    'reviews out of day order (another device, a back-dated answer): each day counts once',
+  );
   // an imported SM-2 streak already counted its last day; a later day adds one
   const seed = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 11, last: 10 };
   assert.equal(replayTrack(seed, at([[10, 3]])).streak, 1);

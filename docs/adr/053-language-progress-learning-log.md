@@ -47,7 +47,7 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   stability the same day. On purpose, not by accident: **a word (or letter) is known on a track only after a right answer on a
   later day than its first right one**, with no wrong answer between. An FSRS track's `streak` counts the days with a right
   answer in a row (more right answers the same day count once; a wrong one: 0; an imported SM-2 streak keeps its count and its
-  last day), and `trackKnown` (lang-learner.ts) reads an FSRS track (one with `s`) as known at a streak of 2 whatever its
+  last day; each distinct day counts once even when its reviews reach the log out of day order, as from another device), and `trackKnown` (lang-learner.ts) reads an FSRS track (one with `s`) as known at a streak of 2 whatever its
   interval; an SM-2 track keeps its rule (interval ≥ 3 and the last 2 answers right), so nothing changes without the log and
   until a track's next answer. `mastered` stays an interval of 21 days. The node states (`known`, `mastered`), the known sets
   R and P (production, sentence choice), D23's strict mode and the script stage follow from the item states. Tested by
