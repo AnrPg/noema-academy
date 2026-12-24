@@ -217,14 +217,18 @@ export function releaseProblems(r: PedagogyRelease): string[] {
 
 /** Lower case, no accents (Greek tonos, diaeresis), ё → е, final sigma → σ, only letters and digits as words. */
 export function searchKey(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ς/g, 'σ')
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/ς/g, 'σ')
+      .replace(/ё/g, 'е')
+      // an apostrophe joins its word ("Bloom's" → "blooms"), it does not split it
+      .replace(/['’ʼ]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+  );
 }
 
 export interface SearchHit {
@@ -326,8 +330,9 @@ export function indexRelease(release: PedagogyRelease, hash: string = releaseHas
       const words = q.split(' ');
       const limit = Math.min(filter.limit ?? 20, MAX_SEARCH_HITS);
       // a field filter shows the field's terms, those of the fields above it (general included) and below it
+      const above = filter.field === undefined ? null : new Set(lineage(filter.field));
       const visible = (t: Term): boolean =>
-        filter.field === undefined || lineage(filter.field).includes(t.field) || lineage(t.field).includes(filter.field);
+        filter.field === undefined || above === null || above.has(t.field) || lineage(t.field).includes(filter.field);
       const evidenceOk = (t: Term): boolean =>
         filter.evidence === undefined || (filter.evidence === UNRATED ? t.evidence === undefined : t.evidence === filter.evidence);
       const hits: SearchHit[] = [];

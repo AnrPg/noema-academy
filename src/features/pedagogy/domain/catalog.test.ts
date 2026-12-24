@@ -117,6 +117,9 @@ test('search: any language, accents and case ignored, best first, filters', () =
   assert.equal(i.search('ΠΡΟΒΛΕΨΗ').hits[0]?.term.id, 'predict-observe-explain');
   assert.equal(i.search('понаблюдай').hits[0]?.term.id, 'predict-observe-explain');
   assert.equal(i.search('revised bloom').hits[0]?.score, 100);
+  // an apostrophe joins its word: "Bloom's" is found by "blooms" (review S2-20)
+  assert.equal(searchKey('Bloom’s revised taxonomy'), 'blooms revised taxonomy');
+  assert.equal(searchKey("Fink's taxonomy"), 'finks taxonomy');
   assert.deepEqual(i.search('bloom', { axis: 'technique' }), { hits: [], total: 0 });
   assert.deepEqual(i.search('   '), { hits: [], total: 0 });
   assert.equal(i.termsOn('planning-model').length, 1);
