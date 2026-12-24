@@ -14,6 +14,7 @@
  *   lang-today      Today's card of a course (languages/lang-today.ts); options { course }
  *   lang-lanes      ⫴ the parallel lanes of the open course (languages/lang-lanes.ts)
  *   lang-lesson     the head of a lesson's page: the ladder, Continue, Deepen, Aa· (languages/lang-lesson-head.ts); options { node }
+ *   lang-new-course ✨ a new language course through Claude, its own overlay (languages/lang-claude.ts); options { onCreated, onClose }
  *
  * Elements the course's views make themselves (document.createElement, .port = the course):
  *   noema-lang-word      a foreign word or run: its reading, its words opening their cards (languages/lang-word.ts)
@@ -24,6 +25,9 @@
  *   noema-lang-peculiar  the peculiarities of a language, #/peculiar/<code> (languages/lang-peculiar.ts)
  *   noema-lang-others    “In other languages” under a word; noema-lang-compare its table, #/cmp/c/<id> too (languages/lang-others.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
+ *   noema-lang-claude    ✨ the course's Claude task queue, #/claude (languages/lang-claude.ts; .port = the Claude port)
+ *   noema-lang-refill    ⇄ Claude's comparison and ✨ the refill card under a grammar page (languages/lang-claude.ts)
+ *   noema-lang-added     the languages a package added, in the course settings (languages/lang-claude.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
 import type { CoursePort } from './languages/course-port.ts';
@@ -41,6 +45,8 @@ import { NoemaLangParts, NoemaLangSort } from './languages/lang-drills.ts';
 import { NoemaLangPeculiar } from './languages/lang-peculiar.ts';
 import { NoemaLangLesson, NoemaLangResult, NoemaLangRun } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
+import { NoemaLangAdded, NoemaLangClaude, NoemaLangNewCourse, NoemaLangRefill } from './languages/lang-claude.ts';
+import type { NewCoursePort } from '../../ports/lang-screens/claude.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -55,9 +61,19 @@ export interface Area5Ports {
   course(): CoursePort | null;
   /** the language courses of this device, before any is loaded */
   languages(): LanguagesPort;
+  /** ✨ a new language course (the course runtime is loaded, no course needs to be open); a root without it has no dialog */
+  newCourse?(): NewCoursePort;
 }
 
-export const AREA5_PARTS = ['lang-strip', 'study-chooser', 'lang-courses', 'lang-today', 'lang-lanes', 'lang-lesson'] as const;
+export const AREA5_PARTS = [
+  'lang-strip',
+  'study-chooser',
+  'lang-courses',
+  'lang-today',
+  'lang-lanes',
+  'lang-lesson',
+  'lang-new-course',
+] as const;
 export type Area5Part = (typeof AREA5_PARTS)[number];
 export const isArea5Part = (s: string): s is Area5Part => (AREA5_PARTS as readonly string[]).includes(s);
 
@@ -68,6 +84,10 @@ export interface PartOptions {
   readonly onDone?: (codes: readonly string[]) => void;
   readonly onPick?: (courseId: string) => void;
   readonly node?: string;
+  /** lang-new-course: the course is made */
+  readonly onCreated?: (r: { readonly id: string; readonly title: string; readonly languages: readonly string[] }) => void;
+  /** lang-new-course: the dialog closed */
+  readonly onClose?: () => void;
 }
 
 /** What the frame shows around a screen: the crumbs after the frame's own, the back address, the tab that is on. */
@@ -103,6 +123,10 @@ export const AREA5_ELEMENTS = {
   'noema-lang-result': NoemaLangResult,
   'noema-lang-compare': NoemaLangCompare,
   'noema-lang-others': NoemaLangOthers,
+  'noema-lang-claude': NoemaLangClaude,
+  'noema-lang-refill': NoemaLangRefill,
+  'noema-lang-added': NoemaLangAdded,
+  'noema-lang-new-course': NoemaLangNewCourse,
 } as const;
 
 declare global {
@@ -126,6 +150,10 @@ declare global {
     'noema-lang-result': NoemaLangResult;
     'noema-lang-compare': NoemaLangCompare;
     'noema-lang-others': NoemaLangOthers;
+    'noema-lang-claude': NoemaLangClaude;
+    'noema-lang-refill': NoemaLangRefill;
+    'noema-lang-added': NoemaLangAdded;
+    'noema-lang-new-course': NoemaLangNewCourse;
   }
 }
 
@@ -204,6 +232,15 @@ export function mountArea5Part(part: Area5Part, host: HTMLElement, ports: Area5P
       const s = make(doc, 'noema-lang-today');
       s.port = ports.languages();
       s.course = o.course ?? '';
+      el = s;
+      break;
+    }
+    case 'lang-new-course': {
+      if (!ports.newCourse) throw new Error('this page has no new-course dialog');
+      const s = make(doc, 'noema-lang-new-course');
+      s.port = ports.newCourse();
+      if (o.onCreated) s.onCreated = o.onCreated;
+      if (o.onClose) s.onClose = o.onClose;
       el = s;
       break;
     }

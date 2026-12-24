@@ -5,6 +5,7 @@
  * runtime. Each group of views adds its table below (one line) as it moves.
  */
 import type { CourseRoute, LangScreenPorts } from '../../../ports/lang-screens/views.ts';
+import { NoemaLangClaude } from './lang-claude.ts';
 import { NoemaLangParts, NoemaLangSort } from './lang-drills.ts';
 
 /** Makes a view's screen, or null when the address has nothing to show there (the course's home then). */
@@ -33,8 +34,21 @@ const DRILL_VIEWS: Readonly<Record<string, CourseView>> = {
   },
 };
 
+/** ✨ the course's Claude task queue, #/claude — also the home of an account course while its core is not written
+    (lang-claude.ts; the home otherwise: null, the course's own). */
+const claudeView: CourseView = (_r, P, doc) => {
+  const el = make(doc, 'noema-lang-claude', NoemaLangClaude);
+  el.port = P.claude;
+  return el;
+};
+const CLAUDE_VIEWS: Readonly<Record<string, CourseView>> = {
+  claude: claudeView,
+  home: (r, P, doc) => (P.claude.waitsForCore() ? claudeView(r, P, doc) : null),
+};
+
 export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...DRILL_VIEWS,
+  ...CLAUDE_VIEWS,
 };
 
 /** Puts the screen of a course view into `host`; false when the view is not a Lit screen yet, or has nothing to show. */
