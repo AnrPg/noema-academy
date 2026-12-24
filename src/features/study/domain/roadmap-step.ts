@@ -23,7 +23,7 @@ export interface SubjectStep {
   readonly c: StepRoadmap;
   readonly nid: string;
 }
-/** What the rules read of the Roadmaps (engine/curriculum.js). */
+/** What the rules read of the Roadmaps (NoemaCore.roadmaps.curriculum). */
 export interface StepRoadmaps {
   stepsOf(subject: string): readonly SubjectStep[];
   statuses(c: StepRoadmap): Readonly<Record<string, StepStatus | undefined>>;

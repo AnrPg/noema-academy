@@ -48,7 +48,7 @@ declare global {
   }
 }
 
-/** The dialogs' API (the names and arguments engine/curmap.js had). */
+/** The dialogs' API (the names and arguments window.NoemaCurMap keeps). */
 export interface RoadmapDialogs {
   create(account: string): void;
   importMap(account: string): void;

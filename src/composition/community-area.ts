@@ -4,7 +4,7 @@
  * published, and the frame's pages of the community screens (🔎 #/search · 🗄️ #/vault · 👥 #/people #/chat #/group #/join ·
  * 🧭 #/explore · 📚 #/indexed-sources · 🔖 #/bookmarks · ⚑ #/admin/reports · #/profile #/u/<id>: NoemaCore.community draws
  * them) and Discover (#/discover). It publishes on window.Noema (and Noema.app) what the other areas call, with the names and
- * arguments they always had. The one place sharing meets the globals (engine/cloud.js, engine/curshare.js, srcfiles.js).
+ * arguments they always had. The one place sharing meets the globals (engine/cloud.js, NoemaCurShare, srcfiles.js).
  */
 import { createExplore, type ExploreItem, type KnownSubject } from '../features/community/application/explore.ts';
 import { createNotes, createSubjectUpdates } from '../features/community/application/notes.ts';

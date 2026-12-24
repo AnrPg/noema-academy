@@ -275,7 +275,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
     studyPublic: async item => {
       await need<Promise<unknown>>(N(), 'studyPublic', item);
     },
-    // 🌍 the public Roadmaps (engine/curshare.js explore), each with its domain and whether it is on this device (mine or joined)
+    // 🌍 the public Roadmaps (src/features/roadmaps/application/share.ts explore), each with its domain and whether it is on this device (mine or joined)
     publicRoadmaps: async () => {
       const a = acc() ?? '',
         me = str(obj(obj(call<unknown>(g('NoemaCloud'), 'session'))?.['user'])?.['id']);

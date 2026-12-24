@@ -91,7 +91,7 @@ export interface RoadmapSourceFiles {
   readPackage(file: Blob): Promise<{ pack: unknown; files: Readonly<Record<string, Blob>> | null }>;
 }
 
-/** The library of subjects and the older shell's helpers (engine/src, engine/app/library.js: `Noema`). */
+/** The library of subjects and the older shell's helpers (engine/src, src/composition/library-area.ts: `Noema`). */
 export interface RoadmapLibrary {
   getPackById(account: string, id: string): Promise<JsonObject | null>;
   /** the pack with its translations inline (docs/i18n.md §10) */

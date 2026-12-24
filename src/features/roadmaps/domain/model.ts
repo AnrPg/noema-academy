@@ -115,7 +115,7 @@ export interface SharedInfo {
   [k: string]: unknown;
 }
 
-/** One participant's view of a shared step (rows of noema_curriculum_steps, engine/curshare.js remoteOf). */
+/** One participant's view of a shared step (rows of noema_curriculum_steps, domain/share.ts remoteOf). */
 export interface RemoteStep {
   status?: string;
   mine?: boolean;

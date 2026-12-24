@@ -75,8 +75,8 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     if (!v) throw new Error(`${file} is not loaded`);
     return v;
   };
-  const C = (): NonNullable<Globals['NoemaCurriculum']> => need('NoemaCurriculum', 'engine/curriculum.js');
-  const I = (): NonNullable<Globals['NoemaCurImport']> => need('NoemaCurImport', 'engine/curimport.js');
+  const C = (): NonNullable<Globals['NoemaCurriculum']> => need('NoemaCurriculum', 'NoemaCore.roadmaps.curriculum');
+  const I = (): NonNullable<Globals['NoemaCurImport']> => need('NoemaCurImport', 'NoemaCore.roadmaps.import');
   const N = (): NonNullable<Globals['Noema']> => need('Noema', 'build/ui.js');
   const call = <F extends Fn | undefined>(f: F, what: string): NonNullable<F> => {
     if (!f) throw new Error(`${what} is not loaded`);
@@ -168,7 +168,7 @@ export function legacyDialogsPort(win: Window): DialogsPort {
     setPaused: on => {
       C().Gen.setPaused(on);
     },
-    leave: (acc, cid) => need('NoemaCurShare', 'engine/curshare.js').leave(acc, cid),
+    leave: (acc, cid) => need('NoemaCurShare', 'NoemaCore.roadmaps.share').leave(acc, cid),
 
     pick: (acc, provider) => g().NoemaLLM?.pick(acc, provider) ?? null,
     prefs(acc) {

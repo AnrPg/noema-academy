@@ -1,4 +1,4 @@
-/* 💬 Curricula with the learner's Claude app (their Claude plan) — engine/curjobs.js + the connector (src/connector).
+/* 💬 Curricula with the learner's Claude app (their Claude plan) — src/features/roadmaps/application/jobs.ts + the connector (src/connector).
    In the browser against the Supabase emulator, with the connector function run in-process as the learner's Claude:
      A. a new curriculum “with the Claude app”: nothing runs in the app; Claude asks for the tasks (agents 1 · 1b · 2, then
         chapter plans in batches), a wrong answer comes back with its problems, accepted answers reach the app by themselves

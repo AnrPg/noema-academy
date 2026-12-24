@@ -5,8 +5,8 @@
  *   · Knowledge (#/learn: the library, the saved searches below) and a Roadmap's map (#/map/<id>/<step>) as pages of the
  *     frame; on the classic screens (config.shell false) the same screens as full-screen overlays.
  *   · What a screen asks of another one (a new Roadmap, editing a step, opening a subject …) is answered with the dialogs of
- *     engine/curmap.js (window.NoemaCurMap) and the Roadmap logic (NoemaCurriculum, NoemaCurShare, NoemaCurJobs), read at
- *     every call: those globals keep their API while they move to TypeScript.
+ *     NoemaShell.roadmaps (window.NoemaCurMap) and the Roadmap logic (NoemaCurriculum, NoemaCurShare, NoemaCurJobs), read at
+ *     every call: those globals are the aliases of NoemaCore.roadmaps (typed code in src/features/roadmaps).
  *   · ✨ Create with Claude, ❓ Set up Claude, and the connector's OAuth consent page (?authorization_id=…), over the Claude
  *     port (claude-ui.ts).
  *

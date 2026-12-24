@@ -1,6 +1,6 @@
 /**
  * The Roadmap screens' data port (src/features/roadmaps/ui/data.ts) over the app as it is today: the Roadmaps of
- * the Roadmap builder (window.NoemaCurriculum = NoemaCore.roadmaps.curriculum, its generator .Gen), the Claude-app inbox of engine/curjobs.js
+ * the Roadmap builder (window.NoemaCurriculum = NoemaCore.roadmaps.curriculum, its generator .Gen), the Claude-app inbox of src/features/roadmaps/application/jobs.ts
  * (NoemaCurJobs.App.decide), sharing and the public Roadmaps (NoemaCurShare), shared texts translated (NoemaShell.mt), the packs (Noema.loadSubject), the notices, and the levels of
  * NoemaCore.roadmaps. The one place the screens meet those globals: the lead swaps this file for NoemaCore.study / sync.
  *
@@ -27,7 +27,7 @@ import type { Unsubscribe } from '../ports/common.ts';
 import { legacyDialogsPort } from './roadmap-dialogs.ts';
 
 type Listen = (f: () => void) => Unsubscribe;
-/** a public Roadmap as engine/curshare.js lists it (noema_curricula, public) */
+/** a public Roadmap as src/features/roadmaps/application/share.ts lists it (noema_curricula, public) */
 interface PublicRow {
   id: string;
   title: string;

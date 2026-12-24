@@ -101,7 +101,7 @@ export function createNotes(d: CommunityDeps, updates: SubjectUpdates) {
       if (!acc || !d.cloud.isAccount(acc)) return this.pending;
       try {
         const subs = (await d.cloud.incomingShares()) ?? [];
-        // 👥 invitations to Roadmaps (engine/curshare.js), in the same bell and banner
+        // 👥 invitations to Roadmaps (src/features/roadmaps/application/share.ts), in the same bell and banner
         const R = d.sharedRoadmaps();
         const curs = R
           ? (

@@ -61,7 +61,7 @@ export interface SourceFiles {
   attachShared(acc: string, pack: Pack, bucket: string): Promise<{ failed: string[] }>;
 }
 
-/** What the library does to the Roadmaps (engine/curriculum.js): the steps a subject teaches, detaching one. */
+/** What the library does to the Roadmaps (NoemaCore.roadmaps.curriculum, src/features/roadmaps/application/curriculum.ts): the steps a subject teaches, detaching one. */
 export interface Roadmaps extends RoadmapsView {
   stepsOf(subject: string): readonly StepOn[];
   /** a step made for this subject forgets it */

@@ -1,6 +1,6 @@
 /**
  * What sharing, the 🔔 and 🌍 Explore need of the world: the cloud's shares and public subjects (engine/cloud.js), shared
- * Roadmaps (engine/curshare.js), the lesson updates' rows (NoemaShell.lessonUpdates), the 🔔 news kept on this device, the
+ * Roadmaps (src/features/roadmaps/application/share.ts), the lesson updates' rows (NoemaShell.lessonUpdates), the 🔔 news kept on this device, the
  * library (importing a pack), the source files that came with a subject, and the page's timers. The app's root
  * (src/composition/community-area.ts) implements them over the page's globals.
  */
@@ -41,7 +41,7 @@ export interface PublicListRow {
   readonly meta?: { readonly [key: string]: unknown } | null;
 }
 
-/** Shared Roadmaps (engine/curshare.js). */
+/** Shared Roadmaps (src/features/roadmaps/application/share.ts). */
 export interface SharedRoadmaps {
   invites(): Promise<readonly Note[] | null>;
   /** the updates of shared Roadmaps that wait (their changes, a step prepared again) */
