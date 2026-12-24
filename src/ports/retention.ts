@@ -58,7 +58,8 @@ export interface RetentionStore {
   /**
    * Delete what is older than its tenant's period (Postgres: never later than the database's own clock); the rows deleted per
    * category. `limit`: at most that many per category in this unit of work (phase-2 review S1-27; an adapter that holds
-   * no locks may take them all).
+   * no locks may take them all). `categories`: only these (R2-S1-05: the next pass runs only those that reached the
+   * limit); the outsiders' refusals older than 90 days go too (`security_events`, R2-S1-06).
    */
-  sweep(now: number, limit?: number): Promise<Readonly<Record<string, number>>>;
+  sweep(now: number, limit?: number, categories?: readonly string[]): Promise<Readonly<Record<string, number>>>;
 }

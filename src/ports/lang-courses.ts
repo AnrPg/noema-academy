@@ -2,7 +2,7 @@
  * THE LANGUAGE COURSES THROUGH CLAUDE as the rest of the app sees them (docs/LANGUAGES.md §7.4, §10.1, §10.2): the shapes of
  * a course's Claude work (records, tasks, the content, the learner's refills and language packages), the course rules that
  * write and check it (engine/langcore.js P8 today: LangJobsCore), the ports the course jobs store and fetch through, and the
- * course jobs themselves (CourseJobs: src/features/languages/application/course-jobs.ts, NoemaCore.languages.claude).
+ * course jobs themselves (CourseJobs: src/features/languages/application/course-jobs.ts, NoemaCore.languages.courseJobs).
  */
 import type { Unsubscribe } from './common.ts';
 
@@ -158,13 +158,6 @@ export interface LangJobsCore {
 
 /* ---------- the ports ---------- */
 
-/** One row of the connector's inbox (a synced key of the cloud). */
-export interface InboxRow {
-  readonly key: string;
-  readonly value: string;
-  readonly updated_at?: string;
-}
-
 /** The learner's private cloud storage and synced keys (signed in to a cloud account). */
 export interface CourseCloud {
   /** the profile is the cloud account that is signed in */
@@ -174,12 +167,6 @@ export interface CourseCloud {
   put(path: string, value: unknown): Promise<void>;
   /** removes files of the private storage (paths inside it) */
   remove(paths: readonly string[]): Promise<void>;
-  /** the synced keys of the cloud that start with `prefix` (null: this cloud cannot list them) */
-  rows(prefix: string): Promise<readonly InboxRow[]> | null;
-  /** deletes a synced key in the cloud */
-  drop(key: string): Promise<void>;
-  /** the newest synced keys (another device may have merged answers) */
-  pull(acc: string): Promise<void>;
   /** sends the synced keys */
   push(acc: string): Promise<void>;
 }
@@ -190,22 +177,47 @@ export interface CourseDevice {
   put(key: string, value: unknown): Promise<void>;
 }
 
-/** The model through the Claude key on this device. */
+/** The Claude key on this device. */
 export interface CourseLlm {
   /** the learner has a Claude key on this device */
   hasKey(acc: string): boolean;
-  /** asks for JSON with a schema and a check: the model repairs its answer while the check finds problems */
-  json(o: {
-    readonly acc: string;
-    readonly system: string;
-    readonly prompt: string;
-    readonly schema: unknown;
-    readonly signal?: AbortSignal | undefined;
-    readonly validate: (data: unknown) => string[];
-    readonly onRepair: (errors: readonly string[]) => void;
-  }): Promise<unknown>;
-  /** reads JSON a model wrote (fences, text around it) */
-  parseJSON(text: string): unknown;
+}
+
+/** An answer pasted by the learner, checked: accepted, or why not. */
+export type CheckedPaste =
+  | { readonly ok: true; readonly answer: unknown }
+  | { readonly ok: false; readonly reason: 'closed' | 'not-json' }
+  | { readonly ok: false; readonly reason: 'refused'; readonly errors: readonly string[] };
+
+/** Where the course's records and content live, for the inbox's merges (the course jobs answer it). */
+export interface CourseInboxStore<Ctx extends { readonly data: LangCourseData }> {
+  record(courseId: string): LangRecord | null;
+  putRecord(rec: LangRecord): void;
+  content(rec: LangRecord): Promise<Ctx>;
+  peers(): Promise<LangCourseData[]>;
+  apply(rec: LangRecord, ctx: Ctx, task: LangTask, answer: unknown): Promise<unknown>;
+}
+
+/** What asks the model, checks a pasted answer and polls the connector's inbox (the in-lesson Claude,
+    NoemaCore.languages.claude: src/features/languages/application/claude.ts over src/ports/lang-claude.ts). */
+export interface CourseAi {
+  /** one task answered with the key on this device (repaired until the course's check accepts it) → the answer */
+  runTask(
+    acc: string,
+    rec: LangRecord,
+    data: LangCourseData,
+    task: LangTask,
+    o?: { readonly peers?: LangCourseData[]; readonly signal?: AbortSignal; readonly onRepair?: (problems: number) => void },
+  ): Promise<unknown>;
+  /** what the learner copies for a task */
+  taskText(rec: LangRecord, data: LangCourseData, task: LangTask, peers?: LangCourseData[]): string;
+  checkPasted(rec: LangRecord | null, data: LangCourseData, taskId: string, text: string, peers?: LangCourseData[]): CheckedPaste;
+  /** the connector's answers: each checked again, merged through the store, the inbox emptied → how many were merged */
+  pollInbox<Ctx extends { readonly data: LangCourseData }>(
+    acc: string,
+    store: CourseInboxStore<Ctx>,
+    o?: { readonly only?: string | null },
+  ): Promise<number>;
 }
 
 export interface RunOptions {

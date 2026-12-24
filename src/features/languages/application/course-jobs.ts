@@ -2,8 +2,9 @@
  * THE LANGUAGE COURSES THROUGH CLAUDE (docs/LANGUAGES.md §7.4, §10.1, §10.2): where an account course lives, the learner's
  * private refills of a library course, the language packages laid over a course, and the three ways a task is answered —
  * the Claude key on this device, the Claude app with the connector (its answers wait in an inbox the app polls), copy /
- * paste. The tasks themselves, their checks and merges are the course rules (engine/langcore.js P8, the same code as the
- * connector; `core` here) — this service only stores, fetches and runs them.
+ * paste. The tasks themselves, their checks and merges are the course rules (the language runtime, the same code as the
+ * connector; `core` here); what asks the model, checks a pasted answer and polls the connector's inbox is the in-lesson
+ * Claude (`ai`: NoemaCore.languages.claude, application/claude.ts) — this service stores, fetches and merges.
  *
  *   record   a:langcourse:<id> (synced): { id, origin: account | library, tasks, log, rev }
  *   content  an account course: IndexedDB (packs, `langcourse|<acc>|<id>`) + the private cloud file langs/<id>.json,
@@ -16,6 +17,7 @@
  */
 import type { Clock, TimerHandle } from '../../../ports/clock.ts';
 import type {
+  CourseAi,
   CourseCloud,
   CourseDevice,
   CourseJobs,
@@ -43,6 +45,8 @@ export interface CourseJobsDeps {
   readonly device: CourseDevice;
   readonly cloud: CourseCloud;
   readonly llm: CourseLlm;
+  /** asks the model, checks a pasted answer, polls the connector's inbox (NoemaCore.languages.claude) */
+  readonly ai: CourseAi;
   /** the built library courses (their language.json, typology and the common order, D13) */
   readonly library: () => Promise<readonly LangCourseData[]>;
   /** the course rules (loaded with the course runtime) */
@@ -60,7 +64,6 @@ export interface CourseJobsDeps {
 }
 
 const P = 'noema1:';
-const WEEK = 7 * 864e5;
 /** the device copy waits at most this long (a blocked IndexedDB never holds a course back) */
 const DEVICE_WAIT = 4000;
 
@@ -282,17 +285,12 @@ export function courseJobs(d: CourseJobsDeps): CourseJobs {
     if (!rec || !task) throw new Error(d.t('lang.claude.taskClosed'));
     const ctx = await contentFor(acc, rec),
       peers = await peersFor(task);
-    const sp = d.core().langTaskSpec(rec, ctx.data, task, { peers });
-    log(`✨ ${sp.title}…`);
-    const data = await d.llm.json({
-      acc,
-      system: sp.system,
-      prompt: sp.prompt,
-      schema: sp.schema,
-      signal: o.signal,
-      validate: x => d.core().checkLangAnswer(rec, ctx.data, task, x, { peers }),
-      onRepair: errs => {
-        log('↻ ' + d.t('lang.claude.fixes', { n: errs.length }));
+    log(`✨ ${d.core().langTaskSpec(rec, ctx.data, task, { peers }).title}…`);
+    const data = await d.ai.runTask(acc, rec, ctx.data, task, {
+      peers: [...peers],
+      ...(o.signal ? { signal: o.signal } : {}),
+      onRepair: n => {
+        log('↻ ' + d.t('lang.claude.fixes', { n }));
       },
     });
     const line = await applyAndSave(acc, rec, ctx, task, data);
@@ -330,87 +328,40 @@ export function courseJobs(d: CourseJobsDeps): CourseJobs {
       task = rec ? d.core().langTaskById(rec, taskId) : null;
     if (!rec || !task) throw new Error(d.t('lang.claude.taskClosedCopy'));
     const ctx = await contentFor(acc, rec);
-    return d.core().langTaskText(rec, ctx.data, task, { mode: 'paste', peers: await peersFor(task) });
+    return d.ai.taskText(rec, ctx.data, task, [...(await peersFor(task))]);
   }
   async function paste(acc: string, cid: string, taskId: string, text: string): Promise<PasteResult> {
     const rec = getRec(acc, cid),
       task = rec ? d.core().langTaskById(rec, taskId) : null;
     if (!rec || !task) return { errors: [d.t('lang.claude.taskClosedCopy')] };
-    let ans: unknown;
-    try {
-      ans = d.llm.parseJSON(text);
-    } catch {
-      return { errors: [d.t('lang.claude.notJSON')] }; // the learner's paste is not JSON: they are told
-    }
     const ctx = await contentFor(acc, rec),
-      errs = d.core().checkLangAnswer(rec, ctx.data, task, ans, { peers: await peersFor(task) });
-    if (errs.length) return { errors: errs };
-    return { ok: true, line: await applyAndSave(acc, rec, ctx, task, ans) };
+      r = d.ai.checkPasted(rec, ctx.data, taskId, text, [...(await peersFor(task))]);
+    if (!r.ok)
+      return {
+        errors: r.reason === 'refused' ? r.errors : [d.t(r.reason === 'not-json' ? 'lang.claude.notJSON' : 'lang.claude.taskClosedCopy')],
+      };
+    return { ok: true, line: await applyAndSave(acc, rec, ctx, task, r.answer) };
   }
 
   /* ---------- 💬 the connector's answers ---------- */
-  let chain: Promise<number> = Promise.resolve(0);
-  async function poll1(acc: string, only: string | null): Promise<number> {
-    const IN = d.core().LANGJOBS.IN,
-      listing = d.cloud.signedIn(acc) ? d.cloud.rows(IN) : null;
-    if (!listing) return 0;
-    let n = 0;
-    try {
-      const rows = [...(await listing)].filter(r => !only || r.key.startsWith(IN + only + ':')).sort((a, b) => a.key.localeCompare(b.key));
-      if (!rows.length) return 0;
-      await d.cloud.pull(acc).catch((e: unknown) => {
-        d.report(e, 'lang.jobs.poll.pull'); // the newest record (another device may have merged some of them)
-      });
-      const ctxs: Record<string, { data: LangCourseData; patch?: LangPatch }> = {},
-        done: string[] = [];
-      for (const r of rows) {
-        const cid = r.key.slice(IN.length).split(':')[0] ?? '',
-          e = parse(r.value),
-          rec = getRec(acc, cid);
-        if (!rec || !isObj(e)) {
-          if (!isObj(e) || d.clock.now() - (Date.parse(r.updated_at ?? '') || 0) > WEEK) done.push(r.key);
-          continue;
-        }
-        const task = d.core().langTaskById(rec, String(e['task']));
-        if (!task) {
-          done.push(r.key); // merged already (here or on another device)
-          continue;
-        }
-        try {
-          const ctx = (ctxs[cid] ??= await contentFor(acc, rec));
-          const errs = d.core().checkLangAnswer(rec, ctx.data, task, e['data'], { peers: await peersFor(task) });
-          if (errs.length) {
-            d.report(new Error('answer refused: ' + errs.slice(0, 3).join('; ')), 'lang.jobs.poll.refused');
-            task.status = 'refused';
-            task.error = errs.slice(0, 5).join('; ');
-            task.errorInfo = null;
-            putRec(acc, rec);
-          } else {
-            await applyAndSave(acc, rec, ctx, task, e['data']);
-            n++;
-          }
-          done.push(r.key);
-        } catch (x) {
-          d.report(x, 'lang.jobs.poll.merge');
-        }
-      }
-      if (n)
-        await d.cloud.push(acc).catch((x: unknown) => {
-          d.report(x, 'lang.jobs.poll.push'); // the records reach the cloud before their answers leave the inbox
-        });
-      for (const k of done)
-        await d.cloud.drop(k).catch((x: unknown) => {
-          d.report(x, 'lang.jobs.poll.drop');
-        });
-      if (n) d.toast('✨ ' + d.t('lang.claude.merged', { n }), 3500);
-    } catch (x) {
-      d.report(x, 'lang.jobs.poll');
-    }
+  /** Each answer checked again and merged here, then the inbox emptied; the in-lesson Claude runs one poll at a time. */
+  async function poll(acc: string, o: { readonly only?: string | null } = {}): Promise<number> {
+    const n = await d.ai.pollInbox(
+      acc,
+      {
+        record: cid => getRec(acc, cid),
+        putRecord: rec => {
+          putRec(acc, rec);
+        },
+        content: rec => contentFor(acc, rec),
+        peers: async () => [...(await d.library())],
+        apply: (rec, ctx, task, data) => applyAndSave(acc, rec, ctx, task, data),
+      },
+      { only: o.only ?? null },
+    );
+    if (n) d.toast('✨ ' + d.t('lang.claude.merged', { n }), 3500);
     return n;
   }
-  /** One poll at a time: a second call waits for the running one, then looks again. */
-  const poll = (acc: string, o: { readonly only?: string | null } = {}): Promise<number> =>
-    (chain = chain.catch(() => 0).then(() => poll1(acc, o.only ?? null)));
   let timer: TimerHandle | null = null;
   function startPolling(acc: string): void {
     if (timer) d.clock.clearTimeout(timer);

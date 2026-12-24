@@ -1,281 +1,322 @@
 /**
- * The browser's speech services as the SpeechDevice port (src/ports/speech.ts): speechSynthesis, SpeechRecognition (or its
- * webkit name) and getUserMedia + MediaRecorder. Every global is read when it is used (a page may get them late, a test
- * replaces them), and the engines' known traps are handled here:
- *   · speak() is called inside the click when it can (Safari drops speech started after an await);
- *   · the utterance stays referenced until it ends (Chrome goes silent when it is garbage-collected);
- *   · a paused or stuck queue is resumed, and speak() never follows cancel() in the same tick (Chrome drops the new one);
- *   · an attempt that never starts (nothing fires) is tried again with the next one; an engine that never says it ended is
- *     taken as done after maxMs.
+ * The browser's Speech port (src/ports/speech.ts): speechSynthesis + SpeechSynthesisUtterance, getUserMedia +
+ * MediaRecorder (a recording kept in memory as an object URL), SpeechRecognition / webkitSpeechRecognition.
+ *
+ * Robust against the browsers' known traps (moved from engine/lang/98_speech.js say()):
+ *  • speak() is called inside the caller's turn when nothing is speaking (Safari drops speech started after an await);
+ *  • the utterance is kept referenced until it ends (Chrome stops firing events and goes silent when it is collected);
+ *  • a paused or stuck queue is resumed; speak() never follows cancel() in the same tick (Chrome then drops it): after a
+ *    cancel the attempt waits CANCEL_GAP_MS;
+ *  • an attempt that never starts within START_MS fails with code '' (the caller tries the next way); one that started
+ *    is taken as said after a generous time even when the engine never fires 'end'.
+ * Platform objects are looked up at each call (the page's mocks and late globals are seen; the root also loads in a bare vm).
  */
-import type { SpeakAttempt, SpeakOptions, SpeakResult, SpeechDevice, SpeechRecording, SpeechVoice } from '../../ports/speech.ts';
+import { err, ok, type AsyncResult } from '../../kernel/result.ts';
+import type { Unsubscribe } from '../../ports/common.ts';
+import type {
+  Recording,
+  RecordingClip,
+  SpeechCapabilities,
+  SpeechFailure,
+  SpeechPort,
+  Utterance,
+  UtterOutcome,
+  VoiceInfo,
+} from '../../ports/speech.ts';
 
-/** What the adapter uses of a window (the browser's own names). */
-export interface SpeechWindow {
-  readonly speechSynthesis?: SpeechSynthesis;
-  readonly SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance;
-  readonly SpeechRecognition?: RecognizerCtor;
-  readonly webkitSpeechRecognition?: RecognizerCtor;
-  readonly MediaRecorder?: typeof MediaRecorder;
-  readonly navigator?: { readonly mediaDevices?: { getUserMedia?(c: MediaStreamConstraints): Promise<MediaStream> } };
-  readonly URL?: { createObjectURL(b: Blob): string; revokeObjectURL(u: string): void };
-  setTimeout(fn: () => void, ms: number): number;
-  clearTimeout(id: number | undefined): void;
+/** A native voice (SpeechSynthesisVoice) as the adapter reads it. */
+interface NativeVoice {
+  readonly name: string;
+  readonly lang: string;
+  readonly localService?: boolean;
+  readonly default?: boolean;
 }
-
-interface RecognitionResultList {
-  readonly length: number;
-  readonly [i: number]: ArrayLike<{ readonly transcript: string }> | undefined;
+interface NativeUtterance {
+  text: string;
+  lang: string;
+  rate: number;
+  voice: NativeVoice | null;
+  onstart: ((e: unknown) => void) | null;
+  onend: ((e: unknown) => void) | null;
+  onerror: ((e: { readonly error?: string } | undefined) => void) | null;
 }
-/** The members of SpeechRecognition the adapter uses (the DOM library does not type it). */
-export interface Recognizer {
+interface NativeSynth {
+  readonly speaking?: boolean;
+  readonly pending?: boolean;
+  readonly paused?: boolean;
+  getVoices(): readonly NativeVoice[] | null | undefined;
+  speak(u: NativeUtterance): void;
+  cancel(): void;
+  resume?(): void;
+  addEventListener?(type: string, f: () => void, o?: unknown): void;
+  removeEventListener?(type: string, f: () => void, o?: unknown): void;
+}
+interface NativeRecorder {
+  readonly state: string;
+  ondataavailable: ((e: { readonly data?: { readonly size: number; readonly type?: string } }) => void) | null;
+  onstop: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+interface NativeStream {
+  getTracks?(): readonly { stop(): void }[];
+}
+interface NativeRecognition {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
   continuous: boolean;
-  onresult: ((e: { readonly results: RecognitionResultList }) => void) | null;
+  onresult: ((e: { readonly results: ArrayLike<ArrayLike<{ readonly transcript: string }>> }) => void) | null;
   onerror: ((e: { readonly error?: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
 }
-export type RecognizerCtor = new () => Recognizer;
 
-/** How long an attempt may take to start before the next one is tried. */
-const START_MS = 2500;
+/** What the adapter uses of the page (the real window, or a fake in tests). */
+export interface SpeechPage {
+  readonly speechSynthesis?: NativeSynth;
+  readonly SpeechSynthesisUtterance?: new (text: string) => NativeUtterance;
+  readonly MediaRecorder?: new (stream: NativeStream) => NativeRecorder;
+  readonly SpeechRecognition?: (new () => NativeRecognition) | null;
+  readonly webkitSpeechRecognition?: (new () => NativeRecognition) | null;
+  readonly navigator?: { readonly mediaDevices?: { getUserMedia?(c: { audio: boolean }): Promise<NativeStream> } };
+  readonly URL?: { createObjectURL(b: unknown): string; revokeObjectURL(u: string): void };
+  readonly Blob?: new (parts: readonly unknown[], o?: { type?: string }) => unknown;
+  setTimeout(f: () => void, ms: number): unknown;
+  clearTimeout(h: unknown): void;
+}
 
-/** Where an engine's unexpected throw goes (the ErrorReporter at the composition root); the device carries on without it. */
-export type SpeechReport = (e: unknown, where: string) => void;
+/** How long an attempt may take to start; the gap after a cancel; how long a started one may speak without 'end'. */
+export const START_MS = 2500;
+export const CANCEL_GAP_MS = 120;
+const endMs = (text: string): number => 4000 + text.length * 180;
 
-export function browserSpeech(win: SpeechWindow, report: SpeechReport = () => undefined): SpeechDevice {
-  const synth = (): SpeechSynthesis | null => {
+const failure = (e: unknown, code?: string): SpeechFailure => {
+  const x = e as { name?: string; message?: string } | null | undefined;
+  const message = x?.name || x?.message || (typeof e === 'string' ? e : '') || code || 'error';
+  return { code: code ?? (x?.message || x?.name || 'error'), message };
+};
+/** Calls an engine method that throws on some browsers (resume, cancel, a track's stop) → whether it ran; either way the
+    caller goes on (it is only a nudge, or there was nothing to stop). */
+const tried = (f: () => void): boolean => {
+  try {
+    f();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export function browserSpeech(page: SpeechPage = globalThis as unknown as SpeechPage): SpeechPort {
+  const synth = (): NativeSynth | null => {
     try {
-      return win.speechSynthesis && win.SpeechSynthesisUtterance ? win.speechSynthesis : null;
+      return page.speechSynthesis && page.SpeechSynthesisUtterance ? page.speechSynthesis : null;
     } catch {
-      return null; // a browser that throws on reading it has none
+      return null; // a browser that throws on reading speechSynthesis (some privacy modes): no synthesis
     }
   };
-  const recognizer = (): RecognizerCtor | null => win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
-  let list: SpeechSynthesisVoice[] = [];
-  /** the utterance being said: kept alive until it ends */
-  let held: SpeechSynthesisUtterance | null = null;
-  const refresh = (): readonly SpeechSynthesisVoice[] => {
+  const recognizer = (): (new () => NativeRecognition) | null => page.SpeechRecognition || page.webkitSpeechRecognition || null;
+  const canRecord = (): boolean => !!(page.navigator?.mediaDevices?.getUserMedia && page.MediaRecorder);
+  const nativeVoices = (): readonly NativeVoice[] => {
     try {
-      list = synth()?.getVoices().slice() ?? [];
+      return synth()?.getVoices() ?? [];
     } catch {
-      list = []; // an engine that cannot list its voices has none to offer
+      return []; // the list cannot be read now: none yet
     }
-    return list;
   };
-  const voices = (): readonly SpeechVoice[] => refresh();
+  /** the utterance speaking now: kept referenced until it ends */
+  let current: NativeUtterance | null = null;
+  const busy = (s: NativeSynth): boolean => {
+    try {
+      return !!(s.speaking || s.pending || s.paused);
+    } catch {
+      return false;
+    }
+  };
 
-  const utterance = (a: SpeakAttempt, o: SpeakOptions, Ctor: typeof SpeechSynthesisUtterance): SpeechSynthesisUtterance => {
-    const u = new Ctor(a.text);
-    u.lang = o.lang;
-    if (!list.length) refresh();
-    const v = a.voice ? list.find(x => x.name === a.voice) : undefined;
-    if (v) u.voice = v;
-    u.rate = o.rate;
-    return u;
-  };
+  function utter(u: Utterance): Promise<UtterOutcome> {
+    const s = synth(),
+      Ctor = page.SpeechSynthesisUtterance;
+    if (!s || !Ctor) return Promise.resolve({ ok: false, code: 'no-synthesis' });
+    return new Promise(resolve => {
+      let over = false,
+        started = false,
+        timer: unknown = null;
+      const x = new Ctor(u.text);
+      x.lang = u.tag;
+      x.rate = u.rate;
+      if (u.voice) x.voice = nativeVoices().find(v => v.name === u.voice) ?? null;
+      const end = (r: UtterOutcome): void => {
+        if (over) return;
+        over = true;
+        if (timer !== null) page.clearTimeout(timer);
+        x.onstart = x.onend = x.onerror = null;
+        if (current === x) current = null;
+        resolve(r);
+      };
+      x.onstart = () => {
+        started = true;
+        if (timer !== null) page.clearTimeout(timer);
+        timer = page.setTimeout(() => {
+          end({ ok: true });
+        }, endMs(u.text)); // some engines never fire 'end'
+      };
+      x.onend = () => {
+        end({ ok: true });
+      };
+      x.onerror = e => {
+        const code = e?.error ?? '';
+        end(code === 'interrupted' || code === 'canceled' ? { ok: true } : { ok: false, code });
+      };
+      current = x;
+      const go = (): void => {
+        if (over) return;
+        tried(() => s.resume?.()); // only a nudge for a stuck queue: an engine without it speaks anyway
+        try {
+          s.speak(x);
+        } catch {
+          end({ ok: false, code: 'speak' });
+        }
+      };
+      if (u.cancelFirst || busy(s)) {
+        tried(() => {
+          s.cancel();
+        }); // the new one waits the gap either way
+        page.setTimeout(go, CANCEL_GAP_MS);
+      } else go();
+      timer = page.setTimeout(() => {
+        let speaking = false;
+        try {
+          speaking = !!s.speaking;
+        } catch {
+          speaking = false;
+        }
+        if (!started && !speaking) end({ ok: false, code: '' }); // never started: the caller tries the next way
+      }, START_MS);
+    });
+  }
+
+  async function record(): AsyncResult<Recording, SpeechFailure> {
+    const media = page.navigator?.mediaDevices,
+      Rec = page.MediaRecorder;
+    if (!media?.getUserMedia || !Rec) return err({ code: 'no-recording', message: 'no-recording' });
+    let stream: NativeStream;
+    try {
+      stream = await media.getUserMedia({ audio: true });
+    } catch (e) {
+      return err(failure(e, (e as { name?: string } | null)?.name === 'NotAllowedError' ? 'not-allowed' : 'audio-capture'));
+    }
+    let rec: NativeRecorder;
+    try {
+      rec = new Rec(stream);
+    } catch (e) {
+      for (const t of stream.getTracks?.() ?? []) t.stop();
+      return err(failure(e, 'no-recording'));
+    }
+    const chunks: { readonly size: number; readonly type?: string }[] = [];
+    rec.ondataavailable = e => {
+      if (e.data && e.data.size) chunks.push(e.data);
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      for (const t of stream.getTracks?.() ?? []) t.stop();
+      return err(failure(e, 'no-recording'));
+    }
+    return ok({
+      stop: () =>
+        new Promise<RecordingClip>(resolve => {
+          rec.onstop = () => {
+            for (const t of stream.getTracks?.() ?? [])
+              tried(() => {
+                t.stop();
+              }); // a track already gone: the microphone is off
+            const type = chunks[0]?.type || 'audio/webm';
+            const blob = page.Blob ? new page.Blob(chunks, { type }) : chunks;
+            const url = page.URL ? page.URL.createObjectURL(blob) : '';
+            resolve({
+              url,
+              type,
+              release: () => {
+                if (url) page.URL?.revokeObjectURL(url);
+              },
+            });
+          };
+          if (rec.state === 'recording') rec.stop();
+          else rec.onstop();
+        }),
+    });
+  }
+
+  function recognize(o: { readonly tag: string; readonly alternatives: number }): AsyncResult<readonly string[], SpeechFailure> {
+    const R = recognizer();
+    if (!R) return Promise.resolve(err({ code: 'no-recognition', message: 'no-recognition' }));
+    return new Promise(resolve => {
+      let got: string[] | null = null,
+        over = false;
+      const fin = (r: Awaited<AsyncResult<readonly string[], SpeechFailure>>): void => {
+        if (over) return;
+        over = true;
+        resolve(r);
+      };
+      let rec: NativeRecognition;
+      try {
+        rec = new R();
+      } catch (e) {
+        fin(err(failure(e, 'no-recognition')));
+        return;
+      }
+      rec.lang = o.tag;
+      rec.interimResults = false;
+      rec.maxAlternatives = o.alternatives;
+      rec.continuous = false;
+      rec.onresult = e => {
+        const r = e.results[e.results.length - 1] ?? e.results[0];
+        got = [];
+        for (let i = 0; i < (r?.length ?? 0); i++) {
+          const a = r?.[i];
+          if (a) got.push(a.transcript);
+        }
+      };
+      rec.onerror = e => {
+        const code = e.error || 'error';
+        fin(err({ code, message: code }));
+      };
+      rec.onend = () => {
+        fin(ok(got ?? []));
+      };
+      try {
+        rec.start();
+      } catch (e) {
+        fin(err(failure(e)));
+      }
+    });
+  }
 
   return {
-    canSpeak: () => synth() !== null,
-    canRecognize: () => recognizer() !== null,
-    canRecord: () => !!(win.navigator?.mediaDevices?.getUserMedia && win.MediaRecorder),
-    voices,
-    loadVoices(ms = 1200): Promise<readonly SpeechVoice[]> {
-      refresh();
-      const S = synth();
-      if (list.length || !S) return Promise.resolve(list);
-      return new Promise(res => {
-        let over = false;
-        const end = (): void => {
-          if (over) return;
-          over = true;
-          res(refresh());
-        };
-        try {
-          S.addEventListener('voiceschanged', end, { once: true });
-        } catch (e) {
-          report(e, 'speech.voiceschanged'); // an engine without the event: the timer below ends the wait
-        }
-        win.setTimeout(end, ms);
-      });
-    },
-    onVoicesChanged(fn: () => void): () => void {
-      const S = synth();
-      if (!S) return () => undefined;
-      const on = (): void => {
-        refresh();
-        fn();
+    capabilities: (): SpeechCapabilities => ({ synth: !!synth(), record: canRecord(), recognize: !!recognizer() }),
+    voices: (): readonly VoiceInfo[] =>
+      nativeVoices().map(v => ({ name: v.name, lang: v.lang, localService: !!v.localService, default: !!v.default })),
+    onVoicesChanged(listener): Unsubscribe {
+      const s = synth();
+      if (!s?.addEventListener) return () => undefined;
+      const f = (): void => {
+        listener();
       };
       try {
-        S.addEventListener('voiceschanged', on);
-        S.getVoices(); // some engines start filling the list only when asked
+        s.addEventListener('voiceschanged', f);
       } catch {
-        return () => undefined; // no event: the list is read again when it is needed
+        return () => undefined; // an engine without the event: the voices are read again at each use
       }
       return () => {
-        S.removeEventListener('voiceschanged', on);
+        tried(() => s.removeEventListener?.('voiceschanged', f)); // an engine gone with the page: nothing listens any more
       };
     },
-    speak(attempts: readonly SpeakAttempt[], o: SpeakOptions): Promise<SpeakResult> {
-      const S = synth(),
-        Ctor = win.SpeechSynthesisUtterance;
-      if (!S || !Ctor || !attempts.length) return Promise.resolve({ ok: false, code: 'no-synthesis' });
-      if (!list.length) refresh();
-      return new Promise(res => {
-        let over = false,
-          k = -1,
-          timer: number | undefined,
-          cur: SpeechSynthesisUtterance | null = null;
-        const end = (ok: boolean, code = ''): void => {
-          if (over) return;
-          over = true;
-          win.clearTimeout(timer);
-          if (held === cur) held = null;
-          res({ ok, code });
-        };
-        const next = (code: string): void => {
-          win.clearTimeout(timer);
-          k++;
-          const a = attempts[k];
-          if (!a) {
-            end(false, code || 'no-start');
-            return;
-          }
-          const u = utterance(a, o, Ctor);
-          cur = u;
-          let started = false;
-          u.onstart = () => {
-            started = true;
-            win.clearTimeout(timer);
-            timer = win.setTimeout(() => {
-              end(true);
-            }, o.maxMs);
-          };
-          u.onend = () => {
-            end(true);
-          };
-          u.onerror = e => {
-            const er = e.error;
-            if (er === 'interrupted' || er === 'canceled') {
-              end(true);
-              return;
-            }
-            u.onerror = u.onend = null;
-            next(er);
-          };
-          held = u;
-          const go = (): void => {
-            if (over || cur !== u) return;
-            try {
-              S.resume();
-            } catch (e) {
-              report(e, 'speech.resume'); // nothing to resume: speak anyway
-            }
-            try {
-              S.speak(u);
-            } catch {
-              next('speak');
-            }
-          };
-          let busy = false;
-          try {
-            busy = S.speaking || S.pending || S.paused;
-          } catch {
-            busy = false;
-          }
-          if (busy || k) {
-            try {
-              S.cancel();
-            } catch (e) {
-              report(e, 'speech.cancel'); // nothing queued: go on
-            }
-            win.setTimeout(go, 120);
-          } else go();
-          timer = win.setTimeout(() => {
-            let sp = false;
-            try {
-              sp = S.speaking;
-            } catch {
-              sp = false;
-            }
-            if (!started && !sp && !over && cur === u) {
-              u.onerror = u.onend = null;
-              next('');
-            }
-          }, START_MS);
-        };
-        next('');
-      });
+    utter,
+    cancel() {
+      tried(() => synth()?.cancel()); // nothing is speaking that could be stopped
     },
-    cancel(): void {
-      try {
-        synth()?.cancel();
-      } catch (e) {
-        report(e, 'speech.cancel');
-      }
-    },
-    hear(lang: string): Promise<string[]> {
-      return new Promise((res, rej) => {
-        const R = recognizer();
-        if (!R) {
-          rej(new Error('no-recognition'));
-          return;
-        }
-        const rec = new R();
-        let got: string[] | null = null;
-        rec.lang = lang;
-        rec.interimResults = false;
-        rec.maxAlternatives = 5;
-        rec.continuous = false;
-        rec.onresult = e => {
-          const r = e.results[e.results.length - 1] ?? e.results[0];
-          got = [];
-          for (let i = 0; i < (r?.length ?? 0); i++) {
-            const t = r?.[i]?.transcript;
-            if (t !== undefined) got.push(t);
-          }
-        };
-        rec.onerror = e => {
-          rej(new Error(e.error ?? 'error'));
-        };
-        rec.onend = () => {
-          res(got ?? []);
-        };
-        try {
-          rec.start();
-        } catch (e) {
-          rej(e instanceof Error ? e : new Error(String(e)));
-        }
-      });
-    },
-    async record(): Promise<SpeechRecording> {
-      const get = win.navigator?.mediaDevices?.getUserMedia?.bind(win.navigator.mediaDevices),
-        MR = win.MediaRecorder,
-        U = win.URL;
-      if (!get || !MR || !U) throw new Error('no-recording');
-      const stream = await get({ audio: true });
-      const chunks: Blob[] = [];
-      const rec = new MR(stream);
-      rec.ondataavailable = e => {
-        if (e.data.size) chunks.push(e.data);
-      };
-      rec.start();
-      return {
-        stop: () =>
-          new Promise<string>(res => {
-            rec.onstop = () => {
-              for (const t of stream.getTracks()) t.stop();
-              res(U.createObjectURL(new Blob(chunks, { type: chunks[0]?.type ?? 'audio/webm' })));
-            };
-            rec.stop();
-          }),
-      };
-    },
-    release(url: string): void {
-      win.URL?.revokeObjectURL(url);
-    },
+    record,
+    recognize,
   };
 }

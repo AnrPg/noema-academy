@@ -71,3 +71,23 @@ test('the 🔔 news of this device: kept, dismissed, cleared, and every change i
   assert.equal(n.list(null).length, 1);
   assert.ok(kv.get('noema-notices:local'));
 });
+
+test('a device-only key written through the account store is not timed for the sync (no account "evice", no listener)', () => {
+  const kv = mapKv(),
+    store = new AccountKv(
+      kv,
+      () => 7,
+      () => undefined,
+    );
+  const told: string[] = [];
+  store.listeners.push((_k, acc) => told.push(acc));
+  store.set('noema-device:curgen:paused', '1');
+  assert.equal(kv.get('noema-device:curgen:paused'), '1');
+  assert.deepEqual(
+    [...kv.map.keys()].filter(k => k.startsWith('noema1:')),
+    [],
+  );
+  assert.deepEqual(told, []);
+  store.set('noema1:anr:a:x', '1');
+  assert.deepEqual(told, ['anr']);
+});

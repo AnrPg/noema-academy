@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Shared helpers for the language courses (docs/LANGUAGES.md): feature cells, vowel marks, Chinese and pinyin, sentences
-from their tokens. The one source is src/features/languages/domain/langlib.ts (the JavaScript twin engine/langcore.js is
+from their tokens. The one source is src/features/languages/domain/langlib.ts (the language runtime, which replaced engine/langcore.js, is
 checked against the same vectors, tests/fixtures/lang-vectors.json); this file hands each call over to it through
 noema_core.py (one node process, build/noema-tools.cjs serve, kept for the many small calls). nfc is Python's own
 Unicode normalization (the same in both)."""

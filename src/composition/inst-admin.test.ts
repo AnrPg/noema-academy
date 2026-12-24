@@ -155,8 +155,20 @@ describe('the screens', () => {
     const yes = await until(() => [...(row(gone)?.querySelectorAll('button') ?? [])].find(b => /Yes, remove/.test(b.textContent)));
     yes.click();
     await until(() => !row(gone));
-    // a link added, then removed
-    const lf = (el.querySelector('#am-kind') as HTMLElement).closest('form') as HTMLFormElement;
+    // R2-S3-04: one compact row each, its commands in "Manage"; the search finds by name
+    assert.ok(row(DEMO.teacher)?.querySelector('details.am-manage'));
+    const search = el.querySelector<HTMLFormElement>('form.am-filter') as HTMLFormElement;
+    (search.querySelector('input[name="q"]') as HTMLInputElement).value = 'chloe';
+    submit(search);
+    await until(() => !row(DEMO.teacher) && row(DEMO.learners[2] ?? ''));
+    (search.querySelector('input[name="q"]') as HTMLInputElement).value = '';
+    submit(search);
+    await until(() => row(DEMO.teacher));
+    // a link added, then removed (its part opens first, and reads the members then)
+    const part = el.querySelector<HTMLDetailsElement>('details.am-part') as HTMLDetailsElement;
+    part.open = true;
+    part.dispatchEvent(new Event('toggle'));
+    const lf = (await until(() => el.querySelector('#am-kind'))).closest('form') as HTMLFormElement;
     set(el, '#am-from', DEMO.teacher);
     set(el, '#am-kind', 'teacher_of');
     set(el, '#am-to', DEMO.learners[2] ?? '');
@@ -192,13 +204,28 @@ describe('the screens', () => {
   });
 
   test('audit: the log, a filter, the chain intact', async () => {
-    const el = await mountInstScreen('admin.audit', await fake.context(DEMO.owner, demo.school.id));
+    const ctx = await fake.context(DEMO.owner, demo.school.id);
+    let walks = 0;
+    const verifyChain = ctx.ops.auditVerifyChain.bind(ctx.ops);
+    const ops = { ...ctx.ops, auditVerifyChain: (i: Parameters<typeof verifyChain>[0]) => (walks++, verifyChain(i)) };
+    const el = await mountInstScreen('admin.audit', { ...ctx, ops });
     await until(() => el.querySelectorAll('.ia-item').length > 0);
-    (el.querySelector('.ia-head button') as HTMLButtonElement).click();
+    // R2-S3-07: the actions in words, what they were about by name, never an id or a code on screen
+    assert.match(text(el), /Created the institution|Signed the data agreement|Created a class/);
+    const shown = el.cloneNode(true) as Element;
+    shown.querySelectorAll('noema-tip').forEach(t => {
+      t.remove();
+    });
+    assert.doesNotMatch(text(shown), /[0-9a-f]{8}-[0-9a-f]{4}-|\btn_|org\.create_tenant/);
+    // R2-S3-13: a second press while the check runs starts nothing
+    const verify = el.querySelector('.ia-head button') as HTMLButtonElement;
+    verify.click();
+    verify.click();
     await until(() => /Intact/.test(text(el)));
+    assert.equal(walks, 1, 'one walk of the chain');
     assert.match(text(el), /anchor/i, 'the last anchor, verified or not');
     assert.doesNotMatch(text(el), /By [0-9a-f]{8}-/, 'S3-02: a person by name');
-    set(el, '#aa-action', 'no.such_operation');
+    set(el, '#aa-action', 'tutor.refund');
     submit(el.querySelector('form') as HTMLFormElement);
     await until(() => /No entries match/.test(text(el)));
   });

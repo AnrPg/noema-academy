@@ -174,3 +174,17 @@ test('concurrent requests on a cold cache share one JWKS fetch; a failing JWKS i
   await down.verify(t);
   assert.equal(calls, 2);
 });
+
+test('S1-03 (round 2): an opaque sb_secret_ key is the service when its SHA-256 digest is configured; any other is refused', async () => {
+  const key = 'sb_secret_' + 'A1b2C3d4'.repeat(4);
+  const digest = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))).toString('hex');
+  const v = jwtVerifier({ serviceKeyDigests: [digest.toUpperCase()], fetch, now: () => NOW, subtle: crypto.subtle });
+  const svc = await v.verify(key);
+  assert.ok(svc.ok);
+  assert.equal(svc.value.subject, 'service:key');
+  assert.equal(svc.value.role, 'service_role');
+  assert.equal((await v.verify(key + 'x')).ok, false, 'another key');
+  assert.equal((await v.verify('sb_publishable_' + 'x'.repeat(20))).ok, false, 'a publishable key is no service');
+  const none = jwtVerifier({ fetch, now: () => NOW, subtle: crypto.subtle });
+  assert.equal((await none.verify(key)).ok, false, 'no digest configured: refused');
+});

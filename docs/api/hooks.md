@@ -400,6 +400,7 @@ Input:
           "GradeScaleDefined",
           "GradesLocked",
           "GrantIssued",
+          "GrantRevoked",
           "GroupFormed",
           "GroupsFormed",
           "GuardianConsentRequested",
@@ -537,7 +538,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 208
+      "maxItems": 209
     },
     "description": {
       "type": "string",

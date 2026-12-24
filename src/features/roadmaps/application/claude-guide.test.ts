@@ -192,7 +192,7 @@ test('consentPlan: ask, go on when the server decided, sign in again once after 
   assert.ok(again.ok && again.value.kind === 'signInAgain');
   assert.equal(cloud.out, 1, 'signed out here');
   const twice = await consentPlan(cloud, 'az', true);
-  assert.ok(!twice.ok && twice.error === expired, 'asked once only');
+  assert.ok(!twice.ok && twice.error.code === 'auth.session_expired' && twice.error.cause === expired, 'asked once only');
   const other = await consentPlan(
     fakeCloud(() => Promise.reject(new Error('unknown id'))),
     'nope',

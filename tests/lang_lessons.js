@@ -60,7 +60,7 @@ async function runThrough(page, wrongIn = []) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await wait(1200);
   const card = page.locator('.lx-lessonbtn');
   ok(await card.count() === 1 && /S00/.test(await card.innerText()) && /Arabic · 🇮🇱 Hebrew · 🇨🇳 Chinese · 🇩🇪 German/.test(await card.innerText()), 'home: the next lesson is S00, for all four languages together');

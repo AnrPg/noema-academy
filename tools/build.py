@@ -343,7 +343,7 @@ def build_site(metas):
     # 🛡 the same stamp alone: an open tab of an older build sees it is old (NoemaCore.roadmaps.jobs App.stale, src/features/roadmaps/application/jobs.ts) and reloads
     wt(os.path.join(out, 'build.json'), stamp.split(' = ', 1)[1].rsplit(';</script>', 1)[0])
     os.makedirs(os.path.join(out, 'engine'))
-    for f in ('langcore.js', 'langui.js', 'langui.css'):
+    for f in ('langui.js', 'langui.css'):   # (the course runtime is build/langcore.js, a lazy piece copied with the bundles below)
         if os.path.exists(os.path.join(ENGINE, f)): shutil.copy(os.path.join(ENGINE, f), os.path.join(out, 'engine', f))
     for m in LANG_METAS:
         for k in ('path', 'profiles'):
@@ -413,7 +413,7 @@ def build_site(metas):
 # the UI catalogs (any locale offline; not the test pseudo-locales), the language-course UI, the activity author's files
 # (#/author), the web manifest and its icons. Packs and data are not in it (network first, the last copy offline).
 APP_AREAS = ()   # the areas of the app on the frame, in index.html's order (none left: every area is TS now)
-SHELL_EXTRA = ('engine/engine.js', 'engine/i18n/*.js', 'engine/langcore.js', 'engine/langui.js', 'engine/langui.css', 'engine/activity_author_schemas.js',
+SHELL_EXTRA = ('engine/engine.js', 'engine/i18n/*.js', 'engine/langui.js', 'engine/langui.css', 'engine/activity_author_schemas.js',
                'build/*.js', 'manifest.webmanifest', 'icons/*.png', 'icons/*.svg', 'fonts/*.css',
                'engine/vendor/sqljs/1.13.0/sql-wasm.*')   # sql-wasm.*: SQLite of code@1 sql items (about 700 KB), so they run offline at once; build/*.js: the page bundles and every Worker bundle (offline on first use)
 def write_service_worker(out):
@@ -500,7 +500,8 @@ LANG_SKILL_TOOLS = ['validate_lang.py', 'lang_refcheck.py', 'langlib.py', 'lang_
 INTERACTIVE_P6 = ('INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md', 'INTERACTIVE_CODE.md')   # (+ code@1, the learner's code: docs/adr/052)
 def lang_builder_files():
     """The skill noema-language-builder (docs/LANGUAGES.md §10.2): (source, path inside the skill folder). The playbook, the brief
-    templates and mkbrief.py travel with it, and langcore.js for the read-back and the package check, so it works without the repo."""
+    templates and mkbrief.py travel with it, and langcore.js for the read-back and the package check, so it works without the repo
+    (scripts/langcore.js is the language runtime for Node, build/langcore-node.cjs, src/features/languages/domain)."""
     src = os.path.join(ROOT, 'skill', 'noema-language-builder'); out = []
     for f in sorted(glob.glob(os.path.join(src, '**', '*'), recursive=True)):
         if os.path.isfile(f) and '__pycache__' not in f: out.append((f, os.path.relpath(f, src).replace(os.sep, '/')))
@@ -508,7 +509,7 @@ def lang_builder_files():
     # the checks of validate_lang.py, langlib.py, lang_script.py, lang_course.py and lang_facade.py are TypeScript (src/features/languages/domain),
     # run in node through noema_core.py and the bridge build/noema-tools.cjs (the pack builder's zip carries both already)
     out += [(os.path.join(ROOT, 'tools', 'noema_core.py'), 'scripts/noema_core.py'), (os.path.join(BUILD, 'noema-tools.cjs'), 'scripts/noema-tools.cjs')]
-    out += [(os.path.join(ROOT, 'tools', 'lang_sources', 'mkbrief.py'), 'scripts/mkbrief.py'), (os.path.join(ENGINE, 'langcore.js'), 'scripts/langcore.js'),
+    out += [(os.path.join(ROOT, 'tools', 'lang_sources', 'mkbrief.py'), 'scripts/mkbrief.py'), (os.path.join(BUILD, 'langcore-node.cjs'), 'scripts/langcore.js'),
             # langcore's words for learners come from the UI catalog: in Node it reads the English one through scripts/i18n/node.js (docs/i18n.md)
             (os.path.join(ROOT, 'tools', 'i18n', 'node.js'), 'scripts/i18n/node.js'), (os.path.join(ENGINE, 'vendor', 'intl-messageformat.iife.js'), 'scripts/i18n/intl-messageformat.iife.js'),
             (os.path.join(ENGINE, 'i18n', 'en.js'), 'scripts/i18n/en.js'), (os.path.join(ENGINE, 'i18n.js'), 'scripts/i18n/i18n.js'),
@@ -630,7 +631,8 @@ def public_config():
 # the app's own code the connector runs, in load order (pack checks; curriculum tasks, checks and how answers change a
 # curriculum; pictures; language courses): src/connector/engine/sources.ts lists them and tools/connector_bundle.mjs bundles
 # each as its text. The data contracts and the engine library are ES modules the connector's composition root hands them.
-CONNECTOR_ENGINE = ('engine/llm.js', 'engine/imglib.js', 'engine/langcore.js')
+# (the language courses' runtime is TypeScript: src/composition/connector.ts hands it over as NoemaLang, src/composition/langcore-api.ts)
+CONNECTOR_ENGINE = ('engine/llm.js', 'engine/imglib.js')
 
 def connector_engine_files():
     """The engine files src/connector/engine/sources.ts loads (LEGACY_SOURCES, in order)."""

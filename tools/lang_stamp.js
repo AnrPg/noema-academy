@@ -5,7 +5,7 @@
    glosses can never change what the exercises check. The same function (NoemaLang.masterStamps) runs in the app for courses not built here. */
 'use strict';
 const path = require('path');
-const N = require(path.join(__dirname, '..', 'engine', 'langcore.js'));
+const N = require(path.join(__dirname, '..', 'build', 'langcore-node.cjs'));
 let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', d => { raw += d; });

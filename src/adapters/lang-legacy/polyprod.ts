@@ -1,8 +1,9 @@
 /**
  * The polyglot layer and production (src/ports/lang-screens/polyprod.ts) over the older course runtime: the ⇄ compare lane,
  * the polyglot drills, the ✍️ writing and 📖 reading lanes and the 🎓 language tutor, moved here from engine/lang/80_poly.js
- * and 85_prod.js as they were (the rules stay in langcore, N). The AI calls go through the learner's own key on this device
- * (window.NoemaLLM, engine/llm.js); every text it writes is tokenized and checked against the course's form index.
+ * and 85_prod.js as they were (the rules stay in the runtime, N). The AI calls go through the learner's own key on this device
+ * (the in-lesson Claude, NoemaCore.languages.claude: lesson-ai.ts); every text it writes is tokenized and checked against
+ * the course's form index there.
  */
 import type { ExercisePort } from '../../ports/lang-screens/exercises.ts';
 import type {
@@ -29,6 +30,7 @@ import type {
   WordsNote,
   WriteLane,
 } from '../../ports/lang-screens/polyprod.ts';
+import { pageLessonAi, type LessonAi } from './lesson-ai.ts';
 import type { LangCore, LegacyCourse, LegacyLangData, LegacyLangRuntime, LegacyLearner, LegacySentence } from './runtime.ts';
 
 /** A bridge between two words (N.bridges). */
@@ -65,17 +67,6 @@ interface ParallelGroup {
   readonly gloss: string;
   readonly by: Readonly<Record<string, readonly { readonly id: string }[] | undefined>>;
 }
-interface AiTask {
-  readonly system: string;
-  readonly prompt: string;
-  readonly schema: unknown;
-  readonly name: string;
-  readonly validate?: unknown;
-}
-interface Llm {
-  pick(acc: string | null): unknown;
-  json(o: Record<string, unknown>): Promise<{ readonly data: Record<string, unknown>; readonly provider?: string }>;
-}
 interface Convos {
   newId(): string;
   put(acc: string | null, rec: Record<string, unknown>): Promise<unknown>;
@@ -105,8 +96,6 @@ export interface PolyCore extends LangCore {
     readonly unknown: readonly string[];
   }[];
   readerQuestions(C: LegacyCourse, L: LegacyLearner, code: string, t: unknown, o: Opts): readonly Record<string, unknown>[];
-  readerTask(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): AiTask;
-  tutorTask(C: LegacyCourse, L: LegacyLearner, code: string, ctx: Opts, o: Opts): AiTask;
   romanize(code: string, text: string): string | null;
   translateItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
   rewriteItems(C: LegacyCourse, L: LegacyLearner, code: string, o: Opts): readonly PolyItem[];
@@ -156,7 +145,6 @@ interface WriteSet {
 }
 
 interface WinAi {
-  readonly NoemaLLM?: Llm;
   readonly NoemaConvos?: Convos;
   readonly Noema?: { readonly idb?: unknown; readonly geminiKey?: { set(acc: string | null, v: string): void } };
   readonly NoemaCore?: {
@@ -205,17 +193,11 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
     W.NoemaCore?.errors?.report(e, { where, severity: 'warning' });
   };
   const chatLang = (): string => (rt.UI.prefs['chatLang'] as string | undefined) || course().explainLang;
-  const aiReady = (): boolean => {
-    try {
-      return !!W.NoemaLLM?.pick(rt.UI.acc);
-    } catch (e) {
-      report(e, 'lang.ai.pick');
-      return false;
-    }
-  };
-  const llm = (): Llm => {
-    if (!W.NoemaLLM) throw new Error('no AI on this page (engine/llm.js)');
-    return W.NoemaLLM;
+  const aiReady = (): boolean => !!pageLessonAi(win)?.provider(rt.UI.acc ?? '');
+  const ai = (): LessonAi<LegacyCheck> => {
+    const a = pageLessonAi<LegacyCheck>(win);
+    if (!a) throw new Error('this build has no NoemaCore.languages.claude');
+    return a;
   };
 
   /** A bank sentence, word by word (engine/lang/00_base.js sentenceView). */
@@ -436,28 +418,16 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
     TT.busy = true;
     tell();
     try {
-      const k = known(c),
-        task = rt.N.tutorTask(course(), learner(), c, { ...x }, { k, chatLang: chatLang(), tutorName: tutorName(), native: rt.nativeL() });
-      /* i18n-ignore-start (the prompt for the AI stays English; the reply language is chatLang, set in langcore.tutorTask) */
-      const convo = hist
-        .filter(m => m.role !== 'error')
-        .map(m => `${m.role === 'user' ? 'Learner' : 'Tutor'}: ${m.text}`)
-        .join('\n\n');
-      const r = await llm().json({
-        acc: rt.UI.acc,
-        system: task.system,
-        prompt: `The conversation so far:\n\n${convo}\n\nWrite the tutor's next message.`,
-        schema: task.schema,
-        name: task.name,
-        repairs: 1,
-        maxTokens: 6000,
-      });
-      /* i18n-ignore-end */
-      const target = ((r.data['target'] as unknown[] | undefined) ?? []).filter((t): t is string => typeof t === 'string' && !!t.trim());
-      const checks = target.map(t => rt.N.checkText(course(), c, t, k.R));
+      const r = await ai().tutorReply(rt.UI.acc ?? '', course(), learner(), c, { ...x }, hist, {
+          chatLang: chatLang(),
+          tutorName: tutorName(),
+          native: rt.nativeL(),
+        }),
+        target = r.target.slice(),
+        checks = r.check;
       hist.push({
         role: 'assistant',
-        text: str(r.data['reply']),
+        text: str(r.reply),
         target,
         checks: checks.map(ch => checked(c, ch)),
         note: target.length
@@ -485,30 +455,14 @@ export function legacyPolyProd(base: LegacyLangRuntime, win: Window, exercises: 
       else W.NoemaCore?.storage.kv.set('noema-device:geminiKey:' + (rt.UI.acc ?? ''), v);
     },
     async aiReadText(c) {
-      const C = course(),
-        L = learner(),
-        k = known(c),
-        t = rt.N.readerTask(C, L, c, { k, chatLang: chatLang(), native: rt.nativeL() });
-      const res = await llm().json({
-        acc: rt.UI.acc,
-        system: t.system,
-        prompt: t.prompt,
-        schema: t.schema,
-        name: t.name,
-        validate: t.validate,
-        repairs: 2,
-        maxTokens: 8000,
-      });
-      const sents = (res.data['sentences'] as { text: string; gloss: string }[] | undefined) ?? [];
-      const rows = sents.map(x => ({ x, ch: rt.N.checkText(C, c, x.text, k.R) }));
-      const ok = rows.filter(r => !r.ch.unknown.length && r.ch.unlearned.length <= 1);
+      const res = await ai().readerText(rt.UI.acc ?? '', course(), learner(), c, { chatLang: chatLang(), native: rt.nativeL() }); // only the sentences the tokenizer accepts
       rt.metNew.clear();
-      for (const r of ok) rt.noteNew(c, r.ch.unlearned);
+      for (const r of res.sentences) rt.noteNew(c, r.check.unlearned);
       const out: AiReadText = {
-        title: str(res.data['title']),
-        rows: ok.map(r => ({ sentence: checked(c, r.ch), gloss: r.x.gloss })),
-        kept: ok.length,
-        n: rows.length,
+        title: str(res.title),
+        rows: res.sentences.map(r => ({ sentence: checked(c, r.check), gloss: r.gloss })),
+        kept: res.sentences.length,
+        n: res.all,
       };
       return out;
     },

@@ -241,6 +241,8 @@ end $$;
 -- guardian of a learner marked under age). A part is the rows that are about the subject; what would tell them about
 -- someone else is left out: an anonymous reviewer, the other learners named by an assignment or a reteach group, and a
 -- device's push keys.
+-- The tutor_client_notes part is the notes the subject wrote as a tutor, never those written about them: a tutor's notes
+-- are theirs alone (ADR 042, phase-2 review R2-S2-12).
 create or replace function inst.export_parts(p_tenant text, p_subject text) returns jsonb
   language plpgsql stable security definer set search_path = inst, pg_temp as $$
 declare
@@ -269,7 +271,7 @@ begin
     ('peer_reviews_written',  'select to_jsonb(t) from inst.peer_reviews t where t.tenant_id = $1 and t.reviewer_id = $2'),
     ('peer_reviews_received', 'select case when t.anonymous then to_jsonb(t) - ''reviewer_id'' else to_jsonb(t) end from inst.peer_reviews t where t.tenant_id = $1 and $2 = any(t.authors) and t.status = ''submitted'''),
     ('tutor_clients',         'select to_jsonb(t) from inst.tutor_clients t where t.tenant_id = $1 and t.learner_id = $2'),
-    ('tutor_client_notes',    'select to_jsonb(n) from inst.tutor_client_notes n join inst.tutor_clients c on c.tenant_id = n.tenant_id and c.id = n.client_id where n.tenant_id = $1 and c.learner_id = $2'),
+    ('tutor_client_notes',    'select to_jsonb(n) from inst.tutor_client_notes n where n.tenant_id = $1 and n.tutor_id = $2'),
     ('tutor_bookings',        'select to_jsonb(t) from inst.tutor_bookings t where t.tenant_id = $1 and t.learner_id = $2'),
     ('tutor_packages',        'select to_jsonb(t) from inst.tutor_packages t where t.tenant_id = $1 and t.learner_id = $2'),
     ('tutor_ledger',          'select to_jsonb(t) from inst.tutor_ledger t where t.tenant_id = $1 and t.learner_id = $2'),

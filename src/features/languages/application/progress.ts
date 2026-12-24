@@ -10,7 +10,11 @@
  *  • saveSettings(course, settings, prefs) — a setting.changed of the course for each that changed.
  *  • migrate(account) — the old records again (an older app on another device still writes them; the sync brought a
  *    change): only what is new is added.
- * Events of other devices arrive through the log (the sync's events channel) and are folded here as they come.
+ * Events of other devices arrive through the log (the sync's events channel) and are folded here as they come; onChange tells
+ * the open course (engine/lang/00_base.js) which courses changed by events it did not record itself.
+ *
+ * progressHook(progress, live) is the runtime's ProgressHook (lang-learner.ts): the page's composition installs it, so the
+ * runtime's review / introduce / recordCheck / recordStep / practiceFunction / reviewGlyph / introduceGlyph record here.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
@@ -28,6 +32,8 @@ import {
   type TrackId,
 } from '../domain/progress.ts';
 import { languageMigration, splitKey } from '../domain/progress-migration.ts';
+import type { Learner, Track } from '../domain/lang-types.ts';
+import type { Grade, ProgressHook, ProgressRef } from '../domain/lang-learner.ts';
 
 /** What this needs of the learning log (src/features/study/application/learning-log.ts LearningLog has it). */
 export interface ProgressLog {
@@ -65,6 +71,9 @@ export class LanguageProgress {
   #refolding: Promise<void> | null = null;
   /** Events that arrived while the log was being read for a fold: applied again on the new fold. */
   #during: LearningEvent[] | null = null;
+  /** An event of this service's own is being recorded (the runtime already holds the change). */
+  #own = false;
+  readonly #listeners = new Set<(courses: readonly string[]) => void>();
 
   constructor(deps: LanguageProgressDeps) {
     this.#d = deps;
@@ -86,7 +95,8 @@ export class LanguageProgress {
       this.#during?.push(...events);
       let whole = true;
       for (const e of events) if (!this.#fold.apply(e)) whole = false;
-      if (!whole) void this.#refold();
+      if (!whole) return void this.#refold();
+      if (!this.#own) this.#tell(coursesOf(events));
     });
     const all = await this.#foldAll(account);
     if (!all.ok) return all;
@@ -211,7 +221,9 @@ export class LanguageProgress {
       ['prefs', prefs],
     ] as const) {
       if (value === undefined || same(now[key], value)) continue;
-      const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value } });
+      // a copy: the runtime keeps changing its own object (L.settings, UI.prefs) in place
+      const copy = JSON.parse(JSON.stringify(value)) as unknown;
+      const r = this.#record({ type: 'setting.changed', subject: courseSubject(course), data: { key, value: copy } });
       if (!r.ok) return r;
       n++;
     }
@@ -221,7 +233,35 @@ export class LanguageProgress {
   #record<T extends EventType>(draft: EventDraft<T>): Result<LearningEvent<T>> {
     if (!this.#account || this.#account !== this.#d.log.account)
       return err(new NoemaError('events.closed', 'the language progress is not open'));
-    return this.#d.log.record(draft); // folded by the change listener, synchronously
+    this.#own = true;
+    try {
+      return this.#d.log.record(draft); // folded by the change listener, synchronously
+    } finally {
+      this.#own = false;
+    }
+  }
+
+  /** Is the progress open on this account (the runtime records here)? */
+  isOpen(account: string): boolean {
+    return this.#account === account && this.#d.log.account === account;
+  }
+
+  /** Calls `f(courses)` when courses' progress changed by events this service did not record (another device or tab, a
+      migration, a restore: then every course) → the unsubscribe. */
+  onChange(f: (courses: readonly string[]) => void): Unsubscribe {
+    this.#listeners.add(f);
+    return () => {
+      this.#listeners.delete(f);
+    };
+  }
+  #tell(courses: readonly string[]): void {
+    if (!courses.length) return;
+    for (const f of [...this.#listeners])
+      try {
+        f(courses);
+      } catch (e) {
+        this.#d.errors.report(e, { where: 'languages.progress.listener', severity: 'error' });
+      }
   }
 
   /** Fold the account's events again (a restore, a reset, an event of another device stamped earlier). */
@@ -231,6 +271,7 @@ export class LanguageProgress {
     const run = (async () => {
       const r = await this.#foldAll(acc);
       if (!r.ok) this.#d.errors.report(r.error, { where: 'languages.refold', severity: 'error' });
+      else this.#tell(this.#fold.courses());
     })();
     const tracked: Promise<void> = run.finally(() => {
       if (this.#refolding === tracked) this.#refolding = null;
@@ -271,4 +312,51 @@ function refData(ref: ItemRef): { lang: string; kind: ItemKind; key: string; day
   };
   if (ref.node !== undefined) d.node = ref.node;
   return d;
+}
+
+/** The courses the events are about (in order, once each). */
+function coursesOf(events: readonly LearningEvent[]): string[] {
+  const out = new Set<string>();
+  for (const e of events) if (e.subject?.startsWith('lang:')) out.add(e.subject.slice(5));
+  return [...out];
+}
+
+/**
+ * The runtime's hook (lang-learner.ts ProgressHook) over the progress: what happens to a learner the page keeps (`live(L)`,
+ * the open course's) is recorded as an event, and an answer's track is the one FSRS-6 scheduled. A learner the page does
+ * not keep (a copy for a what-if), or the progress not open on the account in use: passed over (the runtime then schedules
+ * by SM-2 in L alone, as without a hook). A refused event is reported, never thrown at the runtime.
+ */
+export function progressHook(progress: LanguageProgress, live: (L: Learner) => boolean, errors: ErrorReporter): ProgressHook {
+  const on = (L: Learner): boolean => {
+    const acc = progress.account;
+    return !!acc && progress.isOpen(acc) && live(L);
+  };
+  const done = (r: Result<unknown>, where: string): void => {
+    if (!r.ok) errors.report(r.error, { where: 'languages.progress.' + where, severity: 'error' });
+  };
+  const ref = (x: ProgressRef): ItemRef => ({ ...x });
+  return {
+    introduce(L, x) {
+      if (on(L)) done(progress.introduce(L.course, ref(x)), 'introduce');
+    },
+    review(L, x, track, grade: Grade): Track | null {
+      if (!on(L)) return null;
+      const r = progress.review(L.course, ref(x), track, grade);
+      if (!r.ok) {
+        done(r, 'review');
+        return null;
+      }
+      return r.value as Track;
+    },
+    check(L, code, nid, score, day) {
+      if (on(L)) done(progress.check(L.course, code, nid, score, day), 'check');
+    },
+    step(L, code, nid, step, day) {
+      if (on(L)) done(progress.step(L.course, code, nid, step, day), 'step');
+    },
+    practise(L, code, fid, correct, total, day) {
+      if (on(L)) done(progress.practise(L.course, code, fid, correct, total, day), 'practise');
+    },
+  };
 }

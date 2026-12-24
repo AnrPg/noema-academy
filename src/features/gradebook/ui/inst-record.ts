@@ -22,7 +22,9 @@ export class GradesRecord extends GradesScreen {
       replaces = c.query['replaces'],
       learnerId = v('learner'),
       takenAt = dayStart(v('taken')),
-      outcomes = parseOutcomes(v('outcomes')),
+      // the outcomes already used in this class, ticked, and new ones typed (S3-18: no code typed again by hand)
+      ticked = [...form.querySelectorAll<HTMLInputElement>('input[name=known]:checked')].map(x => x.value),
+      outcomes = [...new Set([...ticked, ...parseOutcomes(v('outcomes'))])],
       code = v('reason') as ReasonCode | '';
     const reason = code ? reasonText(code, v('note')) : '';
     void this.command(async idempotencyKey => {
@@ -57,6 +59,7 @@ export class GradesRecord extends GradesScreen {
         const g = b.gradebook;
         const old = replaces ? b.learners.flatMap(l => l.entries).find(e => e.id === replaces) : undefined;
         const title = t(replaces ? 'correctTitle' : 'title');
+        const known = [...new Set(b.learners.flatMap(l => l.entries).flatMap(e => e.outcomes))].sort();
         if (!g)
           return html`<h1>${title}</h1>
             <p class="ia-muted">${this.g('book.none')}</p>
@@ -109,15 +112,28 @@ export class GradesRecord extends GradesScreen {
               t('valueHint', { scale: b.scale?.name ?? g.scale }),
             )}
             ${field('gr-taken', t('taken'), html`<input id="gr-taken" name="taken" type="date" />`)}
+            ${
+              known.length
+                ? html`<fieldset class="gr-known">
+                    <legend>${t('outcomesKnown')}</legend>
+                    ${known.map(
+                      o =>
+                        html`<label class="gr-check"
+                          ><input type="checkbox" name="known" .value=${o} ?checked=${!!old?.outcomes.includes(o)} />${o}</label
+                        >`,
+                    )}
+                  </fieldset>`
+                : nothing
+            }
             ${field(
               'gr-outcomes',
-              t('outcomes'),
+              t(known.length ? 'outcomesNew' : 'outcomes'),
               html`<input
                 id="gr-outcomes"
                 name="outcomes"
                 autocomplete="off"
                 aria-describedby="gr-outcomes-h"
-                .value=${old?.outcomes.join(', ') ?? ''}
+                .value=${old?.outcomes.filter(o => !known.includes(o)).join(', ') ?? ''}
               />`,
               t('outcomesHint'),
             )}

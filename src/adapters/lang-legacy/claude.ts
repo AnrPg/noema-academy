@@ -1,7 +1,7 @@
 /**
  * ✨ Through Claude over the older course runtime (docs/LANGUAGES.md §7.4, §8, §10.1, §10.2): the models of the queue page,
  * the refill card, the added languages and the ✨ dialog (ClaudePort, NewCoursePort) from the open course (UI.C, UI.L) and
- * the languages feature's course jobs (NoemaCore.languages.claude, src/features/languages/application/course-jobs.ts),
+ * the languages feature's course jobs (NoemaCore.languages.courseJobs, src/features/languages/application/course-jobs.ts),
  * and the runtime's side of a merge (the open course rebuilt) and of the added languages (activated once, forgotten).
  *
  * The refill card goes under a grammar page (lang-gram.ts NoemaLangFn) and the added languages into the course settings
@@ -78,7 +78,7 @@ export interface ClaudeRuntime extends LegacyLangRuntime {
 
 /** What the adapter uses of the page besides the runtime. */
 export interface ClaudePage {
-  /** the course jobs (NoemaCore.languages.claude) */
+  /** the course jobs (NoemaCore.languages.courseJobs) */
   jobs(): CourseJobs;
   toast(message: string, ms: number): void;
   /** an error's words for the learner */
@@ -93,18 +93,18 @@ export interface ClaudePage {
 }
 
 interface PageGlobals {
-  NoemaCore?: { languages?: { claude?: CourseJobs } };
+  NoemaCore?: { languages?: { courseJobs?: CourseJobs } };
   Noema?: { toast?(m: string, ms?: number): void };
   NoemaI18n?: { err(e: unknown): string };
 }
 
-/** The page's own: NoemaCore.languages.claude, Noema.toast, confirm, a reload. */
+/** The page's own: NoemaCore.languages.courseJobs, Noema.toast, confirm, a reload. */
 export function claudePageOf(win: Window): ClaudePage {
   const g = win as Window & PageGlobals;
   return {
     jobs: () => {
-      const j = g.NoemaCore?.languages?.claude;
-      if (!j) throw new Error('this build has no NoemaCore.languages.claude');
+      const j = g.NoemaCore?.languages?.courseJobs;
+      if (!j) throw new Error('this build has no NoemaCore.languages.courseJobs');
       return j;
     },
     toast: (m, ms) => {

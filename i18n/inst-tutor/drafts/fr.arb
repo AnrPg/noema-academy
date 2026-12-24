@@ -189,5 +189,7 @@
   "inst.tutor.err.which": "Choisis un rapport ou un client.",
   "inst.tutor.mine.tutor": "Avec {tutor}",
   "inst.tutor.ledger.new": "Nouvelle écriture",
-  "inst.tutor.ledger.kind": "Type"
+  "inst.tutor.ledger.kind": "Type",
+  "inst.tutor.ledger.echo": "= {amount}",
+  "inst.tutor.lessons.with": "Cours avec {tutor}"
 }

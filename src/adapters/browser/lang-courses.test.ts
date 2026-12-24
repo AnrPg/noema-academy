@@ -1,11 +1,11 @@
 /* The course jobs' ports over fakes of the page's globals: the synced writer (the frame's, else this device's store), the
-   packs collection, the private cloud (paths under the user's folder, signed in as u_<uid>), the Claude calls (the
-   provider and the checks), the course rules and the registry's library courses. */
+   packs collection, the private cloud (paths under the user's folder, signed in as u_<uid>), the Claude key on this device
+   and the registry's library courses. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { err, ok } from '../../kernel/result.ts';
 import type { DocumentStore, KeyValueStore } from '../../ports/storage.ts';
-import { docsDevice, pageCourseCloud, pageCourseLlm, pageLangCore, pageLibrary, pageSyncedKv } from './lang-courses.ts';
+import { docsDevice, pageCourseCloud, pageCourseLlm, pageLibrary, pageSyncedKv } from './lang-courses.ts';
 
 const win = (g: Record<string, unknown>): Window => g as unknown as Window;
 
@@ -45,7 +45,7 @@ describe('the course jobs over the page', () => {
     await assert.rejects(() => d.get('bad'), /no/);
   });
 
-  test('the cloud: signed in as u_<uid>, files removed under the user’s folder, no inbox without kvRows', async () => {
+  test('the cloud: signed in as u_<uid>, files removed under the user’s folder, the synced keys sent', async () => {
     const log: string[] = [];
     const NoemaCloud = {
       session: () => ({ user: { id: '42' } }),
@@ -58,8 +58,8 @@ describe('the course jobs over the page', () => {
         log.push(`del ${bucket} ${ps.join()}`);
         return Promise.resolve();
       },
-      kvDelete: (k: string) => {
-        log.push('drop ' + k);
+      push: (a: string) => {
+        log.push('push ' + a);
         return Promise.resolve();
       },
     };
@@ -69,38 +69,20 @@ describe('the course jobs over the page', () => {
     assert.deepEqual(await c.get('langs/a.json'), { p: 'langs/a.json' });
     await c.put('langs/a.json', { a: 1 });
     await c.remove(['langs/a.json']);
-    await c.drop('k');
-    await c.pull('u_42');
-    assert.equal(c.rows('a:langin:'), null);
-    assert.deepEqual(log, ['up langs/a.json application/json application/json', 'del noema-private 42/langs/a.json', 'drop k']);
+    await c.push('u_42');
+    assert.deepEqual(log, ['up langs/a.json application/json application/json', 'del noema-private 42/langs/a.json', 'push u_42']);
     assert.equal(pageCourseCloud(win({})).signedIn('u_42'), false);
     await assert.rejects(() => pageCourseCloud(win({})).get('x'), /not loaded/);
   });
 
-  test('Claude: the key of the profile, the JSON call with its checks', async () => {
-    let asked: Record<string, unknown> = {};
-    const g = {
-      NoemaClaude: { Key: { get: (a: string) => (a === 'u_1' ? 'sk' : null) } },
-      NoemaLLM: {
-        json: (o: Record<string, unknown>) => {
-          asked = o;
-          return Promise.resolve({ data: { ok: true } });
-        },
-        parseJSON: (t: string) => JSON.parse(t) as unknown,
-      },
-    };
-    const l = pageCourseLlm(win(g));
+  test('Claude: the key of the profile on this device', () => {
+    const l = pageCourseLlm(win({ NoemaClaude: { Key: { get: (a: string) => (a === 'u_1' ? 'sk' : null) } } }));
     assert.equal(l.hasKey('u_1'), true);
     assert.equal(l.hasKey('u_2'), false);
-    const r = await l.json({ acc: 'u_1', system: 's', prompt: 'p', schema: {}, validate: () => [], onRepair: () => undefined });
-    assert.deepEqual(r, { ok: true });
-    assert.equal(asked['provider'], 'claude');
-    assert.equal(asked['repairs'], 2);
-    assert.deepEqual(l.parseJSON('[1]'), [1]);
+    assert.equal(pageCourseLlm(win({})).hasKey('u_1'), false);
   });
 
-  test('the course rules and the library courses', async () => {
-    assert.throws(() => pageLangCore(win({})), /langcore/);
+  test('the library courses', async () => {
     const packs = { a: { course: { id: 'a' }, nodes: [] } };
     const lib = pageLibrary(win({ document: {}, NOEMA_REGISTRY: { languages: [{ id: 'a' }, { id: 'b' }] }, NOEMA_LANGPACKS: packs }));
     assert.deepEqual(await lib(), [packs.a], 'a course with no path and no script is left out');

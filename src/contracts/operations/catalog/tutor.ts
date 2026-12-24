@@ -308,7 +308,7 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'tutor.get_availability',
     context: 'C12',
     summary:
-      'A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window.',
+      'A tutor’s weekly hours and cancellation policy as saved (yours, without a tutor): any member of the tenant reads them. When none are saved yet (`saved` false), the tenant’s settings give the lesson’s length, the free time to cancel and the time zone, with no window. `defaults` always holds the policy and time zone a new week starts from (from the tenant’s settings), saved or not.',
     audiences: ['teacher', 'admin', 'learner', 'guardian'],
     input: obj({ tenantId: TENANT_ID, tutorId: PERSON }, ['tenantId']),
     output: obj(
@@ -320,8 +320,9 @@ export const TUTOR_OPERATIONS: readonly OperationDescriptor[] = [
         ...POLICY,
         setAt: WHEN,
         saved: bool(),
+        defaults: obj({ timeZone: ZONE, ...POLICY }, ['timeZone', ...Object.keys(POLICY)]),
       },
-      ['tenantId', 'tutorId', 'timeZone', 'rules', ...Object.keys(POLICY), 'saved'],
+      ['tenantId', 'tutorId', 'timeZone', 'rules', ...Object.keys(POLICY), 'saved', 'defaults'],
     ),
     errors: ['state.not_found'],
     nextActions: ['tutor.set_availability'],

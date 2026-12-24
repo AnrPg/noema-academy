@@ -6,6 +6,7 @@
  * The other areas add their parts to it (engine/app/*.js: the library, sharing and Explore, Roadmaps and Claude, the
  * language courses) until phase 3 replaces them.
  */
+import { cloudAccountId } from '../../ports/auth.ts';
 import { CHARACTER_EMOJI } from '../../features/shell/domain/characters.ts';
 import { APP_DB } from '../../adapters/browser/storage.ts';
 import { isCloudAccount } from '../../features/sync/application/outbox.ts';
@@ -23,6 +24,7 @@ import {
   type DeviceKv,
 } from './kv.ts';
 import { h, type Kid } from './dom.ts';
+import { makeModal, type Modal } from './modal.ts';
 import { LogStats, phase2 } from './learning.ts';
 import { legacy, type AreaBoot, type Convos, type NoemaAreas, type SubjectMeta } from './legacy.ts';
 import { OLD_FORMATS, oldData } from './migrate.ts';
@@ -325,7 +327,9 @@ export function createCore(core0: NoemaCoreBridge) {
     const o = h('div', { class: 'noema-overlay' }),
       box = h('div', { class: 'noema-ovbox' });
     o.append(box);
+    let modal: Modal | null = null;
     const close = (): void => {
+      modal?.release();
       o.classList.add('out');
       setTimeout(() => {
         o.remove();
@@ -338,6 +342,7 @@ export function createCore(core0: NoemaCoreBridge) {
     build(box, close);
     plainWatch(box);
     document.body.append(o);
+    if (!o.classList.contains('out')) modal = makeModal(o, box, close, closable); // role=dialog, named by its heading, focus kept inside, Escape, focus back
     return close;
   }
   const brandHead = (title: string, sub?: string | null): HTMLElement =>
@@ -347,7 +352,7 @@ export function createCore(core0: NoemaCoreBridge) {
   function cloudAccount(): Account | null {
     const s = W().NoemaCloud?.session();
     if (!s) return null;
-    const id = 'u_' + s.user.id,
+    const id = cloudAccountId(s.user),
       prof = jget<{ name?: string; emoji?: string }>(P + id + ':a:profile', {});
     return {
       id,

@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.join(__dirname, '..');
 require('./built').ensureBuilt(ROOT);   // the generated files it reads (never committed): built first, unless tests/run_e2e.sh did
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const load = dir => {
@@ -177,7 +177,7 @@ const tokC = (c, t) => (t.l ? [t.l] : (t.parts || []).map(p => p.l).filter(Boole
     await page.goto(url + '?account=anr&subject=lang:' + COURSE + hash);
     await page.waitForFunction(() => window.NoemaLangUI && document.querySelector('.lx-main .lx-view'), null, { timeout: 20000 }); await wait(400);
   };
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await open();
   // a learner who has met the words of the first foundation lessons in every language (passed), ten days ago
   await page.evaluate(() => {

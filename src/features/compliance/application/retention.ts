@@ -421,10 +421,16 @@ export async function sweepRetention(
   maxPasses = 200,
 ): Promise<Readonly<Record<string, number>>> {
   const total: Record<string, number> = {};
+  // the first pass runs every category; the next only those that reached the limit (R2-S1-05)
+  let left: readonly string[] | undefined;
   for (let pass = 0; pass < maxPasses; pass++) {
-    const r = await transact(`service:${worker}`, tx => tx.retention.sweep(now, batch));
+    const only = left;
+    const r = await transact(`service:${worker}`, tx => tx.retention.sweep(now, batch, only));
     for (const [k, n] of Object.entries(r)) total[k] = (total[k] ?? 0) + n;
-    if (Object.values(r).every(n => n < batch)) break;
+    left = Object.entries(r)
+      .filter(([, n]) => n >= batch)
+      .map(([k]) => k);
+    if (!left.length) break;
   }
   return total;
 }

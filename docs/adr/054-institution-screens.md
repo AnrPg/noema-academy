@@ -118,3 +118,41 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
 - A push subscription is given to one account on a device: the device keeps a note of the account and the endpoint,
   another account reads "off" and gets a subscription of its own, and signing out drops the subscription and the
   account's unsent hand-ins on that device (`noema:signout`). A press on a notification moves an open tab by its hash.
+
+### Second review of phase 2 (S3, round 2)
+
+- After a move the frame waits for the screen's heading (up to four seconds, while the data loads) and focuses it, unless
+  the person has put the focus in a field meanwhile; the area's first screen leaves the focus where it was. The page's
+  title takes the heading's words (screen · tenant). An address that does not open here is a page of its own, with a
+  heading, a title and the focus. Escape closes the folded menu and gives the focus back to its button.
+- A one-tutor practice (kind `tutor`) shows assignments and grades, and classes to its learners and guardians, only once
+  it has a class; its admin area is called "My practice". "Get started" leaves the nav once every setup step is done.
+- People's names are read by 50 ids at most; a batch that fails is said once above the screen, with Try again. A member
+  list is read with a search (`q`), a role and pages of 50; only a refusal reads as no members, and a cut list says so.
+- The transport keys its kept answers by person and address, asks once more without a validator when a 304 finds no kept
+  copy, returns each call's envelope with it, and never sends a call unsigned: a token that cannot be refreshed for now is
+  retried like a lost answer and then said as `dependency.unavailable`.
+- Every area runs its commands through `InstCommand`.
+- A notification names what it is about (`subject`) and opens the item itself (`link`, else a screen found from its kind
+  and ids); opening it marks it read.
+- The audit log is shown in words: the action, the person by name, the class by title, other records as "a record" with
+  their code to copy; the integrity check runs once at a time, with "Checking…".
+- Whether this device's push subscription is on for this account is asked of the server (`comm.get_push_state`), read
+  only; renewing it is a separate, best-effort step. Signing out drops only that account's unsent hand-ins after a
+  warning that counts them, and tells the server to drop that account's subscription.
+- Until the server answers the contracts agreed in the review (list_members `q`, comm.get_push_state, a notification's
+  subject, the private tutor's name in iam.get_people, `excused` in the submissions), the fake API answers them
+  (`src/composition/inst-fake-contracts.ts`, the client side in `src/composition/inst-agreed.ts`); each shim steps aside
+  once the operation's own contract has it.
+- An amount is read as the person typed it: with two marks the last one is the decimal mark; a repeated mark groups
+  digits by three; a lone mark is the locale's decimal mark, or a group mark before three digits. The screen echoes the
+  amount it read.
+- Opening hours that cannot be read show an error and no form; the defaults come from the server's answer.
+- A learner's or a guardian's lessons are named by their tutor ("Lessons with …").
+- A consent asked on a screen records the version of the text the screen shows, from one place for every screen
+  (`src/ui/screens/inst/consent-text.ts`); the media card shows the consent text itself, with more in an ⓘ, and after
+  the consent sends again only the files that waited for it.
+- The class picture names an item and an option by the server's `title` and `label` when it gives them, and a tag of the
+  packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
+  by pasting its share link (the code in it is taken).
+- A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.

@@ -1,6 +1,7 @@
 /* The polyglot layer's and production's models over a small fake of the older course runtime: the compare lane (the
    languages compared, the marks, the bridges false friends first), a bank sentence word by word, an AI text checked
-   against the course, runs of a course script, the lanes, the records, and the tutor's conversation through a fake AI. */
+   against the course, runs of a course script, the lanes, the records, and the tutor's conversation through a fake of the
+   in-lesson Claude (NoemaCore.languages.claude: its prompts and checks are tested in application/claude.test.ts). */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { legacyPolyProd } from './polyprod.ts';
@@ -18,7 +19,13 @@ const lang = (dir: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function fake(o: { llm?: (x: Record<string, unknown>) => Promise<{ data: Record<string, unknown>; provider?: string }> } = {}) {
+/** The AI's answers in a test: the reader's sentences, the tutor's reply to a history. */
+interface FakeAi {
+  reader?: { title: string; sentences: { text: string; gloss: string }[] };
+  tutor?: (history: readonly { role: string; text: string }[]) => { reply: string; target: string[] };
+}
+
+function fake(o: { ai?: FakeAi } = {}) {
   const de = lang('ltr'),
     he = lang('rtl');
   de.lex = { 'de:Haus': { lemma: 'Haus', senses: ['house'] }, 'de:Kaffee': { lemma: 'Kaffee', senses: ['coffee'] } };
@@ -183,9 +190,29 @@ function fake(o: { llm?: (x: Record<string, unknown>) => Promise<{ data: Record<
     courseLang: (c: string) => ({ code: c, flag: '', label: c, name: c, known: 1, total: 2 }),
     railModel: () => null,
   };
+  const ai = o.ai;
+  const check = (text: string) => rt.N.checkText(null, 'de', text);
+  const noKey = (): Promise<never> => Promise.reject(new Error('no key'));
+  /* the in-lesson Claude as the screens' port reads it (lesson-ai.ts): the tokenizer's filter is the service's */
+  const claude = {
+    provider: () => (ai ? 'gemini' : null),
+    readerText: () => {
+      if (!ai?.reader) return noKey();
+      const rows = ai.reader.sentences.map(x => ({ ...x, check: check(x.text) }));
+      return Promise.resolve({
+        title: ai.reader.title,
+        all: rows.length,
+        sentences: rows.filter(x => !x.check.unknown.length && x.check.unlearned.length <= 1),
+      });
+    },
+    tutorReply: (_acc: string, _C: unknown, _L: unknown, _c: string, _ctx: unknown, history: readonly { role: string; text: string }[]) => {
+      if (!ai?.tutor) return noKey();
+      const r = ai.tutor(history.map(m => ({ role: m.role, text: m.text })));
+      return Promise.resolve({ ...r, check: r.target.map(check), provider: 'gemini' });
+    },
+  };
   const win = {
-    NoemaLLM: { pick: () => (o.llm ? 'gemini' : null), json: o.llm ?? (() => Promise.reject(new Error('no key'))) },
-    NoemaCore: { storage: { kv: { set: (k: string, v: string) => log.push(`kv ${k}=${v}`) } } },
+    NoemaCore: { storage: { kv: { set: (k: string, v: string) => log.push(`kv ${k}=${v}`) } }, languages: { claude } },
   } as unknown as Window;
   return { P: legacyPolyProd(rt as unknown as LegacyLangRuntime, win, {} as ExercisePort), rt, log, went, met, saves: () => saves };
 }
@@ -282,16 +309,15 @@ describe('legacy adapter · polyglot and production', () => {
   });
   test('an AI text checked against the course: course words link, a new word is marked, the others are not in the course', () => {
     const { P } = fake({
-      llm: () =>
-        Promise.resolve({
-          data: {
-            title: 'Mein Tag',
-            sentences: [
-              { text: 'Haus Kaffee', gloss: 'house coffee' },
-              { text: 'Haus Schnitzel', gloss: 'x' },
-            ],
-          },
-        }),
+      ai: {
+        reader: {
+          title: 'Mein Tag',
+          sentences: [
+            { text: 'Haus Kaffee', gloss: 'house coffee' },
+            { text: 'Haus Schnitzel', gloss: 'x' },
+          ],
+        },
+      },
     });
     return P.aiReadText('de').then(t => {
       assert.equal(t.kept, 1);
@@ -335,11 +361,13 @@ describe('legacy adapter · polyglot and production', () => {
     none.P.openTutor({ lang: 'de', fn: 'fn.plural', intent: 'explain' });
     assert.deepEqual(none.P.tutor()?.msgs, []);
     assert.deepEqual(none.P.tutor()?.intents, ['explain', 'compare', 'quiz', 'chat']);
-    const prompts: string[] = [];
+    const histories: string[] = [];
     const { P } = fake({
-      llm: x => {
-        prompts.push(String(x['prompt']));
-        return Promise.resolve({ data: { reply: '**Gut!** Haus Kaffee', target: ['Haus Kaffee'] } });
+      ai: {
+        tutor: h => {
+          histories.push(h.map(m => `${m.role}: ${m.text}`).join(' | '));
+          return { reply: '**Gut!** Haus Kaffee', target: ['Haus Kaffee'] };
+        },
       },
     });
     let told = 0;
@@ -353,7 +381,11 @@ describe('legacy adapter · polyglot and production', () => {
       m.msgs.map(x => x.role),
       ['user', 'assistant', 'user', 'assistant'],
     );
-    assert.match(prompts[1] ?? '', /Learner: lang.tutor.msg.chat\n\nTutor: \*\*Gut!\*\* Haus Kaffee\n\nLearner: Noch eins\?/);
+    assert.equal(
+      histories[1],
+      'user: lang.tutor.msg.chat | assistant: **Gut!** Haus Kaffee | user: Noch eins?',
+      'the whole conversation goes to the AI',
+    );
     assert.deepEqual(
       m.msgs[1]?.note?.unlearned.map(w => w.lemma),
       ['Kaffee'],

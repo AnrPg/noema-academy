@@ -136,6 +136,12 @@ export function pgNotifyStore(tx: SqlClient): NotifyStore {
       ]);
       return rows.length === 1;
     },
+    async pushState(endpoint) {
+      // a definer function (031_platform_r2.sql): the person reads only their own rows, yet may learn whether this
+      // device's endpoint is someone else's
+      const rows = await tx.query<{ subscribed: boolean; mine: boolean }>('select * from inst.push_state($1)', [endpoint]);
+      return { subscribed: rows[0]?.subscribed === true, mine: rows[0]?.mine === true };
+    },
     async deliveries(notificationIds) {
       if (notificationIds.length === 0) return [];
       const rows = await tx.query<{

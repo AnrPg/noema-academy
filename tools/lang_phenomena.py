@@ -22,7 +22,7 @@ LANGS = os.path.join(ROOT, 'library', 'languages')
 
 def implemented_generators():
     """Exercise types the runtime really makes: the TypeScript domain's list (src/features/languages/domain/validate-rules.ts
-    IMPLEMENTED_TYPES, which tools/lang_parity.mjs proves equal to the runtime's generators), through noema_core.py and
+    IMPLEMENTED_TYPES, which tools/lang_golden.mjs proves equal to the runtime's generators), through noema_core.py and
     build/noema-tools.cjs (in the skill's toolkit: scripts/noema-tools.cjs)."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import noema_core

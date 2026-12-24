@@ -9,7 +9,7 @@
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 let fails = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const COURSE = 'polyglot-semitic-zh-de', SUBJ = 'lang:' + COURSE;
@@ -220,7 +220,7 @@ console.log('— 3 · the app');
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r2 => r2.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   const open = async hash => { await page.goto(url + '?account=anr&subject=' + SUBJ + hash); await page.waitForSelector('.lx-main .lx-view', { timeout: 10000 }).catch(() => { }); await wait(300); };
   const hashTo = async hash => { await page.evaluate(h2 => { location.hash = '#/x'; location.hash = h2; }, hash); await wait(350); };
   const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -265,7 +265,7 @@ console.log('— 3 · the app');
     else { const idx = it.options.indexOf(it.answer); await page.click(`.lx-stage .lx-opts .lx-opt >> nth=${idx}`); }
     await wait(60); await next();
   }
-  const stored = await page.evaluate(() => JSON.parse(NoemaCore.storage.kv.get('noema1:anr:s:lang:polyglot-semitic-zh-de:lang:ar:script') || 'null'));
+  const stored = await page.evaluate(() => NoemaCore.languages.progress.records('polyglot-semitic-zh-de')['lang:ar:script'] || null);   // folded from the learning log (ADR 053)
   ok(intros >= 4 && asked >= intros && /0 to practise again/.test(await page.locator('.lx-result').innerText()) && stored && Object.keys(stored.items).length >= intros, `learn: ${intros} letters introduced, ${asked} questions, stored in lang:ar:script`);
 
   // every widget, right and wrong
@@ -389,7 +389,7 @@ console.log('— 3 · the app');
     const box = NoemaLangUI.ex.exProduce(c2, id, () => { }); document.body.append(box); await box.querySelector('noema-lang-typein')?.updateComplete; const r2 = { input: !!box.querySelector('.lx-input'), kbd: !!box.querySelector('.lx-kbd'), py: !!box.querySelector('.lx-pyin'), de: !!box.querySelector('.lx-kbd-de') }; box.remove(); return r2; }, c);
   const pAr = await prod('ar'), pZh = await prod('zh'), pDe = await prod('de');
   ok(!pAr.input && pZh.py && pDe.de, 'produce: Arabic with tiles while the letters are learned; Chinese with pinyin input; German with the umlaut buttons');
-  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 1); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 2); } NoemaLangUI.save(true); });
+  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, M = NoemaLang.scriptModule(C, 'ar'); for (const k of M.order) for (const t of ['r', 'p']) { NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 1); NoemaLang.reviewGlyph(C, L, 'ar', k, t, 'good', 2); } NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   const pAr2 = await prod('ar');
   ok(pAr2.input && pAr2.kbd, 'produce: once every Arabic letter is known, the word may be typed (with the keyboard)');
 
@@ -412,7 +412,7 @@ console.log('— 3 · the app');
   ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text, 'drills about the marks keep them whatever the fading says');
 
   // the daily session: a few script items from the second day on
-  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); });
+  await page.evaluate(() => { const { C, L } = NoemaLangUI.UI, d = NoemaLang.dayNumber() - 1; for (const c of ['he', 'zh']) for (const id of C.lang[c].byNode['fd.01'].slice(0, 4)) NoemaLang.introduce(C, L, c, id, d); NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   await open('#/');
   const steps = await page.evaluate(() => NoemaLangUI.script.scriptSessionSteps().map(s => s.lang + ':' + (s.intro ? 'intro' : s.it.type)));
   ok(steps.some(s => s.startsWith('he:')) && steps.some(s => s.startsWith('zh:')) && !steps.some(s => s.startsWith('ar:')), 'session: script items for Hebrew and Chinese (met yesterday), none for Arabic (complete): ' + steps.join(' '));

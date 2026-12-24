@@ -5,6 +5,10 @@
 import type { CurriculumApi } from '../features/roadmaps/application/curriculum.ts';
 import type { RoadmapServices } from '../features/roadmaps/application/roadmap-services.ts';
 import type { I18n } from '../ports/i18n.ts';
+import { createImport } from '../features/roadmaps/application/import.ts';
+import { createSourcePlan } from '../features/roadmaps/application/source-plan.ts';
+import { shareOwnerOps } from '../features/roadmaps/application/share-owner.ts';
+import { systemClock } from '../adapters/browser/clock.ts';
 import { bridgesDomain, legacyCurriculum, roadmapServicesOver, roadmapsDomain } from './roadmaps.ts';
 
 export const roadmaps = roadmapsDomain;
@@ -17,7 +21,8 @@ export const curriculumFor = (win: object): CurriculumApi => legacyCurriculum(()
 export function servicesFor(win: Record<string, unknown>, curriculum: CurriculumApi): RoadmapServices {
   return roadmapServicesOver(() => win, {
     curriculum: () => curriculum,
-    now: () => Date.now(),
+    clock: systemClock(),
+    tools: { createImport, createSourcePlan, shareOwnerOps },
     i18n: () => win['NoemaI18n'] as Pick<I18n, 't' | 'err'> | undefined,
   });
 }

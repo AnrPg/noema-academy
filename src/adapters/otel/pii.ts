@@ -44,9 +44,14 @@ export const ALLOWED: Readonly<Record<string, Check>> = Object.freeze({
   'error.fingerprint': str(/^[0-9a-f]{8}$/),
   // the consumer whose messages were buried (phase-2 review S1-13): a subscriber's id, never a person's
   'noema.subscriber': str(/^[a-z][a-z0-9_]{0,63}$/),
-  // an audit chain's anchor as the worker keeps it (phase-2 review S1-09): its sequence number and MAC, no tenant or person
+  // an audit chain's anchor as the worker keeps it (phase-2 review S1-09): its sequence number and MAC, no person
   'noema.audit.seq': count,
   'noema.audit.mac': str(/^[0-9a-f]{64}$/),
+  // … and what the MAC covers, so the log alone re-checks an anchor deleted in the database (phase-2 review R2-S1-04): the
+  // tenant's id (an opaque id, never its name), the entry's hash and the anchor's time
+  'noema.audit.tenant': str(/^tn_[A-Za-z0-9_-]{6,64}$/),
+  'noema.audit.hash': str(/^[0-9a-f]{64}$/),
+  'noema.audit.at': count,
 });
 
 export const allowedKey = (key: string): boolean => Object.prototype.hasOwnProperty.call(ALLOWED, key);

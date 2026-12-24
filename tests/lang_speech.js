@@ -8,9 +8,9 @@
    once, the 🎧 lane and its six sets, the session step, auto-play, shadowing with a recording, speak with and without recognition,
    “I can't listen now”, phone width, keyboard, no page errors.
    Usage: node tests/lang_speech.js [prepared-repo-dir]   (built with tools/build.py) */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), cp = require('child_process');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
-const N = require(path.join(__dirname, '..', 'engine', 'langcore.js'));
+const N = require(path.join(__dirname, '..', 'build', 'langcore-node.cjs'));
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 require('./built').ensureBuilt(ROOT);   // the generated files it reads (never committed): built first, unless tests/run_e2e.sh did
 let fails = 0, checks = 0; const ok = (c, m) => { checks++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
@@ -178,9 +178,10 @@ console.log('— what the device can do, the session, the reviews, the generator
   const g = C.lang.de.grammar[fid], saved = g.generators; g.generators = [{ type: 'dictation' }, { type: 'listen_meaning' }];
   const ex = N.exercises(C, L, 'de', fid, { k: K.de, rng, max: 8 }); g.generators = saved;
   ok(ex.length >= 4 && ex.every(i => ['dictation', 'listen_meaning'].includes(i.type) && i.fn === fid && (C.lang.de.sentenceById[i.sentence].functions || []).includes(fid)), `a realization may list them: ${fid} → dictation / listen_meaning of its own sentences`);
-  // the one validator (P1: src/features/languages/domain/validate.ts, which tools/validate_lang.py runs): its GENERATORS
-  const gen = (/const GENERATORS = new Set\(\[([\s\S]*?)\]\);/.exec(fs.readFileSync(path.join(__dirname, '..', 'src/features/languages/domain/validate.ts'), 'utf8')) || [])[1] || '';
-  ok(['listen_pick', 'listen_tone', 'dictation', 'listen_meaning', 'shadowing', 'speak'].every(t => gen.includes(`'${t}'`)), 'the validator knows the six ids');
+  // the validator's exercise types (validate.ts GENERATORS = EXERCISE_TYPES; tools/validate_lang.py is a shim over it)
+  const vt = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'build', 'noema-tools.cjs'), 'batch'], { input: JSON.stringify([['lang.exerciseTypes']]), encoding: 'utf8' });
+  const allowed = (() => { try { return JSON.parse(vt.stdout)[0].value.allowed; } catch (e) { return []; } })();
+  ok(N.SPEECH_TYPES.every(t => allowed.includes(t)), 'the validator knows the six ids');
   const M = loadCourse(path.join(__dirname, 'fixtures', 'lang-mini')), LM = learner(M, 100, /./), out = {};
   for (const c of M.languages) { const k = N.known(M, LM, c); for (const t of N.SPEECH_TYPES) out[c + ' ' + t] = N.speechItems(M, LM, c, t, { k, rng, max: 4 }).length; }
   ok(Object.entries(out).filter(([k]) => !/listen_tone/.test(k) || /^zh/.test(k)).every(([, n]) => n >= 0) && out['zh listen_tone'] > 0 && out['de dictation'] > 0, 'the mini fixture course: items of every type where its few words allow (' + Object.entries(out).filter(([, n]) => n).length + ' kinds)');
@@ -223,13 +224,13 @@ let BROWSER = null;
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   const url = await appUrl(ROOT), open = async (hash, ms = 700) => { await page.goto(url + '?account=anr&subject=' + SUBJ + hash); await wait(ms); };
   const spoken = () => page.evaluate(() => window.__spoken.slice());
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await open('', 1200);
   await page.evaluate(() => { const U = NoemaLangUI.UI, N = NoemaLang, d = N.dayNumber();
     for (const c of U.C.languages) for (const nid of U.C.order) { if (!/^(fd|cr)\./.test(nid) || !U.C.lang[c].applies[nid]) continue;
       for (const id of U.C.lang[c].byNode[nid] || []) for (const t of ['r', 'p']) { N.review(U.C, U.L, c, id, t, true, d - 10); N.review(U.C, U.L, c, id, t, true, d - 9); N.review(U.C, U.L, c, id, t, true, d - 6); }
       if (U.C.nodes[nid].kind === 'lesson') N.recordCheck(U.C, U.L, c, nid, 1, d - 6); }
-    NoemaLangUI.save(true); });
+    NoemaLangUI.save(true); return NoemaCore.learning.flush(); });
   await open('#/', 1000);
   ok(await page.locator('.lx-lanerow .lx-tolisten').count() === 4, 'the home: a 🎧 Listening & speaking button in every language’s lane row');
   await page.screenshot({ path: SHOTS + '/p9_home.png' });
@@ -406,14 +407,14 @@ let BROWSER = null;
   // ---------- no recognition in the browser: speak → shadowing ----------
   const ctx2 = await newCtx({ viewport: { width: 1280, height: 900 } }, { voices: VOICES, sr: false });
   const p2 = await ctx2.newPage(); p2.on('pageerror', e => E.push(e.message));
-  await p2.goto(url); await p2.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries(NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]))));
+  await p2.goto(url); await p2.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries([...NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]), ...Object.entries(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).map(([k, v]) => ['noema1:anr:s:lang:polyglot-semitic-zh-de:' + k, JSON.stringify(v)])])));
   await p2.goto(url + '?account=anr&subject=' + SUBJ + '#/listen/de/speak'); await wait(1200);
   ok(await p2.locator('.lx-stage .lx-exshadow[data-from=speak]').count() === 1 && /speech recognition is not available/.test(await p2.locator('.lx-stage .lx-q').innerText()), 'a browser without recognition: “say it” is offered as shadowing');
 
   // ---------- phone width ----------
   const phone = await newCtx({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { voices: VOICES, sr: true });
   const pp = await phone.newPage(); pp.on('pageerror', e => E.push(e.message));
-  await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries(NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]))));
+  await pp.goto(url); await pp.evaluate(s => { for (const [k, v] of Object.entries(s)) NoemaCore.storage.kv.set(k, v); }, await page.evaluate(() => Object.fromEntries([...NoemaCore.storage.kv.keys().map(k => [k, NoemaCore.storage.kv.get(k)]), ...Object.entries(NoemaCore.languages.progress.records('polyglot-semitic-zh-de')).map(([k, v]) => ['noema1:anr:s:lang:polyglot-semitic-zh-de:' + k, JSON.stringify(v)])])));
   const wide = async () => pp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   for (const hsh of ['#/', '#/listen/ar', '#/listen/ar/dictation', '#/listen/he/speak', '#/listen/zh/tones', '#/listen/de/shadow', '#/settings', '#/w/ar/' + encodeURIComponent(arW)]) {
     await pp.goto(url + '?account=anr&subject=' + SUBJ + hsh); await wait(1100);

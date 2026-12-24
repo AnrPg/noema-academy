@@ -82,12 +82,24 @@ const OWNER: Sees = {
 function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
   const since = scope.since ?? null;
   const submissions = [...t.submissions.values()].filter(sees.submission);
-  // as the SQL: due within the window, or extended into it, or with work handed in or asked again, as the reader sees
+  /** the newest version of a submission that has a grade, as the reader sees (null: none) */
+  const gradedOf = (s: Submission): number | null => {
+    const graded = t.grades.filter(g => g.submissionId === s.id && sees.grade(g)).map(g => g.version);
+    return graded.length ? Math.max(...graded) : null;
+  };
+  const waitsForGrade = (s: Submission) => s.status === 'submitted' && (gradedOf(s) ?? 0) < s.version;
+  // as the SQL (R2-S2-02): due within the window (the assignment's, an extension's, or with a variant's extra days), or
+  // with an asked-again version due in it, or with work handed in that waits for its grade, as the reader sees
   const recent = (a: Assignment) =>
     since === null ||
     a.dueAt >= since ||
     t.extensions.some(x => x.assignmentId === a.id && x.dueAt >= since && sees.extension(x)) ||
-    submissions.some(s => s.assignmentId === a.id && (s.status === 'submitted' || s.version > 1));
+    t.variants.some(v => v.assignmentId === a.id && a.dueAt + v.extraDays * DAY_MS >= since && sees.variant(v)) ||
+    submissions.some(
+      s =>
+        s.assignmentId === a.id &&
+        (waitsForGrade(s) || (s.status !== 'submitted' && s.version > 1 && (s.dueAt === null || s.dueAt >= since))),
+    );
   const assignments = [...t.assignments.values()].filter(
     a =>
       a.tenantId === scope.tenantId &&
@@ -111,8 +123,7 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
       const s = ofA.find(y => y.learnerId === lid) ?? ofA.find(y => (y.members ?? []).includes(lid)) ?? null;
       const v = t.variants.find(y => y.assignmentId === a.id && y.learnerId === lid && sees.variant(y)) ?? null;
       const x = t.extensions.find(y => y.assignmentId === a.id && y.learnerId === lid && sees.extension(y)) ?? null;
-      const graded = s ? t.grades.filter(g => g.submissionId === s.id && sees.grade(g)).map(g => g.version) : [];
-      out.push({
+      const fact: WorkFact = {
         tenantId: a.tenantId,
         classId: a.classId,
         assignmentId: a.id,
@@ -134,9 +145,12 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
         version: s?.version ?? 0,
         submittedAt: s?.submittedAt ?? null,
         late: s?.late ?? false,
-        gradedVersion: graded.length ? Math.max(...graded) : null,
+        gradedVersion: s ? gradedOf(s) : null,
         excused: v?.excused === true,
-      });
+      };
+      // the window bounds the rows too (R2-S2-02): the learner's own due time in it, or work that waits for its grade
+      const waits = fact.status === 'submitted' && (fact.gradedVersion ?? 0) < fact.version;
+      if (since === null || fact.dueAt === null || fact.dueAt >= since || waits) out.push(fact);
     }
   }
   // as the SQL orders: class, the assignment's due time, assignment, learner (byte order, as the database's C collation)

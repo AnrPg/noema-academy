@@ -70,7 +70,7 @@ async function answer(page, right) {
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
   const page = await ctx.newPage(); const E = []; page.on('pageerror', e => E.push(e.message));
   let url = await appUrl(ROOT);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.evaluate(() => !!window.NoemaLangUI && !window.COURSE), 'the language course opens with its own UI (the subject engine is not loaded)');
   ok(await page.locator('.lx-flagchip').count() === 4, 'four language chips in the top bar');
@@ -84,7 +84,7 @@ async function answer(page, right) {
 
   // ---------- the vocabulary lane (a copy of the course without its lessons) ----------
   const ROOT2 = strippedCopy(ROOT); url = await appUrl(ROOT2);
-  await page.goto(url); await page.evaluate(() => localStorage.clear());
+  await page.goto(url); await page.evaluate(async () => { await NoemaCore.learning.clear('anr'); localStorage.clear(); });   // a new learner: the learning log too (ADR 053)
   await page.goto(url + '?account=anr&subject=' + SUBJ); await page.waitForSelector('.lx-main .lx-view', { timeout: 20000 }).catch(() => { }); await wait(1200);
   ok(await page.locator('.lx-node').count() === 5, 'the vocabulary map: 5 vegetable nodes'); if (E.length) console.log(E);
   const home = await page.locator('.lx-go').innerText();
@@ -98,7 +98,7 @@ async function answer(page, right) {
   ok(langs.size === 4 && new Set(firstThree).size >= 3, 'the same idea is learned in every language one after the other: ' + firstThree.join(' → '));
   ok(/0 to practise again/.test(await page.locator('.lx-result').innerText()), 'all right → nothing to practise again');
   await page.screenshot({ path: SHOTS + '/lx2_done.png' });
-  const keys = await page.evaluate(p => NoemaCore.storage.kv.keys().filter(k => k.startsWith(p)), `noema1:anr:s:${SUBJ}:`);
+  const keys = await page.evaluate(c => Object.keys(NoemaCore.languages.progress.records(c)).map(k => ':' + k), SUBJ.slice(5));   // the course's records, folded from the learning log (ADR 053)
   ok(keys.some(k => k.endsWith(':lang:de:node:veg.1')) && keys.some(k => k.endsWith(':lang:zh:node:veg.1')), `state stored per language and node (${keys.length} keys)`);
 
   // ---------- wrong answers come back once ----------

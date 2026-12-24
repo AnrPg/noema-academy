@@ -5,10 +5,15 @@
  * iam.remove_relation), why the manager may see a learner (iam.explain_access), invite people by role (a code and a link
  * that join them on their own devices), revoke an invitation made here, and what each built-in role may do
  * (iam.list_roles).
+ *
+ * Since the second review (R2-S3-04) the people are one compact row each — name, roles, and one "Manage" disclosure that
+ * holds the role change, the "why" and the removal — found by name (iam.list_members `q`) and role, a page at a time;
+ * the links, the invitations and the roles are parts of their own that open when wanted, and the links' pickers read the
+ * members only then.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, peopleSelect, personName, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
+import { instError, instLoading, InstLoad, peopleSelect, personName, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type {
   EnrolCreateInvitationInput,
@@ -23,7 +28,7 @@ const ROLES: readonly Role[] = ['owner', 'admin', 'teacher', 'staff', 'learner',
 const KINDS = ['guardian_of', 'teacher_of', 'co_teacher'] as const;
 type Link = IamListRelationsOutput['items'][number];
 
-/** the members and the links between them (names in ctx.people) */
+/** the members (for the links' pickers) and the links between them (names in ctx.people) */
 async function people(ctx: InstContext): Promise<{ readonly members: readonly Member[]; readonly links: readonly Link[] }> {
   const [members, links] = await Promise.all([
     tenantMembers(ctx),
@@ -34,6 +39,39 @@ async function people(ctx: InstContext): Promise<{ readonly members: readonly Me
   ]);
   await ctx.people.load(links.flatMap(l => [l.from, l.to]));
   return { members, links };
+}
+
+/** a page of the people list */
+export const MEMBERS_PAGE = 50;
+
+/** the list's filter: a name to search and a role */
+export interface MembersFilter {
+  readonly q: string;
+  readonly role: Role | '';
+}
+
+/** a page of members for the filter (the server searches by name: iam.list_members q; the page keeps only matching names) */
+export async function membersPage(
+  ctx: InstContext,
+  f: MembersFilter,
+  cursor?: string,
+): Promise<{ readonly items: readonly Member[]; readonly next?: string }> {
+  const q = f.q.trim();
+  const page = await ctx.ops.iamListMembers({
+    tenantId: ctx.tenant.id,
+    limit: MEMBERS_PAGE,
+    ...(f.role ? { role: f.role } : {}),
+    ...(q ? { q } : {}),
+    ...(cursor ? { cursor } : {}),
+  });
+  const items = page.items.filter(m => m.status === 'active');
+  await ctx.people.load(items.filter(m => !m.displayName).map(m => m.personId));
+  const named = items.map(m => ({ id: m.personId, name: m.displayName ?? ctx.people.name(m.personId), roles: m.roles }));
+  const low = q.toLocaleLowerCase();
+  return {
+    items: low ? named.filter(m => (m.name ?? '').toLocaleLowerCase().includes(low)) : named,
+    ...(page.next ? { next: page.next } : {}),
+  };
 }
 
 const INVITE_ROLES = ['learner', 'teacher', 'staff', 'guardian'] as const;
@@ -60,7 +98,56 @@ export class AdminMembers extends AdminScreen {
   /** why the manager may (or may not) see a learner: the learner and the server's reasons */
   declare why: { readonly personId: string; readonly out: IamExplainAccessOutput } | null;
   #roles = new InstLoad(this, ctx => ctx.ops.iamListRoles({}));
-  #people = new InstLoad(this, people);
+  /** the links and their pickers: read when that part is opened */
+  #people: InstLoad<Awaited<ReturnType<typeof people>>> | null = null;
+  #filter: MembersFilter = { q: '', role: '' };
+  /** the people list: the pages read so far for the filter, and the next cursor */
+  #list:
+    | { readonly kind: 'loading' }
+    | { readonly kind: 'error'; readonly error: unknown }
+    | { readonly kind: 'ready'; readonly items: readonly Member[]; readonly next?: string }
+    | null = null;
+  #listFor: unknown = null;
+  #listRun = 0;
+
+  override willUpdate(): void {
+    if (this.ctx && this.ctx !== this.#listFor) {
+      this.#listFor = this.ctx;
+      void this.#readList();
+    }
+  }
+
+  /** reads the first page for the filter, or the next one (more) */
+  async #readList(more = false): Promise<void> {
+    const c = this.ctx;
+    if (!c) return;
+    const run = ++this.#listRun;
+    const before = more && this.#list?.kind === 'ready' ? this.#list : null;
+    if (!before) this.#list = { kind: 'loading' };
+    this.requestUpdate();
+    try {
+      const page = await membersPage(c, this.#filter, before?.next);
+      if (run !== this.#listRun) return;
+      this.#list = { kind: 'ready', items: [...(before?.items ?? []), ...page.items], ...(page.next ? { next: page.next } : {}) };
+    } catch (error) {
+      if (run !== this.#listRun) return;
+      this.#list = { kind: 'error', error };
+    }
+    this.requestUpdate();
+  }
+
+  /** the links' part was opened: its members and links are read now (once) */
+  #openLinks = (e: Event): void => {
+    if ((e.currentTarget as HTMLDetailsElement).open && !this.#people) {
+      this.#people = new InstLoad(this, people);
+      this.requestUpdate();
+    }
+  };
+
+  /** the members changed (a role, a removal, a link): the list and the links again */
+  async #again(): Promise<void> {
+    await Promise.all([this.#readList(), this.#people?.reload()]);
+  }
 
   constructor() {
     super();
@@ -81,7 +168,7 @@ export class AdminMembers extends AdminScreen {
     const input = { tenantId: c.tenant.id, personId: m.id, roles: [role] };
     if (await this.act('role', input, key => c.ops.iamSetMemberRole(input, { idempotencyKey: key }))) {
       this.toast('inst.admin.members.roleSet', { name: m.name ?? this.#name(m.id), role: this.t('inst.role.' + role) });
-      await this.#people.reload();
+      await this.#again();
     }
   }
 
@@ -92,7 +179,7 @@ export class AdminMembers extends AdminScreen {
     if (await this.act('remove', input, key => c.ops.iamRemoveMember(input, { idempotencyKey: key }))) {
       this.asking = '';
       this.toast('inst.admin.members.removed', { name: m.name ?? this.#name(m.id) });
-      await this.#people.reload();
+      await this.#again();
     }
   }
 
@@ -117,7 +204,7 @@ export class AdminMembers extends AdminScreen {
     if (await this.act('link', input, key => c.ops.iamAddRelation(input, { idempotencyKey: key }))) {
       (e.target as HTMLFormElement).reset();
       this.toast('inst.admin.rel.added');
-      await this.#people.reload();
+      await this.#again();
     }
   }
 
@@ -127,7 +214,7 @@ export class AdminMembers extends AdminScreen {
     const input = { tenantId: c.tenant.id, kind: l.kind, from: l.from, to: l.to };
     if (await this.act('unlink', input, key => c.ops.iamRemoveRelation(input, { idempotencyKey: key }))) {
       this.toast('inst.admin.rel.removed');
-      await this.#people.reload();
+      await this.#again();
     }
   }
 
@@ -150,72 +237,130 @@ export class AdminMembers extends AdminScreen {
     </div>`;
   }
 
-  #members(d: { readonly members: readonly Member[] }): TemplateResult {
+  /** the people: the filter, one compact row each with its "Manage" disclosure, and Show more */
+  #members(): TemplateResult {
     const c = this.ctx;
-    if (!c) return html``;
-    return html`<ul class="ia-list">
-      ${d.members.map(m => {
-        const name = m.name ?? this.t('inst.person.unnamed');
-        const me = m.id === c.person;
-        return html`<li class="ia-item" data-person=${m.id}>
-          <span class="ia-row"
-            ><b>${name}</b>${me ? html`<span class="ia-muted">${this.t('inst.person.you')}</span>` : nothing}${m.roles.map(
-              r => html`<span class="ia-pill">${this.t('inst.role.' + r)}</span>`,
-            )}</span
-          >
-          ${
-            me
-              ? nothing
-              : html`<form class="ia-row" @submit=${(e: Event) => void this.#role(m, e)}>
-                    <select name="role" aria-label=${this.t('inst.admin.members.roleOf', { name })}>
-                      ${ROLES.map(r => html`<option value=${r} ?selected=${m.roles[0] === r}>${this.t('inst.role.' + r)}</option>`)}
-                    </select>
-                    <button class="ia-btn" type="submit" ?disabled=${!!this.busy}>
-                      ${icon('check')}<span>${this.t('inst.admin.members.setRole')}</span>
-                    </button>
-                    ${
-                      m.roles.includes('learner')
-                        ? html`<button
-                            class="ia-btn"
-                            type="button"
-                            aria-expanded=${this.why?.personId === m.id ? 'true' : 'false'}
-                            @click=${() => void this.#explain(m)}
-                          >
-                            ${icon('eye')}<span>${this.t('inst.admin.why.go')}</span>
-                          </button>`
-                        : nothing
-                    }
-                    ${
-                      this.asking === m.id
-                        ? html`<span class="ia-muted">${this.t('inst.admin.members.removeAsk', { name })}</span>
-                            <button class="ia-btn" type="button" ?disabled=${!!this.busy} @click=${() => void this.#remove(m)}>
-                              ${icon('check')}<span>${this.t('inst.admin.members.removeYes')}</span>
-                            </button>
-                            <button
-                              class="ia-btn"
-                              type="button"
-                              @click=${() => {
-                                this.asking = '';
-                              }}
-                            >
-                              ${icon('close')}<span>${this.t('inst.admin.members.removeNo')}</span>
-                            </button>`
-                        : html`<button
-                            class="ia-btn"
-                            type="button"
-                            @click=${() => {
-                              this.asking = m.id;
-                            }}
-                          >
-                            ${icon('trash')}<span>${this.t('inst.admin.members.remove')}</span>
-                          </button>`
-                    }
-                  </form>
-                  ${this.why?.personId === m.id ? this.#whyView(this.why) : nothing}`
-          }
-        </li>`;
-      })}
-    </ul>`;
+    const L = this.#list;
+    if (!c || !L) return html``;
+    const filter = html`<form
+      class="ia-row am-filter"
+      role="search"
+      @submit=${(e: Event) => {
+        const v = formValues(e);
+        this.#filter = { q: v['q'] ?? '', role: ROLES.find(r => r === v['role']) ?? '' };
+        void this.#readList();
+      }}
+    >
+      <input
+        type="search"
+        name="q"
+        aria-label=${this.t('inst.people.search')}
+        placeholder=${this.t('inst.people.search')}
+        .value=${this.#filter.q}
+        autocomplete="off"
+      />
+      <select name="role" aria-label=${this.t('inst.admin.members.byRole')}>
+        <option value="">${this.t('inst.admin.members.anyRole')}</option>
+        ${ROLES.map(r => html`<option value=${r} ?selected=${this.#filter.role === r}>${this.t('inst.role.' + r)}</option>`)}
+      </select>
+      <button class="ia-btn" type="submit">${icon('search')}<span>${this.t('inst.admin.members.find')}</span></button>
+    </form>`;
+    if (L.kind === 'error')
+      return html`${filter}${instError(this.i18n, L.error, () => {
+        void this.#readList();
+      })}`;
+    if (L.kind === 'loading') return html`${filter}${instLoading((k, p) => this.t(k, p))}`;
+    return html`${filter}
+    ${
+      L.items.length
+        ? html`<ul class="ia-list am-people">
+            ${L.items.map(m => this.#row(c, m))}
+          </ul>`
+        : html`<p class="ia-muted">${this.t('inst.admin.members.none')}</p>`
+    }
+    ${
+      L.next
+        ? html`<div class="ia-actions">
+            <button
+              class="ia-btn am-more"
+              type="button"
+              @click=${() => {
+                void this.#readList(true);
+              }}
+            >
+              ${icon('down')}<span>${this.t('inst.admin.members.more')}</span>
+            </button>
+          </div>`
+        : nothing
+    }`;
+  }
+
+  /** one member: name and roles; the commands in a "Manage" disclosure, the removal asked for once more */
+  #row(c: InstContext, m: Member): TemplateResult {
+    const name = m.name ?? this.t('inst.person.unnamed');
+    const me = m.id === c.person;
+    return html`<li class="ia-item am-row" data-person=${m.id}>
+      <span class="ia-row"
+        ><b>${name}</b>${me ? html`<span class="ia-muted">${this.t('inst.person.you')}</span>` : nothing}${m.roles.map(
+          r => html`<span class="ia-pill">${this.t('inst.role.' + r)}</span>`,
+        )}</span
+      >
+      ${
+        me
+          ? nothing
+          : html`<details class="am-manage">
+              <summary aria-label=${this.t('inst.admin.members.manageOf', { name })}>${this.t('inst.admin.members.manage')}</summary>
+              <form class="ia-row" @submit=${(e: Event) => void this.#role(m, e)}>
+                <select name="role" aria-label=${this.t('inst.admin.members.roleOf', { name })}>
+                  ${ROLES.map(r => html`<option value=${r} ?selected=${m.roles[0] === r}>${this.t('inst.role.' + r)}</option>`)}
+                </select>
+                <button class="ia-btn" type="submit" ?disabled=${!!this.busy}>
+                  ${icon('check')}<span>${this.t('inst.admin.members.setRole')}</span>
+                </button>
+              </form>
+              ${
+                m.roles.includes('learner')
+                  ? html`<button
+                      class="ia-btn"
+                      type="button"
+                      aria-expanded=${this.why?.personId === m.id ? 'true' : 'false'}
+                      @click=${() => void this.#explain(m)}
+                    >
+                      ${icon('eye')}<span>${this.t('inst.admin.why.go')}</span>
+                    </button>`
+                  : nothing
+              }
+              ${this.why?.personId === m.id ? this.#whyView(this.why) : nothing}
+              <div class="ia-row am-remove">
+                ${
+                  this.asking === m.id
+                    ? html`<span class="ia-muted">${this.t('inst.admin.members.removeAsk', { name })}</span>
+                        <button class="ia-btn" type="button" ?disabled=${!!this.busy} @click=${() => void this.#remove(m)}>
+                          ${icon('check')}<span>${this.t('inst.admin.members.removeYes')}</span>
+                        </button>
+                        <button
+                          class="ia-btn"
+                          type="button"
+                          @click=${() => {
+                            this.asking = '';
+                          }}
+                        >
+                          ${icon('close')}<span>${this.t('inst.admin.members.removeNo')}</span>
+                        </button>`
+                    : html`<button
+                        class="ia-btn"
+                        type="button"
+                        @click=${() => {
+                          this.asking = m.id;
+                        }}
+                      >
+                        ${icon('trash')}<span>${this.t('inst.admin.members.remove')}</span>
+                      </button>`
+                }
+              </div>
+            </details>`
+      }
+    </li>`;
   }
 
   #links(d: { readonly members: readonly Member[]; readonly links: readonly Link[] }): TemplateResult {
@@ -302,16 +447,15 @@ export class AdminMembers extends AdminScreen {
             >${this.t('inst.admin.members.peopleTip')}</noema-tip
           >
         </h2>
-        ${this.failed('role', 'remove', 'why')} ${this.#people.render(this.i18n, d => this.#members(d))}
+        ${this.failed('role', 'remove', 'why')} ${this.#members()}
       </section>
-      <section class="ia-card" aria-labelledby="am-links">
-        <h2 class="ia-row" id="am-links">
-          ${this.t('inst.admin.rel.title')}<noema-tip topic=${this.t('inst.admin.rel.title')}>${this.t('inst.admin.rel.tip')}</noema-tip>
-        </h2>
-        ${this.#people.render(this.i18n, d => this.#links(d))}
-      </section>
-      <div class="ia-card">
-        <h2>${this.t('inst.admin.members.invite')}</h2>
+      <details class="ia-card am-part" @toggle=${this.#openLinks}>
+        <summary><h2 id="am-links">${this.t('inst.admin.rel.title')}</h2></summary>
+        <p class="ia-muted">${this.t('inst.admin.rel.tip')}</p>
+        ${this.#people ? this.#people.render(this.i18n, d => this.#links(d)) : nothing}
+      </details>
+      <details class="ia-card am-part">
+        <summary><h2>${this.t('inst.admin.members.invite')}</h2></summary>
         <form @submit=${(e: Event) => void this.#invite(e)}>
           <div class="ia-grid">
             ${field(
@@ -379,39 +523,41 @@ export class AdminMembers extends AdminScreen {
               </ul>`
             : nothing
         }
-      </div>
-      <h2>${this.t('inst.admin.members.roles')}</h2>
-      ${this.#roles.render(
-        this.i18n,
-        r =>
-          html`<ul class="ia-list">
-            ${r.roles.map(
-              x =>
-                html`<li class="ia-item">
-                  <details>
-                    <summary><b>${this.t('inst.role.' + x.role)}</b></summary>
-                    <ul>
-                      ${x.permissions.map(
-                        p =>
-                          html`<li>
-                            ${this.t('inst.admin.action.' + p.action)}${
-                              p.via?.length
-                                ? html` <span class="ia-muted"
-                                    >(${this.i18n.format.list(
-                                      p.via.map(v => this.t('inst.admin.via.' + v)),
-                                      { type: 'disjunction' },
-                                    )})</span
-                                  >`
-                                : nothing
-                            }
-                          </li>`,
-                      )}
-                    </ul>
-                  </details>
-                </li>`,
-            )}
-          </ul>`,
-      )}
+      </details>
+      <details class="ia-card am-part">
+        <summary><h2>${this.t('inst.admin.members.roles')}</h2></summary>
+        ${this.#roles.render(
+          this.i18n,
+          r =>
+            html`<ul class="ia-list">
+              ${r.roles.map(
+                x =>
+                  html`<li class="ia-item">
+                    <details>
+                      <summary><b>${this.t('inst.role.' + x.role)}</b></summary>
+                      <ul>
+                        ${x.permissions.map(
+                          p =>
+                            html`<li>
+                              ${this.t('inst.admin.action.' + p.action)}${
+                                p.via?.length
+                                  ? html` <span class="ia-muted"
+                                      >(${this.i18n.format.list(
+                                        p.via.map(v => this.t('inst.admin.via.' + v)),
+                                        { type: 'disjunction' },
+                                      )})</span
+                                    >`
+                                  : nothing
+                              }
+                            </li>`,
+                        )}
+                      </ul>
+                    </details>
+                  </li>`,
+              )}
+            </ul>`,
+        )}
+      </details>
     </section>`;
   }
 }

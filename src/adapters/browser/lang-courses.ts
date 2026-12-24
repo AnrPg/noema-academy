@@ -1,12 +1,13 @@
 /**
  * The course jobs' ports over what the page has today (src/features/languages/application/course-jobs.ts): the synced
  * writer of the frame (window.Noema.kv: it marks the key for the sync), the private cloud storage and synced keys of
- * engine/cloud.js (window.NoemaCloud), the Claude key and the JSON calls of engine/claude.js / engine/llm.js, the built
- * library courses (the registry's scripts) and the course rules of engine/langcore.js (window.NoemaLang). Each is looked
- * up at every call: the scripts load after the core, the course rules only with a course. When those engines move into
- * src (phases P1 and P4), these adapters are replaced and the service does not change.
+ * engine/cloud.js (window.NoemaCloud), the Claude key of engine/claude.js and the built library courses (the registry's
+ * scripts). Each is looked up at every call: the scripts load after the core. The model calls and the connector's inbox
+ * are the in-lesson Claude's ports (src/adapters/browser/lang-claude.ts); the course rules are the language runtime
+ * (window.NoemaLang, read by src/composition/languages.ts pageLangCore). When those engines move into src (phase P4),
+ * these adapters are replaced and the service does not change.
  */
-import type { CourseCloud, CourseDevice, CourseLlm, InboxRow, LangCourseData, LangJobsCore } from '../../ports/lang-courses.ts';
+import type { CourseCloud, CourseDevice, CourseLlm, LangCourseData } from '../../ports/lang-courses.ts';
 import type { DocumentStore, KeyValueStore } from '../../ports/storage.ts';
 
 interface CloudGlobal {
@@ -14,20 +15,12 @@ interface CloudGlobal {
   downloadObject(path: string): Promise<{ json(): Promise<unknown> }>;
   uploadObject(path: string, blob: Blob, type: string): Promise<unknown>;
   deleteObjects(bucket: string, paths: readonly string[]): Promise<unknown>;
-  kvRows?(prefix: string): Promise<InboxRow[]>;
-  kvDelete(key: string): Promise<unknown>;
-  pull?(acc: string): Promise<unknown>;
   push?(acc: string): Promise<unknown>;
 }
 interface PageGlobals {
   NoemaCloud?: CloudGlobal;
   Noema?: { kv?: { set(key: string, value: string): unknown; del(key: string): void } };
   NoemaClaude?: { Key?: { get(acc: string): string | null | undefined } };
-  NoemaLLM?: {
-    json(o: Record<string, unknown>): Promise<{ data: unknown }>;
-    parseJSON(text: string): unknown;
-  };
-  NoemaLang?: LangJobsCore;
   NOEMA_REGISTRY?: { languages?: readonly { readonly id: string; readonly path?: string }[] };
   NOEMA_LANGPACKS?: Record<string, LangCourseData>;
 }
@@ -92,44 +85,15 @@ export function pageCourseCloud(win: Window): CourseCloud {
         paths.map(p => `${u}/${p}`),
       );
     },
-    rows: prefix => {
-      const c = G(win).NoemaCloud;
-      return c?.kvRows ? c.kvRows(prefix) : null;
-    },
-    async drop(key) {
-      await CL().kvDelete(key);
-    },
-    async pull(acc) {
-      await CL().pull?.(acc);
-    },
     async push(acc) {
       await CL().push?.(acc);
     },
   };
 }
 
-/** The Claude key on this device and the JSON calls with a check (engine/claude.js, engine/llm.js). */
+/** The Claude key on this device (engine/claude.js). */
 export function pageCourseLlm(win: Window): CourseLlm {
-  const llm = (): NonNullable<PageGlobals['NoemaLLM']> => {
-    const l = G(win).NoemaLLM;
-    if (!l) throw new Error('the model calls are not loaded');
-    return l;
-  };
-  return {
-    hasKey: acc => !!G(win).NoemaClaude?.Key?.get(acc),
-    async json(o) {
-      const r = await llm().json({ ...o, provider: 'claude', name: 'answer', maxTokens: 32000, repairs: 2 });
-      return r.data;
-    },
-    parseJSON: text => llm().parseJSON(text),
-  };
-}
-
-/** The course rules of engine/langcore.js (loaded with the course runtime). */
-export function pageLangCore(win: Window): LangJobsCore {
-  const N = G(win).NoemaLang;
-  if (!N) throw new Error('the language course runtime is not loaded (engine/langcore.js)');
-  return N;
+  return { hasKey: acc => !!G(win).NoemaClaude?.Key?.get(acc) };
 }
 
 /** The built library courses: the registry's course scripts, each loaded once (a course that fails to load is left out). */

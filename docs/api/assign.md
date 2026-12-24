@@ -1369,7 +1369,7 @@ Example (teacher): At random, in threes
 
 ## `assign.get_due_for`
 
-What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager.
+What a learner has to hand in, in the tenant, the soonest due first: published assignments addressed to them in classes they are in, with their own due time, items and phase (closed ones only with includeClosed). The learner themselves; a teacher for the classes they run; a manager. Work due more than 60 days ago is left out, as on the pending-work board; with includeClosed, the 500 newest.
 
 | | |
 |---|---|
@@ -3862,7 +3862,7 @@ Example (teacher): The class’s work
 
 ## `assign.list_submissions`
 
-Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager.
+Where each learner of an assignment stands: no work, started or handed in, with the time that counted and which clock gave it, offline, late and the penalty. A teacher of the class or a manager. excused: the teacher excused the learner from it.
 
 | | |
 |---|---|
@@ -3926,6 +3926,9 @@ Output:
               "submitted"
             ]
           },
+          "excused": {
+            "type": "boolean"
+          },
           "dueAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
@@ -3971,7 +3974,8 @@ Output:
         },
         "required": [
           "learnerId",
-          "status"
+          "status",
+          "excused"
         ],
         "additionalProperties": false
       }

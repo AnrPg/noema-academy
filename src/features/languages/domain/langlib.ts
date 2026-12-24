@@ -1,8 +1,8 @@
 /**
  * The shared helpers of the language courses (docs/LANGUAGES.md): feature cells (UniMorph-style), vowel marks (Arabic
  * ḥarakāt, Hebrew niqqud), Chinese characters and pinyin, sentences from their tokens. The one source of the runtime
- * (lang-basics.ts re-exports them for engine/langcore.js's API) and of tools/langlib.py (a shim over build/noema-tools.cjs);
- * checked against tests/fixtures/lang-vectors.json like engine/langcore.js. Messages are the validator's, word for word.
+ * (lang-basics.ts re-exports them for NoemaLang, the API engine/langcore.js had) and of tools/langlib.py (a shim over
+ * build/noema-tools.cjs); checked against tests/fixtures/lang-vectors.json, as the old engine/langcore.js was. Messages are the validator's, word for word.
  * A value that is not a string is read as the runtime reads it (String(x), nothing for null): the validator hands over
  * Python's str() of a JSON value itself.
  */

@@ -20,6 +20,7 @@ import type { ViewAct } from '../../ports/lang-screens/views.ts';
 import { richIn } from './exercises.ts';
 import type { Feasibility, LaneEntry, RunsOf } from './runs.ts';
 import { stepLabel } from './runs.ts';
+import { pageLessonAi } from './lesson-ai.ts';
 import type { KnownLang, LearnerItem, LegacyCourse, LegacyLangRuntime, LegacyLearner } from './runtime.ts';
 
 type Typology = unknown;
@@ -76,8 +77,6 @@ declare module './runtime.ts' {
   interface LangCore {
     familiarFrom(C: LegacyCourse, typology: unknown, knows: readonly KnownLang[]): readonly string[];
     readonly POS_LABEL: Readonly<Record<string, string>>;
-    nativeRule(native: unknown, langs: unknown): string;
-    ruleLangs(C: LegacyCourse, L: LegacyLearner, native: unknown): unknown;
   }
 }
 
@@ -139,7 +138,6 @@ export function legacyGrammar(
   const t = (_c: string, s: unknown): ExPiece[] =>
     richIn(has, s).map(p => (typeof p === 'object' && 'w' in p ? { ...p, inline: true } : p));
   const G = (c: string, fid: string): LegacyGrammar | undefined => rt.LX(c).grammar[fid];
-  const fnTitle = (fid: string): string => C().functions[fid]?.title ?? fid;
   const statusLabel = (s: string | undefined): string | null =>
     s === 'periphrastic' ? '≈ ' + rt.LT('lang.gram.periphrastic') : s === 'absent' ? '— ' + rt.LT('lang.gram.absent') : null;
   const fnState = (s: string): string => (FN_SIGN[s] ? FN_SIGN[s] + ' ' + rt.LT('lang.fn.' + s) : s);
@@ -190,48 +188,26 @@ export function legacyGrammar(
 
   /** D18: Claude / Gemini write notes for the learner's languages that the course has none for — only on request, with their key. */
   const aiNotes = async (c: string, fid: string, wanted: readonly KnownLang[], btn: HTMLButtonElement): Promise<void> => {
-    const g = G(c, fid),
-      nat = rt.nativeL();
+    const nat = rt.nativeL();
     btn.disabled = true;
     btn.textContent = '✨ ' + rt.LT('lang.gram.writing');
     try {
-      const LLM = (globalThis as { NoemaLLM?: { json(o: object): Promise<{ data: { notes?: Note[] } }> } }).NoemaLLM;
-      if (!LLM || !g) throw new Error(rt.LT('lang.gram.failed'));
-      const r = await LLM.json({
-        acc: rt.UI.acc,
-        name: 'notes',
-        schema: {
-          type: 'object',
-          required: ['notes'],
-          properties: {
-            notes: {
-              type: 'array',
-              items: {
-                type: 'object',
-                required: ['for', 'rel', 'text'],
-                properties: {
-                  for: { type: 'string' },
-                  rel: { type: 'string', enum: ['same', 'similar', 'different', 'new', 'trap'] },
-                  text: { type: 'string' },
-                },
-              },
-            },
-          },
-        },
-        /* i18n-ignore-start (a prompt for the AI: stays English) */
-        prompt: `You write short comparison notes for a language course. The point: "${fnTitle(fid)}" in ${rt.langDisplay(c)}.
-What the course says:
-${g.summary ?? ''}
-
-For each of these languages the learner speaks, write ONE note (1–2 sentences, concrete, correct; give a word or form of that language when it helps) saying how the same point looks there and what transfers, what is new or what misleads: ${wanted.map(k => (k.name ?? rt.profileOf(k.code ?? '')?.name ?? rt.langDisplay(k.code ?? '')) + (k.code ? ` (code ${k.code})` : '')).join('; ')}.
-Use "for" = the code given (or the name when there is none). rel = same | similar | different | new | trap. If you are not sure about a language, leave it out.
-Format of a text: one short sentence stays a sentence; two or more points are a list ("- " at the start of each line); an example goes on its own line starting with "→ "; **bold** for the one key word or sentence, *italic* for words cited; no headings, links or HTML.
-Write the notes in the language with code "${C().explainLang}". ${rt.N.nativeRule(nat, rt.N.ruleLangs(C(), L(), nat))}`,
-        /* i18n-ignore-end */
-      });
-      const notes = (r.data.notes ?? []).map(x => ({ ...x, ai: true }));
+      const AI = pageLessonAi();
+      if (!AI) throw new Error(rt.LT('lang.gram.failed'));
+      const notes = await AI.notes(
+        rt.UI.acc ?? '',
+        C(),
+        L(),
+        c,
+        fid,
+        wanted.map(k => ({
+          ...(k.code ? { code: k.code } : {}),
+          name: k.name ?? rt.profileOf(k.code ?? '')?.name ?? rt.langDisplay(k.code ?? ''),
+        })),
+        { langName: rt.langDisplay(c), native: nat },
+      );
       const key = c + '|' + fid;
-      rt.UI.prefs['aiNotes'] = { ...aiStore(), [key]: [...(aiStore()[key] ?? []), ...notes] };
+      rt.UI.prefs['aiNotes'] = { ...aiStore(), [key]: [...(aiStore()[key] ?? []), ...(notes as Note[])] };
       rt.save();
       btn.replaceWith(...rt.contrastView(rt.N.contrastFor(notes, nat), { compact: true }));
     } catch (e) {
@@ -244,8 +220,7 @@ Write the notes in the language with code "${C().explainLang}". ${rt.N.nativeRul
   const notesOf = (c: string, notes: readonly unknown[] | undefined, fid: string, seeAlso: readonly unknown[] = []): Node[] => {
     const all = [...(notes ?? []), ...(aiStore()[c + '|' + fid] ?? [])] as Note[];
     const nat = rt.nativeL();
-    const LLM = (globalThis as { NoemaLLM?: { pick?: (acc: string | null) => unknown } }).NoemaLLM;
-    const wantAI = !!L().settings['aiNotes'] && !!LLM?.pick?.(rt.UI.acc);
+    const wantAI = !!L().settings['aiNotes'] && !!pageLessonAi()?.provider(rt.UI.acc ?? '');
     const missing = nat && !all.some(n => (n.ai || nat.supported) && (n.for === nat.code || n.for === nat.name)) ? [nat] : []; // D18: Claude / Gemini may write one for the learner's own language
     let tail: HTMLElement | null = null;
     if (wantAI && missing.length) {

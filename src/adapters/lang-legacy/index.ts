@@ -8,7 +8,6 @@
 import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
 import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
-import { browserSpeech } from '../browser/speech.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
 import { legacyDrills } from './drills.ts';
 import { legacyExercises } from './exercises.ts';
@@ -17,8 +16,8 @@ import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
 import { legacyRuns } from './runs.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
-import { legacyScript, legacyTyping, reportError } from './script.ts';
-import { legacySpeech, type SpeechRuntime } from './speech.ts';
+import { legacyScript, legacyTyping } from './script.ts';
+import { legacySpeech, type CourseSpeech, type SpeechRuntime } from './speech.ts';
 import { legacyWords } from './words.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
@@ -58,18 +57,17 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     claude: legacyClaude(rt, claudePageOf(win)),
     polyprod: legacyPolyProd(rt, win, exercises),
     script: legacyScript(own, course, typing, win),
-    speech: (speech = legacySpeech(
-      own,
-      course,
-      typing,
-      browserSpeech(win, (e, where) => {
-        reportError(win, e, where, 'debug');
-      }),
-      win,
-    )),
+    speech: (speech = legacySpeech(own, course, typing, pageSpeech(win), win)),
   });
   made.set(rt, ports);
   return ports;
+}
+
+/** The languages' speech service of the page (NoemaCore.languages.speech: one Speech port and one browser adapter, ADR 058). */
+function pageSpeech(win: Window): CourseSpeech {
+  const s = (win as Window & { NoemaCore?: { languages?: { speech?: unknown } } }).NoemaCore?.languages?.speech;
+  if (!s) throw new Error('this build has no NoemaCore.languages.speech');
+  return s as CourseSpeech;
 }
 
 /** What every port that draws foreign words shares (the course's own answers). */

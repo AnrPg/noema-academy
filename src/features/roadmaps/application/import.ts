@@ -29,7 +29,8 @@ import { order } from '../domain/graph.ts';
 import type { Roadmap, Step } from '../domain/model.ts';
 import { textsOr, without, type Translate } from '../domain/texts.ts';
 import type { MaterialItem } from './curriculum-api.ts';
-import { failure, type ServiceDeps } from './services.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { failure, refusal, type ServiceDeps } from './services.ts';
 
 export interface RecordOptions {
   title?: string;
@@ -65,8 +66,9 @@ export function createImport(deps: ServiceDeps) {
   const C = () => deps.curriculum(),
     W = deps.world;
   const rt: Translate = (k, p) => textsOr(deps.texts?.()?.t, IMPORT_EN)(k, p);
+  const refuse = refusal(rt);
   const unwrap = <T>(r: { ok: true; value: T } | { ok: false; error: Error }): T => {
-    if (!r.ok) throw r.error;
+    if (!r.ok) throw NoemaError.from(r.error, 'input.invalid'); // the domain's words for a map it cannot read
     return r.value;
   };
   /** text → { format, title, nodes: { id: {...} }, edges: [{ from, to }], order, warnings, stats } — throws with a readable message. */
@@ -78,7 +80,7 @@ export function createImport(deps: ServiceDeps) {
     { provider = 'auto', signal, onLog = () => undefined }: AiReadOptions = {},
   ): Promise<ParsedMap> {
     const L = W.llm();
-    if (!L.pick(acc, provider)) throw failure(rt('roadmap.import.needKey'));
+    if (!L.pick(acc, provider)) throw refuse('dependency.unavailable', 'roadmap.import.needKey');
     onLog('✨ ' + rt('roadmap.import.aiReading'));
     const { data } = await L.json<ImportAnswer>({
       acc,
@@ -99,7 +101,7 @@ export function createImport(deps: ServiceDeps) {
   /** A .zip of material (a folder per step, or files named after the steps) → its files, each with its path as a hint. */
   async function unzipMaterial(file: Blob): Promise<(Blob & { name: string })[]> {
     const V = W.viewer();
-    if (!V) throw failure('the file viewer is not available');
+    if (!V) throw failure('dependency.unavailable', 'the file viewer is not available'); // i18n-ignore (never here in the app: the viewer is part of it)
     const entries = await V.readZip(await file.arrayBuffer()),
       out: (Blob & { name: string })[] = [];
     const page = W.page();
@@ -126,7 +128,7 @@ export function createImport(deps: ServiceDeps) {
       depth: 'imported',
     });
     c.title = c.goal;
-    c['imported'] = { format: parsed.format, ai: parsed.ai, at: new Date(deps.now()).toISOString(), text: source.slice(0, 20000) };
+    c['imported'] = { format: parsed.format, ai: parsed.ai, at: new Date(deps.clock.now()).toISOString(), text: source.slice(0, 20000) };
     for (const n of Object.values(parsed.nodes)) {
       const rest = without(n, 'fileRefs', 'key');
       const step: Step = {
@@ -149,7 +151,7 @@ export function createImport(deps: ServiceDeps) {
     c.status = needPlan ? 'building' : 'ready';
     c.log = [
       {
-        t: deps.now(),
+        t: deps.clock.now(),
         m:
           '📥 ' +
           rt('roadmap.import.log', { how: parsed.ai ? 'ai' : parsed.format, n: Object.keys(c.nodes).length, links: c.edges.length }),

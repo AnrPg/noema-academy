@@ -208,7 +208,11 @@ function curriculumSteps(port: ClaudeGuidePort): TemplateResult[] {
 
 /* ---------------- ❓ Set up Claude ---------------- */
 
-/** ❓ Help › Set up Claude: every way, always there (the same steps as ✨ Create with Claude). */
+/**
+ * ❓ Help › Set up Claude: every way, always there (the same steps as ✨ Create with Claude). Built only with `new` (its
+ * port, account and open way are constructor arguments, like every LightElement): never by document.createElement or in
+ * markup, which would construct it bare and throw.
+ */
 export class NoemaClaudeSetup extends LightElement {
   readonly #port: ClaudeGuidePort;
   readonly #acc: string;
@@ -315,6 +319,11 @@ interface Run {
   newBudget: string;
 }
 
+/**
+ * ✨ Create with Claude: the guide in an overlay's box. Built only with `new` (its port and calls are constructor
+ * arguments, like every LightElement): never by document.createElement or in markup, which would construct it bare and
+ * throw.
+ */
 export class NoemaClaudeGuide extends LightElement {
   static override properties = { view: { state: true } };
   declare view: View;

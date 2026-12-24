@@ -136,6 +136,8 @@ Add <LANG> (<code>) to library/languages/<course>:
 3. The engine: LANG_INFO (name, flag, font) in engine/lang/00_base.js; tokenizer needs in engine/langcore.js (clitics,
    prefixes, segmentation for scripts without spaces); the script module and keyboard if the script is new (tools/lang_script.py,
    engine/lang/90_script.js); the speech tag (SPEECH_TAGS) — each with a test in the matching tests/lang_*.js file.
+   Since 2026-12-24 the runtime is TypeScript (engine/langcore.js is deleted): the tokenizer is in
+   src/features/languages/domain/lang-sentences.ts, SPEECH_TAGS in lang-speech.ts (npm run build before node tests/langcore.js).
 4. course.json: add "<code>" to languages (and to typology paths if its type is new: core/typology.json).
 Do NOT write words, grammar pages or sentences yet. Checks: python3 tools/build.py site bundle; python3 tools/validate_lang.py
 library/languages/<course> (0 errors; missing content is a warning; no R3 warning for <code>); python3 tests/lang_validate.py; node tests/langcore.js;

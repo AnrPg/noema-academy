@@ -115,6 +115,31 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
   const noClient = (id: string): NoemaError => new NoemaError('state.not_found', `no client ${id}`, { params: { entity: 'client' } });
   const noBooking = (id: string): NoemaError => new NoemaError('state.not_found', `no booking ${id}`, { params: { entity: 'booking' } });
   const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
+  /**
+   * A refusal by the store's own rules (row-level security, a trigger), as both adapters answer it: auth.forbidden
+   * (action db) or input.constraint (rule check). Anything else (a lost connection, a bug) is not caught (R2-S2-10).
+   */
+  const storeRefused = (e: unknown): boolean =>
+    e instanceof NoemaError &&
+    ((e.code === 'auth.forbidden' && e.params['action'] === 'db') || (e.code === 'input.constraint' && e.params['rule'] === 'check'));
+  /**
+   * Run a unit of work whose write the store may refuse: a refusal rolls it back (on PostgreSQL nothing more can be
+   * written in it), and the denial is audited in a unit of work of its own (R2-S2-10, S2-07).
+   */
+  const refusable = async <T>(
+    ctx: CallContext,
+    work: () => Promise<T>,
+    denial: { now: number; tenantId: string; action: string; target: string | null; reason: string },
+    answer: () => T,
+  ): Promise<T> => {
+    try {
+      return await work();
+    } catch (e) {
+      if (!storeRefused(e)) throw e;
+      await d.transact(ctx.principal.id, tx => denied(tx, ctx, denial.now, denial.tenantId, denial.action, denial.target, denial.reason));
+      return answer();
+    }
+  };
 
   /** the person as a tutor of the tenant (a teacher or a manager), able to write: refused and audited otherwise */
   const tutoring = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string) => {
@@ -142,37 +167,42 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
     async (input: { tenantId: string; learnerId: string; name: string; payer?: Payer; guardianId?: string }, ctx) => {
       const person = ctx.principal.id;
       const now = d.now();
-      return d.transact(person, async tx => {
-        const run = await tutoring(tx, ctx, now, 'tutor.add_client', input.tenantId);
-        if ('error' in run) return err(run.error);
-        const name = input.name.trim();
-        if (!name) return err(rule('name', 'a client has a name'));
-        const payer: Payer = input.payer ?? (input.guardianId !== undefined ? 'guardian' : 'learner');
-        if ((payer === 'guardian') !== (input.guardianId !== undefined))
-          return err(rule('payer', 'a guardian is named exactly when the guardian pays'));
-        if (input.learnerId === person) return err(rule('self', 'you are not your own client'));
-        if ((await tx.tutoring.clients(input.tenantId, person)).some(c => c.learnerId === input.learnerId))
-          return err(rule('client_exists', 'this learner is your client already'));
-        const c: Client = {
-          id: safeId('ct_', d.newId()),
-          tenantId: input.tenantId,
-          tutorId: person,
-          learnerId: input.learnerId,
-          name,
-          payer,
-          guardianId: input.guardianId ?? null,
-          createdAt: now,
-        };
-        try {
-          await tx.tutoring.addClient(c);
-        } catch {
-          return err(rule('not_learner', 'the client is a learner of the tenant, and a paying guardian is their guardian'));
-        }
-        await audited(tx, ctx, now, c.tenantId, 'tutor.add_client', c.id);
-        const e = event(ctx, 'noema.tutor.ClientAdded.v1', c.id, c.tenantId, { clientId: c.id, tenantId: c.tenantId });
-        await tx.outbox.append([e]);
-        return ok({ data: clientView(c), events: [e.id] });
-      });
+      const notLearner = () => err(rule('not_learner', 'the client is a learner of the tenant, and a paying guardian is their guardian'));
+      const denial = { now, tenantId: input.tenantId, action: 'tutor.add_client', target: null, reason: 'not_learner' };
+      return refusable(
+        ctx,
+        () =>
+          d.transact(person, async tx => {
+            const run = await tutoring(tx, ctx, now, 'tutor.add_client', input.tenantId);
+            if ('error' in run) return err(run.error);
+            const name = input.name.trim();
+            if (!name) return err(rule('name', 'a client has a name'));
+            const payer: Payer = input.payer ?? (input.guardianId !== undefined ? 'guardian' : 'learner');
+            if ((payer === 'guardian') !== (input.guardianId !== undefined))
+              return err(rule('payer', 'a guardian is named exactly when the guardian pays'));
+            if (input.learnerId === person) return err(rule('self', 'you are not your own client'));
+            if ((await tx.tutoring.clients(input.tenantId, person)).some(c => c.learnerId === input.learnerId))
+              return err(rule('client_exists', 'this learner is your client already'));
+            const c: Client = {
+              id: safeId('ct_', d.newId()),
+              tenantId: input.tenantId,
+              tutorId: person,
+              learnerId: input.learnerId,
+              name,
+              payer,
+              guardianId: input.guardianId ?? null,
+              createdAt: now,
+            };
+            // the store refuses a client who is not a learner of the tenant, or a payer who is not their guardian
+            await tx.tutoring.addClient(c);
+            await audited(tx, ctx, now, c.tenantId, 'tutor.add_client', c.id);
+            const e = event(ctx, 'noema.tutor.ClientAdded.v1', c.id, c.tenantId, { clientId: c.id, tenantId: c.tenantId });
+            await tx.outbox.append([e]);
+            return ok({ data: clientView(c), events: [e.id] });
+          }),
+        denial,
+        notLearner,
+      );
     },
   );
 
@@ -203,15 +233,15 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
       if (!(await member(tx, input.tenantId))) return err(noTenant());
       const now = d.now();
       const clients = (await tx.tutoring.mine(input.tenantId)).slice(0, MAX_MINE);
-      const coming = await tx.tutoring.bookingsOf(
+      // one booking per client, the next (R2-S2-16)
+      const coming = await tx.tutoring.nextBookings(
         clients.map(c => c.id),
         now,
-        now + 366 * DAY,
       );
       return ok({
         data: {
           items: clients.map(c => {
-            const next = coming.find(b => b.clientId === c.id && b.status === 'confirmed');
+            const next = coming.find(b => b.clientId === c.id);
             return { ...clientView(c), ...(next ? { nextBooking: bookingView(next) } : {}) };
           }),
         },
@@ -282,22 +312,31 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
     d.transact(ctx.principal.id, async tx => {
       if (!(await member(tx, input.tenantId))) return err(noTenant());
       const tutorId = input.tutorId ?? ctx.principal.id;
-      const a = await tx.tutoring.availability(input.tenantId, tutorId);
-      if (a) return ok({ data: { ...availabilityView(a), saved: true } });
-      const tenant = await tx.tenancy.getTenant(input.tenantId);
-      const s = (await tx.org.settings(input.tenantId)) ?? defaultOrgSettings(input.tenantId, tenant?.country ?? '');
+      const [a, tenant, settings] = await Promise.all([
+        tx.tutoring.availability(input.tenantId, tutorId),
+        tx.tenancy.getTenant(input.tenantId),
+        tx.org.settings(input.tenantId),
+      ]);
+      const s = settings ?? defaultOrgSettings(input.tenantId, tenant?.country ?? '');
+      // the policy a new week starts from, from the tenant's settings (ADR 049): always in the answer, so an editor
+      // never has to make up its own (R2-S2-03)
+      const defaults = {
+        timeZone: s.timeZone,
+        lessonMinutes: s.lessonMinutes,
+        bufferMinutes: 0,
+        noticeHours: 0,
+        horizonDays: 60,
+        freeCancelHours: s.freeCancelHours,
+        lateCancelPercent: 100,
+      };
+      if (a) return ok({ data: { ...availabilityView(a), saved: true, defaults } });
       return ok({
         data: {
           tenantId: input.tenantId,
           tutorId,
-          timeZone: s.timeZone,
           rules: [],
-          lessonMinutes: s.lessonMinutes,
-          bufferMinutes: 0,
-          noticeHours: 0,
-          horizonDays: 60,
-          freeCancelHours: s.freeCancelHours,
-          lateCancelPercent: 100,
+          ...defaults,
+          defaults,
           saved: false,
         },
       });
@@ -312,16 +351,13 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
       if (!(to > from) || to - from > MAX_SLOT_DAYS * DAY)
         return err(rule('span', `from before to, at most ${String(MAX_SLOT_DAYS)} days`));
       const person = ctx.principal.id;
-      const [bookings, clients] = await Promise.all([
-        tx.tutoring.bookings(input.tenantId, person, from, to),
-        tx.tutoring.clients(input.tenantId, person),
-      ]);
+      // only the clients of the lessons in the span are read (R2-S2-16)
+      const bookings = (await tx.tutoring.bookings(input.tenantId, person, from, to)).filter(b => b.tutorId === person);
+      const clients = await tx.tutoring.clientsByIds([...new Set(bookings.map(b => b.clientId))]);
       const names = new Map(clients.map(c => [c.id, c.name]));
       return ok({
         data: {
-          items: bookings
-            .filter(b => b.tutorId === person)
-            .map(b => ({ ...bookingView(b), ...(names.has(b.clientId) ? { clientName: names.get(b.clientId) } : {}) })),
+          items: bookings.map(b => ({ ...bookingView(b), ...(names.has(b.clientId) ? { clientName: names.get(b.clientId) } : {}) })),
         },
       });
     }),
@@ -352,55 +388,72 @@ export function handleTutoringOperations(bus: OperationBus, d: TutoringDeps): vo
   bus.handle('tutor.book', async (input: { tenantId: string; clientId: string; startsAt: string; minutes?: number }, ctx) => {
     const person = ctx.principal.id;
     const now = d.now();
-    return d.transact(person, async tx => {
-      if (!(await member(tx, input.tenantId))) return err(noTenant());
-      const c = await tx.tutoring.client(input.clientId);
-      if (!c || c.tenantId !== input.tenantId) return err(noClient(input.clientId));
-      if (!(await tx.classroom.writable(c.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
-      const byTutor = c.tutorId === person;
-      const a = await tx.tutoring.availability(c.tenantId, c.tutorId);
-      const startsAt = Date.parse(input.startsAt);
-      const minutes = byTutor ? (input.minutes ?? a?.lessonMinutes ?? 60) : (a?.lessonMinutes ?? 0);
-      if (startsAt <= now) return err(rule('in_past', 'the lesson starts in the past'));
-      const span = { startsAt, endsAt: startsAt + minutes * MIN };
-      if (!byTutor) {
-        // the learner's side books a slot the tutor offers, at the tutor's length
-        const pad = a ? (a.lessonMinutes + a.bufferMinutes) * MIN : 0;
-        const busy = a ? await tx.tutoring.busy(c.tenantId, c.tutorId, span.startsAt - pad, span.endsAt + pad) : [];
-        if (!a || !offered(a, busy, span, now)) return err(rule('not_offered', 'the tutor offers no free slot then'));
-      }
-      const b: Booking = {
-        id: safeId('bk_', d.newId()),
-        tenantId: c.tenantId,
-        tutorId: c.tutorId,
-        clientId: c.id,
-        learnerId: c.learnerId,
-        startsAt: span.startsAt,
-        endsAt: span.endsAt,
-        status: 'confirmed',
-        bookedBy: person,
-        bookedAt: now,
-        cancelledBy: null,
-        cancelledAt: null,
-        late: false,
-        chargePercent: 0,
-        reason: '',
-      };
-      let booked: boolean;
-      try {
-        booked = await tx.tutoring.book(b);
-      } catch {
-        await denied(tx, ctx, now, c.tenantId, 'tutor.book', c.id, 'not_allowed');
-        return err(
-          new NoemaError('auth.forbidden', 'tutor.book refused (not_allowed)', { params: { action: 'tutor.book', reason: 'not_allowed' } }),
-        );
-      }
-      if (!booked) return err(rule('taken', 'the tutor has another lesson then'));
-      await audited(tx, ctx, now, c.tenantId, 'tutor.book', b.id, [c.id]);
-      const e = event(ctx, 'noema.tutor.BookingConfirmed.v1', b.id, b.tenantId, { bookingId: b.id, clientId: c.id, tenantId: b.tenantId });
-      await tx.outbox.append([e]);
-      return ok({ data: bookingView(b), events: [e.id] });
-    });
+    const notAllowed = () =>
+      new NoemaError('auth.forbidden', 'tutor.book refused (not_allowed)', { params: { action: 'tutor.book', reason: 'not_allowed' } });
+    return refusable(
+      ctx,
+      () =>
+        d.transact(person, async tx => {
+          if (!(await member(tx, input.tenantId))) return err(noTenant());
+          const c = await tx.tutoring.client(input.clientId);
+          if (!c || c.tenantId !== input.tenantId) return err(noClient(input.clientId));
+          if (!(await tx.classroom.writable(c.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
+          const byTutor = c.tutorId === person;
+          // the client's tutor, learner or the learner's guardian books, as the store's rules say: checked first, so the
+          // refusal is audited in this unit of work (R2-S2-10; a manager reads the client but books no lesson for it)
+          const mayBook =
+            byTutor ||
+            c.learnerId === person ||
+            (await tx.access.relations(c.tenantId)).some(
+              r => r.subjectId === person && r.relation === 'guardian_of' && r.objectId === c.learnerId,
+            );
+          if (!mayBook) {
+            await denied(tx, ctx, now, c.tenantId, 'tutor.book', c.id, 'not_allowed');
+            return err(notAllowed());
+          }
+          const a = await tx.tutoring.availability(c.tenantId, c.tutorId);
+          const startsAt = Date.parse(input.startsAt);
+          const minutes = byTutor ? (input.minutes ?? a?.lessonMinutes ?? 60) : (a?.lessonMinutes ?? 0);
+          if (startsAt <= now) return err(rule('in_past', 'the lesson starts in the past'));
+          const span = { startsAt, endsAt: startsAt + minutes * MIN };
+          if (!byTutor) {
+            // the learner's side books a slot the tutor offers, at the tutor's length
+            const pad = a ? (a.lessonMinutes + a.bufferMinutes) * MIN : 0;
+            const busy = a ? await tx.tutoring.busy(c.tenantId, c.tutorId, span.startsAt - pad, span.endsAt + pad) : [];
+            if (!a || !offered(a, busy, span, now)) return err(rule('not_offered', 'the tutor offers no free slot then'));
+          }
+          const b: Booking = {
+            id: safeId('bk_', d.newId()),
+            tenantId: c.tenantId,
+            tutorId: c.tutorId,
+            clientId: c.id,
+            learnerId: c.learnerId,
+            startsAt: span.startsAt,
+            endsAt: span.endsAt,
+            status: 'confirmed',
+            bookedBy: person,
+            bookedAt: now,
+            cancelledBy: null,
+            cancelledAt: null,
+            late: false,
+            chargePercent: 0,
+            reason: '',
+          };
+          // anything the store still refuses (a rule checked above changed meanwhile) rolls back; refusable audits it
+          const booked = await tx.tutoring.book(b);
+          if (!booked) return err(rule('taken', 'the tutor has another lesson then'));
+          await audited(tx, ctx, now, c.tenantId, 'tutor.book', b.id, [c.id]);
+          const e = event(ctx, 'noema.tutor.BookingConfirmed.v1', b.id, b.tenantId, {
+            bookingId: b.id,
+            clientId: c.id,
+            tenantId: b.tenantId,
+          });
+          await tx.outbox.append([e]);
+          return ok({ data: bookingView(b), events: [e.id] });
+        }),
+      { now, tenantId: input.tenantId, action: 'tutor.book', target: input.clientId, reason: 'not_allowed' },
+      () => err(notAllowed()),
+    );
   });
 
   bus.handle('tutor.cancel', async (input: { tenantId: string; bookingId: string; reason?: string }, ctx) => {

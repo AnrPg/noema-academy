@@ -1,15 +1,24 @@
 /* The courses through Claude over fakes of their ports (docs/LANGUAGES.md §7.4, §10.1, §10.2): the records, where an
    account course's content lives (the device, the newer cloud copy), the packages laid over a course, the three ways a
-   task is answered (the key, the Claude app's inbox, a paste) and what each one stores. The course rules are a small fake:
-   the real ones are engine/langcore.js, checked by tests/lang_claude.js. */
+   task is answered (the key, the Claude app's inbox, a paste) and what each one stores. The model and the inbox are asked
+   through the real in-lesson Claude (claude.ts) over fakes of its ports. The course rules are a small fake: the real ones
+   are the language runtime (src/features/languages/domain), checked by tests/lang_claude.js. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { ok } from '../../../kernel/result.ts';
 import type { Clock, TimerHandle } from '../../../ports/clock.ts';
-import type { InboxRow, LangCourseData, LangJobsCore, LangRecord, LangTask } from '../../../ports/lang-courses.ts';
+import type { CourseAi, LangCourseData, LangJobsCore, LangRecord, LangTask } from '../../../ports/lang-courses.ts';
 import type { KeyValueStore } from '../../../ports/storage.ts';
+import { claudeService, type ClaudeCore } from './claude.ts';
 import { courseJobs, type CourseJobsDeps } from './course-jobs.ts';
+
+/** A row of the connector's inbox as the cloud lists it. */
+interface InboxRow {
+  readonly key: string;
+  readonly value: string;
+  readonly updated_at?: string;
+}
 
 const ACC = 'u_1';
 
@@ -159,31 +168,47 @@ function setup(
         log.push('remove ' + ps.join());
         return Promise.resolve();
       },
-      rows: prefix => Promise.resolve(rows.filter(r => r.key.startsWith(prefix))),
-      drop: k => {
-        rows.splice(
-          rows.findIndex(r => r.key === k),
-          1,
-        );
-        log.push('drop ' + k);
-        return Promise.resolve();
-      },
-      pull: () => Promise.resolve(),
       push: () => {
         log.push('push');
         return Promise.resolve();
       },
     },
-    llm: {
-      hasKey: () => true,
-      json: x => {
-        const a = llm.shift();
-        if (a instanceof Error) return Promise.reject(a);
-        if (x.validate(a).length) x.onRepair(['x']);
-        return Promise.resolve(a);
+    llm: { hasKey: () => true },
+    ai: claudeService({
+      llm: {
+        provider: () => 'claude',
+        json: x => {
+          const a = llm.shift();
+          if (a instanceof Error) return Promise.reject(a);
+          if (x.validate?.(a as never).length) x.onRepair?.(['x']);
+          return Promise.resolve({ data: a as never, provider: 'claude' });
+        },
+        parseJSON: t => JSON.parse(t) as unknown,
       },
-      parseJSON: t => JSON.parse(t) as unknown,
-    },
+      inbox: {
+        signedIn: a => !!o.signedIn && a === ACC,
+        rows: prefix =>
+          Promise.resolve(
+            rows.filter(r => r.key.startsWith(prefix)).map(r => ({ key: r.key, value: r.value, updatedAt: r.updated_at ?? '' })),
+          ),
+        remove: k => {
+          rows.splice(
+            rows.findIndex(r => r.key === k),
+            1,
+          );
+          log.push('drop ' + k);
+          return Promise.resolve();
+        },
+        pull: () => Promise.resolve(),
+        push: () => {
+          log.push('push');
+          return Promise.resolve();
+        },
+      },
+      clock: clk,
+      core: () => core() as unknown as ClaudeCore,
+      report: (where, e) => log.push('report ' + where + ': ' + (e instanceof Error ? e.message : String(e))),
+    }) as unknown as CourseAi, // the same records, read through the course jobs' narrower shapes
     library: () => Promise.resolve(o.library ?? []),
     core,
     clock: clk,

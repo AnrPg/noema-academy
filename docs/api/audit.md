@@ -1109,7 +1109,7 @@ Example (admin): Sign the DPA
 
 ## `audit.verify_chain`
 
-Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. The chain’s newest anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor). Only its owner or an admin.
+Check a tenant’s audit log end to end: every entry follows the one before, none is missing, and each hash matches its fields. Names the first entry where the chain breaks. Each anchor, signed by the worker with a key the database never sees, shows a chain rewritten inside the database too (problem anchor), and an entry whose anchor never came or came hours late shows anchors removed to hide one (problem unanchored). Only its owner or an admin. A long chain is checked in parts: while the answer has next, call again with afterSeq = next.
 
 | | |
 |---|---|
@@ -1132,6 +1132,10 @@ Input:
     "tenantId": {
       "type": "string",
       "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "afterSeq": {
+      "type": "integer",
+      "minimum": 1
     }
   },
   "required": [
@@ -1158,6 +1162,10 @@ Output:
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     },
+    "next": {
+      "type": "integer",
+      "minimum": 1
+    },
     "broken": {
       "type": "object",
       "properties": {
@@ -1171,7 +1179,8 @@ Output:
             "link",
             "gap",
             "tenant",
-            "anchor"
+            "anchor",
+            "unanchored"
           ]
         }
       },

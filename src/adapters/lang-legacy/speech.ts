@@ -1,14 +1,17 @@
 /**
- * 🎧 Listening and speaking (docs/LANGUAGES.md §3.9, §6.8, §7.5) over the older course runtime and the device's speech
- * services (SpeechPort, src/ports/lang-screens/speech.ts): the voice of each language (langcore speechTag / pickVoice and the
- * learner's choice), what this device can do (handed to langcore: setSpeechCaps), the 🎧 lane's sets, the settings, and the
- * answers checked against the stored forms (checkDictation / checkSpoken) and recorded (speechRecord). What
- * engine/lang/98_speech.js did, its views now Lit screens.
+ * 🎧 Listening and speaking (docs/LANGUAGES.md §3.9, §6.8, §7.5) over the older course runtime and the languages' speech
+ * service (NoemaCore.languages.speech: src/features/languages/application/speech.ts over the device's Speech port,
+ * src/adapters/browser/speech.ts, ADR 058): the screens' SpeechPort (src/ports/lang-screens/speech.ts) — the voice of each
+ * language and the learner's choice, what this device can do (handed to the runtime: setSpeechCaps), the 🎧 lane's sets,
+ * the settings, and the answers checked against the stored forms (checkDictation / checkSpoken) and recorded
+ * (speechRecord). What engine/lang/98_speech.js did, its views now Lit screens.
  */
 import type { CourseLang, WordPort } from '../../ports/lang-screens/course.ts';
 import type { TypedCheck, TypingPort } from '../../ports/lang-screens/script.ts';
 import type { ListenLane, SpeechCaps, SpeechItem, SpeechPort, SpeechSettings, SpokenCheck } from '../../ports/lang-screens/speech.ts';
-import type { SpeechDevice, SpeechVoice } from '../../ports/speech.ts';
+import type { AsyncResult } from '../../kernel/result.ts';
+import type { Unsubscribe } from '../../ports/common.ts';
+import type { Recording, RecordingClip, SpeechCapabilities, SpeechFailure, VoiceInfo } from '../../ports/speech.ts';
 import type { LegacyCourse, LegacyLearner } from './runtime.ts';
 import { reportError, type ScriptRuntime } from './script.ts';
 
@@ -25,16 +28,9 @@ export interface SpeechRuntime extends ScriptRuntime {
   /** a run of exercises with its bar and result (85_prod.js, until its port) */
   runProd(items: readonly unknown[], o: { title: string; back: string; lang: string }): void;
 }
-/** What the group uses of engine/langcore.js for speech. */
+/** What the group uses of the language runtime (window.NoemaLang) for speech. */
 export interface SpeechCore {
   readonly SPEECH_TAGS: Readonly<Record<string, string | undefined>>;
-  readonly SPEECH_RATE: { readonly normal: number; readonly slow: number };
-  speechTag(C: LegacyCourse, code: string): string;
-  voicesFor<V extends SpeechVoice>(voices: readonly V[], tag: string): V[];
-  pickVoice<V extends SpeechVoice>(voices: readonly V[], tag: string, name?: string): V | null;
-  speechText(C: LegacyCourse, code: string, text: string): string;
-  speechPlain(C: LegacyCourse, code: string, text: string): string;
-  setSpeechCaps(caps: SpeechCaps | null): SpeechCaps | null;
   speechItems(
     C: LegacyCourse,
     L: LegacyLearner,
@@ -48,6 +44,28 @@ export interface SpeechCore {
   checkSpoken(C: LegacyCourse, code: string, item: SpeechItem, alternatives: readonly string[]): SpokenCheck;
 }
 
+/** What the group uses of the languages' speech service (NoemaCore.languages.speech); `prefs` is UI.prefs.speech. */
+export interface CourseSpeech {
+  capabilities(): SpeechCapabilities;
+  voices(): readonly VoiceInfo[];
+  loadVoices(ms?: number): Promise<readonly VoiceInfo[]>;
+  onVoicesChanged(listener: () => void): Unsubscribe;
+  tag(C: LegacyCourse | null | undefined, code: string): string;
+  voicesFor(C: LegacyCourse | null | undefined, code: string): VoiceInfo[];
+  voice(C: LegacyCourse | null | undefined, code: string, prefs?: SpeechPrefs | null): VoiceInfo | null;
+  caps(C: LegacyCourse, prefs: SpeechPrefs | null | undefined, day: number): SpeechCaps;
+  pushCaps(C: LegacyCourse | null | undefined, prefs: SpeechPrefs | null | undefined, day: number): SpeechCaps | null;
+  say(
+    C: LegacyCourse | null | undefined,
+    code: string,
+    text: unknown,
+    o?: { readonly slow?: boolean; readonly prefs?: SpeechPrefs | null },
+  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: 'no-voice' | 'failed'; readonly code: string }>;
+  hear(C: LegacyCourse | null | undefined, code: string): AsyncResult<readonly string[], SpeechFailure>;
+  record(): AsyncResult<Recording, SpeechFailure>;
+  cancel(): void;
+}
+
 /** The sets of the 🎧 lane (lang.listen.<id> names them, lang.listen.<id>What says what they are). */
 export const LISTEN_SETS = [
   { id: 'hear', g: 'listen', type: 'listen_pick', icon: '🔊' },
@@ -59,7 +77,7 @@ export const LISTEN_SETS = [
 ] as const;
 
 /** The learner's speech settings (UI.prefs.speech). */
-interface SpeechPrefs {
+export interface SpeechPrefs {
   voice?: Record<string, string | undefined>;
   rate?: 'normal' | 'slow';
   autoplay?: boolean;
@@ -67,7 +85,7 @@ interface SpeechPrefs {
   noSpeak?: number | null;
 }
 
-export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingPort, device: SpeechDevice, win: Window): SpeechPort {
+export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingPort, speech: CourseSpeech, win: Window): SpeechPort {
   const C = (): LegacyCourse => {
     if (!rt.UI.C) throw new Error('no course is open');
     return rt.UI.C;
@@ -76,35 +94,27 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     if (!rt.UI.L) throw new Error('no course is open');
     return rt.UI.L;
   };
-  let voices: readonly SpeechVoice[] = [],
-    capsSet = false;
+  let capsSet = false;
   const warned = new Set<string>();
+  /** the recordings made here, by their address (released once) */
+  const clips = new Map<string, RecordingClip>();
   const prefs = (): SpeechPrefs => (rt.UI.prefs['speech'] as SpeechPrefs | undefined) ?? {};
   const todayIs = (key: 'noListen' | 'noSpeak'): boolean => prefs()[key] === rt.today();
   const inCourse = (c: string): boolean => !!rt.UI.C?.lang[c];
-  const tagOf = (c: string): string => (inCourse(c) ? rt.N.speechTag(C(), c) : (rt.N.SPEECH_TAGS[c] ?? c));
-  const voiceOf = (c: string): SpeechVoice | null => rt.N.pickVoice(voices, tagOf(c), prefs().voice?.[c]);
+  const tagOf = (c: string): string => speech.tag(rt.UI.C, c);
+  const voiceOf = (c: string): VoiceInfo | null => speech.voice(rt.UI.C, c, prefs());
   const hasVoice = (c: string): boolean => !!voiceOf(c);
   const label = (c: string): string => (inCourse(c) ? rt.info(c).name : rt.langName(c));
-  const caps = (): SpeechCaps => ({
-    listen: Object.fromEntries(C().languages.map(c => [c, hasVoice(c)])),
-    recognize: device.canRecognize(),
-    record: device.canRecord(),
-    noListen: todayIs('noListen'),
-    noSpeak: todayIs('noSpeak'),
-  });
-  const pushCaps = (): SpeechCaps | null => (rt.UI.C ? rt.N.setSpeechCaps(caps()) : null);
-  const refresh = (): void => {
-    voices = device.voices();
-    pushCaps();
-  };
+  const can = (): SpeechCapabilities => speech.capabilities();
+  const caps = (): SpeechCaps => speech.caps(C(), prefs(), rt.today());
+  const pushCaps = (): SpeechCaps | null => speech.pushCaps(rt.UI.C, prefs(), rt.today());
   const setSp = (patch: Partial<SpeechPrefs>): void => {
     rt.UI.prefs['speech'] = { ...prefs(), ...patch };
     rt.save();
     pushCaps();
   };
   const load = async (): Promise<void> => {
-    voices = await device.loadVoices();
+    await speech.loadVoices();
     pushCaps();
   };
   /** No voice for a language: said once (a notice, not an error). */
@@ -113,32 +123,17 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
     warned.add(c);
     rt.toast('🔇 ' + rt.LT('lang.speech.noVoiceToast', { lang: label(c) }));
   };
+  /** The service says it inside the click (Safari), then with the language only, then without vowel marks; here: what
+      the learner is told. */
   const say = (c: string, text: string, slow = false): Promise<boolean> => {
-    if (!device.canSpeak() || !text) {
-      noVoice(c);
-      return Promise.resolve(false);
-    }
-    if (!voices.length) refresh();
-    const v = voices.length ? voiceOf(c) : null;
-    if (voices.length && !v) {
-      noVoice(c);
-      return Promise.resolve(false);
-    }
-    const known = inCourse(c),
-      rate = slow || prefs().rate === 'slow' ? rt.N.SPEECH_RATE.slow : rt.N.SPEECH_RATE.normal;
-    const t1 = known ? rt.N.speechText(C(), c, text) : text,
-      t2 = known ? rt.N.speechPlain(C(), c, text) : text;
-    // the chosen voice, then the language only (voices not listed yet: the engine picks), then the text without vowel marks
-    const tries = [
-      { text: t1, voice: v?.name ?? null },
-      { text: t1, voice: null },
-      { text: t2, voice: null },
-    ].filter((x, i, a) => i === 0 || x.text !== a[i - 1]?.text || x.voice !== a[i - 1]?.voice);
-    const done = device.speak(tries, { lang: tagOf(c), rate, maxMs: 4000 + text.length * 180 }).then(r => {
-      if (!r.ok) rt.toast(rt.LT('lang.speech.failed', { lang: label(c), code: r.code || 'no-start' }));
-      return r.ok;
+    const listed = speech.voices().length > 0;
+    const done = speech.say(rt.UI.C, c, text, { slow, prefs: prefs() }).then(r => {
+      if (r.ok) return true;
+      if (r.reason === 'no-voice') noVoice(c);
+      else rt.toast(rt.LT('lang.speech.failed', { lang: label(c), code: r.code || 'no-start' }));
+      return false;
     });
-    if (!voices.length) void load(); // for the next time
+    if (!listed && can().synth) void load(); // for the next time
     return done;
   };
   const sentenceOf = (it: SpeechItem): LegacySentence | null =>
@@ -184,8 +179,8 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
         aspect: aspect === 'listening' || aspect === 'speaking' ? aspect : null,
         rail,
         voice: v0 ? { name: v0.name, tag: v0.lang } : null,
-        recognize: device.canRecognize(),
-        record: device.canRecord(),
+        recognize: can().recognize,
+        record: can().record,
         noListen: todayIs('noListen'),
         noSpeak: todayIs('noSpeak'),
         sets,
@@ -207,10 +202,10 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
       });
     },
     settings(): SpeechSettings {
-      if (!voices.length) refresh(); // a list the engine has already filled
-      const sp = prefs();
+      const sp = prefs(),
+        cap = can();
       return {
-        synth: device.canSpeak(),
+        synth: cap.synth,
         langs: C().languages.map(c => {
           const i = rt.info(c);
           return {
@@ -219,7 +214,7 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
             label: i.label,
             name: i.name,
             tag: tagOf(c),
-            voices: rt.N.voicesFor(voices, tagOf(c)).map(v => ({ name: v.name, lang: v.lang })),
+            voices: speech.voicesFor(C(), c).map(v => ({ name: v.name, lang: v.lang })),
             voice: sp.voice?.[c] ?? '',
           };
         }),
@@ -227,8 +222,8 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
         autoplay: !!sp.autoplay,
         noListen: todayIs('noListen'),
         noSpeak: todayIs('noSpeak'),
-        recognize: device.canRecognize(),
-        record: device.canRecord(),
+        recognize: cap.recognize,
+        record: cap.record,
       };
     },
     setVoice(code, voice) {
@@ -247,17 +242,14 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
       setSp({ noSpeak: on ? rt.today() : null });
     },
     onVoices: fn =>
-      device.onVoicesChanged(() => {
-        refresh();
+      speech.onVoicesChanged(() => {
+        pushCaps();
         fn();
       }),
     say,
-    hasVoice: c => {
-      if (!voices.length) refresh();
-      return hasVoice(c);
-    },
+    hasVoice,
     cancel() {
-      device.cancel();
+      speech.cancel();
     },
     speakable(l) {
       if (!rt.UI.C) return null;
@@ -285,12 +277,29 @@ export function legacySpeech(rt: SpeechRuntime, words: WordPort, typing: TypingP
       }
     },
     caps,
-    hear: c => device.hear(tagOf(c)),
-    canRecognize: () => device.canRecognize(),
-    canRecord: () => device.canRecord(),
-    startRecording: () => device.record(),
+    async hear(c) {
+      const r = await speech.hear(rt.UI.C, c);
+      if (!r.ok) throw new Error(r.error.code); // the screen reads the recognizer's code (no-speech, not-allowed, …)
+      return r.value.slice();
+    },
+    canRecognize: () => can().recognize,
+    canRecord: () => can().record,
+    async startRecording() {
+      const r = await speech.record();
+      if (!r.ok) throw new Error(r.error.message);
+      const rec = r.value;
+      return {
+        async stop() {
+          const clip = await rec.stop();
+          clips.set(clip.url, clip);
+          return clip.url;
+        },
+      };
+    },
     release(url) {
-      device.release(url);
+      const clip = clips.get(url);
+      clips.delete(url);
+      clip?.release();
     },
     answered(it, ok) {
       try {

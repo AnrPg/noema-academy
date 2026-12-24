@@ -284,6 +284,30 @@ const ok = (cond, what) => {
     ok(saved && saved.find(i => i.item === 'qz')?.voided === true, 'voided before, voided still, though its answers now raise no flag');
   }
 
+  // 7 · the devices say how many options an exercise offered: an option nobody chose is told (S2-27)
+  {
+    const ref = { tenantId, classId, subject: 'phys' };
+    const four = Array.from({ length: 25 }, (_, i) => ({ person: `w${i}`, item: 'q4', hlc: `0000000000000${String(i).padStart(2, '0')}-00000-d`, ok: i % 2 === 0, choice: i % 2 === 0 ? '0' : i === 1 ? '2' : '1', ms: 5000, hints: 0, options: 4 }));
+    let saved = null;
+    await refreshItemStats({
+      now: () => now,
+      newId: () => 'ev_spy',
+      work: { due: async () => [ref], answers: async () => ({ answers: four, through: 1 }), current: async () => [], save: async (_s, items) => { saved = items; } },
+    });
+    const three = saved?.[0]?.options.find(o => o.option === '3');
+    ok(three && three.n === 0 && three.flags.includes('unused'), 'option 3, offered but never chosen, is flagged unused');
+  }
+
+  // 8 · an erasure's recount judges a voided exercise afresh: the analysis kept hands back nothing voided (R2-S2-17)
+  {
+    const ref = { tenantId, classId, subject: 'phys' };
+    ok((await work.current(ref)).some(i => i.voided), 'qbad is voided in the analysis kept');
+    store.db.t.itemStatsScopes = store.db.t.itemStatsScopes.map(x => (x.classId === classId && x.subject === 'phys' ? { ...x, through: -1 } : x));
+    ok((await work.current(ref)).every(i => !i.voided), 'marked to be worked out again: nothing is handed back voided');
+    await refresh();
+    ok((await work.current(ref)).find(i => i.item === 'qbad')?.voided === true, 'the evidence still there voids qbad again');
+  }
+
   console.log(`distractor_stats: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

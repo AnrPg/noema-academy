@@ -2,7 +2,7 @@
  * THE LANGUAGES TAB IN THE FRAME (docs/LANGUAGES.md §8, docs/NEW_FRAME_AND_LANGUAGES.md; was engine/app/languages.js): which
  * courses there are (NoemaCore.languages, src/features/languages/application/courses.ts), loading a course's data (the
  * account course from the device / the cloud, a library course with the learner's packages and private refills:
- * NoemaCore.languages.claude, course-jobs.ts) and its word profiles, opening a course inside the frame (#/lang/<course or
+ * NoemaCore.languages.courseJobs, course-jobs.ts) and its word profiles, opening a course inside the frame (#/lang/<course or
  * code>/…: the course runtime engine/lang draws it under the frame's top bar), Today's card, the ⋮ of the tab and of a
  * course, the ✨ new language course dialog (a Lit part of area 5: languages/lang-claude.ts) and the 🌍 overlay of the
  * subject picker.
@@ -81,7 +81,7 @@ interface PageGlobals {
   NoemaThemes?: { world(acc: string): string; putSettings(patch: Record<string, unknown>, acc: string): void };
   NoemaShell?: { area5?: Area5Door };
   NoemaCore: {
-    languages: CoursesService & { claude: CourseJobs };
+    languages: CoursesService & { courseJobs: CourseJobs; runtime(): Promise<unknown> };
     errors: { report(e: unknown, o: { where: string; severity?: string }): void };
   };
 }
@@ -144,7 +144,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
     L = shell.L;
   const SHELL = (): boolean => CFG['shell'] !== false;
   const LS = (): CoursesService => W().NoemaCore.languages;
-  const jobs = (): CourseJobs => W().NoemaCore.languages.claude;
+  const jobs = (): CourseJobs => W().NoemaCore.languages.courseJobs;
   const area5 = (): Area5Door => {
     const a = W().NoemaShell?.area5;
     if (!a) throw new Error('the frame has no area 5');
@@ -213,7 +213,7 @@ export function registerLanguages(shell: Host, N0: unknown): void {
   async function loadLangUI(): Promise<void> {
     const base = W().NOEMA_ENGINE_BASE ?? 'engine/';
     await (langCSS ??= loadCSS(base + 'langui.css'));
-    if (!W().NoemaLang) await loadScript(base + 'langcore.js', N.tr);
+    if (!W().NoemaLang) await W().NoemaCore.languages.runtime(); // the runtime: build/langcore.js (NoemaCore.languages.runtime)
     if (!W().NoemaLangUI) await loadScript(base + 'langui.js', N.tr);
     await area5().load().catch(N.caught('loader.screens')); // the course's new screens (build/lang-activities.js)
     exposeLegacy();

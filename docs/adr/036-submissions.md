@@ -61,3 +61,6 @@ large files, and whether the work was on time must be fair to the learner withou
   time.
 - A teacher's list of hand-ins reads the variants, extensions and parts once for the whole list, and the learner's due
   list reads only the published assignments addressed to them, with their own variants and extensions, at once.
+- Phase 2 review, round 2 (R2-S2-01): what needs the consent to `media` is one rule, `isMediaPart` in
+  `src/contracts/submissions.ts`: a part of kind photo or audio, or of any image, audio or video type whatever its
+  kind, so a picture sent as a `file` needs the consent too.

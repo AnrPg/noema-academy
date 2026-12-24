@@ -1,6 +1,6 @@
-/* P8 — language courses through Claude (docs/LANGUAGES.md §7.4, §10.1): engine/langcore.js (tasks, checks, merges),
+/* P8 — language courses through Claude (docs/LANGUAGES.md §7.4, §10.1): the language runtime (src/features/languages/domain, build/langcore-node.cjs: tasks, checks, merges),
    tools/lang_course.py + tools/validate_lang.py (the checks Claude runs), the connector (src/connector, run
-   in-process) and the app (NoemaCore.languages.claude, the Lit screens of src/ui/screens/languages/lang-claude.ts, the Languages tab src/composition/shell/languages.ts) inside the frame in a browser against the Supabase emulator.
+   in-process) and the app (NoemaCore.languages.courseJobs and .claude, the Lit screens of src/ui/screens/languages/lang-claude.ts, the Languages tab src/composition/shell/languages.ts) inside the frame in a browser against the Supabase emulator.
      A. langcore over the mini course: a new account course, the core (D13 against a library course, cycles, missing
         declarations), nodes / functions / comparisons / refills — refused with their problems, accepted and merged
         additively —, the queue (dedupe, night queue, claims), the inbox view, the task text; the Python round trip
@@ -12,7 +12,7 @@
    Usage: node tests/lang_claude.js <built-repo-dir>   (python3 tools/build.py site first) */
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const N = require(path.join(ROOT, 'engine', 'langcore.js'));
+const N = require(path.join(ROOT, 'build', 'langcore-node.cjs'));
 const MINI = path.join(ROOT, 'tests', 'fixtures', 'lang-mini');
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));

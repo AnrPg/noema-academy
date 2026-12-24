@@ -1,5 +1,5 @@
 /* P8 — through Claude: an account course, its queue, the check of an answer built on the validator's checks, the merge, and
-   the tables shared with the validator (tools/lang_parity.mjs compares every function with engine/langcore.js on every course). */
+   the tables shared with the validator (tools/lang_golden.mjs compares every function with the golden fixtures of engine/langcore.js). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

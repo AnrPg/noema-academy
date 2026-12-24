@@ -61,6 +61,22 @@ test('the old prefix (lq1:) is copied once, only onto a device with no keys of i
   assert.equal(b.kv.get('noema1:anr:a:settings'), null);
 });
 
+test('the junk of a device-only key (noema1:evice:meta:*) is removed once; a profile "evice" with data keeps its keys', () => {
+  const { kv, m } = setup();
+  kv.set('noema1:evice:meta:mtime', '{"curgen:paused":1}');
+  kv.set('noema1:evice:meta:dirty', '1');
+  m.deviceJunk();
+  assert.deepEqual(kv.keys('noema1:evice:'), []);
+  const b = setup();
+  b.kv.set('noema1:evice:a:settings', '{}');
+  b.kv.set('noema1:evice:meta:dirty', '1');
+  b.m.deviceJunk();
+  assert.equal(b.kv.keys('noema1:evice:').length, 2);
+  b.kv.delete('noema1:evice:a:settings');
+  b.m.deviceJunk(); // once
+  assert.equal(b.kv.get('noema1:evice:meta:dirty'), '1');
+});
+
 test('Databricks Quest: carried over when its pack opens, as the state before the learning log; once', async () => {
   const { kv, m, carried } = setup();
   kv.set('noema1:anr:a:settings', JSON.stringify({ lang: 'el' }));
