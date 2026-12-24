@@ -226,11 +226,11 @@ export function createJobs(deps: JobsDeps) {
   }
   /** 🛡 Is this tab older than the website (build.json, written by tools/build.py site)? An old tab may not know what the
       connector writes now, and deleting what it does not understand loses it — so it leaves the inbox alone and reloads
-      the next time it comes back to the front. Not on a bundle copy (no build.json): never stale. */
+      the next time it comes back to the front. Not off http(s) or without a commit (no build.json): never stale. */
   async function stale(): Promise<boolean> {
     const P = W.page(),
       b = P.build();
-    if (!b.commit || b.bundle || !b.http) return false;
+    if (!b.commit || !b.http) return false;
     if (S.staleSeen) return true;
     if (S.buildAt && now() - S.buildAt < 60000) return false;
     S.buildAt = now();

@@ -1,7 +1,7 @@
 /**
  * Every address of the app (docs/UI_MAP.md), as one typed table. The first segment names the page and its owner:
  * the shell's own pages (src/ui/screens/shell), the pages the other areas register into the frame (engine/app/*.js,
- * engine/curmap.js, the community screens of src/composition/community-ui.ts, the language world), and the
+ * src/features/roadmaps/ui, the community screens of src/composition/community-ui.ts, the language world), and the
  * open subject's pages, which the study engine draws (engine/src/*).
  */
 import { defineRoutes, splitHash } from '../../router/routes.ts';

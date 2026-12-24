@@ -105,7 +105,7 @@ function fakeWorld(rows: CloudKvRow[], o: { viewer?: RoadmapWorld['viewer'] } = 
     bridges: () => null,
     learning: none,
     page: () => ({
-      build: () => ({ commit: null, bundle: false, http: false, siteUrl: '' }),
+      build: () => ({ commit: null, http: false, siteUrl: '' }),
       fetchJson: () => Promise.resolve(null),
       fetchBlob: () => Promise.resolve(null),
       visible: () => true,

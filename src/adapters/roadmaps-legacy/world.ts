@@ -263,7 +263,6 @@ export function legacyWorld(root: () => Root): RoadmapWorld {
         const loc = g('location') as Location | undefined;
         return {
           commit: b?.commit ?? null,
-          bundle: !!g('NOEMA_BUNDLE'),
           http: /^https?:/.test(loc?.protocol ?? ''),
           siteUrl: cfg?.siteUrl ?? '',
         };

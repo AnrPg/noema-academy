@@ -23,6 +23,7 @@ import {
   type RoadmapsData,
   type SourcePlan,
 } from '../data.ts';
+import { fakeDialogs, type DialogsFake } from './dialogs-fake.ts';
 import { stopEvents } from './query.ts';
 
 const ROOT = new URL('../../../../../i18n/', import.meta.url).pathname;
@@ -110,6 +111,7 @@ export interface FakeData extends RoadmapsData {
   /** what the AI proposes for the material */
   plan: SourcePlan;
   listeners: Set<() => void>;
+  readonly dialogs: DialogsFake;
   /** tell the screens something changed */
   change(): void;
 }
@@ -361,6 +363,7 @@ export function fakeData(c: Roadmap): FakeData {
       courseBrief: () => 'BRIEF',
     },
     art: { mascot: () => '<svg class="mascot"></svg>' },
+    dialogs: fakeDialogs(() => d.c, calls, notes),
     translate: {
       mark: (el, o) => {
         el.dataset['mt'] = o.kind;

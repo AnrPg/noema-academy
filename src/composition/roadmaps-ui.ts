@@ -24,6 +24,7 @@ import type {
 } from '../features/roadmaps/ui/index.ts';
 import type { TestQuestion } from '../features/roadmaps/domain/levels.ts';
 import type { Unsubscribe } from '../ports/common.ts';
+import { legacyDialogsPort } from './roadmap-dialogs.ts';
 
 type Listen = (f: () => void) => Unsubscribe;
 /** a public Roadmap as engine/curshare.js lists it (noema_curricula, public) */
@@ -400,6 +401,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
       toggle: (acc, els) => g().NoemaShell?.mt?.toggle(acc, els) ?? null,
       bar: (acc, root) => g().NoemaShell?.mt?.bar(acc, root) ?? null,
     },
+    dialogs: legacyDialogsPort(win),
     art: {
       mascot() {
         const A = g().NoemaArt,

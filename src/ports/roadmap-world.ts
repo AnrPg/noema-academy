@@ -191,8 +191,8 @@ export interface RoadmapLearning {
 
 /** The page the app runs in. */
 export interface RoadmapPage {
-  /** the build of this tab: its commit, whether it is the one-file bundle, whether it is served over http(s), the site's address */
-  build(): { commit: string | null; bundle: boolean; http: boolean; siteUrl: string };
+  /** the build of this tab: its commit, whether it is served over http(s), the site's address */
+  build(): { commit: string | null; http: boolean; siteUrl: string };
   /** a JSON file of the site (null: not there or not JSON) */
   fetchJson(url: string): Promise<unknown>;
   /** a file of the site (null: not there) */

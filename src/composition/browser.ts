@@ -106,7 +106,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
   syncBridge,
   // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
-  // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): curmap.js, src/composition/roadmaps-ui.ts
+  // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): src/composition/roadmaps-ui.ts
   {
     name: 'roadmaps',
     build: r => roadmapsSurface(r.get(ROADMAP_EVENTS), r.get(ROADMAP_CURRICULUM), r.get(ROADMAP_SERVICES)),

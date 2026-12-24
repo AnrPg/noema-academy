@@ -2,7 +2,9 @@
  * The Roadmap screens in Lit (phase 3, area 3): the library and its invitations, the map (classic, treasure, list; level
  * bands) with the selected step and its preparation, the levels on a map (the ladder, the level test, the level-reached
  * moment, Claude's proposed arrangement), a step's placement test, sharing, the public Roadmaps, a member's review of the
- * owner's changes, the Claude app's inbox, preparing ahead and From your sources. Importing this module defines nothing: the root calls
+ * owner's changes, the Claude app's inbox, preparing ahead and From your sources. The dialogs (dialogs/: a new Roadmap and
+ * its planning, subjects on steps, a step's editor and sources, importing a map, the settings) are the lazy piece
+ * build/roadmap-dialogs.js (src/composition/roadmap-dialogs-door.ts). Importing this module defines nothing: the root calls
  * defineRoadmapsUi() once (after the kit's defineUi()), and hands the screens their data port (data.ts).
  */
 import { NoemaRoadmapFromSources } from './from-sources.ts';
@@ -67,6 +69,7 @@ export function defineRoadmapsUi(registry: CustomElementRegistry = customElement
 }
 
 export { openDialog } from './open.ts';
+export type * from './dialogs/port.ts';
 export { provideRoadmapsData, requestRoadmapsData } from './data.ts';
 export type * from './data.ts';
 export { mapColumns, treasureLayout } from './layout.ts';
