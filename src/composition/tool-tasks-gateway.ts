@@ -3,6 +3,7 @@
  *   · an environment observed on the device (LocalStack): the registry's adapter observes, the shared engine checks;
  *   · an environment observed through our API (the learner's real or free account): `remote`, with the learner's credential,
  *     which the device keeps encrypted and sends for that call only. No adapter of that tool is needed on the device.
+ * A report also carries the snapshot's `partial` (the parts the tool could not read) and `observedAt`, as the server's answer does.
  * Used by the device (src/composition/tool-tasks-device.ts) and by the server's tests (src/composition/tool-tasks.ts).
  */
 import { NoemaError } from '../kernel/errors.ts';
@@ -60,7 +61,14 @@ export function createToolGateway(d: GatewayDeps): ToolGateway {
         ...(req.queries ? { queries: req.queries } : {}),
       });
       if (!o.ok) return o;
-      return t.check(req.assertions, o.value, { hintsUsed: req.hintsUsed, ...(req.pass !== undefined ? { pass: req.pass } : {}) });
+      const graded = t.check(req.assertions, o.value, { hintsUsed: req.hintsUsed, ...(req.pass !== undefined ? { pass: req.pass } : {}) });
+      // what the tool could not read, and when it looked, go with the report (the screens say why a condition was not read)
+      if (!graded.ok) return graded;
+      return ok({
+        ...graded.value,
+        ...(o.value.partial?.length ? { partial: o.value.partial } : {}),
+        observedAt: new Date(o.value.at).toISOString(),
+      } as ToolCheckReport);
     },
     async reset(tool, environment, receipt): AsyncResult<ResetReport> {
       const { tool: t, env } = envOf(tool, environment);

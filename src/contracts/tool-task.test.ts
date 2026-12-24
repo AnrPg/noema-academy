@@ -144,6 +144,19 @@ test('the credential header: base64url of its JSON, read back; anything else ref
   assert.equal(decodeToolCredential(Buffer.from(JSON.stringify({ ...c, extra: 1 })).toString('base64url')), null);
 });
 
+test('the credential header takes real tokens (T13): a 3.5 KB Entra JWT, an AWS SSO session token of 2.5 KB; still bounded', async () => {
+  const { decodeToolCredential, encodeToolCredential, TOOL_CREDENTIAL_LIM } = await import('./tool-task.ts');
+  // built at run time: nothing token-shaped is written in the repository
+  const b64 = (n: number): string => Buffer.from('x'.repeat(n)).toString('base64url').slice(0, n);
+  const jwt = ['ey' + b64(40), 'ey' + b64(3400), b64(342)].join('.');
+  const entra = { kind: 'token' as const, secret: jwt };
+  assert.deepEqual(decodeToolCredential(encodeToolCredential(entra)), entra);
+  const aws = { kind: 'aws-keys' as const, id: 'ASIA' + 'Q'.repeat(16), secret: b64(40), session: 'IQoJb3JpZ2lu' + b64(2500) };
+  assert.deepEqual(decodeToolCredential(encodeToolCredential(aws)), aws);
+  assert.equal(decodeToolCredential(encodeToolCredential({ kind: 'token', secret: b64(TOOL_CREDENTIAL_LIM.secret + 1) })), null);
+  assert.equal(decodeToolCredential('A'.repeat(TOOL_CREDENTIAL_LIM.header + 1)), null);
+});
+
 test('hostProblem: a learner’s own host is a bare DNS name under one of the tool’s domains', async () => {
   const { hostProblem } = await import('./tool-task.ts');
   const dbx = TOOL_CATALOG['databricks@1']?.apiHosts ?? [];

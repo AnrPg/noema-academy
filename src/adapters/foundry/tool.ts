@@ -142,12 +142,16 @@ export function foundryTool(o: FoundryToolOptions): Tool {
 
     const data: Record<string, Json> = {};
     const partial: { key: string; code: string }[] = [];
-    const on = await ontologies();
-    if (on.ok) data.ontologies = on.value;
-    else if (on.error.code === 'tool.denied' && !credentialRefused(on.error)) partial.push({ key: 'ontologies', code: on.error.code });
-    else return on;
-    if (!s.scope) partial.push({ key: 'datasets', code: 'scope.missing' });
-    else {
+    // only the parts the task's assertions name (review T7)
+    const wants = (k: string): boolean => !s.parts || s.parts.includes(k);
+    if (wants('ontologies')) {
+      const on = await ontologies();
+      if (on.ok) data.ontologies = on.value;
+      else if (on.error.code === 'tool.denied' && !credentialRefused(on.error)) partial.push({ key: 'ontologies', code: on.error.code });
+      else return on;
+    }
+    if (wants('datasets') && !s.scope) partial.push({ key: 'datasets', code: 'scope.missing' });
+    else if (wants('datasets') && s.scope) {
       const ds = await datasets(s.scope);
       if (ds.ok) data.datasets = ds.value;
       else if (ds.error.code === 'tool.denied' && !credentialRefused(ds.error)) partial.push({ key: 'datasets', code: ds.error.code });

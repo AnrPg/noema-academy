@@ -34,6 +34,7 @@ import {
   type ToolFetch,
 } from '../tool-http/rest.ts';
 import { prepareNothing, resetNothing } from '../tool-http/prepare-nothing.ts';
+import { readParts } from '../tool-http/parts.ts';
 
 const DESCRIPTOR = TOOL_CATALOG['databricks@1'] as ToolDescriptor;
 const MAX = TOOL_LIM.listItems;
@@ -44,9 +45,11 @@ const CATALOG_DETAILS = 10;
 const TABLE_LISTS = 40;
 const FOLDERS = 20;
 const PROPERTIES = 50;
+/** the columns one table keeps (the snapshot's size: review T7) */
+const COLUMNS = 100;
 /** what one query may bring back (Statement Execution API byte_limit) and how long it may run before it is cancelled */
 const QUERY_BYTES = 65_536;
-const QUERY_WAIT = '10s';
+const QUERY_WAIT_S = 10;
 
 export interface DatabricksToolOptions {
   readonly fetch: ToolFetch;
@@ -84,26 +87,30 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       const why = sqlProblem(q.sql);
       if (why) return err(new NoemaError('input.invalid', `query ${q.id}: ${why}`, { params: { path: '/queries', rule: 'tool.sql' } }));
     }
-    const get = (path: string, query?: Readonly<Record<string, string>>): AsyncResult<unknown> =>
-      rest.call(host, { method: 'GET', path, ...(query ? { query } : {}) }, c.secret, s.signal);
-    const post = (call: RestCall): AsyncResult<unknown> => rest.call(host, call, c.secret, s.signal);
-
-    /** the items of a paged list (Databricks: next_page_token / page_token), at most `pages` pages */
-    async function pages(path: string, query: Readonly<Record<string, string>>, key: string, pagesMax: number): AsyncResult<Obj[]> {
-      const out: Obj[] = [];
-      let token: string | null = null;
-      for (let p = 0; p < pagesMax && out.length < MAX; p++) {
-        const r = await get(path, token ? { ...query, page_token: token } : query);
-        if (!r.ok) return r;
-        const j = isO(r.value) ? r.value : {};
-        out.push(...listOf(j[key]));
-        token = typeof j.next_page_token === 'string' && j.next_page_token ? j.next_page_token : null;
-        if (!token) break;
+    /** the calls of one part, stopped by that part's signal (each part has its share of the deadline: review T7) */
+    const calls = (signal?: AbortSignal) => {
+      const get = (path: string, query?: Readonly<Record<string, string>>): AsyncResult<unknown> =>
+        rest.call(host, { method: 'GET', path, ...(query ? { query } : {}) }, c.secret, signal);
+      const post = (call: RestCall): AsyncResult<unknown> => rest.call(host, call, c.secret, signal);
+      /** the items of a paged list (Databricks: next_page_token / page_token), at most `pages` pages */
+      async function pages(path: string, query: Readonly<Record<string, string>>, key: string, pagesMax: number): AsyncResult<Obj[]> {
+        const out: Obj[] = [];
+        let token: string | null = null;
+        for (let p = 0; p < pagesMax && out.length < MAX; p++) {
+          const r = await get(path, token ? { ...query, page_token: token } : query);
+          if (!r.ok) return r;
+          const j = isO(r.value) ? r.value : {};
+          out.push(...listOf(j[key]));
+          token = typeof j.next_page_token === 'string' && j.next_page_token ? j.next_page_token : null;
+          if (!token) break;
+        }
+        return ok(out.slice(0, MAX));
       }
-      return ok(out.slice(0, MAX));
-    }
+      return { get, post, pages };
+    };
 
-    async function unity(): AsyncResult<Json> {
+    async function unity(ps: ToolSession): AsyncResult<Json> {
+      const { get, pages } = calls(ps.signal);
       const cats = await pages('/api/2.1/unity-catalog/catalogs', { max_results: '0' }, 'catalogs', 3);
       if (!cats.ok) return cats;
       let tableLists = 0;
@@ -144,7 +151,7 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
               comment: cut(tb.comment),
               columns: listOf(tb.columns)
                 .sort((a, b) => (numOr(a.position) ?? 0) - (numOr(b.position) ?? 0))
-                .slice(0, MAX)
+                .slice(0, COLUMNS)
                 .map(col => ({
                   name: strOr(col.name, '') ?? '',
                   type: strOr(col.type_text) ?? strOr(col.type_name),
@@ -166,18 +173,22 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       return ok({ catalogs });
     }
 
-    let warehouseList: Obj[] | null = null;
-    async function warehousesRaw(): AsyncResult<Obj[]> {
-      if (warehouseList) return ok(warehouseList);
-      const r = await get('/api/2.0/sql/warehouses');
-      if (!r.ok) return r;
-      warehouseList = listOf(isO(r.value) ? r.value.warehouses : undefined)
-        .sort(byKey('name'))
-        .slice(0, MAX);
-      return ok(warehouseList);
+    // one list of the warehouses for the two parts that read it (they may run at once: the promise is shared)
+    let warehouseList: AsyncResult<Obj[]> | null = null;
+    function warehousesRaw(ps: ToolSession): AsyncResult<Obj[]> {
+      warehouseList ??= (async (): AsyncResult<Obj[]> => {
+        const r = await calls(ps.signal).get('/api/2.0/sql/warehouses');
+        if (!r.ok) return r;
+        return ok(
+          listOf(isO(r.value) ? r.value.warehouses : undefined)
+            .sort(byKey('name'))
+            .slice(0, MAX),
+        );
+      })();
+      return warehouseList;
     }
-    async function warehouses(): AsyncResult<Json> {
-      const r = await warehousesRaw();
+    async function warehouses(ps: ToolSession): AsyncResult<Json> {
+      const r = await warehousesRaw(ps);
       if (!r.ok) return r;
       return ok(
         r.value.map(w => ({
@@ -191,8 +202,8 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       );
     }
 
-    async function jobs(): AsyncResult<Json> {
-      const r = await pages('/api/2.2/jobs/list', { limit: '100', expand_tasks: 'true' }, 'jobs', 2);
+    async function jobs(ps: ToolSession): AsyncResult<Json> {
+      const r = await calls(ps.signal).pages('/api/2.2/jobs/list', { limit: '100', expand_tasks: 'true' }, 'jobs', 2);
       if (!r.ok) return r;
       return ok(
         r.value
@@ -229,8 +240,8 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       );
     }
 
-    async function clusters(): AsyncResult<Json> {
-      const r = await pages('/api/2.1/clusters/list', { page_size: '100' }, 'clusters', 2);
+    async function clusters(ps: ToolSession): AsyncResult<Json> {
+      const r = await calls(ps.signal).pages('/api/2.1/clusters/list', { page_size: '100' }, 'clusters', 2);
       if (!r.ok) return r;
       return ok(
         r.value
@@ -248,7 +259,8 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       );
     }
 
-    async function workspace(): AsyncResult<Json> {
+    async function workspace(ps: ToolSession): AsyncResult<Json> {
+      const { get } = calls(ps.signal);
       const me = await get('/api/2.0/preview/scim/v2/Me');
       if (!me.ok) return me;
       const user = isO(me.value) ? strOr(me.value.userName) : null;
@@ -286,22 +298,26 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
     }
 
     /** the results of the queries, or null when no warehouse is running (nothing was run) */
-    async function sql(queries: readonly ToolQuery[]): AsyncResult<Json | null> {
-      const ws = await warehousesRaw();
+    async function sql(ps: ToolSession, queries: readonly ToolQuery[]): AsyncResult<Json | null> {
+      const ws = await warehousesRaw(ps);
       if (!ws.ok) return ws;
       // Noema starts no warehouse (a running warehouse costs; Free Edition has a daily quota): the learner starts it
       const running = ws.value.find(w => w.state === 'RUNNING' && typeof w.id === 'string');
       if (!running) return ok(null);
+      const { post } = calls(ps.signal);
       const rowsMax = DESCRIPTOR.queries?.rows ?? 50;
       const results: Json[] = [];
       for (const q of [...queries].sort((a, b) => a.id.localeCompare(b.id))) {
+        // the queries share what is left of the deadline: the API waits 5–50 s, so a query with less than that left is not run
+        const wait = s.until === undefined ? QUERY_WAIT_S : Math.min(QUERY_WAIT_S, Math.floor((s.until - o.now()) / 1000) - 2);
+        if (wait < 5) return err(new NoemaError('dependency.timeout', 'no time left for the task’s queries'));
         const r = await post({
           method: 'POST',
           path: '/api/2.0/sql/statements',
           json: {
             warehouse_id: running.id,
             statement: q.sql,
-            wait_timeout: QUERY_WAIT,
+            wait_timeout: `${String(wait)}s`,
             on_wait_timeout: 'CANCEL',
             row_limit: Math.min(q.rows ?? rowsMax, rowsMax),
             byte_limit: QUERY_BYTES,
@@ -343,30 +359,29 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       return ok({ warehouse: strOr(running.name), results });
     }
 
-    const data: Record<string, Json> = {};
-    const partial: { key: string; code: string }[] = [];
-    const parts: readonly [string, () => AsyncResult<Json>][] = [
-      ['unity', unity],
-      ['warehouses', warehouses],
-      ['jobs', jobs],
-      ['clusters', clusters],
-      ['workspace', workspace],
-    ];
-    for (const [key, read] of parts) {
-      const r = await read();
-      if (r.ok) data[key] = r.value;
-      else if (r.error.code === 'tool.denied' && !credentialRefused(r.error)) partial.push({ key, code: r.error.code });
-      else return r;
+    // only the parts the task's assertions name, a few at once, each within its share of the deadline (review T7)
+    const read = await readParts(
+      s,
+      [
+        ['unity', unity],
+        ['warehouses', warehouses],
+        ['jobs', jobs],
+        ['clusters', clusters],
+        ['workspace', workspace],
+        ...(s.queries?.length ? ([['sql', (ps: ToolSession) => sql(ps, s.queries ?? [])]] as const) : []),
+      ],
+      { now: o.now, refused: credentialRefused },
+    );
+    if (!read.ok) return read;
+    const data = read.value.data;
+    const partial = read.value.partial.slice();
+    // the queries' part read nothing when no warehouse runs: the learner is told to start it (Noema starts nothing)
+    if (data.sql === null) {
+      delete data.sql;
+      partial.push({ key: 'sql', code: 'warehouse.not_running' });
     }
-    if (partial.length === parts.length)
-      return err(new NoemaError('tool.denied', 'the token may read none of Unity Catalog, warehouses, jobs, clusters and the workspace'));
-    if (s.queries?.length) {
-      const r = await sql(s.queries);
-      if (r.ok && r.value === null) partial.push({ key: 'sql', code: 'warehouse.not_running' });
-      else if (r.ok) data.sql = r.value;
-      else if (r.error.code === 'tool.denied' && !credentialRefused(r.error)) partial.push({ key: 'sql', code: r.error.code });
-      else return r;
-    }
+    if (read.value.tried > 0 && read.value.denied === read.value.tried)
+      return err(new NoemaError('tool.denied', 'the token may read none of the parts of the workspace the task needs'));
     return ok({ tool: DESCRIPTOR.id, environment: s.environment, at: o.now(), data, ...(partial.length ? { partial } : {}) });
   }
 

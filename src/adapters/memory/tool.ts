@@ -33,12 +33,15 @@ export interface FakeTool extends Tool {
   setReachable(on: boolean): void;
   /** how many calls reached it (observe, prepare, reset) */
   calls(): number;
+  /** the parts the last observation was asked for (ToolSession.parts; undefined: all) */
+  lastParts(): readonly string[] | undefined;
 }
 
 export function fakeTool(opts: { readonly now?: () => number; readonly secret?: string } = {}): FakeTool {
   let items: FakeItem[] = [];
   let reachable = true;
   let calls = 0;
+  let lastParts: readonly string[] | undefined;
   const now = opts.now ?? (() => 0);
   const gate = (s: ToolSession): NoemaError | null => {
     if (s.signal?.aborted) return new NoemaError('compute.cancelled', 'the call was stopped');
@@ -80,7 +83,9 @@ export function fakeTool(opts: { readonly now?: () => number; readonly secret?: 
     observe(session): AsyncResult<ToolSnapshot> {
       const g = gate(session);
       if (g) return Promise.resolve(err(g));
-      const data = { items: items.map(i => ({ name: i.name, value: i.value })) };
+      lastParts = session.parts;
+      // only the parts asked for (ToolSession.parts)
+      const data = !session.parts || session.parts.includes('items') ? { items: items.map(i => ({ name: i.name, value: i.value })) } : {};
       return Promise.resolve(
         ok({ tool: FAKE_TOOL.id, environment: session.environment, at: now(), data: JSON.parse(JSON.stringify(data)) as typeof data }),
       );
@@ -110,5 +115,6 @@ export function fakeTool(opts: { readonly now?: () => number; readonly secret?: 
       reachable = on;
     },
     calls: () => calls,
+    lastParts: () => lastParts,
   };
 }

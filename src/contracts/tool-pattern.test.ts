@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { compilePattern, PATTERN_LIM } from './tool-pattern.ts';
+import { evaluate, patternProblem } from './tool-task.ts';
+
+const yes = (p: string, v: string): boolean | null => {
+  const c = compilePattern(p);
+  assert.ok(c.ok, `${p}: ${c.ok ? '' : c.why}`);
+  return c.pattern.test(v);
+};
+
+test('the pattern language means what RegExp means on it (the same yes/no on every value)', () => {
+  const patterns = [
+    '^python3\\.(1[0-3])$',
+    '^python3\\.1[0-9]$',
+    'abc',
+    '^a.c$',
+    '^[a-z0-9-]{3,63}$',
+    '^(?:dev|prod)-[a-z]+$',
+    'logs|data',
+    '\\d+\\.\\d*',
+    '^\\w+@\\w+\\.com$',
+    '\\bcat\\b',
+    '\\Bat',
+    '^$',
+    '[^a-c]x',
+    '^\\s*select\\s',
+    '[\\d-]',
+    '[a-]z',
+    'a{2}b{1,}c{0,2}$',
+    'x?y+z*',
+    'é+',
+    '\\u00e9\\x41',
+    '\\u{1F600}',
+    '[\\u0041-\\u005a]+',
+    '.*.*.*.*!',
+    '^(a|ab)(c|bcd)(d*)$',
+    'a.*?b',
+    '\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\/\\^\\$\\\\',
+  ];
+  const values = [
+    '',
+    'python3.12',
+    'python3.9',
+    'python3.13',
+    'abc',
+    'xabcx',
+    'a\nc',
+    'abc-def',
+    'prod-eu',
+    'dev-',
+    'my logs',
+    '12.5',
+    'me@site.com',
+    'a cat sat',
+    'concatenate',
+    'bat',
+    'dx',
+    'ax',
+    '5',
+    '-',
+    'az',
+    'aabcc',
+    'aab',
+    'yz',
+    'éé',
+    'éA',
+    '😀',
+    'HELLO',
+    'hello!',
+    'abcd',
+    'abbcd',
+    'axxb',
+    '.*+?()[]{}|/^$\\',
+    '   SELECT x',
+    '  select x',
+  ];
+  for (const p of patterns) {
+    const re = new RegExp(p, 'u');
+    for (const v of values) assert.equal(yes(p, v), re.test(v), `${p} on ${JSON.stringify(v)}`);
+  }
+});
+
+test('refused: back-references, look-arounds, quantified groups, doubled quantifiers, \\p, too long, invalid', () => {
+  const bad: readonly [string, RegExp][] = [
+    ['(\\w)\\1', /no back-references/],
+    ['(?<n>a)\\k<n>', /\(\?:…\)|back-references/],
+    ['(?=a)b', /no look-arounds/],
+    ['(?!a)b', /no look-arounds/],
+    ['(?<=a)b', /no look-arounds/],
+    ['(a+)+', /may not be repeated/],
+    ['(a|a)*', /may not be repeated/],
+    ['(?:ab){2}', /may not be repeated/],
+    ['a**', /one quantifier per atom|not a valid/],
+    ['a+*', /one quantifier per atom|not a valid/],
+    ['a{1,2}{3}', /one quantifier per atom|not a valid/],
+    ['\\p{L}+', /\\p/],
+    ['a{1,500}', /at most 100/],
+    ['(?:a{100}){0}', /may not be repeated/],
+    ['[', /not closed|not a valid/],
+    ['(a', /not closed|not a valid/],
+    ['a)', /has no \(|not a valid/],
+    ['*a', /not a valid/],
+    ['^*', /not a valid/],
+    ['\\q', /not an escape|not a valid/],
+    ['[z-a]', /not a valid/],
+    ['a{', /not a valid/],
+    ['x'.repeat(201), /at most 200/],
+    ['', /non-empty/],
+  ];
+  for (const [p, why] of bad) assert.match(patternProblem(p) ?? 'accepted', why, p);
+  // a long program: repetitions written out past the limit
+  assert.match(patternProblem('[a-z]{100}'.repeat(19) + 'x{100}x{100}') ?? 'accepted', /too large|at most 200/);
+  assert.equal(patternProblem('^python3\\.(1[0-3])$'), null);
+});
+
+test('the review’s probes (T1) run in linear time: a few milliseconds on the longest value, never seconds', () => {
+  const probes = [
+    '^.*.*.*.*!$',
+    '^\\w*\\w*\\w*\\w*\\w*!$',
+    '[a-z]*[a-z]*[a-z]*[a-z]*[a-z]*[a-z]*!',
+    '^(?:a|aa|aaa)b$',
+    '.*.*.*.*.*.*.*.*.*.*!',
+  ];
+  const long = 'a'.repeat(1024);
+  for (const p of probes) {
+    assert.equal(patternProblem(p), null, p);
+    const t0 = performance.now();
+    assert.equal(yes(p, long), false, p);
+    const ms = performance.now() - t0;
+    assert.ok(ms < 250, `${p}: ${ms.toFixed(1)} ms`);
+  }
+  // through the engine, on many long values (the API's event loop): bounded by the shared step budget
+  const many = { s3: { buckets: Array.from({ length: 200 }, () => ({ name: long })) } };
+  const t0 = performance.now();
+  const r = evaluate([{ id: 'x', path: 's3.buckets[*].name', op: 'matches', pattern: '^\\w*\\w*\\w*\\w*\\w*!$' }], {
+    data: many,
+  });
+  const ms = performance.now() - t0;
+  assert.equal(r.passed, false);
+  assert.ok(ms < 2000, `200 values: ${ms.toFixed(1)} ms`);
+});
+
+test('a match that runs out of its step budget fails, it does not run on', () => {
+  const c = compilePattern('.*.*.*.*.*.*.*.*.*.*!');
+  assert.ok(c.ok);
+  assert.equal(c.pattern.test('a'.repeat(1024), { left: 1000 }), null);
+  assert.equal(c.pattern.test('a'.repeat(1024) + '!', { left: PATTERN_LIM.steps }), true);
+});

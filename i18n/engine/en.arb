@@ -11759,525 +11759,1051 @@
     "description": "Label of the field “eq” of a library engine’s model or outputs in the activity author (engines: philo): the index of an equilibrium. Short."
   },
   "engine.space.title": "Space on this device",
-  "@engine.space.title": {"description": "Title of a section in Me › Data and sync: how much of the device's storage the app uses, and whether the browser keeps it for good. Short."},
+  "@engine.space.title": {
+    "description": "Title of a section in Me › Data and sync: how much of the device's storage the app uses, and whether the browser keeps it for good. Short."
+  },
   "engine.space.used": "{used} used of {quota}",
-  "@engine.space.used": {"description": "One line in the section “Space on this device”: the app's data on this device and the space the browser allows. {used} and {quota} are sizes such as “12.4 MB”."},
+  "@engine.space.used": {
+    "description": "One line in the section “Space on this device”: the app's data on this device and the space the browser allows. {used} and {quota} are sizes such as “12.4 MB”."
+  },
   "engine.space.usedOnly": "{used} used",
-  "@engine.space.usedOnly": {"description": "One line in the section “Space on this device” when the browser does not say how much space it allows. {used} is a size such as “12.4 MB”."},
+  "@engine.space.usedOnly": {
+    "description": "One line in the section “Space on this device” when the browser does not say how much space it allows. {used} is a size such as “12.4 MB”."
+  },
   "engine.space.unknown": "This browser does not say how much space the app uses.",
-  "@engine.space.unknown": {"description": "One line in the section “Space on this device” when the browser gives no figures."},
+  "@engine.space.unknown": {
+    "description": "One line in the section “Space on this device” when the browser gives no figures."
+  },
   "engine.space.kept": "Kept for good",
-  "@engine.space.kept": {"description": "Short pill next to the title “Space on this device”: the browser promised not to delete the app's data by itself."},
+  "@engine.space.kept": {
+    "description": "Short pill next to the title “Space on this device”: the browser promised not to delete the app's data by itself."
+  },
   "engine.space.mayEvict": "May be cleared",
-  "@engine.space.mayEvict": {"description": "Short pill next to the title “Space on this device”: the browser may delete the app's data when the device runs low on space."},
+  "@engine.space.mayEvict": {
+    "description": "Short pill next to the title “Space on this device”: the browser may delete the app's data when the device runs low on space."
+  },
   "engine.space.keptLine": "The browser has promised not to clear your data by itself.",
-  "@engine.space.keptLine": {"description": "Sentence in the section “Space on this device” when persistent storage is granted."},
+  "@engine.space.keptLine": {
+    "description": "Sentence in the section “Space on this device” when persistent storage is granted."
+  },
   "engine.space.notKeptLine": "When the device runs low on space, the browser may clear the app’s data. Ask it to keep your data, or add the app to the Home Screen.",
-  "@engine.space.notKeptLine": {"description": "Sentence in the section “Space on this device” when persistent storage is not granted yet."},
+  "@engine.space.notKeptLine": {
+    "description": "Sentence in the section “Space on this device” when persistent storage is not granted yet."
+  },
   "engine.space.keep": "Keep my data on this device",
-  "@engine.space.keep": {"description": "Button in the section “Space on this device”: asks the browser for persistent storage, so it never clears the app's data by itself."},
+  "@engine.space.keep": {
+    "description": "Button in the section “Space on this device”: asks the browser for persistent storage, so it never clears the app's data by itself."
+  },
   "engine.space.refused": "The browser said no. Adding the app to the Home Screen usually helps.",
-  "@engine.space.refused": {"description": "Message after the button “Keep my data on this device” when the browser refused persistent storage."},
+  "@engine.space.refused": {
+    "description": "Message after the button “Keep my data on this device” when the browser refused persistent storage."
+  },
   "engine.space.info": "Your subjects, Roadmaps and progress are kept in the browser’s own database on this device, which grows with the device’s free space. When you are signed in, the cloud keeps a copy too.",
-  "@engine.space.info": {"description": "Tooltip (ⓘ) of the section “Space on this device”."},
+  "@engine.space.info": {
+    "description": "Tooltip (ⓘ) of the section “Space on this device”."
+  },
   "engine.ragLibrary.title": "Indexed sources",
-  "@engine.ragLibrary.title": {"description": "Title of the page that lists the study sources (books, notes, slides) already indexed on the server so Claude can search and read them."},
+  "@engine.ragLibrary.title": {
+    "description": "Title of the page that lists the study sources (books, notes, slides) already indexed on the server so Claude can search and read them."
+  },
   "engine.ragLibrary.discoverSub": "Books and notes the app already knows: Claude searches and reads them without indexing them again",
-  "@engine.ragLibrary.discoverSub": {"description": "Subtitle of the Discover item that opens the Indexed sources page."},
+  "@engine.ragLibrary.discoverSub": {
+    "description": "Subtitle of the Discover item that opens the Indexed sources page."
+  },
   "engine.ragLibrary.intro": "A source is indexed once, when Claude uses it through the connector: its text is cut into small parts that can be searched by words and by meaning. After that, every lesson, Roadmap and session finds it ready. Indexed sources are shared with every account unless their owner keeps them private.",
-  "@engine.ragLibrary.intro": {"description": "Introduction at the top of the Indexed sources page."},
+  "@engine.ragLibrary.intro": {
+    "description": "Introduction at the top of the Indexed sources page."
+  },
   "engine.ragLibrary.count": "{n, plural, one {# source} other {# sources}}",
-  "@engine.ragLibrary.count": {"description": "How many indexed sources the account sees. n = the number."},
+  "@engine.ragLibrary.count": {
+    "description": "How many indexed sources the account sees. n = the number."
+  },
   "engine.ragLibrary.signIn": "Sign in to a cloud account to see the indexed sources.",
-  "@engine.ragLibrary.signIn": {"description": "Shown on the Indexed sources page when nobody is signed in."},
+  "@engine.ragLibrary.signIn": {
+    "description": "Shown on the Indexed sources page when nobody is signed in."
+  },
   "engine.ragLibrary.signInButton": "Sign in",
-  "@engine.ragLibrary.signInButton": {"description": "Button that opens the sign-in."},
+  "@engine.ragLibrary.signInButton": {
+    "description": "Button that opens the sign-in."
+  },
   "engine.ragLibrary.search": "Search by title, author or language",
-  "@engine.ragLibrary.search": {"description": "Placeholder of the search box of the Indexed sources page."},
+  "@engine.ragLibrary.search": {
+    "description": "Placeholder of the search box of the Indexed sources page."
+  },
   "engine.ragLibrary.onlyMine": "Only mine",
-  "@engine.ragLibrary.onlyMine": {"description": "Checkbox: show only the sources this account indexed."},
+  "@engine.ragLibrary.onlyMine": {
+    "description": "Checkbox: show only the sources this account indexed."
+  },
   "engine.ragLibrary.listFailed": "The list could not be loaded. Try again later.",
-  "@engine.ragLibrary.listFailed": {"description": "Shown when the list of indexed sources fails to load."},
+  "@engine.ragLibrary.listFailed": {
+    "description": "Shown when the list of indexed sources fails to load."
+  },
   "engine.ragLibrary.loading": "Loading…",
-  "@engine.ragLibrary.loading": {"description": "Shown while the list loads."},
+  "@engine.ragLibrary.loading": {
+    "description": "Shown while the list loads."
+  },
   "engine.ragLibrary.noMatch": "No indexed source matches.",
-  "@engine.ragLibrary.noMatch": {"description": "Shown when the search finds nothing."},
+  "@engine.ragLibrary.noMatch": {
+    "description": "Shown when the search finds nothing."
+  },
   "engine.ragLibrary.empty": "No source is indexed yet. Attach a book or notes to Claude with the Noema Academy connector and ask it to build or enrich lessons: it indexes them here.",
-  "@engine.ragLibrary.empty": {"description": "Shown when the library of indexed sources is empty."},
+  "@engine.ragLibrary.empty": {
+    "description": "Shown when the library of indexed sources is empty."
+  },
   "engine.ragLibrary.legal": "Indexed sources are kept until their owner removes them.",
-  "@engine.ragLibrary.legal": {"description": "Line before the links to the policy and the terms, at the foot of the page."},
+  "@engine.ragLibrary.legal": {
+    "description": "Line before the links to the policy and the terms, at the foot of the page."
+  },
   "engine.ragLibrary.policy": "Policy",
-  "@engine.ragLibrary.policy": {"description": "Link to the privacy and data policy page."},
+  "@engine.ragLibrary.policy": {
+    "description": "Link to the privacy and data policy page."
+  },
   "engine.ragLibrary.terms": "Terms",
-  "@engine.ragLibrary.terms": {"description": "Link to the terms of use page."},
+  "@engine.ragLibrary.terms": {
+    "description": "Link to the terms of use page."
+  },
   "engine.ragLibrary.hybrid": "Search by words and meaning",
-  "@engine.ragLibrary.hybrid": {"description": "Badge of a source that has embeddings: hybrid (full-text + semantic) search."},
+  "@engine.ragLibrary.hybrid": {
+    "description": "Badge of a source that has embeddings: hybrid (full-text + semantic) search."
+  },
   "engine.ragLibrary.lexical": "Search by words only",
-  "@engine.ragLibrary.lexical": {"description": "Badge of a source without embeddings: full-text search only."},
+  "@engine.ragLibrary.lexical": {
+    "description": "Badge of a source without embeddings: full-text search only."
+  },
   "engine.ragLibrary.status.awaiting_text": "Waiting for its text",
-  "@engine.ragLibrary.status.awaiting_text": {"description": "Badge: indexing started, the extracted text is not uploaded yet."},
+  "@engine.ragLibrary.status.awaiting_text": {
+    "description": "Badge: indexing started, the extracted text is not uploaded yet."
+  },
   "engine.ragLibrary.status.awaiting_ack": "Waiting for confirmation",
-  "@engine.ragLibrary.status.awaiting_ack": {"description": "Badge: the extraction report waits to be read to the learner before indexing."},
+  "@engine.ragLibrary.status.awaiting_ack": {
+    "description": "Badge: the extraction report waits to be read to the learner before indexing."
+  },
   "engine.ragLibrary.status.indexing": "Being indexed",
-  "@engine.ragLibrary.status.indexing": {"description": "Badge: the source is being indexed."},
+  "@engine.ragLibrary.status.indexing": {
+    "description": "Badge: the source is being indexed."
+  },
   "engine.ragLibrary.status.ready": "Ready",
-  "@engine.ragLibrary.status.ready": {"description": "Badge: the source is indexed."},
+  "@engine.ragLibrary.status.ready": {
+    "description": "Badge: the source is indexed."
+  },
   "engine.ragLibrary.status.failed": "Indexing failed",
-  "@engine.ragLibrary.status.failed": {"description": "Badge: indexing failed."},
+  "@engine.ragLibrary.status.failed": {
+    "description": "Badge: indexing failed."
+  },
   "engine.ragLibrary.shared": "Shared",
-  "@engine.ragLibrary.shared": {"description": "Badge: every account can use this indexed source."},
+  "@engine.ragLibrary.shared": {
+    "description": "Badge: every account can use this indexed source."
+  },
   "engine.ragLibrary.private": "Private",
-  "@engine.ragLibrary.private": {"description": "Badge: only its owner can use this indexed source."},
+  "@engine.ragLibrary.private": {
+    "description": "Badge: only its owner can use this indexed source."
+  },
   "engine.ragLibrary.pages": "{n, plural, one {# page} other {# pages}}",
-  "@engine.ragLibrary.pages": {"description": "The number of pages of a source."},
+  "@engine.ragLibrary.pages": {
+    "description": "The number of pages of a source."
+  },
   "engine.ragLibrary.chunks": "{n, plural, one {# part} other {# parts}}",
-  "@engine.ragLibrary.chunks": {"description": "The number of indexed parts (chunks) of a source."},
+  "@engine.ragLibrary.chunks": {
+    "description": "The number of indexed parts (chunks) of a source."
+  },
   "engine.ragLibrary.byYou": "Indexed by you",
-  "@engine.ragLibrary.byYou": {"description": "Who indexed the source: this account."},
+  "@engine.ragLibrary.byYou": {
+    "description": "Who indexed the source: this account."
+  },
   "engine.ragLibrary.by": "Indexed by {name}",
-  "@engine.ragLibrary.by": {"description": "Who indexed the source. name = their display name."},
+  "@engine.ragLibrary.by": {
+    "description": "Who indexed the source. name = their display name."
+  },
   "engine.ragLibrary.license": "Licence: {license}",
-  "@engine.ragLibrary.license": {"description": "The licence the uploader stated. license = e.g. cc-by."},
+  "@engine.ragLibrary.license": {
+    "description": "The licence the uploader stated. license = e.g. cc-by."
+  },
   "engine.ragLibrary.risks": "{n, plural, one {What the extraction may have lost (# note)} other {What the extraction may have lost (# notes)}}",
-  "@engine.ragLibrary.risks": {"description": "Folded list of extraction warnings (scanned pages, tables, figures)."},
+  "@engine.ragLibrary.risks": {
+    "description": "Folded list of extraction warnings (scanned pages, tables, figures)."
+  },
   "engine.ragLibrary.makePrivate": "Keep private",
-  "@engine.ragLibrary.makePrivate": {"description": "Button: only this account may use the source."},
+  "@engine.ragLibrary.makePrivate": {
+    "description": "Button: only this account may use the source."
+  },
   "engine.ragLibrary.makeShared": "Share with everyone",
-  "@engine.ragLibrary.makeShared": {"description": "Button: every account may use the source."},
+  "@engine.ragLibrary.makeShared": {
+    "description": "Button: every account may use the source."
+  },
   "engine.ragLibrary.remove": "Remove",
-  "@engine.ragLibrary.remove": {"description": "Button: remove the source from the index."},
+  "@engine.ragLibrary.remove": {
+    "description": "Button: remove the source from the index."
+  },
   "engine.ragLibrary.cancel": "Cancel",
-  "@engine.ragLibrary.cancel": {"description": "Button that closes the question without doing anything."},
+  "@engine.ragLibrary.cancel": {
+    "description": "Button that closes the question without doing anything."
+  },
   "engine.ragLibrary.removeTitle": "Remove this source from the index?",
-  "@engine.ragLibrary.removeTitle": {"description": "Heading of the question before removing an indexed source."},
+  "@engine.ragLibrary.removeTitle": {
+    "description": "Heading of the question before removing an indexed source."
+  },
   "engine.ragLibrary.removeText": "“{title}” and its indexed parts will be removed for every account. Lessons made from it stay as they are.",
-  "@engine.ragLibrary.removeText": {"description": "Text of the question before removing an indexed source. title = its title."},
+  "@engine.ragLibrary.removeText": {
+    "description": "Text of the question before removing an indexed source. title = its title."
+  },
   "engine.ragLibrary.removed": "Removed from the index.",
-  "@engine.ragLibrary.removed": {"description": "Message after removing an indexed source."},
+  "@engine.ragLibrary.removed": {
+    "description": "Message after removing an indexed source."
+  },
   "engine.ragLibrary.nowShared": "Shared with every account.",
-  "@engine.ragLibrary.nowShared": {"description": "Message after sharing an indexed source."},
+  "@engine.ragLibrary.nowShared": {
+    "description": "Message after sharing an indexed source."
+  },
   "engine.ragLibrary.nowPrivate": "Now only your account can use it.",
-  "@engine.ragLibrary.nowPrivate": {"description": "Message after making an indexed source private."},
+  "@engine.ragLibrary.nowPrivate": {
+    "description": "Message after making an indexed source private."
+  },
   "engine.gl.title": "Glossary & acronyms",
-  "@engine.gl.title": {"description": "Title of the subject’s glossary page and its menu entry: every term and acronym of the lessons."},
+  "@engine.gl.title": {
+    "description": "Title of the subject’s glossary page and its menu entry: every term and acronym of the lessons."
+  },
   "engine.gl.menuSub": "Every term and acronym, explained",
-  "@engine.gl.menuSub": {"description": "Second line of the menu entry “Glossary & acronyms”."},
+  "@engine.gl.menuSub": {
+    "description": "Second line of the menu entry “Glossary & acronyms”."
+  },
   "engine.gl.intro": "Every term, acronym and symbol the lessons use, each on its own card. Tick the ones you want to know by heart and drill them until you know them.",
-  "@engine.gl.intro": {"description": "Intro line of the glossary page."},
+  "@engine.gl.intro": {
+    "description": "Intro line of the glossary page."
+  },
   "engine.gl.derived": "This subject has no glossary of its own yet: these cards come from the definitions in its lessons.",
-  "@engine.gl.derived": {"description": "Note on the glossary page of an older subject whose glossary the app made from its lessons."},
+  "@engine.gl.derived": {
+    "description": "Note on the glossary page of an older subject whose glossary the app made from its lessons."
+  },
   "engine.gl.derivedCard": "A short card from the lesson’s own definition: this subject has no researched glossary yet.",
-  "@engine.gl.derivedCard": {"description": "Small note on a glossary card that the app made from a lesson."},
+  "@engine.gl.derivedCard": {
+    "description": "Small note on a glossary card that the app made from a lesson."
+  },
   "engine.gl.search": "Search the terms",
-  "@engine.gl.search": {"description": "Placeholder and label of the search field of the glossary and of the ontology."},
+  "@engine.gl.search": {
+    "description": "Placeholder and label of the search field of the glossary and of the ontology."
+  },
   "engine.gl.chapter": "Chapter",
-  "@engine.gl.chapter": {"description": "Label of the chapter filter of the glossary."},
+  "@engine.gl.chapter": {
+    "description": "Label of the chapter filter of the glossary."
+  },
   "engine.gl.allChapters": "All chapters",
-  "@engine.gl.allChapters": {"description": "First option of the chapter filter of the glossary."},
+  "@engine.gl.allChapters": {
+    "description": "First option of the chapter filter of the glossary."
+  },
   "engine.gl.show": "Show",
-  "@engine.gl.show": {"description": "Label of the row of filters of the glossary."},
+  "@engine.gl.show": {
+    "description": "Label of the row of filters of the glossary."
+  },
   "engine.gl.tabAll": "All",
-  "@engine.gl.tabAll": {"description": "Filter of the glossary: every card."},
+  "@engine.gl.tabAll": {
+    "description": "Filter of the glossary: every card."
+  },
   "engine.gl.tabDue": "To drill",
-  "@engine.gl.tabDue": {"description": "Filter of the glossary: the cards by how they were drilled, with toggles for every card, those due today, those never drilled and those seen before."},
+  "@engine.gl.tabDue": {
+    "description": "Filter of the glossary: the cards by how they were drilled, with toggles for every card, those due today, those never drilled and those seen before."
+  },
   "engine.gl.drillAll": "All",
-  "@engine.gl.drillAll": {"description": "Toggle inside the glossary's To drill tab: every card, due today, never drilled or seen before."},
+  "@engine.gl.drillAll": {
+    "description": "Toggle inside the glossary's To drill tab: every card, due today, never drilled or seen before."
+  },
   "engine.gl.drillToday": "Due today",
-  "@engine.gl.drillToday": {"description": "Toggle inside the glossary's To drill tab: the cards drilled before and due again today."},
+  "@engine.gl.drillToday": {
+    "description": "Toggle inside the glossary's To drill tab: the cards drilled before and due again today."
+  },
   "engine.gl.drillNew": "Never drilled",
-  "@engine.gl.drillNew": {"description": "Toggle inside the glossary's To drill tab: the cards never drilled."},
+  "@engine.gl.drillNew": {
+    "description": "Toggle inside the glossary's To drill tab: the cards never drilled."
+  },
   "engine.gl.drillSeen": "Seen before",
-  "@engine.gl.drillSeen": {"description": "Toggle inside the glossary's To drill tab: every card drilled at least once, due or not."},
+  "@engine.gl.drillSeen": {
+    "description": "Toggle inside the glossary's To drill tab: every card drilled at least once, due or not."
+  },
   "engine.gl.drillShow": "Which cards to drill",
-  "@engine.gl.drillShow": {"description": "Label of the row of toggles inside the glossary's To drill tab."},
+  "@engine.gl.drillShow": {
+    "description": "Label of the row of toggles inside the glossary's To drill tab."
+  },
   "engine.gl.acronyms": "Acronyms",
-  "@engine.gl.acronyms": {"description": "Heading and filter: the acronyms and abbreviations."},
+  "@engine.gl.acronyms": {
+    "description": "Heading and filter: the acronyms and abbreviations."
+  },
   "engine.gl.terms": "Terms",
-  "@engine.gl.terms": {"description": "Heading and filter: the terms (not acronyms)."},
+  "@engine.gl.terms": {
+    "description": "Heading and filter: the terms (not acronyms)."
+  },
   "engine.gl.acronymsTitle": "Acronyms and abbreviations",
-  "@engine.gl.acronymsTitle": {"description": "Heading of the acronym part of the glossary."},
+  "@engine.gl.acronymsTitle": {
+    "description": "Heading of the acronym part of the glossary."
+  },
   "engine.gl.acronymsIntro": "Each acronym with what it stands for, letter by letter, and what each part is.",
-  "@engine.gl.acronymsIntro": {"description": "Intro line of the acronym part of the glossary."},
+  "@engine.gl.acronymsIntro": {
+    "description": "Intro line of the acronym part of the glossary."
+  },
   "engine.gl.termsTitle": "Terms",
-  "@engine.gl.termsTitle": {"description": "Heading of the terms part of the glossary."},
+  "@engine.gl.termsTitle": {
+    "description": "Heading of the terms part of the glossary."
+  },
   "engine.gl.none": "No card matches.",
-  "@engine.gl.none": {"description": "The glossary when the search or the filter leaves nothing."},
+  "@engine.gl.none": {
+    "description": "The glossary when the search or the filter leaves nothing."
+  },
   "engine.gl.pick": "Choose {term} for a drill",
-  "@engine.gl.pick": {"description": "Label of a card’s checkbox in the glossary. term = the term."},
+  "@engine.gl.pick": {
+    "description": "Label of a card’s checkbox in the glossary. term = the term."
+  },
   "engine.gl.picked": "{n, plural, =0 {No card chosen} one {# card chosen} other {# cards chosen}}",
-  "@engine.gl.picked": {"description": "The glossary’s bottom bar. n = cards chosen for a drill."},
+  "@engine.gl.picked": {
+    "description": "The glossary’s bottom bar. n = cards chosen for a drill."
+  },
   "engine.gl.pickShown": "Choose the {n} shown",
-  "@engine.gl.pickShown": {"description": "Button: choose every card the list shows. n = how many."},
+  "@engine.gl.pickShown": {
+    "description": "Button: choose every card the list shows. n = how many."
+  },
   "engine.gl.clear": "Clear",
-  "@engine.gl.clear": {"description": "Button: choose no card."},
+  "@engine.gl.clear": {
+    "description": "Button: choose no card."
+  },
   "engine.gl.choose": "Choose cards to study",
-  "@engine.gl.choose": {"description": "Button of the glossary: shows a checkbox on every card and the quick actions to choose the cards to drill."},
+  "@engine.gl.choose": {
+    "description": "Button of the glossary: shows a checkbox on every card and the quick actions to choose the cards to drill."
+  },
   "engine.gl.drillPicked": "{n, plural, =0 {Drill} one {Drill # card} other {Drill # cards}}",
-  "@engine.gl.drillPicked": {"description": "Button that starts a drill of the cards chosen. n = how many."},
+  "@engine.gl.drillPicked": {
+    "description": "Button that starts a drill of the cards chosen. n = how many."
+  },
   "engine.gl.drillMenu": "Term drills",
-  "@engine.gl.drillMenu": {"description": "Title of the drill page and of its entry in the Practice menu: be tested on chosen terms until you know them."},
+  "@engine.gl.drillMenu": {
+    "description": "Title of the drill page and of its entry in the Practice menu: be tested on chosen terms until you know them."
+  },
   "engine.gl.drillMenuSub": "Learn the terms and acronyms by heart",
-  "@engine.gl.drillMenuSub": {"description": "Second line of the Practice menu entry “Term drills”."},
+  "@engine.gl.drillMenuSub": {
+    "description": "Second line of the Practice menu entry “Term drills”."
+  },
   "engine.gl.drillThis": "Drill this term",
-  "@engine.gl.drillThis": {"description": "Button on a glossary card."},
+  "@engine.gl.drillThis": {
+    "description": "Button on a glossary card."
+  },
   "engine.gl.drillThese": "{n, plural, one {Drill this term} other {Drill these # terms}}",
-  "@engine.gl.drillThese": {"description": "Button in the terms sheet of a lesson. n = how many."},
+  "@engine.gl.drillThese": {
+    "description": "Button in the terms sheet of a lesson. n = how many."
+  },
   "engine.gl.pickFirst": "Choose the terms to drill first.",
-  "@engine.gl.pickFirst": {"description": "Message when the drill page opens with no card chosen."},
+  "@engine.gl.pickFirst": {
+    "description": "Message when the drill page opens with no card chosen."
+  },
   "engine.gl.openCard": "Open the card",
-  "@engine.gl.openCard": {"description": "Button or link that opens a term’s glossary card."},
+  "@engine.gl.openCard": {
+    "description": "Button or link that opens a term’s glossary card."
+  },
   "engine.gl.whole": "Whole glossary",
-  "@engine.gl.whole": {"description": "Link to the whole glossary page."},
+  "@engine.gl.whole": {
+    "description": "Link to the whole glossary page."
+  },
   "engine.gl.kind_term": "Term",
-  "@engine.gl.kind_term": {"description": "Kind of a glossary card."},
+  "@engine.gl.kind_term": {
+    "description": "Kind of a glossary card."
+  },
   "engine.gl.kind_acronym": "Acronym",
-  "@engine.gl.kind_acronym": {"description": "Kind of a glossary card."},
+  "@engine.gl.kind_acronym": {
+    "description": "Kind of a glossary card."
+  },
   "engine.gl.kind_symbol": "Symbol",
-  "@engine.gl.kind_symbol": {"description": "Kind of a glossary card."},
+  "@engine.gl.kind_symbol": {
+    "description": "Kind of a glossary card."
+  },
   "engine.gl.mastery": "{n, plural, =0 {Not drilled yet} one {Known # of 5} other {Known # of 5}}",
-  "@engine.gl.mastery": {"description": "Tooltip of a card’s five dots. n = 0–5."},
+  "@engine.gl.mastery": {
+    "description": "Tooltip of a card’s five dots. n = 0–5."
+  },
   "engine.gl.masteryWeak": "Drilled, not held yet: drill it again",
-  "@engine.gl.masteryWeak": {"description": "Tooltip of a card’s five dots when it was drilled but is not in long-term memory yet."},
+  "@engine.gl.masteryWeak": {
+    "description": "Tooltip of a card’s five dots when it was drilled but is not in long-term memory yet."
+  },
   "engine.gl.termsOnly": "{n, plural, one {# term} other {# terms}}",
-  "@engine.gl.termsOnly": {"description": "The terms button at the start of a lesson with no acronyms. n = terms."},
+  "@engine.gl.termsOnly": {
+    "description": "The terms button at the start of a lesson with no acronyms. n = terms."
+  },
   "engine.gl.acronymsOnly": "{a, plural, one {# acronym} other {# acronyms}}",
-  "@engine.gl.acronymsOnly": {"description": "The terms button at the start of a lesson with only acronyms. a = acronyms."},
+  "@engine.gl.acronymsOnly": {
+    "description": "The terms button at the start of a lesson with only acronyms. a = acronyms."
+  },
   "engine.gl.parts": "What {term} stands for, part by part",
-  "@engine.gl.parts": {"description": "Caption of the table of an acronym’s letters. term = the acronym."},
+  "@engine.gl.parts": {
+    "description": "Caption of the table of an acronym’s letters. term = the acronym."
+  },
   "engine.gl.confused": "Not to be confused with",
-  "@engine.gl.confused": {"description": "Heading on a glossary card: terms it is confused with."},
+  "@engine.gl.confused": {
+    "description": "Heading on a glossary card: terms it is confused with."
+  },
   "engine.gl.inField": "In the field",
-  "@engine.gl.inField": {"description": "Heading on a glossary card: how the term relates to others (the ontology)."},
+  "@engine.gl.inField": {
+    "description": "Heading on a glossary card: how the term relates to others (the ontology)."
+  },
   "engine.gl.see": "See also:",
-  "@engine.gl.see": {"description": "Before the related terms on a glossary card."},
+  "@engine.gl.see": {
+    "description": "Before the related terms on a glossary card."
+  },
   "engine.gl.usedIn": "Used in:",
-  "@engine.gl.usedIn": {"description": "Before the list of lessons that use the term, on its card."},
+  "@engine.gl.usedIn": {
+    "description": "Before the list of lessons that use the term, on its card."
+  },
   "engine.gl.termsButton": "{n, plural, one {# term} other {# terms}} · {a, plural, one {# acronym} other {# acronyms}}",
-  "@engine.gl.termsButton": {"description": "The terms button at the start of a lesson or chapter. n = terms, a = acronyms."},
+  "@engine.gl.termsButton": {
+    "description": "The terms button at the start of a lesson or chapter. n = terms, a = acronyms."
+  },
   "engine.gl.termsOf": "Terms of “{title}”",
-  "@engine.gl.termsOf": {"description": "Title of the sheet of a lesson’s terms. title = the lesson or chapter."},
+  "@engine.gl.termsOf": {
+    "description": "Title of the sheet of a lesson’s terms. title = the lesson or chapter."
+  },
   "engine.gl.sheetIntro": "Every term and acronym this lesson uses. In the text, the first use of each is a link: point at it to see its card.",
-  "@engine.gl.sheetIntro": {"description": "Intro of the sheet of a lesson’s terms."},
+  "@engine.gl.sheetIntro": {
+    "description": "Intro of the sheet of a lesson’s terms."
+  },
   "engine.gl.homeGlossary": "Glossary · {n} terms · {a} acronyms",
-  "@engine.gl.homeGlossary": {"description": "Button on the subject’s home page. n, a = numbers."},
+  "@engine.gl.homeGlossary": {
+    "description": "Button on the subject’s home page. n, a = numbers."
+  },
   "engine.td.define": "What is",
-  "@engine.td.define": {"description": "Start of a drill question; the term follows."},
+  "@engine.td.define": {
+    "description": "Start of a drill question; the term follows."
+  },
   "engine.td.name": "Which term is this?",
-  "@engine.td.name": {"description": "Drill question over a summary with the term hidden."},
+  "@engine.td.name": {
+    "description": "Drill question over a summary with the term hidden."
+  },
   "engine.td.spell": "Write the term:",
-  "@engine.td.spell": {"description": "Drill question: type the term the summary (below) describes."},
+  "@engine.td.spell": {
+    "description": "Drill question: type the term the summary (below) describes."
+  },
   "engine.td.recall": "Say in your head what it is, then check:",
-  "@engine.td.recall": {"description": "Drill question: recall a term’s summary; the term follows."},
+  "@engine.td.recall": {
+    "description": "Drill question: recall a term’s summary; the term follows."
+  },
   "engine.td.expand": "What does this stand for:",
-  "@engine.td.expand": {"description": "Drill question: an acronym’s expansion; the acronym follows."},
+  "@engine.td.expand": {
+    "description": "Drill question: an acronym’s expansion; the acronym follows."
+  },
   "engine.td.acronym": "Which acronym stands for",
-  "@engine.td.acronym": {"description": "Drill question; the expansion follows."},
+  "@engine.td.acronym": {
+    "description": "Drill question; the expansion follows."
+  },
   "engine.td.part": "In {term}, what does “{part}” stand for?",
-  "@engine.td.part": {"description": "Drill question about one letter of an acronym."},
+  "@engine.td.part": {
+    "description": "Drill question about one letter of an acronym."
+  },
   "engine.td.category": "Which category does it belong to:",
-  "@engine.td.category": {"description": "Term drill question before a term: choose the category of the field the term belongs to."},
+  "@engine.td.category": {
+    "description": "Term drill question before a term: choose the category of the field the term belongs to."
+  },
   "engine.td.confused": "Which term is often confused with",
-  "@engine.td.confused": {"description": "Term drill question before a term: choose the other term learners mix it up with."},
+  "@engine.td.confused": {
+    "description": "Term drill question before a term: choose the other term learners mix it up with."
+  },
   "engine.td.yourAnswer": "Your answer",
-  "@engine.td.yourAnswer": {"description": "Placeholder of the answer field of a drill."},
+  "@engine.td.yourAnswer": {
+    "description": "Placeholder of the answer field of a drill."
+  },
   "engine.td.check": "Check",
-  "@engine.td.check": {"description": "Button that checks a typed answer."},
+  "@engine.td.check": {
+    "description": "Button that checks a typed answer."
+  },
   "engine.td.dontKnow": "I don’t know",
-  "@engine.td.dontKnow": {"description": "Button: give up on a question (counts as wrong)."},
+  "@engine.td.dontKnow": {
+    "description": "Button: give up on a question (counts as wrong)."
+  },
   "engine.td.show": "Show the answer",
-  "@engine.td.show": {"description": "Button of a recall question."},
+  "@engine.td.show": {
+    "description": "Button of a recall question."
+  },
   "engine.td.knewIt": "I knew it",
-  "@engine.td.knewIt": {"description": "After seeing the answer of a recall question."},
+  "@engine.td.knewIt": {
+    "description": "After seeing the answer of a recall question."
+  },
   "engine.td.didNot": "I didn’t",
-  "@engine.td.didNot": {"description": "After seeing the answer of a recall question."},
+  "@engine.td.didNot": {
+    "description": "After seeing the answer of a recall question."
+  },
   "engine.td.right": "Right",
-  "@engine.td.right": {"description": "Feedback of a drill question."},
+  "@engine.td.right": {
+    "description": "Feedback of a drill question."
+  },
   "engine.td.close": "Right (a small slip)",
-  "@engine.td.close": {"description": "Feedback of a typed answer with a small typo."},
+  "@engine.td.close": {
+    "description": "Feedback of a typed answer with a small typo."
+  },
   "engine.td.wrong": "Not yet",
-  "@engine.td.wrong": {"description": "Feedback of a wrong drill answer."},
+  "@engine.td.wrong": {
+    "description": "Feedback of a wrong drill answer."
+  },
   "engine.td.answerWas": "The answer:",
-  "@engine.td.answerWas": {"description": "Before the right answer in the feedback of a drill."},
+  "@engine.td.answerWas": {
+    "description": "Before the right answer in the feedback of a drill."
+  },
   "engine.td.next": "Next",
-  "@engine.td.next": {"description": "Button: the next drill question."},
+  "@engine.td.next": {
+    "description": "Button: the next drill question."
+  },
   "engine.td.progress": "{n} of {of} known · {wrong} mistakes",
-  "@engine.td.progress": {"description": "Under the bar of a drill. n, of, wrong = numbers."},
+  "@engine.td.progress": {
+    "description": "Under the bar of a drill. n, of, wrong = numbers."
+  },
   "engine.td.timed": "{s} s a question",
-  "@engine.td.timed": {"description": "Checkbox of a drill: a time limit per question. s = seconds."},
+  "@engine.td.timed": {
+    "description": "Checkbox of a drill: a time limit per question. s = seconds."
+  },
   "engine.td.doneTitle": "All known!",
-  "@engine.td.doneTitle": {"description": "Title at the end of a drill."},
+  "@engine.td.doneTitle": {
+    "description": "Title at the end of a drill."
+  },
   "engine.td.doneText": "{n, plural, one {# card} other {# cards}} known after {answers} answers ({wrong} mistakes). They come back when they are due.",
-  "@engine.td.doneText": {"description": "Text at the end of a drill."},
+  "@engine.td.doneText": {
+    "description": "Text at the end of a drill."
+  },
   "engine.td.missedTitle": "The ones you missed at first",
-  "@engine.td.missedTitle": {"description": "Heading at the end of a drill."},
+  "@engine.td.missedTitle": {
+    "description": "Heading at the end of a drill."
+  },
   "engine.td.again": "{n, plural, one {Drill the one I missed} other {Drill the # I missed}}",
-  "@engine.td.again": {"description": "Button at the end of a drill."},
+  "@engine.td.again": {
+    "description": "Button at the end of a drill."
+  },
   "engine.td.restart": "Drill them all again",
-  "@engine.td.restart": {"description": "Button at the end of a drill."},
+  "@engine.td.restart": {
+    "description": "Button at the end of a drill."
+  },
   "engine.onto.title": "Ontology map",
-  "@engine.onto.title": {"description": "Title of the map of the subject’s field (its ontology) and its menu entries."},
+  "@engine.onto.title": {
+    "description": "Title of the map of the subject’s field (its ontology) and its menu entries."
+  },
   "engine.onto.menuSub": "How the terms of the field connect",
-  "@engine.onto.menuSub": {"description": "Second line of the menu entry “Ontology map”."},
+  "@engine.onto.menuSub": {
+    "description": "Second line of the menu entry “Ontology map”."
+  },
   "engine.onto.intro": "The field of this subject: every term and acronym, the broader ideas they belong to and how they connect. Point at a term to see its card.",
-  "@engine.onto.intro": {"description": "Intro of the ontology page."},
+  "@engine.onto.intro": {
+    "description": "Intro of the ontology page."
+  },
   "engine.onto.derived": "This subject has no researched ontology yet, so this map only shows what each concept builds on. The classification of the field comes with its full glossary.",
-  "@engine.onto.derived": {"description": "Note on the ontology page of an older subject."},
+  "@engine.onto.derived": {
+    "description": "Note on the ontology page of an older subject."
+  },
   "engine.onto.views": "Views",
-  "@engine.onto.views": {"description": "Label of the row of the ontology’s views."},
+  "@engine.onto.views": {
+    "description": "Label of the row of the ontology’s views."
+  },
   "engine.onto.outline": "Outline",
-  "@engine.onto.outline": {"description": "View of the ontology: a tree."},
+  "@engine.onto.outline": {
+    "description": "View of the ontology: a tree."
+  },
   "engine.onto.graph": "Graph",
-  "@engine.onto.graph": {"description": "View of the ontology: nodes and arrows."},
+  "@engine.onto.graph": {
+    "description": "View of the ontology: nodes and arrows."
+  },
   "engine.onto.relations": "Relations",
-  "@engine.onto.relations": {"description": "View of the ontology: every relation as a sentence."},
+  "@engine.onto.relations": {
+    "description": "View of the ontology: every relation as a sentence."
+  },
   "engine.onto.chapters": "By chapter",
-  "@engine.onto.chapters": {"description": "View of the ontology: the terms of each chapter."},
+  "@engine.onto.chapters": {
+    "description": "View of the ontology: the terms of each chapter."
+  },
   "engine.onto.otherNodes": "Other ideas",
-  "@engine.onto.otherNodes": {"description": "Heading in the outline: nodes that are in no tree."},
+  "@engine.onto.otherNodes": {
+    "description": "Heading in the outline: nodes that are in no tree."
+  },
   "engine.onto.zoomIn": "Zoom in",
-  "@engine.onto.zoomIn": {"description": "Button of the graph."},
+  "@engine.onto.zoomIn": {
+    "description": "Button of the graph."
+  },
   "engine.onto.zoomOut": "Zoom out",
-  "@engine.onto.zoomOut": {"description": "Button of the graph."},
+  "@engine.onto.zoomOut": {
+    "description": "Button of the graph."
+  },
   "engine.onto.fit": "Fit",
-  "@engine.onto.fit": {"description": "Button of the graph: back to the whole map."},
+  "@engine.onto.fit": {
+    "description": "Button of the graph: back to the whole map."
+  },
   "engine.onto.around": "Around {term}",
-  "@engine.onto.around": {"description": "The graph shows the neighbourhood of one term. term = the term."},
+  "@engine.onto.around": {
+    "description": "The graph shows the neighbourhood of one term. term = the term."
+  },
   "engine.onto.showAll": "Show all",
-  "@engine.onto.showAll": {"description": "Button: the whole graph again."},
+  "@engine.onto.showAll": {
+    "description": "Button: the whole graph again."
+  },
   "engine.onto.focus": "Around {term}",
-  "@engine.onto.focus": {"description": "Button: show only the neighbourhood of the term chosen. term = the term."},
+  "@engine.onto.focus": {
+    "description": "Button: show only the neighbourhood of the term chosen. term = the term."
+  },
   "engine.onto.field": "Broader idea",
-  "@engine.onto.field": {"description": "Legend of the graph: a node that is an idea of the field, not a term of the lessons."},
+  "@engine.onto.field": {
+    "description": "Legend of the graph: a node that is an idea of the field, not a term of the lessons."
+  },
   "engine.onto.graphLabel": "Graph of {n} ideas and {r} relations",
-  "@engine.onto.graphLabel": {"description": "Accessible name of the graph. n, r = numbers."},
+  "@engine.onto.graphLabel": {
+    "description": "Accessible name of the graph. n, r = numbers."
+  },
   "engine.onto.graphHelp": "Tap a node to see its card and its neighbours; drag to move, wheel to zoom.",
-  "@engine.onto.graphHelp": {"description": "Help line under the graph."},
+  "@engine.onto.graphHelp": {
+    "description": "Help line under the graph."
+  },
   "engine.gl.refs": "Read more:",
-  "@engine.gl.refs": {"description": "Before the links to the sources a glossary card was researched from."},
+  "@engine.gl.refs": {
+    "description": "Before the links to the sources a glossary card was researched from."
+  },
   "engine.onto.types": "Types of node",
-  "@engine.onto.types": {"description": "Label of the legend buttons that filter the graph by type of node."},
+  "@engine.onto.types": {
+    "description": "Label of the legend buttons that filter the graph by type of node."
+  },
   "engine.onto.onlyType": "Show only: {type}",
-  "@engine.onto.onlyType": {"description": "Tooltip of a legend button; type = a type of node (term, acronym…)."},
+  "@engine.onto.onlyType": {
+    "description": "Tooltip of a legend button; type = a type of node (term, acronym…)."
+  },
   "engine.onto.allTypes": "All types",
-  "@engine.onto.allTypes": {"description": "Button and option that show every type of node again."},
+  "@engine.onto.allTypes": {
+    "description": "Button and option that show every type of node again."
+  },
   "engine.onto.families": "Kinds of relation",
-  "@engine.onto.families": {"description": "Label of the group of relation-family filters."},
+  "@engine.onto.families": {
+    "description": "Label of the group of relation-family filters."
+  },
   "engine.onto.filterRel": "Relation",
-  "@engine.onto.filterRel": {"description": "Label of the select of one relation kind."},
+  "@engine.onto.filterRel": {
+    "description": "Label of the select of one relation kind."
+  },
   "engine.onto.allRels": "All relations",
-  "@engine.onto.allRels": {"description": "Option: every relation kind."},
+  "@engine.onto.allRels": {
+    "description": "Option: every relation kind."
+  },
   "engine.onto.filterType": "Node type",
-  "@engine.onto.filterType": {"description": "Label of the select of one node type."},
+  "@engine.onto.filterType": {
+    "description": "Label of the select of one node type."
+  },
   "engine.onto.filterCh": "Chapter",
-  "@engine.onto.filterCh": {"description": "Label of the select of one chapter."},
+  "@engine.onto.filterCh": {
+    "description": "Label of the select of one chapter."
+  },
   "engine.onto.allChs": "All chapters",
-  "@engine.onto.allChs": {"description": "Option: every chapter."},
+  "@engine.onto.allChs": {
+    "description": "Option: every chapter."
+  },
   "engine.onto.clearFilters": "Clear filters",
-  "@engine.onto.clearFilters": {"description": "Button that clears the relation filters."},
+  "@engine.onto.clearFilters": {
+    "description": "Button that clears the relation filters."
+  },
   "engine.onto.relCount": "{n} of {all} relations",
-  "@engine.onto.relCount": {"description": "How many relations the filters show. n, all = numbers."},
+  "@engine.onto.relCount": {
+    "description": "How many relations the filters show. n, all = numbers."
+  },
   "engine.onto.noneMatch": "No relation matches these filters.",
-  "@engine.onto.noneMatch": {"description": "Shown when the filters leave nothing."},
+  "@engine.onto.noneMatch": {
+    "description": "Shown when the filters leave nothing."
+  },
   "engine.onto.chHelp": "Each chapter’s terms in the classification of the field: the broader ideas in grey are shown only to place them.",
-  "@engine.onto.chHelp": {"description": "Help line of the per-chapter view of the ontology."},
+  "@engine.onto.chHelp": {
+    "description": "Help line of the per-chapter view of the ontology."
+  },
   "engine.onto.rel.is_a": "is a kind of",
-  "@engine.onto.rel.is_a": {"description": "How the relation “is_a” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.is_a": {
+    "description": "How the relation “is_a” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.is_a": "kinds",
-  "@engine.onto.relb.is_a": {"description": "How the relation “is_a” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.is_a": {
+    "description": "How the relation “is_a” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.part_of": "is part of",
-  "@engine.onto.rel.part_of": {"description": "How the relation “part_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.part_of": {
+    "description": "How the relation “part_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.part_of": "parts",
-  "@engine.onto.relb.part_of": {"description": "How the relation “part_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.part_of": {
+    "description": "How the relation “part_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.instance_of": "is an example of",
-  "@engine.onto.rel.instance_of": {"description": "How the relation “instance_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.instance_of": {
+    "description": "How the relation “instance_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.instance_of": "examples",
-  "@engine.onto.relb.instance_of": {"description": "How the relation “instance_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.instance_of": {
+    "description": "How the relation “instance_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.member_of": "is a member of",
-  "@engine.onto.rel.member_of": {"description": "How the relation “member_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.member_of": {
+    "description": "How the relation “member_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.member_of": "members",
-  "@engine.onto.relb.member_of": {"description": "How the relation “member_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.member_of": {
+    "description": "How the relation “member_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.located_in": "is found in",
-  "@engine.onto.rel.located_in": {"description": "How the relation “located_in” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.located_in": {
+    "description": "How the relation “located_in” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.located_in": "contains",
-  "@engine.onto.relb.located_in": {"description": "How the relation “located_in” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.located_in": {
+    "description": "How the relation “located_in” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.occurs_in": "happens in",
-  "@engine.onto.rel.occurs_in": {"description": "How the relation “occurs_in” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.occurs_in": {
+    "description": "How the relation “occurs_in” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.occurs_in": "is where it happens",
-  "@engine.onto.relb.occurs_in": {"description": "How the relation “occurs_in” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.occurs_in": {
+    "description": "How the relation “occurs_in” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.adjacent_to": "is next to",
-  "@engine.onto.rel.adjacent_to": {"description": "How the relation “adjacent_to” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.adjacent_to": {
+    "description": "How the relation “adjacent_to” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.adjacent_to": "is next to",
-  "@engine.onto.relb.adjacent_to": {"description": "How the relation “adjacent_to” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.adjacent_to": {
+    "description": "How the relation “adjacent_to” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.precedes": "comes before",
-  "@engine.onto.rel.precedes": {"description": "How the relation “precedes” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.precedes": {
+    "description": "How the relation “precedes” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.precedes": "comes after",
-  "@engine.onto.relb.precedes": {"description": "How the relation “precedes” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.precedes": {
+    "description": "How the relation “precedes” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.participates_in": "takes part in",
-  "@engine.onto.rel.participates_in": {"description": "How the relation “participates_in” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.participates_in": {
+    "description": "How the relation “participates_in” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.participates_in": "involves",
-  "@engine.onto.relb.participates_in": {"description": "How the relation “participates_in” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.participates_in": {
+    "description": "How the relation “participates_in” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.has_input": "takes in",
-  "@engine.onto.rel.has_input": {"description": "How the relation “has_input” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.has_input": {
+    "description": "How the relation “has_input” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.has_input": "is taken in by",
-  "@engine.onto.relb.has_input": {"description": "How the relation “has_input” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.has_input": {
+    "description": "How the relation “has_input” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.has_output": "gives",
-  "@engine.onto.rel.has_output": {"description": "How the relation “has_output” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.has_output": {
+    "description": "How the relation “has_output” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.has_output": "is given by",
-  "@engine.onto.relb.has_output": {"description": "How the relation “has_output” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.has_output": {
+    "description": "How the relation “has_output” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.causes": "causes",
-  "@engine.onto.rel.causes": {"description": "How the relation “causes” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.causes": {
+    "description": "How the relation “causes” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.causes": "is caused by",
-  "@engine.onto.relb.causes": {"description": "How the relation “causes” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.causes": {
+    "description": "How the relation “causes” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.produces": "produces",
-  "@engine.onto.rel.produces": {"description": "How the relation “produces” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.produces": {
+    "description": "How the relation “produces” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.produces": "is produced by",
-  "@engine.onto.relb.produces": {"description": "How the relation “produces” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.produces": {
+    "description": "How the relation “produces” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.consumes": "uses up",
-  "@engine.onto.rel.consumes": {"description": "How the relation “consumes” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.consumes": {
+    "description": "How the relation “consumes” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.consumes": "is used up by",
-  "@engine.onto.relb.consumes": {"description": "How the relation “consumes” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.consumes": {
+    "description": "How the relation “consumes” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.requires": "requires",
-  "@engine.onto.rel.requires": {"description": "How the relation “requires” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.requires": {
+    "description": "How the relation “requires” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.requires": "is required by",
-  "@engine.onto.relb.requires": {"description": "How the relation “requires” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.requires": {
+    "description": "How the relation “requires” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.enables": "enables",
-  "@engine.onto.rel.enables": {"description": "How the relation “enables” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.enables": {
+    "description": "How the relation “enables” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.enables": "is enabled by",
-  "@engine.onto.relb.enables": {"description": "How the relation “enables” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.enables": {
+    "description": "How the relation “enables” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.catalyzes": "catalyses",
-  "@engine.onto.rel.catalyzes": {"description": "How the relation “catalyzes” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.catalyzes": {
+    "description": "How the relation “catalyzes” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.catalyzes": "is catalysed by",
-  "@engine.onto.relb.catalyzes": {"description": "How the relation “catalyzes” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.catalyzes": {
+    "description": "How the relation “catalyzes” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.derives_from": "comes from",
-  "@engine.onto.rel.derives_from": {"description": "How the relation “derives_from” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.derives_from": {
+    "description": "How the relation “derives_from” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.derives_from": "gives rise to",
-  "@engine.onto.relb.derives_from": {"description": "How the relation “derives_from” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.derives_from": {
+    "description": "How the relation “derives_from” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.develops_from": "develops from",
-  "@engine.onto.rel.develops_from": {"description": "How the relation “develops_from” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.develops_from": {
+    "description": "How the relation “develops_from” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.develops_from": "develops into",
-  "@engine.onto.relb.develops_from": {"description": "How the relation “develops_from” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.develops_from": {
+    "description": "How the relation “develops_from” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.transforms_into": "turns into",
-  "@engine.onto.rel.transforms_into": {"description": "How the relation “transforms_into” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.transforms_into": {
+    "description": "How the relation “transforms_into” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.transforms_into": "is formed from",
-  "@engine.onto.relb.transforms_into": {"description": "How the relation “transforms_into” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.transforms_into": {
+    "description": "How the relation “transforms_into” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.transports": "carries",
-  "@engine.onto.rel.transports": {"description": "How the relation “transports” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.transports": {
+    "description": "How the relation “transports” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.transports": "is carried by",
-  "@engine.onto.relb.transports": {"description": "How the relation “transports” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.transports": {
+    "description": "How the relation “transports” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.encodes": "encodes",
-  "@engine.onto.rel.encodes": {"description": "How the relation “encodes” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.encodes": {
+    "description": "How the relation “encodes” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.encodes": "is encoded by",
-  "@engine.onto.relb.encodes": {"description": "How the relation “encodes” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.encodes": {
+    "description": "How the relation “encodes” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.regulates": "regulates",
-  "@engine.onto.rel.regulates": {"description": "How the relation “regulates” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.regulates": {
+    "description": "How the relation “regulates” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.regulates": "is regulated by",
-  "@engine.onto.relb.regulates": {"description": "How the relation “regulates” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.regulates": {
+    "description": "How the relation “regulates” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.positively_regulates": "promotes",
-  "@engine.onto.rel.positively_regulates": {"description": "How the relation “positively_regulates” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.positively_regulates": {
+    "description": "How the relation “positively_regulates” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.positively_regulates": "is promoted by",
-  "@engine.onto.relb.positively_regulates": {"description": "How the relation “positively_regulates” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.positively_regulates": {
+    "description": "How the relation “positively_regulates” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.negatively_regulates": "holds back",
-  "@engine.onto.rel.negatively_regulates": {"description": "How the relation “negatively_regulates” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.negatively_regulates": {
+    "description": "How the relation “negatively_regulates” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.negatively_regulates": "is held back by",
-  "@engine.onto.relb.negatively_regulates": {"description": "How the relation “negatively_regulates” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.negatively_regulates": {
+    "description": "How the relation “negatively_regulates” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.activates": "activates",
-  "@engine.onto.rel.activates": {"description": "How the relation “activates” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.activates": {
+    "description": "How the relation “activates” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.activates": "is activated by",
-  "@engine.onto.relb.activates": {"description": "How the relation “activates” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.activates": {
+    "description": "How the relation “activates” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.inhibits": "inhibits",
-  "@engine.onto.rel.inhibits": {"description": "How the relation “inhibits” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.inhibits": {
+    "description": "How the relation “inhibits” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.inhibits": "is inhibited by",
-  "@engine.onto.relb.inhibits": {"description": "How the relation “inhibits” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.inhibits": {
+    "description": "How the relation “inhibits” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.binds": "binds",
-  "@engine.onto.rel.binds": {"description": "How the relation “binds” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.binds": {
+    "description": "How the relation “binds” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.binds": "is bound by",
-  "@engine.onto.relb.binds": {"description": "How the relation “binds” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.binds": {
+    "description": "How the relation “binds” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.loads": "loads",
-  "@engine.onto.rel.loads": {"description": "How the relation “loads” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.loads": {
+    "description": "How the relation “loads” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.loads": "is loaded by",
-  "@engine.onto.relb.loads": {"description": "How the relation “loads” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.loads": {
+    "description": "How the relation “loads” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.capable_of": "can",
-  "@engine.onto.rel.capable_of": {"description": "How the relation “capable_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.capable_of": {
+    "description": "How the relation “capable_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.capable_of": "is done by",
-  "@engine.onto.relb.capable_of": {"description": "How the relation “capable_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.capable_of": {
+    "description": "How the relation “capable_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.has_role": "acts as",
-  "@engine.onto.rel.has_role": {"description": "How the relation “has_role” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.has_role": {
+    "description": "How the relation “has_role” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.has_role": "is the role of",
-  "@engine.onto.relb.has_role": {"description": "How the relation “has_role” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.has_role": {
+    "description": "How the relation “has_role” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.property_of": "is a property of",
-  "@engine.onto.rel.property_of": {"description": "How the relation “property_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.property_of": {
+    "description": "How the relation “property_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.property_of": "has the property",
-  "@engine.onto.relb.property_of": {"description": "How the relation “property_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.property_of": {
+    "description": "How the relation “property_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.measures": "measures",
-  "@engine.onto.rel.measures": {"description": "How the relation “measures” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.measures": {
+    "description": "How the relation “measures” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.measures": "is measured by",
-  "@engine.onto.relb.measures": {"description": "How the relation “measures” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.measures": {
+    "description": "How the relation “measures” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.unit_of": "is the unit of",
-  "@engine.onto.rel.unit_of": {"description": "How the relation “unit_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.unit_of": {
+    "description": "How the relation “unit_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.unit_of": "is measured in",
-  "@engine.onto.relb.unit_of": {"description": "How the relation “unit_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.unit_of": {
+    "description": "How the relation “unit_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.uses": "uses",
-  "@engine.onto.rel.uses": {"description": "How the relation “uses” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.uses": {
+    "description": "How the relation “uses” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.uses": "is used by",
-  "@engine.onto.relb.uses": {"description": "How the relation “uses” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.uses": {
+    "description": "How the relation “uses” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.applies_to": "applies to",
-  "@engine.onto.rel.applies_to": {"description": "How the relation “applies_to” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.applies_to": {
+    "description": "How the relation “applies_to” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.applies_to": "is what applies",
-  "@engine.onto.relb.applies_to": {"description": "How the relation “applies_to” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.applies_to": {
+    "description": "How the relation “applies_to” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.implies": "implies",
-  "@engine.onto.rel.implies": {"description": "How the relation “implies” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.implies": {
+    "description": "How the relation “implies” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.implies": "follows from",
-  "@engine.onto.relb.implies": {"description": "How the relation “implies” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.implies": {
+    "description": "How the relation “implies” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.influences": "influences",
-  "@engine.onto.rel.influences": {"description": "How the relation “influences” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.influences": {
+    "description": "How the relation “influences” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.influences": "is influenced by",
-  "@engine.onto.relb.influences": {"description": "How the relation “influences” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.influences": {
+    "description": "How the relation “influences” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.created_by": "was made by",
-  "@engine.onto.rel.created_by": {"description": "How the relation “created_by” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.created_by": {
+    "description": "How the relation “created_by” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.created_by": "made",
-  "@engine.onto.relb.created_by": {"description": "How the relation “created_by” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.created_by": {
+    "description": "How the relation “created_by” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.contrasts_with": "contrasts with",
-  "@engine.onto.rel.contrasts_with": {"description": "How the relation “contrasts_with” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.contrasts_with": {
+    "description": "How the relation “contrasts_with” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.contrasts_with": "contrasts with",
-  "@engine.onto.relb.contrasts_with": {"description": "How the relation “contrasts_with” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.contrasts_with": {
+    "description": "How the relation “contrasts_with” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.opposite_of": "is the opposite of",
-  "@engine.onto.rel.opposite_of": {"description": "How the relation “opposite_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.opposite_of": {
+    "description": "How the relation “opposite_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.opposite_of": "is the opposite of",
-  "@engine.onto.relb.opposite_of": {"description": "How the relation “opposite_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.opposite_of": {
+    "description": "How the relation “opposite_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.equivalent_to": "is equivalent to",
-  "@engine.onto.rel.equivalent_to": {"description": "How the relation “equivalent_to” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.equivalent_to": {
+    "description": "How the relation “equivalent_to” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.equivalent_to": "is equivalent to",
-  "@engine.onto.relb.equivalent_to": {"description": "How the relation “equivalent_to” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.equivalent_to": {
+    "description": "How the relation “equivalent_to” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.synonym_of": "is another name for",
-  "@engine.onto.rel.synonym_of": {"description": "How the relation “synonym_of” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.synonym_of": {
+    "description": "How the relation “synonym_of” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.synonym_of": "is also called",
-  "@engine.onto.relb.synonym_of": {"description": "How the relation “synonym_of” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.synonym_of": {
+    "description": "How the relation “synonym_of” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.rel.related_to": "is related to",
-  "@engine.onto.rel.related_to": {"description": "How the relation “related_to” of the ontology reads from the first idea to the second."},
+  "@engine.onto.rel.related_to": {
+    "description": "How the relation “related_to” of the ontology reads from the first idea to the second."
+  },
   "engine.onto.relb.related_to": "is related to",
-  "@engine.onto.relb.related_to": {"description": "How the relation “related_to” of the ontology reads backwards, as a heading over the ideas that have it."},
+  "@engine.onto.relb.related_to": {
+    "description": "How the relation “related_to” of the ontology reads backwards, as a heading over the ideas that have it."
+  },
   "engine.onto.fam.hierarchy": "Hierarchy",
-  "@engine.onto.fam.hierarchy": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.hierarchy": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.place": "Place and position",
-  "@engine.onto.fam.place": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.place": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.process": "Processes and steps",
-  "@engine.onto.fam.process": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.process": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.regulation": "Regulation",
-  "@engine.onto.fam.regulation": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.regulation": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.interaction": "Interactions",
-  "@engine.onto.fam.interaction": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.interaction": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.property": "Properties and roles",
-  "@engine.onto.fam.property": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.property": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.onto.fam.comparison": "Comparisons",
-  "@engine.onto.fam.comparison": {"description": "A family of relations of the ontology (a filter)."},
+  "@engine.onto.fam.comparison": {
+    "description": "A family of relations of the ontology (a filter)."
+  },
   "engine.run.prevEx": "Previous exercise",
-  "@engine.run.prevEx": {"description": "Tooltip of the ‹ button in a practice round: look again at the exercise before, view only (it cannot be changed)."},
+  "@engine.run.prevEx": {
+    "description": "Tooltip of the ‹ button in a practice round: look again at the exercise before, view only (it cannot be changed)."
+  },
   "engine.run.nextEx": "Next exercise",
-  "@engine.run.nextEx": {"description": "Tooltip of the › button in a practice round while looking back at an earlier exercise: the one after it."},
+  "@engine.run.nextEx": {
+    "description": "Tooltip of the › button in a practice round while looking back at an earlier exercise: the one after it."
+  },
   "engine.run.viewOnly": "View only",
-  "@engine.run.viewOnly": {"description": "Small tag in a practice round on an earlier exercise shown again: it can be looked at, not answered or changed. Short."},
+  "@engine.run.viewOnly": {
+    "description": "Small tag in a practice round on an earlier exercise shown again: it can be looked at, not answered or changed. Short."
+  },
   "engine.run.backToCurrent": "Back to exercise {num}",
-  "@engine.run.backToCurrent": {"description": "Button under an earlier exercise shown again in a practice round: return to the exercise in play, number num.", "placeholders": {"num": {"type": "String", "example": "4"}}},
+  "@engine.run.backToCurrent": {
+    "description": "Button under an earlier exercise shown again in a practice round: return to the exercise in play, number num.",
+    "placeholders": {
+      "num": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
   "engine.hint.ask": "Hint",
   "@engine.hint.ask": {
     "description": "A hint on an exercise in a practice round, given one level at a time (look again, what matters, the idea, a worked example, the solution). Calm, short, informal. Button before answering."
@@ -13243,9 +13769,9 @@
   "@engine.act.tool.unreachable": {
     "description": "Error of a tool task: the tool (e.g. LocalStack on the learner's computer, or the AWS service) did not answer."
   },
-  "engine.act.tool.denied": "The tool refused to show your work. Check your account's permissions.",
+  "engine.act.tool.denied": "Your key works, but it may not read what this task needs. Give it read access, then check again.",
   "@engine.act.tool.denied": {
-    "description": "Error of a tool task: the tool refused the read-only look Noema needs (missing permissions or a wrong key)."
+    "description": "Error of a tool task: the key is valid but lacks the permission to read what the task checks."
   },
   "engine.act.tool.credentialMissing": "Link your account first.",
   "@engine.act.tool.credentialMissing": {
@@ -13715,9 +14241,9 @@
   "@engine.act.tool.set.lsLabel": {
     "description": "Field label: the address of LocalStack."
   },
-  "engine.act.tool.set.lsTip": "Start it with: docker run -p 4566:4566 localstack/localstack. The browser talks to it directly; nothing goes through our server.",
+  "engine.act.tool.set.lsTip": "Start it with the command under “How to start LocalStack for Noema”. The browser talks to it directly; nothing goes through our server.",
   "@engine.act.tool.set.lsTip": {
-    "description": "Tooltip about LocalStack (keep the command as is)."
+    "description": "Tooltip about LocalStack on Settings › Linked tools › AWS."
   },
   "engine.act.tool.set.lsTitle": "LocalStack on this device",
   "@engine.act.tool.set.lsTitle": {
@@ -13847,7 +14373,7 @@
   "@engine.act.tool.toCheck": {
     "description": "Footer button on the last step of a tool task: go to the Check stop."
   },
-  "engine.act.tool.unreachableAt": "LocalStack does not answer at {url}. Is LocalStack running? Start it, or change its address in Settings › Linked tools › AWS.",
+  "engine.act.tool.unreachableAt": "LocalStack does not answer at {url}. Is LocalStack running? Start it as shown below, or change its address in Settings › Linked tools › AWS.",
   "@engine.act.tool.unreachableAt": {
     "description": "Error of a tool task on LocalStack: it does not answer. Keep {url}."
   },
@@ -13910,5 +14436,145 @@
   "engine.act.tool.whereLocalstack": "your LocalStack",
   "@engine.act.tool.whereLocalstack": {
     "description": "Where a tool task is read: the learner's LocalStack. Used inside other sentences."
+  },
+  "engine.act.tool.keyRefused": "Your key was refused: it is wrong, revoked or has expired. Replace it to check again.",
+  "@engine.act.tool.keyRefused": {
+    "description": "Error of a tool task: the tool refused the learner's key itself (wrong, revoked or expired), not a permission."
+  },
+  "engine.act.tool.storageOff": "This browser won’t let Noema keep the key on this device (a private window, or site data blocked). Open Noema in a normal window or allow this site to store data, then try again.",
+  "@engine.act.tool.storageOff": {
+    "description": "Error: the browser's storage (IndexedDB or WebCrypto) cannot be used, so a tool key cannot be kept on the device."
+  },
+  "engine.act.tool.storageFull": "This device has no room left to keep the key. Free some space, then try again.",
+  "@engine.act.tool.storageFull": {
+    "description": "Error: the device's storage is full, so a tool key cannot be kept."
+  },
+  "engine.act.tool.lsRefused": "LocalStack is running at {url} but refuses this site. Start it with this site allowed, as shown below.",
+  "@engine.act.tool.lsRefused": {
+    "description": "Error of a tool task: LocalStack answers but refuses the site's origin (its CORS check). Keep {url}."
+  },
+  "engine.act.tool.replaceKey": "Replace key",
+  "@engine.act.tool.replaceKey": {
+    "description": "Button of a tool task's error: paste a new key for the tool, here in the task."
+  },
+  "engine.act.tool.expired": "Your token expired at {time}. Replace it before you check.",
+  "@engine.act.tool.expired": {
+    "description": "Note before Check: the linked token has expired. {time} is a time of day."
+  },
+  "engine.act.tool.expiresSoon": "Your token expires at {time}. If the check fails, replace it.",
+  "@engine.act.tool.expiresSoon": {
+    "description": "Note before Check: the linked token expires within minutes. {time} is a time of day."
+  },
+  "engine.act.tool.ls.copy": "Copy",
+  "@engine.act.tool.ls.copy": {
+    "description": "Button: copy the LocalStack command."
+  },
+  "engine.act.tool.ls.copied": "Copied",
+  "@engine.act.tool.ls.copied": {
+    "description": "Status after the LocalStack command was copied."
+  },
+  "engine.act.tool.ls.how": "How to start LocalStack for Noema",
+  "@engine.act.tool.ls.how": {
+    "description": "Fold title: how to start LocalStack so that Noema's site may reach it."
+  },
+  "engine.act.tool.ls.run": "Run this in a terminal (Docker must be running):",
+  "@engine.act.tool.ls.run": {
+    "description": "Before the docker command that starts LocalStack."
+  },
+  "engine.act.tool.ls.origin": "LocalStack answers only the sites it allows; {origin} is this site.",
+  "@engine.act.tool.ls.origin": {
+    "description": "Under the LocalStack command: why the site's address is in it. Keep {origin}."
+  },
+  "engine.act.tool.ls.token": "Recent LocalStack versions need a free LocalStack account: put its auth token in LOCALSTACK_AUTH_TOKEN.",
+  "@engine.act.tool.ls.token": {
+    "description": "Under the LocalStack command: the auth token it needs. Keep LOCALSTACK_AUTH_TOKEN."
+  },
+  "engine.act.tool.ls.prompt": "If your browser asks whether this site may reach devices on your local network, allow it: LocalStack runs on your computer.",
+  "@engine.act.tool.ls.prompt": {
+    "description": "Under the LocalStack command: the browser's local network permission prompt (Chrome)."
+  },
+  "engine.act.tool.link.fabTokenHour": "A token lasts about an hour; then you paste a new one. An Entra app keeps working.",
+  "@engine.act.tool.link.fabTokenHour": {
+    "description": "Help under the Fabric token field: how long a delegated Entra token lasts."
+  },
+  "engine.act.tool.link.fabAppWhy": "Recommended: an app keeps working, while a token lasts about an hour.",
+  "@engine.act.tool.link.fabAppWhy": {
+    "description": "Help above the Fabric app fields: why the Entra app is the better choice."
+  },
+  "engine.act.tool.link.keepTyping": "Keep typing",
+  "@engine.act.tool.link.keepTyping": {
+    "description": "Button: stay in the linking form (do not discard the typed key)."
+  },
+  "engine.act.tool.link.discard": "Discard",
+  "@engine.act.tool.link.discard": {
+    "description": "Button: close the task and throw away the key typed in the linking form."
+  },
+  "engine.act.tool.link.discardQ": "Discard the key you typed?",
+  "@engine.act.tool.link.discardQ": {
+    "description": "Question when Esc is pressed in the linking form with a key typed in."
+  },
+  "engine.act.tool.partial.warehouse": "SQL warehouse stopped",
+  "@engine.act.tool.partial.warehouse": {
+    "description": "Short reason on a condition: the Databricks SQL warehouse is stopped, so its query was not run."
+  },
+  "engine.act.tool.partial.warehouseDo": "Your SQL warehouse is stopped, so the queries were not run. Start it in Databricks, then check again (Noema never starts it).",
+  "@engine.act.tool.partial.warehouseDo": {
+    "description": "Note above a tool task's result: what to do about a stopped SQL warehouse."
+  },
+  "engine.act.tool.partial.noScope": "No Foundry folder set",
+  "@engine.act.tool.partial.noScope": {
+    "description": "Short reason on a condition: no Foundry folder is set in Linked tools."
+  },
+  "engine.act.tool.partial.noScopeDo": "Set the folder of your work in Linked tools › Foundry, then check again.",
+  "@engine.act.tool.partial.noScopeDo": {
+    "description": "Note above a tool task's result: the Foundry folder is missing."
+  },
+  "engine.act.tool.partial.scopeGone": "Folder not found",
+  "@engine.act.tool.partial.scopeGone": {
+    "description": "Short reason on a condition: the Foundry folder set in Linked tools does not exist."
+  },
+  "engine.act.tool.partial.scopeGoneDo": "The Foundry folder was not found. Check its address in Linked tools › Foundry.",
+  "@engine.act.tool.partial.scopeGoneDo": {
+    "description": "Note above a tool task's result: the Foundry folder does not exist."
+  },
+  "engine.act.tool.partial.denied": "Not allowed to read",
+  "@engine.act.tool.partial.denied": {
+    "description": "Short reason on a condition: the key may not read this part of the tool."
+  },
+  "engine.act.tool.partial.deniedDo": "Your key may not read {part}. Give it read access, then check again.",
+  "@engine.act.tool.partial.deniedDo": {
+    "description": "Note above a tool task's result: the key lacks the permission to read some parts. {part}: the parts' technical names (s3, iam, datasets…), keep it."
+  },
+  "engine.act.tool.partial.timeout": "Not read in time",
+  "@engine.act.tool.partial.timeout": {
+    "description": "Short reason on a condition: this part of the tool answered too slowly."
+  },
+  "engine.act.tool.partial.timeoutDo": "{part}: the tool took too long to answer. Check again in a moment.",
+  "@engine.act.tool.partial.timeoutDo": {
+    "description": "Note above a tool task's result: a part answered too slowly. {part}: the parts' technical names, keep it."
+  },
+  "engine.act.tool.partial.unread": "Not read",
+  "@engine.act.tool.partial.unread": {
+    "description": "Short reason on a condition: this part of the tool could not be read."
+  },
+  "engine.act.tool.partial.unreadDo": "Noema could not read {part}. Check again in a moment.",
+  "@engine.act.tool.partial.unreadDo": {
+    "description": "Note above a tool task's result: a part could not be read, for another reason. {part}: the parts' technical names, keep it."
+  },
+  "engine.act.tool.set.retry": "Try again",
+  "@engine.act.tool.set.retry": {
+    "description": "Button on Settings › Linked tools after the device's store failed."
+  },
+  "engine.act.tool.set.logoutWipe": "Logging out removes them from this device.",
+  "@engine.act.tool.set.logoutWipe": {
+    "description": "Note at the foot of Settings › Linked tools: logging out wipes the account's keys from the device."
+  },
+  "engine.act.tool.set.accounts": "Accounts",
+  "engine.act.tool.set.accountsSub": "Your own accounts for tool tasks (AWS, Databricks, Fabric, Foundry), kept on this device",
+  "@engine.act.tool.set.accounts": {
+    "description": "Settings list item and page title: the learner's own tool accounts (Linked tools)."
+  },
+  "@engine.act.tool.set.accountsSub": {
+    "description": "Subtitle of the Accounts item in Settings."
   }
 }

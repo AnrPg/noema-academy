@@ -68,6 +68,8 @@ export interface SettingsData {
   tipped(el: HTMLElement, text: string): void;
   /** the Workshop tab (#/playground, src/composition/shell/workshop-page.ts): automatic, or forced on or off; its words come with it */
   readonly workshop?: WorkshopSetting;
+  /** Settings › Accounts (#/me/tools): the learner's own tool accounts, kept on this device (docs/TOOL_TASKS.md); only when tool tasks are on */
+  readonly accounts?: { readonly title: string; readonly sub: string };
 }
 export type WorkshopShow = 'auto' | 'on' | 'off';
 export interface WorkshopSetting {
@@ -172,6 +174,7 @@ export class NoemaSettings extends SettingsBase {
         ${this.#item(this.ico('clock', 1), this.L('activity'), this.L('activitySub'), () => {
           d.activity();
         })}
+        ${d.accounts ? this.#item(this.ico('link', 3), d.accounts.title, d.accounts.sub, go('#/me/tools')) : nothing}
         ${this.#item(this.ico('cloud', 1), this.L('data'), this.L('dataSub'), go('#/me/data'))}
       </div>
       <div class="ns-fitrow">

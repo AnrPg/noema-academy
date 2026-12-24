@@ -27687,6 +27687,10 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1
+                  },
+                  "probe": {
+                    "type": "boolean",
+                    "description": "a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher"
                   }
                 },
                 "required": [
@@ -27798,7 +27802,11 @@
                             "published",
                             "device"
                           ],
-                          "description": "where the checks graded came from: the published pack, or (an unpublished or local pack) the device"
+                          "description": "where the checks graded came from: the published pack, or (a learner’s own unpublished or local pack) the device — a device grade proves nothing to anyone else and never reaches an audit log"
+                        },
+                        "probe": {
+                          "type": "boolean",
+                          "description": "the answer of a link test: nothing was recorded"
                         }
                       },
                       "required": [
@@ -27929,6 +27937,16 @@
           },
           "503": {
             "description": "dependency.unavailable, tool.unreachable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "dependency.timeout",
             "content": {
               "application/problem+json": {
                 "schema": {

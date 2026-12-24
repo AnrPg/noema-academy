@@ -47,6 +47,10 @@ Git…) and checks it by looking at the program's state, never at a picture of i
   `needs` is refused.
 - `tools/noema_lib.py` merges `task.json` into the item when the pack is built; the pack validator
   (`src/features/content/domain/activities/tool-task.ts`) checks all of the above.
+- **`needs` is one string** (review T26): the environment the step needs, such as `"needs": "free-account"`, never
+  `localstack`; the list in the example above is refused by the validator.
+- A built pack holds the activities as the registry `{format, items, parts?}`; the item of a tool task is its
+  `activities.json` entry with `task.json` merged in. This is the shape the server reads for §14.
 
 ## 3. Assertions
 
@@ -73,6 +77,13 @@ With several selected values, `equals`, `includes`, `matches` and `range` need e
 
 **Patterns** are bounded: at most 200 characters, valid with the `u` flag, no back-references and no repeated groups (`(…)+`),
 so no pattern can run for long.
+
+**Patterns run in linear time** (review T1, ADR 057). A pattern is never run with `RegExp`: `src/contracts/tool-pattern.ts`
+runs it with a Thompson NFA, whose time grows with the value's length times the pattern's size, never more, with a step
+budget shared by all the values an assertion selects. It takes literals, `.`, `\d \D \w \W \s \S`, classes `[a-z0-9-]`
+and `[^…]`, the anchors `^ $ \b \B`, the quantifiers `? * + {n} {n,} {n,m}` (n, m ≤ 100) after one atom, and groups `(…)` or
+`(?:…)` with `|` inside, never followed by a quantifier. It refuses back-references, look-arounds, named groups, `\p{…}`, a
+quantified group and a quantifier after a quantifier. `^\w*\w*\w*!$` is fine now; `(a|b)+` is written `[ab]+`.
 
 **Grading**: the weight of the assertions that hold over the total weight, times 0.85 per hint used (never below ×0.5), as
 code@1. `passed` when the raw share reaches `pass`. The report gives `detail` (`+versioned -fn`) and each result with what was
@@ -112,6 +123,9 @@ Lists are sorted and bounded (200). A service the key may not read is left out a
   `s3:GetBucketVersioning`, `s3:ListBucket`, `iam:List*`, `lambda:ListFunctions`, `dynamodb:ListTables`,
   `dynamodb:DescribeTable`. Noema creates and removes nothing in a real account.
 
+The regions of AWS's other partitions (`cn-…`, `us-gov-…`, the ISO clouds) are refused with a clear message: their hosts are
+not `amazonaws.com`. A bucket that `GetBucketLocation` places in the legacy `EU` is read in `eu-west-1`.
+
 ## 6. The session in the lesson
 
 `src/runtimes/tool-task/session.ts` keeps where the learner works, the current step, the hints shown and the last report, and
@@ -129,6 +143,27 @@ The key is not in the input, so the idempotency receipt does not hold it; it is 
 `ToolTaskChecked` (ids and counts only) or the tenant's audit entry. The answer is the report with `observedAt` and `partial?`.
 Errors: `tool.credential_missing`, `tool.denied`, `tool.unreachable`, `plugin.unknown`, `input.constraint`,
 `dependency.unavailable`, `rate.limited`.
+
+Since the first review of phase 3:
+
+- **Which checks are graded (T3).** A check with `tenantId` (an institution's task) or with `publisher` and `subject` (a
+  published pack) is graded with the published task's checks, `pass` and `queries` only, and `hintsUsed` is clamped to the
+  hints the task has. When the published task cannot be read the check is refused (`input.constraint`, rule `tool.published`,
+  or `dependency.unavailable`), never graded with the device's list. Only a learner's own local pack (neither `tenantId` nor
+  `publisher`) is graded with the assertions sent, marked `assertionsFrom: "device"` in the answer and in `ToolTaskChecked`:
+  such a grade proves nothing to anyone else and never reaches an audit log.
+- **What is read (T7).** Only the snapshot's top-level parts that the assertions' paths name, a few at once, each within its
+  share of the 25 s deadline; at most 2 MB of snapshot. A part not read in time or over the cap is in `partial`
+  (`dependency.timeout`, `snapshot.too_large`); `partial` can also say `tool.denied`, `warehouse.not_running`,
+  `scope.missing` and `scope.not_found`.
+- **A link test (T19).** `probe: true` with one assertion on the part to read: no event, no audit entry; refused with
+  `tenantId` or `publisher`.
+- **A rate per person (T29).** 30 checks a minute and two at a time, beside the API's global limit (`rate.limited`,
+  `retryAfterMs`).
+- **The header's size (T13).** At most 12 288 characters (secret ≤ 6 144, session token ≤ 4 096): a delegated Entra token and
+  an AWS SSO session token fit.
+- **The receipt (T28).** The idempotency receipt is the answer, so for 24 h it holds each result's `got` (≤ 200 characters);
+  keeping only ok/fail and the snapshot hash needs a change of the operation bus, still open.
 
 ## 8. Adding a tool
 
@@ -185,6 +220,16 @@ AS n FROM main.default.orders", "rows": 1}]`, and check their results (`sql.resu
    Noema); otherwise the snapshot marks `sql` partial with `warehouse.not_running`;
 4. each runs with `row_limit` (≤ 50), `byte_limit` 64 KB, `wait_timeout` 10 s and `on_wait_timeout` `CANCEL`, inline JSON;
 5. the token's own permissions apply: a token of a user or service principal with only `USE` and `SELECT` is the safest.
+
+**How the guard reads a statement (review T4, T21).** It tokenises first: plain texts `'…'` and `"…"`, ASCII words, numbers and
+symbols. It refuses outright a backslash anywhere, a raw or prefixed text (`r'…'`, `R"…"`, `x'…'`), a triple quote, any
+backtick-quoted name (so a column named like a keyword cannot be written, and path reads such as ``json.`s3://…` `` are
+closed) and non-ASCII characters outside a text. A word that writes is refused only as a bare word of the statement: inside a
+text, after a `.` (`t.comment`) or called as a function (`replace(name, 'a', 'b')`) it is fine, and so is a column `comment`,
+`set` or `use`. Every called function is checked on its last name: `secret`, `try_secret`, `http_request`, every `read_…`,
+every `ai_…`, `vector_search`, `reflect`, `java_method`, `IDENTIFIER(…)` are refused. Each query gets the time left of the
+deadline (a wait of 5–10 s); with less than that it is not run, and `sql` is `partial` (`dependency.timeout`). A table keeps
+its first 100 columns.
 
 **The token.** A personal access token (Settings → Developer → Access tokens) with a short lifetime. It can do what the learner
 can do in the workspace; Noema uses it for `GET` calls and the statements above only.
@@ -259,6 +304,11 @@ a way to reach anything else (server-side request forgery). Four guards:
    private, loopback, link-local or of the cluster, and connects to the address it checked (no second lookup), port 443 only;
 4. no redirect is followed: a 3xx answer is `tool.unreachable`.
 
+Since review T16 guard 3 checks IANA's special-purpose ranges on the parsed address (`src/adapters/tool-http/addresses.ts`):
+IPv4-mapped and IPv4-compatible IPv6 in any spelling, NAT64, 6to4, Teredo and the other `2001::/23` assignments, the
+documentation ranges, CGNAT `100.64/10`, benchmarking `198.18/15`, multicast and the reserved ranges. When all the addresses are
+public they are tried in turn: one that cannot be reached gives way to the next.
+
 ## 14. Assertions from the published pack
 
 When the check names the public pack the task comes from (`publisher` and `subject`) and the deployment can read published packs
@@ -267,6 +317,13 @@ the list the device sends. The answer says where the checks came from (`assertio
 provenance holds the pack's sha256. An unpublished or local pack, or a deployment without `NOEMA_PACKS_URL`, is graded with the
 device's list, marked `device`; both go through the same validation. A published task for another tool is refused
 (`input.constraint`).
+
+**Revised after review T2, T3 and T6.** The sentences above now hold for a learner's own pack only. A check that names its
+pack, or an institution's check (`tenantId`), must be graded with the published checks: if the pack, or its task, cannot be
+read (no `NOEMA_PACKS_URL`, not published, the store failing), the check is refused (§7), so the device's list can never stand
+in for a published task. The server reads the pack's `activities.items` (the built registry), stops a download past 8 MB, and
+keeps a pack's tool tasks (never the pack) 5 minutes, then asks again with the ETag. The device must send the pack's
+`publisher` and `subject` for a published pack, and `tenantId` for an institution's task.
 
 ## 15. Tests of the tools without an emulator
 
@@ -314,3 +371,15 @@ with PR 4.
 browser test `tests/tool_tasks.js` (an AWS task against LocalStack answers replayed from `src/adapters/aws/fixtures/localstack.json`
 and a routed API: the course choice, the rail, a hint, a watched step, a failed then a passed check, linking inline and in
 Settings, unlink; screenshots at 320 px and on a desktop).
+
+## 17. Since the first review of the screens
+
+- Start LocalStack with this site allowed: `docker run --rm -p 4566:4566 -e LOCALSTACK_AUTH_TOKEN=<token> -e EXTRA_CORS_ALLOWED_ORIGINS=<the app's origin> localstack/localstack`. Current LocalStack images need a (free) auth token. Chrome may ask whether the site may reach the local network; the learner allows it. When LocalStack's health answers but its API does not, the task says it refuses this site and shows this command.
+- tool-task@1 and its styles ship in build/tools.js, loaded by build/runtimes.js the first time a tool task or #/me/tools needs it. Its CSS (src/runtimes/tool-task/css/) is not in engine.css; the piece puts it into the page once.
+- ToolPlaces (src/ports/tool-places.ts) keeps each course's place per tool in the account setting `toolPlaces`, written in one read-modify-write on Noema.kv. The linked tools are an application service (src/features/tool-tasks/application/links.ts) over DeviceSecrets and ToolPlaces.
+- Every device record is named by the account (`<account>|tool:<tool>`). Log out removes that account's records from the device; switching accounts keeps them but lists only the open account's.
+- A link's test is a probe (`probe: true`): one assertion, only its part read, no event and no audit, and never with a published pack.
+- The last result is saved with the task's state, its time from the snapshot's `observedAt`, shown in the UI language. A part the tool could not read is named above the list and on each of its conditions.
+- A refused key (wrong, revoked, expired: AWS credential codes or HTTP 401) is told apart from a missing permission and offers Replace key inline. For Fabric the Entra app (client credentials) is preferred; a pasted token lasts about an hour, and its expiry is shown.
+- The page behind the task is inert. Focus goes to the verdict after Check. One aria-live region per task says verdicts and errors. Esc asks before a typed key is discarded. Key fields are text fields drawn as dots, never a form or a password field.
+- The HTTP transport adds a call's own headers but never lets them replace the ones it sets (accept, accept-language, authorization, content-type, idempotency-key, if-none-match), in any spelling.

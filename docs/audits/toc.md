@@ -99,7 +99,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/tools/create_roadmap.ts` | 115 | 28 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/link_roadmap_steps.ts` | 99 | 24 | with each answer of the tool | 1 | 1 |  |
 | `src/connector/tools/save_roadmap_translation.ts` | 83 | 20 | with each answer of the tool | 1 | 1 |  |
-| `docs/LANGUAGES.md` | 248,611 | 62,152 | when the agent reads it (skill references/, connector guide) | 1,192 | 690 | L.package (§10.2), L.task |
+| `docs/LANGUAGES.md` | 249,034 | 62,258 | when the agent reads it (skill references/, connector guide) | 1,195 | 693 | L.package (§10.2), L.task |
 | `tools/CONTENT_SPEC.md` | 86,270 | 21,567 | when the agent reads it (skill references/, connector guide) | 567 | 395 | map, write, ontology (Q11), glossary (Q11), translate (Packs in several languages) |
 | `docs/CURRICULUM.md` | 55,673 | 13,918 | when the agent reads it (skill references/, connector guide) | 324 | 189 | shape, dag, audit, expand, plan, next, import |
 | `docs/library/law.md` | 49,597 | 12,399 | when the agent reads it (skill references/, connector guide) | 629 | 173 |  |
@@ -157,9 +157,9 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/ARCHITECTURE.md` | 67,370 | 16,842 | not shipped to agents (repository docs) | 419 | 185 |  |
 | `docs/i18n.md` | 60,985 | 15,246 | not shipped to agents (repository docs) | 430 | 257 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 36,666 | 9,166 | not shipped to agents (repository docs) | 290 | 111 |  |
+| `docs/UI_MAP.md` | 37,322 | 9,330 | not shipped to agents (repository docs) | 293 | 114 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,676 | 8,169 | not shipped to agents (repository docs) | 183 | 94 |  |
-| `docs/TOOL_TASKS.md` | 23,523 | 5,880 | not shipped to agents (repository docs) | 186 | 83 |  |
+| `docs/TOOL_TASKS.md` | 31,073 | 7,768 | not shipped to agents (repository docs) | 241 | 124 |  |
 | `docs/API_SERVER.md` | 22,756 | 5,689 | not shipped to agents (repository docs) | 136 | 74 |  |
 | `docs/TECH_DEBT.md` | 20,769 | 5,192 | not shipped to agents (repository docs) | 136 | 83 |  |
 | `docs/TUTOR_MODE.md` | 19,206 | 4,801 | not shipped to agents (repository docs) | 133 | 79 |  |
