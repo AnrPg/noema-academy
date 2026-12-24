@@ -61,7 +61,7 @@ const found = (page, sel, timeout = 20000) =>
   const tenantId = demo.school.id,
     teacher = demo.people.teacher;
   // lesson plans are read in a release of the pedagogy catalogue: the platform's operator imports one
-  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.0.0.json'), 'utf8'));
+  const release = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.1.0.json'), 'utf8'));
   await fake.client(demo.people.owner, true).pedagogyImportRelease({ release });
   const t = fake.client(teacher);
   const plan = await t.planCreateLessonPlan({

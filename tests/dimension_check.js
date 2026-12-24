@@ -36,6 +36,7 @@ const ok = (cond, what) => {
   const { handleShareOperations } = await src('features/enrolment/application/share.ts');
   const { handlePedagogyOperations, catalogReader } = await src('features/pedagogy/application/catalog.ts');
   const { handleLessonPlanOperations } = await src('features/planning/application/lesson.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
@@ -74,6 +75,7 @@ const ok = (cond, what) => {
     return uow(work);
   };
   handleLessonPlanOperations(bus, { transact: tracked, catalog: outside(pedagogy), reader, now: clock, newId });
+  handleFeatureSwitchOperations(bus, deps);
 
   const who = (id, kind = 'learner') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker, kind) => bus.call(op, input, who(asker, kind));
@@ -352,6 +354,27 @@ const ok = (cond, what) => {
   const o2 = (await call('plan.list_outcomes', { tenantId, limit: 200, cursor: o1.next }, 'o')).value.data;
   const oall = (await call('plan.list_outcomes', { tenantId, limit: 200 }, 'o')).value.data;
   ok(o1.outcomes.length === 1 && [...o1.outcomes, ...o2.outcomes].map(o => o.id).join() === oall.outcomes.map(o => o.id).join(), 'S1-06: the outcomes a page at a time');
+
+  /* 7 · lesson planning's own switch (plan.enabled, review S2-10): off, it is hidden from everyone — managers too —
+     and nothing is planned; the data stays and is all there when it is on again */
+  await store.transact('o', async tx => {
+    const t = await tx.tenancy.getTenant(tenantId);
+    await tx.tenancy.saveTenant({ ...t, enabled: true, updatedAt: now, revision: t.revision + 1 }, t.revision);
+  });
+  ok(why(await call('org.set_feature', { tenantId, feature: 'plan', enabled: false }, 't')) === 'auth.forbidden', 'a teacher does not switch lesson planning');
+  const planOff = await call('org.set_feature', { tenantId, feature: 'plan', enabled: false }, 'o');
+  ok(code(planOff) === 'ok' && planOff.value.receipt.events.length === 1, 'the owner switches lesson planning off (SettingChanged)');
+  const settingEv = (await outbox.pending(5000)).map(r => r.event).find(e => e.id === planOff.value.receipt.events[0]);
+  ok(settingEv?.data.key === 'plan.enabled' && settingEv.data.value === false && settingEv.data.level === 'tenant', 'its event names the setting plan.enabled');
+  ok(why(await call('plan.create_lesson_plan', { tenantId, title: 'Hidden', minutes: 10 }, 't')) === 'switched_off', 'off: no plan is made (switched_off)');
+  ok(why(await call('plan.list_lesson_plans', { tenantId }, 'o')) === 'switched_off', 'off: a manager does not read the plans either');
+  ok(why(await call('plan.get_outcome_coverage', { tenantId }, 't')) === 'switched_off', 'off: nor the coverage');
+  ok(why(await call('plan.define_outcome', { tenantId, text: 'Hidden' }, 't')) === 'switched_off', 'off: no outcome is defined');
+  ok(why(await call('pedagogy.suggest_from_class_data', { tenantId, classId }, 't')) === 'switched_off', 'off: no suggestion from class data');
+  ok(code(await call('plan.list_lesson_plans', { tenantId }, 'zz')) === 'state.not_found', 'off: an outsider still finds no tenant');
+  ok((await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }))).some(r => r.action === 'plan.create_lesson_plan' && r.outcome === 'denied' && r.reasons.join() === 'switched_off'), 'a refusal while off is audited');
+  ok(code(await call('org.set_feature', { tenantId, feature: 'plan', enabled: true }, 'o')) === 'ok', 'on again');
+  ok((await call('plan.list_lesson_plans', { tenantId }, 'o')).value?.data.plans.length === 4, 'on again: every plan is there');
 
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }));
   ok(audit.some(r => r.action === 'plan.publish_lesson_plan' && r.outcome === 'denied' && r.reasons.join() === 'person_publishes'), 'the refused publish is audited');

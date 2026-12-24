@@ -1,15 +1,15 @@
 /**
  * Teacher development on the operation bus (plans TD0-BASE, docs/adr/062, and LX-TDX, docs/adr/063), in the caller's
  * unit of work: rehearsals, simulations run by the engines (plugins of kind `simulation`, handed in by the composition
- * root), replay, diagnoses of virtual learners, the diagnostic profile, private training suggestions and the tenant's
- * switch.
+ * root), replay, diagnoses of virtual learners, the diagnostic profile and private training suggestions.
  *
  *  · A run is its scenario, seed and actions; the engine folds the actions every time (nothing of its state is stored),
  *    so a replay gives the same views and the same result.
  *  · Everything is the teacher's own: no operation names another person; the store answers only the caller's rows (row
  *    level security). Suggestions are worked out when asked and never stored; no event or audit entry carries what a
  *    run, a diagnosis or a suggestion says (events carry ids only; a teacher's practice is not audited, a refusal is).
- *  · The tenant's switch (setting tdev.enabled) off refuses every operation but the switch itself; the data stays.
+ *  · The tenant's switch (setting tdev.enabled, a feature switch set with org.set_feature: docs/adr/016) off refuses
+ *    every operation (switched_off); the data stays.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
@@ -20,7 +20,6 @@ import {
   MAX_REHEARSAL_TERMS,
   MAX_REHEARSAL_TITLE,
   seedOf,
-  tdevEnabled,
   textIn,
   type DiagnosisAnswer,
   type Rehearsal,
@@ -31,10 +30,10 @@ import {
   type TdevLocale,
 } from '../../../contracts/tdev.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
-import { audited } from '../../identity/application/access.ts';
+import { featureOn } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
-import { mayTrain, maySwitch, type TrainingRefusal } from '../domain/access.ts';
+import { mayTrain, type TrainingRefusal } from '../domain/access.ts';
 import { chooseScenarios, libraryOf, scenarioOf, SCENARIOS } from '../domain/scenarios.ts';
 import { diagnosticProfileOf, progressOf } from '../domain/profile.ts';
 import { trainingSuggestions, type ClassPattern } from '../domain/suggestions.ts';
@@ -79,13 +78,13 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
 
   /** whether the person may train here (`write`: start or change a run), audited when refused */
   const gate = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, write: boolean) => {
-    const [tenant, m, sw] = await Promise.all([
+    const [tenant, m, on] = await Promise.all([
       tx.tenancy.getTenant(tenantId),
       tx.tenancy.myMembership(tenantId),
-      tx.tdev.switchOf(tenantId),
+      featureOn(tx, tenantId, 'tdev'),
     ]);
-    // the effective setting: the tenant's switch, else the platform's level (S1-12)
-    const no = mayTrain(ctx.principal.id, tenant, m, tdevEnabled(sw).enabled, write);
+    // the effective setting tdev.enabled: the tenant's feature switch, else the platform's level (S1-12, S2-10)
+    const no = mayTrain(ctx.principal.id, tenant, m, on, write);
     // a write while the person's data in the tenant is being erased would outlive the erasure (phase-3 review S1-05)
     if (!no && write && !(await tx.classroom.writable(tenantId))) {
       await tx.audit.append(
@@ -114,7 +113,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
     specversion: '1.0',
     id: d.newId(),
     source: '/noema/tdev',
-    type: name === 'SettingChanged' ? 'noema.platform.SettingChanged.v1' : `noema.tdev.${name}.v1`,
+    type: `noema.tdev.${name}.v1`,
     subject,
     time: iso(now),
     datacontenttype: 'application/json',
@@ -231,7 +230,8 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         const no = await gate(tx, ctx, now, 'tdev.start_rehearsal', input.tenantId, true);
         if (no) return err(no);
         // a lesson plan is read as its reader may read it (the store answers only a plan the person may read)
-        const plan = input.planId !== undefined ? await tx.plans.plan(input.planId) : null;
+        // and only while lesson planning is on (its plans are hidden while it is off: S2-10)
+        const plan = input.planId !== undefined && (await featureOn(tx, input.tenantId, 'plan')) ? await tx.plans.plan(input.planId) : null;
         if (input.planId !== undefined && plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
         const title = (input.title?.trim() || plan?.title.trim() || '').slice(0, MAX_REHEARSAL_TITLE);
         if (!title) return err(rule('title', 'a rehearsal has a title'));
@@ -584,54 +584,6 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
           classes: taught.length,
         },
       });
-    });
-  });
-
-  bus.handle('tdev.set_enabled', async (input: { tenantId: string; enabled: boolean }, ctx) => {
-    const now = d.now();
-    return d.transact(ctx.principal.id, async tx => {
-      const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
-      const no = maySwitch(ctx.principal.id, tenant, m);
-      if (no) {
-        if (no !== 'not_member')
-          await tx.audit.append(
-            {
-              tenantId: input.tenantId,
-              action: 'tdev.set_enabled',
-              target: input.tenantId,
-              outcome: 'denied',
-              reasons: [no],
-              correlationId: ctx.correlationId ?? null,
-            },
-            now,
-          );
-        return err(refusal('tdev.set_enabled', no));
-      }
-      // the switch names who set it: not while that person's data in the tenant is being erased (S1-05)
-      if (!(await tx.classroom.writable(input.tenantId))) {
-        await tx.audit.append(
-          {
-            tenantId: input.tenantId,
-            action: 'tdev.set_enabled',
-            target: input.tenantId,
-            outcome: 'denied',
-            reasons: ['erasing'],
-            correlationId: ctx.correlationId ?? null,
-          },
-          now,
-        );
-        return err(rule('erasing', 'your data in this tenant is being erased'));
-      }
-      await tx.tdev.setSwitch({ tenantId: input.tenantId, enabled: input.enabled, setBy: ctx.principal.id, setAt: now });
-      await audited(tx, ctx, now, input.tenantId, 'tdev.set_enabled', input.tenantId, [input.enabled ? 'on' : 'off']);
-      const e = event(ctx, now, 'SettingChanged', input.tenantId, input.tenantId, {
-        tenantId: input.tenantId,
-        key: 'tdev.enabled',
-        level: 'tenant',
-        value: input.enabled,
-      });
-      await tx.outbox.append([e]);
-      return ok({ data: { tenantId: input.tenantId, enabled: input.enabled, setAt: iso(now) }, events: [e.id] });
     });
   });
 }

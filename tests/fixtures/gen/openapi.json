@@ -34518,6 +34518,202 @@
         }
       }
     },
+    "/v1/org/get-features": {
+      "get": {
+        "operationId": "org.get_features",
+        "summary": "Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: the tenant’s switch when a manager set one (level tenant), else the platform’s default (level platform). Any member reads them.",
+        "tags": [
+          "org"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C2",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "org:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "features": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "enum": [
+                                  "tdev",
+                                  "plan",
+                                  "pedagogy"
+                                ]
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "level": {
+                                "enum": [
+                                  "platform",
+                                  "tenant"
+                                ]
+                              },
+                              "setAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "enabled",
+                              "level"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "features"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/org/get-settings": {
       "get": {
         "operationId": "org.get_settings",
@@ -35153,6 +35349,214 @@
           },
           "404": {
             "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/org/set-feature": {
+      "post": {
+        "operationId": "org.set_feature",
+        "summary": "Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. For the tenant’s owner and admins.",
+        "tags": [
+          "org"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C2",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "SettingChanged"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "org:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "feature": {
+                    "enum": [
+                      "tdev",
+                      "plan",
+                      "pedagogy"
+                    ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "feature",
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "feature": {
+                          "enum": [
+                            "tdev",
+                            "plan",
+                            "pedagogy"
+                          ]
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "setAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        }
+                      },
+                      "required": [
+                        "tenantId",
+                        "feature",
+                        "enabled",
+                        "setAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -40880,7 +41284,7 @@
     "/v1/pedagogy/publish-policy": {
       "post": {
         "operationId": "pedagogy.publish_policy",
-        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). The setting pedagogy.policy_version then names it.",
+        "summary": "Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published, it is read where its id is named; nothing applies it to the tenant’s learners by itself yet.",
         "tags": [
           "pedagogy"
         ],
@@ -58721,188 +59125,6 @@
                         "seed",
                         "steps",
                         "same"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "receipt": {
-                      "type": "object",
-                      "required": [
-                        "operation",
-                        "version",
-                        "correlationId",
-                        "at",
-                        "events",
-                        "replayed"
-                      ],
-                      "properties": {
-                        "operation": {
-                          "type": "string"
-                        },
-                        "version": {
-                          "type": "string"
-                        },
-                        "idempotencyKey": {
-                          "type": "string"
-                        },
-                        "correlationId": {
-                          "type": "string"
-                        },
-                        "at": {
-                          "type": "string"
-                        },
-                        "events": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
-                        },
-                        "replayed": {
-                          "type": "boolean"
-                        }
-                      }
-                    },
-                    "reasons": {
-                      "type": "array"
-                    },
-                    "nextActions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "warnings": {
-                      "type": "array"
-                    },
-                    "provenance": {
-                      "type": "object"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "input.invalid",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "auth.forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "state.not_found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/tdev/set-enabled": {
-      "post": {
-        "operationId": "tdev.set_enabled",
-        "summary": "Switch teacher development on or off for the tenant (setting tdev.enabled; on unless switched off). Off hides it from everyone; every rehearsal and run is kept. For the tenant’s managers.",
-        "tags": [
-          "tdev"
-        ],
-        "x-noema-kind": "command",
-        "x-noema-context": "C18",
-        "x-noema-version": "1.0.0",
-        "x-noema-emits": [
-          "SettingChanged"
-        ],
-        "security": [
-          {
-            "oauth2": [
-              "tdev:write"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "tenantId": {
-                    "type": "string",
-                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                  },
-                  "enabled": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "tenantId",
-                  "enabled"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The operation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data",
-                    "receipt",
-                    "reasons",
-                    "nextActions",
-                    "warnings",
-                    "provenance"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "tenantId": {
-                          "type": "string",
-                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                        },
-                        "enabled": {
-                          "type": "boolean"
-                        },
-                        "setAt": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
-                        }
-                      },
-                      "required": [
-                        "tenantId",
-                        "enabled",
-                        "setAt"
                       ],
                       "additionalProperties": false
                     },

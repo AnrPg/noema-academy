@@ -3,16 +3,10 @@
  * tenancy transaction (row-level security names the person: their own rehearsals and runs only; the trigger keeps a run
  * growing forward). Statements are parameterised.
  */
-import type { EngineId, Rehearsal, Simulation, SimulationResult, TdevSwitch } from '../../contracts/tdev.ts';
+import type { EngineId, Rehearsal, Simulation, SimulationResult } from '../../contracts/tdev.ts';
 import type { TrainingStore } from '../../ports/tdev.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
-interface SwitchRow {
-  tenant_id: string;
-  enabled: boolean;
-  set_by: string;
-  set_at: number | string;
-}
 interface RehearsalRow {
   id: string;
   tenant_id: string;
@@ -46,7 +40,6 @@ const REHEARSAL = 'id, tenant_id, person_id, title, plan_id, terms, scenarios, s
 const SIMULATION =
   'id, tenant_id, person_id, rehearsal_id, scenario_id, scenario_version, engine, seed, actions, status, result, started_at, updated_at, completed_at, revision';
 
-const switchOf = (r: SwitchRow): TdevSwitch => ({ tenantId: r.tenant_id, enabled: r.enabled, setBy: r.set_by, setAt: Number(r.set_at) });
 const rehearsalOf = (r: RehearsalRow): Rehearsal => ({
   id: r.id,
   tenantId: r.tenant_id,
@@ -78,19 +71,6 @@ const simulationOf = (r: SimulationRow): Simulation => ({
 
 export function pgTrainingStore(tx: SqlClient): TrainingStore {
   return {
-    async switchOf(tenantId) {
-      const rows = await tx.query<SwitchRow>('select tenant_id, enabled, set_by, set_at from inst.tdev_switches where tenant_id = $1', [
-        tenantId,
-      ]);
-      return rows[0] ? switchOf(rows[0]) : null;
-    },
-    async setSwitch(s) {
-      await tx.query(
-        `insert into inst.tdev_switches (tenant_id, enabled, set_by, set_at) values ($1, $2, $3, $4)
-         on conflict (tenant_id) do update set enabled = excluded.enabled, set_by = excluded.set_by, set_at = excluded.set_at`,
-        [s.tenantId, s.enabled, s.setBy, s.setAt],
-      );
-    },
     async addRehearsal(r) {
       await tx.query(`insert into inst.tdev_rehearsals (${REHEARSAL}) values ($1, $2, $3, $4, $5, $6::text[], $7::text[], $8, $9)`, [
         r.id,

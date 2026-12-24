@@ -356,17 +356,4 @@ export const TDEV_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'What should I practise?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
     runs: 'server',
   }),
-  command({
-    name: 'tdev.set_enabled',
-    context: 'C18',
-    summary:
-      'Switch teacher development on or off for the tenant (setting tdev.enabled; on unless switched off). Off hides it from everyone; every rehearsal and run is kept. For the tenant’s managers.',
-    audiences: ['admin'],
-    input: obj({ tenantId: TENANT_ID, enabled: bool() }, ['tenantId', 'enabled']),
-    output: obj({ tenantId: TENANT_ID, enabled: bool(), setAt: WHEN }, ['tenantId', 'enabled', 'setAt']),
-    emits: ['SettingChanged'],
-    errors: ['state.not_found'],
-    examples: [{ title: 'Off for now', audience: 'admin', input: { tenantId: 'tn_abc123', enabled: false } }],
-    runs: 'server',
-  }),
 ];

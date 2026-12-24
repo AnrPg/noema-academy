@@ -94,7 +94,7 @@ NOT_EXPORTED = {
     'outcome_frameworks': "imported as staff",
     'outcome_maps': "made as staff",
     'lesson_plans': "made and published as staff; a plan names items and outcomes, never learners",
-    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/062)",
+    'feature_switches': "a manager's setting (the tenant's feature switches, docs/adr/016)",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
 }

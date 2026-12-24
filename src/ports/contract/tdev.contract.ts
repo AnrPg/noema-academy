@@ -2,8 +2,8 @@
 /**
  * The TrainingStore contract (plans TD0-BASE and LX-TDX, docs/adr/062, 063): every adapter passes it, with the same
  * answers as cloud/sql/institutions/034_teacher_dev.sql and the generated policies. A teacher's rehearsals and runs are
- * theirs alone (no other teacher, no manager reads them); every member reads the switch, a manager sets it; a run keeps
- * its seed, only grows, and ends once. `make()` gives a fresh, empty unit of work.
+ * theirs alone (no other teacher, no manager reads them); a run keeps its seed, only
+ * grows, and ends once. `make()` gives a fresh, empty unit of work.
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,17 +62,6 @@ const sim = (id: string, by: string, over: Partial<Simulation> = {}): Simulation
 
 export function trainingContract(name: string, make: TenancyFactory): void {
   describe(`TrainingStore contract: ${name}`, () => {
-    test('the switch: every member reads it, only a manager sets it', async () => {
-      const run = await school(make);
-      assert.equal(await run('t', tx => tx.tdev.switchOf(TN)), null);
-      await run('o', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: false, setBy: 'o', setAt: T0 + 1 }));
-      assert.equal((await run('t', tx => tx.tdev.switchOf(TN)))?.enabled, false);
-      await assert.rejects(run('t', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: true, setBy: 't', setAt: T0 + 2 })));
-      await run('o', tx => tx.tdev.setSwitch({ tenantId: TN, enabled: true, setBy: 'o', setAt: T0 + 3 }));
-      assert.equal((await run('l', tx => tx.tdev.switchOf(TN)))?.enabled, true);
-      assert.equal(await run('x', tx => tx.tdev.switchOf(TN)), null, 'an outsider reads nothing');
-    });
-
     test('a rehearsal keeps the lesson plan it rehearses', async () => {
       const run = await school(make);
       await run('t', tx => tx.tdev.addRehearsal({ ...rehearsal('rh_tdev005', 't'), planId: 'lp_plan0001' }));

@@ -148,6 +148,99 @@ Example (service): The platform opens a school for its head teacher
 {"kind":"school","name":"Lyceum","country":"GR","ownerId":"p_head"}
 ```
 
+## `org.get_features`
+
+Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: the tenant’s switch when a manager set one (level tenant), else the platform’s default (level platform). Any member reads them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/org/get-features` |
+| MCP | `noema_org_get_features` |
+| Scopes | `org:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "enum": [
+              "tdev",
+              "plan",
+              "pedagogy"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "platform",
+              "tenant"
+            ]
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "feature",
+          "enabled",
+          "level"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "features"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Is lesson planning on?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `org.get_settings`
 
 A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.
@@ -483,6 +576,93 @@ Example (teacher): Read my practice
 
 ```json
 {"id":"tn_abc123"}
+```
+
+## `org.set_feature`
+
+Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. For the tenant’s owner and admins.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/org/set-feature` |
+| MCP | — |
+| Scopes | `org:write` |
+| Emits | `SettingChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "feature": {
+      "enum": [
+        "tdev",
+        "plan",
+        "pedagogy"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "feature",
+    "enabled"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "feature": {
+      "enum": [
+        "tdev",
+        "plan",
+        "pedagogy"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "feature",
+    "enabled",
+    "setAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Lesson planning off for now
+
+```json
+{"tenantId":"tn_abc123","feature":"plan","enabled":false}
 ```
 
 ## `org.update_settings`

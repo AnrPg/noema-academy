@@ -85,7 +85,11 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   tests; `033_lesson_plans.sql` (`inst.outcome_frameworks`, `inst.learning_outcomes`, `inst.outcome_maps`,
   `inst.lesson_plans`), row rules in `TABLE_POLICIES`, erasure in `006_retention.sql`.
 - **The switch:** the tenant's own switch (`enabled`), as for the other phase-2 features; with it off, only the managers
-  read and nobody plans.
+  read and nobody plans. Lesson planning also has its own switch, the setting `plan.enabled` (ADR 016, per-tenant
+  feature switches; phase-3 review S2-10): a manager sets it with `org.set_feature`; off, every `plan.*` operation of a
+  tenant (outcomes, frameworks, plans, their checks, AI drafts, `pedagogy.suggest_from_class_data`) is refused for every
+  member with the reason `switched_off`, a rehearsal does not read a plan, and the data stays. The check of terms and
+  items named in the call (no plan, no tenant) is not tenant data and is not switched.
 - **The frameworks listed (UI-3, 2026-12-24).** The screen "Outcomes and framework coverage" (choice B, framework
   first) starts from a framework, so `plan.list_frameworks` (query, any member, over MCP) lists the tenant's imported
   frameworks, the newest import first; `LessonPlanStore.frameworks` reads them in every adapter, checked by the
@@ -119,4 +123,5 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   carry.
 - **Apply suggestions from the class picture directly.** Rejected: a teacher's choice is never changed silently.
 - **Let an agent publish a plan it wrote.** Rejected: the AI Act rule of the owner; an agent drafts, a person publishes.
-- **A per-feature flag store.** Not built: there is none yet; the tenant switch of phase 2 serves until one comes.
+- **The tenant switch of phase 2 alone.** Rejected in the phase-3 review (S2-10): the plan's rollback asks for a flag
+  per feature; `plan.enabled` is one of the shared per-tenant feature switches (ADR 016).

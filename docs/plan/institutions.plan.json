@@ -3086,12 +3086,13 @@
     "Σύντομα σενάρια"
    ],
    "operations": [
+    "org.get_features",
+    "org.set_feature",
     "tdev.act",
     "tdev.complete_episode",
     "tdev.get_rehearsal",
     "tdev.get_simulation_view",
     "tdev.replay",
-    "tdev.set_enabled",
     "tdev.start_rehearsal",
     "tdev.start_simulation"
    ],

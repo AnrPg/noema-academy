@@ -44,6 +44,7 @@ import { itemSchema } from '../../pedagogy/domain/catalog.ts';
 import { levelProblems } from '../../pedagogy/domain/taxonomy.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
 import { checkDimensions } from '../domain/lesson/dimensions.ts';
+import { featureOn, switchedOff } from '../../org/application/features.ts';
 import { coverageOf, duplicateCodes, frameworkHash, itemKey, type FrameworkInput } from '../domain/lesson/outcomes.ts';
 import {
   checkLessonPlan,
@@ -337,8 +338,17 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     may: Gate,
     target: string | null = null,
   ) => {
-    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const [tenant, m, on] = await Promise.all([
+      tx.tenancy.getTenant(tenantId),
+      tx.tenancy.myMembership(tenantId),
+      featureOn(tx, tenantId, 'plan'),
+    ]);
     const no = may(ctx.principal.id, tenant, m);
+    // the tenant's switch plan.enabled off hides lesson planning from every member, its data kept (S2-10, docs/adr/016)
+    if (no !== 'not_member' && m && !on) {
+      await denied(tx, ctx, now, tenantId, action, target, 'switched_off');
+      return { error: switchedOff(action) } as const;
+    }
     if (no || !m) {
       if (no !== 'not_member' && tenant) await denied(tx, ctx, now, tenantId, action, target, no ?? 'not_member');
       return { error: refusal(action, no ?? 'not_member') } as const;

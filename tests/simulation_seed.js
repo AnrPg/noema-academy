@@ -26,6 +26,7 @@ const ok = (cond, what) => {
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { handleTenancyOperations } = await src('features/org/application/tenancy.ts');
   const { handleTrainingOperations } = await src('features/teacher-dev/application/training.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { SCENARIO_FILE, scenarioProblems, SCENARIOS } = await src('features/teacher-dev/domain/scenarios.ts');
   const { teachingEngines, TEACHING_ENGINES } = await src('engines/teaching/index.ts');
   const { checkManifest } = await src('plugins/manifest.ts');
@@ -42,6 +43,7 @@ const ok = (cond, what) => {
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleTrainingOperations(bus, { ...deps, engines: teachingEngines() });
+  handleFeatureSwitchOperations(bus, deps);
   const SC = ['org:read', 'org:write', 'tdev:read', 'tdev:write'];
   const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
@@ -278,13 +280,20 @@ const ok = (cond, what) => {
   ok(code(await call('tdev.get_rehearsal', { tenantId }, 'zz')) === 'state.not_found', 'nor someone outside the tenant');
   ok(code(await call('tdev.get_rehearsal', { tenantId, personId: 't' }, 'o')) === 'input.invalid', 'no operation takes another person');
 
-  // 5 · the switch
-  ok(why(await call('tdev.set_enabled', { tenantId, enabled: false }, 't')) === 'not_allowed', 'a teacher does not switch training');
-  const off = await call('tdev.set_enabled', { tenantId, enabled: false }, 'o');
+  // 5 · the switch: the tenant's feature switch tdev (org.set_feature, docs/adr/016, review S2-10)
+  const sw = (enabled, who) => call('org.set_feature', { tenantId, feature: 'tdev', enabled }, who);
+  ok(why(await sw(false, 't')) === 'auth.forbidden', 'a teacher does not switch training');
+  const off = await sw(false, 'o');
   ok(code(off) === 'ok' && off.value.receipt.events.length === 1, 'the owner switches it off (SettingChanged)');
+  const feats = (await call('org.get_features', { tenantId }, 't')).value?.data.features ?? [];
+  ok(
+    feats.some(f => f.feature === 'tdev' && f.enabled === false && f.level === 'tenant') &&
+      feats.some(f => f.feature === 'plan' && f.enabled === true && f.level === 'platform'),
+    'any member reads the switches: tdev off by the tenant, plan on by the platform’s default',
+  );
   ok(why(await call('tdev.get_simulation_view', { tenantId, simulationId: a.id }, 't')) === 'switched_off', 'off: refused');
   ok(why(await call('tdev.start_simulation', { tenantId, scenarioId: 'wait-time' }, 't')) === 'switched_off', 'off: no new run');
-  await call('tdev.set_enabled', { tenantId, enabled: true }, 'o');
+  await sw(true, 'o');
   const back = await call('tdev.replay', { tenantId, simulationId: a.id }, 't');
   ok(code(back) === 'ok' && back.value.data.same, 'on again: the data was kept');
 
@@ -300,7 +309,8 @@ const ok = (cond, what) => {
   const said = JSON.stringify(tdevEvents);
   ok(!said.includes('"pairs"') && !said.includes('"wait"') && !said.includes('thinking'), 'no move and no criterion in the events');
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
-  ok(!audit.some(r => r.action.startsWith('tdev.') && r.outcome === 'ok' && r.action !== 'tdev.set_enabled'), 'practice is not audited');
+  ok(!audit.some(r => r.action.startsWith('tdev.') && r.outcome === 'ok'), 'practice is not audited');
+  ok(audit.some(r => r.action === 'org.set_feature' && r.outcome === 'ok' && r.reasons.join() === 'tdev,off'), 'the switch is');
   ok(
     audit.some(r => r.action === 'tdev.get_simulation_view' && r.outcome === 'denied'),
     'a refusal is',
@@ -313,9 +323,9 @@ const ok = (cond, what) => {
   ok(code(await call('tdev.replay', { tenantId, simulationId: a.id }, 't')) === 'ok', '… and still reads');
   // (an owner is never erased: a second manager, a)
   await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: 'a', roles: ['admin'], status: 'active', createdAt: now, updatedAt: now }));
-  ok(code(await call('tdev.set_enabled', { tenantId, enabled: true }, 'a')) === 'ok', 'a manager, a, sets the switch');
+  ok(code(await sw(true, 'a')) === 'ok', 'a manager, a, sets the switch');
   ok(await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_a', tenantId, subjectId: 'a', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null })), 'a’s erasure is open');
-  ok(why(await call('tdev.set_enabled', { tenantId, enabled: false }, 'a')) === 'erasing', 'a, being erased, sets no switch');
+  ok(why(await sw(false, 'a')) === 'erasing', 'a, being erased, sets no switch');
   ok((await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }))).some(r => r.outcome === 'denied' && r.reasons.includes('erasing')), 'the refusal is audited');
 
   console.log(`simulation_seed: ${passes} passed, ${fails} failed`);

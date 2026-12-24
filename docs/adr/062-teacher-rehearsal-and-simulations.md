@@ -49,7 +49,8 @@ nothing produced by AI reaching a learner.
   teacher and admin): `tdev.start_rehearsal`, `tdev.get_rehearsal` (a rehearsal, or the latest ones, with the progress
   and the scenarios there are), `tdev.start_simulation`, `tdev.act`, `tdev.get_simulation_view`, `tdev.complete_episode`
   (a dialogue only; ending twice answers the first ending, `noop`), `tdev.replay` (folds the run again, step by step, and
-  says whether it gives the stored result; emits `SimulationReplayed`, changes nothing) and `tdev.set_enabled`. Events:
+  says whether it gives the stored result; emits `SimulationReplayed`, changes nothing); the switch is `org.set_feature`
+  (ADR 016). Events:
   `RehearsalStarted`, `SimulationStarted`, `SimulationActionTaken`, `SimulationCompleted`, `SimulationReplayed`,
   `RehearsalCompleted`; they carry **ids only** (and a step number, and whether a replay was the same), never a move, a
   score or a text.
@@ -59,23 +60,27 @@ nothing produced by AI reaching a learner.
   rule), in memory by the same rules. A manager or another teacher gets `state.not_found` for a teacher's run.
 - **Practice is not audited**: a teacher's runs are their own and no log records what they practised; refusals are
   audited like everywhere (`outcome: denied`), and so is the switch.
-- **The per-tenant switch** (ADR 016): the setting `tdev.enabled` (levels platform and tenant, default on) is kept in
-  the feature's own table `inst.tdev_switches` and set by a manager with `tdev.set_enabled` (audited with `on` / `off`,
-  `SettingChanged`). Off refuses every training operation (`switched_off`) and keeps the data; on again, it is all
-  there. A suspended tenant reads but starts and changes nothing.
+- **The per-tenant switch** (ADR 016): the setting `tdev.enabled` (levels platform and tenant, default on) is one of
+  the tenant's feature switches, kept in `inst.feature_switches` and set by a manager with `org.set_feature` (feature
+  `tdev`; audited with `tdev` and `on` / `off`, `SettingChanged`). Off refuses every training operation
+  (`switched_off`) and keeps the data; on again, it is all there. A suspended tenant reads but starts and changes
+  nothing. A rehearsal of a lesson plan reads the plan only while lesson planning (`plan.enabled`) is on. (Until the
+  phase-3 review, S2-10, the switch had its own table `inst.tdev_switches` and operation `tdev.set_enabled`; the shared
+  store replaced both.)
 - **Storage** (`src/ports/tdev.ts` `TrainingStore`, memory and Postgres adapters, the contract tests
   `src/ports/contract/tdev.contract.ts`; `cloud/sql/institutions/034_teacher_dev.sql`): `inst.tdev_rehearsals` (never
   changed), `inst.tdev_simulations` (a trigger keeps a run's teacher, scenario, version, engine and seed; it only grows,
   ends once, and its revision moves by one per save; the adapter writes every column so the trigger sees any change)
-  and `inst.tdev_switches`. Erasure (context enrolment) deletes the person's rehearsals and runs and anonymises who set
-  the switch; the person's export carries their rehearsals and runs (`tdev_rehearsals`, `tdev_simulations`).
+  (the switch is a feature switch, `inst.feature_switches`, ADR 016). Erasure (context enrolment) deletes the person's
+  rehearsals and runs and anonymises who set a switch; the person's export carries their rehearsals and runs (`tdev_rehearsals`, `tdev_simulations`).
 - **Phase 3 review, round 1** (2026-12-24):
   - **The effective switch** (S1-12): the tenant's switch when a manager set one, else the platform's level, which is
-    the registry's default for this app version (`tdevEnabled` in `src/contracts/tdev.ts`; the API keeps no platform
+    the registry's default for this app version (now `featureEnabled`, see below; the API keeps no platform
     assignments of settings yet, so the platform changes it with a release). Where a manager finds it: the switch is
-    not one of `org.get_settings`' fields (those are the tenant's own settings, ADR 049); `tdev.set_enabled` sets it and
-    every training read refuses with `switched_off` while it is off. The Settings screen shows it when the shared
-    per-tenant flag store comes (Consequences).
+    not one of `org.get_settings`' fields (those are the tenant's own settings, ADR 049); `org.get_features` reads it,
+    `org.set_feature` sets it, and every training read refuses with `switched_off` while it is off
+    (`featureEnabled` in `src/contracts/features.ts`, which replaced `tdevEnabled` in S2-10). The Settings screen shows it once
+    the screens are redesigned (UI on hold).
   - **The erasure lock** (S1-05): every training write (a rehearsal, a run, an action, a switch) first asks
     `classroom.writable` (`inst.class_write_allowed`, the lock the erasure steps take) and is refused with `erasing`
     (audited) while the person's erasure is open; the database refuses the same rows by triggers
@@ -121,8 +126,8 @@ nothing produced by AI reaching a learner.
   `src/contracts/operations/learner-registry.ts`: learn.*, agents.*), not the whole registry, so the institutions'
   operations (plans, training, policies) no longer reach every self-study learner: build/learner.js is about 210 KB,
   its budget 240 KB.
-- The feature's own switch table stands in for a shared per-tenant flag store, which the settings registry does not
-  have yet for the tenant level; when it comes, the switch moves there and `inst.tdev_switches` goes.
+- The switch lives in the shared per-tenant feature switch store (ADR 016, phase-3 review S2-10); the feature's own
+  table `inst.tdev_switches` is gone (`039_feature_switches.sql` takes over its rows once).
 
 ## Alternatives considered
 

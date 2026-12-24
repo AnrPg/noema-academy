@@ -28,7 +28,7 @@ before(async () => {
   fake = fakeInstitutions();
   demo = await seedDemoSchool(fake);
   // lesson plans are read in a release of the pedagogy catalogue (docs/adr/055): the platform's operator imports one
-  const release = JSON.parse(readFileSync(new URL('../../library/pedagogy/1.0.0.json', import.meta.url), 'utf8')) as never;
+  const release = JSON.parse(readFileSync(new URL('../../library/pedagogy/1.1.0.json', import.meta.url), 'utf8')) as never;
   await fake.client(DEMO.owner, true).pedagogyImportRelease({ release });
 });
 afterEach(() => {

@@ -20,6 +20,7 @@ import { pgPendingStore } from './pending.ts';
 import { pgInsightStore } from './insight.ts';
 import { pgPlanningStore } from './planning.ts';
 import { pgTrainingStore } from './tdev.ts';
+import { pgFeatureSwitchStore } from './features.ts';
 import { pgItemStatsStore } from './quality.ts';
 import { pgShareStore } from './share.ts';
 import { pgNotifyStore } from './notify.ts';
@@ -281,6 +282,7 @@ export const pgTenancyTx =
         quality: pgItemStatsStore(tx),
         org: pgOrgStore(tx),
         tdev: pgTrainingStore(tx),
+        features: pgFeatureSwitchStore(tx),
         policy: pgPolicyStore(tx),
         predictions: pgPredictionStore(tx),
         outbox: pgOutbox(tx),

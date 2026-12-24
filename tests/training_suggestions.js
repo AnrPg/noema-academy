@@ -270,7 +270,7 @@ const ok = (cond, what) => {
   );
   const rows = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }));
   ok(
-    rows.filter(r => r.action.startsWith('tdev.')).every(r => r.outcome === 'denied' || r.action === 'tdev.set_enabled'),
+    rows.filter(r => r.action.startsWith('tdev.')).every(r => r.outcome === 'denied'),
     'of training, only refusals are',
   );
   const evs = JSON.stringify(outbox.rows().map(r => r.event));

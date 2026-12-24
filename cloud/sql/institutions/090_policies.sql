@@ -646,16 +646,16 @@ drop policy if exists webhook_deliveries_own on inst.webhook_deliveries;
 create policy webhook_deliveries_read on inst.webhook_deliveries for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy webhook_deliveries_create on inst.webhook_deliveries for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending' and replay = 'true');
 
--- tdev_switches
-alter table inst.tdev_switches enable row level security;
-drop policy if exists tdev_switches_read on inst.tdev_switches;
-drop policy if exists tdev_switches_create on inst.tdev_switches;
-drop policy if exists tdev_switches_change on inst.tdev_switches;
-drop policy if exists tdev_switches_remove on inst.tdev_switches;
-drop policy if exists tdev_switches_own on inst.tdev_switches;
-create policy tdev_switches_read on inst.tdev_switches for select using (inst.person_holds(tenant_id));
-create policy tdev_switches_create on inst.tdev_switches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
-create policy tdev_switches_change on inst.tdev_switches for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+-- feature_switches
+alter table inst.feature_switches enable row level security;
+drop policy if exists feature_switches_read on inst.feature_switches;
+drop policy if exists feature_switches_create on inst.feature_switches;
+drop policy if exists feature_switches_change on inst.feature_switches;
+drop policy if exists feature_switches_remove on inst.feature_switches;
+drop policy if exists feature_switches_own on inst.feature_switches;
+create policy feature_switches_read on inst.feature_switches for select using (inst.person_holds(tenant_id));
+create policy feature_switches_create on inst.feature_switches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+create policy feature_switches_change on inst.feature_switches for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
 
 -- tdev_rehearsals
 alter table inst.tdev_rehearsals enable row level security;

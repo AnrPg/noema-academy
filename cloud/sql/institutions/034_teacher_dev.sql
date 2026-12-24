@@ -1,16 +1,9 @@
 -- noema-api: teacher development (plans TD0-BASE and LX-TDX, docs/adr/062, 063). A teacher's rehearsals and their
 -- simulations (one run of a scenario: its version, a seed and the teacher's actions; the state is folded again from
--- them, never stored), and the tenant's switch (setting tdev.enabled: off hides teacher development, the data stays).
+-- them, never stored). The tenant's switch (setting tdev.enabled) is a feature switch: 039_feature_switches.sql.
 -- A rehearsal or a run is its teacher's alone: no manager, no head teacher reads it (the generated policies,
 -- 090_policies.sql). Nothing is deleted but by erasure (006_retention.sql). Runs after 032 and before 090_policies.sql.
 -- Idempotent: safe to run again. Needs 002.
-
-create table if not exists inst.tdev_switches (
-  tenant_id text primary key references inst.tenants (id) on delete cascade,
-  enabled   boolean not null,
-  set_by    text not null,
-  set_at    bigint not null
-);
 
 create table if not exists inst.tdev_rehearsals (
   id         text primary key check (id ~ '^rh_[A-Za-z0-9_-]{6,64}$'),
@@ -71,16 +64,14 @@ revoke all on function inst.tdev_simulation_forward() from public;
 drop trigger if exists tdev_simulation_forward on inst.tdev_simulations;
 create trigger tdev_simulation_forward before update on inst.tdev_simulations for each row execute function inst.tdev_simulation_forward();
 
-alter table inst.tdev_switches enable row level security;
 alter table inst.tdev_rehearsals enable row level security;
 alter table inst.tdev_simulations enable row level security;
 
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
-    execute 'grant select, insert, update on inst.tdev_switches to noema_app';
     execute 'grant select, insert on inst.tdev_rehearsals to noema_app';
     execute 'revoke update, delete on inst.tdev_rehearsals from noema_app';
     execute 'grant select, insert, update on inst.tdev_simulations to noema_app';
-    execute 'revoke delete on inst.tdev_simulations, inst.tdev_switches from noema_app';
+    execute 'revoke delete on inst.tdev_simulations from noema_app';
   end if;
 end $$;

@@ -137,7 +137,11 @@ before a lesson and to see afterwards how close they were.
 - **Erasure and export.** A person's predictions are erased with them (context `enrolment`); a binding they saved or a
   policy they published stays, its author anonymised. Their predictions are part of their export (`class_predictions`).
 - **Rollback.** The tenant's switch (ADR 049): switched off, nothing is saved, published or predicted; the data stays
-  and is there again when switched on. Additive only: three new tables, no column changed.
+  and is there again when switched on. The policy also has its own switch, the setting `pedagogy.enabled` (ADR 016,
+  per-tenant feature switches; phase-3 review S2-10), set by a manager with `org.set_feature`: off, every operation of
+  it — `pedagogy.list_bindings`, `get_coverage`, `save_binding`, `publish_policy`, `preview_plan`, `explain_decision`,
+  `plan.record_class_prediction` and `plan.list_class_predictions` — is refused for every member with the reason
+  `switched_off`, and its bindings, policies and predictions stay. Additive only: three new tables, no column changed.
 
 ## Consequences
 

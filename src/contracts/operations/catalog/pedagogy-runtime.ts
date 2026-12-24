@@ -281,7 +281,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'pedagogy.publish_policy',
     context: 'C17',
     summary:
-      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). The setting pedagogy.policy_version then names it.',
+      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published, it is read where its id is named; nothing applies it to the tenant’s learners by itself yet.',
     audiences: ['admin', 'agent'],
     risk: OVERSIGHT,
     input: obj(

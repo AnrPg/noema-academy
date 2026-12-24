@@ -168,7 +168,7 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
   ];
   const english = {};
   // the catalogue's names (terms, templates) come from the catalogue in the languages it has, not from the app's words
-  const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library/pedagogy/1.0.0.json'), 'utf8'));
+  const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library/pedagogy/1.1.0.json'), 'utf8'));
   const CATALOGUE = new Set([...release.terms, ...release.templates].map(x => x.name?.en).filter(Boolean));
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     // a minute between the languages: the fake's clock stands still, and noema-api allows a person 600 calls a minute

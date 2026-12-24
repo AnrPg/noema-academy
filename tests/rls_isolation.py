@@ -39,15 +39,15 @@ try:
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
     for _ in range(2):
-        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '090_policies.sql'): psql(sql(f))
-    ok(True, '002_tenancy.sql to 038_phase3_r1.sql and the generated 090_policies.sql run, and run again (idempotent)')
+        for f in ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '090_policies.sql'): psql(sql(f))
+    ok(True, '002_tenancy.sql to 039_feature_switches.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tdev_switches', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'audit_log', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_spaces', 'consents', 'dpa_signatures', 'enrolments', 'erasure_requests', 'erasure_steps', 'feature_switches', 'file_garbage', 'grade_entries', 'grade_scales', 'gradebooks', 'grants', 'guardian_requests', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'memberships', 'notification_deliveries', 'notifications', 'notify_prefs', 'org_settings', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'push_subscriptions', 'relations', 'retention_policies', 'schema_backfills', 'service_principals', 'share_contracts', 'shared_events', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_rehearsals', 'tdev_simulations', 'tenants', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'webhook_deliveries', 'webhook_subscriptions'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -238,7 +238,7 @@ try:
     ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
     steps = {c: psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l') for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment')}
     enrol = json.loads(steps['enrolment'][0])
-    ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'class_predictions')) and enrol['anonymised'].get('tdev_switches_set_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
+    ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'class_predictions')) and enrol['anonymised'].get('feature_switches_set_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
     ok(psql("select inst.erasure_finish('er_l', 7)", 'l') == ['t'] and psql("select status, subject_id, requested_by from inst.erasure_requests where id = 'er_l'", 'b') == ['done|erased:er_l|erased:er_l'], 'finished once every context ran; the receipt names the person no more')
     ok(psql("select count(*) from inst.erasure_steps where request_id = 'er_l'", 'b') == ['6'] and psql("select count(*) from inst.erasure_steps", 't') == ['0'], 'the receipt: a manager sees its steps, a teacher does not')
@@ -606,11 +606,17 @@ try:
     psql("update inst.tdev_simulations set status = 'completed', result = '{\"criteria\": {}, \"total\": 5000}', completed_at = 3, revision = 3", 't')
     ok(psql("update inst.tdev_simulations set result = '{\"criteria\": {}, \"total\": 10000}', revision = 4 returning 1", 't', expect_error=True), 'a finished run does not change')
     ok(psql("update inst.tdev_rehearsals set title = 'x' returning 1", 't', expect_error=True), 'a rehearsal is never changed')
-    sw = "insert into inst.tdev_switches (tenant_id, enabled, set_by, set_at) values ('tn_b', false, '{by}', 1)"
-    ok(psql(sw.format(by='t'), 't', expect_error=True), 'a teacher does not switch teacher development')
-    ok(psql(sw.format(by='t'), 'b', expect_error=True), 'a manager switches it in their own name')
-    psql(sw.format(by='b'), 'b')
-    ok(psql("select enabled from inst.tdev_switches", 't') == ['f'] and psql("select count(*) from inst.tdev_switches", 'a') == ['0'], 'every member reads the switch; another tenant does not')
+    # the feature switches (039, docs/adr/016, S2-10): one per tenant and feature, read by every member, set by a manager
+    sw = "insert into inst.feature_switches (tenant_id, feature, enabled, set_by, set_at) values ('tn_b', '{f}', false, '{by}', 1)"
+    ok(psql(sw.format(f='tdev', by='t'), 't', expect_error=True), 'a teacher does not switch teacher development')
+    ok(psql(sw.format(f='tdev', by='t'), 'b', expect_error=True), 'a manager switches it in their own name')
+    ok(psql(sw.format(f='quiz', by='b'), 'b', expect_error=True), 'only the features the registry names')
+    psql(sw.format(f='tdev', by='b'), 'b')
+    psql(sw.format(f='plan', by='b'), 'b')
+    ok(psql(sw.format(f='plan', by='b'), 'b', expect_error=True), 'one switch per tenant and feature')
+    ok(psql("select string_agg(feature || ':' || enabled, ',' order by feature) from inst.feature_switches", 't') == ['plan:false,tdev:false'] and psql("select count(*) from inst.feature_switches", 'a') == ['0'], 'every member reads the switches; another tenant does not')
+    ok(psql("delete from inst.feature_switches returning 1", 'b', expect_error=True), 'a switch is never deleted')
+    psql("update inst.feature_switches set enabled = true where feature = 'plan'", 'b')
     # S1-09: a run starts running, with no result, at revision 1, and is of its teacher's own rehearsal
     psql(rh.format(id='rh_rlsbyc02', who='c'), 'c')
     ok(psql(sim.format(id='sim_rlsofc1', who='t', rh="'rh_rlsbyc02'"), 't', expect_error=True), 'S1-09: no run of another teacher’s rehearsal')
@@ -622,9 +628,9 @@ try:
     ok(psql(rh.format(id='rh_rlslate1', who='t'), 't', expect_error=True), 'S1-05: no rehearsal while the teacher’s erasure is open')
     ok(psql(sim.format(id='sim_rlslate', who='t', rh='null'), 't', expect_error=True), 'S1-05: no run either')
     psql("insert into inst.erasure_requests (id, tenant_id, subject_id, requested_by, created_at) values ('er_tdev2', 'tn_b', 'b', 'b', 60)")
-    ok(psql("update inst.tdev_switches set enabled = true, set_by = 'b' returning 1", 'b', expect_error=True), 'S1-05: no switch set by a manager being erased')
-    ok(psql("select set_config('noema.person', 'b', false) \\g /dev/null\nupdate inst.tdev_switches set set_by = 'erased:er_tdev2' returning 1") == ['1'], 'S1-05: the erasure’s own anonymising write (as the subject, who asked) passes')
-    psql("update inst.tdev_switches set set_by = 'b'")
+    ok(psql("update inst.feature_switches set enabled = true, set_by = 'b' where feature = 'tdev' returning 1", 'b', expect_error=True), 'S1-05: no switch set by a manager being erased')
+    ok(psql("select set_config('noema.person', 'b', false) \\g /dev/null\nupdate inst.feature_switches set set_by = 'erased:er_tdev2' where feature = 'tdev' returning 1") == ['1'], 'S1-05: the erasure’s own anonymising write (as the subject, who asked) passes')
+    psql("update inst.feature_switches set set_by = 'b'")
     psql("delete from inst.erasure_requests where id in ('er_tdev1', 'er_tdev2')")
 
     # pedagogy at run time (035, docs/adr/064): the managers bind terms in their own name, never a rule of the law, the

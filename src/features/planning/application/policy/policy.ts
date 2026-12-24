@@ -32,6 +32,7 @@ import type { CallContext, OperationBus } from '../../../platform/application/op
 import { catalogReader, type CatalogReader } from '../../../pedagogy/application/catalog.ts';
 import type { CatalogIndex } from '../../../pedagogy/domain/catalog.ts';
 import { mayChangePolicy, mayPreview, mayReadPolicy, type PolicyRefusal } from '../../domain/policy/access.ts';
+import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import {
   bindingProblem,
   compareSemver,
@@ -144,8 +145,17 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
     tenantId: string,
     may: typeof mayReadPolicy,
   ): Promise<NoemaError | null> => {
-    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const [tenant, m, on] = await Promise.all([
+      tx.tenancy.getTenant(tenantId),
+      tx.tenancy.myMembership(tenantId),
+      featureOn(tx, tenantId, 'pedagogy'),
+    ]);
     const no = may(ctx.principal.id, tenant, m);
+    // the tenant's switch pedagogy.enabled off hides the policy at run time from every member, its data kept (S2-10)
+    if (no !== 'not_member' && !on) {
+      await denied(tx, ctx, now, tenantId, action, null, 'switched_off');
+      return switchedOff(action);
+    }
     if (!no) return null;
     if (no !== 'not_member') await denied(tx, ctx, now, tenantId, action, null, no);
     return refusal(action, no);

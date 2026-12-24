@@ -31,6 +31,7 @@ const ok = (cond, what) => {
   const { handleShareOperations } = await src('features/enrolment/application/share.ts');
   const { handleInsightOperations } = await src('features/analytics/application/insight.ts');
   const { handlePredictionOperations } = await src('features/planning/application/policy/predictions.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
 
@@ -52,6 +53,7 @@ const ok = (cond, what) => {
   handleShareOperations(bus, deps);
   handleInsightOperations(bus, deps);
   handlePredictionOperations(bus, deps);
+  handleFeatureSwitchOperations(bus, deps);
   const SC = [
     'org:read',
     'org:write',
@@ -290,6 +292,15 @@ const ok = (cond, what) => {
   ok(exact?.range && exact.range[1] - exact.range[0] > 4000, 'its range is over six learners, so it is wide: ' + JSON.stringify(exact?.range));
   const prefix = bySubject('phys');
   ok(prefix?.status === 'compared' && prefix.learners === 6 && prefix.actualBp === 1667, 'the prefix phys covers phys-s02 and is compared, not left waiting');
+
+  // the pedagogy policy's switch (pedagogy.enabled, review S2-10): off, predictions are hidden and none is made; on again,
+  // every one is there
+  const kept2 = (await list('t', { lessonRef: 'lp_week2' })).value?.data.items.length;
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: false }, 'o')) === 'ok', 'the owner switches the pedagogy policy off');
+  ok(why(await predictSet('t', [{ subject: 'phys-s01', item: 'q9', predictedBp: 5000 }], { lessonRef: 'lp_off' })) === 'switched_off', 'off: no prediction is made (switched_off)');
+  ok(why(await list('t', { lessonRef: 'lp_week2' })) === 'switched_off', 'off: nor listed');
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: true }, 'o')) === 'ok', 'on again');
+  ok((await list('t', { lessonRef: 'lp_week2' })).value?.data.items.length === kept2 && kept2 === 2, 'on again: the predictions are kept');
 
   console.log(fails ? `❌ teacher_prediction: ${fails} failed, ${passes} passed` : `✅ teacher_prediction: all ${passes} passed`);
   process.exit(fails ? 1 : 0);

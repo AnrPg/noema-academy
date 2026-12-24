@@ -918,15 +918,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: manager('tenant_id'),
     insert: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }, { is: { column: 'replay', value: 'true' } }] },
   },
-  // teacher development (docs/adr/062, 063): a person's rehearsals and runs are theirs alone — no manager, no head
-  // teacher reads them; the tenant's switch is read by every member and set by its managers
+  // the tenant's feature switches (docs/adr/016: tdev, plan, pedagogy): read by every member, set by its managers in
+  // their own name
   {
-    table: 'tdev_switches',
+    table: 'feature_switches',
     select: { member: { tenant: 'tenant_id' } },
     insert: { all: [manager('tenant_id'), { self: 'set_by' }] },
     update: manager('tenant_id'),
     updateCheck: { all: [manager('tenant_id'), { self: 'set_by' }] },
   },
+  // teacher development (docs/adr/062, 063): a person's rehearsals and runs are theirs alone — no manager, no head
+  // teacher reads them
   {
     table: 'tdev_rehearsals',
     select: { all: [{ self: 'person_id' }, { member: { tenant: 'tenant_id' } }] },

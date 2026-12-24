@@ -24,6 +24,7 @@ import { MAX_PREDICTIONS_LISTED, PREDICTION_SLACK_MS, type ClassPrediction } fro
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { calibration, compare, mayPredict, mayReadOwnPredictions, type Outcome } from '../../domain/policy/prediction.ts';
+import { featureOn, switchedOff } from '../../../org/application/features.ts';
 
 export interface PredictionDeps {
   readonly transact: TenancyUnitOfWork;
@@ -79,6 +80,11 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
         const action = 'plan.record_class_prediction';
         const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
         if (!tenant || !m) return err(noTenant());
+        // teacher predictions are the pedagogy policy's (LX-PED): hidden while pedagogy.enabled is off (S2-10)
+        if (m.status === 'active' && !(await featureOn(tx, input.tenantId, 'pedagogy'))) {
+          await denied(tx, ctx, now, input.tenantId, action, input.classId, 'switched_off');
+          return err(switchedOff(action));
+        }
         const space = await tx.classroom.space(input.classId);
         if (!space || space.tenantId !== input.tenantId) {
           await denied(tx, ctx, now, input.tenantId, action, input.classId, 'not_found');
@@ -146,6 +152,10 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
         const [tenant, m] = await Promise.all([tx.tenancy.getTenant(input.tenantId), tx.tenancy.myMembership(input.tenantId)]);
         const no = mayReadOwnPredictions(person, tenant, m);
         if (no === 'not_member') return err(noTenant());
+        if (!(await featureOn(tx, input.tenantId, 'pedagogy'))) {
+          await denied(tx, ctx, now, input.tenantId, 'plan.list_class_predictions', input.classId ?? null, 'switched_off');
+          return err(switchedOff('plan.list_class_predictions'));
+        }
         if (no) {
           await denied(tx, ctx, now, input.tenantId, 'plan.list_class_predictions', input.classId ?? null, no);
           return err(new NoemaError('auth.forbidden', `plan.list_class_predictions refused (${no})`, { params: { reason: no } }));

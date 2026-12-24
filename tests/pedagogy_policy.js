@@ -30,6 +30,7 @@ const ok = (cond, what) => {
   const { handleAuditOperations } = await src('features/compliance/application/audit.ts');
   const { handlePedagogyOperations } = await src('features/pedagogy/application/catalog.ts');
   const { handlePolicyOperations } = await src('features/planning/application/policy/policy.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
@@ -45,6 +46,7 @@ const ok = (cond, what) => {
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleAuditOperations(bus, deps);
+  handleFeatureSwitchOperations(bus, deps);
   handlePedagogyOperations(bus, { transact: memoryPedagogyTx(catalog, outbox), now: clock, newId });
   // S1-01: the catalogue is never read inside a tenancy unit of work (each would hold a connection of the pool while
   // waiting for another, and a few calls at a time would starve it)
@@ -78,6 +80,7 @@ const ok = (cond, what) => {
   const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
   const code = r => (r.ok ? 'ok' : r.error.code);
+  const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
   const rule = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
   const events = async type => (await outbox.pending(5000)).map(r => r.event).filter(e => e.type === type);
 
@@ -354,6 +357,17 @@ const ok = (cond, what) => {
     back?.bindings.filter(b => b.origin === 'tenant').length === 2 && back.published.length === 2,
     'switched on: the bindings and policies are kept',
   );
+
+  // 6b. the policy's own switch (pedagogy.enabled, review S2-10): off, it is hidden from everyone — the owner too — and
+  //     nothing is saved or published; on again, every binding and policy is there
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: false }, 'o')) === 'ok', 'the owner switches the pedagogy policy off');
+  ok(why(await save('o', { term: 'scaffolding', rules: ['graded_hints'] })) === 'switched_off', 'off: no binding is saved (switched_off)');
+  ok(why(await call('pedagogy.list_bindings', { tenantId }, 'o')) === 'switched_off', 'off: the owner does not read the bindings either');
+  ok(why(await call('pedagogy.preview_plan', { tenantId, choices: [] }, 't')) === 'switched_off', 'off: no preview');
+  ok(code(await call('pedagogy.list_bindings', { tenantId }, 'zz')) === 'state.not_found', 'off: an outsider still finds no tenant');
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: true }, 'o')) === 'ok', 'on again');
+  const back2 = (await call('pedagogy.list_bindings', { tenantId }, 't')).value?.data;
+  ok(back2?.bindings.filter(b => b.origin === 'tenant').length === 2 && back2.published.length === 2, 'on again: the bindings and policies are kept');
 
   // 7. a teacher's pick on an open axis against a suggestion whose move excludes its move (review S2-01): the
   //    teacher's move stays whatever the binding priorities, the suggestion's move is rejected with teacher_choice, and

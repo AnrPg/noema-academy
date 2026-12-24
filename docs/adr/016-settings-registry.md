@@ -22,6 +22,26 @@ section, group and person. Hard-coding them, or storing them without a schema, m
 - On the device (phase 1) only `platform` (the defaults of this app version) and `person` (the learner's choices, stored as
   `setting.changed` in the learning log) exist; the other levels come with institutions (phase 2).
 - Changes are events: `SettingChanged`, `FlagChanged`.
+- **Per-tenant feature switches (added 2026-12-24, phase-3 review S2-10).** A feature of the institutions' area whose
+  rollback is "feature flag per tenant off: the data stays, the feature is hidden" is a boolean setting
+  `<feature>.enabled` with the levels `platform` and `tenant`: `tdev.enabled` (teacher development, ADR 062),
+  `plan.enabled` (lesson planning with its outcomes, checks and AI drafts, ADR 060, 061) and `pedagogy.enabled` (the
+  pedagogy policy at run time and the teachers' predictions, ADR 064); the list is `FEATURES` in
+  `src/contracts/features.ts`. The tenant's level is kept in one store for every feature — `FeatureSwitchStore`
+  (`src/ports/features.ts`, `TenancyTx.features`; memory and PostgreSQL adapters, contract tests in
+  `src/ports/contract/features.contract.ts`), the table `inst.feature_switches` (`cloud/sql/institutions/039_feature_switches.sql`,
+  one row per tenant and feature, never deleted but with its tenant) — read by every member and set by the tenant's
+  owner or admins in their own name (row rules in `TABLE_POLICIES`, `src/contracts/authz.ts`). The effective value is
+  the tenant's switch when a manager set one, else the platform's level, the registry's default for this app version
+  (`featureEnabled`; the API keeps no platform assignments of settings yet). Two operations of `org.*` (context C2):
+  `org.get_features` (any member: each feature, on or off, and the level that decided) and `org.set_feature` (owner or
+  admin, authorize(): `tenant.update`; audited with the feature and `on` / `off`; event `SettingChanged` with the key
+  `<feature>.enabled` and level `tenant`; refused with `erasing` while the manager's own erasure is open, as the
+  database's trigger refuses it). While a feature is off, every operation of it — reads included, for every member,
+  managers too — is refused with `auth.forbidden`, reason `switched_off` (audited), and none of its rows is touched; on
+  again, everything is there. The tenant's own `enabled` (ADR 049) still switches all of the institutions' area. This
+  store replaced teacher development's own switch table `inst.tdev_switches` and the operation `tdev.set_enabled`
+  (the app is unreleased; 039 takes over the rows of an older database once and drops that table).
 
 ## Consequences
 

@@ -64,7 +64,9 @@ import { insightFor } from './insight.ts';
 import { planningFor } from './planning.ts';
 import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
-import type { Rehearsal, Simulation, TdevSwitch } from '../../contracts/tdev.ts';
+import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
+import type { FeatureSwitch } from '../../contracts/features.ts';
+import { featureKey, featuresFor } from './features.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
@@ -159,8 +161,9 @@ interface Tables {
   learningOutcomes: LearningOutcome[];
   outcomeMaps: OutcomeMap[];
   lessonPlans: Map<string, LessonPlan>;
+  /** the tenant's feature switches (039_feature_switches.sql), key tenant \u0000 feature */
+  featureSwitches: Map<string, FeatureSwitch>;
   /** teacher development (034_teacher_dev.sql) */
-  tdevSwitches: Map<string, TdevSwitch>;
   tdevRehearsals: Rehearsal[];
   tdevSimulations: Simulation[];
   orgSettings: Map<string, OrgSettings>;
@@ -235,7 +238,7 @@ const copy = (t: Tables): Tables => ({
   learningOutcomes: [...t.learningOutcomes],
   outcomeMaps: [...t.outcomeMaps],
   lessonPlans: new Map(t.lessonPlans),
-  tdevSwitches: new Map(t.tdevSwitches),
+  featureSwitches: new Map(t.featureSwitches),
   tdevRehearsals: [...t.tdevRehearsals],
   tdevSimulations: [...t.tdevSimulations],
   orgSettings: new Map(t.orgSettings),
@@ -1191,16 +1194,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           outcome_frameworks_imported_by: tally.frameworks,
           outcome_maps_made_by: tally.maps,
         });
-        // teacher development: the person's own rehearsals and runs go; a switch they set stays, anonymised (as 006)
-        // (every count reported, zeros too, like the plans' and the predictions': phase-3 review S1-23)
+        // teacher development: the person's own rehearsals and runs go (every count reported, zeros too, like the plans'
+        // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
         [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
         [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
-        const sw = db.t.tdevSwitches.get(t);
-        anonymised['tdev_switches_set_by'] = 0;
-        if (sw && sw.setBy === who) {
-          db.t.tdevSwitches.set(t, { ...sw, setBy: anon });
-          anonymised['tdev_switches_set_by'] = 1;
-        }
+        anonymised['feature_switches_set_by'] = 0;
+        for (const sw of [...db.t.featureSwitches.values()])
+          if (sw.tenantId === t && sw.setBy === who) {
+            db.t.featureSwitches.set(featureKey(t, sw.feature), { ...sw, setBy: anon });
+            anonymised['feature_switches_set_by'] += 1;
+          }
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2470,7 +2473,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     learningOutcomes: [],
     outcomeMaps: [],
     lessonPlans: new Map(),
-    tdevSwitches: new Map(),
+    featureSwitches: new Map(),
     tdevRehearsals: [],
     tdevSimulations: [],
     orgSettings: new Map(),
@@ -2532,6 +2535,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),
             outbox: buffered,

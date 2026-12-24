@@ -231,15 +231,15 @@ create trigger tdev_simulation_start before insert on inst.tdev_simulations
   for each row execute function inst.tdev_simulation_start();
 
 -- ─── teacher development takes the erasure lock (S1-05) ───────────────────────────────────────────────────────────────
--- a rehearsal, a run or a switch written while the person's data in the tenant is being erased would outlive the
+-- a rehearsal, a run or a feature switch (039) written while the person's data in the tenant is being erased would outlive the
 -- erasure with their id: inst.class_write_allowed takes the lock the erasure steps take and says no while one is open
 -- (the API refuses first, rule 'erasing'; the erasure's own update writes an id linked to nobody and passes)
 create or replace function inst.tdev_write_allowed() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
-  -- the row carries the writer's id (a switch's set_by; the erasure step's anonymising update carries none)
+  -- the row carries the writer's id (a feature switch's set_by; the erasure step's anonymising update carries none)
   if inst.current_person() is not null
-     and to_jsonb(new) ->> (case tg_table_name when 'tdev_switches' then 'set_by' else 'person_id' end) = inst.current_person()
+     and to_jsonb(new) ->> (case tg_table_name when 'feature_switches' then 'set_by' else 'person_id' end) = inst.current_person()
      and not inst.class_write_allowed(new.tenant_id) then
     raise exception 'your data in this tenant is being erased' using errcode = '23514', constraint = 'erasing';
   end if;
@@ -252,9 +252,7 @@ create trigger tdev_rehearsal_erasing before insert on inst.tdev_rehearsals
 drop trigger if exists tdev_simulation_erasing on inst.tdev_simulations;
 create trigger tdev_simulation_erasing before insert or update on inst.tdev_simulations
   for each row execute function inst.tdev_write_allowed();
-drop trigger if exists tdev_switch_erasing on inst.tdev_switches;
-create trigger tdev_switch_erasing before insert or update on inst.tdev_switches
-  for each row execute function inst.tdev_write_allowed();
+-- (the feature switches take the same lock: 039_feature_switches.sql)
 
 -- ─── the lists of lesson plans (S1-13) ────────────────────────────────────────────────────────────────────────────────
 -- a tenant's plans by status and class, the newest change first: the learners' list (published plans of their classes)
