@@ -2,6 +2,8 @@ inst.grades.tile.*      # inst.grades.tile.<dashboard tile key> (src/features/gr
 inst.grades.formula.*   # a tile source's formula (inst-common.ts tileView)
 inst.grades.board.count.*   # the board's counts (inst-board.ts)
 inst.grades.board.kind.*    # an item's kind (inst-board.ts)
+inst.grades.board.mine.*    # the board's counts in a learner's and a guardian's words (inst-board.ts)
+inst.grades.board.mineKind.*    # an item's kind in a learner's and a guardian's words (inst-board.ts)
 inst.grades.reason.*    # reason codes of a correction (inst-view.ts REASONS)
 inst.grades.flag.*      # content-quality flags (inst-quality.ts)
 inst.grades.err.*       # gradebook rules of input.constraint (inst-common.ts gradeError)
