@@ -1,4 +1,4 @@
-/* The interface-language runtime (engine/i18n.js, docs/i18n.md) in Node: locale resolution and flags, fallback chains, ICU
+/* The interface-language runtime (src/features/i18n, window.NoemaI18n of build/app.js; docs/i18n.md) in Node: locale resolution and flags, fallback chains, ICU
    plurals per CLDR (ru, ar, fr, ja), digits, drafts and sensitive keys, pseudo-locales, missing keys; then the catalog checks. */
 const fs = require('fs'),
   path = require('path'),
@@ -49,7 +49,7 @@ function boot({ config = {}, languages = ['en-US'], settings = null, host = 'noe
     'engine/vendor/intl-messageformat.iife.js',
     'engine/i18n/en.js',
     ...cats.map(c => `engine/i18n/${c}.js`),
-    'engine/i18n.js',
+    'build/app.js',
   ])
     vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
   return w;
@@ -181,8 +181,7 @@ ok(
   const EN = boot().NOEMA_I18N.en.m,
     bad = [],
     AREAS = ['src/composition/roadmaps-area.ts', 'src/composition/claude-ui.ts'];
-  const files = ['packgen', 'cloud', 'claude', 'react', 'convos', 'imglib', 'srcfiles']
-    .map(f => `engine/${f}.js`)
+  const files = []
     .concat(
       ...['src', 'lang'].map(d =>
         fs
@@ -194,8 +193,29 @@ ok(
     // the machine translation, the 文A bridge and the viewer are typed src code now (TD-13 C); so is the Roadmap builder (TD-13)
     // the library, sharing and Explore, and the study area's frame are typed src code now (TD-13 A/B)
     // … and the language courses' runtime (lcX / lcU …: src/features/languages/domain, formerly engine/langcore.js)
+    // … and the tutor (with the conversation store), the i18n runtime, the learner's AI, the pack builder, the reactions, the picture library, the cloud, the subject's files, the pack generator and the open subject's page (P4)
     .concat(
-      ...['translation', 'bridges', 'viewer', 'lesson-updates', 'roadmaps', 'library', 'community', 'languages'].map(d =>
+      ...[
+        'translation',
+        'bridges',
+        'viewer',
+        'lesson-updates',
+        'roadmaps',
+        'library',
+        'community',
+        'languages',
+        'tutor',
+        'i18n',
+        'ai',
+        'pack-builder',
+        'shell',
+        'images',
+        'cloud',
+        'source-files',
+        'packgen',
+        'sync',
+        'subject',
+      ].map(d =>
         fs
           .readdirSync(path.join(ROOT, 'src', 'features', d), { recursive: true })
           .filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'))

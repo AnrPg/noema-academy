@@ -13,6 +13,7 @@ const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const PACK = {
   id: 'data-eng',
   v: 3,
+  version: '1.4.0',
   activities: {
     format: 'noema.activities/v1',
     items: [
@@ -51,12 +52,14 @@ export function toolTaskSourceContract(name: string, make: (packs: Readonly<Reco
       assert.equal(r.value.hints, 3, 'the hints of every step, the most a learner can have used');
       assert.deepEqual(r.value.queries, [{ id: 'n', sql: 'SELECT count(*) AS n FROM main.default.orders' }]);
       assert.match(r.value.packSha256, /^[0-9a-f]{64}$/);
+      assert.equal(r.value.packVersion, '1.4.0', 'the pack’s own version, which the device compares with its copy’s (U6)');
     });
     test('an older pack whose activities are a plain list is read too', async () => {
       const s = make({ [`${PUBLISHER}/old`]: { id: 'old', activities: PACK.activities.items } });
       const r = await s.find({ publisher: PUBLISHER, subject: 'old', activityId: 'orders-table' });
       assert.ok(r.ok && r.value);
       assert.deepEqual(r.value.assertions, CHECKS);
+      assert.equal(r.value.packVersion, undefined, 'a pack without a version has none');
     });
     test('no pack, no such activity, an activity that is not a tool task, a bad reference: null', async () => {
       const s = make({ [`${PUBLISHER}/data-eng`]: PACK });

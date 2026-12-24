@@ -332,7 +332,7 @@ ok(!fnCard.hasProfile && fnCard.gloss.includes('definite direct object') && fnCa
   const el = nat({ code: 'el' }), tr = nat({ code: 'tr' }), he = nat({ code: 'he' }), en = nat({ code: 'en' }), pt = nat({ code: 'pt' }), ko = nat({ code: 'ko' });
   ok(el.supported && el.type === 'fusional' && el.branch === 'Hellenic' && tr.supported && tr.type === 'agglutinating' && tr.family === 'Turkic' && /^Semitic/.test(he.branch) && !he.supported && !ko.supported,
     'nativeOf: a code is completed from its profile (type, family, branch); supported = a UI locale (el, tr yes; he, ko no)');
-  { const I18N = fs.readFileSync(path.join(ROOT, 'engine', 'i18n.js'), 'utf8'), tags = [...I18N.matchAll(/\{ tag: '([a-z]{2,3}(?:-[A-Za-z]+)?)', name:(?![^}]*pseudo)/g)].map(m => m[1].split('-')[0]);
+  { const I18N = fs.readFileSync(path.join(ROOT, 'src', 'features', 'i18n', 'domain', 'locales.ts'), 'utf8'), tags = [...I18N.matchAll(/\{ tag: '([a-z]{2,3}(?:-[A-Za-z]+)?)', name:(?![^}]*pseudo)/g)].map(m => m[1].split('-')[0]);
     ok(JSON.stringify(N.SUPPORTED_NATIVES) === JSON.stringify([...new Set(tags)]) && N.SUPPORTED_NATIVES.includes('tr'), 'SUPPORTED_NATIVES = the languages of the UI locales (one source of truth; tr included): ' + N.SUPPORTED_NATIVES.join(' ')); }
   ok(N.nativeOf(CW, null, [{ code: 'ru', level: 'C2' }, { code: 'tr', level: 'native' }]).code === 'tr' && N.nativeOf(CW, { code: 'el' }, [{ code: 'tr', level: 'native' }]).code === 'el' && N.nativeOf(CW, null, null) === null && N.nativeOf(CW, null, [{ code: 'fr', level: 'B1' }]) === null,
     'nativeOf: the account’s setting wins; else the course’s known language at level native; else unknown');

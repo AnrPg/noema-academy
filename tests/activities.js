@@ -1,7 +1,7 @@
 /* Interactive activities without a browser (docs/INTERACTIVE.md, docs/adr/001):
    1. the loop guard (src/runtimes/loop-guard.ts): every loop gets the guard, nothing else changes, the program still runs
       the same, an endless loop throws; strings, templates, regexes and comments are left alone;
-   2. the protocol checks (ACTP in engine/src/32_activities.js): sizes, types, payloads, a newer version;
+   2. the protocol checks (ACTP, src/features/activities/domain/protocol.ts): sizes, types, payloads, a newer version;
    3. the rules (the content checks, src/features/content: checkActivities) give the golden errors of the former Python twin
       (tools/activities.py, tests/fixtures/parity/activities.json) on the same packs,
       html-app@1, sim-spec@1 and py-module@1 (the Python file's lint, packages and the allow-list, requiresNetwork, stepMs, its spec) (the spec: shape, limits, names, every expression through NoemaExpr / simexpr, engines, string keys;
@@ -46,9 +46,9 @@ ok(/ran too long/.test(thrown.message), 'an endless iterator (for … of) is sto
 ok(/s\.textContent = transform\(s\.textContent, G\)\.code;\s+hashes\.push\(await sha256\(s\.textContent\)\)/.test(RTSRC('html-app')), 'html-app@1 guards every script of the bundle before it hashes it');
 
 // 2. the protocol checks
-const src32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
-const actpSrc = src32.slice(src32.indexOf('const ACTP = '), src32.indexOf('const ACT = ('));
-const ACTP = vm.runInNewContext(actpSrc + '; ACTP', { TextEncoder, JSON, Object, Array, Number, String, Math });
+const ACTP = require('./actp.js').load();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
+/** the activity core and its host in the study pages (src/features/activities, src/composition/activities.ts), as one text */
+const ACTSRC = () => ['src/features/activities/application/core.ts', 'src/features/activities/ui/host.ts', 'src/features/activities/ui/activity.ts', 'src/composition/activities.ts'].map(f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8')).join('\n');
 const M = (type, payload, extra) => ({ p: 'noema.activity', v: 1, type, payload, ...(extra || {}) });
 ok(ACTP.check(M('ready', { protocols: [1] })).ok, 'ready is accepted');
 ok(!ACTP.check({ p: 'other', v: 1, type: 'ready' }).ok, 'another protocol is refused');
@@ -625,16 +625,16 @@ const SIMSRC = () => fs.readdirSync(path.join(ROOT, 'src', 'runtimes', 'sim-spec
   const src = SIMSRC(), keys = [...new Set([...src.matchAll(/tE\('(engine\.act\.(?:sim|bench)\.[a-zA-Z]+(?:\.[a-zA-Z]+)*)'/g)].map(m => m[1]))];
   for (const k of ['V', 'I', 'R', 'scope', 'logic', 'bode', 'log', 'rssi', 'T', 'clock']) keys.push('engine.act.bench.inst.' + k);   // (built: 'engine.act.bench.inst.' + kind)
   for (const k of ['dc', 'ac', 'rms', 'avg']) keys.push('engine.act.bench.mode.' + k);   // (built: 'engine.act.bench.mode.' + mode)
-  const src32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8'); for (const m of src32.matchAll(/tE\('(engine\.act\.sim\.[a-z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);
-  const srcPy = ['src/runtimes/py-module/runtime.ts', 'src/runtimes/manifests.ts', 'engine/src/70_account.js'].map(f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8')).join('\n');
-  for (const m of srcPy.matchAll(/(?:\btE\(|host\.t\(|note: )'(engine\.(?:act\.py|py)\.[a-zA-Z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);   // py-module@1: the notes, the descriptor's note and Settings
+  const src32 = ACTSRC(); for (const m of src32.matchAll(/\b(?:tE|t)\('(engine\.act\.sim\.[a-z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);
+  const srcPy = ['src/runtimes/py-module/runtime.ts', 'src/runtimes/manifests.ts', 'src/features/account/ui/device.ts'].map(f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8')).join('\n');
+  for (const m of srcPy.matchAll(/(?:\btE\(|host\.t\(|this\.t\(|note: )'(engine\.(?:act\.py|py)\.[a-zA-Z]+)'/g)) if (!keys.includes(m[1])) keys.push(m[1]);   // py-module@1: the notes, the descriptor's note and Settings
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'en.arb'), 'utf8')), dr = fs.readdirSync(path.join(ROOT, 'i18n', 'engine', 'drafts'));
   const miss = keys.filter(k => !en[k]).concat(...dr.map(f => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'drafts', f), 'utf8')); return keys.filter(k => !d[k]).map(k => f + ':' + k); }));
   ok(keys.length >= 5 && !miss.length, `the sim runtime's ${keys.length} host strings are in en.arb and in all ${dr.length} drafts ${miss.slice(0, 3).join(' ')}`);
 }
 { // P6: the words of the outside-page card, the core's embed notes, the Settings line and the xAPI export exist in every UI language
   const keys = new Set();
-  for (const f of ['src/runtimes/external-embed/runtime.ts', 'engine/src/32_activities.js', 'engine/src/70_account.js', 'src/composition/study-area.ts']) for (const m of fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8').matchAll(/\b(?:T|tE|t)\('((?:engine\.act\.embed|engine\.xapi)\.[a-zA-Z]+)'/g)) keys.add(m[1]);
+  for (const f of ['src/runtimes/external-embed/runtime.ts', 'src/features/activities/application/core.ts', 'src/features/activities/ui/host.ts', 'src/features/account/ui/backup.ts', 'src/composition/study-area.ts']) for (const m of fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8').matchAll(/\b(?:T|tE|t)\('((?:engine\.act\.embed|engine\.xapi)\.[a-zA-Z]+)'/g)) keys.add(m[1]);
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'en.arb'), 'utf8')), dr = fs.readdirSync(path.join(ROOT, 'i18n', 'engine', 'drafts'));
   const miss = [...keys].filter(k => !en[k] || !en['@' + k]?.description).concat(...dr.map(f => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'engine', 'drafts', f), 'utf8')); return [...keys].filter(k => !d[k]).map(k => f + ':' + k); }));
   ok(keys.size >= 14 && !miss.length, `the ${keys.size} P6 host strings (outside-page card, notes, Settings "Ask again", xAPI export) are in en.arb with descriptions and in all ${dr.length} drafts ${miss.slice(0, 3).join(' ')}`);
@@ -642,9 +642,9 @@ const SIMSRC = () => fs.readdirSync(path.join(ROOT, 'src', 'runtimes', 'sim-spec
   ok(!/\btE\(|\bhost\.t\(/.test(wsrc) && !/innerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new\s+Function/.test(wsrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'wasm-module@1 adds no words of its own (failures are the core\'s codes) and never puts HTML or code from the pack in the page');
 }
 { // the sim runtime renders without a frame and never runs pack code: no eval / Function / HTML from the pack
-  const src = SIMSRC(), s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
+  const src = SIMSRC(), s32 = ACTSRC();
   ok(!/\beval\s*\(|new\s+Function|innerHTML|insertAdjacentHTML|document\.write/.test(src) && /PC\.checkSimSpec\(spec0, tables, viewHost \? null : cmp\.engines\(\), viewHost \? viewHost\.check : undefined\)/.test(src)
-    && /const C = \(s: string\): Compiled => cmp\.compile\(s\)/.test(src) && /compile: src => LIBR\(\)\.expr\.compile\(src\)/.test(s32), 'sim-spec@1: no eval, no new Function, no HTML from the pack; the spec is checked before it is shown; formulas only through the expression language (NoemaCore.engines.expr)');
+    && /const C = \(s: string\): Compiled => cmp\.compile\(s\)/.test(src) && /return L\.expr\.compile\(src\)/.test(s32), 'sim-spec@1: no eval, no new Function, no HTML from the pack; the spec is checked before it is shown; formulas only through the expression language (NoemaCore.engines.expr)');
 }
 
 { // html-app@1 + the engine library (docs/INTERACTIVE.md §8.1): the "engines" a mini-app lists — the golden words, pack.requires,
@@ -694,8 +694,8 @@ const SIMSRC = () => fs.readdirSync(path.join(ROOT, 'src', 'runtimes', 'sim-spec
   ok(!ACTP.check(M('engine:run', { engine: 'graph@1', spec: 'x' })).ok && !ACTP.check(M('engine:run', { engine: 'graph@1', spec: {}, seed: -1 })).ok && !ACTP.check(M('engine:run', { engine: 'graph@1', spec: {}, inputs: [1] })).ok
     && !ACTP.check(M('engine:check', { engine: 7, spec: {} })).ok && !ACTP.check(M('engine:run', { engine: 'graph@1', spec: { big: 'x'.repeat(70 * 1024) } })).ok, 'a spec that is not an object, a bad seed, inputs that are a list, an engine that is not a text and a request over 64 KB are refused (strikes)');
   // the host bridge: the frame's policy is unchanged (no Worker in the frame); only library engines, only declared ones, only in a Worker, with limits
-  const h34 = RTSRC('html-app'), s35 = SIMSRC(), s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
-  ok(/"worker-src 'none'"/.test(h34) && /"connect-src 'none'"/.test(h34) && /new Set\(cmp\.library\(\)\)/.test(h34) && /library: \(\) => \[\.\.\.\(LIBR\(\)\?\.catalog\?\.LIBRARY \|\| \[\]\)\]/.test(s32)
+  const h34 = RTSRC('html-app'), s35 = SIMSRC(), s32 = ACTSRC();
+  ok(/"worker-src 'none'"/.test(h34) && /"connect-src 'none'"/.test(h34) && /new Set\(cmp\.library\(\)\)/.test(h34) && /library: \(\) => \[\.\.\.\(LIBR\(\)\?\.catalog\.LIBRARY \?\? \[\]\)\]/.test(s32)
     && /declaredOf\(act\)\.filter\(id => lib\.has\(id\)/.test(h34) && /!s\.runner\.inWorker\(\)/.test(h34)
     && /outBytes: 512 \* 1024, perSec: 30, timeouts: 3/.test(h34) && /bridge\.close\(\)/.test(h34) && /'superseded'/.test(h34),
     'html-app@1: the frame still has no Worker and no network; the host runs only declared library engines, only in their Worker, ≤ 512 KB out, ≤ 30 requests/s, 3 timeouts and the engine is off, every Worker ended on unmount');
@@ -746,10 +746,10 @@ ok(/frame\.setAttribute\('sandbox', 'allow-scripts'\)/.test(RTSRC('html-app')) &
 // h5p@1 in the toolkit, the connector and the site (docs/INTERACTIVE_H5P.md)
 const COMPOSE = { browser: fs.readFileSync(path.join(ROOT, 'src', 'composition', 'browser.ts'), 'utf8'), connector: fs.readFileSync(path.join(ROOT, 'src', 'composition', 'connector.ts'), 'utf8') };   // the composition roots that wire the engine library
 const srv = (function all(d) { return fs.readdirSync(d, { withFileTypes: true }).map(e => e.isDirectory() ? all(path.join(d, e.name)) : e.name.endsWith('.ts') ? fs.readFileSync(path.join(d, e.name), 'utf8') : '').join('\n'); })(path.join(ROOT, 'src', 'connector')), bld = fs.readFileSync(path.join(ROOT, 'tools', 'build.py'), 'utf8');
-ok(/scripts\/noema-tools\.cjs', bundle_text\('noema-tools'\)/.test(bld) && /'32_activities\.js', '32_activities\.css'\): z\.write/.test(bld) && /'player\.js', 'LICENSE', 'LICENSE-NOTICE\.txt'\] \+ sorted/.test(bld) && /activity_host\/h5p\/' \+ f/.test(bld) && /'INTERACTIVE_H5P\.md'(?:, 'INTERACTIVE_[A-Z]+\.md')*\)(?: \+ INTERACTIVE_P6)? if/.test(bld) && /'INTERACTIVE_GAMEKIT\.md'\)(?: \+ INTERACTIVE_P6)? if/.test(bld) && !/38_activity_h5p|33_activity_guard/.test(bld) && /H5P_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'checks.ts'), 'utf8')) && /RUNTIME_CHECKS/.test(srv),
+ok(/scripts\/noema-tools\.cjs', bundle_text\('noema-tools'\)/.test(bld) && /ENGINE_CSS_AT\['32_activities\.css'\]\), 'noema-pack-builder\/scripts\/activity_host\/activities\.css'\)/.test(bld) && /'player\.js', 'LICENSE', 'LICENSE-NOTICE\.txt'\] \+ sorted/.test(bld) && /activity_host\/h5p\/' \+ f/.test(bld) && /'INTERACTIVE_H5P\.md'(?:, 'INTERACTIVE_[A-Z]+\.md')*\)(?: \+ INTERACTIVE_P6)? if/.test(bld) && /'INTERACTIVE_GAMEKIT\.md'\)(?: \+ INTERACTIVE_P6)? if/.test(bld) && !/38_activity_h5p|33_activity_guard/.test(bld) && /H5P_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'checks.ts'), 'utf8')) && /RUNTIME_CHECKS/.test(srv),
   'h5p@1: the skill zip carries the package rules (noema-tools.cjs: RUNTIME_CHECKS.h5p), the runtime (inside noema-core.js) and the player for the harness (with its licences and readable source); the connector checks with RUNTIME_CHECKS.h5p; the guide part "interactive" includes INTERACTIVE_H5P.md');
 ok(/h5p_entries\(m\)/.test(bld), 'h5p@1: the site copies the library\'s .h5p files');
-{ const sf = fs.readFileSync(path.join(ROOT, 'engine', 'srcfiles.js'), 'utf8'), ld = ['src/features/library/application/library.ts', 'src/composition/library-area.ts'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');   // the library (TD-13 A/B: from engine/app/library.js)
+{ const sf = ['application/source-files.ts', 'domain/files.ts'].map(f => fs.readFileSync(path.join(ROOT, 'src', 'features', 'source-files', f), 'utf8')).join('\n'), ld = ['src/features/library/application/library.ts', 'src/composition/library-area.ts'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');   // the library (TD-13 A/B: from engine/app/library.js)
   ok(/wireActivities\(acc\.id, meta, pack\)/.test(ld) && /attachActivityFiles\(acc, pack, b\.file\)/.test(ld) && /enumerable: false/.test(sf) && /packs\/\$\{subj\}\/\$\{a\.entry\}/.test(sf) && /actPath = \(uid: string, sid: string, a: PackActivity\): string => `\$\{uid\}\/packs\/\$\{sid\}\/\$\{a\.entry\}/.test(srv),
     'h5p@1: the app keeps the .h5p file beside the pack (this device, packs/<subject>/<entry> in the account — the same path as the connector) and gives each item a loader that is never stored'); }
 // 5. the content author learns it: the connector's guide has the part "interactive" (docs/INTERACTIVE.md + the playbook), the skill ships the toolkit
@@ -767,7 +767,7 @@ for (const f of ['activity_new.py', 'activity_lint.py', 'activity_test.py', 'act
   ok(/stays within 0…20: it runs with 20/.test(snapOf(sp, 'n', 25) || ''), 'activity_test: a value beyond max is reported too');
   ok(snapOf(sp, 'i', 20) === null && /set to 22.*steps of 5 from 0.*runs with 20/.test(snapOf(sp, 'i', 22) || ''), 'activity_test: a control with a prefix is read in its prefix (20 = 20 mA, on the grid; 22 is not)');
 }
-ok(/'noema_core\.py'/.test(bld) && /activity_host/.test(bld) && /'32_activities\.js', '32_activities\.css'/.test(bld) && /py-module@1/.test(bld) && /activity_host\/noema-core\.js', bundle_text\('harness'\)/.test(bld) && /activities_examples/.test(bld), 'the skill zip carries noema_core.py (the content checks through noema-tools.cjs), the runtimes for the harness (html-app, sim-spec), NoemaCore of the harness (noema-core.js: the contracts, the engine library and the content checks) and the reference activities');
+ok(/'noema_core\.py'/.test(bld) && /activity_host/.test(bld) && /activity_host\/activities\.css/.test(bld) && /py-module@1/.test(bld) && /activity_host\/noema-core\.js', bundle_text\('harness'\)/.test(bld) && /activities_examples/.test(bld), 'the skill zip carries noema_core.py (the content checks through noema-tools.cjs), the runtimes for the harness (html-app, sim-spec), NoemaCore of the harness (noema-core.js: the contracts, the engine library and the content checks) and the reference activities');
 ok(NoemaCore.engines.has('circuit-mna@1') && /'INTERACTIVE_SIMEXPR\.md', 'INTERACTIVE_CIRCUIT\.md'[,)]/.test(bld), 'the circuit engine for the harness (in noema-core.js) and the scripts (in noema-tools.cjs); the guide part "interactive" includes the circuit engine');
 ok(['thermal@1', 'pid@1', 'rf@1', 'twin@1'].every(id => NoemaCore.engines.has(id)) && /'INTERACTIVE_CIRCUIT\.md', 'INTERACTIVE_ENGINES\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\)(?: \+ INTERACTIVE_P6)? if/.test(bld)
   && COMPOSE.connector.includes('engines: nodeEngines()') && /\{ name: 'engines', build: r => r\.get\(ENGINES\) \}/.test(COMPOSE.browser),
@@ -778,13 +778,13 @@ ok(['noema_core.py', 'embed_allow.json', 'h5p_allow.json', 'h5p_import.py'].ever
   && /INTERACTIVE_P6 = \('INTERACTIVE_WASM\.md', 'INTERACTIVE_EMBED\.md', 'INTERACTIVE_XAPI\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\)/.test(bld) && /'INTERACTIVE_CIRCUIT\.md', 'INTERACTIVE_ENGINES\.md'(?:, 'INTERACTIVE_[A-Z0-9]+\.md')*\) \+ INTERACTIVE_P6 if os\.path\.exists/.test(bld) && ['INTERACTIVE_WASM.md', 'INTERACTIVE_EMBED.md', 'INTERACTIVE_XAPI.md'].every(f => fs.existsSync(path.join(ROOT, 'docs', f))),
   'P6: the skill zip carries noema_core.py (the wasm and embed rules in noema-tools.cjs), the allow-lists to read, h5p_import.py and the wasm runtime for the harness (inside noema-core.js: src/runtimes, NoemaCore.attachRuntimes); the guide part "interactive" includes the wasm, embed and xAPI pages');
 { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  ok(!html.includes('44_activity_wasm') && !fs.existsSync(path.join(ROOT, 'engine', 'src', '44_activity_wasm.js')) && !fs.existsSync(path.join(ROOT, 'engine', 'src', '43_page_runtimes.js')) && !/44_activity_wasm/.test(bld) && /^PAGE_SRC = \('43_xapi\.js',\)$/m.test(bld) && /for f in PAGE_SRC: shutil\.copy/.test(bld)
-    && /wasm: WASM_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'checks.ts'), 'utf8')) && !/44_activity_wasm/.test(fs.readFileSync(path.join(ROOT, 'src', 'connector', 'engine', 'sources.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src', 'composition', 'noema-tools.ts'), 'utf8'))
+  ok(!html.includes('44_activity_wasm') && !fs.existsSync(path.join(ROOT, 'engine', 'src', '44_activity_wasm.js')) && !fs.existsSync(path.join(ROOT, 'engine', 'src', '43_page_runtimes.js')) && !/44_activity_wasm/.test(bld) && !/PAGE_SRC/.test(bld) && !html.includes('43_xapi') && !fs.existsSync(path.join(ROOT, 'engine', 'src', '43_xapi.js')) && /xapiBridge/.test(COMPOSE.browser)
+    && /wasm: WASM_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'checks.ts'), 'utf8')) && !/44_activity_wasm/.test(fs.readFileSync(path.join(ROOT, 'src', 'connector', 'engine', 'index.ts'), 'utf8') + fs.readFileSync(path.join(ROOT, 'src', 'composition', 'noema-tools.ts'), 'utf8'))
     && !html.includes('45_activity_embed') && !fs.existsSync(path.join(ROOT, 'engine', 'src', '45_activity_embed.js'))
     && /\{ name: 'runtimes', build: r => r\.get\(RUNTIMES\) \}/.test(COMPOSE.browser) && /p\.runtimeCheckers\(p\.runtimeChecks\)/.test(COMPOSE.browser)
     && /RUNTIME_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'composition', 'noema-tools.ts'), 'utf8')) && /RUNTIME_CHECKS/.test(fs.readFileSync(path.join(ROOT, 'src', 'connector', 'engine', 'index.ts'), 'utf8')),
-    'wasm-module@1 and external-embed@1 are typed runtimes (src/runtimes): their checks (RUNTIME_CHECKS) reach the content checks of the app, the connector and the tools, their code is NoemaCore.runtimes (build/runtimes.js); no page, bundle or connector loads engine/src/44 any more'); }
-{ const src = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8'), rt = fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'external-embed', 'runtime.ts'), 'utf8');
+    'wasm-module@1 and external-embed@1 are typed runtimes (src/runtimes): their checks (RUNTIME_CHECKS) reach the content checks of the app, the connector and the tools, their code is NoemaCore.runtimes (build/runtimes.js); no page, bundle or connector loads engine/src/44 any more; the xAPI / cmi5 export is NoemaCore.xapi (src/adapters/xapi), no engine/src file of its own'); }
+{ const src = ACTSRC(), rt = fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'external-embed', 'runtime.ts'), 'utf8');
   ok(/failText\?\.\(why, a\)/.test(src) && /code === 'embed-refused' \|\| code === 'embed-graded'\) return \{ text: host\.t\('engine\.act\.embed\.refused'\), restart: false \}/.test(rt) && /code === 'embed-offline'\) return \{ text: host\.t\('engine\.act\.embed\.offline'\), restart: true \}/.test(rt) && /code === 'embed-timeout'\) return \{ text: host\.t\('engine\.act\.embed\.timeout'[^}]*\}\), restart: true \}/.test(rt),
     'the core: a refused or graded outside page stops without Restart; offline or not loaded stops with Restart (retry)'); }
 ok(COMPOSE.connector.includes('engines: nodeEngines()') && /INTERACTIVE_SIMEXPR\.md/.test(bld), 'the connector runs the engine library (the expression language, every engine) in its content checks (sim-spec checks) and serves the expression language in the guide');
@@ -824,9 +824,9 @@ ok(COMPOSE.connector.includes('engines: nodeEngines()') && /INTERACTIVE_SIMEXPR\
 }
 { // py-module@1 in the app: the runtime is drawn by the sim-spec view (no pack HTML), the runner stays sandboxed, Python never in the bundle
   const ui = fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'py-module', 'runtime.ts'), 'utf8'), rt = fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'py-module', 'runner.ts'), 'utf8'), man = fs.readFileSync(path.join(ROOT, 'src', 'runtimes', 'manifests.ts'), 'utf8');
-  ok(/host\.simView\(\s*box/.test(ui) && /simView: \(box, c, o\) => \(RUNTIMES\[SIM\] \? RUNTIMES\[SIM\]\.view\(box, c, o\)/.test(fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8')) && /check: \{ python: true \}/.test(ui) && !/innerHTML|eval\s*\(|new\s+Function/.test(ui), 'py-module@1 renders through the sim-spec view (its spec checked with python: true), no HTML from the pack');
+  ok(/host\.simView\(\s*box/.test(ui) && /simView: \(box: unknown, c: unknown, o: unknown\) => \(deps\.simView \? deps\.simView\(RUNTIMES\[SIM_SPEC\]/.test(ACTSRC()) && /const v = \(rt as \{ view\?/.test(ACTSRC()) && /check: \{ python: true \}/.test(ui) && !/innerHTML|eval\s*\(|new\s+Function/.test(ui), 'py-module@1 renders through the sim-spec view (its spec checked with python: true), no HTML from the pack');
   ok(/setAttribute\('sandbox', 'allow-scripts'\)/.test(rt) && /connect-src 'none'/.test(rt) && /availableHere\('website'/.test(rt) && /\['py-module@1', 'on', \[\], \{ where: 'website'/.test(man) && !fs.existsSync(path.join(ROOT, 'engine', 'src', '37_activity_py.js')) && !fs.existsSync(path.join(ROOT, 'engine', 'src', '37_activity_py_ui.js')), 'the Python runner: sandbox exactly allow-scripts, no network; available on the website only (the descriptor\'s rule, known before the code is loaded)');
-  const core = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
+  const core = ACTSRC();
   ok(/'py-module@1': true/.test(core) && /g\.isSecureContext &&\s+\/\^https\?:\$\//.test(man), "py-module@1 is on by default (ADR 001 §10: tested in Chromium, Firefox and WebKit); NOEMA_CONFIG.activities['py-module@1'] = false switches it off; it still refuses itself off the website (not http(s), not a secure context)");
   const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'noema-actnew-'));
   const r = cp.spawnSync('python3', [path.join(ROOT, 'skill', 'noema-pack-builder', 'scripts', 'activity_new.py'), d, 'my-py', '--from', 'py-filter'], { encoding: 'utf8' });

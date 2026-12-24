@@ -24,7 +24,7 @@ import {
 } from './client.ts';
 import { at, kids, parseXml, textOf, type XmlEl } from './xml.ts';
 import { readAwsPrepare } from '../../contracts/tool-prepare.ts';
-import { readParts } from '../tool-http/parts.ts';
+import { PART_CONCURRENCY, readParts } from '../tool-http/parts.ts';
 
 const DESCRIPTOR = TOOL_CATALOG['aws@1'] as ToolDescriptor;
 const MAX = TOOL_LIM.listItems;
@@ -55,7 +55,13 @@ const roleName = (arn: unknown): string | null => (typeof arn === 'string' ? arn
 
 /* ---------- the tool ---------- */
 
-export function awsTool(o: AwsClientOptions): Tool {
+export interface AwsToolOptions extends AwsClientOptions {
+  /** the services read at once (default PART_CONCURRENCY: S3, IAM, Lambda and DynamoDB together; review U11). 1 keeps the order
+      of the calls, which only the recorded LocalStack replays of the tests need */
+  readonly concurrency?: number;
+}
+
+export function awsTool(o: AwsToolOptions): Tool {
   const c = awsClient(o);
 
   /** a call that must succeed (2xx): its body, or the error */
@@ -254,7 +260,7 @@ export function awsTool(o: AwsClientOptions): Tool {
   async function observe(s: ToolSession): AsyncResult<ToolSnapshot> {
     if (s.signal?.aborted) return err(new NoemaError('compute.cancelled', 'the call was stopped'));
     // only the services the task's assertions name, each within its share of the deadline, the snapshot under its byte cap
-    // (review T7); one at a time, so the calls keep their order (the recorded LocalStack replays need it)
+    // (review T7); the services at once (review U11), one at a time only where the options say so (recorded replays)
     const read = await readParts(
       s,
       [
@@ -263,7 +269,7 @@ export function awsTool(o: AwsClientOptions): Tool {
         ['lambda', lambda],
         ['dynamodb', dynamodb],
       ],
-      { now: o.now, refused: credentialRefused, concurrency: 1 },
+      { now: o.now, refused: credentialRefused, concurrency: o.concurrency ?? PART_CONCURRENCY },
     );
     if (!read.ok) return read;
     const { data, partial } = read.value;

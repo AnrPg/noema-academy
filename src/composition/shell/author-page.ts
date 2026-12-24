@@ -110,5 +110,5 @@ export function registerAuthorPage(shell: AuthorPageHost, noema: { app?: Record<
       : { tab: 'learn', crumbs: [[title]], back: '#/' };
     void open(shell.page({ ...c, cls: 'ns-author' }), []);
   });
-  (noema.app ??= {})['author'] = (box: HTMLElement, ...lead: Node[]): Promise<void> => open(box, lead); // the classic router (engine/src/40_views.js, shell: false)
+  (noema.app ??= {})['author'] = (box: HTMLElement, ...lead: Node[]): Promise<void> => open(box, lead); // the classic router (src/composition/subject-engine.ts, shell: false)
 }

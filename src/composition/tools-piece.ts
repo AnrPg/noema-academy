@@ -1,6 +1,6 @@
 /**
  * The entry of build/tools.js (tools/esbuild.mjs, kind "lazy"; review T22): tool-task@1 and the device's tools, loaded only
- * when a tool task first needs its runtime or Settings › Linked tools opens (src/composition/tools-door.ts, from
+ * when a tool task first needs its runtime or Settings › Accounts opens (src/composition/tools-door.ts, from
  * build/runtimes.js). Nothing of it is on the path of the other activities. It holds (docs/adr/057, docs/TOOL_TASKS.md §16):
  *   · the runtime's code (src/runtimes/tool-task) and its styles, put into the page once as a <style> (they are not in
  *     engine.css);
@@ -22,9 +22,10 @@ import { settingsToolPlaces, type SettingsKv } from '../adapters/browser/tool-pl
 import { memoryDeviceSecrets } from '../adapters/memory/device-secrets.ts';
 import type { DeviceSecrets } from '../ports/device-secrets.ts';
 import type { Tool } from '../ports/tool.ts';
-import { readToolPlaces, withToolPlace, type ToolPlaces } from '../ports/tool-places.ts';
+import type { ToolPlaces } from '../ports/tool-places.ts';
+import { readToolPlaces, withToolPlace } from '../adapters/memory/tool-places.ts';
 import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
-import toolTaskModule from '../runtimes/tool-task/runtime.ts';
+import { createToolTaskRuntime } from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
 import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
 
@@ -56,7 +57,7 @@ export interface ToolsPiece {
   tools(o?: { readonly extra?: readonly Tool[] }): DeviceTools;
   /** where the courses' choices are kept on a page without the account's store (Noema.kv): a test page */
   useSettings(s: SettingsAccess): void;
-  /** Settings › Linked tools: draws into box; → what to call when the page goes */
+  /** Settings › Accounts: draws into box; → what to call when the page goes */
   settings(box: HTMLElement, d: Omit<ToolSettingsDeps, 'links'>): () => void;
 }
 
@@ -144,12 +145,17 @@ function api(): HttpOpsTransport | null {
   return transport.t;
 }
 
+/** Settings › Accounts at one tool's page (#/me/tools/<tool>): the runtime's own option, not the port's (review T15) */
+const manage = (tool: string): void => {
+  location.hash = '#/me/tools/' + encodeURIComponent(tool);
+};
+
 const piece: ToolsPiece = {
   module: {
     create: (host: RuntimeHost) => {
       style((globalThis as { document?: Document }).document);
       const { gateway, links } = piece.tools();
-      return toolTaskModule.create({ ...host, tools: gateway, toolLinks: links });
+      return createToolTaskRuntime({ ...host, tools: gateway, toolLinks: links }, { manage });
     },
   },
   tools(o = {}) {
@@ -172,9 +178,6 @@ const piece: ToolsPiece = {
             return t ? t.callWith('learn.check_tool_task', input, { headers }) : Promise.reject(new Error('no API'));
           }
         : null,
-      manage: tool => {
-        location.hash = '#/me/tools' + (tool ? '/' + encodeURIComponent(tool) : '');
-      },
       ...(o.extra ? { extra: o.extra } : {}),
     });
     return made;

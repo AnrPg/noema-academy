@@ -13,7 +13,9 @@ import * as bridges from '../../features/bridges/domain/lookup.ts';
 import * as langApi from '../../features/languages/domain/lang-api.ts';
 import * as roadmaps from '../../features/roadmaps/domain/index.ts';
 import { engineFrom } from '../engine/index.ts';
-import type { Curriculum, EngineApi } from '../engine/api.ts';
+import type { Curriculum, EngineApi, NoemaImgLib } from '../engine/api.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import { err } from '../../kernel/result.ts';
 import { curState } from '../services/curricula.ts';
 import type { PipelineFlow, PipelineStep } from '../env.ts';
 import { callTool } from '../router.ts';
@@ -26,20 +28,23 @@ import type { Tool, ToolContext } from '../tool.ts';
 import { TOOLS } from './index.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const ENGINE_FILES = ['llm', 'imglib'];
+/** no picture is searched or fetched here */
+const NO_PICTURES: NoemaImgLib = {
+  searchImages: () => Promise.resolve({ results: [], errors: {} }),
+  fetchPicture: () => Promise.resolve(err(new NoemaError('img.unreachable', 'no web in this test'))),
+  previewUrl: () => null,
+};
 let engine: EngineApi | null = null;
 const theEngine = (): EngineApi =>
   (engine ??= engineFrom(
-    ENGINE_FILES.map(f => ({ path: `engine/${f}.js`, text: fs.readFileSync(path.join(ROOT, 'engine', f + '.js'), 'utf8') })),
-    {
-      NoemaCore: Object.freeze({
-        version: 1,
-        contracts,
-        engines: { expr: null, loaded: () => null } /* no pack is checked here */,
-        roadmaps: Object.freeze({ ...roadmaps }),
-        bridges: Object.freeze({ ...bridges }),
-      }),
-    },
+    NO_PICTURES,
+    Object.freeze({
+      version: 1,
+      contracts,
+      engines: { expr: null, loaded: () => null } /* no pack is checked here */,
+      roadmaps: Object.freeze({ ...roadmaps }),
+      bridges: Object.freeze({ ...bridges }),
+    }),
     { ...langApi } /* the language courses' runtime (not used here) */,
   ));
 const PIPES = path.join(ROOT, 'tools', 'pipelines');

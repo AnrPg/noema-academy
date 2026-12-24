@@ -1,6 +1,6 @@
 /**
  * The character on the page (window.NoemaThemes, the phase bridge's UI half: docs/ARCHITECTURE.md §6.3). One character
- * = one theme (its token set, src/ui/tokens) and its mascot (engine/art.js); the rules are the shell's domain
+ * = one theme (its token set, src/ui/tokens) and its mascot (src/ui/art); the rules are the shell's domain
  * (src/features/shell/domain/characters.ts). This puts the character worn now on <html data-m data-tone>, keeps the
  * learner's choice in a:settings (synced), runs the 5-minute try, and tells every listener (the frame, the tutor, the
  * open screen) when it changes — also when another device or tab chose another one.
@@ -33,6 +33,7 @@ import {
   type World,
 } from '../../features/shell/domain/characters.ts';
 import { P, jsonOf, type DeviceKv } from './kv.ts';
+import { engineSettings } from '../engine-scope.ts';
 
 export type Settings = Record<string, unknown>;
 
@@ -45,7 +46,7 @@ export interface ThemesHost {
   write(key: string, value: string): void;
   config(): CharacterConfig;
   now(): number;
-  /** the app's i18n runtime (engine/i18n.js), when it is there */
+  /** the app's i18n runtime (src/features/i18n/application/runtime.ts), when it is there */
   i18n(): I18nRuntime | null;
   /** the session's storage of the try ({ m, until }) */
   readonly session: { get(): unknown; set(p: Preview | null): void };
@@ -53,7 +54,7 @@ export interface ThemesHost {
   setInterval(f: () => void, ms: number): () => void;
 }
 
-/** What the themes use of engine/i18n.js (NoemaI18n): a message in a given locale, and the locale a preference means. */
+/** What the themes use of the i18n runtime (NoemaI18n): a message in a given locale, and the locale a preference means. */
 export interface I18nRuntime {
   t(key: string, params: undefined, locale: string): string;
   /** the offered locale for a language tag, or null */
@@ -108,8 +109,8 @@ export function createThemes(host: ThemesHost) {
       Object.entries({ ...(jsonOf<Settings | null>(host.kv, k, {}) || {}), ...patch }).filter(([x]) => !gone.has(x)),
     );
     host.write(k, JSON.stringify(s));
-    const live = (globalThis as { S?: { settings?: Settings } }).S; // the open engine's copy of the settings
-    if (live?.settings) Object.assign(live.settings, patch);
+    const live = engineSettings(); // the open subject's copy of the settings
+    if (live) Object.assign(live.settings, patch);
   }
   function apply(m: CharacterId = current()): CharacterId {
     const root = host.root;

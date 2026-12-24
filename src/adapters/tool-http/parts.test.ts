@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok } from '../../kernel/result.ts';
-import { readParts, type PartReader } from './parts.ts';
+import { PART_MS, readParts, type PartReader } from './parts.ts';
 
 const refused = (e: NoemaError): boolean => e.params.status === 401;
 const now = (): number => Date.now();
@@ -55,4 +55,18 @@ test('readParts: a denied part is partial and counted; a refused key or another 
   );
   assert.ok(t.ok && !called);
   assert.deepEqual(t.value.partial, [{ key: 'x', code: 'dependency.timeout' }]);
+});
+
+test('readParts: each reader gets its part’s own deadline (U11): its share of the time left, never more than PART_MS', async () => {
+  const T = 1_000_000;
+  const seen: (number | undefined)[] = [];
+  const reader: PartReader[1] = s => {
+    seen.push(s.until);
+    return Promise.resolve(ok(1));
+  };
+  const at = (): number => T;
+  await readParts({ environment: 'real', until: T + 60_000 }, [['a', reader]], { now: at, refused });
+  await readParts({ environment: 'real', until: T + 8_000 }, [['a', reader]], { now: at, refused });
+  await readParts({ environment: 'real' }, [['a', reader]], { now: at, refused });
+  assert.deepEqual(seen, [T + PART_MS, T + 8_000, T + PART_MS]);
 });

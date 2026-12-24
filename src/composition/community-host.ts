@@ -1,6 +1,6 @@
 /**
  * The community screens' host (src/features/community/ui/host.ts) over the app of today: the older scripts' globals
- * (window.Noema of engine/loader.js, NoemaShell, NoemaCloud, NoemaConvos, NoemaThemes, NoemaShell.mt …) and the Roadmap logic
+ * (window.Noema of engine/loader.js, NoemaShell, NoemaCloud, NoemaCore.conversations, NoemaThemes, NoemaShell.mt …) and the Roadmap logic
  * (NoemaCore.roadmaps, by its own types: roadmaps-logic.ts), read when a screen asks, never at load. This is the one file of the community area that knows those names; the
  * phase-3 shell gives the screens a host over its own services instead.
  */
@@ -133,7 +133,7 @@ export function oldAppHost(win: Win, parts: OldAppHostParts): CommunityHost {
         });
       }
     }
-    const cv = g('NoemaConvos');
+    const cv = obj(g('NoemaCore')?.['conversations']);
     const all = cv ? ((await (call<Promise<Any[]>>(cv, 'list', a) ?? Promise.resolve([])).catch(() => [])) as Any[]) : [];
     const live = all.filter(
       r => !r['deleted'] && Array.isArray(r['messages']) && r['messages'].length && (!r['kind'] || r['kind'] === 'tutor'),

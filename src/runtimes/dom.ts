@@ -1,5 +1,5 @@
 /* The DOM helpers of the runtimes that draw in the app's own page (sim-spec@1): an element with its attributes, handlers and
-   children (the same rules as the app's h() of engine/src/10_core.js: null / false attributes are left out, true is an empty
+   children (the same rules as the app's h() of src/features/subject/ui/dom.ts: null / false attributes are left out, true is an empty
    attribute, `class`, an object `style`, on<event> handlers), and SVG elements. Text is always text, never HTML. */
 
 export type Child = Node | string | number | null | undefined | false | readonly Child[];

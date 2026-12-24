@@ -115,7 +115,7 @@ export function protectMath(s: string): { text: string; math: MathPart[] } {
   });
   return { text, math };
 }
-/** The delimiters KaTeX's auto-render looks for on the study pages (engine/src/80_math.js), in its order. */
+/** The delimiters KaTeX's auto-render looks for on the study pages (src/adapters/browser/math-typeset.ts), in its order. */
 const PAGE_MATH: ReadonlyArray<readonly [string, string]> = [
   ['$$', '$$'],
   ['\\[', '\\]'],

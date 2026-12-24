@@ -113,10 +113,7 @@ export function studyBridge(r: Resolver): unknown {
   });
   const models = () => r.get(STUDY);
   return Object.freeze({
-    grade(ex: Exercise, answer: Answer, ctx: { regions?: readonly Region[] } = {}) {
-      const g = unwrapOr(gradeExercise(ex, answer, ctx.regions ? { regions: ctx.regions } : {}));
-      return g.status === 'incomplete' ? { ok: null, score: 0 } : { ok: g.ok, score: g.score, ...g.detail };
-    },
+    grade: gradeAnswer,
     /** The parts of a picture an exercise names (its `targets`, else every part), and whether (x, y) is inside one. */
     targets: (ex: { targets?: unknown }, regions: readonly Region[]): Region[] => targetsOf(ex.targets, regions),
     hits: (region: Region, x: number, y: number): boolean => hits(region, x, y),
@@ -213,6 +210,12 @@ export function catalogBridge(r: Resolver): unknown {
         report: (e, where) => r.get(ERRORS).report(e, { where, severity: 'warning' }),
       }),
   });
+}
+
+/** NoemaCore.study.grade: an answer graded by the study domain → { ok: true | false | null (incomplete), score, …detail } */
+export function gradeAnswer(ex: Exercise, answer: Answer, ctx: { regions?: readonly Region[] } = {}) {
+  const g = unwrapOr(gradeExercise(ex, answer, ctx.regions ? { regions: ctx.regions } : {}));
+  return g.status === 'incomplete' ? { ok: null, score: 0 } : { ok: g.ok, score: g.score, ...g.detail };
 }
 
 export const STUDY_BRIDGE: readonly BridgeExtension[] = [

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://noema-academy.com/schemas/noema.xapi-export.v1.schema.json",
   "title": "noema-academy xAPI export (noema.xapi-export/v1)",
-  "description": "The file NoemaXAPI.exportFile writes (engine/src/43_xapi.js, docs/activities-dev/xapi.md): xAPI 1.0.3 statements of the learner's activity attempts and answers. Only the subset of xAPI that noema-academy emits: an Agent with an account (never mbox, mbox_sha1sum or openid), Activities as objects, UUID ids.",
+  "description": "The file NoemaXAPI.exportFile writes (src/adapters/xapi, docs/activities-dev/xapi.md): xAPI 1.0.3 statements of the learner's activity attempts and answers. Only the subset of xAPI that noema-academy emits: an Agent with an account (never mbox, mbox_sha1sum or openid), Activities as objects, UUID ids.",
   "type": "object",
   "required": ["format", "xapiVersion", "profile", "pack", "registration", "statements"],
   "additionalProperties": false,

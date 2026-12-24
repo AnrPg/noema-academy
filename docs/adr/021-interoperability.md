@@ -13,6 +13,10 @@ credentials (Open Badges 3, Verifiable Credentials).
 - Each standard is an adapter in `src/adapters/` (or `src/interfaces/` when it drives operations) with its own
   anti-corruption layer: no vendor or standard format enters a domain.
 - The device's learning log already exports xAPI; new learner events go there with extensions (error, cause, confidence).
+  That export is the first such adapter (2026-12-24): `src/adapters/xapi` writes the xAPI 1.0.3 statements and the cmi5
+  course structure behind the `LearningRecordFormat` port (`src/ports/learning-record.ts`, with the `ArchiveWriter` that zips
+  a package); the use case `src/features/study/application/learning-record.ts` reads the learning log through it. It replaced
+  `engine/src/43_xapi.js`, whose outputs are its golden test data.
 
 ## Consequences
 

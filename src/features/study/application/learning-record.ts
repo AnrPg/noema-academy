@@ -1,54 +1,64 @@
 /**
- * A subject's ⋮ › Export learning record (xAPI) and Course package for an LMS (cmi5): this subject's activity attempts and
- * answers as an xAPI 1.0.3 file, and its chapters as a cmi5 course structure in a .zip whose AUs open the chapters on the
- * site, with the same ids as the record (docs/INTERACTIVE_XAPI.md). Nothing is sent anywhere; the actor is the account id,
- * never an e-mail. The pack's own subject (title, language) goes with the pack's own chapters, never the name translated
- * for the interface.
+ * The learning record of a subject as files to download (ADR 021, docs/INTERACTIVE_XAPI.md): the record of its attempts and
+ * answers from the learning log, in the format of the LearningRecordFormat port (xAPI 1.0.3), and its course as an LMS
+ * package (cmi5) zipped by the ArchiveWriter port. Nothing is sent anywhere; the actor is the account id, never an e-mail.
  */
+import { ok, type AsyncResult, type Result } from '../../../kernel/result.ts';
+import type { Clock } from '../../../ports/clock.ts';
+import type { ArchiveWriter, LearningRecordFormat, RecordChapter, RecordPack } from '../../../ports/learning-record.ts';
+import type { XapiInput } from '../domain/events/xapi.ts';
 
-/** The writer of the files (NoemaXAPI, engine/src/43_xapi.js). */
-export interface XapiWriter {
-  subjectRecord(o: {
-    attempts: unknown;
-    answers: unknown;
-    pack: unknown;
-    chapters: unknown;
-    accountId: string;
-    site: string | undefined;
-    now: number;
-  }): { name: string; file: unknown } | null;
-  subjectCmi5(o: { pack: unknown; chapters: unknown; site: string | undefined }): { name: string; files: unknown };
-  zip(files: unknown): Promise<Blob>;
+export interface LearningRecordDeps {
+  /** what the record of a subject reads from the learning log (LearningLog.xapi) */
+  readonly log: { xapi(subject: string): AsyncResult<XapiInput> };
+  readonly format: LearningRecordFormat;
+  readonly archive: ArchiveWriter;
+  readonly clock: Clock;
 }
-export interface RecordDeps {
-  /** null: the page has no writer (the ⋮ does not offer the exports) */
-  writer(): XapiWriter | null;
-  /** the subject's attempts and answers in the learning log */
-  attempts(subject: string): Promise<{ attempts: unknown; answers: unknown }>;
-  readonly site: string | undefined;
-  now(): number;
-}
-/** What to export: the pack's subject and chapters. */
+/** the subject: its id in the log, the pack's own subject (title, language) and chapters, the account, the site */
 export interface RecordSubject {
   readonly id: string;
-  readonly pack: unknown;
-  readonly chapters: unknown;
-  readonly account: string;
+  readonly pack?: RecordPack | undefined;
+  readonly chapters?: readonly RecordChapter[] | undefined;
+  readonly accountId: string;
+  readonly site?: string | undefined;
 }
-export type RecordFile = { readonly name: string; readonly blob: Blob } | null;
+/** a file to download */
+export interface DownloadFile {
+  readonly name: string;
+  readonly type: string;
+  readonly bytes: Uint8Array;
+}
 
-/** The xAPI record of a subject (null: nothing to export yet). Rejects when the log cannot be read. */
-export async function xapiRecord(d: RecordDeps, s: RecordSubject): Promise<RecordFile> {
-  const W = d.writer();
-  if (!W) return null;
-  const { attempts, answers } = await d.attempts(s.id);
-  const r = W.subjectRecord({ attempts, answers, pack: s.pack, chapters: s.chapters, accountId: s.account, site: d.site, now: d.now() });
-  return r ? { name: r.name, blob: new Blob([JSON.stringify(r.file, null, 1)], { type: 'application/json' }) } : null;
+export interface LearningRecordExport {
+  /** the record (<id>.xapi.json); null: nothing recorded yet */
+  record(s: RecordSubject): AsyncResult<DownloadFile | null>;
+  /** the course package (<id>.cmi5.zip) */
+  course(s: RecordSubject): AsyncResult<DownloadFile>;
 }
-/** The cmi5 course package of a subject. */
-export async function cmi5Package(d: RecordDeps, s: Omit<RecordSubject, 'account'>): Promise<RecordFile> {
-  const W = d.writer();
-  if (!W) return null;
-  const r = W.subjectCmi5({ pack: s.pack, chapters: s.chapters, site: d.site });
-  return { name: r.name, blob: await W.zip(r.files) };
+
+const packOf = (s: RecordSubject): RecordPack => ({ ...s.pack, id: s.pack?.id ?? s.id });
+
+export function learningRecordExport(d: LearningRecordDeps): LearningRecordExport {
+  return Object.freeze({
+    async record(s: RecordSubject): AsyncResult<DownloadFile | null> {
+      const input = await d.log.xapi(s.id);
+      if (!input.ok) return input;
+      const r: Result<{ name: string; file: unknown } | null> = d.format.record({
+        ...input.value,
+        pack: packOf(s),
+        chapters: s.chapters ?? [],
+        accountId: s.accountId,
+        site: s.site,
+        now: d.clock.now(),
+      });
+      if (!r.ok || !r.value) return r.ok ? ok(null) : r;
+      return ok({ name: r.value.name, type: 'application/json', bytes: new TextEncoder().encode(JSON.stringify(r.value.file, null, 1)) });
+    },
+    async course(s: RecordSubject): AsyncResult<DownloadFile> {
+      const p = d.format.course({ pack: packOf(s), chapters: s.chapters ?? [], site: s.site });
+      const z = await d.archive.zip(p.files);
+      return z.ok ? ok({ name: p.name, type: 'application/zip', bytes: z.value }) : z;
+    },
+  });
 }

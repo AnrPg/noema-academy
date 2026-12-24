@@ -74,7 +74,7 @@ def commons(host, title, page):
     return {'file': big, 'author': strip(md.get('Artist')) or 'see source page', 'license': strip(md.get('LicenseShortName')), 'license_url': strip(md.get('LicenseUrl')), 'page': info.get('descriptionurl') or page}
 
 def page_image(html, base):
-    """The main picture of an HTML page (absolute url) or None (same rules as engine/imglib.js pageImage)."""
+    """The main picture of an HTML page (absolute url) or None (same rules as src/features/images/domain/pictures.ts pageImage)."""
     s = html[:2_000_000]
     generic = lambda x: re.search(r'logo|favicon|sprite|default|placeholder|share|social|stumbleupon|facebook|twitter|banner|brand|avatar|icon', x.split('?')[0].rsplit('/', 1)[-1], re.I)
     for key in ('og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src'):

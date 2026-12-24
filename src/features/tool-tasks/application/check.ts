@@ -11,18 +11,23 @@
  *     engine grades; the snapshot itself is not kept, only its hash goes in the answer's provenance.
  *  4. One event, ToolTaskChecked (ids and counts only, and where the checks came from), in the caller's unit of work; an
  *     institution's task (tenantId) also gets an entry in that tenant's audit log, failed checks too (the reason code only).
- *  A repeated Idempotency-Key answers the first receipt (the operation bus), so a retried check does not observe again.
+ *  A repeated Idempotency-Key answers the first receipt (the operation bus), so a retried check does not observe again; the
+ *  receipt keeps ok and found per assertion, never `got` (replayData, marked receipt.reduced: review T28).
  *  Each person has a rate of their own for this operation (`limiter`, 30 a minute in api.ts) and at most two at a time.
  *
  *  Where the checks come from (docs/adr/057 "Assertions from the published pack", review T3): the server grades with the
  *  published pack's checks, pass and queries, never with the device's list, whenever the grade can count for someone else —
  *  an institution's task (tenantId, which writes the tenant's audit log) or a task that names its pack (publisher and
- *  subject). Such a check whose pack, or task in it, cannot be read is REFUSED (input.constraint, rule tool.published), never
- *  graded with the device's list. Only a learner's own unpublished or local pack is graded with the list the device sends: the
+ *  subject). Such a check whose pack, or task in it, cannot be read is REFUSED (input.constraint, rule tool.published, with
+ *  params.reason unnamed · no-source · unreadable · no-task · other-tool, never retryable: review U5), never graded with the
+ *  device's list; only a store that is down for now answers dependency.unavailable, retryable. A published grade answers
+ *  `pack` {sha256, version?, differs}: differs when the device's copy (packVersion, or its list of checks without labels) is
+ *  not the published one, so the device can ask the learner to update the course (review U6). Only a learner's own unpublished or local pack is graded with the list the device sends: the
  *  answer and the event say `assertionsFrom: "device"`, a grade that proves nothing to anyone but the learner, and it never
  *  reaches a tenant's audit log. With the published checks, hintsUsed is clamped to the hints the task has.
  *  A link test (`probe`, docs/TOOL_TASKS.md §16) observes only the part its one assertion names and emits no event and no
- *  audit entry (review T19).
+ *  audit entry (review T19). At most TOOL_LIM.patterns "matches" per task, and all the patterns of one check share one step
+ *  budget and PATTERN_LIM.checkMs of the clock (review U2).
  *  A tool whose hosts differ per learner (Databricks, Foundry) needs `host`, one of the tool's own (hostProblem); the
  *  server's fetch also refuses a name that resolves to a private address (src/adapters/tool-http/pinned-fetch.ts).
  */
@@ -30,7 +35,16 @@ import { NoemaError } from '../../../kernel/errors.ts';
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { assertionProblems, hostProblem, parsePath, type Assertion, type ToolEnvironment } from '../../../contracts/tool-task.ts';
+import {
+  assertionListProblem,
+  assertionProblems,
+  hostProblem,
+  jsonEqual,
+  parsePath,
+  type Assertion,
+  type Json,
+  type ToolEnvironment,
+} from '../../../contracts/tool-task.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -66,6 +80,7 @@ interface CheckInput {
   readonly scope?: string;
   readonly queries?: readonly ToolQuery[];
   readonly publisher?: string;
+  readonly packVersion?: string;
   readonly assertions: readonly Assertion[];
   readonly hintsUsed: number;
   readonly pass?: number;
@@ -83,6 +98,20 @@ export const partsOf = (assertions: readonly Assertion[]): string[] => {
 };
 
 const constraint = (rule: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule } });
+
+/** why a check that needs its published pack is refused (rule tool.published, params.reason; review U5): never retryable,
+    so the device says what to do (update the course, ask its author) instead of "Try again" */
+export type UnpublishedReason = 'unnamed' | 'no-source' | 'unreadable' | 'no-task' | 'other-tool';
+const unpublished = (reason: UnpublishedReason, message: string): NoemaError =>
+  new NoemaError('input.constraint', message, { params: { rule: 'tool.published', reason } });
+
+/** an assertion as it grades: without its label, which a translated copy of the pack words differently */
+const graded = (as: readonly Assertion[]): Json =>
+  as.map(a => {
+    const c: { -readonly [K in keyof Assertion]?: Assertion[K] } = { ...a };
+    delete c.label;
+    return c;
+  });
 
 export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): void {
   const running = new Map<string, number>();
@@ -137,7 +166,7 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
     let queries = input.queries;
     let hintsUsed = input.hintsUsed;
     let from: 'published' | 'device' = 'device';
-    let packSha: string | null = null;
+    let pack: { readonly sha256: string; readonly version?: string; readonly differs: boolean } | null = null;
     const audit = async (outcome: 'ok' | 'failed', reasons: readonly string[]): Promise<void> => {
       if (!input.tenantId || input.probe) return;
       const tenantId = input.tenantId;
@@ -152,32 +181,40 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       };
       if (!input.publisher || !input.subject)
         return refused(
-          constraint(
-            'tool.published',
-            'an institution’s task is graded with its published pack’s checks: name the pack (publisher and subject)',
-          ),
+          unpublished('unnamed', 'an institution’s task is graded with its published pack’s checks: name the pack (publisher and subject)'),
         );
-      if (!d.published)
-        return refused(constraint('tool.published', 'this server cannot read published packs, so it cannot grade this task'));
+      if (!d.published) return refused(unpublished('no-source', 'this server cannot read published packs, so it cannot grade this task'));
       const found = await d.published.find({ publisher: input.publisher, subject: input.subject, activityId: input.activityId });
-      if (!found.ok) return refused(found.error);
+      // a store that is down for now stays retryable; a pack it cannot read (too large, not JSON, refused) is not
+      if (!found.ok)
+        return refused(
+          found.error.retryable ? found.error : unpublished('unreadable', `the published pack cannot be read: ${found.error.message}`),
+        );
       if (!found.value)
         return refused(
-          constraint(
-            'tool.published',
+          unpublished(
+            'no-task',
             `no published task ${input.activityId} in that pack: its checks are taken from the published pack, never from the device`,
           ),
         );
       if (found.value.tool !== input.tool)
-        return refused(constraint('tool.published', `the published task ${input.activityId} is for ${found.value.tool}`));
+        return refused(unpublished('other-tool', `the published task ${input.activityId} is for ${found.value.tool}`));
+      // the device's copy of the course and the published pack can drift apart (review U6): say so, so the device can tell
+      // the learner to update the course (its steps, labels and "want" come from its copy)
+      const differs =
+        (input.packVersion !== undefined && input.packVersion !== (found.value.packVersion ?? '')) ||
+        !jsonEqual(graded(input.assertions), graded(found.value.assertions));
+      pack = { sha256: found.value.packSha256, ...(found.value.packVersion ? { version: found.value.packVersion } : {}), differs };
       assertions = found.value.assertions;
       pass = found.value.pass;
       queries = found.value.queries;
       if (found.value.hints !== undefined) hintsUsed = Math.min(hintsUsed, found.value.hints);
       from = 'published';
-      packSha = found.value.packSha256;
     }
     if (!assertions.length) return err(new NoemaError('input.invalid', 'the task has no checks', { params: { path: '/assertions' } }));
+    // at most TOOL_LIM.patterns "matches" (review U2): the device's list, and the published one
+    const listWhy = assertionListProblem(assertions);
+    if (listWhy) return err(new NoemaError('input.invalid', `assertions: ${listWhy}`, { params: { path: '/assertions' } }));
     if (desc.learnerHost) {
       const why = hostProblem(input.host, desc.apiHosts);
       if (why) return err(new NoemaError('input.invalid', `host: ${why}`, { params: { path: '/host', rule: 'tool.host' } }));
@@ -219,9 +256,10 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       await audit('failed', [e.code]);
       return err(e);
     }
-    const graded = tool.check(assertions, seen.value, { hintsUsed, ...(pass !== undefined ? { pass } : {}) });
-    if (!graded.ok) return graded;
-    const report = graded.value;
+    // the clock bounds the time all the patterns of the check share on this event loop (review U2)
+    const checked = tool.check(assertions, seen.value, { hintsUsed, now: d.now, ...(pass !== undefined ? { pass } : {}) });
+    if (!checked.ok) return checked;
+    const report = checked.value;
     const answer = {
       score: report.score,
       passed: report.passed,
@@ -230,15 +268,26 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       observedAt: new Date(seen.value.at).toISOString(),
       ...(seen.value.partial ? { partial: seen.value.partial } : {}),
       assertionsFrom: from,
+      ...(pack ? { pack } : {}),
     };
     const provenance = {
       snapshot: sha256Hex(JSON.stringify(seen.value.data)),
       tool: `${desc.id} ${input.environment}`,
       assertions: from,
-      ...(packSha ? { pack: packSha } : {}),
+      ...(pack ? { pack: pack.sha256 } : {}),
     };
     // a link test: no event for the learning analytics, no audit entry
-    if (input.probe) return ok({ data: { ...answer, probe: true }, noop: true, provenance });
+    // a replay of this key answers ok and found per assertion, never `got` (what was read from the learner's account): the
+    // receipt the bus keeps holds this reduced copy only (review T28)
+    const replayData = {
+      ...answer,
+      results: answer.results.map(r => {
+        const c = { ...r };
+        delete c.got;
+        return c;
+      }),
+    };
+    if (input.probe) return ok({ data: { ...answer, probe: true }, noop: true, provenance, replayData: { ...replayData, probe: true } });
     const held = report.results.filter(r => r.ok).length;
     const ev: CloudEvent = {
       specversion: '1.0',
@@ -272,6 +321,6 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
           reasons: [report.passed ? 'passed' : 'not_passed'],
         });
     });
-    return ok({ data: answer, events: [ev.id], provenance });
+    return ok({ data: answer, events: [ev.id], provenance, replayData });
   }
 }

@@ -9,6 +9,8 @@ import type { createJobs } from '../../features/roadmaps/application/jobs.ts';
 import type { shareBasics } from '../../features/roadmaps/application/roadmap-services.ts';
 import type { createImport } from '../../features/roadmaps/application/import.ts';
 import type { createSourcePlan } from '../../features/roadmaps/application/source-plan.ts';
+import type { AsyncResult } from '../../kernel/result.ts';
+import type { Picture, SearchOptions, SearchResult } from '../../features/images/application/index.ts';
 
 export interface CheckResult {
   errors: string[];
@@ -107,28 +109,12 @@ export interface NoemaLLM {
   parseJSON(raw: string): unknown;
 }
 
-/* ---------- pictures (engine/imglib.js) ---------- */
-export interface Picture {
-  bytes: Uint8Array;
-  w: number;
-  h: number;
-  mime: string;
-  url: string;
-  page?: string;
-}
-export interface ImageHit {
-  title?: string;
-  w?: number;
-  h?: number;
-  source: string;
-  license?: string;
-  credit?: string;
-  url: string;
-  page?: string;
-}
+/* ---------- pictures (src/features/images, wired by src/composition/images.ts) ---------- */
+export type { Picture } from '../../features/images/application/index.ts';
+export type { ImageHit } from '../../features/images/domain/hits.ts';
 export interface NoemaImgLib {
-  searchImages(q: string, o: { n: number; sources: string[] | null }): Promise<{ results: ImageHit[]; errors: Record<string, string> }>;
-  fetchPicture(url: string): Promise<Picture>;
+  searchImages(q: string, o: SearchOptions): Promise<SearchResult>;
+  fetchPicture(url: string): AsyncResult<Picture>;
   previewUrl(url: string): string | null;
 }
 

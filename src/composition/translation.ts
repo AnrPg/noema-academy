@@ -7,8 +7,8 @@
  *                                 useProvider(mock | null) (tests) · PUBLIC_KINDS · DEFAULTS
  *   NoemaShell.mt (build/ui.js)   its screens (src/composition/translation-ui.ts)
  *
- * The providers are the learner's own keys on this device only (Claude: engine/claude.js Key; Gemini: the device's key,
- * never the key the app ships with), called through engine/llm.js; the settings are a:settings.mt, written through
+ * The providers are the learner's own keys on this device only (Claude: NoemaCore.ai.claude Key; Gemini: the device's key,
+ * never the key the app ships with), called through NoemaCore.ai.llm (src/composition/ai.ts); the settings are a:settings.mt, written through
  * NoemaThemes.putSettings so they sync.
  */
 import { webJsonStore } from '../adapters/browser/json-store.ts';

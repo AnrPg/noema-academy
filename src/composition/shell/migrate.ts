@@ -24,7 +24,7 @@ interface Deps {
   /** the app's IndexedDB (core.ts IDB) */
   readonly idb: Store;
   readonly indexedDB: () => IDBFactory | undefined;
-  /** the conversations' schema now (engine/convos.js) */
+  /** the conversations' schema now (src/features/tutor/domain/record.ts) */
   readonly convoSchema: () => string;
   readonly learning: { account(): string | null; hasProgress(subject: string): boolean };
   /** told once the old progress is in */

@@ -1,7 +1,7 @@
 /* What the runtimes that compute (sim-spec@1, html-app@1's engines) get from the app through the RuntimeHost: the engines the
    activity core has (its own, formula@1 and wasm@1, then the engine library's once loaded), the expression language, the
    content checks of sim-spec@1 and the pack's parts. Shapes only: the runtimes never import the engine library or the content
-   checks (they are other layers); the core hands them over (engine/src/32_activities.js HOST). */
+   checks (they are other layers); the core hands them over (src/features/activities/application/core.ts HOST). */
 
 /** the names an expression reads */
 export type Env = Record<string, unknown>;

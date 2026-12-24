@@ -3,7 +3,7 @@
  * loader opened and the learner's progress in it, the frame (crumbs, ⋮, sheets, toasts), the character's reactions, and
  * the features of the other areas that live on these screens (a Roadmap's step, interactive activities, 文A language
  * help, the subject's sharing and export, the search's rounds, ⚑ problem reports). One adapter implements it per app:
- * today the older engine's (engine/src/40_views.js `studyHost()`), once the shell owns loading a pack the new root's.
+ * today the older engine's (src/composition/subject-engine.ts), once the shell owns loading a pack the new root's.
  * The screens never reach a global: what is not here, they do not use.
  */
 import type { Course } from '../domain/course.ts';
@@ -93,7 +93,7 @@ export interface FramePort {
 export interface FeedbackPort {
   beep(kind: 'ok' | 'bad' | 'win' | 'tap'): void;
   confetti(n?: number): void;
-  /** a big reaction of the character (rare: engine/react.js decides): goal, level, chapter, boss, bosswin, node, perfect, gym, timer, timerwin */
+  /** a big reaction of the character (rare: src/features/shell/domain/reactions.ts decides): goal, level, chapter, boss, bosswin, node, perfect, gym, timer, timerwin */
   big(kind: string): void;
   /** the small reaction to an answer */
   answered(ok: boolean, o: { readonly hard: boolean }): void;
@@ -160,7 +160,7 @@ export interface SearchRoundPort {
   readonly page: string;
 }
 
-/** The files of the subject's sources on this device or in the cloud (engine/srcfiles.js). */
+/** The files of the subject's sources on this device or in the cloud (NoemaSrcFiles, src/features/source-files). */
 export interface SourceFilesPort {
   /** can the source be opened: a stored file, or a web address (url) */
   available(s: SourceInfo): { readonly url?: string; readonly stored: boolean } | null;

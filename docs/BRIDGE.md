@@ -49,6 +49,8 @@ never entries: `checkBridge` rejects them. Every entry lists the forms it appear
 pack**; a word with two meanings here (*order*: a purchase in the e-shop example; the sequence of commits) has two senses,
 and an **anchor** picks the sense at a given place.
 
+Where the word linking lives now (2026-12, P4): `src/features/bridges/domain/words.ts` finds the words (pure; `NoemaCore.bridges.wordlink` in Node and tests) and `src/features/bridges/ui/words.ts` wraps them in the page; `engine/wordlink.js` was deleted.
+
 Matching (runtime, `engine/wordlink.js`): the text is cut into words (letters, marks, digits; `'` and `-` inside a word),
 compared folded (accents, case, final sigma do not matter), and **the longest entry that starts at a word wins**; the words
 of a multi-word entry may be separated by spaces only. Where an anchor of the block matches (its quote with its

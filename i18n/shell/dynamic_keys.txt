@@ -3,7 +3,7 @@ sh.dom_*       # engine/shell.js: L('dom_' + domain) — domain groups on the pu
 sh.group_*     # engine/shell.js: L('group_' + g) — character groups on the Character page
 sh.mode*       # engine/src/20_ai.js: SL('mode' + MODE_WORDS[k]) and SL('mode' + … + 'Sub'); engine/shell.js cvMode()
 sh.greet*      # engine/src/20_ai.js: SL('greet' + MODE_WORDS[mode]) — the tutor's first message per mode
-sh.rx.*        # engine/react.js: NoemaShell.L('rx.' + occasion) — the character's reactions
+sh.rx.*        # src/features/shell/ui/reactions.ts (formerly engine/react.js): NoemaShell.L('rx.' + occasion) — the character's reactions
 sh.sr_*   # src/features/search/ui: t("sh.sr_" + k)
 sh.bm_*   # 🔖 src/features/study/ui/bookmarks.ts (app.L('bm_' + …)), src/features/bookmarks/ui/page.ts (t('sh.bm_' + k))
 sh.mm_*   # 🎬 src/features/study/ui/media.ts, learner-media.ts, section.ts, exercise/card.ts (app.L('mm_' + …))

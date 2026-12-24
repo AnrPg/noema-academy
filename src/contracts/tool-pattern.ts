@@ -21,7 +21,12 @@ export const PATTERN_LIM = Object.freeze({
   /** instructions of the compiled program (repetitions written out) */
   program: 2000,
   /** thread steps one match may take before it gives up (fails); bounded anyway by length × program */
-  steps: 4_000_000,
+  steps: 1_000_000,
+  /** thread steps ALL the matches of one check share (review U2: a budget per assertion let one legal check of 40 patterns
+      run 160 million steps, about 2.2 s of the API's event loop); a match that finds the budget spent fails */
+  checkSteps: 1_000_000,
+  /** and the time they share, in ms, where the caller gives a clock: a match that starts later fails the same way */
+  checkMs: 25,
 });
 
 type Test = (c: number) => boolean;

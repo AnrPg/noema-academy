@@ -1,7 +1,7 @@
 /**
  * The door of build/tools.js in build/runtimes.js (review T22): tool-task@1's plugin, whose entry runs build/tools.js (the
  * file next to build/runtimes.js) the first time a tool task needs its runtime, and takes the runtime it hands over
- * (globalThis.__noemaToolsPiece, src/composition/tools-piece.ts). The frame's Settings › Linked tools reaches the same piece
+ * (globalThis.__noemaToolsPiece, src/composition/tools-piece.ts). The frame's Settings › Accounts reaches the same piece
  * by loading tool-task@1 (src/composition/shell/tools-page.ts). The other activities never load it.
  */
 import { NoemaError } from '../kernel/errors.ts';

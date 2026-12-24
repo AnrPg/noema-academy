@@ -53,7 +53,7 @@ CREATE INDEX IF NOT EXISTS ix_blocks_text ON blocks(subject_id, type);
 LEGACY_BACKUP_FORMATS = ('learning-quest-backup', 'noema-lite-backup')   # files of the app's earlier names (ADR 059)
 EXCLUDE_DIRS = {'.git', 'dist', 'data', 'node_modules', '__pycache__', '_to_delete'}
 # the generated files (the "generated" block of .gitignore): rebuilt from the sources by tools/build.py, so never stored as files
-GENERATED = ('build/*', 'engine/engine.js', 'engine/engine.css', 'engine/langui.js', 'engine/langui.css', 'engine/authoring.js',
+GENERATED = ('build/*', 'engine/engine.js', 'engine/engine.css', 'engine/langui.js', 'engine/langui.css',
              'engine/activity_author_schemas.js', 'engine/i18n/*', 'library/registry.js',
              'library/subjects/*/pack.js', 'library/subjects/*/pack.json', 'library/subjects/*/tr.*.js', 'library/subjects/*/tr.*.json',
              'library/subjects/*/bridge.*.js', 'library/languages/*/course.pack.js', 'library/languages/*/course.profiles.js',

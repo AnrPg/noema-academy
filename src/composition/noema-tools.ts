@@ -31,6 +31,8 @@ import { createAuthoring } from '../features/author/application/index.ts';
 import { schemaApi } from '../features/author/domain/schema.ts';
 import { FACADE_OPS } from './noema-tools-facade.ts';
 import { LANG_OPS } from './noema-tools-lang.ts';
+import { createI18nRuntime, type I18nRuntime } from '../features/i18n/application/runtime.ts';
+import type { MessageFormatClass } from '../ports/i18n.ts';
 
 /** the rule switches (src/features/content/domain/switches.ts RULE_SWITCHES, and the answer-leak gate LEAKS.enforced):
     NOEMA_RULE_SWITCHES='{"glossary": true, "minigames": true, "leaks": true}' overrides them for this run (the Python tests of
@@ -288,6 +290,24 @@ export { engines };
     author over the engines, checks and words it is given (createAuthoring) */
 export const schemaForm = schemaApi;
 export const authoring = createAuthoring;
+/** the app's i18n runtime in English (tools/i18n/node.js load(): Node has no account and no screen, so its words never
+    depend on the machine's language): the English catalog and intl-messageformat are given */
+export function englishI18n(o: { messages: Readonly<Record<string, string>>; IntlMessageFormat: MessageFormatClass }): I18nRuntime {
+  return createI18nRuntime({
+    catalogs: { en: { m: o.messages } },
+    messageFormat: () => o.IntlMessageFormat,
+    config: () => ({}),
+    hostname: () => '',
+    languages: () => ['en'],
+    settings: () => ({}),
+    loadCatalog: () => Promise.resolve(false),
+    apply: () => undefined,
+    now: () => Date.now(),
+    warn: m => {
+      process.stderr.write(m + '\n');
+    },
+  });
+}
 
 const isMain = typeof require !== 'undefined' && require.main === module;
 if (isMain)

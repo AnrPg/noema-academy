@@ -1,5 +1,5 @@
 /* The engine library of the app (window.NoemaCore.engines): the expression language and the catalogue at once, every engine as a
-   plugin loaded the first time something needs it — the activity core before it mounts an activity (engine/src/32_activities.js),
+   plugin loaded the first time something needs it — the activity core before it mounts an activity (src/features/activities/application/core.ts),
    the pack checker before it checks a pack (NoemaPackCheck.enginesNamed), the activity author before its forms. A loaded engine is
    its module with its registered engine: the shape ACT.registerEngine takes, with its Worker bundle as text (workerSource). */
 import { createPluginRegistry, type PluginRegistry, type Support } from '../plugins/index.ts';

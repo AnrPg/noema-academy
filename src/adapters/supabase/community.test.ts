@@ -34,7 +34,7 @@ after(() => {
   srv?.close();
 });
 
-/** A new person, signed up on the emulator, with the session kept as engine/cloud.js keeps it. */
+/** A new person, signed up on the emulator, with the session kept as NoemaCloud (src/composition/cloud.ts) keeps it. */
 async function person(name: string): Promise<{ rest: Rest; email: string }> {
   const email = `${name.toLowerCase()}-${globalThis.crypto.randomUUID().slice(0, 8)}@example.org`;
   const res = await fetch(base + '/auth/v1/signup', {

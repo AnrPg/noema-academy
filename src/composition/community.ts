@@ -1,6 +1,6 @@
 /**
  * The community features in the browser root (docs/SEARCH.md, docs/VAULT.md, docs/SOCIAL.md, docs/REPORTS.md): their
- * tokens, the Supabase adapters of their ports (one SupabaseClient sharing the sign-in of engine/cloud.js), and their names
+ * tokens, the Supabase adapters of their ports (one SupabaseClient sharing the sign-in of NoemaCloud (src/composition/cloud.ts)), and their names
  * on the phase bridge. The bridge speaks the old screens' language: plain values, promises that reject with a NoemaError.
  *
  *   NoemaCore.search        the query side: fold · foldMap · toneNumbers · forms · matches · searchTerms · TYPES · ORDER ·

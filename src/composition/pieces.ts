@@ -53,3 +53,6 @@ export function pieceLoader<T>(script: string | undefined, name: string, key: st
 
 /** Where build/lang-activities.js leaves its mount function (src/composition/lang-activities.ts, area5.ts). */
 export const AREA5_PIECE_KEY = '__noemaLangActivitiesPiece';
+
+/** Where build/pack-builder.js leaves its module (src/composition/pack-builder.ts, ai.ts). */
+export const PACK_BUILDER_PIECE_KEY = '__noemaPackBuilderPiece';

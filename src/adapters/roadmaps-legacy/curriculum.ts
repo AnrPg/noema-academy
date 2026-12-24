@@ -3,7 +3,7 @@
  * today: the account's keys (Noema.kv writes, so they sync; NoemaCore.storage reads), the words (NoemaI18n, else the
  * English catalog, else the key), the AI (NoemaLLM), the Claude skill jobs (NoemaClaude), the stored files (NoemaSrcFiles),
  * the viewer, the learning log's fold and the error journal (NoemaCore), the library (Noema), the cloud (NoemaCloud), the
- * in-browser pack generator (NoemaPackGen), a shared Roadmap's claims (NoemaCurShare) and the page's visibility.
+ * in-browser pack generator (NoemaCore.packgen), a shared Roadmap's claims (NoemaCurShare) and the page's visibility.
  *
  * Every global is read at call time, from `page()`: the window in the app, the connector's scope for the app files it
  * runs, a vm's window in the node suites. Nothing is touched when this module is imported. A later phase replaces this
@@ -46,6 +46,7 @@ export interface CurriculumGlobals {
     toast?(text: string, ms?: number): unknown;
   };
   NoemaCore?: {
+    packgen?: { generate(o: object): Promise<unknown> };
     storage?: {
       kv: {
         get(k: string): string | null;
@@ -92,7 +93,6 @@ export interface CurriculumGlobals {
     link(acc: string | null, subj: string, srcId: string, ref: object, meta: object): unknown;
   };
   NoemaCloud?: { session?(): unknown; push(acc: string | null): Promise<unknown> };
-  NoemaPackGen?: { generate(o: object): Promise<unknown> };
   NoemaCurShare?: {
     taken(c: unknown, nid: string): unknown;
     isMember(c: unknown): unknown;
@@ -347,8 +347,8 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals, o: { share?
     },
     packGen: {
       generate: (o: object): Promise<unknown> => {
-        const G = page().NoemaPackGen;
-        if (!G) throw missing('NoemaPackGen');
+        const G = page().NoemaCore?.packgen;
+        if (!G) throw missing('NoemaCore.packgen');
         return G.generate(o);
       },
     },

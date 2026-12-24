@@ -2,7 +2,7 @@
 import { argStr, fail, type Tool } from '../tool.ts';
 import type { Content } from '../tool.ts';
 import type { Picture } from '../engine/api.ts';
-import { message, toBase64 } from '../util.ts';
+import { toBase64 } from '../util.ts';
 
 export const tool: Tool = {
   definition: {
@@ -34,16 +34,18 @@ export const tool: Tool = {
     const u = argStr(args, 'url');
     if (!/^https?:\/\//.test(u)) return fail('url must start with http(s)://');
     const IMGL = ctx.engine.imgLib;
-    let p: Picture;
-    try {
-      p = await IMGL.fetchPicture(u);
-    } catch (e) {
-      return fail(`Could not get the picture: ${message(e)}. Take another candidate (noema_image_search), or give the image file url.`);
-    }
+    const got = await IMGL.fetchPicture(u);
+    if (!got.ok)
+      return fail(
+        `Could not get the picture: ${got.error.message}. Take another candidate (noema_image_search), or give the image file url.`,
+      );
+    const p = got.value;
     let show: Picture | null = p;
     if (p.bytes.byteLength > 3.5e6 || Math.max(p.w, p.h) > 2600) {
-      const pv = IMGL.previewUrl(p.url);
-      show = pv ? await IMGL.fetchPicture(pv).catch(() => null) : null;
+      // a smaller rendering only to look at: without it the picture is still fine for the pack (said below)
+      const pv = IMGL.previewUrl(p.url),
+        small = pv ? await IMGL.fetchPicture(pv) : null;
+      show = small?.ok ? small.value : null;
     }
     const small = Math.max(p.w, p.h) < 800,
       mid = argStr(args, 'media_id') || 'web-' + Date.now().toString(36);

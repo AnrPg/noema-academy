@@ -1,6 +1,6 @@
 /**
  * Anti-corruption layer, errors: a failed Supabase answer (GoTrue, PostgREST, Storage) → a NoemaError with a contract
- * code (docs/i18n.md §6.2). The same classification engine/cloud.js `codeOf` makes; the `.message` stays the server's
+ * code (docs/i18n.md §6.2). The same classification NoemaCloud (src/composition/cloud.ts) `codeOf` makes; the `.message` stays the server's
  * own English (codes marked "server's words" in §6.2 show the catalog's words in the UI).
  */
 import { NoemaError, type ErrorCode, type ErrorParams } from '../../kernel/errors.ts';

@@ -90,6 +90,8 @@ Unchanged, except "Ask <character>": on every kind of exercise (a question, a fl
 drills and the Lightning round are in reading mode. The run summary, the daily goal, a new level, a beaten boss, a
 mastered station and the last 5 seconds of a timed round can bring a big reaction of the character (at most one every
 3 minutes, milestones always; Me › Language & appearance › How much game: playful / calm / off).
+The reactions are `src/features/shell/domain/reactions.ts` (their rules) and `src/features/shell/ui/reactions.ts` (Lit, the
+same stage and props; window.NoemaReact), since engine/react.js was deleted (2026-12-23).
 In a run (#/run), ‹ and › beside the counter look back at the exercises already met in that round, view only: each
 as it was left (the answer given, its feedback), tagged “View only”, nothing in it can be changed; “Back to exercise N”
 (or ›) returns to the one in play, as it was (tests/run_preview.js).
@@ -326,4 +328,4 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
-**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync.
+**Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).

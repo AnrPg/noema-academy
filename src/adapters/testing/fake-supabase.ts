@@ -38,6 +38,15 @@ export interface FakeSupabase {
 const J = (status: number, body: unknown): Response =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+/** PostgREST's in.(…) list: double-quoted values with \\ and \" escaped, or bare ones. */
+function inList(arg: string): string[] {
+  const body = arg.replace(/^\(/, '').replace(/\)$/, ''),
+    out: string[] = [];
+  const re = /"((?:[^"\\]|\\.)*)"|([^,]+)/g;
+  for (let m = re.exec(body); m; m = re.exec(body)) out.push(m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] ?? ''));
+  return out;
+}
+
 export function fakeSupabase(base = 'https://proj.supabase.test', options: { readonly now?: () => number } = {}): FakeSupabase {
   const now = options.now ?? Date.now;
   const users = new Map<string, User>(),
@@ -200,13 +209,14 @@ export function fakeSupabase(base = 'https://proj.supabase.test', options: { rea
       if (path === '/rest/v1/noema_kv') {
         const w = who();
         if (w instanceof Response) return w;
-        const filters = [...q.entries()].filter(([k]) => !['select', 'order', 'limit', 'on_conflict'].includes(k));
+        const filters = [...q.entries()].filter(([k]) => !['select', 'order', 'limit', 'offset', 'on_conflict'].includes(k));
         const matches = (r: Row): boolean =>
           r.user_id === w.id &&
           filters.every(([k, v]) => {
             const [op, ...rest] = v.split('.'),
               arg = rest.join('.'),
               field = textOf(Reflect.get(r, k));
+            if (op === 'in') return inList(arg).includes(field);
             return op === 'eq' ? field === arg : op === 'gt' ? field > arg : op === 'like' ? like(arg, field) : false;
           });
         const out = (rs: Row[]): Response =>
@@ -216,7 +226,9 @@ export function fakeSupabase(base = 'https://proj.supabase.test', options: { rea
           );
         if (method === 'GET') {
           let rs = rows.filter(matches).sort((a, b) => (a.key < b.key ? -1 : 1));
-          const lim = q.get('limit');
+          const off = Number(q.get('offset') ?? 0),
+            lim = q.get('limit');
+          rs = rs.slice(off);
           if (lim) rs = rs.slice(0, Number(lim));
           return out(rs);
         }

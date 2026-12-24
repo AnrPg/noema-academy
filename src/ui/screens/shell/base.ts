@@ -10,7 +10,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { MessageParams } from '../../../ports/i18n.ts';
 import { NoemaElement } from '../../core/element.ts';
 
-/** The pictures of the characters and the line icons (engine/art.js: the app's own SVG, never someone else's text). */
+/** The pictures of the characters and the line icons (src/ui/art: the app's own SVG, never someone else's text). */
 export interface ShellArt {
   svg(key: string, cls?: string): string;
   mascot(m: string, w?: number, h?: number): string;

@@ -135,3 +135,29 @@ test("Gemini errors → ai.* codes whose English words are the catalog's", async
   const nokey = await geminiAI({ apiKey: '', fetch: () => Promise.resolve(new Response('')) }).chat({ messages: [] });
   assert.ok(!nokey.ok && nokey.error.message === arb['err.ai.no_key.gemini']);
 });
+
+test('a web-grounded answer: Google Search as a tool, the pages it used as sources', async () => {
+  const body = geminiBody({ messages: [{ role: 'user', content: [{ type: 'text', text: 'q' }] }], webSearch: true }, 'gemini-x', false);
+  assert.deepEqual(body['tools'], [{ google_search: {} }]);
+  const ai = geminiAI({
+    apiKey: 'g',
+    fetch: () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: { parts: [{ text: 'brief' }] },
+                finishReason: 'STOP',
+                groundingMetadata: { groundingChunks: [{ web: { title: 'T', uri: 'https://t' } }, { web: { uri: 'https://t' } }] },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+  });
+  const r = await ai.chat({ messages: [{ role: 'user', content: [{ type: 'text', text: 'q' }] }], webSearch: true });
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.sources, [{ title: 'T', url: 'https://t' }]);
+});

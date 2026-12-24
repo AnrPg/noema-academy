@@ -37,6 +37,7 @@ export const envelope = (data: JsonSchema): JsonSchema => ({
         at: { type: 'string' },
         events: { type: 'array', items: { type: 'string' } },
         replayed: { type: 'boolean' },
+        reduced: { type: 'boolean' },
       },
     },
     reasons: { type: 'array' },

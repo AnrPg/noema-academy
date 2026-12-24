@@ -1,6 +1,6 @@
 /**
  * THE APP'S UI ROOT (phase 3; src/composition/ui.ts is its entry, built to build/ui.js and loaded right after
- * build/app.js and engine/i18n.js): it publishes the phase bridge's UI half — window.Noema (the app's core for the
+ * build/app.js (with the i18n runtime)): it publishes the phase bridge's UI half — window.Noema (the app's core for the
  * older screens), window.NoemaThemes (the character on the page) and window.NoemaShell (the frame's host) — dresses the
  * page in the learner's character at once, hands NoemaCore.notify the kit's toaster, and, once the page has loaded,
  * starts the app: who is learning, the account's language, the frame and its router, the subject's engine.
@@ -35,7 +35,7 @@ import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
 import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
-import { toolTasksOn, toolsPage } from './shell/tools-page.ts';
+import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -48,6 +48,9 @@ import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
 import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
+import { artDoor } from './art-door.ts';
+import type { Art } from '../ui/art/types.ts';
+import { engineSettings } from './engine-scope.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
 import { defineCommunityArea, installCommunity } from './community-area.ts';
@@ -63,6 +66,8 @@ export interface App {
     readonly roadmaps: RoadmapDialogs;
     readonly workshop: WorkshopDoor;
   };
+  /** the pictures of the characters for the older screens (window.NoemaArt, src/composition/art-door.ts) */
+  readonly art: Art;
   start(): Promise<void>;
 }
 interface AppExtras extends Partial<RoadmapsPublished> {
@@ -90,6 +95,9 @@ export function createApp(win: Window = window): App {
     roadmaps = roadmapDialogsDoor(roadmapsData, noemaI18n(), { customElements: win.customElements }, uiScript, (e, where) => {
       core.errors.report(e, { where, severity: 'warning' });
     });
+  // the pictures of the characters (build/art.js) load from now on, beside the rest of the page; start() waits for them
+  const art = artDoor((document.currentScript as HTMLScriptElement | null)?.src);
+  art.load().catch(() => undefined); // a failure here is tried again and reported by start(), which waits for the pictures
   const N = createCore(core) as NoemaCoreObject & NoemaAreas & AppExtras;
   const session = {
     get: (): unknown => {
@@ -219,6 +227,7 @@ export function createApp(win: Window = window): App {
   /* ---------------- the frame's host ---------------- */
   const shell = createHost({
     kv: core.storage.kv,
+    art: () => art.shell(),
     themes,
     account: () => N.account,
     subject: () => N.subject,
@@ -677,11 +686,11 @@ export function createApp(win: Window = window): App {
   };
   /** account settings (a:settings, synced), and the open subject's copy (S.settings) kept in step */
   const putS = (patch: Record<string, unknown>): void => {
-    const live = W().S;
-    if (live?.settings) {
+    const live = engineSettings(); // the open subject's copy of the settings (engine scope)
+    if (live) {
       Object.assign(live.settings, patch);
       try {
-        W().flushSave?.();
+        live.flushSave();
       } catch (e) {
         core.errors.report(e, { where: 'shell.settings.save', severity: 'error' });
       }
@@ -699,9 +708,11 @@ export function createApp(win: Window = window): App {
     if (a?.kind === 'cloud') {
       if (!confirm(L('logOutQ', { name: a.name || a.email || '' }))) return;
       await C?.push(a.id).catch(core.errors.catcher('shell.logout.push', { severity: 'warning' }));
-      // false: the person chose to stay signed in (hand-ins still waiting on this device: engine/cloud.js signOut)
+      // false: the person chose to stay signed in (hand-ins still waiting on this device: NoemaCore.cloud signOut, src/composition/cloud.ts)
       if ((await C?.signOut().catch(core.errors.catcher('shell.logout.signout', { severity: 'info' }))) === false) return;
     }
+    // the account's linked tools leave this device with it, a local profile's too (Settings › Accounts says so; review 2 U1)
+    if (a?.id) await forgetAccountTools(a.id);
     N.jset(P + 'current', { loggedOut: true });
     history.replaceState(null, '', location.pathname);
     location.reload();
@@ -764,7 +775,7 @@ export function createApp(win: Window = window): App {
       setGame: g => {
         themes.putSettings({ game: g });
       },
-      settings: () => ({ ...settings(), ...(W().S?.settings ?? {}) }),
+      settings: () => ({ ...settings(), ...(engineSettings()?.settings ?? {}) }),
       put: putS,
       locales: () => {
         const rt = I();
@@ -1003,6 +1014,8 @@ export function createApp(win: Window = window): App {
   async function start(): Promise<void> {
     if (uiKit()) return;
     document.body.classList.add('noema-booting');
+    // the faces, landscapes and icons before the first element draws (the 5-minute try's bar, the pickers, the frame)
+    await art.load().catch(core.errors.catcher('loader.art', { severity: 'warning' }));
     defineUi(win.customElements);
     defineShell(win.customElements);
     defineRoadmapsUi(win.customElements);
@@ -1121,5 +1134,5 @@ export function createApp(win: Window = window): App {
   const library = installLibrary(win, N as unknown as LibraryNoema, host);
   installCommunity(win, N as unknown as LibraryNoema, host, library);
   installStudy(win, N as unknown as LibraryNoema, host);
-  return { Noema: N, themes, shell: host, start };
+  return { Noema: N, themes, shell: host, art: art.legacy, start };
 }

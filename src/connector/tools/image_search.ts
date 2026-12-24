@@ -1,4 +1,4 @@
-/* noema_image_search — pictures from the whole web (engine/imglib.js) */
+/* noema_image_search — pictures from the whole web (src/features/images) */
 import { argStr, fail, text, type Tool } from '../tool.ts';
 import { str } from '../util.ts';
 

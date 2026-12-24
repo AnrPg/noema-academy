@@ -1,6 +1,6 @@
 /**
  * The catalogs of the language runtime's words (src/features/languages/domain/lang-text.ts: lc.* keys, docs/i18n.md), as the
- * composition roots give them: in the page over NoemaI18n (engine/i18n.js), English from the built catalog NOEMA_I18N.en with
+ * composition roots give them: in the page over NoemaI18n (src/features/i18n), English from the built catalog NOEMA_I18N.en with
  * the vendored IntlMessageFormat until NoemaI18n is up; in Node (tests, tools, the skill's scripts) the English catalog of
  * tools/i18n/node.js, so Node prints the same English as the app.
  */

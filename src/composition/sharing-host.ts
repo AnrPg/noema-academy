@@ -1,7 +1,7 @@
 /**
  * The share dialog's data and cloud calls over the older scripts: the pack as it is shared (its translations inline:
  * Noema.app.getPack, inlineTranslations), its info (Noema.packInfo), its source files and activity files
- * (engine/srcfiles.js), the cloud's sharing (engine/cloud.js: publish, shareWith, the shares sent), the package as a file.
+ * (NoemaSrcFiles, src/features/source-files), the cloud's sharing (NoemaCloud, src/composition/cloud.ts: publish, shareWith, the shares sent), the package as a file.
  */
 import type { HostSubject, ShareHost, SharePrep, ShareProgress } from '../features/community/ui/host.ts';
 import { call, need, obj, str, type Any } from './community-host.ts';

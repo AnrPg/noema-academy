@@ -67,6 +67,8 @@ export interface Recent {
 /** What the host needs of the app's core (src/composition/shell/core.ts). */
 export interface HostCore {
   readonly kv: DeviceKv;
+  /** the pictures of the characters (src/ui/art, the lazy piece build/art.js: empty until it is in, src/composition/art-door.ts) */
+  art(): ShellArt;
   readonly themes: Themes;
   account(): { id: string; name?: string; emoji?: string; kind?: string; email?: string | null } | null;
   subject(): (SubjectMeta & { tutor?: unknown }) | null;
@@ -87,18 +89,7 @@ export function createHost(core: HostCore) {
   const settings = (): Record<string, unknown> => core.themes.settings();
   const uiPref = (): unknown => settings()['lang'];
   const lang = (): string => W().NoemaI18n?.lang(uiPref()) ?? 'en';
-  const art = (): ShellArt => {
-    const a = W().NoemaArt;
-    return a
-      ? {
-          svg: (k, c) => a.svg(k, c),
-          mascot: (m, w, hh) => a.mascot(m, w, hh),
-          land: m => a.land(m),
-          collection: (m, n, f) => a.collection(m, n, f),
-          has: k => !!a.I[k],
-        }
-      : { svg: () => '', mascot: () => '', land: () => '', collection: () => '', has: () => false };
-  };
+  const art = (): ShellArt => core.art();
 
   /* ---------- words: i18n/shell (sh.*), with the tutor's name in the right form ---------- */
   function tv(m?: string): TutorVars {

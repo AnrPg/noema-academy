@@ -1,7 +1,7 @@
 /**
  * An I18n over plain catalogs (tests, Node tools): { locale: { key: message } }, with the same fallback chain as the app
  * (pt-PT → pt → en). Messages fill simple "{name}" placeholders and the "{n, plural, one {…} other {…}}" form (with #);
- * the browser adapter uses the full ICU runtime (engine/i18n.js).
+ * the browser adapter uses the full ICU runtime (src/features/i18n/application/runtime.ts).
  */
 import { textOf } from '../../kernel/text.ts';
 import type { Unsubscribe } from '../../ports/common.ts';

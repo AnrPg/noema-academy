@@ -1,7 +1,7 @@
 /**
  * THE ROOT OF AREA 5'S SCREENS (build/lang-activities.js, a lazy piece: src/composition/lang-activities.ts starts it): it
  * defines the screens of languages and activities (src/ui/screens/languages-activities.ts) on build/ui.js's Lit and kit
- * (src/composition/ui-shared.ts), picks the services they speak through (the I18n port over engine/i18n.js, the system
+ * (src/composition/ui-shared.ts), picks the services they speak through (the I18n port over the i18n runtime, the system
  * clock, the interface languages) and hands the shell its mount function (NoemaShell.area5, src/composition/area5.ts).
  * Each mount gives the screen the port it needs over what the page has (lang-activities-ports.ts).
  */
@@ -52,7 +52,7 @@ export interface ScreensApi {
   langPorts(): LangScreenPorts;
 }
 
-/** What the root uses of engine/i18n.js (NoemaI18n) for the interface languages. */
+/** What the root uses of the i18n runtime (NoemaI18n) for the interface languages. */
 interface I18nRuntimeLocales {
   available(): readonly { readonly tag: string; readonly name: string; readonly dir?: string }[];
   use(tag: string): Promise<string>;

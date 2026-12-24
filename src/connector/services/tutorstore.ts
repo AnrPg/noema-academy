@@ -1,4 +1,4 @@
-/* Tutor mode's rows in the learner's noema_kv (docs/TUTOR_MODE.md §4), remote-only (engine/cloud.js never mirrors a:tutor:*):
+/* Tutor mode's rows in the learner's noema_kv (docs/TUTOR_MODE.md §4), remote-only (NoemaCloud, src/composition/cloud.ts never mirrors a:tutor:*):
      a:tutor:profile          the answers of the opening questionnaire (reused as the defaults of the next session)
      a:tutor:last             the id of the newest session (resume without an id)
      a:tutor:s:<session>      the session: plan, mastery, misconceptions, open exercises, counters

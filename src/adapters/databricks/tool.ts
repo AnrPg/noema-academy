@@ -307,10 +307,18 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
       const { post } = calls(ps.signal);
       const rowsMax = DESCRIPTOR.queries?.rows ?? 50;
       const results: Json[] = [];
-      for (const q of [...queries].sort((a, b) => a.id.localeCompare(b.id))) {
-        // the queries share what is left of the deadline: the API waits 5–50 s, so a query with less than that left is not run
-        const wait = s.until === undefined ? QUERY_WAIT_S : Math.min(QUERY_WAIT_S, Math.floor((s.until - o.now()) / 1000) - 2);
-        if (wait < 5) return err(new NoemaError('dependency.timeout', 'no time left for the task’s queries'));
+      const sorted = [...queries].sort((a, b) => a.id.localeCompare(b.id));
+      /** a query there was no time for: listed, so the results that did finish are kept (review U11) */
+      const notRun = (id: string): Json => ({ id, state: 'NOT_RUN', columns: [], rows: [], rowCount: 0, truncated: false });
+      for (const [k, q] of sorted.entries()) {
+        // the queries share what is left of their part's deadline (ps.until, review U11): the API waits 5–50 s, so a query
+        // with less than that left is not run; the ones that finished stay
+        const wait = ps.until === undefined ? QUERY_WAIT_S : Math.min(QUERY_WAIT_S, Math.floor((ps.until - o.now()) / 1000) - 2);
+        if (wait < 5) {
+          if (!results.length) return err(new NoemaError('dependency.timeout', 'no time left for the task’s queries'));
+          for (const rest of sorted.slice(k)) results.push(notRun(rest.id));
+          break;
+        }
         const r = await post({
           method: 'POST',
           path: '/api/2.0/sql/statements',
@@ -325,7 +333,14 @@ export function databricksTool(o: DatabricksToolOptions): Tool {
             format: 'JSON_ARRAY',
           },
         });
-        if (!r.ok) return r;
+        if (!r.ok) {
+          // out of time with some results in hand: keep them, the rest is not run
+          if (r.error.code === 'dependency.timeout' && results.length && !ps.signal?.aborted) {
+            for (const rest of sorted.slice(k)) results.push(notRun(rest.id));
+            break;
+          }
+          return r;
+        }
         const j = isO(r.value) ? r.value : {};
         const state = isO(j.status) ? strOr(j.status.state) : null;
         const manifest = isO(j.manifest) ? j.manifest : {};

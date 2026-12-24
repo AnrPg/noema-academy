@@ -54,7 +54,8 @@ function run() {
   const enAll = {};
   for (const [comp, byLoc] of Object.entries(cats)) {
     const en = byLoc.en; if (!en) { E(`i18n/${comp}`, 'no en.arb (English is the source)'); continue; }
-    for (const [k, v] of Object.entries(messages(en))) {
+    const enM = messages(en);   // once per component: messages() builds the whole catalogue
+    for (const [k, v] of Object.entries(enM)) {
       if (enAll[k] != null) E(`i18n/${comp}/en.arb`, `${k} is also in another component`);
       enAll[k] = v;
       checkMessage(`i18n/${comp}/en.arb`, 'en', k, v);
@@ -65,15 +66,15 @@ function run() {
       if (loc === 'en') continue;
       if (!LOCALES.includes(loc)) { E(`i18n/${comp}/${loc}.arb`, 'not a UI locale of docs/i18n.md'); continue; }
       const m = messages(arb);
-      for (const [k, v] of Object.entries(m)) { if (messages(en)[k] == null) E(`i18n/${comp}/${loc}.arb`, `${k} is not in English (remove it, or add it to en.arb)`); else checkMessage(`i18n/${comp}/${loc}.arb`, loc, k, v, messages(en)[k]); }
+      for (const [k, v] of Object.entries(m)) { if (enM[k] == null) E(`i18n/${comp}/${loc}.arb`, `${k} is not in English (remove it, or add it to en.arb)`); else checkMessage(`i18n/${comp}/${loc}.arb`, loc, k, v, enM[k]); }
     }
     for (const [loc, arb] of Object.entries(drafts[comp] || {})) {
       const m = messages(arb);
-      for (const [k, v] of Object.entries(m)) { if (messages(en)[k] == null) E(`i18n/${comp}/drafts/${loc}.arb`, `${k} is not in English`); else checkMessage(`i18n/${comp}/drafts/${loc}.arb`, loc, k, v, messages(en)[k]); }
+      for (const [k, v] of Object.entries(m)) { if (enM[k] == null) E(`i18n/${comp}/drafts/${loc}.arb`, `${k} is not in English`); else checkMessage(`i18n/${comp}/drafts/${loc}.arb`, loc, k, v, enM[k]); }
     }
     for (const loc of LOCALES) {
       if (loc === 'en' || on[loc] !== 'on') continue;
-      const m = messages(byLoc[loc]), d = messages((drafts[comp] || {})[loc]), keys = Object.keys(messages(en));
+      const m = messages(byLoc[loc]), d = messages((drafts[comp] || {})[loc]), keys = Object.keys(enM);
       const miss = keys.filter(k => m[k] == null && d[k] == null), unrev = keys.filter(k => m[k] == null && d[k] != null);
       const sens = unrev.filter(k => (en['@' + k] || {})['x-sensitive']);
       if (miss.length) E(`i18n/${comp}/${loc}.arb`, `${miss.length} key(s) neither translated nor drafted in a locale that is on: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? ' …' : ''}`);

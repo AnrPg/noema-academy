@@ -3,7 +3,7 @@
  * docs/ARCHITECTURE.md §5). It is the one place that picks the
  * browser adapters, wires them into the container and publishes the phase bridge window.NoemaCore (src/composition/
  * bridge.ts has its exact surface). index.html loads build/app.js right after the vendor
- * scripts, before engine/i18n.js and every other engine script, so NoemaCore exists when build/ui.js and engine/app/*.js run.
+ * scripts, before the catalogs and every other engine script, so NoemaCore exists when build/ui.js and engine/app/*.js run.
  *
  * Evaluating this module touches no DOM, timer or network: every adapter looks up its platform objects when first used,
  * so the root also loads in a bare vm (tests/bridge.js, tests/mt.js, src/composition/composition.test.ts).
@@ -15,6 +15,8 @@
 import { browserStorage } from '../adapters/browser/storage.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
+import { pageI18nHost, type I18nPage } from '../adapters/browser/i18n-host.ts';
+import { createI18nRuntime, type I18nRuntime } from '../features/i18n/application/runtime.ts';
 import { browserNotifier, switchableSurface, type SwitchableSurface } from '../adapters/browser/notifier.ts';
 import { browserLifecycle } from '../adapters/browser/lifecycle.ts';
 import { workerCompute, type WorkerLike } from '../adapters/browser/compute.ts';
@@ -22,7 +24,7 @@ import { createErrorReporter, JOURNAL_KEY } from '../adapters/local/error-report
 import { localTelemetry, TELEMETRY_KEY } from '../adapters/local/telemetry.ts';
 import { inlineCompute } from '../adapters/local/jobs.ts';
 import { STUDY_BRIDGE, STUDY_REGISTRATIONS } from './study.ts';
-import { STUDY_PIECE, STUDY_UI_BRIDGE } from './study-ui.ts';
+import { STUDY_PIECE, studyUiBridge } from './study-ui.ts';
 import type { StudyPiece } from './study-pages.ts';
 import { claudeAI } from '../adapters/claude/index.ts';
 import { geminiAI } from '../adapters/gemini/index.ts';
@@ -33,7 +35,7 @@ import { createLazyEngines, type EnginesPiece } from '../engines/lazy.ts';
 import { createRuntimeLibrary, lazyRuntimePlugins, type RuntimesPiece } from '../runtimes/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import type { AiFactory } from '../ports/ai.ts';
-import { pieceLoader } from './pieces.ts';
+import { PACK_BUILDER_PIECE_KEY, pieceLoader } from './pieces.ts';
 import { buildBridge, type BridgeExtension, type NoemaCoreBridge } from './bridge.ts';
 import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
@@ -51,9 +53,22 @@ import { APP_SHARED, APP_SHARED_KEY } from './app-shared.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
+import { aiBridge, packBuilderNeeds, PACK_BUILDER_PIECE, publishAiGlobals, registerAi, type AiBridge } from './ai.ts';
+import type { PackBuilderPage, PackBuilderPiece } from './pack-builder-root.ts';
 import { VIEWER_PIECE, VIEWER_PIECE_KEY, viewerBridge } from './viewer-door.ts';
+import { conversationsBridge } from './conversations.ts';
+import { AUTHORING_PIECE, AUTHORING_PIECE_KEY, authoringBridge, type AuthoringSpec } from './authoring-door.ts';
+import { XAPI_PIECE, XAPI_PIECE_KEY, xapiBridge } from './xapi-door.ts';
+import type { XapiPiece, XapiPieceDeps } from './xapi-root.ts';
+import { ACCOUNT_PIECE, ACCOUNT_PIECE_KEY, accountBridge } from './account-door.ts';
+import type { AccountPiece } from './account-root.ts';
 import type { ViewerPiece } from './viewer-root.ts';
 import { randomId, registerSync, syncBridge } from './sync.ts';
+import { cloudBridge } from './cloud.ts';
+import { sourceFilesBridge } from './source-files.ts';
+import { pageImageLibrary } from './images-door.ts';
+import type { PictureHit } from '../ports/web-pictures.ts';
+import { PACKGEN_PIECE, PACKGEN_PIECE_KEY, packgenBridge, type PackGenFactory } from './packgen-door.ts';
 import {
   AI,
   CLOCK,
@@ -85,6 +100,8 @@ export const APP_REGISTRATIONS: readonly Registration[] = [
   ...STUDY_REGISTRATIONS,
   // local-first sync (src/features/sync, docs/SYNC.md): the outbox, the settings registers, the loop and the lease
   registerSync,
+  // the learner's own AI (src/features/ai): keys, models, JSON answers, research
+  registerAi,
 ];
 /** Helpers append the names they add to window.NoemaCore here (a core name is refused). */
 export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
@@ -92,7 +109,7 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // reader. In the page their validators are build/contracts.js (src/contracts/lazy.ts; the learning log's own contract is
   // in build/app.js, src/contracts/page.ts); the connector and the Node tools (build/noema-tools.cjs) bundle the same module.
   { name: 'contracts', build: r => r.get(CONTRACTS) },
-  // the engine library: the activity core (engine/src/32_activities.js), the content checks, the activity author and #/engines
+  // the engine library: the activity core (src/features/activities), the content checks, the activity author and #/engines
   { name: 'engines', build: r => r.get(ENGINES) },
   // the activity runtimes (src/runtimes): ACT.runtime(id) loads one (build/runtimes.js), the content checks read their checks
   { name: 'runtimes', build: r => r.get(RUNTIMES) },
@@ -108,8 +125,16 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // NoemaCore.study (grading, FSRS-6, the queues, progress, XP and the read models) and NoemaCore.catalog (the search
   // index's records, built in the Worker): src/composition/study.ts
   ...STUDY_BRIDGE,
-  // the sync loop, the settings, the lease ("in use on another device"): engine/cloud.js, engine/loader.js, the account page
+  // the sync loop, the settings, the lease ("in use on another device"): NoemaCloud, engine/loader.js, the account page
   syncBridge,
+  // the account's cloud (sign-in, the key/value and conversation channels, files, snapshots, sharing): NoemaCore.cloud is
+  // window.NoemaCloud (src/composition/cloud.ts)
+  cloudBridge,
+  // 👁 the subject's files on this device, in the account and in packages: NoemaCore.sourceFiles is window.NoemaSrcFiles
+  sourceFilesBridge,
+  // the generator of browser-made packs (Gemini) for a Roadmap step: NoemaCore.packgen; its code is
+  // build/packgen.js, loaded the first time (src/composition/packgen-door.ts)
+  packgenBridge,
   // the Roadmaps domain (graph, tasks, claims, inbox, levels, restructuring), the Roadmap builder (NoemaCore.roadmaps.curriculum,
   // window.NoemaCurriculum) and its services (jobs, sharing, import, From your sources): src/composition/roadmaps-ui.ts
   {
@@ -122,8 +147,20 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   mtBridge,
   // 👁 the file viewer (src/features/viewer): the kinds at once, the readers and the screen in build/viewer.js
   viewerBridge,
+  // the content contract for packs generated in the browser (tools/CONTENT_SPEC.md, docs/VISUAL.md): build/authoring.js on first use
+  authoringBridge,
+  // the conversations with the AI (src/features/tutor: noema.conversation/v1 records in IndexedDB, the backup folder); also window.NoemaConvos
+  conversationsBridge,
+  // the learner's own AI (src/features/ai, src/features/pack-builder): NoemaCore.ai.llm and .claude, also window.NoemaLLM and
+  // window.NoemaClaude for the older scripts (src/composition/ai.ts)
+  aiBridge,
+  // the learning record as xAPI 1.0.3 and the course as a cmi5 package (src/adapters/xapi, ADR 021; its code in build/xapi.js)
+  xapiBridge,
+  // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account), drawn for the open subject's engine;
+  // their code in build/account.js
+  accountBridge,
   // the content checks (src/features/content): the pack, chapter, quality, translation, bridge and activity rules — the
-  // generator (engine/packgen.js), the library, the activity runtimes and the author. Their code comes with the contracts'
+  // generator (NoemaCore.packgen), the library, the activity runtimes and the author. Their code comes with the contracts'
   // validators (build/contracts.js, src/features/content/application/lazy.ts): every caller runs after
   // NoemaCore.contracts.ready() (the root waits for it before it opens a subject or a course, the Roadmaps before their jobs)
   { name: 'content', build: r => r.get(CONTENT) },
@@ -140,10 +177,12 @@ export const BRIDGE_EXTENSIONS: readonly BridgeExtension[] = [
   // the language courses before any course is loaded (src/features/languages): the Languages tab, Today, the loader
   languagesBridge,
   // NoemaCore.studyUi: the study area's pages (area 2), mounted by the older page for the open subject: src/composition/study-ui.ts
-  ...STUDY_UI_BRIDGE,
+  ...studyUiBridge(r => r.get(CONTENT)),
 ];
 
 /** the data contracts of the page, their validators loaded on demand (NoemaCore.contracts) */
+/** the interface-language runtime (src/features/i18n/application/runtime.ts): window.NoemaI18n */
+export const I18N_RUNTIME = token<I18nRuntime>('core.i18nRuntime', 'the interface-language runtime (window.NoemaI18n)');
 export const CONTRACTS = token<LazyContracts>('core.contracts', 'the data contracts, their validators in build/contracts.js');
 /** the content checks of the page, their code loaded with the contracts' validators (NoemaCore.content) */
 export const CONTENT = token<LazyContentChecks>('core.content', 'the content checks, their code in build/contracts.js');
@@ -201,7 +240,30 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.value(CONFIG, page.NOEMA_CONFIG ?? {});
   c.register(STORAGE, () => browserStorage());
   c.register(CLOCK, () => systemClock());
-  c.register(I18N, () => noemaI18n());
+  // the interface language: the one runtime of the page (window.NoemaI18n for the older scripts), the I18n port over it
+  c.register(I18N_RUNTIME, r => {
+    const kv = r.get(STORAGE).kv,
+      clock = r.get(CLOCK);
+    const json = (k: string): Record<string, unknown> => {
+      const v = kv.get(k);
+      if (!v.ok || !v.value) return {};
+      try {
+        return (JSON.parse(v.value) as Record<string, unknown> | null) ?? {};
+      } catch {
+        return {}; // a value that is not JSON: no settings, the device's language
+      }
+    };
+    /** the last account's a:settings (lang, numerals), read before any account is open, so the first screen is right */
+    const settings = (): Record<string, unknown> => {
+      const acc = json('noema1:current')['acc'];
+      return typeof acc === 'string' && acc ? json(`noema1:${acc}:a:settings`) : {};
+    };
+    const base =
+      script && /build\/app\.js(\?.*)?$/.test(script) ? script.replace(/build\/app\.js(\?.*)?$/, 'engine/i18n/') : 'engine/i18n/';
+    return createI18nRuntime(pageI18nHost(page as I18nPage, base, settings, () => clock.now()));
+  });
+  // the port reads window.NoemaI18n at each call: the runtime start() publishes, or one the page brought (a test page's)
+  c.register(I18N, () => noemaI18n(() => (page as { NoemaI18n?: I18nRuntime }).NoemaI18n));
   registerRoadmapServices(c, page);
   // the engine library (src/engines): the expression language, the catalogue and the manifests at once; every engine's code,
   // its Worker bundle and the schema kernel in build/engines.js, loaded the first time one is needed (src/engines/lazy.ts)
@@ -222,6 +284,37 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(script, 'study', '__noemaStudyPiece'));
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
   c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
+  // "Create with Claude" (src/features/pack-builder): build/pack-builder.js, loaded the first time a job is made, run or listed
+  c.register(PACK_BUILDER_PIECE, r => {
+    const load = pieceLoader<{ packBuilderPiece(p: PackBuilderPage): PackBuilderPiece }>(script, 'pack-builder', PACK_BUILDER_PIECE_KEY);
+    let made: Promise<PackBuilderPiece> | null = null;
+    const g = globalThis as { NoemaSrcFiles?: ReturnType<PackBuilderPage['srcFiles']> };
+    // pictures from the web: the link helpers here, the search the lazy piece build/images.js (src/composition/images-door.ts)
+    const images = pageImageLibrary(script);
+    const imgLib: ReturnType<PackBuilderPage['imgLib']> = {
+      resolvePictureUrl: url => images.resolvePictureUrl(url),
+      searchImages: async (q, o) => {
+        const r = await images.searchImages(q, o);
+        // the hits as the pack builder's port names them (no empty fields)
+        const hits = r.results.map(h => Object.fromEntries(Object.entries(h).filter(([, v]) => v != null)) as unknown as PictureHit);
+        return { results: hits, errors: r.errors };
+      },
+    };
+    return () =>
+      (made ??= load()
+        .then(m => m.packBuilderPiece({ ...packBuilderNeeds(r), fetch: fetchOf(), imgLib: () => imgLib, srcFiles: () => g.NoemaSrcFiles }))
+        .catch((e: unknown) => {
+          made = null; // tried again next time
+          throw e;
+        }));
+  });
+  // the content contract's texts: build/authoring.js, loaded the first time a pack is generated in the browser
+  c.register(AUTHORING_PIECE, () => pieceLoader<AuthoringSpec>(script, 'authoring', AUTHORING_PIECE_KEY));
+  c.register(PACKGEN_PIECE, () => pieceLoader<PackGenFactory>(script, 'packgen', PACKGEN_PIECE_KEY));
+  // the learning record as xAPI and the course as cmi5 (src/adapters/xapi): build/xapi.js, loaded after the page or on first use
+  c.register(XAPI_PIECE, () => pieceLoader<(d: XapiPieceDeps) => XapiPiece>(script, 'xapi', XAPI_PIECE_KEY));
+  // the account pages (src/features/account): build/account.js, on build/ui.js's Lit, loaded the first time one opens
+  c.register(ACCOUNT_PIECE, () => pieceLoader<AccountPiece>(script, 'account', ACCOUNT_PIECE_KEY));
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
   // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
@@ -339,6 +432,8 @@ export const GLOBAL_ALIASES: readonly (readonly [global: string, path: readonly 
   ['NoemaCurShare', ['roadmaps', 'share']],
   ['NoemaCurImport', ['roadmaps', 'import']],
   ['NoemaSourcePlan', ['roadmaps', 'sourcePlan']],
+  ['NoemaCloud', ['cloud']], // the account's cloud (src/composition/cloud.ts)
+  ['NoemaSrcFiles', ['sourceFiles']], // the subject's files (src/features/source-files)
 ];
 function publishAliases(page: object, core: NoemaCoreBridge): void {
   for (const [name, path] of GLOBAL_ALIASES) {
@@ -357,5 +452,9 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });
   publishAliases(page, core);
+  // the interface language under its older name, for the older scripts (engine/lang, langcore, cloud.js …)
+  const p = page as { NoemaI18n?: I18nRuntime };
+  p.NoemaI18n ??= container.get(I18N_RUNTIME);
+  publishAiGlobals(page, (core as unknown as { ai: AiBridge }).ai);
   return core;
 }

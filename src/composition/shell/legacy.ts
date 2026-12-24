@@ -19,7 +19,7 @@ export interface SubjectMeta {
   readonly meta?: { readonly chapters?: readonly { id?: string; num?: number; sections?: number | readonly unknown[] }[] };
   readonly counts?: { readonly exercises?: number };
 }
-/** the open subject's engine (engine/src/40_views.js attachEngine) */
+/** the open subject's engine (src/composition/subject-engine.ts attachEngine) */
 export interface EngineApi {
   route(): void;
   openTutor?(): void;
@@ -41,7 +41,7 @@ export interface Cloud {
   recover(email: string): Promise<unknown>;
   /** the outside accounts the server takes (Supabase Auth settings), e.g. ['google'] */
   providers(): Promise<string[]>;
-  /** leaves the page for the provider's sign-in (OAuth with PKCE, engine/cloud.js) */
+  /** leaves the page for the provider's sign-in (OAuth with PKCE, NoemaCloud (src/composition/cloud.ts)) */
   signInWith(provider: string): Promise<void>;
   /** the error of the outside sign-in that just came back, once */
   takeOAuthError(): unknown;
@@ -74,7 +74,7 @@ export interface Convos {
   onChange(f: (acc: string) => void): void;
   writeToFolder(acc: string, h: unknown, o?: { all: boolean }): Promise<unknown>;
 }
-/** the i18n runtime (engine/i18n.js) */
+/** the i18n runtime (src/features/i18n/application/runtime.ts) */
 export interface I18nRuntime {
   readonly ready: Promise<unknown>;
   readonly LOCALES: readonly { tag: string; name: string; pseudo?: boolean; dir?: string }[];
@@ -95,14 +95,6 @@ export interface I18nRuntime {
     number(n: number, o?: Intl.NumberFormatOptions): string;
     percent(p: number): string;
   };
-}
-export interface ArtApi {
-  svg(k: string, cls?: string): string;
-  mascot(m: string, w?: number, h?: number): string;
-  land(m: string): string;
-  collection(m: string, n: number, fresh: number): string;
-  readonly I: Readonly<Record<string, unknown>>;
-  readonly MASCOTS: Readonly<Record<string, string>>;
 }
 
 /** what the old screens of other areas add to window.Noema (engine/app/*.js) */
@@ -142,14 +134,10 @@ export interface LegacyWindow {
   NOEMA_REGISTRY?: { accounts?: { id: string; name: string; emoji?: string; pin?: string | null }[]; subjects?: { id: string }[] };
   DEFAULT_GEMINI_KEY?: string;
   NoemaI18n?: I18nRuntime;
-  NoemaArt?: ArtApi;
   NoemaCloud?: Cloud;
-  NoemaConvos?: Convos;
   NoemaReact?: { big(k: string, text?: string): unknown; dayStart(acc: string): void };
   NoemaLang?: { SUPPORTED_NATIVES?: readonly string[] };
   NoemaLangUI?: { titleOf?(id: string): string };
-  S?: { settings?: Record<string, unknown> };
-  flushSave?(): void;
   showDirectoryPicker?(o: unknown): Promise<unknown>;
 }
 

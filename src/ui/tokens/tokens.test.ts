@@ -115,11 +115,11 @@ test('the base set: its inks, its accent inks and the text on its accents read a
 });
 
 test('every chapter colour, for every character in light and dark: as text (--c-ink) on every surface, and its fill with its text (--c-fill, --c-on)', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'engine', 'src', '10_core.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'src', 'features', 'study', 'ui', 'parts.ts'), 'utf8');
   assert.equal(
-    Number(/const CHAPTER_COLOURS = (\d+);/.exec(src)?.[1]),
+    Number(/export const CHAPTER_COLOURS = (\d+);/.exec(src)?.[1]),
     CHAPTER_LIGHT.length,
-    '10_core.js CHAPTER_COLOURS = the colours of chapters.ts',
+    'study/ui/parts.ts CHAPTER_COLOURS = the colours of chapters.ts',
   );
   assert.equal(CHAPTER_DARK.length, CHAPTER_LIGHT.length);
   const bad: string[] = [];

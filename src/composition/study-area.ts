@@ -7,21 +7,20 @@
  * activities), whose names it reads when the subject opens (Noema.app.study.mount, engine/src/90_boot.js). What the other
  * areas need of it goes through Noema.app.study.
  *
- * The engine's names are the classic scripts' top-level constants (engine/src/10_core.js …): they live in the page's global
- * scope, not on window, so this file reads them by name, and only once the engine has run.
+ * The open subject's names (its page, the subject engine, the activity core) come from src/composition/engine-scope.ts
+ * studyAreaScope(), the one module that reads them, and only once a subject is open.
  */
 import { roadmapBuilder, roadmapDialogs } from './roadmaps-logic.ts';
 import type { SubjectChoice } from '../features/roadmaps/domain/dialogs.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';
-import type { Course } from '../features/study/domain/course.ts';
-import type { Chapter, Exercise, Media, MultimediaItem, StudyState, SubjectInfo } from '../features/study/domain/pack.ts';
 import type { SourceRegistry } from '../features/study/domain/course.ts';
-import { cmi5Package, xapiRecord, type RecordDeps, type XapiWriter } from '../features/study/application/learning-record.ts';
+import type { RecordSubject } from '../features/study/application/learning-record.ts';
+import type { XapiExport } from './xapi-door.ts';
+import { studyAreaScope } from './engine-scope.ts';
 import { levelLadder, nextStep, stepLock, type StepRoadmaps, type SubjectStep } from '../features/study/domain/roadmap-step.ts';
 import { NoemaConfirmBox, NoemaFocusClock } from '../features/study/ui/frame-bits.ts';
 import type { AiPort, TutorPort } from '../features/study/ui/parts.ts';
-import type { MenuEntry, StudyEventType, StudyHost } from '../features/study/ui/host.ts';
-import type { Widget, WidgetApi } from '../features/study/ui/exercise/widget.ts';
+import type { MenuEntry, StudyHost } from '../features/study/ui/host.ts';
 import type { StudyUi } from '../features/study/ui/root.ts';
 import type { AreaShell, LibraryNoema } from './library-area.ts';
 import { phase2 } from './shell/learning.ts';
@@ -39,44 +38,6 @@ export function defineStudyArea(registry: CustomElementRegistry = customElements
 }
 
 type Json = Record<string, unknown>;
-type Build = (box: HTMLElement, close: () => void) => void;
-
-/* the engine's top-level names (engine/src/*.js), read only once a subject's engine has run */
-declare const S: StudyState & { settings: { goal: number } };
-declare const SUBJ: SubjectInfo & { id: string; title: string; tutor?: unknown };
-declare const ACCOUNT: { id: string; name?: string; kind?: string };
-declare const LOG: {
-  progress(subject: string): { fc?: Readonly<Record<string, unknown>> };
-  stats(): { xp?: number };
-  xapi(subject: string): Promise<{ attempts: unknown; answers: unknown }>;
-};
-declare const FULL_COURSE: readonly Chapter[];
-declare const COURSE: readonly Chapter[];
-declare const MEDIA: Readonly<Record<string, Media>>;
-declare const MULTIMEDIA: Readonly<Record<string, MultimediaItem>>;
-declare const TUTOR: { name: string; avatar: string };
-declare const TUTOR_UI: { close(): void; port: TutorPort; ai: AiPort };
-declare const ACT: { runnable(ex: Exercise, ch: Chapter): boolean };
-declare function save(): void;
-declare function flushSave(): void;
-declare function learnt(
-  type: StudyEventType,
-  item: string | null,
-  data: Readonly<Record<string, unknown>>,
-  more: Readonly<Record<string, unknown>>,
-): void;
-declare function followCourse(c: Course): void;
-declare function setupBanner(): HTMLElement | null;
-declare function modal(build: Build): () => void;
-declare function beep(kind: 'ok' | 'bad' | 'win' | 'tap'): void;
-declare function confetti(n?: number): void;
-declare function interactiveBlock(b: Readonly<Record<string, unknown>>): HTMLElement;
-declare function interactiveAsText(b: Readonly<Record<string, unknown>>): string;
-declare function simWidget(ex: Exercise, api: WidgetApi): Widget | null;
-declare function errText(e: unknown): string;
-declare function toast(text: string, ms?: number): void;
-declare function tE(key: string, params?: Readonly<Record<string, unknown>>): string;
-declare function uiLang(): string;
 
 /** What the study area uses of the older globals on window. */
 interface Globals {
@@ -98,7 +59,6 @@ interface Globals {
     filePage?(s: unknown, p: number): number;
   };
   NoemaReact?: { big(k: string): void; answered?(ok: boolean, o: unknown): void; tick?(s: number): void };
-  NoemaXAPI?: XapiWriter;
   NoemaArt?: { mascot(m: string): string };
   NoemaThemes?: { current(): string; tutor?(): { pl?: boolean } | undefined };
   SOURCES?: SourceRegistry | null;
@@ -110,6 +70,7 @@ interface SearchRound {
 }
 
 export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): void {
+  const Z = studyAreaScope;
   const G = (): Globals => win as unknown as Globals;
   const core = () => phase2(G().NoemaCore);
   const APP = (N.app ??= {});
@@ -117,7 +78,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** a page of the subject: the study area draws its address (an address it does not know: the subject's home) */
   const page = (): void => {
     if (!ui) return;
-    if (innerWidth < 720) TUTOR_UI.close();
+    if (innerWidth < 720) Z().TUTOR_UI.close();
     if (!ui.show(location.hash || '#/subject')) ui.show('#/subject');
   };
   for (const k of G().NoemaCore.studyUi.segments) shell.registerPage(k, page, { subject: true });
@@ -126,8 +87,8 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** the Roadmaps as the rules read them (null: none on the page) */
   const roadmaps = (): StepRoadmaps | null => {
     const CU = roadmapBuilder(win);
-    if (!CU || !ACCOUNT.id) return null;
-    const acc = ACCOUNT.id;
+    if (!CU || !Z().ACCOUNT.id) return null;
+    const acc = Z().ACCOUNT.id;
     const R: StepRoadmaps<Roadmap> = {
       stepsOf: s => CU.stepsOf(acc, s),
       statuses: c => CU.statuses(acc, c),
@@ -138,35 +99,30 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
     return R;
   };
   /** the Roadmap step this subject is attached to (its first), or null */
-  const stepAt = (): SubjectStep | null => roadmaps()?.stepsOf(SUBJ.id)[0] ?? null;
+  const stepAt = (): SubjectStep | null => roadmaps()?.stepsOf(Z().SUBJ.id)[0] ?? null;
   const reachedLevel = (): string | null => {
     const at = stepAt();
     try {
-      return G().NoemaCore.study.models.current().levels?.[at?.c.id ?? SUBJ.id]?.level ?? null;
+      return G().NoemaCore.study.models.current().levels?.[at?.c.id ?? Z().SUBJ.id]?.level ?? null;
     } catch (e) {
       core().errors.report(e, { where: 'study.level', severity: 'info' }); // no read model yet: no level shown
       return null;
     }
   };
   const subjectMeta = async (): Promise<SubjectChoice> => {
-    const s = ((await N.subjectsFor?.(ACCOUNT.id)) ?? []).find(x => x.id === SUBJ.id) ?? {
-      ...SUBJ,
+    const s = ((await N.subjectsFor?.(Z().ACCOUNT.id)) ?? []).find(x => x.id === Z().SUBJ.id) ?? {
+      ...Z().SUBJ,
       origin: (N.subjectMeta as { origin?: string } | null)?.origin,
     };
     return { ...s, title: s.title ?? s.id };
   };
   const L = (k: string): string => shell.L(k);
-  const recordDeps: RecordDeps = {
-    writer: () => G().NoemaXAPI ?? null,
-    attempts: s => LOG.xapi(s),
-    get site() {
-      return N.config['siteUrl'] as string | undefined;
-    },
-    now: () => Date.now(),
-  };
-  const ownPack = (): { pack: unknown; chapters: unknown } => {
+  /** the learning record's files (NoemaCore.xapi, the lazy piece build/xapi.js) */
+  const xapi = (): XapiExport => (G().NoemaCore as unknown as { xapi: XapiExport }).xapi;
+  const site = (): string | undefined => N.config['siteUrl'] as string | undefined;
+  const ownPack = (): Pick<RecordSubject, 'pack' | 'chapters'> => {
     const p = N.pack as { subject?: unknown; chapters?: unknown } | null;
-    return { pack: p?.subject ?? SUBJ, chapters: p?.chapters ?? COURSE };
+    return { pack: p?.subject ?? Z().SUBJ, chapters: (p?.chapters ?? Z().COURSE) as RecordSubject['chapters'] };
   };
   const saveBlob = (name: string, blob: Blob): void => {
     const u = URL.createObjectURL(blob),
@@ -181,37 +137,36 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** ⋮ › Export learning record (xAPI) of this subject (src/features/study/application/learning-record.ts) */
   async function exportXAPI(): Promise<void> {
     try {
-      const f = await xapiRecord(recordDeps, { id: SUBJ.id, ...ownPack(), account: ACCOUNT.id });
+      const f = await xapi().record({ id: Z().SUBJ.id, ...ownPack(), accountId: Z().ACCOUNT.id, site: site() });
       if (!f) {
-        toast(tE('engine.xapi.none'), 3500);
+        Z().toast(Z().tE('engine.xapi.none'), 3500);
         return;
       }
       saveBlob(f.name, f.blob);
     } catch (e) {
-      toast('⚠️ ' + errText(e), 4000);
+      Z().toast('⚠️ ' + Z().errText(e), 4000);
     }
   }
   /** ⋮ › Course package for an LMS (cmi5) */
   async function exportCmi5(): Promise<void> {
     try {
-      const f = await cmi5Package(recordDeps, { id: SUBJ.id, ...ownPack() });
-      if (f) saveBlob(f.name, f.blob);
+      const f = await xapi().course({ id: Z().SUBJ.id, ...ownPack(), accountId: Z().ACCOUNT.id, site: site() });
+      saveBlob(f.name, f.blob);
     } catch (e) {
-      toast('⚠️ ' + errText(e), 4000);
+      Z().toast('⚠️ ' + Z().errText(e), 4000);
     }
   }
   /** a menu entry's work that waits on something: a failure is told on a toast (a ⋮ item has no other place to show it) */
   const later = (f: () => Promise<unknown>) => (): void => {
     f().catch((e: unknown) => {
-      toast('⚠️ ' + errText(e), 4000);
+      Z().toast('⚠️ ' + Z().errText(e), 4000);
     });
   };
   const call = (name: string, ...a: unknown[]): unknown => (N[name] as ((...x: unknown[]) => unknown) | undefined)?.(...a);
   /** what the other areas add to the subject's ⋮: the Roadmap, editing, the author, the engines, sharing, the exports */
   function subjectActions(): (MenuEntry | null)[] {
     const CM = roadmapDialogs(win),
-      at = node(),
-      X = !!G().NoemaXAPI;
+      at = node();
     return [
       at ? { label: L('openMap'), icon: 'map', run: () => call('curriculumMap', at.id, at.node) } : null,
       CM
@@ -220,7 +175,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
             sub: L('putOnMapSub'),
             icon: 'path',
             run: later(async () => {
-              await CM.attachDialog(ACCOUNT.id, {
+              await CM.attachDialog(Z().ACCOUNT.id, {
                 subject: await subjectMeta(),
                 onDone: () => {
                   location.reload();
@@ -241,8 +196,8 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
           }),
         ),
       },
-      { label: tE('engine.author.create'), sub: tE('engine.author.createSub'), icon: 'wrench', href: '#/author' },
-      { label: tE('engine.engines.menu'), sub: tE('engine.engines.menuSub'), icon: 'spark', href: '#/engines' },
+      { label: Z().tE('engine.author.create'), sub: Z().tE('engine.author.createSub'), icon: 'wrench', href: '#/author' },
+      { label: Z().tE('engine.engines.menu'), sub: Z().tE('engine.engines.menuSub'), icon: 'spark', href: '#/engines' },
       // library subjects are everybody's already
       (N.subjectMeta as { origin?: string } | null)?.origin !== 'library'
         ? { label: L('shareSubject'), sub: L('shareSubjectSub'), icon: 'share', run: later(async () => call('share', await subjectMeta())) }
@@ -251,10 +206,10 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
         label: L('exportPackage'),
         sub: L('exportPackageSub'),
         icon: 'download',
-        run: later(() => call('exportPackage', ACCOUNT.id, N.pack) as Promise<unknown>),
+        run: later(() => call('exportPackage', Z().ACCOUNT.id, N.pack) as Promise<unknown>),
       },
-      X ? { label: tE('engine.xapi.export'), sub: tE('engine.xapi.exportSub'), icon: 'download', run: later(exportXAPI) } : null,
-      X ? { label: tE('engine.xapi.cmi5'), sub: tE('engine.xapi.cmi5Sub'), icon: 'download', run: later(exportCmi5) } : null,
+      { label: Z().tE('engine.xapi.export'), sub: Z().tE('engine.xapi.exportSub'), icon: 'download', run: later(exportXAPI) },
+      { label: Z().tE('engine.xapi.cmi5'), sub: Z().tE('engine.xapi.cmi5Sub'), icon: 'download', run: later(exportCmi5) },
       { label: L('pickSubject'), icon: 'book', run: later(() => Promise.resolve(call('openSubjectPicker'))) },
     ];
   }
@@ -279,7 +234,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
   /** a Yes / Cancel question as a promise: → true on Yes, false on Cancel or ✕ */
   function confirmed(text: string): Promise<boolean> {
     return new Promise(ok => {
-      modal((b, close) => {
+      Z().modal((b, close) => {
         const q = document.createElement('noema-confirm-box');
         q.text = text;
         q.addEventListener('answer', e => {
@@ -310,7 +265,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
     };
   }
   const loopOf = (): { loop?: NonNullable<StudyHost['loop']> } => {
-    const l = G().NoemaCore.learner?.study(SUBJ.id);
+    const l = G().NoemaCore.learner?.study(Z().SUBJ.id);
     return l ? { loop: l } : {};
   };
   function studyHost(): StudyHost & { readonly tutor: TutorPort; readonly ai: AiPort } {
@@ -324,68 +279,68 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
     };
     const search = (): Globals['NoemaCore']['community'] => G().NoemaCore.community;
     return {
-      subject: SUBJ,
-      account: { id: ACCOUNT.id, name: ACCOUNT.name ?? '', kind: ACCOUNT.kind ?? 'local' },
-      chapters: FULL_COURSE,
-      media: MEDIA,
-      multimedia: MULTIMEDIA,
+      subject: Z().SUBJ,
+      account: { id: Z().ACCOUNT.id, name: Z().ACCOUNT.name ?? '', kind: Z().ACCOUNT.kind ?? 'local' },
+      chapters: Z().FULL_COURSE,
+      media: Z().MEDIA,
+      multimedia: Z().MULTIMEDIA,
       sources: G().SOURCES ?? null,
       lexicon: { glossary: pack?.glossary ?? null, ontology: pack?.ontology ?? null, translated: (N as Json)['glossaryTr'] ?? null }, // docs/GLOSSARY.md
       bookmarks: accountRecord('bookmarks'), // 🔖 a:bookmarks (src/features/bookmarks, docs/BOOKMARKS.md)
       learnerMedia: {
         // 🎬 what the learner adds (src/features/study/ui/learner-media.ts): a:usermedia:<subject>, its files with the subject's files
-        ...accountRecord('usermedia:' + SUBJ.id),
-        putFile: (k, f) => (SF() ? files().put(ACCOUNT.id, SUBJ.id, k, f) : Promise.reject(new Error('files'))),
+        ...accountRecord('usermedia:' + Z().SUBJ.id),
+        putFile: (k, f) => (SF() ? files().put(Z().ACCOUNT.id, Z().SUBJ.id, k, f) : Promise.reject(new Error('files'))),
         getFile: k =>
           SF()
             ? files()
-                .get(ACCOUNT.id, SUBJ.id, k)
+                .get(Z().ACCOUNT.id, Z().SUBJ.id, k)
                 .then(r => r?.blob ?? null)
                 .catch(() => null)
             : Promise.resolve(null),
-        removeFile: k => (SF() ? files().remove(ACCOUNT.id, SUBJ.id, k) : Promise.resolve()),
+        removeFile: k => (SF() ? files().remove(Z().ACCOUNT.id, Z().SUBJ.id, k) : Promise.resolve()),
       },
-      state: S,
-      save,
+      state: Z().S,
+      save: Z().save,
       flush: () => {
-        flushSave();
+        Z().flushSave();
       },
       learn: (type, item, data, more) => {
-        learnt(type, item, data ?? {}, more ?? {}); // the learning log (10_core.js): S folds it in (more.subject: another subject of the account)
+        Z().learnt(type, item, data ?? {}, more ?? {}); // the learning log (10_core.js): S folds it in (more.subject: another subject of the account)
       },
-      sharedCards: () => LOG.progress('app:glossary').fc ?? {}, // 📇 one memory per card shared across packs (docs/GLOSSARY.md §3b)
+      sharedCards: () => Z().LOG.progress('app:glossary').fc ?? {}, // 📇 one memory per card shared across packs (docs/GLOSSARY.md §3b)
       ...loopOf(), // 🧭 hints in the round, "what happened?", the gym by pattern (src/composition/learner-door.ts)
       addXP(n) {
         // the XP level crossed: the study domain's levels (NoemaCore.study.xp.level)
-        const level = (): number => core().study.xp.level(LOG.stats().xp ?? 0).lv;
+        const level = (): number => core().study.xp.level(Z().LOG.stats().xp ?? 0).lv;
         const before = N.stats.todayXP(),
           lv0 = level();
-        learnt('xp.earned', null, { amount: Math.max(1, Math.round(n)) }, {});
-        return { goal: before < S.settings.goal && N.stats.todayXP() >= S.settings.goal, level: level() > lv0 };
+        Z().learnt('xp.earned', null, { amount: Math.max(1, Math.round(n)) }, {});
+        return { goal: before < Z().S.settings.goal && N.stats.todayXP() >= Z().S.settings.goal, level: level() > lv0 };
       },
       get goal() {
-        return S.settings.goal;
+        return Z().S.settings.goal;
       },
-      courseChanged: followCourse,
+      courseChanged: Z().followCourse,
       restorePoint: label =>
-        N.backup.restorePoint(ACCOUNT.id, label, { k: 'engine.home.resetPoint', p: { title: SUBJ.title } }).then(() => undefined),
+        N.backup.restorePoint(Z().ACCOUNT.id, label, { k: 'engine.home.resetPoint', p: { title: Z().SUBJ.title } }).then(() => undefined),
       frame: shell.studyFrame({
-        setupBanner: () => setupBanner(),
-        modal,
+        setupBanner: () => Z().setupBanner(),
+        modal: Z().modal,
         confirm: confirmed,
         subjectTags: () =>
           [N['langTag'], N['bridgeTag']]
-            .map(f => (f as ((s: unknown) => Node | null) | undefined)?.(SUBJ) ?? null)
+            .map(f => (f as ((s: unknown) => Node | null) | undefined)?.(Z().SUBJ) ?? null)
             .filter((x): x is Node => !!x),
         character: () => {
           const A = G().NoemaArt,
             T = G().NoemaThemes;
-          return { face: A && T ? A.mascot(T.current()) : '', name: TUTOR.name, avatar: TUTOR.avatar, plural: !!T?.tutor?.()?.pl };
+          return { face: A && T ? A.mascot(T.current()) : '', name: Z().TUTOR.name, avatar: Z().TUTOR.avatar, plural: !!T?.tutor?.()?.pl };
         },
       }),
       feedback: {
-        beep,
-        confetti,
+        beep: Z().beep,
+        confetti: Z().confetti,
         big: k => RX()?.big(k),
         answered: (ok, o) => RX()?.answered?.(ok, o),
         tick: s => RX()?.tick?.(s),
@@ -395,7 +350,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
           f.className = 'xpfloat';
           f.style.left = String(r ? r.left + r.width / 2 : innerWidth / 2) + 'px';
           f.style.top = String(r ? r.top : innerHeight / 2) + 'px';
-          f.textContent = tE('engine.core.xpFloat', { n });
+          f.textContent = Z().tE('engine.core.xpFloat', { n });
           document.body.append(f);
           setTimeout(() => {
             f.remove();
@@ -410,7 +365,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
           const at = node(),
             CM = roadmapDialogs(win);
           if (!at || !CM?.nodeInfo) return null;
-          const info = CM.nodeInfo(ACCOUNT.id, at);
+          const info = CM.nodeInfo(Z().ACCOUNT.id, at);
           if (!info) return null;
           return {
             title: info.c.title || info.c.goal || '',
@@ -424,7 +379,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
         },
         lock: () => {
           const R = roadmaps();
-          return R ? stepLock(R, SUBJ.id) : null;
+          return R ? stepLock(R, Z().SUBJ.id) : null;
         },
         nextStep: () => {
           const R = roadmaps();
@@ -432,15 +387,15 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
         },
         ladder: () => {
           const at = stepAt();
-          return levelLadder(at?.c.levels?.length ? at.c.levels : pack?.subject?.levels, uiLang());
+          return levelLadder(at?.c.levels?.length ? at.c.levels : pack?.subject?.levels, Z().uiLang());
         },
         reachedLevel,
       },
       activities: {
-        block: (b, sid) => interactiveBlock({ ...b, _sec: sid }),
-        asText: b => interactiveAsText(b),
-        runnable: (ex, ch) => ACT.runnable(ex, ch),
-        exercise: (ex, api) => (ex.type === 'sim' ? simWidget(ex, api) : null),
+        block: (b, sid) => Z().interactiveBlock({ ...b, _sec: sid }),
+        asText: b => Z().interactiveAsText(b),
+        runnable: (ex, ch) => Z().ACT.runnable(ex, ch),
+        exercise: (ex, api) => (ex.type === 'sim' ? Z().simWidget(ex, api) : null),
       },
       bridge: {
         section: o => {
@@ -455,7 +410,7 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
         step() {
           const R0 = search()?.search?.round?.(),
             st = R0?.steps?.[R0.i];
-          return R0 && st?.sj === SUBJ.id
+          return R0 && st?.sj === Z().SUBJ.id
             ? { kind: st.kind, ...(st.ids ? { ids: st.ids } : {}), ...(st.keys ? { keys: st.keys } : {}), title: st.title, back: R0.back }
             : null;
         },
@@ -466,19 +421,19 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
       },
       sourceFiles: {
         available: s => {
-          const a = SF()?.available(ACCOUNT.id, SUBJ.id, s);
+          const a = SF()?.available(Z().ACCOUNT.id, Z().SUBJ.id, s);
           return a ? { ...(a.url && !a.meta ? { url: a.url } : {}), stored: !!a.meta } : null;
         },
-        index: () => SF()?.index(ACCOUNT.id, SUBJ.id) ?? {},
+        index: () => SF()?.index(Z().ACCOUNT.id, Z().SUBJ.id) ?? {},
         webUrl: s => SF()?.webUrl?.(s) ?? null,
         get: id =>
           SF()
             ? files()
-                .get(ACCOUNT.id, SUBJ.id, id)
+                .get(Z().ACCOUNT.id, Z().SUBJ.id, id)
                 .catch(() => null)
             : Promise.resolve(null),
-        put: (id, f) => files().put(ACCOUNT.id, SUBJ.id, id, f),
-        remove: id => files().remove(ACCOUNT.id, SUBJ.id, id),
+        put: (id, f) => files().put(Z().ACCOUNT.id, Z().SUBJ.id, id, f),
+        remove: id => files().remove(Z().ACCOUNT.id, Z().SUBJ.id, id),
         filePage: (s, p) => SF()?.filePage?.(s, p) ?? p,
       },
       openFile: f => {
@@ -487,8 +442,8 @@ export function installStudy(win: Window, N: LibraryNoema, shell: AreaShell): vo
       refitFsrs: last => G().NoemaCore.study.models.refit(last),
       blockIds: blocks => G().NoemaCore.catalog.blockIds(blocks),
       trapId: p => G().NoemaCore.catalog.trapId(p),
-      tutor: TUTOR_UI.port, // the tutor (src/composition/tutor.ts): mounted first (90_boot.js)
-      ai: TUTOR_UI.ai,
+      tutor: Z().TUTOR_UI.port, // the tutor (src/composition/tutor.ts): mounted first (90_boot.js)
+      ai: Z().TUTOR_UI.ai,
     };
   }
 

@@ -30,7 +30,7 @@ import { mountSqlView } from ${JSON.stringify(path.join(ROOT, 'src/runtimes/code
 window.SQLV = { createSandboxRunner, mountSqlView };`;
 const BUNDLE = esbuild.buildSync({ stdin: { contents: entry, resolveDir: ROOT, loader: 'ts' }, bundle: true, format: 'iife', write: false, target: 'es2022' }).outputFiles[0].text;
 const EN = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/engine/en.arb'), 'utf8'))).filter(([k]) => /^engine\.act\.code\./.test(k)));
-const CSS = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.css'), 'utf8');
+const CSS = require('./actp.js').css();
 const HOST = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SQL view</title>
 <style>:root{--line:#e3e1da;--bg:#fafaf7;--bg2:#f2f1ec;--card:#fff;--ink:#222;--ink2:#555;--ink3:#777;--ok:#2f8f5b;--bad:#c0483f;--warn:#b7791f;--c:#4a6fa5}
 body{margin:8px;font-family:system-ui;background:var(--bg)} #ed{width:100%;box-sizing:border-box;height:5em;font:13px ui-monospace,monospace}

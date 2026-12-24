@@ -1,8 +1,8 @@
 /**
  * The tools of tool-task@1 on the learner's device (docs/adr/057, docs/TOOL_TASKS.md §6 and §16): the gateway the runtime gets
- * (RuntimeHost.tools) and the learner's linked tools (RuntimeHost.toolLinks, Settings › Data and sync › Linked tools), made once
+ * (RuntimeHost.tools) and the learner's linked tools (RuntimeHost.toolLinks, Settings › Accounts), made once
  * per page by the tools' piece (src/composition/tools-piece.ts, build/tools.js).
- *   · LocalStack is observed here, by the AWS adapter, at the endpoint the learner set (Linked tools › AWS; default
+ *   · LocalStack is observed here, by the AWS adapter, at the endpoint the learner set (Settings › Accounts › AWS; default
  *     http://localhost:4566), with LocalStack's own keys test/test. When it does not answer, a second look without CORS
  *     (`reachable`) tells "not running" from "running, but refusing this site" (LocalStack's own origin check, review T5);
  *   · an account is checked through our API (learn.check_tool_task): the key, read from DeviceSecrets for that one call, goes in
@@ -47,7 +47,6 @@ export interface DeviceToolsDeps {
   readonly published?: () => PublishedRef | null;
   /** does anything answer at this URL at all (a look without CORS: an opaque answer is enough)? */
   readonly reachable?: (url: string) => Promise<boolean>;
-  readonly manage?: (tool?: string) => void;
   /** more adapters (a test's fake tool) */
   readonly extra?: readonly Tool[];
 }
@@ -138,7 +137,6 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
     now: d.now,
     remote,
     places: d.places,
-    ...(d.manage ? { manage: d.manage } : {}),
   });
   // the AWS adapter at the learner's LocalStack: made again when the endpoint changes
   let aws: { url: string; tool: Tool } | null = null;

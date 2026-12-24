@@ -25,7 +25,8 @@ import { NoemaShelfDialog } from '../features/library/ui/shelf-dialog.ts';
 import { NoemaShelfPage } from '../features/library/ui/shelf-page.ts';
 import { NoemaSubjectPicker, type PickerRoadmap } from '../features/library/ui/subject-picker.ts';
 import { NoemaSubjectsPage } from '../features/library/ui/subjects-page.ts';
-import { cmi5Package, xapiRecord, type RecordDeps, type XapiWriter } from '../features/study/application/learning-record.ts';
+import type { RecordSubject } from '../features/study/application/learning-record.ts';
+import type { XapiExport } from './xapi-door.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
 import { phase2, type Phase2Bridge } from './shell/learning.ts';
 import type { BridgeUi } from '../features/bridges/ui/help.ts';
@@ -73,11 +74,6 @@ export interface LibraryGlobals {
   };
   NoemaSrcFiles?: SourceFiles & { put?: Fn };
   NoemaClaude?: { fillWebPictures(p: Pack): Promise<{ embedded?: boolean }> };
-  NoemaConvos?: {
-    migrateLegacy(acc: string, subs: unknown): Promise<unknown>;
-    list(acc: string, o: { subject?: string; includeDeleted: boolean }): Promise<unknown[]>;
-  };
-  NoemaXAPI?: XapiWriter;
   NoemaReact?: { dayStart(acc: string): void };
   NoemaThemes?: { putSettings(o: Json): void; world?(): string };
   NoemaI18n?: {
@@ -101,6 +97,11 @@ export interface LibraryGlobals {
 }
 
 /** The parts of window.Noema the library reads and writes. */
+/** the conversation store as the loader uses it (NoemaCore.conversations) */
+type ConvoStore = {
+  migrateLegacy(acc: string, subs: unknown): Promise<unknown>;
+  list(acc: string, o: { subject?: string; includeDeleted: boolean }): Promise<unknown[]>;
+};
 export type LibraryNoema = NoemaCoreObject &
   NoemaAreas & {
     app?: Json;
@@ -619,7 +620,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!background) N.setCurrent(acc.id, meta.id);
     if (N.migrate.quest(acc.id, meta.id)) await C.learning.migrate(); // Databricks Quest's progress, once its pack is opened (src/composition/shell/migrate.ts)
     N.jset(`noema1:${acc.id}:meta:sessions`, (N.jget<number>(`noema1:${acc.id}:meta:sessions`, 0) || 0) + 1);
-    const Cv = G().NoemaConvos;
+    const Cv = (core() as unknown as { conversations?: ConvoStore }).conversations; // NoemaCore.conversations (src/features/tutor)
     if (Cv) {
       await Cv.migrateLegacy(acc.id, subs).catch((e: unknown) => {
         report(e, 'loader.convos.migrate');
@@ -746,24 +747,21 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   const settings = (): Json => N.jget<Json | null>(accountRecordKey(acc0(), 'settings'), {}) ?? {};
   const XL = (k: string): string => I()?.t('engine.xapi.' + k, null, settings()['lang']) ?? k;
   /** a subject's ⋮ › the learning record (xAPI, from the learning log) or the course package for an LMS (cmi5) — the same
-      files as the subject's own ⋮ in the engine (src/features/study/application/learning-record.ts) */
-  const recordDeps: RecordDeps = {
-    writer: () => G().NoemaXAPI ?? null,
-    attempts: s => (core().learning as unknown as { xapi(s: string): Promise<{ attempts: unknown; answers: unknown }> }).xapi(s),
-    get site() {
-      return N.config['siteUrl'] as string | undefined;
-    },
-    now: () => Date.now(),
-  };
+      files as the subject's own ⋮ in the engine (NoemaCore.xapi, src/features/study/application/learning-record.ts) */
+  const xapi = (): XapiExport => (G().NoemaCore as unknown as { xapi: XapiExport }).xapi;
   async function exportRecord(s: SubjectEntry, kind: 'xapi' | 'cmi5'): Promise<void> {
     try {
       const p = await lib.loadSubject(acc0(), s.id),
         subj = { ...p.subject, id: s.id, title: p.subject.title ?? s.title },
         chapters = p.chapters;
-      const f =
-        kind === 'cmi5'
-          ? await cmi5Package(recordDeps, { id: s.id, pack: subj, chapters })
-          : await xapiRecord(recordDeps, { id: s.id, pack: subj, chapters, account: acc0() });
+      const one: RecordSubject = {
+        id: s.id,
+        pack: subj,
+        chapters: chapters,
+        accountId: acc0(),
+        site: N.config['siteUrl'] as string | undefined,
+      };
+      const f = kind === 'cmi5' ? await xapi().course(one) : await xapi().record(one);
       if (!f) {
         N.toast(XL('none'), 3500);
         return;
@@ -819,8 +817,8 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
           }
         },
       },
-      G().NoemaXAPI ? { label: XL('export'), sub: XL('exportSub'), icon: 'download', run: () => exportRecord(s, 'xapi') } : null,
-      G().NoemaXAPI ? { label: XL('cmi5'), sub: XL('cmi5Sub'), icon: 'download', run: () => exportRecord(s, 'cmi5') } : null,
+      { label: XL('export'), sub: XL('exportSub'), icon: 'download', run: () => exportRecord(s, 'xapi') },
+      { label: XL('cmi5'), sub: XL('cmi5Sub'), icon: 'download', run: () => exportRecord(s, 'cmi5') },
       hide
         ? {
             label: L(hiddenNow ? 'subjShow' : 'subjHide'),
