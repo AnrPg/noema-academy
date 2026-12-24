@@ -217,14 +217,18 @@ export function releaseProblems(r: PedagogyRelease): string[] {
 
 /** Lower case, no accents (Greek tonos, diaeresis), ё → е, final sigma → σ, only letters and digits as words. */
 export function searchKey(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/ς/g, 'σ')
-    .replace(/ё/g, 'е')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/ς/g, 'σ')
+      .replace(/ё/g, 'е')
+      // an apostrophe joins its word ("Bloom's" → "blooms"), it does not split it
+      .replace(/['’ʼ]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+  );
 }
 
 export interface SearchHit {
@@ -326,8 +330,9 @@ export function indexRelease(release: PedagogyRelease, hash: string = releaseHas
       const words = q.split(' ');
       const limit = Math.min(filter.limit ?? 20, MAX_SEARCH_HITS);
       // a field filter shows the field's terms, those of the fields above it (general included) and below it
+      const above = filter.field === undefined ? null : new Set(lineage(filter.field));
       const visible = (t: Term): boolean =>
-        filter.field === undefined || lineage(filter.field).includes(t.field) || lineage(t.field).includes(filter.field);
+        filter.field === undefined || above === null || above.has(t.field) || lineage(t.field).includes(filter.field);
       const evidenceOk = (t: Term): boolean =>
         filter.evidence === undefined || (filter.evidence === UNRATED ? t.evidence === undefined : t.evidence === filter.evidence);
       const hits: SearchHit[] = [];
@@ -359,8 +364,8 @@ export interface SchemaDimension {
   readonly values: readonly string[];
   /** required when any chosen term requires it */
   readonly required: boolean;
-  /** every term's coverage rule, each checked on its own */
-  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number }[];
+  /** every term's coverage rule, each checked on its own, with whether that term requires the dimension */
+  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number; readonly required: boolean }[];
 }
 
 export interface ItemSchema {
@@ -373,7 +378,10 @@ export interface ItemSchema {
 export function itemSchema(release: PedagogyRelease, termIds: readonly string[]): ItemSchema {
   const terms = new Map(release.terms.map(t => [t.id, t]));
   const dims = new Map(release.dimensions.map(d => [d.id, d]));
-  const acc = new Map<string, { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number }[] }>();
+  const acc = new Map<
+    string,
+    { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number; required: boolean }[] }
+  >();
   const conflicts: string[] = [];
   for (const id of [...new Set(termIds)].sort()) {
     const t = terms.get(id);
@@ -390,12 +398,12 @@ export function itemSchema(release: PedagogyRelease, termIds: readonly string[])
         acc.set(u.dimension, {
           values: allowed,
           required: u.required,
-          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 }],
+          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required }],
         });
       else {
         cur.values = new Set([...cur.values].filter(v => allowed.has(v)));
         cur.required ||= u.required;
-        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 });
+        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required });
       }
     }
   }

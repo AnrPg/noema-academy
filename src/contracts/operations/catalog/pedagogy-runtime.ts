@@ -11,6 +11,7 @@ import { AXIS_IDS, PEDAGOGY_ID_PATTERN, RELEASE_VERSION_PATTERN } from '../../pe
 import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { LOG_KEY_PATTERN } from '../../insight.ts';
 import {
+  CATALOGUE_DEFAULTS,
   CONSTRAINT_LEVELS,
   LESSON_REF_PATTERN,
   MAX_BINDINGS,
@@ -41,7 +42,7 @@ const COVERAGE = oneOf([...RUNTIME_COVERAGE]);
 const RELEASE = str({ pattern: RELEASE_VERSION_PATTERN });
 const POLICY_ID = str({ pattern: POLICY_ID_PATTERN, maxLength: 120 });
 /** the bindings an answer is of: the tenant's draft, or a policy's id */
-const POLICY_REF = str({ pattern: `^(draft|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
+const POLICY_REF = str({ pattern: `^(draft|${CATALOGUE_DEFAULTS}|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
 const PRIORITY = int({ minimum: 1, maximum: MAX_PRIORITY });
 const BP = int({ minimum: 0, maximum: 10_000 });
 const COUNT = int({ minimum: 0 });
@@ -77,7 +78,9 @@ const policyBrief = obj({ id: POLICY_ID, release: RELEASE, coverage: coverageCou
   'publishedAt',
 ]);
 /** which bindings: the tenant's draft (absent) or a published policy (its id, or the platform's default) */
-const which = { tenantId: TENANT_ID, policy: POLICY_ID, release: RELEASE };
+/** the policy a read names: a published one, or the catalogue's defaults (absent: the tenant's draft) */
+const POLICY_NAMED = str({ pattern: `^(${CATALOGUE_DEFAULTS}|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
+const which = { tenantId: TENANT_ID, policy: POLICY_NAMED, release: RELEASE };
 
 const choice = obj(
   {
@@ -161,6 +164,7 @@ const outcome = obj(
     range: arr(BP, { minItems: 2, maxItems: 2 }),
     gapBp: int({ minimum: -10_000, maximum: 10_000 }),
     close: bool(),
+    cut: bool(),
   },
   ['status', 'learners'],
 );
@@ -346,7 +350,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
         policy: POLICY_REF,
         release: RELEASE,
         about: obj({ term: TERM, rule: RULE }),
-        decision: oneOf(['applied', 'rejected', 'absent']),
+        decision: oneOf(['applied', 'partly', 'rejected', 'absent']),
         terms: arr(chosenTerm),
         moves: arr(move),
         rejected: arr(rejection),
@@ -376,7 +380,8 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C5',
     summary:
       'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',
-    description: 'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all.',
+    description:
+      'One event ClassPredictionRecorded per prediction of the set; the set is kept whole or not at all. A prediction is made before its lesson: from lies at most 5 minutes before now (rule from_past). A subject’s prediction counts learners: the share of the class’s learners whose share right on the subject’s exercises (the subject named exactly or by its prefix) reaches 80 %.',
     audiences: ['teacher'],
     input: obj(
       {

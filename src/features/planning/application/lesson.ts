@@ -44,7 +44,7 @@ import { itemSchema } from '../../pedagogy/domain/catalog.ts';
 import { levelProblems } from '../../pedagogy/domain/taxonomy.ts';
 import { classInsight, voidedKey } from '../../analytics/domain/insight.ts';
 import { checkDimensions } from '../domain/lesson/dimensions.ts';
-import { coverageOf, duplicateCodes, frameworkHash, type FrameworkInput } from '../domain/lesson/outcomes.ts';
+import { coverageOf, duplicateCodes, frameworkHash, itemKey, type FrameworkInput } from '../domain/lesson/outcomes.ts';
 import {
   checkLessonPlan,
   hasErrors,
@@ -661,11 +661,19 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         const kept = outcomes.slice(0, COVERAGE_ROWS);
         const ids = kept.map(o => o.id);
         // the plans are counted by the store, never read whole (phase-3 review S1-13)
-        const [counted, maps] = await Promise.all([
-          tx.plans.coverage(input.tenantId, ids, input.classId !== undefined ? { classId: input.classId } : {}),
-          tx.plans.maps(input.tenantId, ids),
-        ]);
-        const rows = coverageOf(kept, new Map(counted.map(c => [c.outcomeId, c])), maps);
+        const q = input.classId !== undefined ? { classId: input.classId } : {};
+        const [counted, maps] = await Promise.all([tx.plans.coverage(input.tenantId, ids, q), tx.plans.maps(input.tenantId, ids)]);
+        // an item mapped to an outcome covers it only once a published plan places it (review S2-13)
+        const mappedItems = maps.flatMap(m =>
+          m.kind === 'item' && m.subject !== null && m.item !== null ? [{ subject: m.subject, item: m.item }] : [],
+        );
+        const placed = await tx.plans.placed(input.tenantId, mappedItems, q);
+        const rows = coverageOf(
+          kept,
+          new Map(counted.map(c => [c.outcomeId, c])),
+          maps,
+          new Set(placed.map(i => itemKey(i.subject, i.item))),
+        );
         const covered = rows.filter(r => r.covered).length;
         return ok({
           data: {

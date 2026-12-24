@@ -201,6 +201,56 @@ test('open axes: suggestions and preferences fill them; moves that exclude each 
   assert.deepEqual(selectPlan(input, POLICY, c), d, 'deterministic');
 });
 
+test('an open-axis pick of the teacher outranks every suggestion: its move stays, the clash is shown as teacher_choice', () => {
+  // the teacher picks direct instruction (explanation_first, priority 22) on an open axis; the class's data suggests
+  // retrieval (question_before_reveal, priority 10), which excludes explanation_first
+  const input: PlanInput = {
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }],
+    suggestions: [{ term: 'retrieval-based-learning', source: 'class_data' }],
+  };
+  const d = selectPlan(input, POLICY, c);
+  assert.deepEqual(
+    d.terms.map(t => [t.term, t.by, t.level]),
+    [
+      ['retrieval-based-learning', 'selector', 'policy'],
+      ['direct-instruction', 'teacher', 'restricted'],
+    ],
+  );
+  assert.ok(d.moves.some(m => m.rule === 'explanation_first' && m.term === 'direct-instruction'));
+  const lost = d.rejected.find(r => r.rule === 'question_before_reveal');
+  assert.deepEqual([lost?.code, lost?.by, lost?.teacher], ['teacher_choice', 'restricted', false]);
+  assert.ok(keepsTeacherChoices(input, d, c));
+  assert.equal(explain(d, { term: 'direct-instruction' }).decision, 'applied');
+  assert.equal(explain(d, { term: 'retrieval-based-learning' }).decision, 'partly', 'kept warm_up_with_recall, lost one move');
+});
+
+test('keepsTeacherChoices is truthful: a teacher’s move removed by the selector’s own level breaks the promise', () => {
+  const input: PlanInput = { choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }] };
+  const d = selectPlan(input, POLICY, c);
+  const broken = {
+    ...d,
+    moves: [],
+    rejected: [
+      {
+        what: 'move' as const,
+        rule: 'explanation_first',
+        term: 'direct-instruction',
+        from: 'restricted' as const,
+        by: 'policy' as const,
+        code: 'lower_priority' as const,
+        teacher: true,
+      },
+    ],
+  };
+  assert.equal(keepsTeacherChoices(input, broken, c), false);
+  assert.equal(explain(broken, { term: 'direct-instruction' }).decision, 'rejected', 'chosen, but every move rejected');
+  // a higher level (an accommodation) may remove it: shown to the teacher, not a silent change
+  const acc = selectPlan({ ...input, constraints: [{ level: 'accommodation', forbid: ['explanation_first'] }] }, POLICY, c);
+  assert.ok(acc.rejected.some(r => r.rule === 'explanation_first' && r.teacher && r.code === 'accommodation'));
+  assert.ok(keepsTeacherChoices(input, acc, c));
+  assert.equal(explain(acc, { term: 'direct-instruction' }).decision, 'rejected');
+});
+
 test('a myth or an unknown term in the teacher’s own choice is taken out with its code', () => {
   const input: PlanInput = { choices: [{ axis: 'technique', mode: 'locked', terms: ['learning-styles', 'socratic-questioning', 'nope'] }] };
   const d = selectPlan(input, POLICY, c);
@@ -259,4 +309,32 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
   assert.equal(compare(p, ev, ['a', 'b', 'c', 'd']).status, 'waiting', 'four learners: held back');
   assert.deepEqual(calibration([o, { status: 'waiting', learners: 0 }]), { compared: 1, meanGapBp: 4667, biasBp: 4667, close: 0 });
   assert.equal(calibration([]), null);
+});
+
+test('a subject prediction counts learners who get it, over the subject or its prefix, with a range over learners', () => {
+  const p: ClassPrediction = {
+    id: 'pr_bbbbbb',
+    tenantId: 'tn_x',
+    classId: 'cl_x',
+    madeBy: 't',
+    lessonRef: null,
+    subject: 'phys',
+    item: null,
+    predictedBp: 2000,
+    from: 1000,
+    recordedAt: 900,
+  };
+  const L = ['a', 'b', 'c', 'd', 'e'];
+  // a: 20 right; b–e: one wrong each — 20 of 24 answers right, 1 learner of 5 gets it
+  const ev = [
+    ...Array.from({ length: 20 }, (_, i) => answer('a', 'w' + String(i), true, 2000 + i, i + 1)),
+    ...L.slice(1).map((l, i) => answer(l, 'w0', false, 3000 + i, 100 + i)),
+  ];
+  const o = compare(p, ev, L);
+  assert.equal(o.status, 'compared');
+  assert.equal(o.learners, 5);
+  assert.equal(o.actualBp, 2000);
+  assert.deepEqual(compare({ ...p, subject: 'phys-s01' }, ev, L), o, 'the exact subject: the same');
+  assert.ok(o.range[1] - o.range[0] > 4000, 'five learners: a wide range');
+  assert.equal(compare({ ...p, subject: 'chem' }, ev, L).status, 'waiting');
 });

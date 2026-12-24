@@ -16,6 +16,7 @@ import { err, ok } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import {
   POLICY_ID_PATTERN,
+  CATALOGUE_DEFAULTS,
   SELF_STUDY_POLICY_ID,
   SELF_STUDY_POLICY_NAME,
   TERM_STANDINGS,
@@ -158,8 +159,13 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
   ): Promise<{ id: string; bindings: EffectiveBinding[]; release?: string } | NoemaError> => {
     const defaults = defaultBindings(i.release.bindings);
     if (w.policy === undefined) return { id: 'draft', bindings: draftBindings(defaults, await tx.policy.bindings(w.tenantId)) };
+    if (w.policy === CATALOGUE_DEFAULTS)
+      return { id: CATALOGUE_DEFAULTS, bindings: defaults.map(b => ({ ...b, origin: 'default' as const })) };
     if (w.policy === SELF_STUDY_POLICY_ID)
-      return { id: SELF_STUDY_POLICY_ID, bindings: defaults.map(b => ({ ...b, origin: 'default' as const })) };
+      return rule(
+        'use_catalogue_defaults',
+        `${SELF_STUDY_POLICY_ID} is the self-study session's policy, whose constraints bind no catalogue term; the catalogue's defaults are ${CATALOGUE_DEFAULTS}`,
+      );
     const p = (await tx.policy.policies(w.tenantId)).find(x => x.id === w.policy);
     if (!p) return notFound('pedagogy_policy', `no policy ${w.policy}`);
     return { id: p.id, bindings: p.bindings.map(b => ({ ...b, origin: 'tenant' as const })), release: p.release };

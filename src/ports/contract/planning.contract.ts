@@ -266,6 +266,25 @@ export function planningContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('t', tx => tx.plans.coverage(TN, [], {})), []);
     });
 
+    test('the items placed in a published plan’s phases are found by the store, for the plans the person reads (S2-13)', async () => {
+      const run = await assignmentSchool(make);
+      await run('t', tx => tx.plans.createPlan(samplePlan('lp_plc00001', 't', { madeAt: T0 + 40, updatedAt: T0 + 40 })));
+      const asked = [
+        { subject: 'phys', item: 'q1' },
+        { subject: 'phys', item: 'q2' },
+        { subject: 'chem', item: 'q1' },
+      ];
+      const found = async (who: string, q: { classId?: string } = {}) =>
+        (await run(who, tx => tx.plans.placed(TN, asked, q))).map(i => `${i.subject}/${i.item}`).sort();
+      assert.deepEqual(await found('t'), [], 'a draft places nothing');
+      await run('t', tx => tx.plans.publishPlan('lp_plc00001', T0 + 60, 1));
+      assert.deepEqual(await found('t'), ['phys/q1'], 'the item a published plan’s phase places, once');
+      assert.deepEqual(await found('t', { classId: 'cl_other01' }), [], 'another class’s plans only');
+      assert.deepEqual(await found('l'), ['phys/q1'], 'a learner of the class reads the published plan');
+      assert.deepEqual(await found('x'), [], 'an outsider finds none');
+      assert.deepEqual(await run('t', tx => tx.plans.placed(TN, [], {})), []);
+    });
+
     test('a plan: made a draft by a teacher of its class; read by its people, and by its learners once published', async () => {
       const run = await assignmentSchool(make);
       await assert.rejects(

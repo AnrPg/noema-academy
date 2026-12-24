@@ -903,12 +903,16 @@ Output:
                 "min": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "required": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "term",
                 "rule",
-                "min"
+                "min",
+                "required"
               ],
               "additionalProperties": false
             }
@@ -5076,6 +5080,10 @@ Output:
             "type": "integer",
             "minimum": 0
           },
+          "placed": {
+            "type": "integer",
+            "minimum": 0
+          },
           "aligned": {
             "type": "array",
             "items": {
@@ -5093,6 +5101,7 @@ Output:
           "published",
           "drafts",
           "items",
+          "placed",
           "aligned",
           "covered"
         ],
@@ -5478,6 +5487,9 @@ Output:
                 "maximum": 10000
               },
               "close": {
+                "type": "boolean"
+              },
+              "cut": {
                 "type": "boolean"
               }
             },

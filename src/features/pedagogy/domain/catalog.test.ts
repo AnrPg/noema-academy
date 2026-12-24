@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { sampleRelease } from '../../../ports/contract/pedagogy.contract.ts';
 import type { PedagogyRelease } from '../../../contracts/pedagogy.ts';
 import { canonicalJson, compareVersions, firstLine, indexRelease, itemSchema, releaseHash, releaseProblems, searchKey } from './catalog.ts';
+import { releaseWarnings } from './release-warnings.ts';
 import { UNRATED } from '../../../contracts/pedagogy.ts';
 
 const en = (s: string) => ({ en: s });
@@ -62,6 +63,25 @@ test('versions order by number, not by text', () => {
   assert.equal(compareVersions('0.9.9', '1.0.0'), -1);
 });
 
+test('a release’s warnings name what its readers lack: a language of a name, an English summary (review S2-06)', () => {
+  const r = rich();
+  const w = releaseWarnings(r);
+  assert.deepEqual(releaseProblems(r), []);
+  assert.ok(w.some(x => / term name\(s\) have no de$/.test(x)));
+  const full = (l: { en: string }) => ({ el: l.en, ru: l.en, de: l.en, fr: l.en, ...l });
+  const done: PedagogyRelease = {
+    ...r,
+    fields: r.fields.map(f => ({ ...f, name: full(f.name) })),
+    axes: r.axes.map(a => ({ ...a, name: full(a.name), question: full(a.question) })),
+    templates: r.templates.map(t => ({ ...t, name: full(t.name) })),
+    terms: r.terms.map(t => ({ ...t, name: full(t.name), summary: { en: 'x' } })),
+    dimensions: r.dimensions.map(d => ({ ...d, name: full(d.name), values: d.values.map(v => ({ ...v, name: full(v.name) })) })),
+  };
+  assert.deepEqual(releaseWarnings(done), []);
+  const noEn = { ...done, terms: done.terms.map((t, i) => (i === 0 ? { ...t, summary: { el: 'Ιδέα' } } : t)) };
+  assert.deepEqual(releaseWarnings(noEn), ['1 term(s) have no English summary']);
+});
+
 test('a sound release has no problem; the 20 axes, the sub-axis and every reference are checked', () => {
   assert.deepEqual(releaseProblems(rich()), []);
   const r = rich();
@@ -117,6 +137,9 @@ test('search: any language, accents and case ignored, best first, filters', () =
   assert.equal(i.search('ΠΡΟΒΛΕΨΗ').hits[0]?.term.id, 'predict-observe-explain');
   assert.equal(i.search('понаблюдай').hits[0]?.term.id, 'predict-observe-explain');
   assert.equal(i.search('revised bloom').hits[0]?.score, 100);
+  // an apostrophe joins its word: "Bloom's" is found by "blooms" (review S2-20)
+  assert.equal(searchKey('Bloom’s revised taxonomy'), 'blooms revised taxonomy');
+  assert.equal(searchKey("Fink's taxonomy"), 'finks taxonomy');
   assert.deepEqual(i.search('bloom', { axis: 'technique' }), { hits: [], total: 0 });
   assert.deepEqual(i.search('   '), { hits: [], total: 0 });
   assert.equal(i.termsOn('planning-model').length, 1);

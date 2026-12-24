@@ -226,6 +226,16 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       }
       return Promise.resolve([...counts].map(([outcomeId, c]) => ({ outcomeId, ...c })));
     },
+    placed(tenantId, items, q) {
+      const key = (subject: string, item: string) => `${subject}\u0000${item}`;
+      const taught = new Set<string>();
+      for (const p of db.t.lessonPlans.values())
+        if (p.tenantId === tenantId && p.status === 'published' && (q.classId === undefined || p.classId === q.classId) && seen(p))
+          for (const ph of p.phases) for (const i of ph.items) taught.add(key(i.subject, i.item));
+      const out = new Map<string, { subject: string; item: string }>();
+      for (const i of items) if (taught.has(key(i.subject, i.item))) out.set(key(i.subject, i.item), { subject: i.subject, item: i.item });
+      return Promise.resolve([...out.values()]);
+    },
     savePlan(p, expectedRevision) {
       const old = db.t.lessonPlans.get(p.id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);

@@ -296,6 +296,21 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
       );
       return rows.map(r => ({ outcomeId: r.outcome_id, published: Number(r.published), drafts: Number(r.drafts) }));
     },
+    async placed(tenantId, items, q) {
+      if (!items.length) return [];
+      const rows = await tx.query<{ subject: string; item: string }>(
+        `select distinct w.subject, w.item
+           from unnest($3::text[], $4::text[]) as w(subject, item)
+          where exists (
+            select 1 from inst.lesson_plans p
+              cross join lateral jsonb_array_elements(p.phases) ph
+              cross join lateral jsonb_array_elements(ph->'items') i
+             where p.tenant_id = $1 and p.status = 'published' and ($2::text is null or p.class_id = $2)
+               and i->>'subject' = w.subject and i->>'item' = w.item)`,
+        [tenantId, q.classId ?? null, items.map(i => i.subject), items.map(i => i.item)],
+      );
+      return rows.map(r => ({ subject: r.subject, item: r.item }));
+    },
     async savePlan(p, expectedRevision) {
       const rows = await tx.query<{ id: string }>(
         `update inst.lesson_plans

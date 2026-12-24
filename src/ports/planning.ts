@@ -74,6 +74,16 @@ export interface LessonPlanStore {
     outcomeIds: readonly string[],
     q: { readonly classId?: string },
   ): Promise<readonly { readonly outcomeId: string; readonly published: number; readonly drafts: number }[]>;
+  /**
+   * Of the items named, those a published plan the person may read places in one of its phases (optionally one
+   * class's plans): an item mapped to an outcome is taught only then (review S2-13). Found by the store, not by
+   * reading the plans (phase-3 review S1-13).
+   */
+  placed(
+    tenantId: string,
+    items: readonly { readonly subject: string; readonly item: string }[],
+    q: { readonly classId?: string },
+  ): Promise<readonly { readonly subject: string; readonly item: string }[]>;
   /** Replace a draft's content from the revision read (its revision grows by one); false: not a draft, moved on or not allowed. */
   savePlan(p: LessonPlan, expectedRevision: number): Promise<boolean>;
   /**

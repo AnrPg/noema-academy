@@ -1,19 +1,22 @@
 /**
- * The engine `diagnosis@1` (docs/adr/063): a virtual learner holds one misconception, hidden, taken from the scenario's
- * misconception library (the chapter-shaped library of docs/adr/026; the feature compiles what each misconception
- * predicts). The teacher asks probes from the bank and sees the learner's answers, then diagnoses: the hypothesis, the
+ * The engine `diagnosis@1` (docs/adr/063): a virtual learner holds one model of the concept, hidden — one misconception of
+ * the scenario's misconception library (the chapter-shaped library of docs/adr/026; the feature compiles what each
+ * misconception predicts) or the right idea: the seed draws among them alike, so "no misconception" is right one run in
+ * n + 1 and a teacher learns to tell a misconception from a learner who has the idea (never to over-diagnose). The
+ * learner is consistent: every answer follows their model (no slips in this version), so one discriminating probe
+ * decides. The teacher asks probes from the bank and sees the learner's answers, then diagnoses: the hypothesis, the
  * error reconstructed (what the learner would answer on exercises kept back, and the failure subtype behind it) and an
  * assessment of assessment (does this exercise tell these two hypotheses apart?).
  *
  * The four criteria of diagnostic competence, each 0 … 10 000, are graded by a rubric, never by matching one answer:
- *  · accuracy — the hypothesis is the hidden misconception;
- *  · probing — what the probes asked discriminate: the share of the rival hypotheses (every other misconception of the
- *    library and the right model) that some probe tells apart from the hidden one, less a quarter for each probe that
+ *  · accuracy — the hypothesis is the hidden model (a misconception, or NO_MISCONCEPTION for the right idea);
+ *  · probing — what the probes asked discriminate: the share of the rival hypotheses (every other model: the library's
+ *    misconceptions and the right idea) that some probe tells apart from the hidden one, less a quarter for each probe that
  *    tells no two hypotheses apart. Any probe that discriminates earns the credit: two different good probes both earn it;
  *  · reconstruction — the share of the kept-back exercises predicted right (three quarters) and a failure subtype the
- *    misconception's options are tagged with (one quarter; without tags, the predictions alone);
+ *    misconception's options are tagged with (one quarter; without tags, or for the right idea, the predictions alone);
  *  · assessment — the share of judgements right.
- * Pure and deterministic: the seed picks the hidden misconception, the exercises kept back, the bank's order and the
+ * Pure and deterministic: the seed picks the hidden model, the exercises kept back, the bank's order and the
  * judgements; no clock and no random source but the seed.
  */
 import {
@@ -35,7 +38,9 @@ import { pick, shuffled, streamOf } from './prng.ts';
 type Model = CompiledLibrary['misconceptions'][number] | null;
 interface Setup {
   readonly s: DiagnosisScenario;
-  readonly hidden: NonNullable<Model>;
+  /** the hidden model: its id (a misconception's, or NO_MISCONCEPTION) and what it predicts (null: the right idea) */
+  readonly hiddenId: string;
+  readonly hidden: Model;
   /** every hypothesis: the library's misconceptions, then the right model (null) */
   readonly models: readonly { readonly id: string; readonly model: Model }[];
   readonly held: readonly ProbeItem[];
@@ -49,9 +54,10 @@ export const answerOf = (m: Model, item: ProbeItem): number => (m ? (m.predicts[
 function setup(scenario: Scenario, library: CompiledLibrary | null, seed: number): Setup | null {
   if (scenario.engine !== 'diagnosis@1' || !library || !library.misconceptions.length) return null;
   const s = scenario;
-  const hidden = library.misconceptions[pick(streamOf(seed, 'hidden'), library.misconceptions.length)];
-  if (!hidden) return null;
   const models = [...library.misconceptions.map(m => ({ id: m.id, model: m })), { id: NO_MISCONCEPTION, model: null }];
+  // every model alike: the right idea too (1 in n + 1)
+  const drawn = models[pick(streamOf(seed, 'hidden'), models.length)];
+  if (!drawn) return null;
   const items = s.library.exercises;
   const kept = shuffled(streamOf(seed, 'held'), items).slice(0, s.held);
   const keptIds = new Set(kept.map(i => i.id));
@@ -76,7 +82,7 @@ function setup(scenario: Scenario, library: CompiledLibrary | null, seed: number
     const j = from.shift();
     if (j) judgements.push(j);
   }
-  return { s, hidden, models, held: kept, bank, judgements };
+  return { s, hiddenId: drawn.id, hidden: drawn.model, models, held: kept, bank, judgements };
 }
 
 function asked(st: Setup, actions: readonly string[]): { items: ProbeItem[]; refusal: EngineRefusal | null } {
@@ -105,8 +111,8 @@ function grade(st: Setup, probes: readonly ProbeItem[], answer: DiagnosisAnswer)
   if (answer.judgements.length !== st.judgements.length) return { rule: 'judgements' };
   if (answer.predictions.some((p, i) => !Number.isInteger(p) || p < 0 || p >= (st.held[i]?.options.length ?? 0)))
     return { rule: 'predictions' };
-  const accuracy = answer.hypothesis === st.hidden.id ? BP : 0;
-  const rivals = st.models.filter(m => m.id !== st.hidden.id);
+  const accuracy = answer.hypothesis === st.hiddenId ? BP : 0;
+  const rivals = st.models.filter(m => m.id !== st.hiddenId);
   const told = rivals.filter(r => probes.some(p => answerOf(st.hidden, p) !== answerOf(r.model, p))).length;
   const blind = probes.filter(p => new Set(st.models.map(m => answerOf(m.model, p))).size < 2).length;
   const probing = probes.length ? Math.max(0, Math.round((told / rivals.length) * BP) - blind * 2500) : 0;
@@ -115,8 +121,9 @@ function grade(st: Setup, probes: readonly ProbeItem[], answer: DiagnosisAnswer)
     return it !== undefined && answerOf(st.hidden, it) === p;
   }).length;
   const share = st.held.length ? right / st.held.length : 1;
-  const failureOk = answer.failure !== undefined && st.hidden.failures.includes(answer.failure);
-  const reconstruction = Math.round((st.hidden.failures.length ? share * 0.75 + (failureOk ? 0.25 : 0) : share) * BP);
+  const failures = st.hidden?.failures ?? [];
+  const failureOk = answer.failure !== undefined && failures.includes(answer.failure);
+  const reconstruction = Math.round((failures.length ? share * 0.75 + (failureOk ? 0.25 : 0) : share) * BP);
   const judged = answer.judgements.filter((j, i) => st.judgements[i]?.tells === j).length;
   const assessment = st.judgements.length ? Math.round((judged / st.judgements.length) * BP) : BP;
   const criteria = { accuracy, probing, reconstruction, assessment };
@@ -165,22 +172,24 @@ export const diagnosisEngine: SimulationEngine = {
     const st = setup(scenario, library, seed);
     if (!st) return {};
     const { items } = asked(st, actions);
-    const m = st.s.library.misconceptions.find(x => x.id === st.hidden.id);
+    const m = st.s.library.misconceptions.find(x => x.id === st.hiddenId);
+    // the right idea: no wrong idea, and the right one as every misconception of the library states it
+    const right = m ?? st.s.library.misconceptions[0];
     return {
       hidden: {
-        id: st.hidden.id,
+        id: st.hiddenId,
         wrong: m ? textIn(m.wrong, locale) : '',
-        right: m ? textIn(m.right, locale) : '',
+        right: right ? textIn(right.right, locale) : '',
         remediation: m?.remediation ?? [],
       },
       hypothesis: answer?.hypothesis ?? null,
       probes: items.map(p => ({
         id: p.id,
         answer: answerOf(st.hidden, p),
-        tellsApart: st.models.filter(r => r.id !== st.hidden.id && answerOf(r.model, p) !== answerOf(st.hidden, p)).map(r => r.id),
+        tellsApart: st.models.filter(r => r.id !== st.hiddenId && answerOf(r.model, p) !== answerOf(st.hidden, p)).map(r => r.id),
       })),
       reconstruction: st.held.map((i, k) => ({ id: i.id, learner: answerOf(st.hidden, i), predicted: answer?.predictions[k] ?? null })),
-      failures: st.hidden.failures,
+      failures: st.hidden?.failures ?? [],
       judgements: st.judgements.map((j, k) => ({ id: j.item.id, a: j.a, b: j.b, tells: j.tells, judged: answer?.judgements[k] ?? null })),
     };
   },

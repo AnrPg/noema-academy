@@ -127,22 +127,23 @@ export async function seedPlanDemo(fake: FakeInstitutions): Promise<PlanDemo> {
     })
   ).plan;
 
-  // the teacher's predictions for the first lesson, made before the learners answered: the server's clock goes back to
-  // that moment for them, since a prediction is made before its lesson (phase-3 review S1-17), then on again
-  const later = fake.now();
-  const before = later - 86_400_000 - 3 * 3_600_000;
-  fake.setNow(before);
+  // the teacher's predictions for the first lesson, made before it (a prediction never names a past lesson, ADR 064;
+  // phase-3 review S1-17, S2-14):
+  // the clock goes back to the lesson's start for them, then on again
+  const today = fake.now();
+  const lessonStart = today - 86_400_000 - 3 * 3_600_000;
+  fake.setNow(lessonStart);
   await teacher.planRecordClassPrediction({
     tenantId,
     classId,
     lessonRef: published.id,
-    from: new Date(before).toISOString(),
+    from: new Date(lessonStart).toISOString(),
     predictions: [
       { subject: SUBJECT, item: 'q1', predictedBp: 8_000 },
       { subject: SUBJECT, item: 'q2', predictedBp: 6_000 },
     ],
   });
-  fake.setNow(later);
+  fake.setNow(today);
 
   return { ...demo, frameworkId: fw.framework.id, outcomes, published, draft, ai, template };
 }

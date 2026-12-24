@@ -6,6 +6,11 @@
  * the term and the level that led to it. Pure and deterministic: the same input gives the same answer.
  *
  * Seven levels, the first wins: law › accommodation › locked › assessment › restricted › policy › learner_preference.
+ *  · A term the teacher picks stands on the teacher's own level: `locked` on a locked axis, `restricted` otherwise —
+ *    also on an open axis, which the pick restricts to itself. So it always ranks above the selector's candidates (the
+ *    policy's fill, the learner model's or the class's suggestions, the learner's preferences): a move of one of those
+ *    never removes a move of the teacher's term; in a clash the teacher's side wins and the other is rejected with
+ *    `teacher_choice`.
  *  · A teacher's choice is never changed silently: a suggestion that would replace it is rejected (teacher_locked,
  *    teacher_choice, outside_restricted) and shown; a move of a teacher's term that a higher level forbids is rejected
  *    with that level's code and flagged `teacher`, so the teacher sees it.
@@ -117,7 +122,9 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
 
   // 1. the teacher's choices: kept as they are (only the catalogue's refusals take a term out)
   for (const ch of input.choices) {
-    const level: PriorityLevel = ch.mode === 'locked' ? 'locked' : ch.mode === 'restricted' ? 'restricted' : 'policy';
+    // the teacher's pick on an open axis restricts the axis to itself: it ranks with the restricted level, above the
+    // selector's own candidates (policy, learner_preference), so no suggestion can remove its moves
+    const level: PriorityLevel = ch.mode === 'locked' ? 'locked' : 'restricted';
     const keep = (term: string, lvl: PriorityLevel): boolean => {
       const no = refusal(term, ch.axis);
       if (no) rejected.push({ what: 'term', term, axis: ch.axis, from: lvl, code: no, teacher: true });
@@ -176,7 +183,7 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
     const reject = (by: PriorityLevel, code: ReasonCode) =>
       rejected.push({ what: 'term', term: cand.term, axis, from: cand.level, by, code, teacher: false });
     if (ch?.mode === 'locked') reject('locked', 'teacher_locked');
-    else if ((ch?.chosen ?? []).length) reject(ch?.mode === 'restricted' ? 'restricted' : 'policy', 'teacher_choice');
+    else if ((ch?.chosen ?? []).length) reject('restricted', 'teacher_choice');
     else if (ch?.mode === 'restricted' && !ch.terms.includes(cand.term)) reject('restricted', 'outside_restricted');
     else terms.push({ axis, term: cand.term, level: cand.level, by: 'selector', ...(cand.source ? { source: cand.source } : {}) });
   }
@@ -206,7 +213,11 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
       if (!had) byRule.set(rule, { move, from: [], teacher: t.by === 'teacher' });
       else if (stronger(move, had.move))
         byRule.set(rule, { move, from: [...had.from, had.move.term], teacher: had.teacher || t.by === 'teacher' });
-      else had.from.push(t.term);
+      else {
+        had.from.push(t.term);
+        // a teacher's term asks for this move too: whoever leads it, the teacher sees what becomes of it
+        had.teacher ||= t.by === 'teacher';
+      }
     }
   }
 
@@ -243,12 +254,13 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
         });
   }
 
-  // 5. moves that exclude each other: the stronger stays
+  // 5. moves that exclude each other: the stronger stays — and when exactly one side is the teacher's, the teacher's
+  //    (its level is never below the selector's own, so this only makes the promise explicit)
   for (const [a, b] of EXCLUSIVE_RULES) {
     const x = byRule.get(a);
     const y = byRule.get(b);
     if (!x || !y) continue;
-    const [win, lose] = stronger(x.move, y.move) ? [x, y] : [y, x];
+    const [win, lose] = x.teacher !== y.teacher ? (x.teacher ? [x, y] : [y, x]) : stronger(x.move, y.move) ? [x, y] : [y, x];
     byRule.delete(lose.move.rule);
     rejected.push({
       what: 'move',
@@ -278,11 +290,16 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
   };
 }
 
+/** the levels of the selector's own candidates: what they reject of the teacher's is a silent change */
+const SELECTOR_LEVELS: readonly PriorityLevel[] = ['policy', 'learner_preference'];
+
 /**
  * The selector's promise, checked: every term the teacher chose that the catalogue accepts is in the decision, as the
- * teacher's. (The gate tests and the application call it; a broken promise is a bug, never a silent change.)
+ * teacher's, and no move a teacher's term asks for was removed by the selector's own levels (the policy, the learner's
+ * preference). (The gate tests and the application call it; a broken promise is a bug, never a silent change.)
  */
 export function keepsTeacherChoices(input: PlanInput, d: PlanDecision, c: TermLookup): boolean {
+  if (d.rejected.some(r => r.teacher && r.what !== 'constraint' && r.by !== undefined && SELECTOR_LEVELS.includes(r.by))) return false;
   for (const ch of input.choices) {
     const mine = ch.mode === 'locked' ? ch.terms : (ch.chosen ?? []).filter(t => ch.mode !== 'restricted' || ch.terms.includes(t));
     for (const term of mine) {
@@ -296,8 +313,12 @@ export function keepsTeacherChoices(input: PlanInput, d: PlanDecision, c: TermLo
 
 export interface Explanation {
   readonly about: { readonly term?: string; readonly rule?: string };
-  /** applied: in the plan; rejected: with its reasons; absent: nothing asked for it */
-  readonly decision: 'applied' | 'rejected' | 'absent';
+  /**
+   * applied: in the plan (a term: with every move it asks for); partly: a term in the plan of which some moves were
+   * rejected; rejected: with its reasons (a term: also when it is chosen but every move it asked for was rejected);
+   * absent: nothing asked for it
+   */
+  readonly decision: 'applied' | 'partly' | 'rejected' | 'absent';
   readonly terms: readonly ChosenTerm[];
   readonly moves: readonly Move[];
   readonly rejected: readonly Rejection[];
@@ -314,10 +335,17 @@ export function explain(d: PlanDecision, about: { term?: string; rule?: string }
   const rejected = d.rejected.filter(
     r => (about.rule !== undefined && r.rule === about.rule) || (about.term !== undefined && r.term === about.term),
   );
-  const applied = about.rule !== undefined ? moves.some(m => m.rule === about.rule) : terms.length > 0;
+  let decision: Explanation['decision'];
+  if (about.rule !== undefined) decision = moves.some(m => m.rule === about.rule) ? 'applied' : rejected.length ? 'rejected' : 'absent';
+  else if (!terms.length) decision = rejected.length ? 'rejected' : 'absent';
+  else {
+    // a chosen term is applied only as far as its moves are: the moves it asked for that were rejected count against it
+    const lost = rejected.some(r => r.what === 'move');
+    decision = !lost ? 'applied' : moves.length ? 'partly' : 'rejected';
+  }
   return {
     about: { ...(about.term !== undefined ? { term: about.term } : {}), ...(about.rule !== undefined ? { rule: about.rule } : {}) },
-    decision: applied ? 'applied' : rejected.length ? 'rejected' : 'absent',
+    decision,
     terms,
     moves,
     rejected,
