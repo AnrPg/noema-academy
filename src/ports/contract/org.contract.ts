@@ -22,6 +22,7 @@ const settings = (revision: number, over: Partial<OrgSettings> = {}): OrgSetting
   freeCancelHours: 24,
   weekStart: 1,
   subjects: ['Mathematics', 'Physics'],
+  terms: [],
   updatedAt: T0 + revision,
   revision,
   ...over,
@@ -78,6 +79,21 @@ export function orgContract(name: string, make: TenancyFactory): void {
       );
       assert.deepEqual(await run('m', tx => tx.org.settings(TN)), next);
       assert.equal(await run('x', tx => tx.org.settings(OTHER)), null, 'the other tenant has none of its own');
+    });
+
+    test('renamed words: kept with the settings in their order, read back by every member, cleared by an empty list', async () => {
+      const run = await practice(make);
+      const terms = [
+        { term: 'class', locale: 'el', word: 'ομάδα' },
+        { term: 'classes', locale: 'el', word: 'ομάδες' },
+        { term: 'learner', locale: 'en', word: 'student' },
+      ] as const;
+      assert.equal(await run('o', tx => tx.org.saveSettings(settings(1, { terms }), 0)), true);
+      assert.deepEqual((await run('l', tx => tx.org.settings(TN)))?.terms, terms, 'a learner reads the words');
+      assert.deepEqual(await run('t', tx => tx.org.settings(TN)), settings(1, { terms }), 'nothing else moved');
+      assert.equal(await run('t', tx => tx.org.saveSettings(settings(2, { terms: [] }), 1)), false, 'a teacher renames nothing');
+      assert.equal(await run('a', tx => tx.org.saveSettings(settings(2, { terms: [] }), 1)), true, 'the admin clears them');
+      assert.deepEqual((await run('m', tx => tx.org.settings(TN)))?.terms, [], 'the words of the kind again');
     });
 
     test('role counts: a manager counts the active memberships by role; others count only their own', async () => {

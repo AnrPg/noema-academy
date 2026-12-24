@@ -13,6 +13,9 @@ export interface CodeTest {
   readonly columns?: readonly string[];
   readonly ordered?: boolean;
   readonly query?: string;
+  /** a server language's output test may also ask for the program's exit code (docs/INTERACTIVE_CODE.md "The server runner: the
+      screens"); a test with only exitCode passes on the exit code alone */
+  readonly exitCode?: number;
 }
 
 /** what a runner is asked to do */
@@ -109,7 +112,40 @@ export interface CodeRunResult {
   readonly fail?: string;
   /** stdout / stderr (or a Python reply) were cut to fit; the output ends with a mark */
   readonly truncated?: boolean;
+  /** a server language (server.ts): how the run on our server went, for the console's status line (server-line.ts) */
+  readonly server?: ServerRun;
 }
+
+/** how one run on our server went (code.run_server's RunResult, read by server.ts) or why it did not run */
+export interface ServerRun {
+  /** the language's id (go, rust …) */
+  readonly language: string;
+  /** why it did not run at all: no connection (or no API here), not signed in, too many runs, the runner not reachable */
+  readonly blocked?: 'offline' | 'signin' | 'rate' | 'unavailable';
+  /** rate: how long to wait (ms) */
+  readonly retryAfterMs?: number;
+  /** the step the run ended in: a compile error ends in 'compile' */
+  readonly phase?: 'compile' | 'run';
+  /** null: killed before it said (a limit, a signal) */
+  readonly exitCode?: number | null;
+  readonly signal?: string;
+  readonly timedOut?: boolean;
+  readonly oom?: boolean;
+  /** stdout or stderr was cut at the output limit */
+  readonly truncated?: boolean;
+  /** from the press of Run to the start of the compile step (the queue, the container's start and the network), ms */
+  readonly queuedMs?: number;
+  readonly compileMs?: number;
+  readonly runMs?: number;
+  /** the language's limits on our server (RUN_LANGUAGES), for the words of a limit that stopped it */
+  readonly limits: { readonly wallMs: number; readonly compileMs: number; readonly memoryMb: number; readonly outputKb: number };
+  /** a compile error: the compiler's first message with its place, when the message says it (compile-errors.ts) */
+  readonly compile?: { readonly message: string; readonly file?: string; readonly line?: number; readonly col?: number };
+}
+
+/** code.run_server through the device's operations client (src/composition/code-server.ts): the input → the RunResult, or a
+    throw (a NoemaError-like { code, params }: offline is dependency.unavailable, then runner.unavailable, rate.limited …) */
+export type ServerCall = (input: Readonly<Record<string, unknown>>) => Promise<unknown>;
 
 /** a language runner (an adapter of the port) */
 export interface CodeRunner {

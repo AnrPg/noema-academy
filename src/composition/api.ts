@@ -44,6 +44,10 @@ import { handleCodeRunOperations } from '../features/code-runner/application/ops
 import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
 import type { CodeRunner } from '../ports/code-runner.ts';
+import type { WorkspaceRunner } from '../ports/workspaces.ts';
+import { workspacesHttp } from '../adapters/runner-http/workspaces-http.ts';
+import { handleWorkspaceOperations } from '../features/code-runner/application/workspace-ops.ts';
+import { createTickets, type Tickets } from '../features/code-runner/application/ticket.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -141,6 +145,15 @@ export interface ApiEnv {
 export function codeRunnerFrom(env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>, now: () => number): CodeRunner | null {
   if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
   return runnerHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
+}
+
+/** the runner's workspaces from the environment, or none (the same two settings as the code runner) */
+export function workspaceRunnerFrom(
+  env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>,
+  now: () => number,
+): WorkspaceRunner | null {
+  if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
+  return workspacesHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
 }
 
 /** The file store from the environment, or none. */
@@ -247,10 +260,16 @@ export interface ApiParts {
   readonly toolTasks?: ToolTaskSource;
   /** the server runner (default: from NOEMA_RUNNER_URL and NOEMA_RUNNER_SECRET, or none) */
   readonly codeRunner?: CodeRunner | null;
+  /** the runner's terminal workspaces (default: from the same settings, or none) */
+  readonly workspaceRunner?: WorkspaceRunner | null;
+  /** the terminal tickets' nonces (tests) */
+  readonly ticketNonce?: () => string;
 }
 
 export interface Api {
   fetch(req: Request): Promise<Response>;
+  /** the terminal tickets (code.open_workspace issues them, the Node server's WebSocket takes them); null without a runner */
+  readonly tickets: Tickets | null;
   /** From now on /readyz answers 503, so the Service sends no new request while the pod drains (SIGTERM, S1-24). */
   drain(): void;
   readonly http: HttpApi;
@@ -315,6 +334,23 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let packsUnread = false;
   /** no server runner configured: code.run_server answers runner.unavailable */
   let runnerUnset = false;
+  // the runner's terminal workspaces and their one-time tickets (docs/adr/072 "Phase 4b"): the same settings as the runs
+  const workspaces = parts.workspaceRunner !== undefined ? parts.workspaceRunner : workspaceRunnerFrom(env, now);
+  const tickets: Tickets | null =
+    workspaces && env.NOEMA_RUNNER_SECRET
+      ? createTickets({
+          secret: env.NOEMA_RUNNER_SECRET,
+          now,
+          nonce: parts.ticketNonce ?? ((): string => crypto.randomUUID().replace(/-/g, '')),
+        })
+      : workspaces
+        ? // a runner given by the caller (tests) without the setting: a key of this process only
+          createTickets({
+            secret: crypto.randomUUID() + crypto.randomUUID(),
+            now,
+            nonce: parts.ticketNonce ?? ((): string => crypto.randomUUID()),
+          })
+        : null;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy =
@@ -405,7 +441,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       transact: tenancy,
       now,
       newId,
-      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now }),
+      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now, workspaces }),
       deadline: () => AbortSignal.timeout(25_000),
       deadlineMs: 25_000,
       // a check fans out to many vendor calls: a rate of its own per person, beside the global one (review T29)
@@ -439,6 +475,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       limiter: memoryRateLimiter({ name: 'code_runs', limit: 30, windowSec: 600 }, now),
       concurrent: 2,
+    });
+    // terminal workspaces (docs/adr/072 "Phase 4b"): 10 new workspaces in 10 minutes and 30 tickets a minute per person
+    handleWorkspaceOperations(own, {
+      runner: workspaces,
+      tickets,
+      transact: tenancy,
+      now,
+      newId,
+      openLimiter: memoryRateLimiter({ name: 'workspace_opens', limit: 10, windowSec: 600 }, now),
+      ticketLimiter: memoryRateLimiter({ name: 'workspace_tickets', limit: 30, windowSec: 60 }, now),
     });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
@@ -517,6 +563,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     http,
     mcp,
     tracer,
+    tickets,
     drain: () => {
       draining.on = true;
     },

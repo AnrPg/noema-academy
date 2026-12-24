@@ -128,3 +128,12 @@ limits, the ConfigMap at `/in` (read-only), `emptyDir` at `/work` and `/tmp` wit
 6. A check that the CNI enforces a new pod's NetworkPolicy **before** its program starts: on k3s (kube-router) one run in
    several reached the network for its first moment before the policy applied, and gVisor does not close that gap.
    `tools/runner_k3d.sh`'s network check (at once and after 5 s) shows it on a cluster.
+
+## Terminal workspaces (phase 4b, added 2026-12-24)
+
+The image `images/workspace/` is the machine of a `terminal@1` task (docs/adr/072 "Phase 4b"): Alpine with bash, git,
+coreutils, findutils, grep, sed, gawk, diffutils, less, nano and tree, no curl or wget, user 65532, git's name and email set
+for the learner. Build it locally as `docker build -t noema-run-workspace:dev cloud/runner/images/workspace` and point the
+runner at it with `NOEMA_RUNNER_IMAGES=ws-workspace=noema-run-workspace:dev`. `NOEMA_RUNNER_MAX_WORKSPACES` (default 20) caps
+the workspaces at once. On Kubernetes the runner's Role needs pods/exec too. `tests/runner_workspace.js` with
+`NOEMA_TEST_WORKSPACE_IMAGE=noema-run-workspace:dev` checks it on Docker with gVisor. Not yet in `.github/workflows/image.yml`.

@@ -27,6 +27,7 @@ import { btn, chip, spinner, tile, timeText, toolName, tooltips, type T } from '
 import { keyRefused, linkError, linkHelper, localstackHelp, typedIn } from './link.ts';
 import { resultList, scoreWords, verdictWords } from './result.ts';
 import { createTaskSession, gradedChecks, readTask } from './session.ts';
+import { mountTerminalTask } from './terminal.ts';
 import type { ToolLinkInfo } from '../../ports/tool.ts';
 
 export const RUNTIME = 'tool-task@1';
@@ -50,6 +51,7 @@ const ENV_CHIP: Readonly<Record<ToolEnvironment, string>> = {
   localstack: 'engine.act.tool.chip.localstack',
   real: 'engine.act.tool.chip.account',
   'free-account': 'engine.act.tool.chip.freeAccount',
+  workspace: 'engine.act.tool.chip.workspace',
 };
 
 /** the place in the full-screen task */
@@ -130,6 +132,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     let startBtn: HTMLButtonElement | null = null;
     const envChip = (): HTMLElement => {
       const e = env();
+      if (e === 'workspace') return chip(t(ENV_CHIP.workspace), { ico: 'term', tip: t('engine.act.tool.chip.workspaceTip') });
       return chip(e === 'localstack' ? t(ENV_CHIP.localstack) : t(ENV_CHIP[e], { tool: name }), {
         ico: e === 'localstack' ? 'server' : 'cloud',
         cls: e === 'localstack' ? '' : 'warn',
@@ -202,9 +205,20 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     };
     /** Esc in the linking form with a key typed in: asked first */
     let asking = false;
+    /** the terminal task's screen (terminal@1), while it is open */
+    let term: { close(): void } | null = null;
+    const inTerminal = (x: EventTarget | null): boolean => x instanceof Element && !!x.closest('.tt-termbox');
     const onDocKey = (e: KeyboardEvent): void => {
-      if (!fs) return;
-      if (e.key === 'Tab') trap(fs, e);
+      if (!fs || e.key !== 'Tab') return;
+      if (inTerminal(e.target)) {
+        // in the terminal Tab completes (the shell's); Shift+Tab leaves it, to the step's Show/Hide
+        if (!e.shiftKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        fs.querySelector<HTMLElement>('[data-k=fold]')?.focus();
+        return;
+      }
+      trap(fs, e);
     };
     const open = (): void => {
       if (fs) return;
@@ -212,7 +226,8 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       const doc = box.ownerDocument;
       fs = h('div', { class: 'tt-fs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `tt-t-${task.id}` });
       fs.addEventListener('keydown', e => {
-        if (e.key !== 'Escape' || (e.target instanceof HTMLElement && e.target.closest('.tt-menu'))) return;
+        // Esc in the terminal is the program's (nano, less): it never closes the task
+        if (e.key !== 'Escape' || (e.target instanceof HTMLElement && e.target.closest('.tt-menu')) || inTerminal(e.target)) return;
         e.preventDefault();
         if (asking) {
           keepTyping();
@@ -232,6 +247,31 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
       doc.documentElement.classList.add('tt-open');
       doc.addEventListener('keydown', onDocKey, true);
       dropTips = tooltips(fs);
+      if (task.workspace) {
+        // a terminal task: its own screen, drawn once (the terminal lives as long as the screen)
+        fs.append(live);
+        term = mountTerminalTask(fs, {
+          t,
+          tt,
+          num,
+          now: () => host.now(),
+          at,
+          title,
+          task,
+          session,
+          gateway: host.terminals ?? null,
+          screen: host.terminalScreen ?? null,
+          label,
+          saveState,
+          out,
+          say,
+          shut,
+          warn: code => {
+            host.warn('[tool-task]', code);
+          },
+        });
+        return;
+      }
       readLink();
       draw(true);
       // the starting state, where Noema may make it (LocalStack), once the learner is where they work: never while the course's
@@ -247,6 +287,8 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
     };
     const unmount = (): void => {
       if (!fs) return;
+      term?.close();
+      term = null;
       dropTips?.();
       fs.remove();
       fs = null;

@@ -12,6 +12,8 @@ import type { AwsFetch } from '../adapters/aws/client.ts';
 import { databricksTool } from '../adapters/databricks/tool.ts';
 import { fabricTool } from '../adapters/fabric/tool.ts';
 import { foundryTool } from '../adapters/foundry/tool.ts';
+import { terminalTool } from '../adapters/terminal/tool.ts';
+import type { WorkspaceRunner } from '../ports/workspaces.ts';
 
 export interface ToolDeps {
   /** the server's: src/adapters/tool-http/pinned-fetch.ts (public addresses only, no redirect) */
@@ -19,6 +21,8 @@ export interface ToolDeps {
   readonly now: () => number;
   /** LocalStack's endpoint (config.js NOEMA_CONFIG.tools.localstack, or the learner's workspace) */
   readonly localstackUrl?: string;
+  /** the server runner's workspaces (terminal@1, docs/adr/072 "Phase 4b"); none: a terminal task answers runner.unavailable */
+  readonly workspaces?: WorkspaceRunner | null;
 }
 
 /** the adapter of each tool id */
@@ -27,6 +31,7 @@ export const TOOL_ADAPTERS: Readonly<Record<string, (d: ToolDeps) => Tool>> = Ob
   'databricks@1': d => databricksTool({ fetch: d.fetch, now: d.now }),
   'fabric@1': d => fabricTool({ fetch: d.fetch, now: d.now }),
   'foundry@1': d => foundryTool({ fetch: d.fetch, now: d.now }),
+  'terminal@1': d => terminalTool({ runner: d.workspaces ?? null, now: d.now }),
 });
 
 export function createToolRegistry(d: ToolDeps, extra: readonly Tool[] = []): ToolRegistry {

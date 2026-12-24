@@ -7,7 +7,7 @@ import { afterEach, before, describe, test } from 'node:test';
 import type { NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { instPeople, PEOPLE_BATCH, tenantMembers, type NoemaInstArea } from '../ui/screens/inst/index.ts';
 import type { InstContext } from '../ui/screens/inst/registry.ts';
-import type { InstPageDeps } from './inst-door.ts';
+import type { InstPageDeps, InstSpaceReport } from './inst-door.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instRoot } from './inst-root.ts';
 import { instServices, until } from './inst-test-kit.ts';
@@ -27,6 +27,7 @@ afterEach(() => {
 function shell(person: string, tenantId?: string) {
   const kept = new Map<string, string>();
   if (tenantId) kept.set(person, tenantId);
+  let told: InstSpaceReport | null = null;
   const deps: InstPageDeps = {
     apiUrl: 'https://api.inst.test',
     token: () => Promise.resolve('fake:' + person),
@@ -38,6 +39,9 @@ function shell(person: string, tenantId?: string) {
     signIn: () => undefined,
     locale: () => 'en',
     loadArea: () => Promise.reject(new Error('the test hands the elements to instRoot')),
+    space: s => {
+      told = s;
+    },
   };
   const piece = instRoot({ services: instServices(), transport: () => fake.transport(person), loadArea: loadInstArea });
   let host = document.createElement('div');
@@ -50,8 +54,11 @@ function shell(person: string, tenantId?: string) {
     piece.mount(hash, host, deps);
   };
   const area = (): NoemaInstArea => host.querySelector('noema-inst-area') as NoemaInstArea;
-  return { move, area, host: () => host };
+  /** what the area told the frame last (docs/adr/073): its space, sections and the one shown */
+  const space = (): InstSpaceReport | null => told;
+  return { move, area, host: () => host, space };
 }
+const keys = (s: InstSpaceReport | null): string[] => (s?.tabs ?? []).map(t => t.key.replace(/^inst:/, ''));
 
 describe('the frame (phase-2 review S3, round 2)', () => {
   test('R2-S3-01: after every move, to a loaded area or a screen that draws its heading late, the focus is on its heading', async () => {
@@ -88,48 +95,45 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     assert.notEqual(document.activeElement?.tagName, 'H1');
   });
 
-  test('R2-S3-12: Escape closes the folded menu and gives the focus back to its button', async () => {
+  test('the space tells the frame its sections; a section of several screens shows them as a row, the screen current', async () => {
     const p = shell(DEMO.owner, demo.school.id);
-    p.move('#/inst');
-    const button = await until(() => p.host().querySelector<HTMLButtonElement>('.ia-menu'));
-    button.click();
-    await until(() => p.host().querySelector('nav.ia-top.ia-open'));
-    const link = p.host().querySelector<HTMLAnchorElement>('nav.ia-top a');
-    link?.focus();
-    link?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await until(() => !p.host().querySelector('nav.ia-top.ia-open'));
-    assert.equal(document.activeElement, p.host().querySelector('.ia-menu'));
-    assert.equal(p.host().querySelector('.ia-menu')?.getAttribute('aria-expanded'), 'false');
-  });
-
-  test('the More slot is current on a screen of a section under it, and sums its badges', async () => {
-    const p = shell(DEMO.teacher, demo.school.id);
+    p.move('#/inst/admin/settings');
+    await until(() => p.space()?.tab === 'inst:org');
+    assert.deepEqual(keys(p.space()), ['today', 'classes', 'work', 'grades', 'teaching', 'messages', 'org', 'compliance']);
+    assert.equal(p.space()?.kind, 'work');
+    assert.equal(p.space()?.name, 'Demo School');
+    const sub = await until(() => p.host().querySelector('nav.ia-sub'));
+    assert.equal(sub.querySelector('a[aria-current="page"]')?.getAttribute('href'), '#/inst/admin/settings');
+    // a deep screen keeps its section current; a section of one screen shows no row
     p.move('#/inst/notify');
-    await until(() => p.host().querySelector('nav.ia-top .ia-menu.ia-here'));
-    await until(() => p.host().querySelector('nav.ia-top .ia-menu .ia-badge'), 3000).catch(() => null);
+    await until(() => p.space()?.tab === 'inst:messages');
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(p.host().querySelector('nav.ia-sub'), null);
   });
 
-  test('R2-S3-14: a one-tutor practice with no class shows no assignments or grades, and the admin area is "My practice"', async () => {
+  test('R2-S3-14: a one-tutor practice with no class shows no work or grades, and its admin section is "Admin"', async () => {
     const t = shell(DEMO.teacher, demo.practice.id);
     t.move('#/inst');
-    await until(() => t.host().querySelector('nav.ia-top a[data-area="tutor"]'));
+    await until(() => t.space()?.kind === 'tutor');
     await new Promise(r => setTimeout(r, 50));
-    const areas = [...t.host().querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['tutor', 'class', 'teach', 'admin', 'notify']);
-    // five sections: three in the bottom bar (Teaching fits there in a practice), the rest under More
-    const tabs = [...t.host().querySelectorAll('nav.ia-top .ia-tabs a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(tabs, ['tutor', 'class', 'teach']);
-    assert.match(t.host().querySelector('nav.ia-top a[data-area="admin"]')?.textContent ?? '', /My practice/);
+    assert.deepEqual(keys(t.space()), ['today', 'calendar', 'clients', 'classes', 'teaching', 'messages', 'practice']);
+    // the words follow the kind: a tutor's clients are its students, its classes groups
+    assert.deepEqual(
+      t
+        .space()
+        ?.tabs.filter(x => ['inst:clients', 'inst:classes', 'inst:practice'].includes(x.key))
+        .map(x => x.label),
+      ['Students', 'Groups', 'Admin'],
+    );
     const l = shell(DEMO.learners[0] ?? '', demo.practice.id);
     l.move('#/inst');
-    await until(() => l.host().querySelector('nav.ia-top a[data-area="tutor"]'));
-    await new Promise(r => setTimeout(r, 50));
-    const mine = [...l.host().querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.ok(!mine.includes('class') && !mine.includes('assign') && !mine.includes('grades'), mine.join());
-    // the school keeps every area
+    await until(() => l.space()?.kind === 'school');
+    const mine = keys(l.space());
+    assert.ok(!mine.includes('classes') && !mine.includes('work') && !mine.includes('grades'), mine.join());
+    // the school keeps every section
     const s = shell(DEMO.teacher, demo.school.id);
     s.move('#/inst');
-    await until(() => s.host().querySelector('nav.ia-top a[data-area="grades"]'));
+    await until(() => keys(s.space()).includes('grades'));
   });
 
   test('"Get started" leaves the nav once every setup step is done, and stays while it is open', async () => {
@@ -207,12 +211,12 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     assert.match(document.title, /^Page not found/);
   });
 
-  test('R2-S3-17: a nav entry that sums several badges says each in its own words', async () => {
+  test('R2-S3-17: a learner of the school has its own space: Today, Classes, My work, Grades, Messages', async () => {
     const p = shell(DEMO.learners[0] ?? '', demo.school.id);
     p.move('#/inst');
-    await until(() => p.host().querySelector('nav.ia-top a[data-area="notify"]'));
-    const vh = await until(() => p.host().querySelector('nav.ia-top a[data-area="notify"] .ia-vh'), 3000).catch(() => null);
-    if (vh) assert.doesNotMatch(vh.textContent, /^\s*$/);
+    await until(() => p.space()?.kind === 'school');
+    assert.deepEqual(keys(p.space()), ['today', 'classes', 'work', 'grades', 'messages']);
+    assert.equal(p.space()?.tabs.find(x => x.key === 'inst:work')?.label, 'My work');
   });
 });
 

@@ -27,7 +27,9 @@ async function axe(page, what) {
 const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
 const go = (page, hash) => page.evaluate(h => { location.hash = h; }, hash);
-const badge = page => page.evaluate(() => document.querySelector('noema-inst-area nav a[data-screen="notify.inbox"] .ia-badge')?.textContent?.trim() ?? '');
+// the unread count is on the Messages tab of the frame (a space's section, docs/adr/073)
+const BADGE = '.ns-tab[data-tab="inst:messages"] .ns-tabbadge';
+const badge = page => page.evaluate(s => document.querySelector(s)?.textContent?.trim() ?? '', BADGE);
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -42,14 +44,14 @@ const badge = page => page.evaluate(() => document.querySelector('noema-inst-are
     await page.waitForSelector('noema-inst-notify-inbox .nt-item', { timeout: 20000 }).catch(() => null);
     const items = await page.$$('noema-inst-notify-inbox .nt-item');
     ok(items.length === 6, `the inbox lists the six joins (${items.length})`);
-    const b0 = await page.waitForFunction(() => document.querySelector('noema-inst-area nav a[data-screen="notify.inbox"] .ia-badge'), null, { timeout: 10000 }).then(() => badge(page), () => '');
-    ok(b0 === '6', `the nav shows 6 unread (${b0})`);
+    const b0 = await page.waitForFunction(s => document.querySelector(s), BADGE, { timeout: 10000 }).then(() => badge(page), () => '');
+    ok(b0 === '6', `the Messages tab shows 6 unread (${b0})`);
     ok(!(await page.$('noema-inst-area nav a[data-screen="notify.hooks"]')), 'no webhooks entry for a teacher');
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, 'the inbox, 320 px');
     await shot(page, 'notify-inbox-320');
     await page.click('noema-inst-notify-inbox .nt-read');
-    const b1 = await page.waitForFunction(() => document.querySelector('noema-inst-area nav a[data-screen="notify.inbox"] .ia-badge')?.textContent?.trim() === '5', null, { timeout: 10000 }).then(() => true, () => false);
+    const b1 = await page.waitForFunction(s => document.querySelector(s)?.textContent?.trim() === '5', BADGE, { timeout: 10000 }).then(() => true, () => false);
     ok(b1, 'marking one read: the badge says 5');
     // the owner's choice B: grouped by day, compact; the delivery in an ⓘ; Mark all read, Unread only and Settings under the ⋮
     const days = await page.$$eval('noema-inst-notify-inbox .nt-day .nt-dayname', hs => hs.map(h => h.textContent.trim()));

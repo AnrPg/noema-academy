@@ -18,8 +18,9 @@
  */
 import { EXAMPLES, isSqlSetup, type Example } from '../features/workshop/domain/examples.ts';
 import {
-  EXT,
+  BROWSER_LANGUAGES,
   LANGUAGES,
+  SERVER_LANGUAGES,
   activityCopy,
   addFile,
   addSnapshot,
@@ -29,7 +30,9 @@ import {
   duplicateProject,
   freeName,
   fromActivity,
+  isServerLanguage,
   languageOf,
+  mainFile,
   newProject,
   projectOfActivity,
   relink,
@@ -54,6 +57,7 @@ import type { createPythonRunner } from '../runtimes/code/python.ts';
 import type { SandboxRunner } from '../runtimes/code/sandbox.ts';
 import type { SqlViewData, SqlView } from '../runtimes/code/sqlview.ts';
 import type { CodeJob, CodeRunner, CodeRunResult } from '../runtimes/code/types.ts';
+import { browserTip, cloudMark, cutMark, langName, serverLine, serverTip, serverVerdict, srvIcon } from '../runtimes/code/server-line.ts';
 import { h } from './shell/dom.ts';
 import type { MenuEntry } from './shell/dom.ts';
 
@@ -102,6 +106,8 @@ export interface WorkshopRunners {
   pyMissing(packages: readonly string[]): Promise<number | null>;
   /** the Python runner with these packages (made again when they change) */
   python(packages: readonly string[]): PyRunner;
+  /** the runner of the languages our server runs (code.run_server through our API: src/runtimes/code/server.ts) */
+  server(): CodeRunner;
   /** the Python runner's progress (py:status) goes to f; null: nowhere */
   onPyStatus(f: ((p: Readonly<Record<string, unknown>>) => void) | null): void;
   /** stops what runs now */
@@ -146,12 +152,10 @@ export interface WorkshopScreen {
 }
 
 /* i18n-ignore-start (the languages' own names, and SVG paths) */
-const LANG_NAME: Readonly<Record<WorkshopLanguage, string>> = {
-  python: 'Python',
-  javascript: 'JavaScript',
-  typescript: 'TypeScript',
-  sql: 'SQL',
-};
+const LANG_NAME: Readonly<Record<WorkshopLanguage, string>> = Object.fromEntries(LANGUAGES.map(l => [l, langName(l)])) as Record<
+  WorkshopLanguage,
+  string
+>;
 const ICON: Readonly<Record<string, string>> = {
   play: 'M7 5l12 7-12 7z',
   stop: 'M6 6h12v12H6z',
@@ -251,7 +255,30 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
   const sideLabel = h('span', { class: 'ws-sidename' });
   sideBtn.append(sideLabel, icon('down'));
   const langSel = h('select', { class: 'noema-input ws-lang', 'aria-label': k('language'), title: k('language') }) as HTMLSelectElement;
-  for (const l of LANGUAGES) langSel.append(h('option', { value: l }, LANG_NAME[l]));
+  // two groups (the owner's pick 1 A): what runs in the browser, and what runs on our server (a cloud beside the picked one)
+  const srvK = (key: string, vars?: Record<string, unknown>): string => t('engine.act.code.srv.' + key, vars);
+  const tw = (key: string, vars?: Record<string, string | number>): string => t(key, vars);
+  langSel.append(
+    h('optgroup', { label: srvK('groupBrowser') }, ...BROWSER_LANGUAGES.map(l => h('option', { value: l }, LANG_NAME[l]))),
+    h('optgroup', { label: '☁ ' + srvK('groupServer') }, ...SERVER_LANGUAGES.map(l => h('option', { value: l }, LANG_NAME[l]))), // i18n-ignore (a mark)
+  );
+  /** beside the list: the cloud of a server language, and the ⓘ of where the picked language runs (its limits on our server) */
+  const langInfo = h('button', { type: 'button', class: 'ws-langinfo' }, srvIcon('info', 'ws-ic'));
+  const langMark = h('span', { class: 'ws-langmark' }, langInfo);
+  const markLang = (): void => {
+    const l = langSel.value as WorkshopLanguage;
+    const srv = isServerLanguage(l);
+    const tip = srv ? serverTip(tw, deps.num, l) : browserTip(tw);
+    langInfo.title = tip;
+    langInfo.setAttribute('aria-label', tip);
+    langMark.querySelector('.code-cloud')?.remove(); // i18n-ignore (a selector)
+    if (srv) langMark.prepend(cloudMark(tw));
+    langMark.classList.toggle('srv', srv);
+  };
+  // a tap (a phone has no tooltip): the status line says it
+  langInfo.addEventListener('click', () => {
+    status.textContent = langInfo.title;
+  });
   const runBtn = h(
     'button',
     { type: 'button', class: 'btn small primary ws-run', title: kc(isMac() ? 'runKeyMac' : 'runKey') },
@@ -265,7 +292,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     h('span', { class: 'ws-lbl' }, k('debug')),
   );
   const stopBtn = h('button', { type: 'button', class: 'btn small ws-stop', hidden: true, title: kc('stop') }, icon('stop'), kc('stop'));
-  const actBox = h('div', { class: 'ws-act' }, langSel, runBtn, debugBtn, stopBtn);
+  const actBox = h('div', { class: 'ws-act' }, langSel, langMark, runBtn, debugBtn, stopBtn);
   const bar = h('div', { class: 'ws-bar' }, h('div', { class: 'ws-nav' }, backBtn, sideBtn), actBox);
   /** the language list's question: a new project in that language, or convert the open one */
   const ask = h('div', { class: 'ws-ask', role: 'group', hidden: true });
@@ -679,6 +706,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
         : []),
     );
     if (p) langSel.value = p.language;
+    markLang();
     exList.replaceChildren(...(p ? exampleItems() : [])); // with none, the empty card lists them
     sideLabel.textContent = p ? (file ? `${p.name} · ${file}` : p.name) : k('projects');
     filesHead.hidden = !p;
@@ -712,8 +740,9 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     split.hidden = none;
     empty.hidden = !none;
     // the language list: in the bar for a project, beside New (labelled) with none
-    if (none && langSel.parentElement !== emptyLang) emptyLang.append(langSel);
-    else if (!none && langSel.parentElement !== actBox) actBox.prepend(langSel);
+    if (none && langSel.parentElement !== emptyLang) emptyLang.append(langSel, langMark);
+    else if (!none && langSel.parentElement !== actBox) actBox.prepend(langSel, langMark);
+    markLang();
     if (none) {
       emptyNewLabel.textContent = k('langNew', { lang: LANG_NAME[langSel.value as WorkshopLanguage] });
       emptyList.replaceChildren(...exampleItems());
@@ -979,6 +1008,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     ask.hidden = true;
     ask.replaceChildren();
     if (project) langSel.value = project.language;
+    markLang();
   }
   function askLanguage(to: WorkshopLanguage): void {
     const p = project;
@@ -1020,6 +1050,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     if (!r) {
       status.textContent = k('full');
       langSel.value = p.language;
+      markLang();
       return;
     }
     save(r);
@@ -1033,6 +1064,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     drawOut();
   }
   langSel.addEventListener('change', () => {
+    markLang();
     askLanguage(langSel.value as WorkshopLanguage);
   });
 
@@ -1041,7 +1073,7 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     flush();
     const p = project;
     if (!p) return;
-    const a = addFile(p, `main.${EXT[p.language]}`, deps.now());
+    const a = addFile(p, mainFile(p.language), deps.now());
     if (!a) {
       status.textContent = k('full');
       return;
@@ -1213,6 +1245,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
       box.append(h('p', { class: 'code-none' }, k('nothingYet')));
       return box;
     }
+    if (r.server) {
+      // a run on our server: one status line at the top of the console (the owner's pick 2 B), then what the program printed
+      box.append(serverLine(r.server, { t: tw, num: deps.num, goto: goLine }));
+      if (r.stdout) box.append(h('pre', { class: 'code-stream' }, r.stdout));
+      if (r.stderr) box.append(h('pre', { class: 'code-stream e' }, r.stderr));
+      if (r.server.truncated) box.append(h('p', { class: 'code-none code-cut' }, cutMark(r.server, tw, deps.num)));
+      if (!r.server.blocked && !r.stdout && !r.stderr) box.append(h('p', { class: 'code-none' }, kc('noOutput')));
+      return box;
+    }
     if (r.fail) {
       box.append(h('p', { class: 'code-stream e' }, failText(r.fail)));
       return box;
@@ -1236,6 +1277,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     if (r.truncated) box.append(h('p', { class: 'code-none' }, kc('outputCut')));
     if (!box.childElementCount) box.append(h('p', { class: 'code-none' }, kc('noOutput')));
     return box;
+  }
+  /** "Go to line N" of a compile error: that file open, the line marked and scrolled to, the caret in the editor */
+  function goLine(line: number, at?: string): void {
+    const p = project;
+    if (!p) return;
+    const f = at && p.files[at] !== undefined ? at : p.entry;
+    if (file !== f) showFile(f);
+    editor?.mark(line, 'error');
+    editor?.focus();
   }
   const failText = (code: string): string =>
     code === 'stopped' ? kc('stopped') : code === 'offline' ? kc('offline') : code === 'unavailable' ? k('pyUnavailable') : kc('cannotRun');
@@ -1334,7 +1384,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     stopBtn.focus({ preventScroll: true });
     editor?.mark(null);
     let runner: CodeRunner | null;
+    const srv = isServerLanguage(p.language);
+    if (srv) {
+      // the console says it at once: the program went to our server (its phases' times come with the answer)
+      status.textContent = srvK('running');
+      for (const c of [...outBox.children]) if (c !== sqlBox && !c.classList.contains('ws-dbg')) c.remove();
+      outBox.append(h('div', { class: 'code-out ws-result' }, serverLine('busy', { t: tw, num: deps.num })));
+    }
     if (p.language === 'python') runner = await python(p);
+    else if (srv) runner = runners.server();
     else runner = runners.sandbox();
     if (gone()) return;
     if (!runner) {
@@ -1372,9 +1430,15 @@ export function mountWorkshop(deps: WorkshopDeps): WorkshopScreen {
     runBtn.focus({ preventScroll: true });
     lastResult = r;
     lastSql = null;
+    const srvTone = r.server ? serverVerdict(r.server, tw, deps.num) : null;
     status.textContent =
-      (r.fail === 'stopped' ? kc('stopped') : r.error || r.fail || r.timeout ? kc('runFailed') : kc('runDone')) +
-      (trimNote ? ' ' + k('historyFull') : '');
+      (r.fail === 'stopped'
+        ? kc('stopped')
+        : r.server?.blocked && srvTone
+          ? srvTone.text
+          : r.error || r.fail || r.timeout || (srvTone && srvTone.tone !== 'ok')
+            ? kc('runFailed')
+            : kc('runDone')) + (trimNote ? ' ' + k('historyFull') : '');
     if (r.error?.line && (r.error.file ?? entry) === file) editor?.mark(r.error.line, 'error');
     view = 'out';
     drawOut();

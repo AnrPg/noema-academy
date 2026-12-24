@@ -12,10 +12,12 @@ import { AdminMembers } from './inst-members.ts';
 import { AdminOversight } from './inst-oversight.ts';
 import { AdminSettings } from './inst-settings.ts';
 import { AdminSetup } from './inst-setup.ts';
+import { AdminTerms } from './inst-terms.ts';
 
 export const ADMIN_ELEMENTS: InstElements = {
   'noema-inst-admin-setup': AdminSetup,
   'noema-inst-admin-settings': AdminSettings,
+  'noema-inst-admin-terms': AdminTerms,
   'noema-inst-admin-members': AdminMembers,
   'noema-inst-admin-consent': AdminConsent,
   'noema-inst-admin-data': AdminData,

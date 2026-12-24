@@ -16,7 +16,7 @@
  */
 import { NoemaError } from '../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../kernel/result.ts';
-import { encodeToolCredential, type ToolCheckReport, type ToolCredential } from '../contracts/tool-task.ts';
+import { TOOL_CATALOG, encodeToolCredential, type ToolCheckReport, type ToolCredential } from '../contracts/tool-task.ts';
 import type { DeviceSecrets } from '../ports/device-secrets.ts';
 import type { ToolPlaces } from '../ports/tool-places.ts';
 import type { Tool, ToolCheckRequest, ToolGateway, ToolRegistry } from '../ports/tool.ts';
@@ -103,7 +103,7 @@ export function markKeyRefused(e: NoemaError): NoemaError {
 
 export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
   const remote = d.call
-    ? async (req: ToolCheckRequest, credential: ToolCredential): AsyncResult<ToolCheckReport> => {
+    ? async (req: ToolCheckRequest, credential: ToolCredential | null): AsyncResult<ToolCheckReport> => {
         const call = d.call;
         if (!call) return err(new NoemaError('dependency.unavailable', 'no API here'));
         // a link's test is a probe: never a course's task, so it names no published pack (the server refuses both)
@@ -129,7 +129,8 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
           ...(req.probe ? { probe: true } : {}),
         };
         try {
-          const r = reportOf(await call(input, { 'noema-tool-credential': encodeToolCredential(credential) }));
+          // a tool without a credential (terminal@1: the learner's own workspace on our runner) sends no key
+          const r = reportOf(await call(input, credential ? { 'noema-tool-credential': encodeToolCredential(credential) } : {}));
           return r ? ok(r) : err(new NoemaError('dependency.unavailable', 'the check did not answer with a report'));
         } catch (e) {
           return err(
@@ -165,6 +166,7 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
     registry,
     remote: remote
       ? async req => {
+          if (TOOL_CATALOG[req.tool]?.environments.find(e => e.id === req.environment)?.credential === false) return remote(req, null);
           const k = await links.credential(req.tool);
           if (!k) return err(new NoemaError('tool.credential_missing', 'link your own account first'));
           const r = await remote({ ...req, ...(k.host ? { host: k.host } : {}), ...(k.scope ? { scope: k.scope } : {}) }, k.credential);

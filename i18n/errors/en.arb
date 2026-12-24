@@ -589,6 +589,10 @@
     "description": "Coding activities and the code workshop: the learner pressed Run for a language that runs on our server (Go, Rust, Java, C/C++ …), and the server runner is not set up or does not answer. {language} is the language's technical name (go, rust, java …), as written.",
     "placeholders": { "language": { "type": "String", "example": "go" } }
   },
+  "err.workspace.closed": "This workspace has closed and its files are gone. Start a new one.",
+  "@err.workspace.closed": {
+    "description": "A terminal task (tool-task@1 with terminal@1, docs/adr/072 \"Phase 4b\"): the learner's workspace on our server closed (15 min without typing, 2 hours at most, another task opened one, or it was restarted) and its files were deleted; a reconnect or a check found it gone."
+  },
   "err.ui.selftest.step.signIn": "Signed in, token refresh",
   "@err.ui.selftest.step.signIn": {
     "description": "Self-check of the cloud connection (Me › Cloud): the name of one check in the list. Short."

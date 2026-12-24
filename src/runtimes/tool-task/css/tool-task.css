@@ -1219,3 +1219,217 @@ html.tt-open {
   font-weight: 600;
   margin: 0;
 }
+
+/* ---------- terminal@1: the terminal task (src/runtimes/tool-task/terminal.ts, the owner's pick 3 C of the server runner,
+   2026-12-24): a slim rail of numbers, the step folded into one line above the terminal, the terminal in its own box (it
+   scrolls there; the page never scrolls sideways, down to 320 px), the session's state as a chip, its overlays ---------- */
+.tt-fs.tt-term {
+  --tt-term-bg: var(--code-bg, #1d2130);
+  --tt-term-fg: var(--code-ink, #e8eaf2);
+  --tt-mono: var(--mono, ui-monospace, monospace);
+}
+.tt-tile.term {
+  background: #e7ecef;
+  color: #2c3e48;
+}
+:root[data-theme='dark'] .tt-tile.term {
+  background: #24313a;
+  color: #c9d6de;
+}
+.tt-termstate {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+}
+.tt-chip.bad {
+  background: var(--bad-bg);
+  color: var(--ink);
+}
+.tt-chip.bad .tt-i {
+  color: var(--bad);
+}
+.tt-rail.slim button {
+  flex: 0 0 40px;
+  min-width: 40px;
+}
+.tt-termmain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+.tt-termarea,
+.tt-checkarea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tt-checkarea {
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.tt-termarea[hidden],
+.tt-checkarea[hidden] {
+  display: none;
+}
+.tt-stepbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--tt-r);
+  background: var(--card);
+}
+.tt-stepbar .tt-chip {
+  flex: none;
+}
+.tt-main .tt-stepbar h3.tt-steptext {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-stepmore {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--tt-r);
+  background: var(--card);
+  max-height: 40vh;
+  overflow-y: auto;
+  min-width: 0;
+}
+.tt-stepmore[hidden] {
+  display: none;
+}
+.tt-stepfull {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tt-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--tt-term-bg);
+  color: var(--tt-term-fg);
+}
+.tt-cmd code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 13px/1.4 var(--tt-mono);
+  overflow-x: auto;
+  white-space: pre;
+  scrollbar-width: thin;
+}
+.tt-idlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--tt-r);
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: 13px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.tt-idlebar[hidden] {
+  display: none;
+}
+.tt-termwrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  min-width: 0;
+  border-radius: var(--tt-r);
+  overflow: hidden;
+  background: var(--tt-term-bg);
+}
+.tt-termbox {
+  position: absolute;
+  inset: 0;
+  padding: 6px 4px 6px 8px;
+  overflow: hidden;
+}
+.tt-termbox .xterm {
+  height: 100%;
+}
+.tt-termbox .xterm-viewport {
+  overflow-y: auto;
+}
+.tt-termover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(20 24 30 / 72%);
+}
+.tt-termover[hidden] {
+  display: none;
+}
+.tt-overbox {
+  max-width: 380px;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--tt-r);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+}
+.tt-overbox p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.tt-overbox .hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.tt-restartq {
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .tt-fs.tt-term {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .tt-rail.slim {
+    padding: 10px 6px;
+    align-items: center;
+  }
+  .tt-rail.slim button {
+    grid-template-columns: 26px;
+    justify-items: center;
+    padding: 6px;
+    width: 44px;
+  }
+  .tt-termmain {
+    padding: 10px 14px;
+  }
+  /* the terminal takes the width (the step's text and the check keep a reading width) */
+  .tt-main.tt-termmain > * {
+    max-width: 1100px;
+  }
+  .tt-checkarea > *,
+  .tt-stepmore > * {
+    max-width: 640px;
+  }
+}

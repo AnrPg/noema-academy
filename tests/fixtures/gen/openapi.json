@@ -15909,6 +15909,502 @@
         }
       }
     },
+    "/v1/code/close-workspace": {
+      "post": {
+        "operationId": "code.close_workspace",
+        "summary": "Close the learner’s workspace: it is removed with its files (Restart workspace closes it and opens a new one).",
+        "tags": [
+          "code"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C13",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WorkspaceClosed"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "code:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]{20}$"
+                  }
+                },
+                "required": [
+                  "workspaceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "closed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "closed"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "runner.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/code/open-workspace": {
+      "post": {
+        "operationId": "code.open_workspace",
+        "summary": "Open the learner’s terminal workspace for a tool task (or get the open one back) and a one-time ticket for its terminal.",
+        "tags": [
+          "code"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C13",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WorkspaceOpened"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "code:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "activityId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,60}$"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]{20}$",
+                    "description": "reconnect to this workspace only (Reconnect)"
+                  },
+                  "image": {
+                    "enum": [
+                      "workspace",
+                      "bash"
+                    ],
+                    "description": "the workspace image the task names (default workspace)"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "pattern": "^(?!\\.noema(?:\\/|$))(?!.*(?:^|\\/)\\.\\.?(?:\\/|$))[A-Za-z0-9._+-]+(?:\\/[A-Za-z0-9._+-]+)*$",
+                          "maxLength": 200
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 262144
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 64,
+                    "description": "the task’s starting files (at most 256 KB in all)"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "pattern": "^(?:[A-Za-z0-9._+-]+(?:\\/[A-Za-z0-9._+-]+)*)?$",
+                    "maxLength": 200,
+                    "description": "where the terminal starts, under the home"
+                  }
+                },
+                "required": [
+                  "activityId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "workspace": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]{20}$"
+                            },
+                            "status": {
+                              "enum": [
+                                "starting",
+                                "on",
+                                "idle",
+                                "closed"
+                              ],
+                              "description": "idle: no typing for 13 min, it closes in 2 min"
+                            },
+                            "image": {
+                              "enum": [
+                                "workspace",
+                                "bash"
+                              ]
+                            },
+                            "activity": {
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "lastActiveAt": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "idleAt": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "when it closes if nobody types (epoch ms)"
+                            },
+                            "closesAt": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "when it closes in any case, 2 h after it opened (epoch ms)"
+                            },
+                            "end": {
+                              "enum": [
+                                "idle",
+                                "cap",
+                                "closed",
+                                "replaced",
+                                "failed"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "status",
+                            "image",
+                            "activity",
+                            "startedAt",
+                            "lastActiveAt",
+                            "idleAt",
+                            "closesAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "reused": {
+                          "type": "boolean",
+                          "description": "the workspace was open already (its files are as the learner left them)"
+                        },
+                        "ticket": {
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "the terminal WebSocket’s path on the API, with the ticket"
+                        },
+                        "expiresAt": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "the ticket is good until then (epoch ms)"
+                        }
+                      },
+                      "required": [
+                        "workspace",
+                        "reused",
+                        "ticket",
+                        "path",
+                        "expiresAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "workspace.closed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate.limited",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "sandbox.failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "runner.busy, runner.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/code/run-server": {
       "post": {
         "operationId": "code.run_server",
@@ -28220,7 +28716,8 @@
                   "environment": {
                     "enum": [
                       "real",
-                      "free-account"
+                      "free-account",
+                      "workspace"
                     ]
                   },
                   "region": {
@@ -28235,7 +28732,7 @@
                   "scope": {
                     "type": "string",
                     "maxLength": 120,
-                    "description": "where inside the tool to look (a Foundry folder or project RID)"
+                    "description": "where inside the tool to look (a Foundry folder or project RID; the learner’s own workspace id for terminal@1)"
                   },
                   "queries": {
                     "type": "array",
@@ -35519,7 +36016,7 @@
     "/v1/org/get-settings": {
       "get": {
         "operationId": "org.get_settings",
-        "summary": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.",
+        "summary": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).",
         "tags": [
           "org"
         ],
@@ -35623,6 +36120,56 @@
                           },
                           "maxItems": 50
                         },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "term": {
+                                "enum": [
+                                  "class",
+                                  "classes",
+                                  "learner",
+                                  "learners",
+                                  "teacher",
+                                  "teachers",
+                                  "unit",
+                                  "units",
+                                  "period",
+                                  "periods",
+                                  "assignment",
+                                  "assignments",
+                                  "client",
+                                  "clients",
+                                  "lesson",
+                                  "lessons"
+                                ]
+                              },
+                              "locale": {
+                                "enum": [
+                                  "en",
+                                  "el",
+                                  "ru",
+                                  "de",
+                                  "fr"
+                                ]
+                              },
+                              "word": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                              }
+                            },
+                            "required": [
+                              "term",
+                              "locale",
+                              "word"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 200
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -35643,6 +36190,7 @@
                         "freeCancelHours",
                         "weekStart",
                         "subjects",
+                        "terms",
                         "saved",
                         "revision"
                       ],
@@ -36385,7 +36933,7 @@
     "/v1/org/update-settings": {
       "post": {
         "operationId": "org.update_settings",
-        "summary": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.",
+        "summary": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.",
         "tags": [
           "org"
         ],
@@ -36468,6 +37016,56 @@
                       "maxLength": 200
                     },
                     "maxItems": 50
+                  },
+                  "terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "term": {
+                          "enum": [
+                            "class",
+                            "classes",
+                            "learner",
+                            "learners",
+                            "teacher",
+                            "teachers",
+                            "unit",
+                            "units",
+                            "period",
+                            "periods",
+                            "assignment",
+                            "assignments",
+                            "client",
+                            "clients",
+                            "lesson",
+                            "lessons"
+                          ]
+                        },
+                        "locale": {
+                          "enum": [
+                            "en",
+                            "el",
+                            "ru",
+                            "de",
+                            "fr"
+                          ]
+                        },
+                        "word": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60,
+                          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "locale",
+                        "word"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 200
                   }
                 },
                 "required": [
@@ -36544,6 +37142,56 @@
                           },
                           "maxItems": 50
                         },
+                        "terms": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "term": {
+                                "enum": [
+                                  "class",
+                                  "classes",
+                                  "learner",
+                                  "learners",
+                                  "teacher",
+                                  "teachers",
+                                  "unit",
+                                  "units",
+                                  "period",
+                                  "periods",
+                                  "assignment",
+                                  "assignments",
+                                  "client",
+                                  "clients",
+                                  "lesson",
+                                  "lessons"
+                                ]
+                              },
+                              "locale": {
+                                "enum": [
+                                  "en",
+                                  "el",
+                                  "ru",
+                                  "de",
+                                  "fr"
+                                ]
+                              },
+                              "word": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                              }
+                            },
+                            "required": [
+                              "term",
+                              "locale",
+                              "word"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 200
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -36564,6 +37212,7 @@
                         "freeCancelHours",
                         "weekStart",
                         "subjects",
+                        "terms",
                         "saved",
                         "revision"
                       ],

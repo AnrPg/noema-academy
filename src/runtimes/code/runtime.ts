@@ -9,6 +9,8 @@ import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModul
 import { createEditor } from './editor-door.ts';
 import { createPythonRunner, type RegexMatcher } from './python.ts';
 import { createSandboxRunner } from './sandbox.ts';
+import { createServerRunner, isServerLanguage, serverLimits } from './server.ts';
+import { cloudMark, cutMark, infoButton, langName, serverLine, serverTip, serverVerdict } from './server-line.ts';
 import { type CodeError, type CodeJob, type CodeRunner, type CodeRunResult, type CodeTest, type RowsDiff, clampTime } from './types.ts';
 
 type Rows = RowsDiff['missing'];
@@ -80,7 +82,12 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       ...(Array.isArray(t.columns) ? { columns: t.columns as string[] } : {}),
       ...(typeof t.ordered === 'boolean' ? { ordered: t.ordered } : {}),
       ...(typeof t.query === 'string' ? { query: t.query } : {}),
+      ...(typeof t.exitCode === 'number' ? { exitCode: t.exitCode } : {}),
     }));
+    /** a language our server runs (docs/INTERACTIVE_CODE.md "The server runner: the screens"): its runs go there */
+    const onServer = isServerLanguage(lang);
+    const tw = (k: string, v?: Readonly<Record<string, string | number>>): string => host.t(k, v);
+    const nm = (n: number): string => host.num(n);
     const timeMs = clampTime(act.timeMs);
     const sqlSetup = isObj(act.sql) && typeof act.sql.setup === 'string' ? act.sql.setup : '';
 
@@ -298,6 +305,17 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       ask.hidden = true;
       resetB.hidden = false;
     }
+    // a server language keeps its cloud: the language, "on our server", and the ⓘ with its limits (pick 1 A)
+    if (onServer) {
+      const where = el('p', 'code-where');
+      const info = infoButton(serverTip(tw, nm, lang));
+      where.append(
+        cloudMark(tw),
+        el('span', 'code-wheretext', host.t('engine.act.code.srv.where', { language: langName(lang) })),
+        info.button,
+      );
+      root.append(where, info.text);
+    }
     // the input comes before the buttons: it is set before Run
     if (lang !== 'sql') root.append(stdinBox);
     root.append(bar, ask, status);
@@ -381,6 +399,24 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           s: host.num(timeMs / 1000),
         });
       if (e.type === 'NotRun') return host.t('engine.act.code.notRun');
+      // a server language's test stopped by a limit of our server, or a compile error (its message is in the console)
+      if (e.type === 'RunLimit' && onServer)
+        return serverVerdict(
+          {
+            language: lang,
+            limits: serverLimits(lang),
+            phase: 'run',
+            exitCode: null,
+            ...(e.message === 'memory' ? { oom: true } : { timedOut: true }),
+          },
+          tw,
+          nm,
+        ).text;
+      if (e.type === 'CompileError')
+        return (
+          (e.line ? host.t('engine.act.code.srv.compile', { line: host.num(e.line) }) : host.t('engine.act.code.srv.compileNoLine')) +
+          (e.message ? ': ' + e.message : '')
+        );
       if (e.type === 'Tampered') return host.t('engine.act.code.tampered');
       if (e.type === 'Ended') return host.t('engine.act.code.ended');
       const made = MADE_UP[e.type];
@@ -425,12 +461,29 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       status.textContent = text;
       status.hidden = !text;
     }
+    /** "Go to line N" of a compile error: that file in the editor, the line marked and scrolled to, the caret there */
+    function goLine(line: number, file?: string): void {
+      const f = file && Object.prototype.hasOwnProperty.call(files, file) ? file : entry;
+      if (current !== f) show(f);
+      editor.mark(line, 'error');
+      editor.focus();
+    }
     function paintRun(r: CodeRunResult): void {
       outBox.replaceChildren();
       outBox.hidden = false;
       const add = (cls: string, text: string): void => {
         if (text) outBox.append(el('pre', 'code-stream ' + cls, text));
       };
+      if (r.server) {
+        // one status line at the top of the console (pick 2 B), then the program's own output
+        outBox.append(serverLine(r.server, { t: tw, num: nm, goto: goLine }));
+        add('o', r.stdout);
+        add('e', r.stderr);
+        if (r.server.truncated) outBox.append(el('p', 'code-none code-cut', cutMark(r.server, tw, nm)));
+        if (!r.server.blocked && !r.stdout && !r.stderr) outBox.append(el('p', 'code-none', host.t('engine.act.code.noOutput')));
+        if (r.error?.line && (r.error.file ?? entry) === current) editor.mark(r.error.line, 'error');
+        return;
+      }
       add('o', r.stdout);
       add('e', r.stderr);
       for (const tb of r.tables ?? []) {
@@ -488,7 +541,14 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
           },
           regexMatcher(),
         );
-      } else runner = createSandboxRunner(host, holder);
+      } else if (onServer)
+        runner = createServerRunner({
+          call: host.runServer ?? null,
+          online: () => typeof navigator === 'undefined' || navigator.onLine,
+          now: () => host.now(),
+          activityId: act.id,
+        });
+      else runner = createSandboxRunner(host, holder);
       return runner;
     }
     /** Python output tests with match "regex" are matched in the sandbox's Worker (made only when the first such test runs) */
@@ -544,6 +604,11 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       setBusy(true);
       if (from) stopB.focus();
       say(host.t(mode === 'run' ? 'engine.act.code.running' : 'engine.act.code.testing'));
+      if (onServer) {
+        editor.mark(null);
+        outBox.replaceChildren(serverLine('busy', { t: tw, num: nm }));
+        outBox.hidden = false;
+      }
       const sent: CodeJob = {
         mode,
         language: lang,
@@ -567,19 +632,30 @@ export function createCodeRuntime(host: RuntimeHost): ActivityRuntime {
       setBusy(false);
       focusBack();
       say('');
+      if (r.server?.blocked) {
+        // no run: the console's line says why (no connection, sign in, too many runs), the status line says it too
+        paintRun(r);
+        say(serverVerdict(r.server, tw, nm).text);
+        return;
+      }
+      if (onServer && !r.server) outBox.replaceChildren();
       if (r.fail) {
+        outBox.hidden = !outBox.childElementCount;
         say(host.t(r.fail === 'offline' || r.fail === 'fetch' ? 'engine.act.code.offline' : 'engine.act.code.cannotRun'));
         return;
       }
       if (mode === 'run') {
         paintRun(r);
-        say(host.t(r.error || r.timeout ? 'engine.act.code.runFailed' : 'engine.act.code.runDone'));
+        const srvBad = r.server ? serverVerdict(r.server, tw, nm).tone !== 'ok' : false;
+        say(host.t(r.error || r.timeout || srvBad ? 'engine.act.code.runFailed' : 'engine.act.code.runDone'));
         out('event', { name: 'code.run', data: { ok: !r.error && !r.timeout } });
         return;
       }
       const res = r.tests ?? [];
       paintTests(res);
-      if (r.error) paintRun({ stdout: '', stderr: '', error: r.error });
+      if (r.server) paintRun({ stdout: '', stderr: r.stderr, ...(r.error ? { error: r.error } : {}), server: r.server });
+      else if (r.error) paintRun({ stdout: '', stderr: '', error: r.error });
+      else if (onServer) outBox.hidden = true;
       const total = tests.reduce((s, t) => s + t.weight, 0) || 1;
       const got = tests.reduce((s, t, i) => s + (res[i]?.ok ? t.weight : 0), 0);
       const pass = res.filter(x => x.ok).length;

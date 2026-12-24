@@ -1,11 +1,16 @@
 /* The code workshop's projects (projects.ts): files, the activity's own project, snapshots, what storage gives back, who sees the tab. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SERVER_LANGUAGES_READY } from '../../../contracts/code-runner.ts';
 import { EXAMPLES, examplesOf, isSqlSetup } from './examples.ts';
 import {
+  BROWSER_LANGUAGES,
   FILES_MAX,
   LANGUAGES,
   NO_HISTORY,
+  SERVER_LANGUAGES,
+  STARTER,
+  isServerLanguage,
   PROJECT_CHARS_MAX,
   SNAPSHOTS_MAX,
   addFile,
@@ -45,11 +50,7 @@ test('a new project: one starter file of its language, the name cleaned', () => 
   assert.deepEqual(Object.keys(P0.files), ['main.py']);
   assert.equal(P0.entry, 'main.py');
   for (const l of LANGUAGES)
-    assert.ok(
-      Object.keys(newProject({ id: 'x', name: 'x', language: l, now: 0 }).files)[0]?.endsWith(
-        '.' + (l === 'python' ? 'py' : l === 'javascript' ? 'js' : l === 'typescript' ? 'ts' : 'sql'),
-      ),
-    );
+    assert.equal(languageOf(Object.keys(newProject({ id: 'x', name: 'x', language: l, now: 0 }).files)[0] ?? ''), l, l);
 });
 
 test('file names: cleaned, free names, languages', () => {
@@ -281,11 +282,26 @@ test('who sees the Workshop tab', () => {
   assert.deepEqual(parseMet({ a: 'field', b: 'x', __proto__: 'activity' }), { a: 'field' });
 });
 
-test('examples: two or three per language, each runs its entry', () => {
-  for (const l of LANGUAGES) {
+test('examples: two or three per language of the browser, each runs its entry', () => {
+  for (const l of BROWSER_LANGUAGES) {
     const ex = examplesOf(l);
     assert.ok(ex.length >= 2 && ex.length <= 3, l);
   }
   for (const e of EXAMPLES) assert.ok(e.files[e.entry] !== undefined && languageOf(e.entry) === e.language, e.id);
   assert.ok(isSqlSetup('setup.sql') && isSqlSetup('Schema.sql') && !isSqlSetup('query.sql'));
+});
+
+test('the languages our server runs: the ready ones of the table, their first file, their other code files', () => {
+  assert.deepEqual([...SERVER_LANGUAGES], [...SERVER_LANGUAGES_READY]);
+  assert.ok(isServerLanguage('go') && !isServerLanguage('python'));
+  const java = newProject({ id: 'j', name: 'J', language: 'java', now: 1 });
+  assert.deepEqual(Object.keys(java.files), ['Main.java'], 'Java starts from Main.java, the image’s entry');
+  assert.equal(java.entry, 'Main.java');
+  assert.equal(newProject({ id: 'r', name: 'R', language: 'r', now: 1 }).entry, 'main.R');
+  assert.equal(languageOf('main.R'), 'r');
+  assert.ok(runsIn('util.h', 'c') && runsIn('util.hpp', 'cpp') && runsIn('go.mod', 'go') && runsIn('data.csv', 'rust'));
+  assert.ok(!runsIn('util.h', 'python') && !runsIn('main.py', 'go'));
+  const conv = setLanguage(newProject({ id: 'p', name: 'P', language: 'python', now: 1 }), 'go', 2);
+  assert.deepEqual(conv && Object.keys(conv.files), ['main.go'], 'the untouched Python starter goes');
+  assert.equal(conv?.files['main.go'], STARTER.go);
 });

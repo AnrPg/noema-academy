@@ -1,7 +1,7 @@
 /**
  * The entry of build/workshop.js (tools/esbuild.mjs, kind "lazy"): the code workshop's page (#/playground,
  * src/composition/workshop-screen.ts) with the code@1 parts it reuses — the editor door, the browser sandbox, the Python runner —
- * and the plugins of the workshop: the SQL view (Result · Plan · Schema, src/runtimes/code/sqlview.ts) and the Python debugger
+ * the runner of the languages our server runs (src/runtimes/code/server.ts over code.run_server), and the plugins of the workshop: the SQL view (Result · Plan · Schema, src/runtimes/code/sqlview.ts) and the Python debugger
  * (the memory picture, src/runtimes/code/debug). The page runs the piece the first time #/playground opens
  * (src/composition/shell/workshop-page.ts); it hands over self.__noemaWorkshopPiece.
  *
@@ -19,6 +19,9 @@
 import { mountDebugger, traceRun } from '../runtimes/code/debug/index.ts';
 import { createPythonRunner } from '../runtimes/code/python.ts';
 import { createSandboxRunner, type SandboxRunner } from '../runtimes/code/sandbox.ts';
+import { createServerRunner } from '../runtimes/code/server.ts';
+import type { CodeRunner } from '../runtimes/code/types.ts';
+import { deviceOnline, deviceRunServer } from './code-server.ts';
 import { mountSqlView } from '../runtimes/code/sqlview.ts';
 import { createPyService } from '../runtimes/py-module/runner.ts';
 import {
@@ -78,6 +81,7 @@ function pageRunners(): WorkshopRunners {
     pyService: ReturnType<typeof createPyService> | null = null,
     py: { key: string; r: PyRunner } | null = null,
     listen: ((p: Readonly<Record<string, unknown>>) => void) | null = null,
+    server: CodeRunner | null = null,
     idle: ReturnType<typeof setTimeout> | undefined;
   const box = (): HTMLElement => {
     if (holder?.isConnected) return holder;
@@ -97,6 +101,8 @@ function pageRunners(): WorkshopRunners {
   };
   return {
     sandbox: sb,
+    // the languages our server runs: code.run_server through our API (src/composition/code-server.ts), one runner a page load
+    server: () => (server ??= createServerRunner({ call: deviceRunServer, online: deviceOnline, now: () => Date.now() })),
     pyAvailable: () => service().available(),
     async pyMissing(packages) {
       try {
@@ -131,6 +137,7 @@ function pageRunners(): WorkshopRunners {
     stop() {
       sandbox?.stop();
       py?.r.stop();
+      server?.stop?.();
     },
     hold() {
       clearTimeout(idle);

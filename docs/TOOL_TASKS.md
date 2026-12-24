@@ -431,3 +431,26 @@ Settings, unlink; screenshots at 320 px and on a desktop).
   build/tools.js, loaded by build/runtimes.js.
 
 **What a failed condition wants (owner's pick, 2026-12-24):** a failed condition shows what was found, and what the task wants only once the learner has taken a hint of a step that closes it, so a hint's ×0.85 keeps its meaning.
+
+## 19. Terminal workspaces (`terminal@1`)
+
+A task with `"tool": "terminal@1"` is done in a terminal in the browser, on a small Linux machine of the learner's own on our
+server runner (docs/adr/072 "Phase 4b"). Its only environment is `workspace` (observed through our API, no credential, no
+cost); it needs the network and a signed-in learner.
+
+- **`workspace`** (required for this tool, refused for any other): `image` (`workspace`, the default, with git; or `bash`),
+  `files` (the starting files: an object of relative paths to their text, at most 64 files and 256 KB, nothing under
+  `.noema`) and `cwd` (the folder the terminal starts in, relative to the home).
+- **A step's `command`** (this tool only): one line of at most 200 characters, shown in the step with Paste, which types it
+  into the terminal without Enter.
+- **The paths** a check reads: `files.path`, `files.type`, `files.size`; `history.command`, `history.exit`, `history.cwd`
+  (relative to the home: `.` for the home itself); `git.repos.path`, `.branch`, `.branches`, `.commitCount`, `.commits.id`,
+  `.commits.message` (newest first), `.tree`, `.staged`, `.modified`, `.untracked`, `.clean`.
+- **The check** runs the runner's probe in the learner's workspace (scope: its id); a workspace that has closed cannot be
+  checked, and the learner starts a new one.
+- **The sample task** `tools/activities_examples/git-first-commit/`: git init, a first commit of README.md and git status, with
+  six checks (a repository in `project`, at least one commit, README.md in the tree, a message, a clean tree, git status run).
+- **Tests:** `src/adapters/sandboxes/workspaces.test.ts` (the contract on memory and the Kubernetes fake, and on Docker with
+  `NOEMA_TEST_WORKSPACE_IMAGE`), `src/composition/workspace-manager.test.ts`, `src/composition/workspace-terminal.test.ts`,
+  `tests/runner_workspace.js` (Docker and gVisor for real) and `tests/terminal_tasks.js` (the screen at 320 px and on
+  desktop, with a fake WebSocket).

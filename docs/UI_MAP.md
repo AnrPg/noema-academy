@@ -216,6 +216,23 @@ when a message has versions (docs/CONVERSATIONS.md "Branches"); 📎 left of the
 the talk (the question worked on, 💡 Tell me, 🎓 Wrap up) folds to one thin line with ⌃ (kept on this device) and opens with ⌄;
 folded, it shows by itself for 4 s after each of the tutor's answers (longer while the pointer is on it).
 
+## Spaces (docs/adr/073)
+An account has **My learning** (everything above) and, with the institutions on, one space per institution it belongs to:
+a **workspace** for its staff (owner, admin, teacher, staff; a tutor's practice gets the **light workspace**), the
+**school space** for its learners and **Family** for its guardians. Each space has its own sections in the frame (the rail
+on a computer, the bar at the foot on a phone), its Today and its words; the screens keep their addresses under `#/inst/…`.
+| Place | What is there |
+|---|---|
+| **The space's name** (start of the top bar; on a phone in place of the page's title) | Only with two spaces or more: the space's name and, on a computer, the role there; it opens **Your spaces**: My learning, each institution with its kind of space, Ask at start, Your data in the institution |
+| **Where to?** (`#/spaces`) | At a start on `#/` signed in with two spaces or more: a card per space and Remember my choice (kept on this device per account; Ask at start clears it) |
+| **Workspace** sections | Today (the overview) · Classes · Work & exams · Grades · Teaching (plans, the pedagogy catalogue, teacher training) · Messages · Organisation · Compliance — only those the person's roles open; a section with several screens shows them as sub-tabs at the top of the page |
+| **Light workspace** (a tutor's practice) | Today · Clients · Calendar · Teaching · Messages · My practice |
+| **School space** (a learner) | Today · Classes · Work · Grades · Lessons · Messages |
+| **Family** (a guardian) | Children · Lessons · Grades · Messages |
+| **Words** | A section's name follows the kind of institution (a school's Classes, a centre's Groups, a university's Courses, a tutor's Clients); the institution changes them in Organisation › Settings › **Edit Ontology terms** (`#/inst/admin/terms`) |
+The rows of "Institutions area" below that name the tab Institutions and the area's own bar describe phase 2's frame,
+which the spaces replace: the tab and the bar are gone, the sections are the frame's own.
+
 ## Institutions area (`#/inst`, docs/adr/054)
 Only when the site switches it on (config.js `institutions: true`, with `apiUrl` the address of noema-api; noema-web sets
 both from `NOEMA_INSTITUTIONS` and `NOEMA_API_URL`); otherwise nothing of it shows and its code is never loaded.
@@ -327,6 +344,8 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 | **The language** | With a project open, another language asks: New project in that language · Convert this project · Cancel. With no project, it picks the language of New |
 | **Under the editor** | The status line, and "Run <file>" when the open file is code that Run would not start (it runs once; the ▸ entry stays) |
 | **No project yet** | A card: New project (in the chosen language) and the Examples of every language, grouped |
+| **The language: where it runs** (added 2026-12-24) | The list has two groups, In your browser (Python · JavaScript · TypeScript · SQL) and ☁ On our server (Go · Rust · Java · C · C++ · Ruby · PHP · R · Bash); a server language keeps ☁ and an ⓘ with its limits beside the list |
+| **The console's status line** (server languages) | One line over the output: Running on our server… · Done · exit 0 · run 0.4 s (ⓘ: queued, compiled, ran) · Compile error · line N with Go to line N · Stopped at the 10 s limit · Stopped · memory limit · Done · output cut at 64 KB · Too many runs: wait N min · offline: <Language> runs on our server: connect to run it. In code@1 the same line, and "☁ <Language> runs on our server." over the editor (docs/INTERACTIVE_CODE.md "The server runner: the screens") |
 
 `tests/workshop.js` checks it at 320 px and on desktop.
 
@@ -343,6 +362,20 @@ The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per 
 `tests/tool_tasks.js` checks it at 320 px and on desktop.
 
 **Settings › Accounts (owner's pick, 2026-12-24):** the learner's own accounts for tool tasks have their own item in Settings, "Accounts" (#/me/tools, crumbs Settings › Accounts › the tool), shown when tool tasks are on. It is no longer a row under Data and sync, since these keys never sync. So the rows above that name "Data and sync › Linked tools" now mean Settings › Accounts: the place of a course's AWS tasks is changed from ⋮ or from Settings › Accounts › AWS (review 2, U12). The page's code is in build/tools.js, loaded the first time a tool task or `#/me/tools` needs it. Whether the item, the page's title and the ⋮ entry should all read "Accounts", "Linked tools" or "Tool accounts" is the owner's question (review 2, U4).
+**The terminal task (`terminal@1`, owner's pick 3 C, added 2026-12-24):**
+
+| Control | Where |
+|---|---|
+| Top bar | The title, the state chip (Starting workspace… · Connected · Closes in n min · Disconnected · Closed), ⋮ (Restart workspace…), ✕ |
+| The step | One line over the terminal: "Step i of n", the step's title, **Show** / **Hide**; shown, it unfolds the step's text, its goal, Hint, its command with **Paste** (types it, no Enter), Back and Next |
+| Terminal | The rest of the screen; Tab goes to the shell, Shift+Tab leaves it for Show |
+| Closing soon | A bar "No typing for n min: this workspace closes in n min." with **Stay** |
+| Overlays | Connection lost with **Reconnect**; Open in another window with **Use it here**; This workspace closed, and why, with **Start a new workspace**; could not start with **Try again** |
+| Restart | A dialog "Restart the workspace?" (everything made in it is deleted; ticked steps and score stay): **Restart** or **Cancel** |
+| Check | **Check my work** in the footer: each condition ✓/✗, **Back to the terminal** |
+
+`tests/terminal_tasks.js` checks it at 320 px and on desktop.
+
 ### Pedagogy catalogue (`#/inst/teaching/catalog…`, every member; docs/adr/055)
 Opened from its tile on the Teaching page (under More); no nav entry of its own.
 | Screen | What it does |

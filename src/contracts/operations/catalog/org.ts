@@ -6,7 +6,7 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { MEMBERSHIP_STATUSES, ROLES, TENANT_KINDS } from '../../tenancy.ts';
-import { ORG_LIMITS, ORG_LOCALES, SETUP_STEPS } from '../../org.ts';
+import { ORG_LIMITS, ORG_LOCALES, ORG_TERMS, SETUP_STEPS } from '../../org.ts';
 import { FEATURES } from '../../features.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
@@ -51,6 +51,23 @@ const settingsFields = {
   freeCancelHours: int({ minimum: 0, maximum: ORG_LIMITS.maxCancelHours }),
   weekStart: oneOf([1, 7]),
   subjects: arr(str({ maxLength: 200 }), { maxItems: 50 }),
+  // the words the tenant renamed for itself ("Edit Ontology terms"): at most one per term and language
+  terms: arr(
+    obj(
+      {
+        term: oneOf([...ORG_TERMS]),
+        locale: oneOf([...ORG_LOCALES]),
+        // at least one character that is not white space, no control characters (the word is trimmed)
+        word: str({
+          minLength: 1,
+          maxLength: ORG_LIMITS.maxTermLength,
+          pattern: '^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$',
+        }),
+      },
+      ['term', 'locale', 'word'],
+    ),
+    { maxItems: ORG_LIMITS.maxTerms },
+  ),
 };
 const settings = obj(
   {
@@ -60,7 +77,7 @@ const settings = obj(
     revision: int({ minimum: 0 }),
     updatedAt: str(),
   },
-  ['tenantId', 'timeZone', 'locale', 'currency', 'lessonMinutes', 'freeCancelHours', 'weekStart', 'subjects', 'saved', 'revision'],
+  ['tenantId', 'timeZone', 'locale', 'currency', 'lessonMinutes', 'freeCancelHours', 'weekStart', 'subjects', 'terms', 'saved', 'revision'],
 );
 const setup = obj(
   {
@@ -178,7 +195,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.get_settings',
     context: 'C2',
     summary:
-      'A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.',
+      'A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).',
     audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: settings,
@@ -192,7 +209,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.update_settings',
     context: 'C2',
     summary:
-      'Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.',
+      'Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.',
     audiences: ['teacher', 'admin', 'service'],
     input: obj({ tenantId: TENANT_ID, revision: int({ minimum: 0 }), ...settingsFields }, ['tenantId', 'revision']),
     output: settings,
@@ -209,6 +226,31 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
         title: 'A time zone that does not exist',
         audience: 'teacher',
         input: { tenantId: 'tn_abc123', revision: 1, timeZone: 'Mars/Olympus' },
+        error: 'input.constraint',
+      },
+      {
+        title: 'A centre says “group” for a class in Greek',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          revision: 1,
+          terms: [
+            { term: 'class', locale: 'el', word: 'ομάδα' },
+            { term: 'classes', locale: 'el', word: 'ομάδες' },
+          ],
+        },
+      },
+      {
+        title: 'The same term renamed twice in one language',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          revision: 1,
+          terms: [
+            { term: 'class', locale: 'el', word: 'ομάδα' },
+            { term: 'class', locale: 'el', word: 'τμήμα' },
+          ],
+        },
         error: 'input.constraint',
       },
     ],

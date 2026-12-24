@@ -2,9 +2,16 @@
  * noema-api on Node (docs/adr/029, docs/API_SERVER.md): `npm run api` (PORT, default 8787). A node:http server that hands
  * each request to createApi's fetch as a web Request, streams the Response back, and on SIGTERM stops taking requests,
  * lets those under way finish and flushes the telemetry (the Kubernetes rolling update gives it 30 s).
+ * A WebSocket upgrade of GET /v1/workspaces/terminal is the terminal of a workspace (docs/adr/072 "Phase 4b",
+ * src/composition/api-terminal.ts): its ticket taken, it is joined to the runner's terminal; any other upgrade is refused.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { createApi, type ApiEnv } from './api.ts';
+import { terminalProxy } from './api-terminal.ts';
+import { runnerTerminal } from '../adapters/runner-http/workspaces-http.ts';
+import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
+import { refuseUpgrade } from '../adapters/websocket/websocket.ts';
 
 /** what all the headers of one request may take (Node's default is 16 KB): a tool check carries the learner's key in
     Noema-Tool-Credential, up to TOOL_CREDENTIAL_LIM.header (14.5 KB with every field at its largest: a delegated Entra
@@ -93,6 +100,24 @@ export function startApi(env: ApiEnv & { readonly PORT?: string; readonly NOEMA_
   server.keepAliveTimeout = 65_000;
   // a 500 MiB body (the service's limit, docs/adr/029) may take longer than Node's 300 s to arrive
   server.requestTimeout = 600_000;
+  // the terminals of workspaces: the browser's WebSocket joined to the runner's (docs/adr/072 "Phase 4b")
+  const terminal = terminalProxy({
+    tickets: api.tickets,
+    connect:
+      env.NOEMA_RUNNER_URL && env.NOEMA_RUNNER_SECRET && env.NOEMA_RUNNER_SECRET.length >= MIN_SECRET_CHARS
+        ? runnerTerminal({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now: Date.now })
+        : null,
+    origins: (env.NOEMA_API_ORIGINS ?? '')
+      .split(',')
+      .map(x => x.trim())
+      .filter(Boolean),
+    log: (event, attrs) => {
+      api.tracer.log('warn', event, attrs);
+    },
+  });
+  server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    if (!terminal(req, socket, head)) refuseUpgrade(socket, 404, 'no such route', 'state.not_found');
+  });
   // telemetry leaves at least every 10 s, however little traffic there is
   const ticker = setInterval(() => void api.tracer.flush(), 10_000);
   ticker.unref();

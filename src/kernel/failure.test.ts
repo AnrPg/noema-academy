@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { NoemaError } from './errors.ts';
 import { ALL_ERROR_CODES, UNEXPECTED_DETAIL, failureOf, failureRule, fromProblem, toProblem } from './failure.ts';
 
-const STATUSES = new Set([202, 400, 401, 402, 403, 404, 409, 412, 413, 422, 429, 499, 500, 501, 502, 503, 504, 507]);
+const STATUSES = new Set([202, 400, 401, 402, 403, 404, 409, 410, 412, 413, 422, 429, 499, 500, 501, 502, 503, 504, 507]);
 
 test('every NoemaError code has a failure class, a retry class, an HTTP status and a client action (no fallback)', () => {
   for (const code of ALL_ERROR_CODES) {

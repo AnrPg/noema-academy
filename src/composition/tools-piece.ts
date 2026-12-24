@@ -13,6 +13,9 @@
  *     the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl), naming the published pack the open
  *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3) and the version of the device's copy (Noema.pack's
  *     "version", review 2 U6).
+ * A terminal task (terminal@1, docs/adr/072 "Phase 4b") gets the device's TerminalGateway (code.open_workspace and the
+ * terminal's WebSocket through our API, src/composition/terminal-gateway.ts) and the terminal on the screen, build/terminal.js
+ * (xterm.js, the file next to this one), run the first time a terminal task opens its terminal.
  * It hands itself over on globalThis.__noemaToolsPiece.
  */
 import css from '../runtimes/tool-task/css/tool-task.css' with { type: 'text' };
@@ -29,6 +32,9 @@ import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
 import { createToolTaskRuntime } from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
 import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
+import { deviceTerminals } from './terminal-gateway.ts';
+import type { TerminalScreen } from '../runtimes/types.ts';
+import type { TerminalGateway } from '../ports/terminal.ts';
 
 interface PageGlobals {
   NOEMA_CONFIG?: { apiUrl?: unknown };
@@ -157,6 +163,59 @@ function api(): HttpOpsTransport | null {
   return transport.t;
 }
 
+/** where build/terminal.js is: next to this file (build/tools.js), read while it runs */
+const SELF: string | null = (() => {
+  const s = (globalThis as { document?: Document }).document?.currentScript;
+  return s instanceof HTMLScriptElement && /tools\.js(\?.*)?$/.test(s.src) ? s.src : null;
+})();
+export const TERMINAL_PIECE_KEY = '__noemaTerminalPiece';
+let terminalLoading: Promise<TerminalScreen> | null = null;
+/** runs build/terminal.js once → the terminal on the screen (a failed load may be tried again) */
+function terminalScreen(): Promise<TerminalScreen> {
+  return (terminalLoading ??= new Promise<TerminalScreen>((resolve, reject) => {
+    const left = (): TerminalScreen | undefined =>
+      (globalThis as Record<string, unknown>)[TERMINAL_PIECE_KEY] as TerminalScreen | undefined;
+    const have = left();
+    if (have) {
+      resolve(have);
+      return;
+    }
+    const doc = (globalThis as { document?: Document }).document;
+    const url = SELF ? SELF.replace(/tools\.js(\?.*)?$/, 'terminal.js$1') : null;
+    if (!doc || !url) {
+      reject(new Error('build/terminal.js cannot be located'));
+      return;
+    }
+    const s = doc.createElement('script');
+    s.src = url;
+    s.onload = () => {
+      const m = left();
+      if (m) resolve(m);
+      else reject(new Error('build/terminal.js did not load'));
+    };
+    s.onerror = () => {
+      reject(new Error('build/terminal.js could not be loaded'));
+    };
+    doc.head.append(s);
+  }).catch((e: unknown) => {
+    terminalLoading = null;
+    throw e;
+  }));
+}
+let terminals: TerminalGateway | null = null;
+const terminalGateway = (): TerminalGateway | null => {
+  const url = G().NOEMA_CONFIG?.apiUrl;
+  if (typeof url !== 'string' || !url) return null;
+  terminals ??= deviceTerminals({
+    api: api,
+    apiUrl: () => {
+      const u = G().NOEMA_CONFIG?.apiUrl;
+      return typeof u === 'string' && u ? u : null;
+    },
+  });
+  return terminals;
+};
+
 /** Settings › Accounts at one tool's page (#/me/tools/<tool>): the runtime's own option, not the port's (review T15) */
 const manage = (tool: string): void => {
   location.hash = '#/me/tools/' + encodeURIComponent(tool);
@@ -167,7 +226,16 @@ const piece: ToolsPiece = {
     create: (host: RuntimeHost) => {
       style((globalThis as { document?: Document }).document);
       const { gateway, links } = piece.tools();
-      return createToolTaskRuntime({ ...host, tools: gateway, toolLinks: links }, { manage });
+      return createToolTaskRuntime(
+        {
+          ...host,
+          tools: gateway,
+          toolLinks: links,
+          terminals: host.terminals ?? terminalGateway(),
+          terminalScreen: host.terminalScreen ?? terminalScreen,
+        },
+        { manage },
+      );
     },
   },
   tools(o = {}) {

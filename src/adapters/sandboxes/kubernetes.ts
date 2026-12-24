@@ -32,6 +32,7 @@ import {
   type Sandboxes,
 } from '../../ports/sandboxes.ts';
 import type { KubeAnswer, KubeHttp } from './kube-config.ts';
+import { WORKSPACE_KIND, WORKSPACE_KIND_LABEL } from '../../ports/workspaces.ts';
 
 export interface KubeSandboxOptions {
   readonly http: KubeHttp;
@@ -335,6 +336,8 @@ export function kubernetesSandboxes(o: KubeSandboxOptions): Sandboxes {
         const r = await step('list', 'GET', `${path}?labelSelector=${SELECTOR}`, [200]);
         if (!r.ok) return r;
         for (const item of (JSON.parse(r.value.text) as { items?: Meta[] }).items ?? []) {
+          // a terminal workspace (phase 4b) carries the runner's label too: its own port lists and removes it
+          if (item.metadata?.labels?.[WORKSPACE_KIND_LABEL] === WORKSPACE_KIND) continue;
           const id = item.metadata?.labels?.[SANDBOX_LABEL.id] ?? '';
           const deadline = Number(item.metadata?.annotations?.[SANDBOX_LABEL.deadline] ?? '0');
           if (SANDBOX_ID_RE.test(id) && !out.has(id)) out.set(id, { id, deadlineAt: Number.isFinite(deadline) ? deadline : 0 });

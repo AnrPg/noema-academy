@@ -8091,7 +8091,7 @@
   {
     "name": "noema_org_get_settings",
     "title": "org.get_settings",
-    "description": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.",
+    "description": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8165,6 +8165,56 @@
               },
               "maxItems": 50
             },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "enum": [
+                      "class",
+                      "classes",
+                      "learner",
+                      "learners",
+                      "teacher",
+                      "teachers",
+                      "unit",
+                      "units",
+                      "period",
+                      "periods",
+                      "assignment",
+                      "assignments",
+                      "client",
+                      "clients",
+                      "lesson",
+                      "lessons"
+                    ]
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                  }
+                },
+                "required": [
+                  "term",
+                  "locale",
+                  "word"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
             "saved": {
               "type": "boolean"
             },
@@ -8185,6 +8235,7 @@
             "freeCancelHours",
             "weekStart",
             "subjects",
+            "terms",
             "saved",
             "revision"
           ],
@@ -8569,7 +8620,7 @@
   {
     "name": "noema_org_update_settings",
     "title": "org.update_settings",
-    "description": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.",
+    "description": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8622,6 +8673,56 @@
             "maxLength": 200
           },
           "maxItems": 50
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "enum": [
+                  "class",
+                  "classes",
+                  "learner",
+                  "learners",
+                  "teacher",
+                  "teachers",
+                  "unit",
+                  "units",
+                  "period",
+                  "periods",
+                  "assignment",
+                  "assignments",
+                  "client",
+                  "clients",
+                  "lesson",
+                  "lessons"
+                ]
+              },
+              "locale": {
+                "enum": [
+                  "en",
+                  "el",
+                  "ru",
+                  "de",
+                  "fr"
+                ]
+              },
+              "word": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+              }
+            },
+            "required": [
+              "term",
+              "locale",
+              "word"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
         }
       },
       "required": [
@@ -8690,6 +8791,56 @@
               },
               "maxItems": 50
             },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "enum": [
+                      "class",
+                      "classes",
+                      "learner",
+                      "learners",
+                      "teacher",
+                      "teachers",
+                      "unit",
+                      "units",
+                      "period",
+                      "periods",
+                      "assignment",
+                      "assignments",
+                      "client",
+                      "clients",
+                      "lesson",
+                      "lessons"
+                    ]
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                  }
+                },
+                "required": [
+                  "term",
+                  "locale",
+                  "word"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
             "saved": {
               "type": "boolean"
             },
@@ -8710,6 +8861,7 @@
             "freeCancelHours",
             "weekStart",
             "subjects",
+            "terms",
             "saved",
             "revision"
           ],

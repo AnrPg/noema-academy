@@ -1759,5 +1759,109 @@
   "inst.admin.retention.name.tutor_ledger": "Tutoring ledger",
   "@inst.admin.retention.name.tutor_ledger": {
     "description": "What a retention period applies to, in the retention table (the days are in their own column)."
+  },
+  "inst.admin.terms.title": "Edit Ontology terms",
+  "@inst.admin.terms.title": {
+    "description": "Title of the page (and its button) where an institution renames the app's words for itself (class, learner, term…). Wording chosen by the owner."
+  },
+  "inst.admin.terms.tip": "The app names things by your kind of institution: a school has classes, a university courses. Write your own word for any of them; leave a field empty to keep the default.",
+  "@inst.admin.terms.tip": {
+    "description": "ⓘ on the Edit Ontology terms page."
+  },
+  "inst.admin.terms.language": "Language",
+  "@inst.admin.terms.language": {
+    "description": "Label of the language picker: whose words are edited."
+  },
+  "inst.admin.terms.save": "Save words",
+  "@inst.admin.terms.save": {
+    "description": "Button: save the institution's words in this language."
+  },
+  "inst.admin.terms.clear": "Use the defaults",
+  "@inst.admin.terms.clear": {
+    "description": "Button: drop the institution's words in this language, back to its kind's words."
+  },
+  "inst.admin.terms.saved": "Words saved",
+  "@inst.admin.terms.saved": {
+    "description": "Toast after saving the words."
+  },
+  "inst.admin.terms.cleared": "Back to the default words",
+  "@inst.admin.terms.cleared": {
+    "description": "Toast after \"Use the defaults\"."
+  },
+  "inst.admin.terms.open": "Edit Ontology terms",
+  "@inst.admin.terms.open": {
+    "description": "Button on the settings page that opens Edit Ontology terms."
+  },
+  "inst.admin.terms.count": "{n, plural, one {# own word} other {# own words}}",
+  "@inst.admin.terms.count": {
+    "description": "Beside the button: how many words the institution renamed (all languages)."
+  },
+  "inst.admin.terms.none": "The words of your kind of institution",
+  "@inst.admin.terms.none": {
+    "description": "Beside the button when nothing is renamed."
+  },
+  "inst.admin.terms.term.class": "Class (one)",
+  "@inst.admin.terms.term.class": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"class\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.classes": "Classes (many)",
+  "@inst.admin.terms.term.classes": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"classes\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.learner": "Learner (one)",
+  "@inst.admin.terms.term.learner": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"learner\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.learners": "Learners (many)",
+  "@inst.admin.terms.term.learners": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"learners\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.teacher": "Teacher (one)",
+  "@inst.admin.terms.term.teacher": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"teacher\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.teachers": "Teachers (many)",
+  "@inst.admin.terms.term.teachers": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"teachers\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.unit": "Unit (one)",
+  "@inst.admin.terms.term.unit": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"unit\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.units": "Units (many)",
+  "@inst.admin.terms.term.units": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"units\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.period": "Period (one)",
+  "@inst.admin.terms.term.period": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"period\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.periods": "Periods (many)",
+  "@inst.admin.terms.term.periods": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"periods\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.assignment": "Assignment (one)",
+  "@inst.admin.terms.term.assignment": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"assignment\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.assignments": "Assignments (many)",
+  "@inst.admin.terms.term.assignments": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"assignments\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.client": "Client (one)",
+  "@inst.admin.terms.term.client": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"client\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.clients": "Clients (many)",
+  "@inst.admin.terms.term.clients": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"clients\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.lesson": "Lesson (one)",
+  "@inst.admin.terms.term.lesson": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"lesson\", whose own word the institution may write."
+  },
+  "inst.admin.terms.term.lessons": "Lessons (many)",
+  "@inst.admin.terms.term.lessons": {
+    "description": "Row label on Edit Ontology terms: the app's general word for \"lessons\", whose own word the institution may write."
   }
 }

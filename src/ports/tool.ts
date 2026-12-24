@@ -23,8 +23,12 @@ export interface ToolSession {
   /** the learner's own host, for a tool whose hosts differ per learner (describe().learnerHost: a Databricks workspace, a
       Foundry stack); the adapter refuses one that is not of the tool's apiHosts (hostProblem) */
   readonly host?: string;
-  /** where inside the tool to look (describe().scopePattern: the Foundry folder or project of the task's datasets) */
+  /** where inside the tool to look (describe().scopePattern: the Foundry folder or project of the task's datasets; the
+      learner's workspace id for terminal@1) */
   readonly scope?: string;
+  /** whose workspace it must be (describe().workspace: terminal@1): the owner key of the person who asks (a keyed hash of
+      their id, src/features/code-runner/application/ticket.ts ownerKey); set by the server, never by the device */
+  readonly owner?: string;
   /** the task's fixed read-only queries (describe().queries: Databricks SQL), checked by queryProblems before they come here */
   readonly queries?: readonly ToolQuery[];
   /** a call that takes longer is stopped */

@@ -5,7 +5,9 @@
  * image). A pod is Pending on its first read, Running on the next, then ends as scripted. It checks what the adapter must
  * send: a mounted ConfigMap that exists, the security settings of the runner's pods.
  */
-import type { KubeAnswer, KubeHttp } from '../sandboxes/kube-config.ts';
+import { duplexPair } from 'node:stream';
+import type { KubeAnswer, KubeHttp, KubeUpgrade } from '../sandboxes/kube-config.ts';
+import { WsConn } from '../websocket/websocket.ts';
 
 export interface FakePodRun {
   readonly exitCode?: number;
@@ -25,8 +27,21 @@ interface Pod {
   reads: number;
 }
 
+/** what a command run through pods/exec without a TTY does (the probe, the workspace's readiness check) */
+export interface FakeExecRun {
+  readonly stdout?: string;
+  readonly stderr?: string;
+  readonly exitCode?: number;
+}
+
 export interface FakeKubernetes {
   readonly http: KubeHttp;
+  /** pods/exec over a WebSocket (docs/adr/072 phase 4b): a TTY echoes what it gets; without one, `exec` answers */
+  readonly upgrade: KubeUpgrade;
+  /** every exec's command and the sub-protocol agreed */
+  readonly execs: { readonly pod: string; readonly command: readonly string[]; readonly tty: boolean; readonly protocol: string }[];
+  /** the resize messages a TTY got ({Width, Height}) */
+  readonly resizes: { readonly Width: number; readonly Height: number }[];
   readonly pods: () => readonly J[];
   readonly configMaps: () => readonly J[];
   /** every call, as "METHOD path" */
@@ -43,7 +58,13 @@ export function fakeKubernetes(o: {
   readonly script: (pod: J, files: Readonly<Record<string, string>>) => FakePodRun;
   /** images the cluster can pull (default: any) */
   readonly images?: readonly string[];
+  /** a command without a TTY (default: exit 0, no output) */
+  readonly exec?: (pod: J, command: readonly string[]) => FakeExecRun;
+  /** the exec sub-protocols this cluster speaks (default v5 and v4: an older API server speaks only v4) */
+  readonly protocols?: readonly string[];
 }): FakeKubernetes {
+  const execs: { pod: string; command: readonly string[]; tty: boolean; protocol: string }[] = [];
+  const resizes: { Width: number; Height: number }[] = [];
   const pods = new Map<string, Pod>();
   const cms = new Map<string, J>();
   const calls: string[] = [];
@@ -53,8 +74,11 @@ export function fakeKubernetes(o: {
   const select = (items: J[], query: URLSearchParams): J[] => {
     const sel = query.get('labelSelector');
     if (!sel) return items;
-    const [k, v] = sel.split('=');
-    return items.filter(i => labels(i)[k ?? ''] === v);
+    const reqs = sel.split(',').map(r => {
+      const i = r.indexOf('=');
+      return [r.slice(0, i), r.slice(i + 1)] as const;
+    });
+    return items.filter(i => reqs.every(([k, v]) => labels(i)[k] === v));
   };
 
   const status = (p: Pod): J => {
@@ -182,5 +206,59 @@ export function fakeKubernetes(o: {
     }
     return Promise.resolve(json(405, { message: `${method} ${p}` }));
   };
-  return { http, calls, pods: () => [...pods.values()].map(x => x.body), configMaps: () => [...cms.values()] };
+  const upgrade: KubeUpgrade = (path, protocols) => {
+    calls.push(`UPGRADE ${path}`);
+    const url = new URL(path, 'https://kube');
+    const m = new RegExp(`^${base}/pods/([^/]+)/exec$`).exec(url.pathname);
+    const pod = m?.[1] ? pods.get(m[1]) : undefined;
+    if (!m || !pod) return Promise.resolve({ ok: false as const, status: 404, text: JSON.stringify({ message: 'pod not found' }) });
+    const speaks = o.protocols ?? ['v5.channel.k8s.io', 'v4.channel.k8s.io'];
+    const protocol = protocols.find(p => speaks.includes(p)) ?? null;
+    if (!protocol) return Promise.resolve({ ok: false as const, status: 400, text: JSON.stringify({ message: 'no sub-protocol' }) });
+    const command = url.searchParams.getAll('command');
+    const tty = url.searchParams.get('tty') === 'true';
+    execs.push({ pod: m[1] ?? '', command, tty, protocol });
+    const [client, server] = duplexPair();
+    const conn = new WsConn(server, { role: 'server', maxBytes: 1 << 20 });
+    const out = (ch: number, text: string): void => {
+      conn.sendBinary(Buffer.concat([Buffer.from([ch]), Buffer.from(text, 'utf8')]));
+    };
+    if (tty) {
+      // a terminal that echoes: every byte back, and a prompt after Enter
+      setImmediate(() => {
+        out(1, '$ ');
+      });
+      conn.onMessage(msg => {
+        if (msg.kind !== 'binary' || !msg.bytes.length) return;
+        const ch = msg.bytes[0];
+        const b = msg.bytes.subarray(1).toString('utf8');
+        if (ch === 4) resizes.push(JSON.parse(b) as { Width: number; Height: number });
+        else if (ch === 0) {
+          if (b === 'exit\r') {
+            conn.close(1000);
+            return;
+          }
+          out(1, b.replace(/\r/g, '\r\n$ '));
+        } else if (ch === 255) conn.close(1000);
+      });
+    } else {
+      const r = o.exec?.(pod.body, command) ?? {};
+      setImmediate(() => {
+        if (r.stdout) out(1, r.stdout);
+        if (r.stderr) out(2, r.stderr);
+        const code = r.exitCode ?? 0;
+        out(
+          3,
+          JSON.stringify(
+            code === 0
+              ? { status: 'Success' }
+              : { status: 'Failure', reason: 'NonZeroExitCode', details: { causes: [{ reason: 'ExitCode', message: String(code) }] } },
+          ),
+        );
+        conn.close(1000);
+      });
+    }
+    return Promise.resolve({ ok: true as const, socket: client, head: Buffer.alloc(0), protocol });
+  };
+  return { http, upgrade, execs, resizes, calls, pods: () => [...pods.values()].map(x => x.body), configMaps: () => [...cms.values()] };
 }

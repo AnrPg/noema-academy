@@ -1,6 +1,7 @@
 # ADR 054 · The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens
 
 * **Status:** accepted (2026-12-23); phase 2 of docs/plan/INSTITUTIONS_PLAN.md, plan UI-2 (PR 19, part 1: the foundation).
+* **Superseded in part by:** ADR 073 (the spaces: the tab Institutions, the area's own bar and its bar at the foot).
 * **See:** ADR 017 (the API in the cluster), 029 (noema-api), 011 (the operation registry and its SDK), 014–016 (tenancy,
   authorisation, the settings registry), 026 (error codes) and every ADR from 033 to 051 whose screens "come in UI-2";
   docs/handoff/ui2-screens.md (how a screen is added), docs/UI_MAP.md "Institutions area".

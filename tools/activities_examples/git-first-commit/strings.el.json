@@ -1,0 +1,18 @@
+{
+ "t.title": "Η πρώτη σου υποβολή",
+ "t.goal": "Κάνε τον φάκελο project αποθετήριο Git και κατάγραψε το README.md στην πρώτη του υποβολή (commit).",
+ "s.init": "Κάνε τον φάκελο project αποθετήριο Git.",
+ "h.init1": "Είσαι ήδη στον φάκελο: μία εντολή του Git ξεκινά εδώ ένα αποθετήριο.",
+ "h.init2": "Γράψε git init και πάτα Enter.",
+ "s.commit": "Πρόσθεσε το README.md στο stage και κατάγραψέ το σε ένα commit με ένα σύντομο μήνυμα.",
+ "h.commit1": "Πρώτα git add για το αρχείο, μετά git commit με μήνυμα μετά το -m.",
+ "h.commit2": "git add README.md && git commit -m \"First commit\"",
+ "s.status": "Ρώτα το Git πώς είναι τώρα ο φάκελος: δεν πρέπει να μένει τίποτα για commit.",
+ "h.status1": "Το git status λέει τι είναι στο stage, τι άλλαξε και τι είναι νέο.",
+ "c.repo": "το project είναι αποθετήριο Git",
+ "c.committed": "έχει τουλάχιστον ένα commit",
+ "c.readme": "το README.md είναι στο commit",
+ "c.message": "το commit έχει μήνυμα",
+ "c.clean": "δεν μένει τίποτα για commit",
+ "c.looked": "έτρεξες git status"
+}

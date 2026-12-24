@@ -95,6 +95,7 @@
   "err.img.picture_too_large": "图片超过{max, number} MB",
   "err.img.url_scheme": "网址必须以 https:// 开头",
   "err.runner.unavailable": "{language} 程序在我们的代码服务器上运行，该服务器现在无法连接。请稍后再试。",
+  "err.workspace.closed": "此工作区已关闭，其中的文件已删除。请新建一个。",
   "err.ui.selftest.step.signIn": "登录、令牌刷新",
   "err.ui.selftest.step.profile": "个人档案",
   "err.ui.selftest.step.progress": "键/值同步（路线图、语言课程…）",

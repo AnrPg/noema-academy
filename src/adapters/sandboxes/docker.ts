@@ -29,6 +29,7 @@ import {
   type SandboxSpec,
   type Sandboxes,
 } from '../../ports/sandboxes.ts';
+import { WORKSPACE_KIND, WORKSPACE_KIND_LABEL } from '../../ports/workspaces.ts';
 import { tarOf } from './tar.ts';
 
 export interface DockerSandboxOptions {
@@ -364,6 +365,8 @@ export function dockerSandboxes(o: DockerSandboxOptions): Sandboxes {
       const rows = JSON.parse(r.value.body.toString('utf8')) as { Labels?: Record<string, string> }[];
       return ok(
         rows
+          // a terminal workspace (phase 4b) carries the runner's label too: its own port lists and removes it
+          .filter(c => c.Labels?.[WORKSPACE_KIND_LABEL] !== WORKSPACE_KIND)
           .map(c => ({ id: c.Labels?.[SANDBOX_LABEL.id] ?? '', deadlineAt: Number(c.Labels?.[SANDBOX_LABEL.deadline] ?? '0') }))
           .filter(s => SANDBOX_ID_RE.test(s.id))
           .map(s => ({ id: s.id, deadlineAt: Number.isFinite(s.deadlineAt) ? s.deadlineAt : 0 })),

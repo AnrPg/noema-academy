@@ -69,7 +69,8 @@ async function pickTenant(page, name) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1, acceptDownloads: true });
     const page = await openInst(ctx, url, { fake, person: F.DEMO.teacher });
     await pickTenant(page, demo.practice.name);
-    ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/tutor')), 'the nav has Tutoring');
+    await page.waitForSelector('.ns-tab[data-tab="inst:clients"]', { timeout: 10000 }).catch(() => null);
+    ok(await page.$$eval('.ns-tabs .ns-tab', ts => ts.some(t => t.getAttribute('data-href') === '#/inst/tutor')), "the tutor's space has its students (docs/adr/073)");
     await check(page, '#/inst/tutor', 'noema-inst-tutor-clients .ia-list a', 'clients');
     // the owner's design: cards with the next lesson and the balance
     ok(await page.waitForFunction(() => /In credit/.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? '') && /Next: /.test(document.querySelector('noema-inst-tutor-clients .ia-list')?.textContent ?? ''), null, { timeout: 10000 }).then(() => true, () => false), 'a client card says the next lesson and the balance');
@@ -178,7 +179,7 @@ async function pickTenant(page, name) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: ana });
     await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
-    if (await page.$('noema-inst-area .ia-tenant-pick > button')) await pickTenant(page, demo.practice.name);
+    if (await page.$('#ns-space')) await pickTenant(page, demo.practice.name);
     await check(page, '#/inst/tutor/mine', 'noema-inst-tutor-mine a.ia-item', 'my lessons');
     await check(page, '#/inst/tutor/lessons/' + C, 'noema-inst-tutor-lessons h1', 'lessons page');
     ok(!/Notes|Likes/.test(await page.textContent('noema-inst-tutor-lessons')), 'no notes for the learner');

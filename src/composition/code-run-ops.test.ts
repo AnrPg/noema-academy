@@ -190,7 +190,7 @@ test('runner-node over HTTP: a signed job runs; a wrong key is 401; a replay is 
     assert.equal(replay.status, 401);
     assert.equal(((await replay.json()) as { params: { why: string } }).params.why, 'replayed');
     const health = await fetch(url + '/healthz');
-    assert.deepEqual(await health.json(), { ok: true, running: 0, waiting: 0 });
+    assert.deepEqual(await health.json(), { ok: true, running: 0, waiting: 0, workspaces: 0 });
     assert.equal((await fetch(url + '/v1/other', { method: 'POST' })).status, 404);
   } finally {
     await new Promise(r => server.close(r));

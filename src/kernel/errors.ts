@@ -120,6 +120,8 @@ export const USER_ERROR_CODES = [
   'img.url_scheme',
   // the server runner (docs/adr/072): languages the browser cannot run
   'runner.unavailable',
+  // terminal workspaces (docs/adr/072 "Phase 4b"): the learner's workspace closed (idle 15 min, 2 h at most, or replaced)
+  'workspace.closed',
 ] as const;
 
 export const INTERNAL_ERROR_CODES = [
@@ -185,6 +187,7 @@ export const INTERNAL_ERROR_CODES = [
   'runner.busy', // every run slot and the runner's small queue are taken: try again in a moment
   'runner.signature', // a call to the runner without a valid, fresh, unused HMAC signature (Noema-Runner-Signature)
   'sandbox.failed', // the sandbox backend (Docker Engine, the Kubernetes API) refused or failed a step of a run
+  'workspace.ticket', // a terminal's WebSocket without a valid, fresh, unused ticket of its person and workspace (docs/adr/072 "Phase 4b")
 ] as const;
 
 /** Internal codes the learner may be told about, and the catalog key of the words (the ErrorReporter's notice and
