@@ -25,7 +25,7 @@ allow-listed extras), as decided in `docs/adr/001-interactive-activities.md` D7/
   progress bar, and in its ⓘ the parts (Python, numpy, scipy, each extra) and whether the browser promised to keep them.
 * **Offline without the files**: the activity's fallback (picture + text) with "Python is not on this device yet, and there is no
   connection. Connect once, or prepare Python ahead in Settings." and a Restart button.
-* **Never in the one-file bundle and never on `file://`**: the fallback with "This activity runs Python, which works only on the
+* **Only on the website** (a secure http(s) origin with Cache Storage, Workers and WebAssembly); elsewhere the fallback with "This activity runs Python, which works only on the
   website, not in a downloaded copy of the app." (no request is made). Write the fallback text as carefully as for any activity.
 * The runtime is **on by default** (ADR §10; it passed its tests in Chromium, Firefox and WebKit). `NOEMA_CONFIG.activities['py-module@1'] = false`
   in `config.js` switches it off: a py-module@1 activity then shows its fallback ("cannot run in this version") and the Settings line
@@ -133,8 +133,8 @@ runner itself is `runner.ts` (the runtime's Python service `py`: `py.mountRunner
 * **Budget:** each `py:step` has `stepMs` (3 s); the top-level code + `init()` 20 s. Over budget → the runner terminates the worker,
   sends `error {code: 'runaway'}` (the core shows Restart) and `py:status {phase: 'stopped'}`; Restart starts a fresh worker with the
   last saved state.
-* **Not in the one-file bundle / `file://`:** the runtime's descriptor says so before its code is
-  loaded (`available: { where: 'website', note }` in `src/runtimes/manifests.ts`, `availableHere`: `window.NOEMA_BUNDLE`, no secure
+* **Only on the website:** the runtime's descriptor says so before its code is
+  loaded (`available: { where: 'website', note }` in `src/runtimes/manifests.ts`, `availableHere`: no secure
   http(s) origin, no Cache Storage, Worker or WebAssembly → not available); the core shows the fallback with the descriptor's note.
 
 ### Security model

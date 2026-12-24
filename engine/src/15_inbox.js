@@ -49,7 +49,7 @@ async function checkInbox() {
     // the events are stored, and reach the cloud, BEFORE their rows leave the inbox (a failure keeps them for the next check)
     if (!(await LOG.flush())) return n;
     if (n) await CL.push(ACCOUNT.id);
-    for (const k of done) await CL.kvDelete(k).catch(() => { });
+    for (const k of done) await CL.kvDelete(k).catch(NoemaCore.errors.catcher('engine.inbox.delete', { severity: 'info' }));
     if (n) { (Noema.notice || toast)('📥 ' + tE('engine.inbox.applied', { n })); }
   } catch (e) { console.warn('[inbox]', e); } finally { inboxRun.busy = false; }
   return n;
@@ -57,6 +57,6 @@ async function checkInbox() {
 addEventListener('noema:pulled', e => { if (e.detail?.acc === ACCOUNT.id) checkInbox(); });
 setTimeout(checkInbox, 0);   // once the whole engine has loaded
 { /* tell sibling apps (Meletee, a:caps) that results can be appended here; each feature merges only its own flag */
-  const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { }
+  const k = Noema.kv.accountKey('caps'); let c = {}; try { c = JSON.parse(Noema.kv.get(k) || '{}') || {}; } catch (e) { NoemaCore.errors.report(e, { where: 'engine.inbox.caps', severity: 'debug' }); }
   if (!c.resultsInbox) Noema.kv.set(k, JSON.stringify({ ...c, resultsInbox: 1 }));
 }

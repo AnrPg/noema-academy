@@ -125,7 +125,7 @@ export function browserViewer(couldNotLoad: (file: string) => string): ViewerAda
         return lib;
       })
       .catch(() => {
-        pdfjs = null; // file:// pages cannot import it: the browser's own viewer
+        pdfjs = null; // it could not be loaded (offline, blocked): the browser's own viewer; a later call tries again
         return null;
       }));
   const docOf = (doc: PdfJsDoc): PdfDoc => ({

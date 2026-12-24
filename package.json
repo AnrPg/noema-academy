@@ -12,7 +12,6 @@
     "prebuild": "npm run contracts",
     "build": "node tools/esbuild.mjs",
     "site": "python3 tools/build.py site",
-    "bundle": "python3 tools/build.py bundle",
     "pretypecheck": "npm run contracts --silent",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prelint": "npm run contracts --silent",

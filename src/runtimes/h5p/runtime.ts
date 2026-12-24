@@ -112,10 +112,10 @@ export async function prepare(
   return { files, check: c, l10n: A && isObj(A.l10n) ? A.l10n : null, sha256: pkg.sha256 };
 }
 
-/* ---------- the player (the app's own file, host.asset; a script tag, so it works from file:// as well) ---------- */
+/* ---------- the player (the app's own file, host.asset; a script tag) ---------- */
 const pageScope = globalThis as { NoemaH5PPlayer?: unknown };
 let playerP: Promise<H5PPlayer> | null = null;
-/** the player's core: the one the page has (the one-file bundle defines it inline), else its script loaded once */
+/** the player's core: the one the page has (a host page may load it itself), else its script loaded once */
 function player(host: RuntimeHost): Promise<H5PPlayer> {
   const have = pageScope.NoemaH5PPlayer;
   if (isPlayer(have)) return Promise.resolve(have);

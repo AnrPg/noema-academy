@@ -10,8 +10,6 @@ The engine knows nothing about the content; each subject is a **pack** generated
 * **Anywhere:** the website built from this repo (see `cloud/README.md`), with a cloud account that syncs your progress.
   You can install it as an app (the browser's "Install" or "Add to Home Screen"); after the first visit it also opens offline,
   and it tells you when a new version is ready.
-* **One file, offline:** `npm ci` once, then `python3 tools/build.py bundle` → `dist/noema-lite.html`. Everything is inside it
-  (all subjects too), so you can copy it anywhere, for example to a phone, and open it with a double-click.
 
 ## Repository map
 ```
@@ -50,7 +48,7 @@ npm run dev                             # build, serve on http://localhost:8080 
 npm run check                           # typecheck + lint + format check + unit tests of src/
 npm run build                           # only the TypeScript bundles (build/), each within its size budget
 python3 tools/build.py                  # the bundles, then validate + rebuild engine, packs, registry
-python3 tools/build.py site bundle      # + website folder (dist/site) + single-file app (dist/noema-lite.html)
+python3 tools/build.py site             # + website folder (dist/site)
 python3 tools/fetch_pyodide.py --site dist/site   # after `site`: the pinned Python runtime for py-module@1 activities (Netlify does this; a failed fetch never breaks the deploy) — docs/INTERACTIVE_PYTHON.md
 python3 tools/db_sync.py                # refresh the SQLite backup database (versioned copy of every file + all content + profile backups)
 python3 tools/db_restore.py list        # what the database holds; restore files/subjects/packs/backups into a NEW folder
@@ -108,7 +106,7 @@ backup format `noema-lite-backup`, conversation schema `noema.conversation/v1`.
 Data written by the app before it was renamed is copied over automatically on first start (see `LEGACY` in the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js)).
 
 ## Γρήγορος οδηγός (Ελληνικά)
-* Άνοιγμα: μία φορά `npm ci`, μετά `npm run dev` και άνοιξε το <http://localhost:8080> (ή ένα αρχείο για offline: `python3 tools/build.py bundle` → `dist/noema-lite.html`, διπλό κλικ). Διαλέγεις προφίλ και μάθημα από τα chips.
+* Άνοιγμα: μία φορά `npm ci`, μετά `npm run dev` και άνοιξε το <http://localhost:8080>. Διαλέγεις προφίλ και μάθημα από τα chips.
 * Νέο μάθημα: **✨ Create with Claude** — (A) μέσα στην εφαρμογή με δικό σου Claude API key, ή (B) στην εφαρμογή/ιστοσελίδα του Claude με τον connector `https://noema-lite.netlify.app/mcp` (ίδια διεύθυνση για όλους, σε Windows, Mac, Linux, κινητά).
 * Curricula: 🧭 → γράφεις τον στόχο → χάρτης βημάτων (προαπαιτούμενα → στόχος → εφαρμογές)· κάθε βήμα γίνεται μάθημα όταν φτάσεις εκεί.
 * Κοινή χρήση: 🔗 πάνω σε δικό σου μάθημα → δημόσιο (🌍 Explore) ή σε ένα άτομο (🔔 ειδοποίηση, Accept / Reject).

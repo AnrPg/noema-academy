@@ -17,6 +17,7 @@
           where they are installed; EXTRA_H5P=<dir> also smoke-tests every .h5p in that folder: mounts, ready, no CSP violation) */
 const pw = require(process.env.PW || 'playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), zlib = require('zlib'), cp = require('child_process');
+const { serveDir } = require('./serve');   // the stub host and the repo over http (tests/serve.js)
 const ROOT = path.resolve(__dirname, '..'), FIX = path.join(__dirname, 'fixtures', 'h5p');
 let fails = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; return c; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -84,16 +85,16 @@ const hostile = (beacon, which) => variant('mc.h5p', es => { const i = es.findIn
 
 /* ---------- the stub host ---------- */
 const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8'), ACTPsrc = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
-const ENGINE_DIR = 'file://' + path.join(ROOT, 'engine') + '/';
-const HOST = `<!doctype html><meta charset="utf-8"><style>#box iframe{display:block;width:100%;height:100%;border:0}</style><body style="margin:0;font-family:system-ui"><div id="box" style="position:relative;width:820px;height:640px"></div><script>
+/** the stub host page, its scripts and the player from the repo over http (tests/serve.js: base = the repo's server) */
+const hostPage = base => `<!doctype html><meta charset="utf-8"><style>#box iframe{display:block;width:100%;height:100%;border:0}</style><body style="margin:0;font-family:system-ui"><div id="box" style="position:relative;width:820px;height:640px"></div><script>
 var RTS = {}, RT = null; var ACT = { registerRuntime: function (d) { RTS[d.id] = d; }, registerEngine: function () {} };
 ${ACTPsrc}
 window.ACTP = ACTP;
-</script><script src="${'file://' + path.join(ROOT, 'build', 'harness.js')}"></script><script>
+</script><script src="${base}/build/harness.js"></script><script>
 // what the typed runtimes get from their host (src/runtimes/types.ts RuntimeHost): the player comes through asset(path), the app's own file under engine/
 window.ASSETS = [];
 var RTHOST = { t: function (k) { return k; }, message: function (type, payload, extra) { return ACTP.out(type, payload, extra); }, check: function (raw) { return ACTP.check(raw); },
-  asset: function (p) { ASSETS.push(p); return ${JSON.stringify(ENGINE_DIR)} + p; }, setting: function () { return undefined; }, setSetting: function () {},
+  asset: function (p) { ASSETS.push(p); return ${JSON.stringify(base + '/engine/')} + p; }, setting: function () { return undefined; }, setSetting: function () {},
   flags: function () { return {}; }, warn: function () { console.warn.apply(console, arguments); }, now: function () { return Date.now(); },
   items: function () { return {}; }, expr: function () { return NoemaCore.engines.expr; }, loadedRuntime: function (id) { return RTS[id] || null; },
   config: function () { return undefined; }, num: function (n) { return String(n); }, simView: function () { return null; },
@@ -116,7 +117,7 @@ const initOf = (id, o = {}) => ({ activityId: id, exerciseId: o.ex || null, atte
 
 /* ---------- 1. the rules: the golden answers of the former Python twin tools/h5p_check.py, one per package in order ---------- */
 const GOLDEN = require('./golden.cjs')('activities_h5p')('rules');
-let TMP;
+let TMP, HOST_URL;
 
 async function run(name, beacon, hits) {
   // the full Chromium; Playwright cannot reach into a frame nested in an out-of-process sandboxed frame, so the DOM tests run with
@@ -125,7 +126,7 @@ async function run(name, beacon, hits) {
   const browser = await pw[name].launch(opts);
   const ctx = await browser.newContext({ viewport: { width: 900, height: 900 } }); const p = await ctx.newPage(); p.setDefaultTimeout(15000);
   const E = []; p.on('pageerror', e => E.push(e.message)); p.on('console', m => { if (process.env.DEBUG && /noema/.test(m.text())) console.log('    console:', m.text().slice(0, 300)); });
-  await p.goto('file://' + path.join(TMP, 'host.html'));
+  await p.goto(HOST_URL);
   await until(() => p.evaluate(() => !!(window.RT && window.H5PC)), 5000);
   const inner = async () => {   // the item's frame, inside the wrapper (contentFrame: in the full Chromium both frames are out-of-process)
     const t0 = Date.now();
@@ -283,7 +284,7 @@ const ACTP_ok = x => x === true;
 async function chromiumIsolated(beacon, hits) {
   const browser = await pw.chromium.launch({ channel: 'chromium' });
   const p = await (await browser.newContext()).newPage();
-  await p.goto('file://' + path.join(TMP, 'host.html')); await until(() => p.evaluate(() => !!(window.RT && window.H5PC)), 5000);
+  await p.goto(HOST_URL); await until(() => p.evaluate(() => !!(window.RT && window.H5PC)), 5000);
   const mount = async (id, buf) => { await p.evaluate(([a, i]) => window.run(a, i), [{ id, runtime: 'h5p@1', h5p: buf.toString('base64'), sha256: sha(buf) }, initOf(id)]);
     return await until(async () => { const L = await p.evaluate(() => window.LOG); return L.some(m => m.type === 'ready' || m.type === 'fail') ? L : null; }, 20000) || []; };
   console.log('— the full Chromium with out-of-process sandboxed frames');
@@ -321,7 +322,8 @@ print(json.dumps({'same': open(os.path.join(bf.HERE, 'tf.h5p'), 'rb').read() == 
 (async () => {
   TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'noema-h5p-'));
   console.log('— the fixtures (tests/fixtures/h5p/build_fixtures.py)'); fixtureBuilder();
-  fs.writeFileSync(path.join(TMP, 'host.html'), HOST);
+  fs.writeFileSync(path.join(TMP, 'host.html'), hostPage(await serveDir(ROOT)));
+  HOST_URL = (await serveDir(TMP)) + '/host.html';
   const hits = [];
   const srv = http.createServer((q, r) => {
     if (q.url.startsWith('/pkg/')) { r.setHeader('Access-Control-Allow-Origin', '*'); r.setHeader('content-type', 'application/octet-stream'); r.end(PKG[path.basename(q.url, '.h5p')] || ''); return; }

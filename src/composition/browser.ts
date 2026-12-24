@@ -2,7 +2,7 @@
  * THE BROWSER ROOT, its wiring (src/composition/app.ts is the entry that starts it; built to build/app.js, an IIFE;
  * docs/ARCHITECTURE.md §5). It is the one place that picks the
  * browser adapters, wires them into the container and publishes the phase bridge window.NoemaCore (src/composition/
- * bridge.ts has its exact surface). index.html and the one-file bundle load build/app.js right after the vendor
+ * bridge.ts has its exact surface). index.html loads build/app.js right after the vendor
  * scripts, before engine/i18n.js and every other engine script, so NoemaCore exists when build/ui.js and engine/app/*.js run.
  *
  * Evaluating this module touches no DOM, timer or network: every adapter looks up its platform objects when first used,
@@ -33,7 +33,7 @@ import { createLazyEngines, type EnginesPiece } from '../engines/lazy.ts';
 import { createRuntimeLibrary, lazyRuntimePlugins, type RuntimesPiece } from '../runtimes/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
 import type { AiFactory } from '../ports/ai.ts';
-import { lazySourceId, pieceLoader } from './pieces.ts';
+import { pieceLoader } from './pieces.ts';
 import { buildBridge, type BridgeExtension, type NoemaCoreBridge } from './bridge.ts';
 import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
@@ -145,19 +145,12 @@ const CHECKS_PIECE = token<() => Promise<ChecksPiece>>('core.checksPiece', 'the 
 /** the surface NoemaCore.notify draws on (switchable: the page's `.toasts`, then the frame's toaster) */
 export const TOAST_SURFACE = token<SwitchableSurface>('core.toastSurface', 'where the notifier draws (NoemaCore.toasts.use)');
 
-/** The id of the inline copy of build/worker.js in the one-file bundle (tools/build.py writes it). */
-export const WORKER_SOURCE_ID = 'noema-worker:worker';
-
 interface PageLike {
   readonly NOEMA_CONFIG?: CoreConfig;
   readonly document?: {
     readonly currentScript?: { readonly src?: string } | null;
-    getElementById(id: string): { readonly textContent: string | null } | null;
   };
-  readonly location?: { readonly protocol?: string };
   readonly Worker?: new (url: string) => WorkerLike;
-  readonly Blob?: typeof Blob;
-  readonly URL?: { createObjectURL(b: Blob): string };
   readonly fetch?: typeof fetch;
 }
 
@@ -166,33 +159,27 @@ function workerUrlNextTo(script: string | undefined): string | null {
   return script && /app\.js(\?.*)?$/.test(script) ? script.replace(/app\.js(\?.*)?$/, 'worker.js$1') : null;
 }
 
-/** Makes the Worker of the Compute pool: the bundle's inline copy, else the file next to app.js (never on file://). */
+/** Makes the Worker of the Compute pool: build/worker.js, the file next to app.js (the app is served over http(s) only, ADR 003). */
 export function workerFactory(page: PageLike, scriptUrl: string | null): () => WorkerLike {
   return () => {
     const W = page.Worker;
     if (!W) throw new NoemaError('compute.unavailable', 'this browser has no Web Workers');
-    const inline = page.document?.getElementById(WORKER_SOURCE_ID)?.textContent;
-    if (inline && page.Blob && page.URL) return new W(page.URL.createObjectURL(new page.Blob([inline], { type: 'text/javascript' })));
-    if (page.location?.protocol === 'file:') throw new NoemaError('compute.unavailable', 'a page opened from a file cannot start Workers');
     if (!scriptUrl) throw new NoemaError('compute.unavailable', 'build/worker.js cannot be located');
     return new W(scriptUrl);
   };
 }
 
-export { lazySourceId, pieceLoader } from './pieces.ts';
-export const ENGINES_SOURCE_ID = lazySourceId('engines');
-
 /** Runs build/engines.js once and hands over its piece. */
-export const enginesLoader = (page: PageLike, script: string | undefined): (() => Promise<EnginesPiece>) =>
-  pieceLoader<EnginesPiece>(page, script, 'engines', '__noemaEnginesPiece');
+export const enginesLoader = (script: string | undefined): (() => Promise<EnginesPiece>) =>
+  pieceLoader<EnginesPiece>(script, 'engines', '__noemaEnginesPiece');
 
 /** Runs build/runtimes.js once and hands over its piece. */
-export const runtimesLoader = (page: PageLike, script: string | undefined): (() => Promise<RuntimesPiece>) =>
-  pieceLoader<RuntimesPiece>(page, script, 'runtimes', '__noemaRuntimesPiece');
+export const runtimesLoader = (script: string | undefined): (() => Promise<RuntimesPiece>) =>
+  pieceLoader<RuntimesPiece>(script, 'runtimes', '__noemaRuntimesPiece');
 
 /** Runs build/contracts.js once and hands over the compiled contracts and the content checks. */
-export const checksLoader = (page: PageLike, script: string | undefined): (() => Promise<ChecksPiece>) =>
-  pieceLoader<ChecksPiece>(page, script, 'contracts', '__noemaContractsPiece');
+export const checksLoader = (script: string | undefined): (() => Promise<ChecksPiece>) =>
+  pieceLoader<ChecksPiece>(script, 'contracts', '__noemaContractsPiece');
 
 const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set([JOURNAL_KEY, TELEMETRY_KEY]);
 
@@ -209,26 +196,24 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(I18N, () => noemaI18n());
   // the engine library (src/engines): the expression language, the catalogue and the manifests at once; every engine's code,
   // its Worker bundle and the schema kernel in build/engines.js, loaded the first time one is needed (src/engines/lazy.ts)
-  c.register(ENGINES, () => createLazyEngines(enginesLoader(page, script)));
+  c.register(ENGINES, () => createLazyEngines(enginesLoader(script)));
   // the data contracts and the content checks (src/contracts, src/features/content): their code in build/contracts.js, one
   // piece, loaded the first time either is asked to be ready (NoemaCore.contracts.ready() brings both). The learning log's
   // event contract is in build/app.js (src/contracts/page.ts): the log opens without the piece.
   // the activity runtimes (src/runtimes): manifests at once, the code of all in build/runtimes.js, loaded the first
   // time an activity needs one (ACT.runtime(id)); their checks come with the content checks (build/contracts.js)
   let checksPiece: ChecksPiece | null = null;
-  c.register(RUNTIMES, () =>
-    createRuntimeLibrary(lazyRuntimePlugins(runtimesLoader(page, script)), () => checksPiece?.runtimeChecks ?? null),
-  );
+  c.register(RUNTIMES, () => createRuntimeLibrary(lazyRuntimePlugins(runtimesLoader(script)), () => checksPiece?.runtimeChecks ?? null));
   c.register(CHECKS_PIECE, () => {
-    const load = checksLoader(page, script);
+    const load = checksLoader(script);
     return () => load().then(p => (checksPiece = p));
   });
-  c.register(COMMUNITY_SCREENS, () => pieceLoader<Screens>(page, script, 'community', '__noemaCommunityPiece'));
+  c.register(COMMUNITY_SCREENS, () => pieceLoader<Screens>(script, 'community', '__noemaCommunityPiece'));
   // the study area's pages (src/features/study/ui): build/study.js, loaded before the first subject opens
-  c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(page, script, 'study', '__noemaStudyPiece'));
+  c.register(STUDY_PIECE, () => pieceLoader<StudyPiece>(script, 'study', '__noemaStudyPiece'));
   // 👁 the file viewer (src/features/viewer): build/viewer.js, on build/ui.js's Lit, loaded the first time a file is opened or read
-  c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(page, script, 'viewer', VIEWER_PIECE_KEY));
-  c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(page, script, 'learner', LEARNER_PIECE_KEY));
+  c.register(VIEWER_PIECE, () => pieceLoader<ViewerPiece>(script, 'viewer', VIEWER_PIECE_KEY));
+  c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   c.register(CONTRACTS, r => {
     const load = r.get(CHECKS_PIECE);
     return lazyContracts(() =>

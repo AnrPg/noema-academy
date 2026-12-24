@@ -4,6 +4,10 @@
   expression language, the `checks` grader, `registerEngine`) are implemented (§8 "As built"), P3 (`circuit-mna@1`, §9) and P4 (`py-module@1`, on by default since batch 1, §10) and P4b (`h5p@1`, §11). Where this record and the owner's
   decisions doc differ, the doc wins (items 6 and 7 are applied below: D7, D8).
   The P6 runtimes of D12 (`wasm-module@1` + engine `wasm@1`, `external-embed@1`, the xAPI export, the H5P import) are built: §13; the P6 engines (`thermal@1`, `pid@1`, `rf@1`, `twin@1`) §12, the authoring UI §14.
+  **Updated 2026-12-23 (owner decision, ADR 003):** the `file://` copy and the one-file bundle are dropped; the app is
+  served over http(s) only. Where this record speaks of them (D9, §10 "not in the one-file bundle", §11's inline `.h5p`
+  files, the inline schemas and kits), that part no longer applies: py-module@1 runs where `availableHere('website')` holds,
+  and `.h5p` files come from the device, the account or beside the library pack.
 * **Date:** 2026-11-04 · **Requested by:** ANR · **Brief:** the "Handoff: Interactive Activities for noema-lite" message (thread "Add interactive activities to packs").
 * **Scope of this ADR:** the design for all phases P1–P5 and the results of the four P0 spikes. No feature code ships with it; the spike
   scripts are kept in `tests/spikes/activities/` so anyone can run them again.

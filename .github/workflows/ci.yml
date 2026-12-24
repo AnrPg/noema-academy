@@ -57,8 +57,8 @@ jobs:
         with: { node-version: '22', cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: python -m pip install pillow pymupdf pypdf pypdfium2
-      - name: a fresh build from the clean checkout (the bundles, validate everything, website, one-file app, skill zip, connector)
-        run: python tools/build.py site bundle skill
+      - name: a fresh build from the clean checkout (the bundles, validate everything, website, skill zip, connector)
+        run: python tools/build.py site skill
       - name: no generated file is committed (they are built, never stored)
         if: runner.os == 'Linux'
         shell: bash

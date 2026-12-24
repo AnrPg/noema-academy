@@ -85,3 +85,9 @@ export const weekdayOf = (day: LocalDay): number => noonOf(day).getDay();
 export function weekStart(day: LocalDay, firstDay = 1): LocalDay {
   return addDays(day, -((weekdayOf(day) - firstDay + 7) % 7));
 }
+
+/** The device's local day and minutes since local midnight at `moment` (the default "learner's local time" of the core). */
+export function localMoment(moment: Date | number): { readonly day: LocalDay; readonly minutes: number } {
+  const t = new Date(moment);
+  return { day: dayOf(t), minutes: t.getHours() * 60 + t.getMinutes() };
+}

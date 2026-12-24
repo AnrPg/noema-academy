@@ -1,8 +1,8 @@
 /* The game kits of a mini-app (html-app@1 "kits", docs/INTERACTIVE_GAMEKIT.md): the app's own pinned scripts, put inline in the
    mini-app's frame before the author's scripts and allowed there by their hashes (doc.ts) — never run in the app's page. Each file
    engine/vendor/gamekit/<V>/kit-<file>.js (tools/fetch_gamekit.py) defines window.NoemaGameKits[<file>] = {name, version, js}, where
-   js is the kit's code as a string; the one-file bundle defines them inline, otherwise each is loaded once by a script tag
-   (host.asset, so it works from file:// as well). physics3d is cannon-es (the fallback, always there) and Jolt Physics, a
+   js is the kit's code as a string; a page that already has one uses it, otherwise each is loaded once by a script tag
+   (host.asset). physics3d is cannon-es (the fallback, always there) and Jolt Physics, a
    WebAssembly build the frame may then compile ('wasm-unsafe-eval'): a Jolt file that does not load leaves cannon-es alone. */
 import type { RuntimeHost } from '../types.ts';
 
