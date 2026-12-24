@@ -10,6 +10,15 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { NoemaScreen } from '../screen.ts';
 import type { LanguagesPort, OfferedLanguage } from './languages-port.ts';
 
+/**
+ * A course's title as the interface shows it: a course of one language whose title is that language's English name (the
+ * library's "German") is named in the interface language; any other title is the course's own words, shown as written.
+ */
+export function courseTitleIn(title: string, languages: readonly string[], locale: string): string {
+  const only = languages.length === 1 ? languages[0] : undefined;
+  return only && title.trim().toLowerCase() === langNames(only, 'en').ui.toLowerCase() ? langNames(only, locale).ui : title;
+}
+
 /** A language's own name and its name in the interface language (Intl; the code when the browser cannot name it). */
 export function langNames(code: string, locale: string): { readonly own: string; readonly ui: string } {
   const cap = (s: string, loc: string): string => {
@@ -117,7 +126,7 @@ export class NoemaStudyChooser extends NoemaScreen {
             type="button"
             data-lang=${o.code}
             aria-pressed=${on ? 'true' : 'false'}
-            title=${o.titles.join(' · ')}
+            title=${o.titles.map(t => courseTitleIn(t, [o.code], loc)).join(' · ')}
             @click=${() => {
               this.#toggle(o.code);
             }}

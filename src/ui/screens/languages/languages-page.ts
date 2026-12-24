@@ -15,7 +15,7 @@ import { icon } from '../../kit/icons.ts';
 import type { MenuSelectDetail } from '../../kit/menu.ts';
 import { NoemaScreen } from '../screen.ts';
 import type { CourseRow, LanguagesPort } from './languages-port.ts';
-import { flag, langNames, NoemaStudyChooser } from './study-chooser.ts';
+import { courseTitleIn, flag, langNames, NoemaStudyChooser } from './study-chooser.ts';
 
 const tone = (n: number): Readonly<Record<string, string>> => ({ '--bgc': `var(--t${n})`, '--fgc': `var(--t${n}i)` });
 
@@ -48,6 +48,7 @@ export class NoemaLangCourses extends NoemaScreen {
     const P = this.port;
     if (!P) return html``;
     const loc = P.locale();
+    const title = courseTitleIn(m.title, m.languages, loc);
     const names = (m.studied.length ? m.studied : m.languages).map(c => langNames(c, loc).ui).join(' · ');
     const named = m.studied.length === m.languages.length && m.languages.every(c => m.title.includes(langNames(c, 'en').ui));
     const sub = [named ? null : names, m.started ? this.t('sh.langWords', { n: m.words }) : null, m.account ? this.t('sh.langOwn') : null]
@@ -75,7 +76,7 @@ export class NoemaLangCourses extends NoemaScreen {
       >
       <span class="t"
         ><b
-          >${m.title}${
+          >${title}${
             m.last ? html`<span class="ns-muted ns-langlast"> · ${this.t('sh.langContinue').toLocaleLowerCase(loc)}</span>` : nothing
           }</b
         ><small>${sub}</small>${line2 ? html`<small class="ns-langdue">${line2}</small>` : nothing}${
@@ -96,7 +97,7 @@ export class NoemaLangCourses extends NoemaScreen {
     };
     return html`<div class="ns-itemwrap noema-chipwrap">
       ${row}
-      <noema-menu label=${this.t('sh.moreFor', { title: m.title })} @noema-select=${onSelect}>
+      <noema-menu label=${this.t('sh.moreFor', { title })} @noema-select=${onSelect}>
         <noema-menu-item value="open" icon="forward">${m.last ? this.t('sh.langContinue') : this.t('sh.langStart')}</noema-menu-item>
         <noema-menu-item value="settings" icon="settings" sub=${this.t('sh.langSettingsSub')} href=${P.courseHref(m.courseId, 'settings')}
           >${this.t('sh.langSettings')}</noema-menu-item
@@ -180,7 +181,12 @@ export class NoemaLanguagesPage extends NoemaScreen {
     return html`<div class="ns-list ns-studylist" aria-label=${this.t('loader.study.yours')}>
         ${chosen.map((o, i) => {
           const n = langNames(o.code, loc),
-            titles = all.length < 2 ? [] : all.filter(m => o.courses.includes(m.courseId) && m.studied.includes(o.code)).map(m => m.title);
+            titles =
+              all.length < 2
+                ? []
+                : all
+                    .filter(m => o.courses.includes(m.courseId) && m.studied.includes(o.code))
+                    .map(m => courseTitleIn(m.title, m.languages, loc));
           return html`<button
             class="ns-item ns-studylang"
             data-lang=${o.code}
