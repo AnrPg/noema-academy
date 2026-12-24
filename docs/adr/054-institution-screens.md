@@ -242,16 +242,26 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   assistant's action"), for whom it was asked and when, what an approval changes (folded), and Approve / Reject; the
   operation's code is in an ⓘ.
 
-### Phase 3: the Teaching page (choice C "One Teaching page under More", 2026-12-24)
+### Phase 3: the Teaching page (choice C "One Teaching page", 2026-12-24; the Teaching section's Overview since ADR 073)
 
 - Lesson plans, the pedagogy catalogue and teacher training have one nav entry, **Teaching** (`#/inst/teaching`, area
-  `teach`, order 45: after Grades, so it is the first line of More for a teacher of a school; in a tutoring practice,
-  with fewer sections, it takes a slot of the bottom bar by the frame's rule). Its page shows tiles, each a count of what
-  waits that opens its screen, as the overview's do: a section's way in stays at 0 (`always`), any other tile of nothing
-  is left out.
+  `teach`, order 45: after Grades). In the Γ shell (ADR 073) it is the first sub-tab, **Overview**, of the workspace's
+  **Teaching** section, whose other sub-tabs are Lesson plans, Pedagogy catalogue and Training (`SECTIONS` in
+  src/ui/screens/inst/spaces.ts); the nav entry's `tab` gives it that word among the sub-tabs, so the section's name, the
+  sub-tab and the page's heading do not all say "Teaching". Every screen of the three areas keeps the section selected:
+  the rail on a computer, the bar at the foot on a phone (where, past five sections, "More" takes the section's icon and
+  name while it is open: ADR 073 §Phones), with the sub-tabs on top. Its page shows tiles, each a count of what waits
+  that opens its screen, as the overview's do: a section's way in stays at 0 (`always`, with its icon instead of a 0),
+  any other tile of nothing is left out.
+- A tile's number is big and its words below do not repeat it ("1 / draft by Claude to review", phase-3 review S3-11);
+  a count is of what the screen it opens shows: the lesson plans' tiles count the person's own plans, as the list opens
+  on them (S3-08); the outcomes tile counts the tenant's outcomes not covered and opens on "All outcomes"
+  (`?framework=`); training's leaves out the suggestions put off with "Not now" on this device.
 - The three are areas of their own (`teach`, `catalog`, `training`), each with its lazy piece (build/inst-<area>.js),
   but only `teach` has a nav entry: the screens of the catalogue (`#/inst/teaching/catalog…`) and of training
-  (`#/inst/teaching/training…`) name `teach.home` as their parent, so the Teaching entry stays current on them.
+  (`#/inst/teaching/training…`) name `teach.home` as their parent, and the section names their homes as its sub-tabs.
+  Outcomes and coverage (`teaching/outcomes`) sits under the Lesson plans sub-tab (its parent is `teach.plans`): it opens
+  from the plans list and the editor.
 - A feature adds its tiles in its own module (`TeachingTile`, src/ui/screens/inst/teaching.ts; lesson plans 10–19, the
   catalogue 20–29, training 30–39); the page's list (src/features/planning/ui/inst-teaching-tiles.ts) names each module
   once. The page's words are i18n/inst-teach.
@@ -264,11 +274,18 @@ code as words when a rule has no name yet). Each follows the owner's choice:
 
 - **My lesson plans** (`teaching/plans`, A): one list with a status pill (Draft, Claude's draft, Published), filters
   All / Draft / To review / Published (`?show=`), New plan (title, class, minutes) that opens the editor. A plan shows
-  class · minutes · its last change: a plan has no date of its own.
+  class · minutes · its last change: a plan has no date of its own. The list opens on the person's own plans (**Mine**,
+  phase-3 review S3-08); an owner or admin can show **All in the school** (the word by the institution's kind: centre,
+  university, a tutor's team), a teacher the plans of their classes by others (**All in my classes**, shown only when
+  there are some); `?whose=all` opens on all. A plan someone else wrote names its author: their display name
+  (`iam.get_people`, as every screen reads names), else "by another teacher"; `plan.list_lesson_plans` already answers
+  `madeBy`, so its result did not change.
 - **The editor** (`teaching/plans/:planId`, B): tabs Phases, Outcomes, Pedagogy, Check (`?tab=`), one row at 320 px (the
   tabs not selected show their icon alone: `noema-tabs compact`); Publish (Approve and publish for Claude's draft, once
   its review was done: ADR 061) only when the check lets it and nothing is unsaved, and it asks first who will see the
-  plan and that publishing is final. Unsaved phases are never dropped (phase-3 review S3-02): a line above the tabs says
+  plan and that publishing is final. Another teacher's draft by Claude has no Approve and publish for a manager who
+  neither wrote it nor teaches its class: a line says that only its author or a teacher of its class publishes it
+  (ADR 061, S3-08). Unsaved phases are never dropped (phase-3 review S3-02): a line above the tabs says
   so with Save and Discard; an outcome change or a check's fix saves them with it, a change of the pedagogy keeps them,
   they are kept for the browser tab when the person goes elsewhere and brought back, and the browser asks before the
   page is closed with them. Minutes are whole numbers from 1 to 600, checked with their own message (S3-15). An

@@ -317,5 +317,6 @@
   "sh.moreTabs": "Ещё",
   "sh.joinInst": "Вступить в учреждение",
   "sh.joinInstSub": "По коду приглашения",
-  "sh.tabN": "{label}, новых: {n}"
+  "sh.tabN": "{label}, новых: {n}",
+  "sh.moreTabsOn": "{label}, другие разделы"
 }

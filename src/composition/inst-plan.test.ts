@@ -101,10 +101,47 @@ describe('the screens', () => {
     const { ctx } = await ctxOf(DEMO.teacher);
     const el = await mountInstScreen('teach.home', ctx);
     await until(() => el.querySelector('[data-tile="teach.review"]'));
-    assert.match(text(el), /Lesson plans · 1 draft/);
-    assert.match(text(el), /1 draft by Claude to review/);
-    assert.match(text(el), /outcomes? not covered/);
+    // the number big, the words below without it (S3-11)
+    const tile = (id: string): string => text(el.querySelector(`[data-tile="${id}"]`) ?? el).trim();
+    assert.equal(tile('teach.plans'), '1Lesson plans · draft');
+    assert.equal(tile('teach.review'), '1draft by Claude to review');
+    assert.match(tile('teach.outcomes'), /^\d+outcomes? not covered$/);
     assert.equal(el.querySelector('[data-tile="teach.review"]')?.getAttribute('href'), '#/inst/teaching/plans?show=ai');
+    // the outcomes tile counts the tenant's outcomes: it opens on "All outcomes" (S3-11)
+    assert.equal(el.querySelector('[data-tile="teach.outcomes"]')?.getAttribute('href'), '#/inst/teaching/outcomes?framework=');
+  });
+
+  test('a manager’s Teaching page and plans: their own first, all in the school by choice, each with its author (S3-08)', async () => {
+    const { ctx } = await ctxOf(DEMO.owner);
+    const home = await mountInstScreen('teach.home', ctx);
+    await until(() => home.querySelector('[data-tile="teach.plans"] .lp-ico'));
+    assert.equal(home.querySelector('[data-tile="teach.review"]'), null, 'another teacher’s draft by Claude is not the owner’s to review');
+    assert.equal(home.querySelector('[data-tile="teach.plans"] b'), null, 'no drafts of their own: the way in shows its icon');
+    const el = await mountInstScreen('teach.plans', ctx);
+    await until(() => el.querySelector('[data-whose]'));
+    assert.equal(el.querySelectorAll('[data-kind]').length, 0, 'the list opens on their own plans');
+    assert.match(text(el), /You have no plans yet/);
+    button(el, /All in the school/).click();
+    await settle(el);
+    assert.equal(el.querySelectorAll('[data-kind]').length, 3);
+    assert.ok(
+      [...el.querySelectorAll('[data-kind]')].every(li => / by |by another teacher/.test(text(li))),
+      'each plan by someone else names its author',
+    );
+  });
+
+  test('a manager does not publish another teacher’s draft by Claude: the server refuses, the plan page says why (ADR 061)', async () => {
+    const owner = fake.client(DEMO.owner);
+    const ai = await owner.planGetLessonPlan({ tenantId: demo.school.id, planId: demo.ai.id });
+    await assert.rejects(owner.planPublishLessonPlan({ tenantId: demo.school.id, planId: ai.id, revision: ai.revision }), (e: unknown) => {
+      const x = e as { code?: string; params?: { reason?: string } };
+      return x.code === 'auth.forbidden' && x.params?.reason === 'ai_draft_author';
+    });
+    const { ctx } = await ctxOf(DEMO.owner, { planId: ai.id });
+    const el = await mountInstScreen('teach.plan', ctx);
+    await until(() => el.querySelector('.lp-notyours'));
+    assert.equal(el.querySelector('.lp-publish'), null, 'no Approve and publish');
+    assert.match(text(el.querySelector('.lp-notyours') ?? el), /Only the person who asked Claude/);
   });
 
   test('my lesson plans: the status of each, a filter, a new plan made and opened', async () => {

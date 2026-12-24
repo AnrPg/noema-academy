@@ -1,6 +1,7 @@
 # ADR 061 · Claude's draft of a lesson plan, for review: a proposal that a person approves by publishing it
 
-* **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD2-AI (context C5).
+* **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD2-AI (context C5); changed
+  2026-12-24 (phase-3 review S3-08: who publishes Claude's draft).
 * **See:** ADR 019 (learning agents: the LLM writes only text), 024 (AI Act decision records and oversight), 041 (an
   assignment drafted from a lesson), 060 (lesson plans)
 
@@ -52,6 +53,16 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory adapter alike); the audit
   entry says `ai_draft_approved`. A class's learners read a plan only once it is published. A class's plan is published
   (and changed) by a teacher of the class now or a manager, its author only while they teach it (phase-3 review S1-10).
+- **Who approves Claude's draft (decided 2026-12-24, phase-3 review S3-08):** a manager (owner, admin) may read, review
+  and change another teacher's AI draft, but **may not publish it**: only its author (who asked Claude for it) or a
+  teacher of its class now publishes an AI-marked plan (`mayPublishPlan`, src/features/planning/domain/lesson/plan.ts).
+  The approval belongs to the person who runs the lesson with that class: a manager publishing it would put another
+  teacher's AI work one tap away from their learners, without the review being theirs. A manager's own AI draft, or one
+  of a class they teach, is theirs to approve; a plan without the mark keeps the rule above. `plan.publish_lesson_plan`
+  (1.2.0) refuses with `auth.forbidden`, reason `ai_draft_author`, audited as denied; the rule is the use case's (no port
+  changed, so no adapter and no database function did). A manager who disagrees with a draft rejects its review item in
+  the oversight queue (below) or discards it (`plan.discard_draft`). The plan page shows no Approve and publish to such a
+  manager, with a line that says who publishes it.
 - **A manager's rejection stops the draft (phase-3 review S1-03):** rejecting the review item in the oversight queue
   marks the plan (`aiRejected`, by the trigger `inst.oversight_rejects_plan`, owner's rights; the memory adapter alike);
   `plan.publish_lesson_plan` refuses it (`ai_draft_rejected`, audited as denied) and so does the database. A person's
@@ -72,12 +83,24 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
 - **No new table:** a draft is a lesson plan with its mark; the review is the oversight queue's item and the plan's
   publishing. No DecisionRecord of ADR 024 is made: those record a learning agent's choices on the learner's device;
   here the decision is the teacher's, recorded in the audit log and the queue.
+- **A copy, a deletion and the plan compared (changed 2026-12-24, phase-3 review S3-05).** A person's copy of a plan
+  (`plan.duplicate_lesson_plan`, docs/adr/060) is theirs: it never carries the source's review items or its reteaching
+  lesson. A copy of Claude's draft that is not yet published stays Claude's draft, marked with the copy's own ref, so
+  the review comes first on the screen and its publisher approves it, as for the original (a copy is no way around the
+  review); a copy of a published plan is a plain plan of the person's; an
+  agent's copy is its writing, marked with the copy's own ref and queued for review (the operation is one of
+  `PLAN_REVIEW_OPERATIONS` and `inst.plan_review_operations()`). A draft a manager rejected is not copied
+  (`ai_draft_rejected`), so a rejection is not undone by a copy. Deleting an AI draft (`plan.delete_draft`) settles its
+  maker's pending review items as rejected by the person, as discarding does (`041_plan_archive.sql`). Once the review
+  of Claude's draft is saved, its screen offers in place to archive the person's plan it was compared with ("Archive
+  <title>", `plan.archive_lesson_plan`), so the two do not both stay in the lists, the Teaching tiles and the coverage.
 
 ## Consequences
 
 - The gate `tests/draft_review.js` (in `tests/run_e2e.sh`) shows that a draft waits in the queue, that the class's
-  learners read nothing of it, that Claude cannot publish it, that a draft failing its check is not published even by a
-  person, and that a person's publishing approves it, names them and settles the item.
+  learners read nothing of it, that Claude cannot publish it, that a manager who is not its author cannot either
+  (`ai_draft_author`), that a draft failing its check is not published even by a person, and that a person's
+  publishing approves it, names them and settles the item.
 - The class of the task is "not high-risk" (RISK_MAP.md PD2-AI): a draft neither evaluates nor steers a learner by
   itself; the person who publishes decides.
 - When the review screens come (UI-3), the plan page marks Claude's draft and its publish button says it approves it, as
@@ -88,8 +111,9 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   tenant and plan. Every publish, Claude's or not, first asks in place: who will see the plan ("The learners of Maths B
   will see this plan"), that publishing approves Claude's draft as the person's own, and that a published plan can be
   neither changed nor taken back — there is no unpublish: a published plan never changes (ADR 060), so a correction is a
-  new plan. The server's rule stays the same: any person who may publish approves by publishing; the review mark on the
-  device is the screens' guard, not a record (the audit log names who published, ADR 060).
+  new plan. The server's rule stays the same: any person who may publish approves by publishing (for an AI draft, its author or
+  a teacher of its class: S3-08 above); the review mark on the device is the screens' guard, not a record (the audit log
+  names who published, ADR 060).
 
 ## Alternatives considered
 
@@ -99,3 +123,7 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   structure is the server's fixed rules.
 - **Let a manager's approval in the queue publish the plan.** Rejected: approving is publishing, by a person who runs
   the class, after the check passes; the queue's item follows that decision.
+- **Let any manager publish another teacher's AI draft (phase-3 review S3-08).** Rejected: the screens counted and
+  listed other teachers' drafts as the manager's own "to review", and publishing one approved AI work for a class the
+  manager does not run. A manager keeps the queue's Reject and Discard; publishing stays with the author or the class's
+  teacher.

@@ -26,7 +26,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanCheckLessonPlanOutput, PlanListOutcomesOutput } from '../../../contracts/generated/ops-sdk.ts';
-import { MAX_PLAN_MINUTES } from '../../../contracts/planning.ts';
+import { MAX_PLAN_MINUTES, MAX_PLAN_TITLE } from '../../../contracts/planning.ts';
 import type { IconName } from '../../../ui/kit/icons.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { instMenu } from '../../../ui/screens/inst/kit.ts';
@@ -47,6 +47,7 @@ import {
   type Phase,
   type Plan,
   type PlanItem,
+  copyTitle,
   formText,
 } from './inst-plan-kit.ts';
 
@@ -99,6 +100,9 @@ export class TeachPlan extends PlanScreen {
     asking: { state: true },
     restored: { state: true },
     another: { state: true },
+    head: { state: true },
+    sheet: { state: true },
+    classes: { state: true },
   };
   declare plan: Plan | null;
   declare check: PlanCheckLessonPlanOutput | null;
@@ -117,6 +121,12 @@ export class TeachPlan extends PlanScreen {
   declare restored: boolean;
   /** the phase whose new exercise is given by hand (another exercise than those known) */
   declare another: number | null;
+  /** the head's title and minutes as typed (null: not being changed; S3-05) */
+  declare head: { title: string; minutes: string } | null;
+  /** what opens in place under the head from the ⋮ menu: the copy's form or the delete's question (S3-05) */
+  declare sheet: '' | 'copy' | 'delete';
+  /** the classes the person teaches (where a copy may go) */
+  declare classes: readonly { id: string; title: string }[];
   /** the other plans the person reads (the names they give their exercises) */
   #others: readonly Plan[] = [];
   /** the exercises the class picture knows (answered by the class) */
@@ -137,6 +147,9 @@ export class TeachPlan extends PlanScreen {
     this.asking = false;
     this.restored = false;
     this.another = null;
+    this.head = null;
+    this.sheet = '';
+    this.classes = [];
   }
 
   readonly #leaving = (e: BeforeUnloadEvent): void => {
@@ -170,6 +183,8 @@ export class TeachPlan extends PlanScreen {
   }
 
   #className = '';
+  /** the person teaches the plan's class (class.get_space) */
+  #teaches = false;
 
   async #load(): Promise<void> {
     const c = this.ctx;
@@ -185,12 +200,14 @@ export class TeachPlan extends PlanScreen {
       ]);
       this.outcomes = outcomes;
       // the class's name for the header (a class the person may not open shows no name)
-      this.#className = plan.classId
+      const space = plan.classId
         ? await c.ops.classGetSpace({ tenantId: c.tenant.id, classId: plan.classId }).then(
-            r => r.space.title,
-            () => '',
+            r => r.space,
+            () => null,
           )
-        : '';
+        : null;
+      this.#className = space?.title ?? '';
+      this.#teaches = space?.teacher ?? false;
       this.#took(plan, this.#kept(c, plan));
       void this.#exercises(c, plan);
     } catch (e) {
@@ -290,8 +307,105 @@ export class TeachPlan extends PlanScreen {
     this.check = await c.ops.planCheckLessonPlan({ tenantId: c.tenant.id, planId: this.plan.id }).catch(() => null);
   }
 
+  /** a draft that may change: not archived (an archived draft changes once unarchived; S3-05) */
   get #draft(): boolean {
-    return this.plan?.status === 'draft';
+    return this.plan?.status === 'draft' && !this.plan.archivedAt;
+  }
+
+  /* ---------- the head and the ⋮ menu (phase-3 review S3-05) ---------- */
+
+  #openHead(p: Plan): void {
+    this.head = { title: p.title, minutes: String(p.minutes) };
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lp-headform input[name="title"]')?.focus());
+  }
+
+  /** saves the head's title and minutes (with any unsaved phases), once both are valid */
+  async #saveHead(e: Event): Promise<void> {
+    e.preventDefault();
+    const h = this.head;
+    if (!h) return;
+    const title = h.title.trim();
+    const minutes = minutesOf(h.minutes);
+    if (!title || title.length > MAX_PLAN_TITLE || !minutesOk(minutes)) {
+      this.fail('head', this.t('inst.plan.head.fixFirst'));
+      return;
+    }
+    if (await this.#save('head', { title, minutes })) this.head = null;
+  }
+
+  async #archive(on: boolean): Promise<void> {
+    const c = this.ctx,
+      p = this.plan;
+    if (!c || !p) return;
+    const input = { tenantId: c.tenant.id, planId: p.id };
+    const out = await this.command(
+      'archive',
+      input,
+      key =>
+        on ? c.ops.planArchiveLessonPlan(input, { idempotencyKey: key }) : c.ops.planUnarchiveLessonPlan(input, { idempotencyKey: key }),
+      this.t(on ? 'inst.plan.archive.done' : 'inst.plan.unarchive.done'),
+    );
+    if (out) {
+      this.head = null;
+      this.#took(out.plan, this.phases);
+    }
+  }
+
+  async #openCopy(c: InstContext, p: Plan): Promise<void> {
+    this.sheet = 'copy';
+    this.classes = await c.ops.classListSpaces({ tenantId: c.tenant.id }).then(
+      r => r.spaces.filter(x => x.teacher || x.id === p.classId).map(x => ({ id: x.id, title: x.title })),
+      () => [],
+    );
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lp-copyform input[name="title"]')?.focus());
+  }
+
+  async #copy(e: Event): Promise<void> {
+    e.preventDefault();
+    const c = this.ctx,
+      p = this.plan;
+    if (!c || !p) return;
+    const d = new FormData(e.target as HTMLFormElement);
+    const title = formText(d, 'title').trim();
+    const classId = formText(d, 'classId');
+    if (!title) {
+      this.fail('copy', this.t('inst.plan.head.titleMissing'));
+      return;
+    }
+    const input = { tenantId: c.tenant.id, planId: p.id, title, ...(classId ? { classId } : {}) };
+    const out = await this.command(
+      'copy',
+      input,
+      key => c.ops.planDuplicateLessonPlan(input, { idempotencyKey: key }),
+      this.t('inst.plan.copy.made'),
+    );
+    if (out) {
+      this.sheet = '';
+      c.go(c.href('teach.plan', { planId: out.id }));
+    }
+  }
+
+  async #delete(): Promise<void> {
+    const c = this.ctx,
+      p = this.plan;
+    if (!c || !p) return;
+    const input = { tenantId: c.tenant.id, planId: p.id, revision: p.revision };
+    const out = await this.command(
+      'delete',
+      input,
+      key => c.ops.planDeleteDraft(input, { idempotencyKey: key }),
+      this.t('inst.plan.delete.done'),
+    );
+    if (out) {
+      this.phases = null;
+      this.#keep(null);
+      c.go(c.href('teach.plans'));
+    }
+  }
+
+  #openSheet(sheet: 'copy' | 'delete'): void {
+    this.sheet = sheet;
+    if (sheet === 'delete') void this.updateComplete.then(() => this.querySelector<HTMLElement>('.lp-deleteask .lp-ghost')?.focus());
   }
 
   /** saves a change of the draft (title, minutes, outcomes, phases) from the revision read */
@@ -386,6 +500,39 @@ export class TeachPlan extends PlanScreen {
         : []),
       { label: this.t('inst.plan.policy.title'), icon: 'info', href: c.href('teach.policy', { planId: p.id }) },
       { label: this.t('inst.plan.outcomes.nav'), icon: 'list', href: c.href('teach.outcomes') },
+      // the dead ends of a plan (S3-05): a copy of any plan, archiving, and deleting a draft never published
+      ...(p.aiRejected
+        ? []
+        : [{ label: this.t('inst.plan.copy.menu'), icon: 'copy' as const, cls: 'lp-mcopy', run: () => void this.#openCopy(c, p) }]),
+      ...(p.status === 'discarded'
+        ? []
+        : [
+            p.archivedAt
+              ? {
+                  label: this.t('inst.plan.unarchive.menu'),
+                  icon: 'undo' as const,
+                  cls: 'lp-munarchive',
+                  run: () => void this.#archive(false),
+                }
+              : {
+                  label: this.t('inst.plan.archive.menu'),
+                  icon: 'vault' as const,
+                  cls: 'lp-marchive',
+                  run: () => void this.#archive(true),
+                },
+          ]),
+      ...(p.status === 'draft'
+        ? [
+            {
+              label: this.t('inst.plan.delete.menu'),
+              icon: 'trash' as const,
+              cls: 'lp-mdelete',
+              run: () => {
+                this.#openSheet('delete');
+              },
+            },
+          ]
+        : []),
     ]);
     const tabs = TABS.map(id => ({
       id,
@@ -397,11 +544,17 @@ export class TeachPlan extends PlanScreen {
     // Claude's draft is approved only once it was reviewed part by part beside the person's plan (S3-01)
     const review = this.#draft && p.aiDrafted && !draftReviewed(c, p.id);
     const publishWords = this.t(p.aiDrafted ? 'inst.plan.ai.approve' : 'inst.plan.publish');
+    // another teacher's draft by Claude: a manager reviews and changes it, only its author or the class's teacher
+    // publishes it (ADR 061, S3-08; the server refuses with ai_draft_author)
+    const notYours = this.#draft && p.aiDrafted && p.madeBy !== c.person && !this.#teaches;
     return html`<div class="ia-head">
         <div class="lp-title">
           <h1>${p.title}</h1>
           <span class="ia-row"
-            >${this.statusPill(p)}${cls}${tpl}<span class="ia-muted">${this.t('inst.plan.minutes', { n: p.minutes })}</span></span
+            >${this.statusPill(p)}${p.archivedAt ? html`<span class="ia-pill lp-archived">${this.t('inst.plan.status.archived')}</span>` : nothing}${cls}${tpl}<span
+              class="ia-muted"
+              >${this.t('inst.plan.minutes', { n: p.minutes })}</span
+            ></span
           >
         </div>
         <div class="ia-actions">
@@ -410,7 +563,7 @@ export class TeachPlan extends PlanScreen {
               ? html`<a class="ia-btn lp-main lp-reviewfirst" href=${c.href('teach.draft', { planId: p.id })}
                   >${icon('spark')}<span>${this.t('inst.plan.ai.review')}</span></a
                 >`
-              : this.#draft
+              : this.#draft && !notYours
                 ? btn(
                     publishWords,
                     'send',
@@ -429,17 +582,36 @@ export class TeachPlan extends PlanScreen {
           ${menu}
         </div>
       </div>
+      ${
+        this.#draft && !this.head
+          ? html`<div class="ia-actions lp-headrow">
+              ${btn(
+                this.t('inst.plan.head.edit'),
+                'edit',
+                () => {
+                  this.#openHead(p);
+                },
+                { cls: 'lp-sm lp-ghost lp-headedit', expanded: false, controls: 'lp-headform' },
+              )}
+            </div>`
+          : nothing
+      }
+      ${this.head && this.#draft ? this.#headForm(this.head) : nothing} ${p.archivedAt ? this.#archivedNote(p) : nothing}
+      ${this.errOf('archive')} ${this.sheet === 'copy' ? this.#copyForm(p) : nothing}
+      ${this.sheet === 'delete' && p.status === 'draft' ? this.#deleteAsk(p) : nothing}
       ${this.asking && this.#draft && !review ? this.#confirm(p, publishWords) : nothing} ${this.errOf('publish')}
       ${
-        review
-          ? html`<p class="ia-muted lp-why">${this.t('inst.plan.ai.reviewFirst')}</p>`
-          : this.#draft && this.check && !this.check.publishable
-            ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
-            : nothing
+        notYours
+          ? html`<p class="ia-muted lp-why lp-notyours">${this.t('inst.plan.ai.notYours')}</p>`
+          : review
+            ? html`<p class="ia-muted lp-why">${this.t('inst.plan.ai.reviewFirst')}</p>`
+            : this.#draft && this.check && !this.check.publishable
+              ? html`<p class="ia-muted lp-why">${this.t('inst.plan.fixFirst')}</p>`
+              : nothing
       }
       ${dirty && this.#draft ? this.#unsaved() : nothing}
       ${
-        ai
+        ai && !notYours
           ? html`<p class="lp-note" role="note">
               ${icon('lock')}<span>${this.t('inst.plan.ai.note')}</span>
               <a href=${c.href('teach.draft', { planId: p.id })}>${this.t('inst.plan.ai.review')}</a>
@@ -461,6 +633,119 @@ export class TeachPlan extends PlanScreen {
         <div slot="pedagogy" id="lp-pedagogy">${this.#pedagogyTab(c, p)}</div>
         <div slot="check" id="lp-check">${this.#checkTab(c, p, findings)}</div>
       </noema-tabs>`;
+  }
+
+  /** the title and minutes of a draft, changed in place (S3-05): checked as typed, as the phases' minutes are */
+  #headForm(h: { title: string; minutes: string }): TemplateResult {
+    const title = h.title.trim();
+    const titleOk = !!title && title.length <= MAX_PLAN_TITLE;
+    const mOk = minutesOk(minutesOf(h.minutes));
+    return html`<form
+      id="lp-headform"
+      class="ia-card lp-headform"
+      novalidate
+      aria-label=${this.t('inst.plan.head.edit')}
+      @submit=${(e: Event) => void this.#saveHead(e)}
+    >
+      <div class="lp-fields">
+        <label class="ia-field lp-grow"
+          ><span>${this.t('inst.plan.field.title')}</span
+          ><input
+            name="title"
+            required
+            maxlength=${MAX_PLAN_TITLE}
+            autocomplete="off"
+            aria-invalid=${String(!titleOk)}
+            aria-describedby=${titleOk ? nothing : 'lp-headtitle-err'}
+            .value=${h.title}
+            @input=${(e: Event) => {
+              this.head = { ...h, title: (e.target as HTMLInputElement).value };
+            }}
+        /></label>
+        <label class="ia-field lp-min"
+          ><span>${this.t('inst.plan.field.minutes')}</span
+          ><input
+            type="number"
+            name="minutes"
+            min="1"
+            max=${MAX_PLAN_MINUTES}
+            step="1"
+            inputmode="numeric"
+            required
+            aria-invalid=${String(!mOk)}
+            aria-describedby=${mOk ? nothing : 'lp-headmin-err'}
+            .value=${h.minutes}
+            @input=${(e: Event) => {
+              this.head = { ...h, minutes: (e.target as HTMLInputElement).value };
+            }}
+        /></label>
+      </div>
+      ${titleOk ? nothing : html`<span class="lp-fielderr" id="lp-headtitle-err">${this.t(title ? 'inst.plan.head.titleLong' : 'inst.plan.head.titleMissing', { max: MAX_PLAN_TITLE })}</span>`}
+      ${mOk ? nothing : html`<span class="lp-fielderr lp-minerr" id="lp-headmin-err">${this.t('inst.plan.phase.minutesInvalid', { max: MAX_PLAN_MINUTES })}</span>`}
+      ${this.errOf('head')}
+      <div class="ia-actions">
+        <button type="submit" class="ia-btn lp-main lp-savehead" ?disabled=${!!this.busy}>
+          ${icon('check')}<span>${this.t('inst.plan.save')}</span>
+        </button>
+        ${btn(this.t('inst.plan.cancel'), 'close', () => (this.head = null), { cls: 'lp-ghost' })}
+      </div>
+    </form>`;
+  }
+
+  /** an archived plan says so, with Unarchive (S3-05) */
+  #archivedNote(p: Plan): TemplateResult {
+    return html`<p class="lp-note lp-archivednote" role="note">
+      ${icon('vault')}<span>${this.t(p.status === 'published' ? 'inst.plan.archive.notePublished' : 'inst.plan.archive.note')}</span>
+      ${btn(this.t('inst.plan.unarchive.menu'), 'undo', () => void this.#archive(false), { cls: 'lp-sm lp-unarchive', disabled: !!this.busy })}
+    </p>`;
+  }
+
+  /** a copy of the plan: its title (“… (copy)”) and the class it is for (S3-05) */
+  #copyForm(p: Plan): TemplateResult {
+    return html`<form class="ia-card lp-copyform" aria-label=${this.t('inst.plan.copy.menu')} @submit=${(e: Event) => void this.#copy(e)}>
+      <p>${this.t('inst.plan.copy.what')}</p>
+      <div class="lp-fields">
+        <label class="ia-field lp-grow"
+          ><span>${this.t('inst.plan.field.title')}</span
+          ><input
+            name="title"
+            required
+            maxlength=${MAX_PLAN_TITLE}
+            autocomplete="off"
+            .value=${copyTitle(x => this.t('inst.plan.copy.title', { title: x }), p.title, MAX_PLAN_TITLE)}
+        /></label>
+        <label class="ia-field"
+          ><span>${this.t('inst.plan.field.class')}</span
+          ><select name="classId">
+            ${p.classId ? nothing : html`<option value="">${this.t('inst.plan.field.noClass')}</option>`}
+            ${this.classes.map(x => html`<option value=${x.id} ?selected=${x.id === p.classId}>${x.title}</option>`)}
+          </select></label
+        >
+      </div>
+      ${this.errOf('copy')}
+      <div class="ia-actions">
+        <button type="submit" class="ia-btn lp-main lp-makecopy" ?disabled=${!!this.busy}>
+          ${icon('copy')}<span>${this.t('inst.plan.copy.go')}</span>
+        </button>
+        ${btn(this.t('inst.plan.cancel'), 'close', () => (this.sheet = ''), { cls: 'lp-ghost' })}
+      </div>
+    </form>`;
+  }
+
+  /** deleting a draft asks first, naming what is lost (S3-05) */
+  #deleteAsk(p: Plan): TemplateResult {
+    const words = this.t('inst.plan.delete.menu');
+    return html`<div class="ia-card lp-confirm lp-deleteask" role="group" aria-label=${words}>
+      <p><b>${this.t('inst.plan.delete.ask', { title: p.title })}</b></p>
+      <p>${this.t('inst.plan.delete.lost', { phases: p.phases.length, outcomes: p.outcomes.length })}</p>
+      ${p.aiDrafted ? html`<p class="ia-muted">${this.t('inst.plan.delete.ai')}</p>` : nothing}
+      <p class="ia-muted">${this.t('inst.plan.delete.final')}</p>
+      ${this.errOf('delete')}
+      <div class="ia-actions">
+        ${btn(words, 'trash', () => void this.#delete(), { main: true, cls: 'lp-confirmdelete', disabled: !!this.busy })}
+        ${btn(this.t('inst.plan.delete.keep'), 'close', () => (this.sheet = ''), { cls: 'lp-ghost' })}
+      </div>
+    </div>`;
   }
 
   /** publishing asks first: who will see the plan, that Claude's draft becomes the person's, and that it is final */

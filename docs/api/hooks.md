@@ -417,9 +417,13 @@ Input:
           "JobFinished",
           "LatePolicySet",
           "LearningExportRequested",
+          "LessonPlanArchived",
           "LessonPlanCreated",
+          "LessonPlanDeleted",
           "LessonPlanDiscarded",
+          "LessonPlanDuplicated",
           "LessonPlanPublished",
+          "LessonPlanUnarchived",
           "LessonPlanUpdated",
           "LibraryItemApproved",
           "LibraryItemPublished",
@@ -528,7 +532,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 199
+      "maxItems": 203
     },
     "description": {
       "type": "string",

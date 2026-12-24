@@ -317,5 +317,6 @@
   "sh.moreTabs": "Περισσότερα",
   "sh.joinInst": "Συμμετοχή σε ίδρυμα",
   "sh.joinInstSub": "Με κωδικό πρόσκλησης",
-  "sh.tabN": "{label}, {n} νέα"
+  "sh.tabN": "{label}, {n} νέα",
+  "sh.moreTabsOn": "{label}, περισσότερες ενότητες"
 }

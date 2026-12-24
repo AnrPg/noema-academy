@@ -147,5 +147,6 @@
   "inst.term.lesson": "Stunde",
   "inst.term.lesson.university": "Vorlesung",
   "inst.term.lessons": "Stunden",
-  "inst.term.lessons.university": "Vorlesungen"
+  "inst.term.lessons.university": "Vorlesungen",
+  "inst.err.auth.forbidden.ai_draft_author": "Nur wer Claude um diesen Entwurf gebeten hat oder eine Lehrkraft seiner Klasse kann ihn veröffentlichen."
 }

@@ -147,5 +147,6 @@
   "inst.term.lesson": "Μάθημα",
   "inst.term.lesson.university": "Διάλεξη",
   "inst.term.lessons": "Μαθήματα",
-  "inst.term.lessons.university": "Διαλέξεις"
+  "inst.term.lessons.university": "Διαλέξεις",
+  "inst.err.auth.forbidden.ai_draft_author": "Μόνο όποιος ζήτησε αυτό το πρόχειρο από τον Claude, ή ένας εκπαιδευτικός της τάξης του, μπορεί να το δημοσιεύσει."
 }

@@ -111,6 +111,35 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   `cut` means only that more than 2000 outcomes were asked. A framework's outcomes are inserted in one statement
   (`unnest`). Someone who does not teach lists published plans only (what row-level security lets them read anyway),
   which the index `lesson_plans_listed` (tenant, status, class, newest change; `038_phase3_r1.sql`) answers.
+- **The dead ends of a plan (changed 2026-12-24, phase-3 review S3-05).** A typo in a title, a 45 → 50 minute lesson,
+  next term's copy of a published plan and the teacher's own draft left beside Claude's had no way out. Now:
+  - **The head:** on a draft, the editor changes the title and the minutes in place (`plan.update_lesson_plan` already
+    took them); the title is not empty and at most `MAX_PLAN_TITLE` (120) characters, the minutes whole from 1 to 600,
+    each said beside its field (`aria-invalid`), as the phases' minutes are.
+  - **`plan.archive_lesson_plan` and `plan.unarchive_lesson_plan`** (events `LessonPlanArchived`, `LessonPlanUnarchived`;
+    whoever may change the plan; not on MCP): a draft or a published plan is put aside (`archivedAt`, the column
+    `archived_at` of `041_plan_archive.sql`) and brought back. Nothing else about it changes, its revision neither (the
+    plan's guard lets an update of `archived_at` alone through, for a published plan too; `041_plan_archive.sql` redefines
+    033's guard rather than changing 033, which production and staging have already applied); an archived
+    draft is neither changed nor published until it is unarchived (rule `archived`). Archived plans leave the default
+    list (`plan.list_lesson_plans` 1.2.0 lists them only with `archived: true`), the counts and the coverage
+    (`LessonPlanStore.coverage` and `placed` leave them out). A published plan stays published: its learners still read
+    it. Archiving again answers `already` and announces nothing. Who archived is in the audit log, not on the plan.
+  - **`plan.delete_draft`** (event `LessonPlanDeleted`; its author or a manager, a person's decision: an agent's call is
+    refused, `person_deletes`; not on MCP): a draft never published is deleted from the revision read. A published plan
+    never changes, so it is only archived (rule `published`); a discarded one stays as a record (rule `discarded`). The
+    database deletes only a draft (`lesson_plan_delete_guard`; the row rule `lesson_plans_remove`: those who may change
+    it), and deleting an AI draft settles its maker's pending review items as rejected, as discarding does
+    (`inst.lesson_plan_ai_settle_delete`, docs/adr/061).
+  - **`plan.duplicate_lesson_plan`** (event `LessonPlanDuplicated`, naming the source as `from`): any plan the person
+    reads (a draft, a published or an archived one) is copied into a new draft for the same class or another the person
+    teaches (a manager: any), through the same use case as `plan.create_lesson_plan`, in the source's release, with its
+    minutes, phases, outcomes and pedagogy (template and variants). The title is the caller's: the screen gives
+    "<title> (copy)" in the person's language, cut to fit 120 characters. The copy never carries the source's reteaching
+    lesson, AI mark or review (docs/adr/061); a plan whose AI review a manager rejected is not copied
+    (`ai_draft_rejected`).
+  - **Screens:** the editor's ⋮ menu offers Duplicate, Archive or Unarchive and, on a draft, Delete draft, which asks in
+    place and names what is lost (the phases, the outcomes, the pedagogy); the list of plans has an Archived filter.
 
 ## Consequences
 
@@ -119,6 +148,7 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   the suggestions left unapplied and the person who publishes.
 - The registry that build/learner.js carries grew with these operations; its budget moved from 372 to 392 KB
   (tools/esbuild.mjs).
+- The Teaching piece's budget moved from 92 to 104 KB (tools/esbuild.mjs; 96.1 KB built with the screens of S3-05).
 - No screens yet (UI-3). The runtime use of a plan's pedagogy (the policy and the teacher's predictions) is LX-PED.
 
 ## Alternatives considered

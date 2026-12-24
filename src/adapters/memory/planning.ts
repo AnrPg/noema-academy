@@ -48,8 +48,9 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const mrow = (m: OutcomeMap) => ({ tenant_id: m.tenantId, made_by: m.madeBy });
   const prow = (p: LessonPlan) => ({ tenant_id: p.tenantId, class_id: p.classId, made_by: p.madeBy, status: p.status });
   const seen = (p: LessonPlan | undefined): p is LessonPlan => !!p && rowAllowed(pp.select, prow(p), f);
-  const changeable = (p: LessonPlan | undefined): p is LessonPlan =>
-    seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f) && p.status === 'draft';
+  const updatable = (p: LessonPlan | undefined): p is LessonPlan => seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f);
+  /** a draft the person may change; an archived one changes only once unarchived (041_plan_archive.sql, S3-05) */
+  const changeable = (p: LessonPlan | undefined): p is LessonPlan => updatable(p) && p.status === 'draft' && !p.archivedAt;
   /** the pending review items its maker's agent calls left under the plan's ref, and only those, settled by the person (033) */
   const settle = (p: LessonPlan, status: 'approved' | 'rejected', at: number): void => {
     if (p.aiRef === null) return;
@@ -179,7 +180,15 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       // an AI mark is the plan's own draft ref (038: never another plan's or another item's)
       if (p.aiRef !== null && p.aiRef !== draftRefOf(p.id)) return fails('an AI mark is the plan’s own draft ref');
       // made a draft at revision 1, published by no one, not rejected (the trigger)
-      const made: LessonPlan = { ...p, status: 'draft', aiRejected: false, revision: 1, publishedBy: null, publishedAt: null };
+      const made: LessonPlan = {
+        ...p,
+        status: 'draft',
+        aiRejected: false,
+        revision: 1,
+        publishedBy: null,
+        publishedAt: null,
+        archivedAt: null,
+      };
       if (!rowAllowed(pp.insert, prow(made), f)) return refused('this plan');
       if (db.t.lessonPlans.has(p.id)) return fails(`plan ${p.id} exists`);
       if (p.classId !== null) {
@@ -206,6 +215,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
               p.tenantId === tenantId &&
               (q.classId === undefined || p.classId === q.classId) &&
               (q.status === undefined ? p.status !== 'discarded' : p.status === q.status) &&
+              !!p.archivedAt === (q.archived === true) &&
               (q.after === undefined || p.updatedAt < q.after.updatedAt || (p.updatedAt === q.after.updatedAt && p.id > q.after.id)) &&
               seen(p),
           )
@@ -217,7 +227,13 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const wanted = new Set(outcomeIds);
       const counts = new Map<string, { published: number; drafts: number }>();
       for (const p of db.t.lessonPlans.values()) {
-        if (p.tenantId !== tenantId || (q.classId !== undefined && p.classId !== q.classId) || p.status === 'discarded' || !seen(p))
+        if (
+          p.tenantId !== tenantId ||
+          (q.classId !== undefined && p.classId !== q.classId) ||
+          p.status === 'discarded' ||
+          p.archivedAt ||
+          !seen(p)
+        )
           continue;
         for (const o of new Set(p.outcomes))
           if (wanted.has(o)) {
@@ -231,7 +247,13 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const key = (subject: string, item: string) => `${subject}\u0000${item}`;
       const taught = new Set<string>();
       for (const p of db.t.lessonPlans.values())
-        if (p.tenantId === tenantId && p.status === 'published' && (q.classId === undefined || p.classId === q.classId) && seen(p))
+        if (
+          p.tenantId === tenantId &&
+          p.status === 'published' &&
+          !p.archivedAt &&
+          (q.classId === undefined || p.classId === q.classId) &&
+          seen(p)
+        )
           for (const ph of p.phases) for (const i of ph.items) taught.add(key(i.subject, i.item));
       const out = new Map<string, { subject: string; item: string }>();
       for (const i of items) if (taught.has(key(i.subject, i.item))) out.set(key(i.subject, i.item), { subject: i.subject, item: i.item });
@@ -254,6 +276,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
         revision: old.revision + 1,
         publishedBy: null,
         publishedAt: null,
+        archivedAt: null,
       });
       return Promise.resolve(true);
     },
@@ -285,6 +308,22 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
       db.t.lessonPlans.set(id, { ...old, status: 'discarded', updatedAt: at, revision: old.revision + 1 });
       // an AI draft discarded: its review item is settled as rejected by the person (038_phase3_r1.sql)
+      settle(old, 'rejected', at);
+      return Promise.resolve(true);
+    },
+    setArchived(id, at) {
+      const old = db.t.lessonPlans.get(id);
+      // a draft or a published plan; nothing else changes (033's guard, 041_plan_archive.sql)
+      if (!updatable(old) || old.status === 'discarded' || !!old.archivedAt === (at !== null)) return Promise.resolve(false);
+      db.t.lessonPlans.set(id, { ...old, archivedAt: at });
+      return Promise.resolve(true);
+    },
+    deletePlan(id, at, expectedRevision) {
+      const old = db.t.lessonPlans.get(id);
+      if (!seen(old) || old.status !== 'draft' || old.revision !== expectedRevision) return Promise.resolve(false);
+      if (pp.delete === undefined || !rowAllowed(pp.delete, prow(old), f)) return Promise.resolve(false);
+      db.t.lessonPlans.delete(id);
+      // an AI draft deleted: its review item is settled as rejected by the person (041_plan_archive.sql)
       settle(old, 'rejected', at);
       return Promise.resolve(true);
     },

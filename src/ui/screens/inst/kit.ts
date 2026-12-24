@@ -51,6 +51,9 @@ export function errorText(i18n: I18n, e: unknown): string {
     // a refused input names its rule (params.rule): the words of that rule first (inst.err.input.constraint.<rule>)
     const rule = o.code === 'input.constraint' && typeof params['rule'] === 'string' ? 'inst.err.input.constraint.' + params['rule'] : '';
     if (rule && i18n.has(rule)) return i18n.t(rule, params);
+    // a refusal names its reason (params.reason): the words of that reason first (inst.err.auth.forbidden.<reason>)
+    const reason = o.code === 'auth.forbidden' && typeof params['reason'] === 'string' ? 'inst.err.auth.forbidden.' + params['reason'] : '';
+    if (reason && i18n.has(reason)) return i18n.t(reason, params);
     if (i18n.has('inst.err.' + o.code)) return i18n.t('inst.err.' + o.code, params);
     if (i18n.has('err.' + o.code)) return i18n.err(e);
   }
