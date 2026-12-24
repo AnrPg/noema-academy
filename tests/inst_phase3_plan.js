@@ -196,7 +196,7 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
   const english = {};
   // the catalogue's names (terms, templates, axes) come from the catalogue in the languages it has, not from the app's
   // words (fr: the axis "Technique"; the draft review sets nothing beside the draft by default, so it names every axis)
-  const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library/pedagogy/1.2.0.json'), 'utf8'));
+  const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'library/pedagogy/1.3.0.json'), 'utf8'));
   const CATALOGUE = new Set([...release.terms, ...release.templates, ...release.axes].map(x => x.name?.en).filter(Boolean));
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     // a minute between the languages: the fake's clock stands still, and noema-api allows a person 600 calls a minute

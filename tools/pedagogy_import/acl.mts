@@ -89,7 +89,8 @@ export interface PolicyBinding {
 }
 
 export interface ApprovedCorrection {
-  readonly target: 'axis' | 'term' | 'template' | 'dimension';
+  /** what it corrects; `field` (a field of the subject tree: its name) only from corrections.json (phase-3 review S2-3-13), not a proposal's target */
+  readonly target: 'axis' | 'term' | 'template' | 'dimension' | 'field';
   readonly id: string;
   readonly field: 'name' | 'question' | 'summary' | 'aliases' | 'axis' | 'sub_axis' | 'field' | 'evidence';
   readonly lang?: keyof Localized;
@@ -446,6 +447,9 @@ export function applyCorrection(r: PedagogyRelease, c: ApprovedCorrection): Peda
     throw new Error(`correction of ${c.target} ${c.id}: field ${c.field} is not applied by the importer`);
   };
   switch (c.target) {
+    case 'field':
+      if (c.field !== 'name') throw new Error(`correction of field ${c.id}: only its name is corrected`);
+      return { ...r, fields: r.fields.map(f => (f.id !== c.id ? f : { ...f, name: { ...f.name, [c.lang ?? 'en']: text(c.value) } })) };
     case 'axis':
       return {
         ...r,
