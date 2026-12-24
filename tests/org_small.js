@@ -120,6 +120,19 @@ const ok = (cond, what) => {
   const entries = audit.ok ? audit.value.data.entries : [];
   ok(entries.length === 1 && entries[0].outcome === 'ok' && entries[0].reasons.join(',') === 'freeCancelHours,lessonMinutes,subjects', 'the save is in the audit log, with the fields it changed');
 
+  // 5b · the words the practice renames for itself ("Edit Ontology terms")
+  ok(Array.isArray(s1.terms) && s1.terms.length === 0, 'no renamed words yet: an empty list');
+  const twice = [{ term: 'class', locale: 'el', word: 'ομάδα' }, { term: 'class', locale: 'el', word: 'τμήμα' }];
+  ok(why(await call('org.update_settings', { tenantId, revision: 1, terms: twice }, 'tutor')) === 'terms_duplicate', 'a term renamed twice in one language is refused');
+  const renamed = await call('org.update_settings', { tenantId, revision: 1, terms: [{ term: 'class', locale: 'el', word: ' ομάδα ' }, { term: 'classes', locale: 'el', word: 'ομάδες' }] }, 'tutor');
+  ok(code(renamed) === 'ok' && renamed.value.data.terms.map(x => x.word).join('|') === 'ομάδα|ομάδες' && renamed.value.data.lessonMinutes === 45, 'renamed (trimmed); the other settings stay');
+  const kept = await call('org.update_settings', { tenantId, revision: 2, weekStart: 7 }, 'tutor');
+  ok(code(kept) === 'ok' && kept.value.data.terms.length === 2, 'left out: the renamed words stay');
+  const cleared = await call('org.update_settings', { tenantId, revision: 3, terms: [] }, 'tutor');
+  ok(code(cleared) === 'ok' && cleared.value.data.terms.length === 0, 'an empty list clears them');
+  const terms = (await outbox.pending(500)).filter(r => r.event.type === 'noema.org.OrgSettingsChanged.v1').map(r => r.event.data.changed.join(','));
+  ok(terms.slice(-3).join(' ') === 'terms weekStart terms' && !terms.join().includes('ομάδα'), 'each change names the field, never the words');
+
   // 6 · switched off: the data stays, the settings are still read by the tenant's managers
   const t = (await call('org.get_tenant', { id: tenantId }, 'tutor')).value.data;
   await call('org.update_tenant', { id: tenantId, revision: t.revision, enabled: false }, 'tutor');
