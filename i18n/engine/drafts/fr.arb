@@ -3144,5 +3144,7 @@
   "engine.act.tool.noTools": "Les tâches avec outils ne sont pas disponibles ici.",
   "engine.act.tool.unreachable": "L'outil n'a pas répondu. LocalStack est-il lancé ?",
   "engine.act.tool.denied": "L'outil a refusé de montrer votre travail. Vérifiez les droits de votre compte.",
-  "engine.act.tool.credentialMissing": "Reliez d'abord votre compte."
+  "engine.act.tool.credentialMissing": "Reliez d'abord votre compte.",
+  "engine.act.tool.unreachableAccount": "Le service de votre compte n’a pas répondu. Réessayez dans un instant.",
+  "engine.act.tool.hostRefused": "Cette adresse n’appartient pas à l’outil. Utilisez l’adresse de votre espace de travail, telle que l’outil l’affiche."
 }

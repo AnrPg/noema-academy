@@ -143,3 +143,57 @@ test('the credential header: base64url of its JSON, read back; anything else ref
   assert.equal(decodeToolCredential(encodeToolCredential({ ...c, kind: 'password' as 'token' })), null);
   assert.equal(decodeToolCredential(Buffer.from(JSON.stringify({ ...c, extra: 1 })).toString('base64url')), null);
 });
+
+test('hostProblem: a learner’s own host is a bare DNS name under one of the tool’s domains', async () => {
+  const { hostProblem } = await import('./tool-task.ts');
+  const dbx = TOOL_CATALOG['databricks@1']?.apiHosts ?? [];
+  for (const ok of [
+    'dbc-a1b2c3d4-e5f6.cloud.databricks.com',
+    'adb-1234567890123456.7.azuredatabricks.net',
+    '1234567890.1.gcp.databricks.com',
+  ])
+    assert.equal(hostProblem(ok, dbx), null, ok);
+  for (const bad of [
+    '',
+    'cloud.databricks.com',
+    '.cloud.databricks.com',
+    'x.cloud.databricks.com.evil.io',
+    'xcloud.databricks.com',
+    'X.cloud.databricks.com',
+    'x.cloud.databricks.com:443',
+    'https://x.cloud.databricks.com',
+    'x.cloud.databricks.com/path',
+    'a@x.cloud.databricks.com',
+    '127.0.0.1',
+    '[::1]',
+    'localhost',
+    'x..cloud.databricks.com',
+  ])
+    assert.notEqual(hostProblem(bad, dbx), null, bad);
+  assert.equal(hostProblem('api.fabric.microsoft.com', TOOL_CATALOG['fabric@1']?.apiHosts ?? []), null);
+  assert.notEqual(hostProblem('x.api.fabric.microsoft.com', TOOL_CATALOG['fabric@1']?.apiHosts ?? []), null, 'a fixed host is only itself');
+});
+
+test('pathShapeProblem: an assertion follows the snapshot the tool declares', async () => {
+  const { pathShapeProblem } = await import('./tool-task.ts');
+  const paths = TOOL_CATALOG['databricks@1']?.paths ?? [];
+  const shape = (p: string): string | null => {
+    const r = parsePath(p);
+    assert.ok(r.ok, p);
+    return pathShapeProblem(r.path, paths);
+  };
+  assert.equal(shape('unity.catalogs[name=main].schemas[name=default].tables[name=orders].columns[0].name'), null);
+  assert.equal(shape('unity.catalogs[name=main].schemas[*].tables[*].properties[key=delta.enableChangeDataFeed].value'), null);
+  assert.equal(shape('sql.results[id=n].rows[0].anything_the_author_aliased'), null);
+  assert.equal(shape('jobs[*]'), null);
+  assert.match(shape('jobs[*].owner') ?? '', /no jobs\.owner/);
+  assert.match(shape('warehouses[id=0123].state') ?? '', /no field id/);
+  assert.equal(assertionProblems({ id: 'x', path: 'clusters[*].colour', op: 'exists' }, ['clusters'], paths).length, 1);
+});
+
+test('the credential kinds: an Entra app with its tenant', async () => {
+  const { decodeToolCredential, encodeToolCredential } = await import('./tool-task.ts');
+  const app = { kind: 'entra-client' as const, id: '00001111-aaaa-2222-bbbb-3333cccc4444', secret: 's', tenant: 'contoso.onmicrosoft.com' };
+  assert.deepEqual(decodeToolCredential(encodeToolCredential(app)), app);
+  assert.equal(decodeToolCredential(encodeToolCredential({ ...app, tenant: 'x/../y' })), null);
+});

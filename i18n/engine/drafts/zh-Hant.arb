@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "此處無法使用工具任務。",
   "engine.act.tool.unreachable": "工具沒有回應。LocalStack 在執行嗎？",
   "engine.act.tool.denied": "工具拒絕顯示你的操作。請檢查帳戶權限。",
-  "engine.act.tool.credentialMissing": "請先連結你的帳戶。"
+  "engine.act.tool.credentialMissing": "請先連結你的帳戶。",
+  "engine.act.tool.unreachableAccount": "你帳戶的服務沒有回應。請稍後再試。",
+  "engine.act.tool.hostRefused": "這個地址不屬於該工具。請使用工具顯示的工作區地址。"
 }

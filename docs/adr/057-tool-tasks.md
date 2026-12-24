@@ -130,6 +130,75 @@ contract on the fake tool and on AWS. AWS runs against **recorded exchanges of a
 and re-records with `NOEMA_RECORD=1`; the real-account path is tested against a fake AWS that checks the hosts and the
 signatures.
 
+### Tools without an emulator: Databricks, Microsoft Fabric, Palantir Foundry (added 2026-12-24)
+
+Three more adapters of the same port, each observing the learner's **own** account through the vendor's official REST API (channel
+B) and graded by the same engine; the endpoints were checked against the vendors' current references and are cited in
+docs/TOOL_TASKS.md §10–12:
+
+- `databricks@1` (`src/adapters/databricks/`): Unity Catalog's catalogs, schemas and tables (type, format, columns, properties),
+  SQL warehouses, jobs (tasks, schedule), all-purpose clusters, the learner's home folder, and the results of the task's
+  author-declared queries. Environments `free-account` (Free Edition, cost none) and `real` (paid). Credential: a personal access
+  token (`token`).
+- `fabric@1` (`src/adapters/fabric/`): workspaces, their items (lakehouses, warehouses, notebooks, pipelines, semantic models…)
+  and each lakehouse's tables. Environments `free-account` (a trial capacity, free-tier) and `real` (paid). Credential: a
+  delegated Entra token (`token`) or an Entra app (`entra-client`: client id, secret, tenant), exchanged by the server for a token
+  with the client credentials flow for that one check.
+- `foundry@1` (`src/adapters/foundry/`): the ontologies' object types and properties, and the datasets (branches, schema) of the
+  folder or project the learner names (`scope`). Environments `free-account` (the Developer Tier) and `real`. Credential: `token`.
+
+None has an emulator Noema could prepare and wipe, and a learner's real account is theirs: **their `prepares` is empty**,
+`prepare` accepts only `{}` and makes nothing, offline, and `reset` removes nothing (`src/adapters/tool-http/prepare-nothing.ts`);
+the steps say what the learner makes. The tool contract takes such a tool with an empty sample spec and `learner` (the learner's
+work that makes the sample hold); a tool that prepares nothing needs no answer to prepare.
+
+The port's `ToolSession` gains `host` (a learner's own host), `scope` (where inside the tool to look) and `queries`; the catalogue's
+descriptor gains `learnerHost`, `scopePattern`, `queries` (how many, how many rows) and `paths`, the key paths of the snapshot. The
+pack validator and the operation check every assertion's path, and the key of every `[key=value]` filter, against `paths`
+(`pathShapeProblem`), so a typo in a path is refused when the pack is checked rather than failing for every learner. The
+credential header takes the kind `entra-client` with its `tenant` (a GUID or a domain name), only with a client id.
+
+Shared pieces: `src/adapters/tool-http/rest.ts` (a JSON client with the token in the Authorization header only; 401 refuses the
+credential and stops the observation, 403 makes a part `partial`, a redirect, 429 or 5xx is `tool.unreachable`, any other answer
+`dependency.unavailable` with the vendor's code and never its message; answers over 4 MB are not read).
+
+### Hosts that differ per learner (server-side request forgery)
+
+A Databricks workspace and a Foundry stack have the learner's own host, so the host is input. It is accepted only as a bare
+lower-case DNS name under one of the tool's `apiHosts` (`*.cloud.databricks.com`, `*.azuredatabricks.net`, `*.gcp.databricks.com`;
+`*.palantirfoundry.com`, `*.palantirfoundry.co.uk`; Fabric's hosts are fixed: `api.fabric.microsoft.com`,
+`login.microsoftonline.com`): no scheme, user, port, path or IP literal (`hostProblem`, checked by the operation, the adapter and
+its REST client). The server's fetch for tools (`src/adapters/tool-http/pinned-fetch.ts`, the webhook sender's pattern) resolves
+the name, refuses it when any address is private, loopback, link-local, CGNAT or multicast, connects to the address it checked
+(so a name cannot be re-pointed between the check and the call), https on port 443 only, and follows no redirect. It replaces
+the platform fetch for every tool on the server, AWS included.
+
+### Author-declared queries (Databricks)
+
+A Databricks task may declare up to 5 fixed SQL queries whose results its checks read (`sql.results[id=…]`). They stay read-only
+and cheap by six guards: (1) only the author writes them, in the pack; (2) the validator (`src/contracts/tool-sql.ts`) accepts one
+statement starting with SELECT or WITH, with no comment, no inner `;`, no template, none of the words that write or change the
+session or catalogue (INSERT, UPDATE, DELETE, MERGE, CREATE, DROP, ALTER, SET, USE, COPY, CALL, EXECUTE, INTO, OPTIMIZE,
+VACUUM, GRANT…) outside quoted texts and names, and none of the functions that reach outside the tables (secret, http_request,
+read_files and the other streaming readers, the ai_ functions, vector_search, reflect, java_method); the same check runs in the
+pack validator, the operation and the adapter; (3) the server takes them from the published pack when it can (below); (4) they
+run only on a warehouse that is already RUNNING: Noema starts no compute, so no cost and no Free Edition quota comes from Noema;
+(5) each runs with `row_limit` ≤ 50, `byte_limit` 64 KB, `wait_timeout` 10 s and `on_wait_timeout` CANCEL; (6) the token's own
+grants apply (the docs advise a principal with only USE and SELECT). What remains: a SELECT can call a function the learner
+defined in their own workspace (it runs as the learner, in their account), and a warehouse may auto-stop between the check of
+its state and the statement, which would start it again (a seconds-wide window).
+
+### Assertions from the published pack
+
+The server can read published packs: they are public files of Supabase Storage (`noema-public/<publisher>/<subject>.json`,
+cloud/supabase.sql §8). A new port, `ToolTaskSource` (`src/ports/tool.ts`; adapters `publicToolTasks` over the bucket's public
+URL, `NOEMA_PACKS_URL`, and `memoryToolTasks`; contract `src/ports/contract/tool-task-source.contract.ts`), finds the activity
+by publisher, subject and id. When the input names `publisher` and `subject` and the task is found, the server grades with its
+`checks`, `pass` and `queries` and answers `assertionsFrom: "published"` with the pack's sha256 in the provenance; a published
+task for another tool is refused. Otherwise (an unpublished or local pack, no `NOEMA_PACKS_URL`, or the store failing, marked
+`pack: unreadable`) it grades the device's list, answering `assertionsFrom: "device"`. Both go through the same validation.
+Institution packs given through assignments are not read yet (they do not live in the public bucket).
+
 ## Consequences
 
 - A new tool is a descriptor in `TOOL_CATALOG`, an adapter that passes the tool contract and a line in `TOOL_ADAPTERS`; packs
@@ -139,3 +208,9 @@ signatures.
 - Open: the encrypted vault and the account-linking screen; how a browser on our https site reaches `http://localhost:4566`
   (Private Network Access); a LocalStack in the learner's workspace (PR 4); whether the server should accept assertions sent by
   the device or load them from the published pack.
+- Databricks, Fabric and Foundry are tested against answers hand-built from the vendors' documented example responses
+  (`src/adapters/<tool>/fixtures/docs-examples.json`, marked so), not recorded from live accounts: before they leave opt-in, a
+  run against a Free Edition workspace, a Fabric trial and a Developer Tier stack should confirm the shapes (Foundry's folder
+  type `FOLDER` and the 404 of a dataset never built are assumptions).
+- Open: where the device keeps the learner's host and scope beside the encrypted key (the account-linking screen); the
+  institution packs' tool tasks (read through the assignment, not the public bucket); other Foundry domains (government stacks).

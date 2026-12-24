@@ -35,6 +35,10 @@ import { handleDashboardOperations } from '../features/analytics/application/das
 import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { createToolRegistry } from './tool-tasks.ts';
+import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
+import type { ToolFetch } from '../adapters/tool-http/rest.ts';
+import { publicToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import type { ToolTaskSource } from '../ports/tool.ts';
 import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
@@ -97,6 +101,9 @@ export interface ApiEnv {
   readonly NOEMA_AGENT_CLIENTS?: string;
   /** the key the worker signs the audit chains' anchors with; the API checks them with it (S1-09, docs/adr/023) */
   readonly NOEMA_AUDIT_ANCHOR_KEY?: string;
+  /** the public bucket of published packs (https://<project>.supabase.co/storage/v1/object/public/noema-public): the server
+      grades a published tool task with its pack's checks (docs/adr/057); unset: with the device's list, marked so */
+  readonly NOEMA_PACKS_URL?: string;
 }
 
 /** The file store from the environment, or none. */
@@ -190,6 +197,10 @@ export interface ApiParts {
   readonly pedagogy?: PedagogyUnitOfWork;
   /** the file store of submissions' parts (default: from the environment) */
   readonly files?: FileStore | null;
+  /** the tools' fetch (default: pinnedFetch, public addresses only) */
+  readonly toolFetch?: ToolFetch;
+  /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
+  readonly toolTasks?: ToolTaskSource;
 }
 
 export interface Api {
@@ -308,25 +319,28 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
     handlePedagogyOperations(own, { transact: pedagogy, now, newId });
-    // a tool task checked in the learner's own account (docs/adr/057): AWS's own hosts only, the key for that call only
+    // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
+    // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
+    // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
     handleToolTaskOperations(own, {
       transact: tenancy,
       now,
       newId,
-      tools: createToolRegistry({
-        fetch: async (u, init) => {
-          const r = await fetch(u, {
-            method: init.method,
-            headers: init.headers,
-            ...(init.body !== undefined ? { body: init.body } : {}),
-            ...(init.signal ? { signal: init.signal } : {}),
-            redirect: 'error',
-          });
-          return { status: r.status, text: () => r.text() };
-        },
-        now,
-      }),
+      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now }),
       deadline: () => AbortSignal.timeout(25_000),
+      ...(parts.toolTasks
+        ? { published: parts.toolTasks }
+        : env.NOEMA_PACKS_URL
+          ? {
+              published: publicToolTasks({
+                baseUrl: env.NOEMA_PACKS_URL,
+                fetch: async (u, init) => {
+                  const r = await fetch(u, { ...(init.signal ? { signal: init.signal } : {}), redirect: 'error' });
+                  return { status: r.status, text: () => r.text() };
+                },
+              }),
+            }
+          : {}),
     });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });

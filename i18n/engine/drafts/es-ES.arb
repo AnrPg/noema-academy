@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "Las tareas con herramientas no están disponibles aquí.",
   "engine.act.tool.unreachable": "La herramienta no ha respondido. ¿Está LocalStack en marcha?",
   "engine.act.tool.denied": "La herramienta se ha negado a mostrar tu trabajo. Revisa los permisos de tu cuenta.",
-  "engine.act.tool.credentialMissing": "Vincula primero tu cuenta."
+  "engine.act.tool.credentialMissing": "Vincula primero tu cuenta.",
+  "engine.act.tool.unreachableAccount": "El servicio de tu cuenta no ha respondido. Inténtalo de nuevo en un momento.",
+  "engine.act.tool.hostRefused": "Esta dirección no es de la herramienta. Usa la dirección de tu espacio de trabajo, tal como la muestra la herramienta."
 }

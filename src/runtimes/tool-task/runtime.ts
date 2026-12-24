@@ -88,7 +88,14 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       }
     };
     const fail = (e: NoemaError): void => {
-      status.textContent = host.t(ERROR_WORDS[e.code] ?? 'engine.act.tool.cannotCheck');
+      // an account's service, not LocalStack, did not answer; a workspace address that is not the tool's own
+      const words =
+        e.code === 'tool.unreachable' && session.state().environment !== 'localstack'
+          ? 'engine.act.tool.unreachableAccount'
+          : e.code === 'input.invalid' && e.params.rule === 'tool.host'
+            ? 'engine.act.tool.hostRefused'
+            : ERROR_WORDS[e.code];
+      status.textContent = host.t(words ?? 'engine.act.tool.cannotCheck');
       host.warn('[tool-task]', e.code, e.message);
     };
     where.addEventListener('change', () => {

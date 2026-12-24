@@ -272,7 +272,7 @@ def load_activities(sdir):
                         for k, v in t.items(): a.setdefault(k, v)
                     else: probs.append(f"ERROR activity {aid}: {entry} must be an object")
                 except Exception as e: probs.append(f"ERROR activity {aid}: {entry}: {e}")
-            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass")], sort_keys=True, ensure_ascii=False))
+            a["sha256"] = sha256(json.dumps([a.get(k) for k in ("tool", "environments", "prepare", "steps", "checks", "pass", "queries")], sort_keys=True, ensure_ascii=False))
         elif a.get("runtime") == "h5p@1":
             if not _str(entry): entry = a["entry"] = f"activities/{aid}/item.h5p"
             f = os.path.join(sdir, entry)

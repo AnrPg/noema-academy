@@ -2110,5 +2110,7 @@
   "engine.act.tool.noTools": "Le attività con strumenti non sono disponibili qui.",
   "engine.act.tool.unreachable": "Lo strumento non ha risposto. LocalStack è in esecuzione?",
   "engine.act.tool.denied": "Lo strumento ha rifiutato di mostrare il tuo lavoro. Controlla i permessi dell'account.",
-  "engine.act.tool.credentialMissing": "Collega prima il tuo account."
+  "engine.act.tool.credentialMissing": "Collega prima il tuo account.",
+  "engine.act.tool.unreachableAccount": "Il servizio del tuo account non ha risposto. Riprova tra poco.",
+  "engine.act.tool.hostRefused": "Questo indirizzo non appartiene allo strumento. Usa l’indirizzo del tuo spazio di lavoro, come lo mostra lo strumento."
 }

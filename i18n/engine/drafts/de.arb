@@ -2136,5 +2136,7 @@
   "engine.act.tool.noTools": "Werkzeugaufgaben sind hier nicht verfügbar.",
   "engine.act.tool.unreachable": "Das Werkzeug hat nicht geantwortet. Läuft LocalStack?",
   "engine.act.tool.denied": "Das Werkzeug hat den Blick auf Ihre Arbeit verweigert. Prüfen Sie die Rechte Ihres Kontos.",
-  "engine.act.tool.credentialMissing": "Verknüpfen Sie zuerst Ihr Konto."
+  "engine.act.tool.credentialMissing": "Verknüpfen Sie zuerst Ihr Konto.",
+  "engine.act.tool.unreachableAccount": "Der Dienst Ihres Kontos hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
+  "engine.act.tool.hostRefused": "Diese Adresse gehört nicht zum Werkzeug. Verwenden Sie die Adresse Ihres Arbeitsbereichs, wie das Werkzeug sie anzeigt."
 }
