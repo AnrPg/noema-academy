@@ -382,6 +382,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       progress: s => progressOf(acc, s),
       langTag: langTagOf,
       bridgeTag: s => bridgeTag(s, acc),
+      plain: t => String(N.plain.text(t)),
       pick: o.pick,
       edit: s => {
         editSubject(acc, s, { onChange: o.onChange });

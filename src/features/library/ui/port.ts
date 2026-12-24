@@ -51,4 +51,6 @@ export interface ChipActions extends SubjectLook {
   /** a library group's name in the interface language */
   groupTitle(g: Group): string;
   readonly groups: readonly Group[];
+  /** a text as the page shows it: in the frame the older screens lose their emoji (NoemaShell's plain text) */
+  plain(text: string): string;
 }

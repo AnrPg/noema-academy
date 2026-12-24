@@ -39,6 +39,7 @@ export class NoemaShelfChips extends LibraryElement {
       f();
     };
     const toMap = A.toMap;
+    // (an emoji the frame takes away is no text node at all: the math typesetter drops empty ones, and the chip redraws)
     return html`<span class="noema-chipwrap"
       ><button
         class=${'noema-chip' + (s.id === A.current() ? ' on' : '')}
@@ -48,8 +49,9 @@ export class NoemaShelfChips extends LibraryElement {
           A.pick(s);
         }}
       >
-        <span class="e">${s.emoji || '📘'}</span><span class="t">${s.title}</span>${A.langTag(s) ?? nothing}${A.bridgeTag(s) ?? nothing}${
-          s.origin !== 'library' ? html`<span class="o" title=${from}>${originMark(s)}</span>` : nothing
+        <span class="e">${A.plain(s.emoji || '📘') || nothing}</span
+        ><span class="t">${s.title}</span>${A.langTag(s) ?? nothing}${A.bridgeTag(s) ?? nothing}${
+          s.origin !== 'library' ? html`<span class="o" title=${from}>${A.plain(originMark(s)) || nothing}</span>` : nothing
         }${s.updateAvailable ? html`<span class="o" title=${this.t('loader.chip.update')}>✨</span>` : nothing}${
           pct ? html`<span class="p">${this.i18n.format.percent(pct / 100)}</span>` : nothing
         }</button

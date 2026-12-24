@@ -86,7 +86,7 @@ test('localizedSubject: words and parts in the learner language, the content lan
   assert.equal(L.contentLang, 'el');
   assert.equal(L.metaLocale, 'el');
   assert.deepEqual(L['hero'], { a: 1, b: 3 });
-  assert.equal(L['description'], undefined); // a blank word keeps the own one (none here)
+  assert.equal((L as Record<string, unknown>)['description'], undefined); // a blank word keeps the own one (none here)
   const E = localizedSubject(s, EN);
   assert.equal(E.title, 'Physics');
   assert.equal(E.contentLang, 'en');
@@ -111,15 +111,15 @@ test('translatedChapters: same ids, a chapter whose sections differ stays, missi
   const [a, b] = translatedChapters(p, 'el');
   assert.equal(a?.title, 'Ένα');
   assert.deepEqual(
-    a?.exercises?.map(e => [e.id, e.attach]),
+    a.exercises?.map(e => [e.id, e.attach]),
     [
       ['e1', 'v'],
       ['e2', undefined],
     ],
   );
-  assert.deepEqual(a?.flashcards, [{ id: 'f1' }]);
-  assert.equal(a?.map, 'M');
-  assert.deepEqual(a?.pitfalls, []);
+  assert.deepEqual(a.flashcards, [{ id: 'f1' }]);
+  assert.equal(a.map, 'M');
+  assert.deepEqual(a.pitfalls, []);
   assert.equal(b?.title, 'Two');
   assert.equal(translatedChapters(p, 'de')[0], p.chapters[0]);
 });
@@ -159,11 +159,11 @@ test("listSubjects: the registry's (no one else's, no system ones), private, imp
   );
   const p1 = list.find(s => s.id === 'p1');
   assert.deepEqual(p1?.counts, { chapters: 2, sections: 3, exercises: 3 });
-  assert.deepEqual(p1?.chapters, [
+  assert.deepEqual(p1.chapters, [
     { id: 'ch01', num: 1, sections: 2 },
     { id: 'ch02', num: 2, sections: 1 },
   ]);
-  assert.equal(p1?.updateAvailable, undefined);
+  assert.equal(p1.updateAvailable, undefined);
   assert.ok(listSubjects(sources({ system: true })).some(s => s.id === 'sys'));
   assert.deepEqual(
     listSubjects(sources({ allow: new Set(['lib']) })).map(s => s.id),
@@ -175,8 +175,8 @@ test('listSubjects: a newer synced card (another version, a new translation) mar
   const v = listSubjects(sources({ imported: [pack({ version: '1' })], card: () => ({ id: 'p1', version: '2', title: 'New' }) }));
   const p = v.find(s => s.id === 'p1');
   assert.equal(p?.updateAvailable, true);
-  assert.equal(p?.version, '2');
-  assert.equal(p?.title, 'New');
+  assert.equal(p.version, '2');
+  assert.equal(p.title, 'New');
   const t = listSubjects(sources({ imported: [pack()], card: () => ({ id: 'p1', contentLocales: ['el'] }) }));
   assert.equal(t.find(s => s.id === 'p1')?.updateAvailable, true);
 });
@@ -192,10 +192,10 @@ test("listSubjects: the learner's own words, hidden ones marked, the translated 
   );
   const s = list[0];
   assert.equal(s?.title, 'Φυσική');
-  assert.equal(s?._origTitle, 'Φυσική');
-  assert.equal(s?._origDesc, 'd');
-  assert.equal(s?.emoji, '🧪');
-  assert.equal(s?.hidden, true);
+  assert.equal(s._origTitle, 'Φυσική');
+  assert.equal(s._origDesc, 'd');
+  assert.equal(s.emoji, '🧪');
+  assert.equal(s.hidden, true);
 });
 
 test('overrides: own words, the next override, edited words, hiding', () => {
@@ -368,8 +368,8 @@ test('importable: a pack, an old format renamed in place, anything else refused'
   assert.ok(r.ok);
   assert.equal(old.format, 'noema-pack');
   const bad = importable({ format: 'zip' }, []);
-  assert.equal(bad.ok, false);
-  if (!bad.ok) assert.equal(bad.error.code, 'input.invalid');
+  assert.ok(!bad.ok);
+  assert.equal(bad.error.code, 'input.invalid');
   assert.equal(importable({ subject: { id: 'x' }, chapters: [] }, []).ok, false); // no format: not a pack
 });
 
