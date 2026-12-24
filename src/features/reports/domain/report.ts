@@ -82,7 +82,7 @@ const CODE: Readonly<Record<string, string>> = {
   join: 'src/features/social/ui/group.ts',
   search: 'src/features/search/ui/page.ts',
   engines: 'src/features/reports/ui/engines.ts',
-  map: 'engine/curmap.js',
+  map: 'src/features/roadmaps/ui/map.ts',
   learn: 'engine/shell.js',
   '': 'engine/shell.js',
   me: 'engine/shell.js',

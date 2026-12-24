@@ -1,5 +1,5 @@
 /**
- * 💬 What waits for the learner's Claude app on a Roadmap (engine/curjobs.js, docs/CURRICULUM.md §7): the Roadmap itself
+ * 💬 What waits for the learner's Claude app on a Roadmap (application/jobs.ts, docs/CURRICULUM.md §7): the Roadmap itself
  * (agent 1–3), chapter plans, steps to prepare — and the way to get it done: open a Claude chat, paste the message (one
  * step or a few per chat), come back (answers arrive by themselves: the inbox is read on return and every 20 s; ⟳ now).
  * Without the connector, by hand: copy the task, paste Claude's answer (its problems are said, to copy back to Claude),

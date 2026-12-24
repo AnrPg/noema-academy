@@ -17,7 +17,7 @@ import { order as studyOrder } from './graph.ts';
 
 export const LEVEL_KINDS: readonly LevelKind[] = ['grade', 'semester', 'year', 'difficulty', 'custom'];
 export const LEVEL_ID = /^[a-z0-9][a-z0-9._-]{0,40}$/;
-/** The share of a level test to answer right (the step test's bar, engine/curriculum.js PASS). */
+/** The share of a level test to answer right (the step test's bar, status.ts PASS). */
 export const LEVEL_PASS = 0.8;
 /** The three tiers of the difficulty ladder. */
 export const DIFFICULTY_TIERS = ['introductory', 'intermediate', 'advanced'] as const;

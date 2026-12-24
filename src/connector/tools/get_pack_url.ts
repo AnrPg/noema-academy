@@ -4,7 +4,6 @@ import { siteFile } from '../env.ts';
 import { ID_RE, LOCALE_RE, message } from '../util.ts';
 import { curState, stepOfPack } from '../services/curricula.ts';
 import { languagesOf } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import type { ToolContext } from '../tool.ts';
 
 /** 🌐 the pack teaches a Roadmap step: the Roadmap's languages, for unpack.py --languages (subject.json authoring.languages), so
@@ -13,7 +12,7 @@ async function languagesNote(ctx: ToolContext, sid: string): Promise<string> {
   const st = await stepOfPack(ctx, sid).catch(() => null);
   if (!st) return '';
   const c = await curState(ctx, st.c, ctx.uid).catch(() => st.c);
-  const v = languagesOf(c as unknown as Roadmap) ?? languagesOf(st.c as unknown as Roadmap),
+  const v = languagesOf(c) ?? languagesOf(st.c),
     T = `“${c.title || c.goal}”`,
     own = (c.language || 'en').split('-')[0];
   if (!v)

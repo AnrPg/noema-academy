@@ -1,7 +1,7 @@
 /* noema-lite — the agents that build a Roadmap (docs/CURRICULUM.md §1): their prompts, the JSON Schemas of their answers and
    the checks of an answer, plus the brief a step's pack is built from and the prompt of a step's placement test. One copy,
-   pure: the app's in-browser builder (engine/curriculum.js, through NoemaCore.roadmaps), the tasks for the learner's Claude
-   app (engine/curjobs.js, the connector) and the checks of what comes back all use these.
+   pure: the app's in-browser builder (src/features/roadmaps/application/curriculum.ts), the tasks for the learner's Claude
+   app (application/jobs.ts, the connector) and the checks of what comes back all use these.
 
    The words are English on purpose (docs/i18n.md approach 6): they are instructions for the AI, which writes in the
    Roadmap's language (`languageName`). A problem a check finds is English too: it goes back to the AI to be fixed. */

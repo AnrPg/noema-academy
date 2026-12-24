@@ -6,7 +6,6 @@ import { sagaKey } from '../services/sagas.ts';
 import type { Curriculum } from '../engine/api.ts';
 import { sha256Hex, str, type Json } from '../util.ts';
 import { ladderLine, queueAll } from '../../features/roadmaps/domain/index.ts';
-import type { Roadmap } from '../../features/roadmaps/domain/model.ts';
 import { bulletList } from '../services/issues.ts';
 import { corpusGate, indexedPlanFiles, listCorpora, loadCorpus, saveCorpus } from '../services/corpus.ts';
 import { newRoadmapEntry, type Corpus } from '../../features/corpus/domain/index.ts';
@@ -91,7 +90,7 @@ export const tool: Tool = {
     const lang = (argStr(args, 'language') || 'en').toLowerCase();
     if (!CUR.LANG[lang]) return fail(`Unknown language "${lang}". Use one of: ${Object.keys(CUR.LANG).join(', ')}`);
     const r = E.sourcePlan.fromClaude(d, { lang });
-    if (r.errors)
+    if ('errors' in r)
       return fail(
         `Your Roadmap has ${r.errors.length} problem(s) — fix ALL of them and call noema_create_roadmap again with the complete corrected object:${bulletList(r.errors)}`,
       );
@@ -115,7 +114,7 @@ export const tool: Tool = {
           c.levels = r.levels;
           if (levelTest) c.levelTest = true;
         }
-        if (prepare) queueAll(c as unknown as Roadmap, Date.now());
+        if (prepare) queueAll(c, Date.now());
         c.fromSources = { at: new Date().toISOString(), via: 'connector' };
         if (r.plan.summary) c.summary = str(r.plan.summary).slice(0, 400);
         await ctx.kv.put('a:curriculum:' + c.id, c);

@@ -1,0 +1,59 @@
+/* The Roadmap builder's ports over the page's globals: read at each call (a global that arrives later is used), the
+   account's writes through Noema.kv when the app has it, the words without the i18n runtime, a cloud push only when
+   signed in, and nothing touched at import. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { legacyCurriculumPorts, type CurriculumGlobals } from './curriculum.ts';
+
+test('the globals are read at each call; writes go through Noema.kv when it is there', () => {
+  const g: CurriculumGlobals = {};
+  const P = legacyCurriculumPorts(() => g);
+  assert.equal(P.claude.available(), false);
+  assert.equal(P.llm.pick('a', 'auto'), null);
+  const store = new Map<string, string>();
+  g.NoemaCore = {
+    storage: {
+      kv: {
+        get: k => store.get(k) ?? null,
+        set: (k, v) => store.set(k, v),
+        delete: k => store.delete(k),
+        keys: p => [...store.keys()].filter(k => k.startsWith(p)),
+      },
+    },
+  };
+  P.kv.set('noema1:a:a:x', '1');
+  assert.equal(P.kv.get('noema1:a:a:x'), '1');
+  const synced: string[] = [];
+  g.Noema = { kv: { set: k => synced.push('set ' + k), del: k => synced.push('del ' + k) } };
+  P.kv.set('noema1:a:a:y', '2');
+  P.kv.delete('noema1:a:a:x');
+  assert.deepEqual(synced, ['set noema1:a:a:y', 'del noema1:a:a:x']);
+  assert.deepEqual(P.kv.keys('noema1:a:a:'), ['noema1:a:a:x']);
+});
+
+test('words: the i18n runtime, else the English catalog, else the key', () => {
+  const g: CurriculumGlobals = {};
+  const P = legacyCurriculumPorts(() => g);
+  assert.equal(P.words.t('roadmap.x'), 'roadmap.x');
+  g.NOEMA_I18N = { en: { m: { 'roadmap.x': 'Ready' } } };
+  assert.equal(P.words.t('roadmap.x'), 'Ready');
+  g.NoemaI18n = { t: k => '«' + k + '»', err: () => 'err' };
+  assert.equal(P.words.t('roadmap.x'), '«roadmap.x»');
+  assert.equal(P.words.err(new Error('e')), 'err');
+});
+
+test('the cloud is pushed only when signed in; a failed push is reported, not thrown', async () => {
+  const reports: string[] = [];
+  let pushes = 0;
+  const g: CurriculumGlobals = {
+    NoemaCore: { errors: { report: (_e, o) => reports.push(o.where) } },
+    NoemaCloud: { session: () => null, push: () => Promise.resolve(pushes++) },
+  };
+  const P = legacyCurriculumPorts(() => g);
+  P.cloud.push('a');
+  assert.equal(pushes, 0);
+  g.NoemaCloud = { session: () => ({}), push: () => Promise.reject(new Error('offline')) };
+  P.cloud.push('a');
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(reports, ['roadmaps.cloud.push']);
+});
