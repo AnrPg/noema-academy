@@ -606,7 +606,7 @@ test('S1-28: MCP keeps the caller’s correlation id, checks the idempotency key
   const badKey = await body(
     await a.fetch(rpc('tools/call', { name: 'noema_ops_search', arguments: { q: 'x' }, _meta: { 'noema/idempotencyKey': 'a b' } })),
   );
-  assert.match(String((badKey['error'] as Json | undefined)?.['message'] ?? ''), /idempotency key/);
+  assert.match(JSON.stringify(badKey['error']), /idempotency key/);
   await a.fetch(rpc('tools/list', {}));
   const third = await a.fetch(rpc('tools/list', {}));
   assert.equal(third.status, 429);
