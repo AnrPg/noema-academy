@@ -19,8 +19,14 @@ import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { defineRoutes, splitHash, type Query } from '../../router/routes.ts';
 import type { IconName } from '../../kit/icons.ts';
 
-/** The areas of UI-2 and the area's own home. Each area has its i18n component (i18n/inst-<area>/). */
-export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify'] as const;
+/**
+ * The areas of UI-2 and UI-3 and the area's own home. Each area of UI-2 has its i18n component (i18n/inst-<area>/); the
+ * three of phase 3 sit behind ONE nav entry, Teaching (#/inst/teaching, the area "teach"), whose screens are lesson
+ * plans (i18n/inst-plan); "catalog" (the pedagogy catalogue, i18n/inst-pedagogy) and "training" (teacher training,
+ * i18n/inst-tdev) have no nav entry of their own: their screens open from the Teaching page's tiles
+ * (src/ui/screens/inst/teaching.ts) and name a Teaching screen as their parent.
+ */
+export const INST_AREAS = ['home', 'tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
 /** The tenant the person works in now, with their roles in it (iam.list_my_memberships). */

@@ -156,7 +156,8 @@ export const ENTRIES = [
   { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 96 }, // (96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify'].map(area => ({
+  // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
+  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training'].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',

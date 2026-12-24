@@ -77,5 +77,8 @@
   "inst.home.tile.toGrade": "{n, plural, one {на проверку} few {на проверку} many {на проверку} other {на проверку}}",
   "inst.home.tile.due": "{n, plural, one {сделать} few {сделать} many {сделать} other {сделать}}",
   "inst.home.tile.late": "{n, plural, one {с опозданием} few {с опозданием} many {с опозданием} other {с опозданием}}",
-  "inst.home.tile.approve": "{n, plural, one {на одобрение} few {на одобрение} many {на одобрение} other {на одобрение}}"
+  "inst.home.tile.approve": "{n, plural, one {на одобрение} few {на одобрение} many {на одобрение} other {на одобрение}}",
+  "inst.area.teach": "Преподавание",
+  "inst.area.catalog": "Каталог педагогики",
+  "inst.area.training": "Тренировка"
 }

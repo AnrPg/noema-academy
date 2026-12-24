@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "inst.teach.title": "Teaching",
+  "@inst.teach.title": {
+    "description": "Title of the Teaching page: lesson plans, the pedagogy catalogue and teacher training open from it."
+  },
+  "inst.teach.nav": "Teaching",
+  "@inst.teach.nav": {
+    "description": "Nav entry (under More on a phone) of the Teaching page. One word."
+  },
+  "inst.teach.navSub": "Lesson plans, catalogue, training",
+  "@inst.teach.navSub": {
+    "description": "Second line of the Teaching nav entry: what is in it."
+  },
+  "inst.teach.lead": "What waits in teaching",
+  "@inst.teach.lead": {
+    "description": "Accessible name of the Teaching page's tiles (what waits in each section)."
+  },
+  "inst.teach.empty": "Nothing here for your role.",
+  "@inst.teach.empty": {
+    "description": "Teaching page when the person sees no section of it."
+  }
+}

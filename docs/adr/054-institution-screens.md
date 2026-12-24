@@ -240,3 +240,17 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
 - Oversight shows a review card per item: what will happen in words (`inst.admin.oversight.op.<operation>`, else "an
   assistant's action"), for whom it was asked and when, what an approval changes (folded), and Approve / Reject; the
   operation's code is in an ⓘ.
+
+### Phase 3: the Teaching page (choice C "One Teaching page under More", 2026-12-24)
+
+- Lesson plans, the pedagogy catalogue and teacher training have one nav entry, **Teaching** (`#/inst/teaching`, area
+  `teach`, order 45: after Grades, so it is the first line of More for a teacher of a school; in a tutoring practice,
+  with fewer sections, it takes a slot of the bottom bar by the frame's rule). Its page shows tiles, each a count of what
+  waits that opens its screen, as the overview's do: a section's way in stays at 0 (`always`), any other tile of nothing
+  is left out.
+- The three are areas of their own (`teach`, `catalog`, `training`), each with its lazy piece (build/inst-<area>.js),
+  but only `teach` has a nav entry: the screens of the catalogue (`#/inst/teaching/catalog…`) and of training
+  (`#/inst/teaching/training…`) name `teach.home` as their parent, so the Teaching entry stays current on them.
+- A feature adds its tiles in its own module (`TeachingTile`, src/ui/screens/inst/teaching.ts; lesson plans 10–19, the
+  catalogue 20–29, training 30–39); the page's list (src/features/planning/ui/inst-teaching-tiles.ts) names each module
+  once. The page's words are i18n/inst-teach.

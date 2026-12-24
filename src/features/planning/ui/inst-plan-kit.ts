@@ -1,0 +1,370 @@
+/**
+ * What the lesson-planning screens share (docs/adr/060, 061, 064; docs/adr/054 §Teaching): the base PlanScreen (the
+ * area's commands — one idempotency key per action while the person retries it — and the action's error beside it), the
+ * area's own sheet (every rule under .ia-plan), the plan's status pill, and the catalogue's words a plan names (axes,
+ * terms, dimensions and their values: pedagogy.get_axis / get_term, read once per release and kept while the page lives).
+ * Words only through the catalogs i18n/inst-plan and i18n/inst-pedagogy; a catalogue name in the interface language when
+ * the catalogue has it, else English.
+ */
+import { css, html, nothing, type TemplateResult } from 'lit';
+import type { PlanGetLessonPlanOutput } from '../../../contracts/generated/ops-sdk.ts';
+import { icon, type IconName } from '../../../ui/kit/icons.ts';
+import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
+import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+
+export type Plan = PlanGetLessonPlanOutput;
+export type Phase = Plan['phases'][number];
+export type PlanItem = NonNullable<Phase['items']>[number];
+export type AxisId = Plan['pedagogy'] extends infer P ? (P extends { terms: infer T } ? keyof T & string : never) : never;
+
+/** a plan's kind for the list's pill and filter */
+export type PlanKind = 'draft' | 'ai' | 'published';
+export const kindOf = (p: Pick<Plan, 'status' | 'aiDrafted'>): PlanKind =>
+  p.status === 'published' ? 'published' : p.aiDrafted ? 'ai' : 'draft';
+
+/** a name in several languages (the catalogue's) in the interface language, else English */
+export type Names = Readonly<Record<string, string | undefined>> & { readonly en: string };
+export const nameIn = (n: Names | undefined, locale: string, fallback = ''): string => {
+  if (!n) return fallback;
+  const lang = locale.split('-')[0] ?? 'en';
+  return n[lang] ?? n.en;
+};
+
+interface TermWords {
+  readonly name: Names;
+  readonly axis: string;
+  readonly dims: ReadonlyMap<string, { readonly name: Names; readonly values: ReadonlyMap<string, Names> }>;
+  readonly needs: readonly { readonly dimension: string; readonly required: boolean }[];
+}
+
+/**
+ * The catalogue's words for the screens: terms (with the dimensions they need and those dimensions' values) and axes
+ * (with their terms), read on demand from the server, each at most once per page.
+ */
+export class CatalogWords {
+  #terms = new Map<string, Promise<TermWords | null>>();
+  #axes = new Map<string, Promise<{ readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null>>();
+  #done = new Map<string, TermWords | null>();
+  #axisDone = new Map<string, { readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null>();
+  readonly #ctx: InstContext;
+  constructor(ctx: InstContext) {
+    this.#ctx = ctx;
+  }
+  term(id: string): Promise<TermWords | null> {
+    let p = this.#terms.get(id);
+    if (!p) {
+      p = this.#ctx.ops.pedagogyGetTerm({ term: id }).then(
+        r => {
+          const dims = new Map(
+            r.dimensions.map(d => [d.id, { name: d.name, values: new Map(d.values.map(v => [v.id, v.name as Names])) }]),
+          );
+          const w: TermWords = {
+            name: r.term.name,
+            axis: r.term.axis,
+            dims,
+            needs: r.term.itemDimensions.map(x => ({ dimension: x.dimension, required: x.required })),
+          };
+          this.#done.set(id, w);
+          return w;
+        },
+        () => {
+          this.#done.set(id, null);
+          return null;
+        },
+      );
+      this.#terms.set(id, p);
+    }
+    return p;
+  }
+  axis(id: string): Promise<{ readonly name: Names; readonly terms: readonly { id: string; name: Names }[] } | null> {
+    let p = this.#axes.get(id);
+    if (!p) {
+      p = this.#ctx.ops.pedagogyGetAxis({ axis: id as AxisId }).then(
+        r => {
+          const a = { name: r.axis.name as Names, terms: r.terms.map(t => ({ id: t.id, name: t.name })) };
+          this.#axisDone.set(id, a);
+          for (const t of r.terms) if (!this.#done.has(t.id)) this.#done.set(t.id, { name: t.name, axis: id, dims: new Map(), needs: [] });
+          return a;
+        },
+        () => {
+          this.#axisDone.set(id, null);
+          return null;
+        },
+      );
+      this.#axes.set(id, p);
+    }
+    return p;
+  }
+  /** the words already read (synchronous, for drawing): a term's name, an axis's name, a dimension's or a value's */
+  termName(id: string, locale: string): string {
+    return nameIn(this.#done.get(id)?.name, locale, id);
+  }
+  axisName(id: string, locale: string): string {
+    return nameIn(this.#axisDone.get(id)?.name, locale, id);
+  }
+  dimName(term: string, dim: string, locale: string): string {
+    return nameIn(this.#done.get(term)?.dims.get(dim)?.name, locale, dim);
+  }
+  valueName(term: string, dim: string, value: string, locale: string): string {
+    return nameIn(this.#done.get(term)?.dims.get(dim)?.values.get(value), locale, value);
+  }
+  /** the dimensions a term needs and their values (after term() answered) */
+  dims(term: string): TermWords['dims'] {
+    return this.#done.get(term)?.dims ?? new Map();
+  }
+}
+
+/** every term a plan chose, with its axis */
+export const planTerms = (p: Pick<Plan, 'pedagogy'>): readonly { readonly axis: AxisId; readonly term: string }[] =>
+  Object.entries(p.pedagogy?.terms ?? {}).flatMap(([axis, ts]) => ts.map(term => ({ axis: axis as AxisId, term })));
+
+/** every item of a plan's phases, with the phase it is in */
+export const planItems = (p: Pick<Plan, 'phases'>): readonly { readonly phase: number; readonly item: PlanItem }[] =>
+  p.phases.flatMap((ph, phase) => (ph.items ?? []).map(item => ({ phase, item })));
+
+/** the phases as plan.update_lesson_plan takes them (only the fields it knows, nothing empty) */
+export const phasesInput = (phases: readonly Phase[]): Phase[] =>
+  phases.map(ph => ({
+    title: ph.title,
+    minutes: ph.minutes,
+    ...(ph.text ? { text: ph.text } : {}),
+    ...(ph.outcomes?.length ? { outcomes: [...ph.outcomes] } : {}),
+    ...(ph.items?.length
+      ? { items: ph.items.map(i => ({ subject: i.subject, item: i.item, dims: i.dims.map(d => ({ ...d, values: [...d.values] })) })) }
+      : {}),
+  }));
+
+/** a button with a line icon and its words (one row when they fit; the sheet wraps them) */
+export const btn = (
+  label: string,
+  ic: IconName | null,
+  run: () => void,
+  o: {
+    readonly main?: boolean;
+    readonly disabled?: boolean;
+    readonly cls?: string;
+    readonly expanded?: boolean;
+    readonly controls?: string;
+  } = {},
+): TemplateResult =>
+  html`<button
+    type="button"
+    class="ia-btn ${o.main ? 'lp-main' : ''} ${o.cls ?? ''}"
+    ?disabled=${!!o.disabled}
+    aria-expanded=${o.expanded === undefined ? nothing : String(o.expanded)}
+    aria-controls=${o.controls ?? nothing}
+    @click=${run}
+  >
+    ${ic ? icon(ic) : nothing}<span>${label}</span>
+  </button>`;
+
+export class PlanScreen extends InstScreen {
+  #cmd = new InstCommand(this);
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    adoptInstCss(this.ownerDocument, 'inst-plan', PLAN_CSS);
+  }
+
+  protected get busy(): string {
+    return this.#cmd.busy;
+  }
+
+  /** a command: the toast says `done` on success; the error is shown by errOf(what) */
+  protected async command<T>(what: string, input: unknown, call: (key: string) => Promise<T>, done?: string): Promise<T | null> {
+    const out = await this.#cmd.run(what, input, call);
+    if (out !== null && done) this.ctx?.toast(done);
+    return out;
+  }
+
+  protected errOf(...what: readonly string[]): TemplateResult | typeof nothing {
+    return this.#cmd.failure(...what);
+  }
+
+  protected fail(what: string, text: string): void {
+    this.#cmd.fail(what, text);
+  }
+
+  /** a plan's status as a pill: Draft, Claude's draft (to review) or Published */
+  protected statusPill(p: Pick<Plan, 'status' | 'aiDrafted'>): TemplateResult {
+    const k = kindOf(p);
+    return html`<span class="ia-pill lp-st lp-${k}">${this.t('inst.plan.status.' + k)}</span>`;
+  }
+
+  /** the private mark: only this teacher sees what follows */
+  protected privatePill(): TemplateResult {
+    return html`<span class="ia-pill lp-private" title=${this.t('inst.pedagogy.prediction.private')}
+      >${icon('lock')}<span>${this.t('inst.plan.onlyYou')}</span></span
+    >`;
+  }
+}
+
+export const PLAN_CSS = css`
+  .ia-plan .lp-main {
+    border-color: var(--ia-acc);
+    background: var(--ia-acc);
+    color: var(--on-acc, #fff);
+  }
+  .ia-plan .ia-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .ia-plan .lp-sm {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.9rem;
+  }
+  .ia-plan .lp-ghost {
+    border-color: transparent;
+    background: none;
+    color: var(--ia-acc);
+  }
+  .ia-plan .lp-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ia-plan .lp-draft,
+  .ia-plan .lp-warn {
+    background: var(--warn-soft, #fff3d6);
+    color: var(--warn-text, #7a5200);
+  }
+  .ia-plan .lp-ai {
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+  }
+  .ia-plan .lp-published,
+  .ia-plan .lp-ok {
+    background: var(--ok-soft, #e3f4e8);
+    color: var(--ok-text, #1d6b38);
+  }
+  .ia-plan .lp-bad {
+    background: var(--bad-soft, #fde8e6);
+    color: var(--bad-text, #a3251f);
+  }
+  .ia-plan .ia-pill svg.i {
+    width: 13px;
+    height: 13px;
+    margin-inline-end: 3px;
+    vertical-align: -2px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+  .ia-plan .lp-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ia-plan .lp-filter [aria-pressed='true'] {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+  }
+  .ia-plan .lp-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--bg, #f6f4ef);
+    color: var(--ia-ink2);
+    font-size: 0.9rem;
+  }
+  .ia-plan .ia-field textarea {
+    min-height: 72px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 10px;
+    background: var(--ia-paper);
+    color: var(--ia-ink);
+    font: inherit;
+  }
+  .ia-plan .lp-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+  }
+  .ia-plan details {
+    padding: 0 12px;
+    border: 1px solid var(--ia-line);
+    border-radius: 12px;
+  }
+  .ia-plan details[open] {
+    padding-block-end: 12px;
+  }
+  .ia-plan summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--ia-acc);
+    cursor: pointer;
+  }
+  .ia-plan summary:focus-visible,
+  .ia-plan a:focus-visible,
+  .ia-plan input:focus-visible,
+  .ia-plan select:focus-visible,
+  .ia-plan textarea:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  .ia-plan summary svg.i,
+  .ia-plan .lp-note svg.i,
+  .ia-plan .lp-ico svg.i {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--sw, 1.8);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* a table that turns into cards below 560 px (no sideways scrolling anywhere) */
+  .ia-plan .lp-table {
+    container-type: inline-size;
+  }
+  .ia-plan .lp-table table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ia-plan .lp-table th,
+  .ia-plan .lp-table td {
+    padding: 8px;
+    border-block-end: 1px solid var(--ia-line);
+    text-align: start;
+    vertical-align: middle;
+  }
+  .ia-plan .lp-table thead th {
+    color: var(--ia-ink2);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  @container (max-width: 560px) {
+    .ia-plan .lp-table thead {
+      display: none;
+    }
+    .ia-plan .lp-table tr {
+      display: grid;
+      gap: 4px;
+      margin-block-end: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--ia-line);
+      border-radius: 12px;
+    }
+    .ia-plan .lp-table th,
+    .ia-plan .lp-table td {
+      padding: 0;
+      border: 0;
+    }
+    .ia-plan .lp-table td[data-l]::before {
+      content: attr(data-l) ' · ';
+      color: var(--ia-ink2);
+      font-size: 0.85rem;
+    }
+  }
+`;

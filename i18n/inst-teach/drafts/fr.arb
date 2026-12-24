@@ -1,0 +1,8 @@
+{
+  "@@locale": "fr",
+  "inst.teach.title": "Enseignement",
+  "inst.teach.nav": "Enseignement",
+  "inst.teach.navSub": "Plans de cours, catalogue, entraînement",
+  "inst.teach.lead": "Ce qui attend dans l’enseignement",
+  "inst.teach.empty": "Rien ici pour votre rôle."
+}

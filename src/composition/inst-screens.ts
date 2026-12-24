@@ -9,6 +9,9 @@ import { ASSIGN_SCREENS } from '../features/assignments/ui/inst.ts';
 import { GRADES_SCREENS } from '../features/gradebook/ui/inst.ts';
 import { ADMIN_SCREENS } from '../features/org/ui/inst.ts';
 import { NOTIFY_SCREENS } from '../features/communication/ui/inst.ts';
+import { TEACH_SCREENS } from '../features/planning/ui/inst.ts';
+import { CATALOG_SCREENS } from '../features/pedagogy/ui/inst.ts';
+import { TRAINING_SCREENS } from '../features/teacher-dev/ui/inst.ts';
 
 export const INST_MODULES = [
   HOME_SCREENS,
@@ -18,6 +21,9 @@ export const INST_MODULES = [
   GRADES_SCREENS,
   ADMIN_SCREENS,
   NOTIFY_SCREENS,
+  TEACH_SCREENS,
+  CATALOG_SCREENS,
+  TRAINING_SCREENS,
 ] as const;
 
 export const instScreens = (): InstRegistry => instRegistry(INST_MODULES);

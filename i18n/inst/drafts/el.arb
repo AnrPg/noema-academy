@@ -77,5 +77,8 @@
   "inst.home.tile.toGrade": "{n, plural, one {για βαθμό} other {για βαθμό}}",
   "inst.home.tile.due": "{n, plural, one {να κάνεις} other {να κάνεις}}",
   "inst.home.tile.late": "{n, plural, one {εκπρόθεσμη} other {εκπρόθεσμες}}",
-  "inst.home.tile.approve": "{n, plural, one {για έγκριση} other {για έγκριση}}"
+  "inst.home.tile.approve": "{n, plural, one {για έγκριση} other {για έγκριση}}",
+  "inst.area.teach": "Διδασκαλία",
+  "inst.area.catalog": "Κατάλογος παιδαγωγικής",
+  "inst.area.training": "Εξάσκηση"
 }
