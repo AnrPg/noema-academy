@@ -8,7 +8,4 @@ import type { LegacySource } from './legacy.ts';
 
 const S = (path: string, text: string): LegacySource => ({ path, text });
 
-export const LEGACY_SOURCES: readonly LegacySource[] = [
-  S('engine/llm.js', llm),
-  S('engine/imglib.js', imglib),
-];
+export const LEGACY_SOURCES: readonly LegacySource[] = [S('engine/llm.js', llm), S('engine/imglib.js', imglib)];
