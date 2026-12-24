@@ -144,6 +144,9 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Tasks:** LX-QUAL.
 - **Subjects and data:** answers of learners who share, read to count per item; the result is per item, not per person
   (consent purpose `research` where the institution relies on consent).
+  The analysis rests on the basis of the sharing it reads, the learner's consent to `learning_data` (a share contract
+  runs only while it is in force), not on `research`: its counts serve the class's own exercises and never leave
+  the tenant (ADR 048); `research` is the purpose for an analysis that leaves the tenant, and none does today.
 - **Retention:** counts are anonymous and kept with the content.
 
 ### P12 · Private tutoring

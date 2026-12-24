@@ -7,6 +7,8 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, open, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import {
+  EXPORT_PAGE,
+  MAX_EXPORT_PAGE,
   MAX_SHARE_BATCH,
   MAX_SHARE_DAYS,
   MAX_SHARE_SUBJECTS,
@@ -25,6 +27,8 @@ const HLC = str({ pattern: '^\\d{15}-\\d{5}-[A-Za-z0-9_-]{1,64}$' });
 const type = oneOf([...SHAREABLE_TYPES]);
 const state = oneOf(['proposed', 'active', 'paused', 'declined', 'ended']);
 const CURSOR = str({ maxLength: 300 });
+/** the export's cursor: a contract id, a stamp and an event id (S2-34) */
+const EXPORT_CURSOR = str({ minLength: 1, maxLength: 600 });
 
 const terms = obj(
   {
@@ -205,17 +209,30 @@ export const SHARE_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'enrol.export_my_learning',
     context: 'C3',
-    summary:
-      'Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as one JSON document (GDPR art. 20).',
+    summary: `Take your learning with you: your enrolments, share contracts and the events they let through in a tenant, as JSON (GDPR art. 20), in pages: each page holds the enrolments, the contracts and up to “limit” events (default ${String(EXPORT_PAGE)}); ask again with “next” as the cursor until no “next” comes, and join the pages’ events.`,
     audiences: ['learner', 'teacher'],
-    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    input: obj({ tenantId: TENANT_ID, cursor: EXPORT_CURSOR, limit: int({ minimum: 1, maximum: MAX_EXPORT_PAGE }) }, ['tenantId']),
     output: obj(
-      { tenantId: TENANT_ID, exportedAt: WHEN, enrolments: arr(open('an enrolment')), contracts: arr(contract), events: arr(shared) },
+      {
+        tenantId: TENANT_ID,
+        exportedAt: WHEN,
+        enrolments: arr(open('an enrolment')),
+        contracts: arr(contract),
+        events: arr(shared),
+        next: EXPORT_CURSOR,
+      },
       ['tenantId', 'exportedAt', 'enrolments', 'contracts', 'events'],
     ),
     errors: ['state.not_found'],
     emits: ['LearningExportRequested'],
-    examples: [{ title: 'Export my learning', audience: 'learner', input: { tenantId: 'tn_abc123' } }],
+    examples: [
+      { title: 'Export my learning', audience: 'learner', input: { tenantId: 'tn_abc123' } },
+      {
+        title: 'The next page',
+        audience: 'learner',
+        input: { tenantId: 'tn_abc123', cursor: 'sc_abc123|001766400000000-00000-dev1|ev_abc123' },
+      },
+    ],
     runs: 'server',
   }),
 ];

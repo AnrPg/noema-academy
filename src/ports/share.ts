@@ -27,6 +27,9 @@ export interface ShareStore {
   setStatus(id: string, from: ShareStatus, to: ShareStatus, at: number): Promise<boolean>;
   /** Keep the events (each once per contract; a daily total replaces the older total of its row when they differ); the
    *  number newly kept or replaced. Refused unless each event carries its contract's enrolment, class and detail. */
+  /*  A daily total replaces its row only when its stamp is not older than the row's (phase-2 review S2-18): the device's
+   *  outbox may deliver out of order. An event id sent twice in one batch counts once (onceEach in
+   *  src/contracts/share.ts). */
   receive(events: readonly SharedEvent[]): Promise<number>;
   /** The events of a contract the person may see, in time order (stamp, then event id), after `after`. */
   events(
@@ -36,6 +39,9 @@ export interface ShareStore {
   ): Promise<readonly SharedEvent[]>;
   /** What the contract's readers see, per type: how many and the last. */
   totals(contractId: string): Promise<readonly ShareTotals[]>;
+  /** The totals of several contracts in one read (phase-2 review S2-16): each contract the person may see that has
+   *  events, by its id (a contract without events, or one the person may not see, is not in the map). */
+  totalsOf(contractIds: readonly string[]): Promise<ReadonlyMap<string, readonly ShareTotals[]>>;
   /** May the person write in the tenant now: not while their erasure is open (it holds the erasure off; call first). */
   writable(tenantId: string): Promise<boolean>;
 }

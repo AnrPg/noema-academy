@@ -47,9 +47,27 @@ export class ShareList extends ShareBase {
 
   async #export(c: InstContext): Promise<void> {
     const win = this.ownerDocument.defaultView;
-    const out = await this.run('export', null, idempotencyKey =>
-      c.ops.enrolExportMyLearning({ tenantId: c.tenant.id }, { idempotencyKey }),
-    );
+    // the export comes in pages (S2-34): the first page's document, with every page's events joined
+    const out = await this.run('export', null, async idempotencyKey => {
+      const first = await c.ops.enrolExportMyLearning({ tenantId: c.tenant.id }, { idempotencyKey });
+      const events = [...first.events];
+      let cursor = first.next;
+      for (let page = 1; cursor !== undefined; page++) {
+        const more = await c.ops.enrolExportMyLearning(
+          { tenantId: c.tenant.id, cursor },
+          { idempotencyKey: `${idempotencyKey}:${String(page)}` },
+        );
+        events.push(...more.events);
+        cursor = more.next;
+      }
+      return {
+        tenantId: first.tenantId,
+        exportedAt: first.exportedAt,
+        enrolments: first.enrolments,
+        contracts: first.contracts,
+        events,
+      };
+    });
     if (!out || !win) return;
     const url = win.URL.createObjectURL(new win.Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
     const a = this.ownerDocument.createElement('a');

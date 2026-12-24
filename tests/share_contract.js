@@ -239,6 +239,25 @@ const ok = (cond, what) => {
   ok(mv.contracts === 0 && mv.sharedEvents === 0, 'm holds no shared data');
   const exp = await call('enrol.export_my_learning', { tenantId }, 'l');
   ok(code(exp) === 'ok' && exp.value.data.events.length === 12 && exp.value.data.contracts.length === 5 && exp.value.receipt.events.length === 1, 'the export has all of it (LearningExportRequested)');
+  // S2-34: the export comes in pages; joined, the pages hold the same events, in the same document shape
+  const audits = async () => (await call('audit.search', { tenantId, limit: 500 }, 'o')).value.data.entries.filter(e => e.action === 'enrol.export_my_learning').length;
+  const auditsBefore = await audits();
+  const pages = [];
+  let cursor;
+  for (let i = 0; i < 20; i++) {
+    const r = await call('enrol.export_my_learning', { tenantId, limit: 5, ...(cursor ? { cursor } : {}) }, 'l');
+    if (code(r) !== 'ok') { pages.push(r); break; }
+    pages.push(r);
+    cursor = r.value.data.next;
+    if (!cursor) break;
+  }
+  const joined = pages.flatMap(p => p.value?.data.events ?? []);
+  const key = e => `${e.contractId}|${e.hlc}|${e.eventId}`;
+  ok(pages.length === 3 && pages.every(p => code(p) === 'ok' && p.value.data.events.length <= 5 && p.value.data.contracts.length === 5 && p.value.data.enrolments.length === 1), `the export comes in pages of at most 5 events, each a whole document (${pages.map(p => p.value?.data.events.length ?? code(p)).join(',')})`);
+  ok(joined.length === 12 && new Set(joined.map(key)).size === 12 && JSON.stringify(joined.map(key).sort()) === JSON.stringify(exp.value.data.events.map(key).sort()), 'joined, the pages hold every event once');
+  ok(pages.every(p => p.value.receipt.events.length === 1 && p.value.receipt.events[0] === pages[0].value.receipt.events[0]) && (await audits()) === auditsBefore + 1, 'only the first page is audited and told; every page names the export’s one event');
+  ok(code(await call('enrol.export_my_learning', { tenantId, cursor: 'sc_nosuch000|x|y' }, 'l')) === 'input.invalid', 'a cursor of no contract of mine is refused');
+  ok(code(await call('enrol.export_my_learning', { tenantId, cursor: pages[0].value.data.next }, 'm')) === 'input.invalid', 'another learner cannot follow my cursor');
 
   // 10 · while l's erasure is open nobody writes in their name; the erasure takes their contracts and shared events
   await store.transact('o', tx => tx.retention.requestErasure({ id: 'er_l0001', tenantId, subjectId: 'l', requestedBy: 'o', status: 'requested', createdAt: now, finishedAt: null }));
