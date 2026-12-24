@@ -12,10 +12,12 @@ export const WASM_ENGINE = 'wasm@1';
 export const EMBED = 'external-embed@1';
 /** the coding activity (docs/INTERACTIVE_CODE.md, ADR 052): real code in a language, graded by hidden tests (code.ts) */
 export const CODE_RT = 'code@1';
-export const RUNTIMES: ReadonlySet<string> = new Set(['html-app@1', 'sim-spec@1', PY, H5P, WASM, EMBED, CODE_RT]);
-/** runtimes where the learner practises the real skill itself (writing code), not a model of an idea: they count neither in the
-    minigames' share (pack.games) nor in the mix of engines (pack.engines) */
-export const PRACTICE_RUNTIMES: ReadonlySet<string> = new Set([CODE_RT]);
+/** the activity in the real software (docs/TOOL_TASKS.md, ADR 057): a tool's state, observed and checked by assertions (tool-task.ts) */
+export const TOOL_RT = 'tool-task@1';
+export const RUNTIMES: ReadonlySet<string> = new Set(['html-app@1', 'sim-spec@1', PY, H5P, WASM, EMBED, CODE_RT, TOOL_RT]);
+/** runtimes where the learner practises the real skill itself (writing code, working in the real tool), not a model of an idea:
+    they count neither in the minigames' share (pack.games) nor in the mix of engines (pack.engines) */
+export const PRACTICE_RUNTIMES: ReadonlySet<string> = new Set([CODE_RT, TOOL_RT]);
 /** runtimes that arrive in a later version of the app: {runtime: why} */
 export const LATER: Readonly<Record<string, string>> = {};
 export const SHA_RE = /^[0-9a-f]{64}$/;

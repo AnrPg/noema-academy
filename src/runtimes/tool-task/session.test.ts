@@ -1,0 +1,138 @@
+/// <reference types="node" />
+/** tool-task@1's session over a fake tool: steps close as their checks hold, hints cost × 0.85, a step that needs a real account
+    is announced with its cost, and what prepare made is removed by reset. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { err, ok } from '../../kernel/result.ts';
+import { NoemaError } from '../../kernel/errors.ts';
+import { evaluate } from '../../contracts/tool-task.ts';
+import type { ToolGateway } from '../../ports/tool.ts';
+import { createTaskSession, readTask } from './session.ts';
+
+const ITEM = {
+  id: 's3-versioning',
+  runtime: 'tool-task@1',
+  tool: 'aws@1',
+  environments: ['localstack', 'real'],
+  goal: 'goal',
+  costNote: 'cost',
+  prepare: { buckets: [{ name: 'noema-start' }] },
+  steps: [
+    { id: 'make', text: 's1', hints: ['h1', 'h2'], checks: ['bucket'] },
+    { id: 'version', text: 's2', hints: ['h3'], checks: ['versioned'] },
+    { id: 'real', text: 's3', hints: ['h4'], checks: ['bucket'], needs: 'real' },
+  ],
+  checks: [
+    { id: 'bucket', path: 's3.buckets[name=logs]', op: 'exists' },
+    { id: 'versioned', path: 's3.buckets[name=logs].versioning', op: 'equals', value: 'Enabled' },
+  ],
+};
+
+/** a gateway over a state the test changes, as the learner would in the tool */
+function gateway(): { g: ToolGateway; state: { buckets: { name: string; versioning: string | null }[] }; calls: string[] } {
+  const state = { buckets: [] as { name: string; versioning: string | null }[] };
+  const calls: string[] = [];
+  return {
+    state,
+    calls,
+    g: {
+      available: () => true,
+      prepare: (_a, _t, env) => {
+        calls.push('prepare ' + env);
+        return Promise.resolve(ok({ tool: 'aws@1', created: [{ kind: 'bucket', id: 'noema-start' }] }));
+      },
+      check: req => {
+        calls.push('check ' + req.environment + ' hints=' + String(req.hintsUsed));
+        if (req.environment === 'real') return Promise.resolve(err(new NoemaError('tool.credential_missing', 'no key')));
+        return Promise.resolve(
+          ok(evaluate(req.assertions, { data: { s3: JSON.parse(JSON.stringify(state)) as never } }, { hintsUsed: req.hintsUsed })),
+        );
+      },
+      reset: (_t, env, receipt) => {
+        calls.push('reset ' + env);
+        return Promise.resolve(ok({ removed: [...receipt.created], missing: [], kept: [] }));
+      },
+    },
+  };
+}
+
+test('readTask: the item as the session reads it; not a task → null', () => {
+  const t = readTask(ITEM);
+  assert.ok(t);
+  assert.deepEqual(t.environments, ['localstack', 'real']);
+  assert.equal(t.steps[2]?.needs, 'real');
+  assert.equal(readTask({ id: 'x', tool: 'nope@1', goal: 'g', steps: [], checks: [] }), null);
+});
+
+test('a session: prepare, hints, checks closing steps one by one, the notice before a real account, reset', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g, state, calls } = gateway();
+  const s = createTaskSession(task, g);
+  const p = await s.prepare();
+  assert.ok(p.ok && s.state().receipt?.created.length === 1);
+  assert.equal(s.hint(), 'h1');
+  assert.equal(s.hint(), 'h2');
+  assert.equal(s.hint(), null, 'no third hint in step 1');
+  const c0 = await s.check();
+  assert.ok(c0.ok && !c0.value.passed);
+  assert.equal(s.state().step, 0);
+  state.buckets.push({ name: 'logs', versioning: null });
+  const c1 = await s.check();
+  assert.ok(c1.ok);
+  assert.deepEqual(s.state().closed, ['make', 'real']);
+  assert.equal(s.state().step, 1);
+  assert.equal(s.notice(), null, 'step 2 runs in LocalStack');
+  state.buckets[0] = { name: 'logs', versioning: 'Enabled' };
+  const c2 = await s.check();
+  assert.ok(c2.ok && c2.value.passed);
+  assert.equal(c2.value.score, Math.round(0.85 * 0.85 * 1e4) / 1e4, 'two hints: × 0.85²');
+  assert.deepEqual(calls.filter(x => x.startsWith('check')).at(-1), 'check localstack hints=2');
+  // a saved state starts where the learner was
+  const again = createTaskSession(task, g, JSON.parse(JSON.stringify(s.save())));
+  assert.deepEqual(again.state().closed, s.state().closed);
+  assert.equal(again.state().hints.make, 2);
+  const r = await s.reset();
+  assert.ok(r.ok && s.state().receipt === null && s.state().closed.length === 0);
+});
+
+test('a step that needs the learner’s own account is announced with what it may cost', async () => {
+  const task = readTask({ ...ITEM, steps: [ITEM.steps[2]] });
+  assert.ok(task);
+  const { g } = gateway();
+  const s = createTaskSession(task, g);
+  assert.deepEqual(s.notice(), { step: 'real', environment: 'real', cost: 'paid', costNote: 'cost' });
+  assert.ok(s.choose('real'));
+  assert.equal(s.notice(), null);
+  assert.equal(s.choose('free-account'), false, 'not an environment of this task');
+  const c = await s.check();
+  assert.ok(!c.ok && c.error.code === 'tool.credential_missing');
+});
+
+test('one call to the tool at a time', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g } = gateway();
+  const s = createTaskSession(task, g);
+  const [a, b] = await Promise.all([s.check(), s.check()]);
+  assert.ok(a.ok);
+  assert.ok(!b.ok && b.error.code === 'input.constraint');
+});
+
+test('the runtime without the app’s tools fails with its own words (the core shows the fallback)', async () => {
+  const { createToolTaskRuntime } = await import('./runtime.ts');
+  const host = { t: (k: string) => k, tools: undefined } as unknown as Parameters<typeof createToolTaskRuntime>[0];
+  const rt = createToolTaskRuntime(host);
+  assert.equal(rt.id, 'tool-task@1');
+  assert.equal(rt.available?.(), false);
+  const failed: string[] = [];
+  rt.mount({} as HTMLElement, {
+    act: { id: 'x', runtime: 'tool-task@1' },
+    init: null,
+    title: '',
+    onMessage: () => undefined,
+    onFail: c => failed.push(c),
+  });
+  assert.deepEqual(failed, ['noTools']);
+  assert.equal(rt.failText?.('noTools')?.text, 'engine.act.tool.noTools');
+});

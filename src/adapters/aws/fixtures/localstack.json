@@ -1,0 +1,630 @@
+{
+  "$comment": "Answers of LocalStack 3.8 recorded by src/adapters/aws/recording.test-util.ts (NOEMA_RECORD=1)",
+  "tests": [
+    [],
+    [
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets /></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users /><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>2583a71c-9ddf-43f9-b98c-c55c1826ff9c</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>470d1eaa-d8b4-4a06-afc9-db33f3d9a672</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>b51dd5ea-cdaf-423f-ba30-06e451de7f54</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": []}"
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets /></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users /><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>f4555b30-b9f2-4108-bed0-4a6a0d63a9b6</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>c4562896-231e-4590-9107-615f17c5ab3b</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>6cdd1940-b0f9-4d2f-b8d1-cdc20e90c73a</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": []}"
+      }
+    ],
+    [
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets /></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users /><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>410c30ed-e3f9-4502-b578-3e296ad6e8d9</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>8b85d742-2df0-4cb8-b477-a5914f3d9451</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>5891612d-7717-4cee-8c3d-c7946ab1e7f6</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": []}"
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs?versioning=",
+        "body": "<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs/reports/2026.txt",
+        "body": "hello",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.CreateTable",
+        "body": "{\"TableName\":\"orders\",\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"at\",\"KeyType\":\"RANGE\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"},{\"AttributeName\":\"at\",\"AttributeType\":\"N\"}],\"BillingMode\":\"PAY_PER_REQUEST\"}",
+        "status": 200,
+        "response": "{\"TableDescription\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.132, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.132}, \"DeletionProtectionEnabled\": false, \"TableId\": \"f645b109-eb74-457b-b9ae-fe31a635e9cf\"}}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=CreateUser&Version=2010-05-08&UserName=alice",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<CreateUserResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><CreateUserResult><User><Path>/</Path><UserName>alice</UserName><UserId>jq8e6h1odkw00zxkhd8h</UserId><Arn>arn:aws:iam::000000000000:user/alice</Arn><CreateDate>2026-12-24T04:22:11.138000Z</CreateDate></User></CreateUserResult><ResponseMetadata><RequestId>456dc655-2cf5-4cbb-a98e-13c523102afc</RequestId></ResponseMetadata></CreateUserResponse>"
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs?versioning=",
+        "body": "<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs/reports/2026.txt",
+        "body": "hello",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.CreateTable",
+        "body": "{\"TableName\":\"orders\",\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"at\",\"KeyType\":\"RANGE\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"},{\"AttributeName\":\"at\",\"AttributeType\":\"N\"}],\"BillingMode\":\"PAY_PER_REQUEST\"}",
+        "status": 400,
+        "response": "{\"__type\": \"ResourceInUseException\", \"message\": \"Table already exists: orders\"}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=CreateUser&Version=2010-05-08&UserName=alice",
+        "status": 409,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ErrorResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><Error><Code>EntityAlreadyExists</Code><Message>User alice already exists</Message></Error><RequestId>f51662ab-a9b0-4d94-a6e7-1fe3061c2508</RequestId></ErrorResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets><Bucket><Name>noema-logs</Name><CreationDate>2026-12-24T04:22:11.000Z</CreationDate></Bucket></Buckets></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?versioning=",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?list-type=2&max-keys=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><IsTruncated>false</IsTruncated><Name>noema-logs</Name><Prefix /><MaxKeys>100</MaxKeys><KeyCount>1</KeyCount><Contents><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Size>5</Size><LastModified>2026-12-24T04:22:11.000Z</LastModified><StorageClass>STANDARD</StorageClass></Contents></ListBucketResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users><member><Path>/</Path><UserName>alice</UserName><UserId>jq8e6h1odkw00zxkhd8h</UserId><Arn>arn:aws:iam::000000000000:user/alice</Arn><CreateDate>2026-12-24T04:22:11.138000Z</CreateDate></member></Users><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>08f1cbd2-0f6a-4b0b-a62d-fe1491abf156</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListAttachedUserPolicies&Version=2010-05-08&UserName=alice&MaxItems=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAttachedUserPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListAttachedUserPoliciesResult><AttachedPolicies /><IsTruncated>false</IsTruncated></ListAttachedUserPoliciesResult><ResponseMetadata><RequestId>d3095266-7e9d-4112-9b5f-cc431e392f36</RequestId></ResponseMetadata></ListAttachedUserPoliciesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>b9d89e97-91ed-4e67-be03-19ae7d5c2185</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>5982a9db-b890-44ca-a453-34723c9df265</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": [\"orders\"]}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.DescribeTable",
+        "body": "{\"TableName\":\"orders\"}",
+        "status": 200,
+        "response": "{\"Table\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.132, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.132}, \"DeletionProtectionEnabled\": false, \"Replicas\": [], \"TableId\": \"f645b109-eb74-457b-b9ae-fe31a635e9cf\"}}"
+      }
+    ],
+    [
+      {
+        "method": "PUT",
+        "url": "/noema-logs",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs?versioning=",
+        "body": "<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs/reports/2026.txt",
+        "body": "hello",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.CreateTable",
+        "body": "{\"TableName\":\"orders\",\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"at\",\"KeyType\":\"RANGE\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"},{\"AttributeName\":\"at\",\"AttributeType\":\"N\"}],\"BillingMode\":\"PAY_PER_REQUEST\"}",
+        "status": 200,
+        "response": "{\"TableDescription\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.244, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.244}, \"DeletionProtectionEnabled\": false, \"TableId\": \"ff584117-807a-4f28-83b0-009e21ef8c90\"}}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=CreateUser&Version=2010-05-08&UserName=alice",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<CreateUserResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><CreateUserResult><User><Path>/</Path><UserName>alice</UserName><UserId>xxup5r70u3qr51fzppe9</UserId><Arn>arn:aws:iam::000000000000:user/alice</Arn><CreateDate>2026-12-24T04:22:11.249000Z</CreateDate></User></CreateUserResult><ResponseMetadata><RequestId>98ef9227-f164-4b82-ad71-6f91858fcb8b</RequestId></ResponseMetadata></CreateUserResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs/reports/2026.txt",
+        "status": 200,
+        "response": "hello"
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs/reports/2026.txt",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs",
+        "status": 409,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<Error><Code>BucketNotEmpty</Code><Message>The bucket you tried to delete is not empty. You must delete all versions in the bucket.</Message><RequestId>81f599b7-e5ac-4c3f-b7bf-1785bdc81072</RequestId><BucketName>noema-logs</BucketName></Error>"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?versions=",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListVersionsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><IsTruncated>false</IsTruncated><KeyMarker /><VersionIdMarker /><DeleteMarker><Key>reports/2026.txt</Key><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><VersionId>3sTx0dx9eYxzZsj8PuKJhsZhy11VCDec</VersionId><IsLatest>true</IsLatest><LastModified>2026-12-24T04:22:11.000Z</LastModified></DeleteMarker><Name>noema-logs</Name><Prefix /><MaxKeys>1000</MaxKeys><Version><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Size>5</Size><VersionId>MoFuRhQFHssC16sD9ltZmr6KRDjd9TIs</VersionId><LastModified>2026-12-24T04:22:11.000Z</LastModified><IsLatest>false</IsLatest><StorageClass>STANDARD</StorageClass></Version><Version><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Size>5</Size><VersionId>KmS5A2Y.xEw3oNdk3vuFtrvq1jQ1ie1n</VersionId><LastModified>2026-12-24T04:22:11.000Z</LastModified><IsLatest>false</IsLatest><StorageClass>STANDARD</StorageClass></Version><Version><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Size>5</Size><VersionId>HcomRroWUwaAtPdreKYve7tqbCW4LxDp</VersionId><LastModified>2026-12-24T04:22:11.000Z</LastModified><IsLatest>false</IsLatest><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>\n"
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs/reports/2026.txt?versionId=MoFuRhQFHssC16sD9ltZmr6KRDjd9TIs",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs/reports/2026.txt?versionId=KmS5A2Y.xEw3oNdk3vuFtrvq1jQ1ie1n",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs/reports/2026.txt?versionId=HcomRroWUwaAtPdreKYve7tqbCW4LxDp",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs/reports/2026.txt?versionId=3sTx0dx9eYxzZsj8PuKJhsZhy11VCDec",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs",
+        "status": 204,
+        "response": ""
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.DeleteTable",
+        "body": "{\"TableName\":\"orders\"}",
+        "status": 200,
+        "response": "{\"TableDescription\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.244, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.244}, \"DeletionProtectionEnabled\": false}}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=DeleteUser&Version=2010-05-08&UserName=alice",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<DeleteUserResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ResponseMetadata><RequestId>64ccda23-542f-4da1-9cdf-b3cafbe6a12f</RequestId></ResponseMetadata></DeleteUserResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets /></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users /><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>6f2df1dc-f4ac-47f1-873d-991d168c411f</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>b02620f6-9ee5-4f19-926f-6ebd377e0520</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>80388043-609c-42e8-a22c-6a0f546ffb1f</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": []}"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs/reports/2026.txt",
+        "status": 404,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><RequestId>cc571034-3359-4838-a897-e25476ee3bd5</RequestId><BucketName>noema-logs</BucketName></Error>"
+      },
+      {
+        "method": "DELETE",
+        "url": "/noema-logs",
+        "status": 404,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><RequestId>0be4ca12-9a51-4004-9abe-3b3e2bda4af2</RequestId><BucketName>noema-logs</BucketName></Error>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.DeleteTable",
+        "body": "{\"TableName\":\"orders\"}",
+        "status": 400,
+        "response": "{\"__type\": \"ResourceNotFoundException\", \"message\": \"Cannot do operations on a non-existent table\"}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=DeleteUser&Version=2010-05-08&UserName=alice",
+        "status": 404,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ErrorResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><Error><Code>NoSuchEntity</Code><Message>The user with name alice cannot be found.</Message><Type>Sender</Type></Error><RequestId>dfe130e6-9c64-4775-bfcd-32bd080be251</RequestId></ErrorResponse>"
+      }
+    ],
+    [
+      {
+        "method": "PUT",
+        "url": "/noema-logs",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs?versioning=",
+        "body": "<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "PUT",
+        "url": "/noema-logs/reports/2026.txt",
+        "body": "hello",
+        "status": 200,
+        "response": ""
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.CreateTable",
+        "body": "{\"TableName\":\"orders\",\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"at\",\"KeyType\":\"RANGE\"}],\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"},{\"AttributeName\":\"at\",\"AttributeType\":\"N\"}],\"BillingMode\":\"PAY_PER_REQUEST\"}",
+        "status": 200,
+        "response": "{\"TableDescription\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.338, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.338}, \"DeletionProtectionEnabled\": false, \"TableId\": \"3b5f43d5-35b8-4b81-9407-3cc40d149334\"}}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=CreateUser&Version=2010-05-08&UserName=alice",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<CreateUserResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><CreateUserResult><User><Path>/</Path><UserName>alice</UserName><UserId>0do6tat7gymgqusdivgy</UserId><Arn>arn:aws:iam::000000000000:user/alice</Arn><CreateDate>2026-12-24T04:22:11.343000Z</CreateDate></User></CreateUserResult><ResponseMetadata><RequestId>0b065729-0abd-4e44-b981-c503a13cb8d3</RequestId></ResponseMetadata></CreateUserResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets><Bucket><Name>noema-logs</Name><CreationDate>2026-12-24T04:22:11.000Z</CreationDate></Bucket></Buckets></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?versioning=",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?list-type=2&max-keys=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><IsTruncated>false</IsTruncated><Name>noema-logs</Name><Prefix /><MaxKeys>100</MaxKeys><KeyCount>1</KeyCount><Contents><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Size>5</Size><LastModified>2026-12-24T04:22:11.000Z</LastModified><StorageClass>STANDARD</StorageClass></Contents></ListBucketResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users><member><Path>/</Path><UserName>alice</UserName><UserId>0do6tat7gymgqusdivgy</UserId><Arn>arn:aws:iam::000000000000:user/alice</Arn><CreateDate>2026-12-24T04:22:11.343000Z</CreateDate></member></Users><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>27faf3e8-6295-4fcc-bdda-f8380b6e5774</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListAttachedUserPolicies&Version=2010-05-08&UserName=alice&MaxItems=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAttachedUserPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListAttachedUserPoliciesResult><AttachedPolicies /><IsTruncated>false</IsTruncated></ListAttachedUserPoliciesResult><ResponseMetadata><RequestId>e9fa186e-b6ed-4e62-9671-dde918886e90</RequestId></ResponseMetadata></ListAttachedUserPoliciesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles /><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>078ca495-7410-4964-9e0b-8d43fc1c7ce8</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>132f9193-60d7-417f-82f8-0ca3ca1cc019</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": []}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": [\"orders\"]}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.DescribeTable",
+        "body": "{\"TableName\":\"orders\"}",
+        "status": 200,
+        "response": "{\"Table\": {\"AttributeDefinitions\": [{\"AttributeName\": \"id\", \"AttributeType\": \"S\"}, {\"AttributeName\": \"at\", \"AttributeType\": \"N\"}], \"TableName\": \"orders\", \"KeySchema\": [{\"AttributeName\": \"id\", \"KeyType\": \"HASH\"}, {\"AttributeName\": \"at\", \"KeyType\": \"RANGE\"}], \"TableStatus\": \"ACTIVE\", \"CreationDateTime\": 1798086131.338, \"ProvisionedThroughput\": {\"LastIncreaseDateTime\": 0.0, \"LastDecreaseDateTime\": 0.0, \"NumberOfDecreasesToday\": 0, \"ReadCapacityUnits\": 0, \"WriteCapacityUnits\": 0}, \"TableSizeBytes\": 0, \"ItemCount\": 0, \"TableArn\": \"arn:aws:dynamodb:us-east-1:000000000000:table/orders\", \"BillingModeSummary\": {\"BillingMode\": \"PAY_PER_REQUEST\", \"LastUpdateToPayPerRequestDateTime\": 1798086131.338}, \"DeletionProtectionEnabled\": false, \"Replicas\": [], \"TableId\": \"3b5f43d5-35b8-4b81-9407-3cc40d149334\"}}"
+      }
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=CreateRole&Version=2010-05-08&RoleName=hello-role&AssumeRolePolicyDocument=%7B%22Version%22%3A%222012-10-17%22%2C%22Statement%22%3A%5B%7B%22Effect%22%3A%22Allow%22%2C%22Principal%22%3A%7B%22Service%22%3A%22lambda.amazonaws.com%22%7D%2C%22Action%22%3A%22sts%3AAssumeRole%22%7D%5D%7D",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<CreateRoleResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><CreateRoleResult><Role><Path>/</Path><RoleName>hello-role</RoleName><RoleId>AROAQAAAAAAAG2MC7MI4F</RoleId><Arn>arn:aws:iam::000000000000:role/hello-role</Arn><CreateDate>2026-12-24T04:22:11.487000Z</CreateDate><AssumeRolePolicyDocument>{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"lambda.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}</AssumeRolePolicyDocument></Role></CreateRoleResult><ResponseMetadata><RequestId>ba24aba1-e1aa-41ca-b704-10a0d7329d7c</RequestId></ResponseMetadata></CreateRoleResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/2015-03-31/functions",
+        "body": "{\"FunctionName\":\"hello\",\"Runtime\":\"python3.12\",\"Handler\":\"index.handler\",\"Role\":\"arn:aws:iam::000000000000:role/hello-role\",\"MemorySize\":256,\"Timeout\":10,\"Code\":{\"ZipFile\":\"UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==\"}}",
+        "status": 201,
+        "response": "{\"FunctionName\": \"hello\", \"FunctionArn\": \"arn:aws:lambda:us-east-1:000000000000:function:hello\", \"Runtime\": \"python3.12\", \"Role\": \"arn:aws:iam::000000000000:role/hello-role\", \"Handler\": \"index.handler\", \"CodeSize\": 22, \"Description\": \"\", \"Timeout\": 10, \"MemorySize\": 256, \"LastModified\": \"2026-12-24T04:22:11.501800+0000\", \"CodeSha256\": \"hznHbmgfkAkjuQDJ3w73XPQh05yrtUZQxLmtGbanbYU=\", \"Version\": \"$LATEST\", \"TracingConfig\": {\"Mode\": \"PassThrough\"}, \"RevisionId\": \"61d1081f-ca03-47a1-a462-50fd8803ab4b\", \"State\": \"Pending\", \"StateReason\": \"The function is being created.\", \"StateReasonCode\": \"Creating\", \"PackageType\": \"Zip\", \"Architectures\": [\"x86_64\"], \"EphemeralStorage\": {\"Size\": 512}, \"SnapStart\": {\"ApplyOn\": \"None\", \"OptimizationStatus\": \"Off\"}, \"RuntimeVersionConfig\": {\"RuntimeVersionArn\": \"arn:aws:lambda:us-east-1::runtime:8eeff65f6809a3ce81507fe733fe09b835899b99481ba22fd75b5a7338290ec1\"}, \"LoggingConfig\": {\"LogFormat\": \"Text\", \"LogGroup\": \"/aws/lambda/hello\"}}"
+      },
+      {
+        "method": "GET",
+        "url": "/",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAllMyBucketsResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Owner><DisplayName>webfile</DisplayName><ID>75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a</ID></Owner><Buckets><Bucket><Name>noema-logs</Name><CreationDate>2026-12-24T04:22:11.000Z</CreationDate></Bucket></Buckets></ListAllMyBucketsResult>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?versioning=",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<VersioningConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Status>Enabled</Status></VersioningConfiguration>\n"
+      },
+      {
+        "method": "GET",
+        "url": "/noema-logs?list-type=2&max-keys=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><IsTruncated>false</IsTruncated><Name>noema-logs</Name><Prefix /><MaxKeys>100</MaxKeys><KeyCount>1</KeyCount><Contents><Key>reports/2026.txt</Key><ETag>\"5d41402abc4b2a76b9719d911017c592\"</ETag><Size>5</Size><LastModified>2026-12-24T04:22:11.000Z</LastModified><StorageClass>STANDARD</StorageClass></Contents></ListBucketResult>\n"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListUsers&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListUsersResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListUsersResult><Users /><IsTruncated>false</IsTruncated></ListUsersResult><ResponseMetadata><RequestId>26f16cba-f0a9-45c1-b646-8917e5ac0cdd</RequestId></ResponseMetadata></ListUsersResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListRoles&Version=2010-05-08&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListRolesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListRolesResult><Roles><member><Path>/</Path><RoleName>hello-role</RoleName><RoleId>AROAQAAAAAAAG2MC7MI4F</RoleId><Arn>arn:aws:iam::000000000000:role/hello-role</Arn><CreateDate>2026-12-24T04:22:11.487923Z</CreateDate><AssumeRolePolicyDocument>{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"lambda.amazonaws.com\"},\"Action\":\"sts:AssumeRole\"}]}</AssumeRolePolicyDocument><MaxSessionDuration>3600</MaxSessionDuration></member></Roles><IsTruncated>false</IsTruncated></ListRolesResult><ResponseMetadata><RequestId>4bcc44bd-9bf6-4750-b140-c1c440456296</RequestId></ResponseMetadata></ListRolesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListAttachedRolePolicies&Version=2010-05-08&RoleName=hello-role&MaxItems=100",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListAttachedRolePoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListAttachedRolePoliciesResult><AttachedPolicies /><IsTruncated>false</IsTruncated></ListAttachedRolePoliciesResult><ResponseMetadata><RequestId>aee606d1-c135-43be-a41b-420499f87f7a</RequestId></ResponseMetadata></ListAttachedRolePoliciesResponse>"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "body": "Action=ListPolicies&Version=2010-05-08&Scope=Local&MaxItems=200",
+        "status": 200,
+        "response": "<?xml version='1.0' encoding='utf-8'?>\n<ListPoliciesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListPoliciesResult><Policies /><IsTruncated>false</IsTruncated></ListPoliciesResult><ResponseMetadata><RequestId>b423ebd2-e4a7-443f-8c06-f638ba1f7088</RequestId></ResponseMetadata></ListPoliciesResponse>"
+      },
+      {
+        "method": "GET",
+        "url": "/2015-03-31/functions/?MaxItems=50",
+        "status": 200,
+        "response": "{\"Functions\": [{\"RevisionId\": \"3728ee31-896d-471f-bf76-00dbebade794\", \"FunctionName\": \"hello\", \"FunctionArn\": \"arn:aws:lambda:us-east-1:000000000000:function:hello\", \"LastModified\": \"2026-12-24T04:22:11.501800+0000\", \"Version\": \"$LATEST\", \"Description\": \"\", \"Role\": \"arn:aws:iam::000000000000:role/hello-role\", \"Timeout\": 10, \"Runtime\": \"python3.12\", \"Handler\": \"index.handler\", \"MemorySize\": 256, \"PackageType\": \"Zip\", \"TracingConfig\": {\"Mode\": \"PassThrough\"}, \"EphemeralStorage\": {\"Size\": 512}, \"SnapStart\": {\"ApplyOn\": \"None\", \"OptimizationStatus\": \"Off\"}, \"LoggingConfig\": {\"LogFormat\": \"Text\", \"LogGroup\": \"/aws/lambda/hello\"}, \"Architectures\": [\"x86_64\"], \"CodeSize\": 22, \"CodeSha256\": \"hznHbmgfkAkjuQDJ3w73XPQh05yrtUZQxLmtGbanbYU=\"}]}"
+      },
+      {
+        "method": "POST",
+        "url": "/",
+        "target": "DynamoDB_20120810.ListTables",
+        "body": "{\"Limit\":100}",
+        "status": 200,
+        "response": "{\"TableNames\": []}"
+      }
+    ]
+  ]
+}

@@ -33,6 +33,8 @@ import { handleInsightOperations } from '../features/analytics/application/insig
 import { handleQualityOperations } from '../features/content/application/quality.ts';
 import { handleDashboardOperations } from '../features/analytics/application/dashboard.ts';
 import { handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
+import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
+import { createToolRegistry } from './tool-tasks.ts';
 import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/pedagogy.ts';
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
@@ -306,6 +308,26 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // the pedagogy catalogue: releases and proposed corrections, platform-wide (docs/adr/055)
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
     handlePedagogyOperations(own, { transact: pedagogy, now, newId });
+    // a tool task checked in the learner's own account (docs/adr/057): AWS's own hosts only, the key for that call only
+    handleToolTaskOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      tools: createToolRegistry({
+        fetch: async (u, init) => {
+          const r = await fetch(u, {
+            method: init.method,
+            headers: init.headers,
+            ...(init.body !== undefined ? { body: init.body } : {}),
+            ...(init.signal ? { signal: init.signal } : {}),
+            redirect: 'error',
+          });
+          return { status: r.status, text: () => r.text() };
+        },
+        now,
+      }),
+      deadline: () => AbortSignal.timeout(25_000),
+    });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
     handleRegistryOperations(own, registry, name => name.startsWith('ops.') || own.handled().includes(name));

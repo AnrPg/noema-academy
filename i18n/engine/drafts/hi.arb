@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "क्वेरी के अंदर क्वेरी",
   "engine.act.code.openWorkshop": "कार्यशाला में खोलें",
   "engine.act.code.openWorkshopTip": "इन फ़ाइलों की एक प्रति कोड कार्यशाला में खोलें, जहाँ आप कुछ भी आज़मा सकते हैं",
-  "engine.act.code.debug.framesHidden": "न दिखाई गई कॉल: {n}"
+  "engine.act.code.debug.framesHidden": "न दिखाई गई कॉल: {n}",
+  "engine.act.tool.where": "आप कहाँ काम करते हैं",
+  "engine.act.tool.env.localstack": "इस कंप्यूटर पर (LocalStack, मुफ़्त)",
+  "engine.act.tool.env.real": "मेरे अपने खाते में (पैसे लग सकते हैं)",
+  "engine.act.tool.env.freeAccount": "मेरे मुफ़्त खाते में",
+  "engine.act.tool.hint": "संकेत",
+  "engine.act.tool.check": "मेरा काम जाँचें",
+  "engine.act.tool.needsAccount": "इस चरण के लिए आपका अपना खाता चाहिए।",
+  "engine.act.tool.held": "{total} में से {n} जाँचें सही",
+  "engine.act.tool.cannotCheck": "Noema इस बार आपका काम नहीं जाँच सका। फिर कोशिश करें।",
+  "engine.act.tool.noTools": "टूल वाले कार्य यहाँ उपलब्ध नहीं हैं।",
+  "engine.act.tool.unreachable": "टूल ने जवाब नहीं दिया। क्या LocalStack चल रहा है?",
+  "engine.act.tool.denied": "टूल ने आपका काम दिखाने से मना कर दिया। अपने खाते की अनुमतियाँ जाँचें।",
+  "engine.act.tool.credentialMissing": "पहले अपना खाता जोड़ें।"
 }

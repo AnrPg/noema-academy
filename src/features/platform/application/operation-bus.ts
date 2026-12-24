@@ -23,6 +23,7 @@ import type { OperationDescriptor } from '../../../contracts/operations/descript
 import { checkValue } from '../../../contracts/operations/schema-check.ts';
 import type { OperationResult, Reason, Warning } from '../../../contracts/result/operation-result.ts';
 import type { Clock } from '../../../ports/clock.ts';
+import type { ToolCredential } from '../../../ports/tool.ts';
 
 export interface Principal {
   readonly id: string;
@@ -33,6 +34,11 @@ export interface CallContext {
   readonly principal: Principal;
   readonly correlationId?: string;
   readonly idempotencyKey?: string;
+  /**
+   * The learner's own key for a tool (docs/adr/057), for this call only: it is never part of the input, so the bus never keeps it
+   * with a receipt, and the handler that reads it (learn.check_tool_task) uses it for one observation and drops it.
+   */
+  readonly toolCredential?: ToolCredential;
 }
 export interface HandlerOutput<T = unknown> {
   readonly data: T;

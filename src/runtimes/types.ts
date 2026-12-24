@@ -5,6 +5,7 @@
    the core hands it when the runtime is created. */
 import type { PluginManifest } from '../plugins/index.ts';
 import type { ComputeHost } from './compute.ts';
+import type { ToolGateway } from '../ports/tool.ts';
 
 /** a message of the activity protocol (ACTP.out in engine/src/32_activities.js): what the core reads from a runtime */
 export interface ProtocolMessage {
@@ -66,6 +67,9 @@ export interface RuntimeHost {
       "Open in workshop" opens the activity's own project there, made from these files the first time; the app adds the
       subject and the address of the exercise to come back to */
   openWorkshop?(payload: WorkshopPayload): void;
+  /** the tools of tool-task@1 (docs/TOOL_TASKS.md, ADR 057), only where the app wires them (src/composition/tool-tasks.ts): it
+      prepares, checks and resets a task in the real software, on the device or through our API */
+  readonly tools?: ToolGateway;
 }
 
 /** what code@1 hands the workshop: the activity, its language and the learner's files as they are now */

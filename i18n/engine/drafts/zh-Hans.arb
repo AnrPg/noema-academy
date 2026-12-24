@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "查询中的查询",
   "engine.act.code.openWorkshop": "在工坊中打开",
   "engine.act.code.openWorkshopTip": "在代码工坊中打开这些文件的副本，随意尝试",
-  "engine.act.code.debug.framesHidden": "未显示的调用：{n}"
+  "engine.act.code.debug.framesHidden": "未显示的调用：{n}",
+  "engine.act.tool.where": "在哪里操作",
+  "engine.act.tool.env.localstack": "在这台电脑上（LocalStack，免费）",
+  "engine.act.tool.env.real": "在我自己的账户中（可能产生费用）",
+  "engine.act.tool.env.freeAccount": "在我的免费账户中",
+  "engine.act.tool.hint": "提示",
+  "engine.act.tool.check": "检查我的操作",
+  "engine.act.tool.needsAccount": "这一步需要你自己的账户。",
+  "engine.act.tool.held": "{total} 项检查中通过 {n} 项",
+  "engine.act.tool.cannotCheck": "Noema 这次无法检查你的操作。请重试。",
+  "engine.act.tool.noTools": "此处无法使用工具任务。",
+  "engine.act.tool.unreachable": "工具没有响应。LocalStack 在运行吗？",
+  "engine.act.tool.denied": "工具拒绝显示你的操作。请检查账户权限。",
+  "engine.act.tool.credentialMissing": "请先关联你的账户。"
 }

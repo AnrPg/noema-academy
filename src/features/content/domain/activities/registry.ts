@@ -5,12 +5,14 @@ import { fromBase64, sha256Hex, utf8Bytes, utf8Length } from '../../../../kernel
 import type { CheckEnv } from '../env.ts';
 import { has, isNum, isObj, isStr, list, LOCALE_RE, objs, qv, s, type Obj, type Report } from '../util.ts';
 import { checkCodeItem } from './code.ts';
+import { checkToolTaskItem } from './tool-task.ts';
 import { lintHtml, lintPython } from './lint.ts';
 import {
   APP_ENGINES_MAX,
   CAPS,
   CHECKS_RUNTIMES,
   CODE_RT,
+  TOOL_RT,
   DEFAULT_ENGINE,
   EMBED,
   ENGINES,
@@ -701,6 +703,7 @@ export function createActivityChecks(env: CheckEnv) {
           }
         } else if (rt === H5P) E.push(...checkH5PItem(a, aid, locs, own).map(m => `${w}: ${m}`));
         else if (rt === CODE_RT) E.push(...checkCodeItem(a).map(m => `${w}: ${m}`));
+        else if (rt === TOOL_RT) E.push(...checkToolTaskItem(a).map(m => `${w}: ${m}`));
         const st = a.strings;
         if (rt === H5P && (st == null || (isObj(st) && !Object.keys(st).length))) {
           /* an H5P item keeps its words in content.json (h5pByLocale for the other languages) */

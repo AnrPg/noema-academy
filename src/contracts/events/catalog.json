@@ -2959,6 +2959,29 @@
       }
     },
     {
+      "name": "ToolTaskChecked",
+      "type": "noema.learn.ToolTaskChecked.v1",
+      "context": "C13",
+      "from": ["learn.check_tool_task"],
+      "process": false,
+      "codes": ["ADR 057"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["activityId", "tool", "environment", "passed", "score", "held", "total"],
+        "properties": {
+          "activityId": { "type": "string" },
+          "tool": { "type": "string" },
+          "environment": { "enum": ["real", "free-account"] },
+          "passed": { "type": "boolean" },
+          "score": { "type": "number" },
+          "held": { "type": "integer" },
+          "total": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "TranscriptIssued",
       "type": "noema.grade.TranscriptIssued.v1",
       "context": "C9",

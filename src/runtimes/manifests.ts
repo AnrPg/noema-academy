@@ -33,6 +33,8 @@ const LIST: readonly (readonly [`${string}@${number}`, RuntimeSwitch, (readonly 
   ['h5p@1', 'on'],
   // the coding activity (docs/INTERACTIVE_CODE.md): JavaScript, TypeScript and SQL run anywhere; a Python item needs the website (its failText)
   ['code@1', 'on'],
+  // the task in the real software (docs/TOOL_TASKS.md, ADR 057): opt-in until its screens come with the owner's picks
+  ['tool-task@1', 'opt-in'],
 ];
 
 /** every runtime the registry holds */

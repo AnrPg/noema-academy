@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "Una query dentro una query",
   "engine.act.code.openWorkshop": "Apri nel laboratorio",
   "engine.act.code.openWorkshopTip": "Apri una copia di questi file nel laboratorio di codice, dove puoi provare qualsiasi cosa",
-  "engine.act.code.debug.framesHidden": "Chiamate non mostrate: {n}"
+  "engine.act.code.debug.framesHidden": "Chiamate non mostrate: {n}",
+  "engine.act.tool.where": "Dove lavori",
+  "engine.act.tool.env.localstack": "Su questo computer (LocalStack, gratis)",
+  "engine.act.tool.env.real": "Nel mio account (può costare)",
+  "engine.act.tool.env.freeAccount": "Nel mio account gratuito",
+  "engine.act.tool.hint": "Suggerimento",
+  "engine.act.tool.check": "Controlla il mio lavoro",
+  "engine.act.tool.needsAccount": "Questo passo richiede il tuo account.",
+  "engine.act.tool.held": "{n} controlli su {total} superati",
+  "engine.act.tool.cannotCheck": "Noema non è riuscita a controllare il tuo lavoro. Riprova.",
+  "engine.act.tool.noTools": "Le attività con strumenti non sono disponibili qui.",
+  "engine.act.tool.unreachable": "Lo strumento non ha risposto. LocalStack è in esecuzione?",
+  "engine.act.tool.denied": "Lo strumento ha rifiutato di mostrare il tuo lavoro. Controlla i permessi dell'account.",
+  "engine.act.tool.credentialMissing": "Collega prima il tuo account."
 }

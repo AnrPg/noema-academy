@@ -2097,5 +2097,18 @@
   "engine.workshop.ex.sqlSub.line": "查詢中的查詢",
   "engine.act.code.openWorkshop": "在工坊中開啟",
   "engine.act.code.openWorkshopTip": "在程式工坊中開啟這些檔案的副本，隨意嘗試",
-  "engine.act.code.debug.framesHidden": "未顯示的呼叫：{n}"
+  "engine.act.code.debug.framesHidden": "未顯示的呼叫：{n}",
+  "engine.act.tool.where": "在哪裡操作",
+  "engine.act.tool.env.localstack": "在這台電腦上（LocalStack，免費）",
+  "engine.act.tool.env.real": "在我自己的帳戶中（可能產生費用）",
+  "engine.act.tool.env.freeAccount": "在我的免費帳戶中",
+  "engine.act.tool.hint": "提示",
+  "engine.act.tool.check": "檢查我的操作",
+  "engine.act.tool.needsAccount": "這一步需要你自己的帳戶。",
+  "engine.act.tool.held": "{total} 項檢查中通過 {n} 項",
+  "engine.act.tool.cannotCheck": "Noema 這次無法檢查你的操作。請再試一次。",
+  "engine.act.tool.noTools": "此處無法使用工具任務。",
+  "engine.act.tool.unreachable": "工具沒有回應。LocalStack 在執行嗎？",
+  "engine.act.tool.denied": "工具拒絕顯示你的操作。請檢查帳戶權限。",
+  "engine.act.tool.credentialMissing": "請先連結你的帳戶。"
 }
