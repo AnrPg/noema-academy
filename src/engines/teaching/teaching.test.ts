@@ -87,7 +87,7 @@ test('dialogue@1: a run folds from seed and actions; the best moves score 10 000
   assert.ok(opening.size > 1, 'the seed decides the variant and the order');
 });
 
-test('dialogue@1: a criterion no beat met tells apart is not measured: it stays out of the total (review S2-16)', () => {
+test('dialogue@1: a criterion no beat met tells apart is not measured: it stays out of the total and of the criteria (review S2-16, round 2 S2-R2-10)', () => {
   const flat: DialogueScenario = {
     ...dialogue,
     criteria: [
@@ -102,7 +102,7 @@ test('dialogue@1: a criterion no beat met tells apart is not measured: it stays 
       beat('b2', [{ c: 1 }, { c: -1 }]),
     ],
   };
-  assert.deepEqual(dialogueEngine.result(flat, null, 11, ['o1', 'o1'], null), { criteria: { c: 0, flat: 10_000 }, total: 0 });
+  assert.deepEqual(dialogueEngine.result(flat, null, 11, ['o1', 'o1'], null), { criteria: { c: 0 }, total: 0 });
 });
 
 test('dialogue@1: the debrief maps every branch of each beat met, in the order the run offered them, yours among them', () => {

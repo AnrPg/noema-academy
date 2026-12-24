@@ -228,13 +228,19 @@ const ok = (cond, what) => {
   ok(why(await agent('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 't')) === 'person_discards', 'Claude does not discard it');
   ok(why(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'not_allowed' || code(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'state.not_found', 'nor a learner');
   const disc = await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 't');
-  ok(code(disc) === 'ok' && disc.value.data.status === 'discarded' && (await events('LessonPlanDiscarded')).length === 1, 't discards it (LessonPlanDiscarded)');
+  ok(code(disc) === 'ok' && disc.value.data.plan.status === 'discarded' && disc.value.data.already === false && (await events('LessonPlanDiscarded')).length === 1, 't discards it (LessonPlanDiscarded)');
+  { // a retry from the revision read, past the idempotency receipts, answers the first discard (round 2 S1R2-11)
+    const again = await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 't');
+    ok(code(again) === 'ok' && again.value.data.already === true && again.value.data.plan.status === 'discarded' && again.value.receipt.events[0] === disc.value.receipt.events[0] && (await events('LessonPlanDiscarded')).length === 1, 'discarded again from the same revision: already, the first event, nothing new');
+    ok(why(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'not_allowed' || code(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision }, 'a')) === 'state.not_found', 'but not for a learner');
+    ok(why(await call('plan.discard_draft', { tenantId, planId: d3.plan.id, revision: d3.plan.revision + 1 }, 't')) === 'discarded', 'from another revision: discarded');
+  }
   ok(!(await waiting()).includes(d3.review.ref) && (await waiting()).length === before.length, 'its review item is settled, nothing else');
   const item3 = [...store.db.t.oversight.values()].find(i => i.resultRef === d3.review.ref);
   ok(item3?.status === 'rejected' && item3.decidedBy === 't', 'as rejected, by t');
   ok(!(await call('plan.list_lesson_plans', { tenantId }, 't')).value.data.plans.some(p => p.id === d3.plan.id), 'it leaves t’s plans');
   ok((await call('plan.get_draft', { tenantId, planId: d3.plan.id }, 't')).value.data.review.status === 'discarded', 'its review says discarded');
-  ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: d3.plan.id, revision: disc.value.data.revision }, 't')) === 'discarded', 'and it is never published');
+  ok(why(await call('plan.publish_lesson_plan', { tenantId, planId: d3.plan.id, revision: disc.value.data.plan.revision }, 't')) === 'discarded', 'and it is never published');
 
   /* 10 · an agent cannot bypass the queue with create and update (phase-3 review S1R2-08): its plan waits for review too,
      once however often it changes it, and a manager's rejection stops it as it stops a draft */

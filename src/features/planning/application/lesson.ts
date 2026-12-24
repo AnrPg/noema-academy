@@ -1058,6 +1058,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     });
   });
 
+  /** a plan is discarded once: its event's id comes from the plan's */
+  const discardedId = (planId: string): string => `ev_plan_discarded_${planId}`;
   bus.handle('plan.discard_draft', async (input: { tenantId: string; planId: string; revision: number }, ctx) => {
     const now = d.now();
     return d.transact(ctx.principal.id, async tx => {
@@ -1070,6 +1072,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           }),
         );
       }
+      // discarded again from the revision read (a retry after a lost answer, past the idempotency receipts): the first
+      // answer and the first event's id, nothing written again (phase-3 review round 2 S1R2-11)
+      const seen = await tx.plans.plan(input.planId);
+      if (seen?.tenantId === input.tenantId && seen.status === 'discarded' && seen.revision === input.revision + 1) {
+        const g = await gate(tx, ctx, now, 'plan.discard_draft', input.tenantId, mayPlan, input.planId);
+        if ('error' in g) return err(g.error);
+        if (!mayDiscardPlan(ctx.principal.id, g.m, seen, await teaches(tx, seen.tenantId, seen.classId)))
+          return err(refusal('plan.discard_draft', 'not_allowed'));
+        return ok({ data: { plan: planView(seen), already: true }, events: [discardedId(seen.id)] });
+      }
       const run = await editable(tx, ctx, now, 'plan.discard_draft', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
@@ -1081,9 +1093,9 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       if (!(await tx.plans.discardPlan(p.id, now, p.revision))) return err(stale(p.id, p.revision));
       const discarded = (await tx.plans.plan(p.id)) ?? p;
       await audited(tx, ctx, now, p.tenantId, 'plan.discard_draft', p.id, p.aiRef !== null ? ['ai_draft_rejected'] : []);
-      const e = event(ctx, 'LessonPlanDiscarded', p.id, p.tenantId, { planId: p.id });
+      const e = event(ctx, 'LessonPlanDiscarded', p.id, p.tenantId, { planId: p.id }, discardedId(p.id));
       await tx.outbox.append([e]);
-      return ok({ data: planView(discarded), events: [e.id] });
+      return ok({ data: { plan: planView(discarded), already: false }, events: [e.id] });
     });
   });
 

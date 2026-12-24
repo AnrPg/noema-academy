@@ -69,14 +69,20 @@ before a lesson and to see afterwards how close they were.
   explanation first) keep the stronger (`lower_priority`, or the teacher's codes when the teacher's move wins); when
   exactly one side is a teacher's term, the teacher's side wins and the other is rejected with `teacher_choice`. A move
   that a teacher's term asks for, led by another term, is still flagged `teacher`.
+  Exclusions are resolved greedily in order of strength (changed 2026-12-24, round 2 S2-R2-04): the teacher's moves
+  first, then by level, priority and term; a move stays unless a move already kept excludes it, so a move whose only
+  rival was itself removed by a third is given back (pair by pair, it was lost to a move that is not in the plan). A
+  rejected move names the other terms that asked for it too (`alsoFrom`).
 - **Never silently.** Every answer says `teacherChoicesKept`, worked out by a second check
   (`keepsTeacherChoices`): every term the teacher chose that the catalogue accepts is in the plan as the teacher's, and
   no move a teacher's term asks for was removed by the selector's own levels (policy, learner preference); a higher
   level (law, accommodation, assessment) may remove one, and the rejection shows it to the teacher.
   Every rejection names its level (`from`), what beat it (`by`) and one of the reason codes (`REASON_CODES`).
   `pedagogy.explain_decision` takes the same input and exactly one term or rule, and returns the entries that name it:
-  applied, partly (a chosen term some of whose moves were rejected), rejected (with every code; also a chosen term whose
-  every move was rejected) or absent. Learners may ask it (why their preference was refused); previews are
+  applied, partly (a chosen term some of whose moves were rejected), kept_without_moves (a chosen term still in the plan,
+  as a label, whose every move was rejected; version 1.1.0, round 2 S2-R2-15 — it was `rejected`, which said the term had
+  left the plan), rejected (with every code) or absent. A term's rejections are the moves it led and those it asked for
+  too (`alsoFrom`). Learners may ask it (why their preference was refused); previews are
   for teachers and managers.
 - **Teacher predictions** (`plan.record_class_prediction`, `plan.list_class_predictions`, `inst.class_predictions`).
   Before a lesson a teacher of the class predicts, in basis points, how many of the class will get an exercise or a

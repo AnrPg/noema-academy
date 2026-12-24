@@ -4,13 +4,13 @@ Generated from the operation registry. Do not edit.
 
 ## `pedagogy.explain_decision`
 
-Why the selector applied or rejected one term or one move of a plan: the entries that name it, with their level, the term that led to it and every reason code. The same input as pedagogy.preview_plan, and the term or rule asked about.
+Why the selector applied or rejected one term or one move of a plan: the entries that name it, with their level, the term that led to it and every reason code; a chosen term whose every move was removed is kept_without_moves (it stays in the plan as a label). The same input as pedagogy.preview_plan, and the term or rule asked about.
 
 | | |
 |---|---|
 | Kind | query |
 | Context | C16 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/pedagogy/explain-decision` |
 | MCP | — |
 | Scopes | `pedagogy:read` |
@@ -231,6 +231,7 @@ Output:
       "enum": [
         "applied",
         "partly",
+        "kept_without_moves",
         "rejected",
         "absent"
       ]
@@ -441,6 +442,14 @@ Output:
           },
           "teacher": {
             "type": "boolean"
+          },
+          "alsoFrom": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 80
+            }
           }
         },
         "required": [
@@ -3893,6 +3902,14 @@ Output:
           },
           "teacher": {
             "type": "boolean"
+          },
+          "alsoFrom": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 80
+            }
           }
         },
         "required": [

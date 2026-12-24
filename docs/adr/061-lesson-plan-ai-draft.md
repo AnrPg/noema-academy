@@ -61,6 +61,11 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   a record). Discarding an AI draft settles its pending review item as rejected by that person, so abandoned drafts do
   not wait in the managers' queue for ever. A person's decision: an agent's call is refused (`person_discards`). Event
   `LessonPlanDiscarded` (ids only).
+  Round 2 (S1R2-09, S1R2-11): it is not an MCP tool (every MCP call is an agent's, which it always refuses); version
+  1.1.0 answers `{ plan, already }`, and a retry from the revision read of a plan it discarded answers the first
+  discard (`already: true`, the event's id `ev_plan_discarded_<plan>`, nothing written again), as
+  `plan.publish_lesson_plan` does; `plan.publish_lesson_plan` declares its concurrency (`If-Match`) like its siblings
+  (S1R2-10).
 - **`plan.get_draft`** (query, 1.1.0): the draft, its check and its review — `awaiting_approval` (with the queue item
   when the caller sees it), `approved` (by whom, when), `rejected` (a manager rejected it) or `discarded` — for its author, the teachers of its class and the managers; never a
   learner; a plan without the mark is no draft (`state.not_found`).

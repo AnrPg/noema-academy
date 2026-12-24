@@ -140,6 +140,16 @@ test('search: any language, accents and case ignored, best first, filters', () =
   // an apostrophe joins its word: "Bloom's" is found by "blooms" (review S2-20)
   assert.equal(searchKey('Bloom’s revised taxonomy'), 'blooms revised taxonomy');
   assert.equal(searchKey("Fink's taxonomy"), 'finks taxonomy');
+  // a French elision is a word break: its word is found with or without the article (round 2 S2-R2-07)
+  assert.equal(searchKey('Grille d’évaluation'), 'grille d evaluation');
+  const fr = indexRelease({
+    ...rich(),
+    terms: rich().terms.map(t =>
+      t.id === 'predict-observe-explain' ? { ...t, name: { ...t.name, fr: 'Théorie cognitive de l’apprentissage multimédia' } } : t,
+    ),
+  });
+  for (const q of ['apprentissage multimédia', 'l’apprentissage', "l'apprentissage multimedia", 'de l’apprentissage'])
+    assert.ok((fr.search(q).hits[0]?.score ?? 0) > 20 && fr.search(q).hits[0]?.term.id === 'predict-observe-explain', q);
   assert.deepEqual(i.search('bloom', { axis: 'technique' }), { hits: [], total: 0 });
   assert.deepEqual(i.search('   '), { hits: [], total: 0 });
   assert.equal(i.termsOn('planning-model').length, 1);

@@ -422,7 +422,7 @@ const ok = (cond, what) => {
     'a higher level may remove the teacher’s move, and the teacher is shown it',
   );
   const whyAcc = (await call('pedagogy.explain_decision', { ...acc, term: 'worked-example' }, 't')).value?.data;
-  ok(whyAcc?.decision === 'rejected', 'a chosen term whose every move was rejected is explained as rejected, not applied');
+  ok(whyAcc?.decision === 'kept_without_moves', 'a chosen term whose every move was rejected is explained as kept_without_moves (in the plan, no move), not applied');
 
 
   ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);

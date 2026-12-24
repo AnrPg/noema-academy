@@ -92,6 +92,8 @@ export interface Rejection {
   readonly code: ReasonCode;
   /** it was the teacher's own choice: the teacher is shown it */
   readonly teacher: boolean;
+  /** a move: other chosen terms that asked for it too (phase-3 review round 2 S2-R2-15) */
+  readonly alsoFrom?: readonly string[];
 }
 export interface PlanDecision {
   readonly terms: readonly ChosenTerm[];
@@ -200,6 +202,8 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
     return x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2];
   };
   const byRule = new Map<string, { move: Move; from: string[]; teacher: boolean }>();
+  const alsoOf = (e: { from: string[] }): { alsoFrom?: readonly string[] } =>
+    e.from.length ? { alsoFrom: [...new Set(e.from)].sort() } : {};
   const labels: string[] = [];
   for (const t of terms) {
     const b = bound.get(t.term);
@@ -240,6 +244,7 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
         by: top.level,
         code: top.level as ReasonCode,
         teacher: entry.teacher,
+        ...alsoOf(entry),
       });
     } else
       for (const f of against)
@@ -254,13 +259,29 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
         });
   }
 
-  // 5. moves that exclude each other: the stronger stays — and when exactly one side is the teacher's, the teacher's
-  //    (its level is never below the selector's own, so this only makes the promise explicit)
+  // 5. moves that exclude each other, resolved greedily in order of strength (phase-3 review round 2 S2-R2-04): the
+  //    teacher's first, then by level, priority and term; a move stays unless a move already kept excludes it. (Pair
+  //    by pair, a move removed by a rival that a third move removes later was lost although nothing it excludes stays.)
+  //    When exactly one side is the teacher's, the teacher's wins — its level is never below the selector's own, so this
+  //    only makes the promise explicit.
+  const excludes = new Map<string, Set<string>>();
   for (const [a, b] of EXCLUSIVE_RULES) {
-    const x = byRule.get(a);
-    const y = byRule.get(b);
-    if (!x || !y) continue;
-    const [win, lose] = x.teacher !== y.teacher ? (x.teacher ? [x, y] : [y, x]) : stronger(x.move, y.move) ? [x, y] : [y, x];
+    if (!excludes.has(a)) excludes.set(a, new Set());
+    if (!excludes.has(b)) excludes.set(b, new Set());
+    excludes.get(a)?.add(b);
+    excludes.get(b)?.add(a);
+  }
+  const strongestFirst = [...byRule.values()].sort((x, y) =>
+    x.teacher !== y.teacher ? (x.teacher ? -1 : 1) : stronger(x.move, y.move) ? -1 : stronger(y.move, x.move) ? 1 : 0,
+  );
+  const kept: typeof strongestFirst = [];
+  for (const lose of strongestFirst) {
+    const rivals = excludes.get(lose.move.rule);
+    const win = rivals ? kept.find(k => rivals.has(k.move.rule)) : undefined;
+    if (!win) {
+      kept.push(lose);
+      continue;
+    }
     byRule.delete(lose.move.rule);
     rejected.push({
       what: 'move',
@@ -275,6 +296,7 @@ export function selectPlan(input: PlanInput, bindings: readonly PedagogyBinding[
             ? 'teacher_choice'
             : 'lower_priority',
       teacher: lose.teacher,
+      ...alsoOf(lose),
     });
   }
 
@@ -318,7 +340,8 @@ export interface Explanation {
    * rejected; rejected: with its reasons (a term: also when it is chosen but every move it asked for was rejected);
    * absent: nothing asked for it
    */
-  readonly decision: 'applied' | 'partly' | 'rejected' | 'absent';
+  /** kept_without_moves: a chosen term still in the plan (a label) whose every move was removed */
+  readonly decision: 'applied' | 'partly' | 'kept_without_moves' | 'rejected' | 'absent';
   readonly terms: readonly ChosenTerm[];
   readonly moves: readonly Move[];
   readonly rejected: readonly Rejection[];
@@ -332,8 +355,11 @@ export function explain(d: PlanDecision, about: { term?: string; rule?: string }
       (about.rule !== undefined && m.rule === about.rule) ||
       (about.term !== undefined && (m.term === about.term || m.alsoFrom?.includes(about.term))),
   );
+  // a term's rejections: the moves it led and those it asked for too (alsoFrom), phase-3 review round 2 S2-R2-15
   const rejected = d.rejected.filter(
-    r => (about.rule !== undefined && r.rule === about.rule) || (about.term !== undefined && r.term === about.term),
+    r =>
+      (about.rule !== undefined && r.rule === about.rule) ||
+      (about.term !== undefined && (r.term === about.term || r.alsoFrom?.includes(about.term))),
   );
   let decision: Explanation['decision'];
   if (about.rule !== undefined) decision = moves.some(m => m.rule === about.rule) ? 'applied' : rejected.length ? 'rejected' : 'absent';
@@ -341,7 +367,7 @@ export function explain(d: PlanDecision, about: { term?: string; rule?: string }
   else {
     // a chosen term is applied only as far as its moves are: the moves it asked for that were rejected count against it
     const lost = rejected.some(r => r.what === 'move');
-    decision = !lost ? 'applied' : moves.length ? 'partly' : 'rejected';
+    decision = !lost ? 'applied' : moves.length ? 'partly' : 'kept_without_moves';
   }
   return {
     about: { ...(about.term !== undefined ? { term: about.term } : {}), ...(about.rule !== undefined ? { rule: about.rule } : {}) },

@@ -626,20 +626,23 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['LessonPlanPublished'],
     examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
     runs: 'server',
+    expectedRevision: true,
   }),
   command({
     name: 'plan.discard_draft',
+    // 1.1.0: output { plan, already }; a retry from the revision read answers the first discard (round 2 S1R2-11)
+    version: '1.1.0',
     context: 'C5',
     summary:
-      'Discard a draft lesson plan from the revision read: it is never published and leaves the lists of plans (it stays as a record). An AI draft’s pending review item is settled as rejected by the person who discards it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused.',
+      'Discard a draft lesson plan from the revision read: it is never published and leaves the lists of plans (it stays as a record). An AI draft’s pending review item is settled as rejected by the person who discards it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again from the same revision, it answers the first discard (already: true).',
     audiences: ['teacher', 'admin'],
     input: obj(changeRef, ['tenantId', 'planId', 'revision']),
-    output: plan,
+    output: obj({ plan, already: bool() }, ['plan', 'already']),
     errors: [...PLAN_ERRORS],
     emits: ['LessonPlanDiscarded'],
     examples: example('An abandoned draft', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2 }),
     runs: 'server',
-    mcp: true,
+    // not on MCP (phase-3 review round 2 S1R2-09): every MCP call is an agent's, and discarding is a person's decision
     expectedRevision: true,
   }),
   /* ---------- an AI draft for review (PD2-AI, docs/adr/061) ---------- */

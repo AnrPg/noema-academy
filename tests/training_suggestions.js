@@ -210,6 +210,18 @@ const ok = (cond, what) => {
   const el = (await call('tdev.get_training_suggestions', { tenantId, locale: 'ru' }, 't')).value.data;
   ok(el.suggestions[0].scenarios[0].title !== mis.scenarios[0].title, 'the scenarios’ titles in the language asked');
 
+  { // the window: answers older than 8 weeks no longer suggest anything (SUGGESTION_WINDOW_MS, round 2 S2-R2-12)
+    const { SUGGESTION_WINDOW_MS } = await src('features/teacher-dev/application/training.ts');
+    const was = now;
+    now = T + SUGGESTION_WINDOW_MS;
+    const inside = (await sug('t')).value.data.suggestions.map(x => x.code);
+    now = T + 501 + SUGGESTION_WINDOW_MS;
+    const late = (await sug('t')).value.data.suggestions.map(x => x.code);
+    now = was;
+    ok(inside.includes('misconceptions_in_class') && inside.includes('learners_need_help'), `on the window's last day the pattern still suggests (${inside.join(', ')})`);
+    ok(late.join() === 'first_steps', `8 weeks later an old pattern suggests nothing (${late.join(', ')})`);
+  }
+
   // the diagnostic profile feeds them: a weak criterion becomes a suggestion
   const sim = (await call('tdev.start_simulation', { tenantId, scenarioId: 'decimals-larger', seed: 3 }, 't')).value.data;
   const s1 = (await call('tdev.act', { tenantId, simulationId: sim.id, choice: sim.view.bank[0].id }, 't')).value.data;

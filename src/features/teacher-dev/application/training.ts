@@ -233,6 +233,8 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         // and only while lesson planning is on (its plans are hidden while it is off: S2-10)
         const plan = input.planId !== undefined && (await featureOn(tx, input.tenantId, 'plan')) ? await tx.plans.plan(input.planId) : null;
         if (input.planId !== undefined && plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+        // a discarded plan is never taught: nothing to rehearse (phase-3 review round 2 S2-R2-16)
+        if (plan?.status === 'discarded') return err(rule('discarded', 'a discarded lesson plan is not rehearsed'));
         const title = (input.title?.trim() || plan?.title.trim() || '').slice(0, MAX_REHEARSAL_TITLE);
         if (!title) return err(rule('title', 'a rehearsal has a title'));
         const planTerms = plan ? Object.values(plan.pedagogy.terms).flat() : [];

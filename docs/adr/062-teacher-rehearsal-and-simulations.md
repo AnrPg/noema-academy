@@ -20,7 +20,8 @@ nothing produced by AI reaching a learner.
   composition root hands the engines to the feature by id. Two engines: `dialogue@1` (a classroom situation in beats,
   one teaching move per beat; moves move the scenario's own criteria; the score per criterion is the share of the
   distance from the worst to the best path, 0 … 10 000; a criterion that no beat met tells apart was not measured on
-  that path: it shows 10 000 but stays out of the total, and `scenarioProblems` refuses a criterion that no beat of the
+  that path: it stays out of the total and is left out of `criteria` (round 2 S2-R2-10: it showed 10 000, a full bar for
+  something not assessed; the debrief draws no bar for it), and `scenarioProblems` refuses a criterion that no beat of the
   scenario tells apart at all — review S2-16) and `diagnosis@1` (ADR 063).
 - **A seeded PRNG, and nothing else**: mulberry32 (`src/engines/teaching/prng.ts`), with a stream per purpose (the beat's
   variant, the order of its options, …) drawn from the seed and a label (FNV-1a). No clock and no `Math.random` in the
@@ -102,7 +103,7 @@ nothing produced by AI reaching a learner.
   a title or terms are given too. The rehearsal keeps the plan's id (`planId`, the column `plan_id` of
   `cloud/sql/institutions/037_teacher_dev_plans.sql`; `RehearsalStarted` carries it, an id); the plan's phases are read
   again when the rehearsal is shown, so it never shows a plan its teacher may no longer read. A rehearsal still never
-  changes.
+  changes. A discarded plan is never taught, so it is not rehearsed (rule `discarded`; round 2 S2-R2-16).
 - `tdev.get_rehearsal` also answers the runs not yet over (`unfinished`, the latest five: id, scenario, title, engine,
   steps taken) for "Continue", and the number of the teacher's rehearsals (`progress.rehearsals`).
 - The debrief of `dialogue@1` maps every branch of each beat met (`options`, in the order the run offered them: the move,

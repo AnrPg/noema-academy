@@ -252,6 +252,12 @@ const ok = (cond, what) => {
     'a plan another teacher may not read is not rehearsed',
   );
   ok(why(await call('tdev.start_rehearsal', { tenantId }, 't')) === 'title', 'a rehearsal names a plan or a title');
+  { // a discarded plan is not rehearsed (round 2 S2-R2-16)
+    const gone = { ...plan, id: 'lp_rehearse_gone' };
+    await store.transact('t', async tx => { await tx.plans.createPlan(gone); await tx.plans.discardPlan(gone.id, now, gone.revision); });
+    const r = await call('tdev.start_rehearsal', { tenantId, planId: gone.id }, 't');
+    ok(why(r) === 'discarded', 'a discarded plan is not rehearsed');
+  }
   const named = await call('tdev.start_rehearsal', { tenantId, planId: plan.id, title: 'My own words', terms: ['wait-time'] }, 't');
   ok(named.value.data.title === 'My own words' && named.value.data.terms.join() === 'wait-time', 'a title and terms given replace the plan’s');
 

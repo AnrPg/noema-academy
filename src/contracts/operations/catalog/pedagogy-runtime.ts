@@ -128,6 +128,7 @@ const rejection = obj(
     by: LEVEL,
     code: REASON,
     teacher: bool(),
+    alsoFrom: arr(TERM),
   },
   ['what', 'from', 'code', 'teacher'],
 );
@@ -346,9 +347,12 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'pedagogy.explain_decision',
+    // 1.1.0: decision kept_without_moves (a chosen term whose every move was removed); a term's rejections include the
+    // moves it asked for too (alsoFrom), phase-3 review round 2 S2-R2-15
+    version: '1.1.0',
     context: 'C16',
     summary:
-      'Why the selector applied or rejected one term or one move of a plan: the entries that name it, with their level, the term that led to it and every reason code. The same input as pedagogy.preview_plan, and the term or rule asked about.',
+      'Why the selector applied or rejected one term or one move of a plan: the entries that name it, with their level, the term that led to it and every reason code; a chosen term whose every move was removed is kept_without_moves (it stays in the plan as a label). The same input as pedagogy.preview_plan, and the term or rule asked about.',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj({ ...planInput, term: TERM, rule: RULE }, ['tenantId', 'choices']),
     output: obj(
@@ -356,7 +360,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
         policy: POLICY_REF,
         release: RELEASE,
         about: obj({ term: TERM, rule: RULE }),
-        decision: oneOf(['applied', 'partly', 'rejected', 'absent']),
+        decision: oneOf(['applied', 'partly', 'kept_without_moves', 'rejected', 'absent']),
         terms: arr(chosenTerm),
         moves: arr(move),
         rejected: arr(rejection),

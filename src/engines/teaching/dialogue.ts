@@ -74,8 +74,12 @@ function score(s: DialogueScenario, steps: readonly Step[]): SimulationResult {
       best += Math.max(...e);
       worst += Math.min(...e);
     }
-    criteria[c.id] = best === worst ? BP : Math.round(((got - worst) / (best - worst)) * BP);
-    if (best !== worst) measured.push(criteria[c.id] ?? BP);
+    // a criterion this path never measured (every move of its beats alike for it) is left out, not reported as full
+    // marks: the debrief draws no bar for it (phase-3 review round 2 S2-R2-10)
+    if (best === worst) continue;
+    const v = Math.round(((got - worst) / (best - worst)) * BP);
+    criteria[c.id] = v;
+    measured.push(v);
   }
   return { criteria, total: measured.length ? Math.round(measured.reduce((a, b) => a + b, 0) / measured.length) : BP };
 }

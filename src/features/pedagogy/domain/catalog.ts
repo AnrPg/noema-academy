@@ -224,8 +224,11 @@ export function searchKey(text: string): string {
       .toLowerCase()
       .replace(/ς/g, 'σ')
       .replace(/ё/g, 'е')
-      // an apostrophe joins its word ("Bloom's" → "blooms"), it does not split it
-      .replace(/['’ʼ]/g, '')
+      // the English possessive joins its word ("Bloom's" → "blooms"); every other apostrophe is a word break, so a
+      // French elision keeps its word ("l’apprentissage" → "l apprentissage", found by "apprentissage";
+      // phase-3 review round 2 S2-R2-07)
+      .replace(/(\p{L})['’ʼ]s(?![\p{L}\p{N}])/gu, '$1s')
+      .replace(/['’ʼ]/g, ' ')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
   );
