@@ -71,6 +71,10 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   quick navigation; a copy, as the runtime changes its objects in place) and writes no KV row; events of another device or tab (`onChange`, never the page's
   own) read the open course's learner again in place. While the progress is not open (the log could not be opened) the old
   KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
+  (2026-12-24, review P1-R1-01: the progress is open only once the account's events were read and its old records moved in;
+  when either fails `open` returns `languages.unavailable`, `isOpen` stays false — the KV path above — and the loader tells
+  the learner (`loader.languages.unavailable`); the next start tries again. A later migration of an older app's rows that
+  fails leaves it open: the rows stay in the KV and the next run moves them.)
 - **Courses service.** `src/features/languages/application/courses.ts` reads a course's progress, settings and prefs from
   the log while it is open on the account, and `setCourseLang` writes the prefs there.
 - **Durability.** An event is in the page's fold at once and stored in IndexedDB in the background (the learning log's

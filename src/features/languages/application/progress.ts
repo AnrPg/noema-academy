@@ -66,6 +66,8 @@ const PREFIX = (account: string): string => `noema1:${account}:`;
 export class LanguageProgress {
   readonly #d: LanguageProgressDeps;
   #account: string | null = null;
+  /** The account's progress was read and its old records moved in: only then is it open (isOpen), else the KV path stays. */
+  #ready = false;
   #fold = new LanguageFold();
   #unwatch: Unsubscribe | null = null;
   #refolding: Promise<void> | null = null;
@@ -79,15 +81,18 @@ export class LanguageProgress {
     this.#d = deps;
   }
 
+  /** The account the progress is open on (null: not open). */
   get account(): string | null {
-    return this.#account;
+    return this.#ready ? this.#account : null;
   }
 
-  /** The account's language progress: its old records moved into the log, its events folded → how many events moved now. */
+  /** The account's language progress: its old records moved into the log, its events folded → how many events moved now.
+      Open only when both succeed: a failure leaves it closed (isOpen false), so the runtime keeps the KV records (ADR 053),
+      and is returned as languages.unavailable (the caller tells the learner). */
   async open(account: string): AsyncResult<{ migrated: number; unknown: string[] }> {
     if (this.#d.log.account !== account)
       return err(new NoemaError('events.closed', 'the learning log is not open for ' + account.slice(0, 80)));
-    this.#unwatch?.();
+    this.#close();
     this.#account = account;
     this.#unwatch = this.#d.log.onChange((events, why) => {
       if (this.#account !== this.#d.log.account) return;
@@ -99,8 +104,27 @@ export class LanguageProgress {
       if (!this.#own) this.#tell(coursesOf(events));
     });
     const all = await this.#foldAll(account);
-    if (!all.ok) return all;
-    return this.migrate(account);
+    const moved = all.ok ? await this.migrate(account) : all;
+    if (this.#account !== account) return err(new NoemaError('events.closed', 'the language progress was opened for another account'));
+    if (!moved.ok) {
+      this.#close();
+      return err(
+        new NoemaError('languages.unavailable', 'the language progress could not be opened on the learning log: ' + moved.error.message, {
+          cause: moved.error,
+        }),
+      );
+    }
+    this.#ready = true;
+    return moved;
+  }
+
+  /** Closed: nothing folded, the runtime on the KV records. */
+  #close(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
+    this.#account = null;
+    this.#ready = false;
+    this.#fold = new LanguageFold();
   }
 
   /** Moves what the old KV records hold and the log lacks (idempotent) → how many events were added. */
@@ -231,7 +255,7 @@ export class LanguageProgress {
   }
 
   #record<T extends EventType>(draft: EventDraft<T>): Result<LearningEvent<T>> {
-    if (!this.#account || this.#account !== this.#d.log.account)
+    if (!this.#account || !this.#ready || this.#account !== this.#d.log.account)
       return err(new NoemaError('events.closed', 'the language progress is not open'));
     this.#own = true;
     try {
@@ -243,7 +267,7 @@ export class LanguageProgress {
 
   /** Is the progress open on this account (the runtime records here)? */
   isOpen(account: string): boolean {
-    return this.#account === account && this.#d.log.account === account;
+    return this.#ready && this.#account === account && this.#d.log.account === account;
   }
 
   /** Calls `f(courses)` when courses' progress changed by events this service did not record (another device or tab, a

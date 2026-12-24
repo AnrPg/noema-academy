@@ -147,9 +147,10 @@ export function settingsCopy(core: Phase2Bridge, KV: AccountKv) {
         core.errors.report(e, { where: 'loader.learning.open', severity: 'error', notify: true });
         return false;
       }
-      // the language courses' progress on the log (ADR 053): the old s:lang: records moved in once, then folded
+      // the language courses' progress on the log (ADR 053): the old s:lang: records moved in once, then folded. When it
+      // cannot be opened it stays closed, the courses keep the device's KV copy, and the learner is told (languages.unavailable)
       await core.languages?.progress?.open(acc).catch((e: unknown) => {
-        core.errors.report(e, { where: 'loader.languages.progress', severity: 'error' });
+        core.errors.report(e, { where: 'loader.languages.progress', severity: 'error', notify: true });
       });
       L.settingsWritten(read(KV.accountKey('settings', acc))); // what was written while the log was closed (a pull, a restore into this profile)
       write(acc, L.settings());
