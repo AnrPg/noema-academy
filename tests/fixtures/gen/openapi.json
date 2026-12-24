@@ -18178,7 +18178,7 @@
       }
     },
     "/v1/enrol/get-invitation": {
-      "get": {
+      "post": {
         "operationId": "enrol.get_invitation",
         "summary": "An invitation: by its code, what it leads to (the tenant’s name and kind, the role, whether it can still be used), for anyone signed in; by its id, the whole invitation, for the one who made it or a manager.",
         "tags": [
@@ -18195,37 +18195,33 @@
             ]
           }
         ],
-        "parameters": [
-          {
-            "name": "input",
-            "in": "query",
-            "required": true,
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "minLength": 8,
-                      "maxLength": 16,
-                      "pattern": "^[A-Za-z0-9 -]+$"
-                    },
-                    "tenantId": {
-                      "type": "string",
-                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
-                    },
-                    "invitationId": {
-                      "type": "string",
-                      "pattern": "^iv_[A-Za-z0-9_-]{6,64}$"
-                    }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 16,
+                    "pattern": "^[A-Za-z0-9 -]+$"
                   },
-                  "additionalProperties": false
-                }
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "invitationId": {
+                    "type": "string",
+                    "pattern": "^iv_[A-Za-z0-9_-]{6,64}$"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "The operation result",

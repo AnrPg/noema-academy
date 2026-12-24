@@ -12,7 +12,7 @@
  *
  * Tokens are "fake:<person id>": the fake's verifier takes them as that person, with a signed-in person's scopes.
  */
-import { createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
+import { BODY_QUERIES, createClient, OPERATION_KINDS, type NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { ok } from '../kernel/result.ts';
 import type { Role } from '../contracts/tenancy.ts';
 import { DPA_VERSION } from '../contracts/consent.ts';
@@ -85,6 +85,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
       fetch: req => api.fetch(req),
       token: () => Promise.resolve(service ? 'fake-service:' + person : fakeToken(person)),
       kindOf: op => OPERATION_KINDS[op],
+      inBody: op => BODY_QUERIES.has(op),
       newKey: () => `key-${newId()}`,
       sleep: () => Promise.resolve(),
     });

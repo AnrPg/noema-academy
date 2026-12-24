@@ -13,7 +13,7 @@
 import { sha256Hex, utf8Length, utf8Text } from '../../kernel/bytes.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import { toProblem } from '../../kernel/failure.ts';
-import { httpMethod, httpPath } from '../../contracts/operations/transport.ts';
+import { httpMethod, httpPath, inputInUrl } from '../../contracts/operations/transport.ts';
 import type { OperationDescriptor } from '../../contracts/operations/descriptor.ts';
 import type { RateDecision } from '../../ports/rate-limit.ts';
 import { invoke, principalOf, served, type ServerDeps } from '../invoke.ts';
@@ -97,7 +97,7 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
   };
 
   const readInput = async (req: Request, op: OperationDescriptor, url: URL): Promise<unknown> => {
-    if (op.kind === 'query') {
+    if (inputInUrl(op)) {
       const raw = url.searchParams.get('input');
       if (raw === null) return {};
       if (utf8Length(raw) > maxBody)
@@ -234,6 +234,14 @@ export function createHttpApi(d: ServerDeps, o: HttpOptions): HttpApi {
       if (!call.result.ok) return problem(call.result.error, headers, correlationId, url.pathname);
       const result = call.result.value;
 
+      if (op.kind === 'query' && op.sensitiveInput) {
+        // a secret's answer is kept nowhere (S1-21)
+        const body = head ? null : result;
+        return new Response(body === null ? null : JSON.stringify(body), {
+          status: 200,
+          headers: { 'content-type': 'application/json', ...headers, 'cache-control': 'no-store' },
+        });
+      }
       if (op.kind === 'query') {
         // a weak validator over everything a client may cache (the receipt changes on every call and is left out)
         const cached = [result.data, result.reasons, result.nextActions, result.warnings, result.provenance];

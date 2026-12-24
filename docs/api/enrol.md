@@ -574,7 +574,7 @@ An invitation: by its code, what it leads to (the tenant’s name and kind, the 
 | Kind | query |
 | Context | C3 |
 | Version | 1.0.0 |
-| HTTP | `GET /v1/enrol/get-invitation` |
+| HTTP | `POST /v1/enrol/get-invitation` |
 | MCP | `noema_enrol_get_invitation` |
 | Scopes | `enrol:read` |
 | Emits | — |

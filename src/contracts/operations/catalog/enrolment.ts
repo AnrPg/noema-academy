@@ -89,6 +89,8 @@ export const ENROLMENT_OPERATIONS: readonly OperationDescriptor[] = [
     examples: [{ title: 'Where does this code lead?', audience: 'learner', input: { code: 'K7MX-3QPA' } }],
     runs: 'server',
     mcp: true,
+    // the code lets anyone in: it never goes into a URL (phase-2 review S1-21)
+    sensitiveInput: true,
   }),
   command({
     name: 'enrol.accept_invitation',

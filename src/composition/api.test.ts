@@ -589,6 +589,16 @@ test('S1-07: a token issued to an agent’s client is an agent’s over HTTP too
   assert.equal((await a.fetch(new Request(`${BASE}/readyz`))).status, 503);
 });
 
+test('S1-21: an invitation code never goes into a URL: the preview is a POST with a body, never cached', async () => {
+  const a = createApi({}, { verifier, now: () => NOW });
+  const byGet = await a.fetch(get('/v1/enrol/get-invitation', { code: 'K7MX3QPA' }));
+  assert.equal(byGet.status, 405);
+  const r = await a.fetch(post('/v1/enrol/get-invitation', { code: 'K7MX3QPA' }));
+  // no such code here: the answer comes from the operation, not from the router
+  assert.notEqual(r.status, 405);
+  assert.equal(r.headers.get('etag'), null);
+});
+
 test('the OTLP headers setting (Grafana Cloud: Authorization=Basic …)', () => {
   assert.deepEqual(otlpHeaders('Authorization=Basic%20abc%3D%3D, x-scope=t1'), { Authorization: 'Basic abc==', 'x-scope': 't1' });
   assert.deepEqual(otlpHeaders(undefined), {});
