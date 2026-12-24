@@ -38,7 +38,7 @@ export type ListDir = (relDir: string) => string[];
 const obj = <T>(x: unknown): T | null => (x && typeof x === 'object' ? (x as T) : null);
 
 /** What the app needs of a phenomenon (the catalogue keeps more: model, gaps …). */
-const trimPhenomenon = (p: Phenomenon): Phenomenon => ({
+export const trimPhenomenon = (p: Phenomenon): Phenomenon => ({
   id: p.id,
   title: p.title,
   area: p.area,

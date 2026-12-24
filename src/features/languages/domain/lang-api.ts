@@ -89,3 +89,38 @@ export { autoGenerators, P5_TYPES } from './lang-grammar.ts';
 export { glossKey, hash36, meaningKeyOf, seeded } from './lang-poly.ts';
 // P7 — production and reading (lang-prod.ts; the rest of the section is still in engine/langcore.js)
 export { clockOf, dateOf, MONTHS, WEEKDAYS } from './lang-prod.ts';
+// P8 — through Claude: account courses, tasks, checks, merges (lang-claude.ts, built on the validator's validate*.ts)
+export {
+  applyAnswer as applyLangAnswer,
+  checkAnswer as checkLangAnswer,
+  checkPackage as checkLangPackage,
+  applyPackage as langApplyPackage,
+  applyPatch as langApplyPatch,
+  claimKey as langClaimKey,
+  coursePaths as langCoursePaths,
+  emptyPatch as langEmptyPatch,
+  inboxKey as langInboxKey,
+  LANGJOBS,
+  libraryRecord as langLibraryRecord,
+  merged as langMerged,
+  message as langMessage,
+  needs as langNeeds,
+  newCourse as langNewCourse,
+  newCourseId as langNewCourseId,
+  next as langNext,
+  openTasks as langOpenTasks,
+  packageGuide as langPackageGuide,
+  packagePlan as langPackagePlan,
+  packKey as langPackKey,
+  packPath as langPackPath,
+  queueNight as langQueueNight,
+  queueTask as langQueue,
+  refillRequest as langRefillRequest,
+  settle as langSettle,
+  byId as langTaskById,
+  taskSpec as langTaskSpec,
+  taskText as langTaskText,
+  wordLines as langWordLines,
+  work as langWork,
+} from './lang-claude.ts';
+export { orderConflicts as langOrderConflicts } from './validate-order.ts';
