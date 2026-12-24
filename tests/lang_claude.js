@@ -1,6 +1,6 @@
 /* P8 — language courses through Claude (docs/LANGUAGES.md §7.4, §10.1): engine/langcore.js (tasks, checks, merges),
    tools/lang_course.py + tools/validate_lang.py (the checks Claude runs), the connector (src/connector, run
-   in-process) and the app (engine/lang/95_claude.js + the loader hooks) in a browser against the Supabase emulator.
+   in-process) and the app (NoemaCore.languages.claude, the Lit screens of src/ui/screens/languages/lang-claude.ts, the Languages tab src/composition/shell/languages.ts) inside the frame in a browser against the Supabase emulator.
      A. langcore over the mini course: a new account course, the core (D13 against a library course, cycles, missing
         declarations), nodes / functions / comparisons / refills — refused with their problems, accepted and merged
         additively —, the queue (dedupe, night queue, claims), the inbox view, the task text; the Python round trip
@@ -167,7 +167,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
   const libMeta = { id: 'lang-mini', title: mini.course.title, emoji: '🌍', languages: mini.course.languages, explainLang: 'en', path: 'testfiles/lang-mini/course.pack.js', words: {} };
   const regTxt = fs.readFileSync(path.join(ROOT, 'dist/site/library/registry.js'), 'utf8'); const w0 = {}; new Function('window', regTxt)(w0);
   const REG = { ...w0.NOEMA_REGISTRY, languages: [libMeta] };
-  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false, shell: false };   // the older screens, like main's suites (tests/lang_frame.js tests the frame)`;
+  const cfg = `window.NOEMA_CONFIG = { appName: 'noema-lite', siteUrl: '${BASE}', supabaseUrl: '${BASE}', supabaseKey: 'sb_publishable_test', askSubjectOnStart: true, onboarding: false };   // the frame: a language course always opens inside it (P2)`;
   const srv = await start({ port: PORT, staticDir: path.join(ROOT, 'dist', 'site'), configOverride: cfg });
   const CFG = { siteUrl: BASE, supabaseUrl: BASE, supabaseKey: 'sb_publishable_test', library: [], languages: [{ id: 'lang-mini', title: libMeta.title, languages: libMeta.languages, path: libMeta.path }] };
   const handler = await connectorHandler(ROOT, { config: CFG, docs: { workflow: 'SKILL', content: 'C', visual: 'V', languages: 'RULES' } });
@@ -217,7 +217,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     ok(!!cid && /noema_lang_task/.test(msg), 'created: the message for the Claude app names the course and the tool — ' + cid);
     ok(await until(() => kv()['a:langcourse:' + cid] && srv.state.files[`${uid}/langs/${cid}.json`]), 'the record is a synced account key, the content is in the private storage (the connector reads both)');
     await p.click('.lj-box button:has-text("Open the course")'); await wait(1200);
-    ok(await p.evaluate(() => location.hash) === '' && await p.isVisible('h1:has-text("Through Claude")') && await p.isVisible('.lj-task[data-task=core]'), 'the course opens on ✨ Through Claude while its core is not written: the core is queued');
+    ok(await p.evaluate(() => location.hash) === '#/lang/' + cid && await p.isVisible('h1:has-text("Through Claude")') && await p.isVisible('.lj-task[data-task=core]'), 'the course opens on ✨ Through Claude while its core is not written: the core is queued');
 
     console.log('— B. the connector: list, take, submit');
     const tl = await handler(new Request(BASE + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + T }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).then(r => r.json());
@@ -247,7 +247,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     ok(await p.evaluate(c => NoemaLangUI.claude.getRec(Noema.account.id, c).log.some(l => /the core: 6 nodes/.test(l.m)), cid), 'the app fetches the inbox, checks the answer again and merges it');
     ok(await until(() => !Object.keys(kv()).some(k => k.startsWith('a:langin:'))) && await p.evaluate(c => NoemaLangUI.UI.C.data.nodes.length === 6 && NoemaLangUI.claude.getRec(Noema.account.id, c).tasks[0].status === 'done', cid), 'the inbox is emptied; the open course has its core now');
     ok(await until(async () => JSON.parse(kv()['a:langcourse:' + cid].value).rev === 2 && JSON.parse(srv.state.files[`${uid}/langs/${cid}.json`].data.toString()).rev === 2), 'the record and the content in the cloud are at revision 2');
-    await p.evaluate(() => { location.hash = '#/claude'; }); await wait(400);
+    await p.evaluate(c => { location.hash = `#/lang/${c}/claude`; }, cid); await wait(400);
     await p.click('.lj-night'); await wait(300);
     const nNight = await p.evaluate(c => NoemaLangUI.claude.getRec(Noema.account.id, c).tasks.filter(t => t.status === 'queued' && t.night).length, cid);
     ok(nNight === 16 + 11 && await p.locator('.lj-task').count() === nNight, `🌙 every unwritten node and realization is queued (${nNight}) and listed`);
@@ -269,7 +269,7 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
 
     console.log('— C3. ▶ with the Claude key (mocked API) and 📋 copy / 📥 paste');
     await p.evaluate(a => { NoemaCore.storage.kv.set('noema-device:anthropicKey:' + a, 'sk-ant-' + 'a'.repeat(32)); NoemaCore.storage.kv.set(`noema1:${a}:a:claudeModel`, JSON.stringify('claude-test')); }, ACC);
-    await p.evaluate(() => { location.hash = '#/'; }); await wait(200); await p.evaluate(() => { location.hash = '#/claude'; }); await wait(400);
+    await p.evaluate(c => { location.hash = `#/lang/${c}`; }, cid); await wait(200); await p.evaluate(c => { location.hash = `#/lang/${c}/claude`; }, cid); await wait(400);
     const gD = clone(mini.langs.de.grammar['fn.definite']), dataNow = await p.evaluate(() => NoemaLangUI.UI.C.data);
     const sD = sentencesFor(dataNow, 'de', ['fn.definite']).filter(s => s.functions.includes('fn.definite'));
     const D19 = N.LANGJOBS.D19, have = new Set(gD.notes.map(n => n.for));   // the repaired page carries every required note (D19 strict)
@@ -292,20 +292,21 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     await until(() => JSON.parse(kv()['a:langcourse:' + cid].value).tasks.some(t => t.id === 'compare:fn.definite'), 10000);
     r = await sub('compare:fn.definite', { compare: { function: 'fn.definite', rows: [{ aspect: 'The article', cells: { de: 'der / die / das', ar: 'الـ (al-), one form', zh: 'none' } }] } });
     ok(!r.error, 'a comparison is accepted by the connector');
-    await poll(); await p.evaluate(() => { location.hash = '#/fn/fn.definite/de'; }); await wait(500);
+    await poll(); await p.evaluate(c => { location.hash = `#/lang/${c}/fn/fn.definite/de`; }, cid); await wait(500);
     ok(await p.isVisible('.lj-cmp') && await p.locator('.lj-cmp td[lang=ar][dir=rtl]').count() === 1 && await p.locator('.lj-cmp td[lang=de][dir=ltr]').count() === 1, 'the comparison table on the grammar page: every cell with lang and dir');
     ok(await p.isVisible('.lj-refill') && /🔒|🟡|🟢/.test(await p.locator('.lj-refill').innerText()), 'the grammar page shows how many sentences fit the learner’s words, and ✨ more');
 
     console.log('— C4. ✨ more sentences on a library course: the learner’s private patch');
     await p.goto(BASE + '/?subject=lang:lang-mini#/'); await until(() => p.evaluate(() => window.NoemaLangUI?.UI?.id === 'lang-mini'), 25000);
     ok(await p.evaluate(() => NoemaLangUI.UI.id === 'lang-mini' && !NoemaLangUI.claude.getRec(Noema.account.id, 'lang-mini')), 'the library course opens as built (no refill yet)');
-    await p.evaluate(() => { const { UI } = NoemaLangUI, N = NoemaLang; for (const id of ['de:sie', 'de:er', 'de:essen', 'de:der', 'de:Karotte', 'de:Zwiebel', 'de:Gurke']) { N.introduce(UI.C, UI.L, 'de', id, N.dayNumber()); N.review(UI.C, UI.L, 'de', id, 'r', 'good', N.dayNumber()); } NoemaLangUI.save(true); UI.lang = 'de'; location.hash = '#/fn/fn.definite/de'; });
+    await p.evaluate(() => { const { UI } = NoemaLangUI, N = NoemaLang; for (const id of ['de:sie', 'de:er', 'de:essen', 'de:der', 'de:Karotte', 'de:Zwiebel', 'de:Gurke']) { N.introduce(UI.C, UI.L, 'de', id, N.dayNumber()); N.review(UI.C, UI.L, 'de', id, 'r', 'good', N.dayNumber()); } NoemaLangUI.save(true); UI.lang = 'de'; location.hash = '#/lang/lang-mini/fn/fn.definite/de'; });
     await wait(500);
     const before = await p.evaluate(() => NoemaLang.feasibility(NoemaLangUI.UI.C, NoemaLangUI.UI.L, 'de', 'fn.definite').sentences);
-    await p.click('.lj-askmore'); await wait(500);
+    await p.click('#ns-top .ns-menubtn'); await p.waitForSelector('.ns-pop', { timeout: 5000 });   // in the frame, ✨ more is an action of the page's ⋮
+    await p.locator('.ns-pop button', { hasText: 'Ask Claude for' }).first().click(); await wait(500);
     const lrec = await p.evaluate(() => NoemaLangUI.claude.getRec(Noema.account.id, 'lang-mini'));
     const tr = lrec?.tasks?.[0];
-    ok(lrec?.origin === 'library' && tr?.kind === 'lang.refill' && tr.R.includes('de:Karotte') && !tr.R.includes('de:Kürbis') && await p.evaluate(() => location.hash) === '#/claude', `✨ Ask Claude for more sentences: a refill task with the known words (R = ${tr?.R?.length}); the queue page opens`);
+    ok(lrec?.origin === 'library' && tr?.kind === 'lang.refill' && tr.R.includes('de:Karotte') && !tr.R.includes('de:Kürbis') && await p.evaluate(() => location.hash) === '#/lang/lang-mini/claude', `✨ Ask Claude for more sentences: a refill task with the known words (R = ${tr?.R?.length}); the queue page opens`);
     ok(await until(() => kv()['a:langcourse:lang-mini'], 10000), 'the refill queue of the library course is synced too');
     r = await tool('noema_lang_task', { course_id: 'lang-mini' });
     ok(/More sentences for/.test(r.text) && /curl -sSL -o course\.pack\.js "http:\/\/localhost:54341\/testfiles\/lang-mini\/course\.pack\.js"/.test(r.text) && /de:Zwiebel · Zwiebel/.test(r.text) && !/de:Kürbis ·/.test(r.text), 'the connector: the refill task with the library course file and exactly the known words');
@@ -323,11 +324,12 @@ const { connectorHandler, removeConnector } = require('./connector_fn');
     console.log('— C5. phone width, the account course in the overlay');
     const ph = await ctx.newPage(); const E2 = []; ph.on('pageerror', x => E2.push(x.message));
     await ph.setViewportSize({ width: 390, height: 844 });
-    await ph.goto(BASE + `/?subject=lang:${cid}#/claude`); await wait(1500);
+    await ph.goto(BASE + `/?subject=lang:${cid}#/lang/${cid}/claude`); await wait(1500);
     if (await ph.isVisible('.noema-inuse')) { await ph.click('.noema-inuse .btn'); await wait(1000); }
     ok(await ph.isVisible('h1:has-text("Through Claude")') && await ph.evaluate(() => document.documentElement.scrollWidth <= 392), '390 px: the queue page without sideways scrolling');
     await ph.evaluate(() => { Noema.openSubjectPicker(); }); await wait(500); await ph.click('.cm-mode:has-text("Languages")'); await wait(300);
-    ok(await ph.isVisible(`.noema-chip[data-course="${cid}"]`) && /🔒/.test(await ph.locator(`.noema-chip[data-course="${cid}"]`).innerText()), 'the 🌍 overlay lists the account course (🔒 private) with the library courses');
+    const chip = `.noema-overlay .noema-chips .noema-chip[data-course="${cid}"]`;   // (the Shelf behind it lists the courses too)
+    ok(await ph.isVisible(chip) && await ph.locator(chip + ' .o').count() === 1 && await ph.isVisible('.noema-overlay .noema-chips .noema-chip[data-course="lang-mini"]'), 'the 🌍 overlay lists the account course (marked private: 🔒, a pictograph the frame leaves out) with the library courses');
     await ph.click('button:has-text("New language course")'); await ph.waitForSelector('.lj-box');
     ok(await ph.evaluate(() => document.documentElement.scrollWidth <= 392 && document.querySelector('.lj-box').scrollWidth <= document.querySelector('.lj-box').clientWidth + 1), '390 px: the ✨ dialog fits');
     await ph.screenshot({ path: SHOTS + '/lj2_phone.png' });

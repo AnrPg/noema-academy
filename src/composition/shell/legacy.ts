@@ -137,7 +137,7 @@ export interface NoemaAreas {
   /** what the areas lend each other (engine/app/*.js); the study area's focus sprint (engine/app/study.js) */
   app?: { study?: { toggleSprint(): void } };
 }
-/** the library's part of the start (engine/app/library.js, engine/app/languages.js, engine/app/roadmaps.js) */
+/** the library's part of the start (engine/app/library.js, src/composition/shell/languages.ts, engine/app/roadmaps.js) */
 export interface AreaBoot {
   /** the OAuth consent of the Claude connector (?authorization_id=) */
   connectClaude?(id: string): Promise<unknown>;

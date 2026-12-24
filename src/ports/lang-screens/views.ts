@@ -6,6 +6,7 @@
  * (src/adapters/lang-legacy, on window.NoemaLang); later the languages feature's application services do, and the screens
  * do not change.
  */
+import type { ClaudePort } from './claude.ts';
 import type { CoursePort } from './course.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
@@ -29,4 +30,6 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** ✨ the course's Claude work: the task queue, refills, the languages a package added (claude.ts) */
+  readonly claude: ClaudePort;
 }

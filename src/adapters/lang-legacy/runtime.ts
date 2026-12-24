@@ -139,7 +139,7 @@ interface RuntimeWindow {
   readonly NoemaLangUI?: { readonly rt?: LegacyLangRuntime };
 }
 
-/** The older runtime of the page (it is loaded before a course opens: engine/app/languages.js loadLangUI). */
+/** The older runtime of the page (it is loaded before a course opens: src/composition/shell/languages.ts loadLangUI). */
 export function legacyRuntime(win: Window): LegacyLangRuntime {
   const rt = (win as Window & RuntimeWindow).NoemaLangUI?.rt;
   if (!rt) throw new Error('the language course runtime is not loaded (engine/langui.js)');
