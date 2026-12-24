@@ -356,6 +356,24 @@ export function noemaWorkers() {
   };
 }
 
+/** The esbuild plugin of the files bundled as TEXT (an import `with { type: 'text' }`, such as tool-task@1's stylesheet in
+    build/tools.js, and the `.md` files): their line ends become \n. A Windows checkout has \r\n (git's core.autocrlf), and
+    the text loader keeps every byte, so each line cost 2 more bytes in the bundle ("\r" in a string): build/tools.js was
+    3.5 KB larger on Windows than on Linux (227.7 against 224.2 KB, 1796 lines of CSS), build/authoring.js 1.9 KB. With
+    this plugin every system builds the same bytes. */
+export function textEol() {
+  return {
+    name: 'noema-text-eol',
+    setup(b) {
+      b.onLoad({ filter: /\.(css|md)$/, namespace: 'file' }, a =>
+        a.with?.type === 'text' || a.path.endsWith('.md')
+          ? { contents: readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n'), loader: 'text', watchFiles: [a.path] }
+          : undefined,
+      );
+    },
+  };
+}
+
 /** The esbuild plugin of `legacy:<path>` imports: the TEXT of that file of the repository (one of the app's engine/*.js
     scripts, run by src/connector/engine/legacy.ts in a scope of its own: one copy, the app's own file). The connector
     (tools/connector_bundle.mjs) and the Node tools (src/composition/noema-tools.ts) use it. */
@@ -746,7 +764,7 @@ function options(e, workers, shared = { table: runtimesTable(), stamp: '', stamp
     loader: { '.md': 'text' },
     logLevel: 'silent',
     tsconfig: path.join(ROOT, 'tsconfig.json'),
-    plugins: [workers, legacyText()],
+    plugins: [workers, legacyText(), textEol()],
   };
   if (e.kind === 'node') {
     const format = e.format ?? 'esm';

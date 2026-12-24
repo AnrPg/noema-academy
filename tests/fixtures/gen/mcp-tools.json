@@ -9465,6 +9465,11 @@
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                             },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
                             "dims": {
                               "type": "array",
                               "items": {
@@ -9810,6 +9815,10 @@
                 "publishedAt": {
                   "type": "string",
                   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "archivedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                 }
               },
               "required": [
@@ -10006,6 +10015,11 @@
               "item": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               },
               "dims": {
                 "type": "array",
@@ -10523,6 +10537,11 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -10679,6 +10698,11 @@
                         "item": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
                         },
                         "dims": {
                           "type": "array",
@@ -11023,6 +11047,10 @@
               "maxLength": 200
             },
             "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "archivedAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             }
@@ -11269,6 +11297,11 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                         },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
                         "dims": {
                           "type": "array",
                           "items": {
@@ -11612,6 +11645,10 @@
               "maxLength": 200
             },
             "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "archivedAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             }
@@ -12013,6 +12050,11 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -12366,6 +12408,11 @@
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                             },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
                             "dims": {
                               "type": "array",
                               "items": {
@@ -12709,6 +12756,10 @@
                   "maxLength": 200
                 },
                 "publishedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "archivedAt": {
                   "type": "string",
                   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                 }
@@ -13016,6 +13067,11 @@
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                             },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
                             "dims": {
                               "type": "array",
                               "items": {
@@ -13361,6 +13417,10 @@
                 "publishedAt": {
                   "type": "string",
                   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "archivedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                 }
               },
               "required": [
@@ -13662,6 +13722,11 @@
                         "item": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
                         },
                         "dims": {
                           "type": "array",
@@ -14006,6 +14071,10 @@
               "maxLength": 200
             },
             "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "archivedAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             }
@@ -14452,6 +14521,9 @@
             "discarded"
           ]
         },
+        "archived": {
+          "type": "boolean"
+        },
         "cursor": {
           "type": "string",
           "minLength": 1,
@@ -14569,6 +14641,11 @@
                               "item": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
                               },
                               "dims": {
                                 "type": "array",
@@ -14913,6 +14990,10 @@
                     "maxLength": 200
                   },
                   "publishedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "archivedAt": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                   }
@@ -15784,6 +15865,11 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                         },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
                         "dims": {
                           "type": "array",
                           "items": {
@@ -16127,6 +16213,10 @@
               "maxLength": 200
             },
             "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "archivedAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             }
@@ -16290,6 +16380,11 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
                     },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
                     "dims": {
                       "type": "array",
                       "items": {
@@ -16442,6 +16537,11 @@
                         "item": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
                         },
                         "dims": {
                           "type": "array",
@@ -16786,6 +16886,10 @@
               "maxLength": 200
             },
             "publishedAt": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "archivedAt": {
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
             }
