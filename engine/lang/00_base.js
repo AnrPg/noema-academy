@@ -263,9 +263,9 @@ function loadLearner() {
 let saveTimer = null;
 function save(now = false) {
   clearTimeout(saveTimer); saveTimer = null;
+  const lp = LP(); if (lp) { lp.saveSettings(UI.id, UI.L.settings, UI.prefs); return; }   // at once (only what changed is recorded): the progress itself is already in the log
   const go = () => {
     saveTimer = null;
-    const lp = LP(); if (lp) { lp.saveSettings(UI.id, UI.L.settings, UI.prefs); return; }   // the progress itself is already in the log
     const kv = N.toKV(UI.C, UI.L); kv.prefs = UI.prefs;
     for (const [k, v] of Object.entries(kv)) {
       const key = P() + k, val = JSON.stringify(v);

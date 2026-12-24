@@ -66,7 +66,8 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   runs then, once; a later run adds only what is new). The rows an older app still writes arrive through the sync
   (`noema:remote` with `s:lang:` keys) and are migrated as they come.
 - **The course runtime.** `loadLearner()` reads `records(course)` (the fold) through `fromKV`; `save()` records the settings
-  and prefs that changed (`saveSettings`) and writes no KV row; events of another device or tab (`onChange`, never the page's
+  and prefs that changed (`saveSettings`, at once rather than after the old 250 ms debounce, so the write starts before a
+  quick navigation; a copy, as the runtime changes its objects in place) and writes no KV row; events of another device or tab (`onChange`, never the page's
   own) read the open course's learner again in place. While the progress is not open (the log could not be opened) the old
   KV path stays: the records read and written as before, `noema:remote` folding the stored copies.
 - **Courses service.** `src/features/languages/application/courses.ts` reads a course's progress, settings and prefs from
