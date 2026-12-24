@@ -2,7 +2,7 @@
      noema_source_files  (subject_id, source_id) → the file's meta { name, type, size, sha256?, added, cloud, chunks?, ref?, via? }
      noema_bridges       (pack_id, pair)         → the bridge's summary { v, status, coverage, entries, source, … }
    Each entry is its own row, so saves running at the same time (several agents, several devices) never drop each other's entry;
-   the server stamps updated_at strictly later on every change. Read by engine/cloud.js (rowSync) into the app's local caches. */
+   the server stamps updated_at strictly later on every change. Read by NoemaCloud (src/composition/cloud.ts) (rowSync) into the app's local caches. */
 import type { Supabase } from './supabase.ts';
 
 export interface SourceFileMeta {

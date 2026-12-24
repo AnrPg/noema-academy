@@ -11,7 +11,17 @@ import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, OK_VOID, type AsyncResult, type Result } from '../../kernel/result.ts';
 import { textOf } from '../../kernel/text.ts';
 import type { Json } from '../../ports/common.ts';
-import type { LogEntry, ObjectInfo, Page, ReadFrom, RegisterEntry, Remote, RemoteRow, RowListOptions } from '../../ports/remote.ts';
+import type {
+  LogEntry,
+  ObjectInfo,
+  Page,
+  ReadFrom,
+  RegisterEntry,
+  Remote,
+  RemoteRow,
+  RowHead,
+  RowListOptions,
+} from '../../ports/remote.ts';
 import { versionAfter, type SupabaseClient } from './client.ts';
 
 export interface TableMap {
@@ -41,6 +51,8 @@ export const REGISTERS: { readonly [collection: string]: StreamMap } = Object.fr
 export const BATCH = 100;
 /** Rows per read (the functions cap it the same way). */
 export const READ_MAX = 1000;
+/** Keys per `in.(…)` read (the address stays short). */
+export const IN_BATCH = 40;
 
 /** The app's buckets → Supabase Storage buckets. */
 export const BUCKETS: { readonly [bucket: string]: string } = Object.freeze({
@@ -99,6 +111,37 @@ export function supabaseRemote(client: SupabaseClient, o: SupabaseRemoteOptions 
       if (lo.limit !== undefined) q += `&limit=${lo.limit}`;
       const r = await client.call(q);
       return r.ok ? ok(rowsOf(T, r.value.body).filter(x => !lo.prefix || x.key.startsWith(lo.prefix))) : r;
+    },
+    async heads(collection) {
+      const t = tableOf(collection);
+      if (!t.ok) return t;
+      const T = t.value,
+        out: RowHead[] = [];
+      // every page: the server caps one answer (usually at 1000 rows), and a partial list would read as deleted rows
+      for (let off = 0; ; off += READ_MAX) {
+        const r = await client.call(`/rest/v1/${T.table}?select=${T.key},${T.version}&order=${T.key}.asc&limit=${READ_MAX}&offset=${off}`);
+        if (!r.ok) return r;
+        const page = Array.isArray(r.value.body) ? (r.value.body as Array<Record<string, unknown>>) : [];
+        for (const x of page) out.push(Object.freeze({ key: String(x[T.key]), version: String(x[T.version]) }));
+        if (page.length < READ_MAX) return ok(out);
+      }
+    },
+    async getMany(collection, keys) {
+      const t = tableOf(collection);
+      if (!t.ok) return t;
+      const T = t.value,
+        out: RemoteRow[] = [];
+      for (let i = 0; i < keys.length; i += IN_BATCH) {
+        // short enough addresses; each key quoted for PostgREST's in.(…)
+        const list = keys
+          .slice(i, i + IN_BATCH)
+          .map(k => '"' + k.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"')
+          .join(',');
+        const r = await client.call(`/rest/v1/${T.table}?${select(T)}&${T.key}=in.${enc('(' + list + ')')}`);
+        if (!r.ok) return r;
+        out.push(...rowsOf(T, r.value.body));
+      }
+      return ok(out);
     },
     async put(collection, key, value, { expected, keepalive }) {
       const t = tableOf(collection);

@@ -1,5 +1,5 @@
 /* The h5p@1 runtime (src/runtimes/h5p, docs/INTERACTIVE_H5P.md, docs/adr/001 D11), in real browsers, with a stub host
-   like skill/noema-pack-builder/scripts/activity_harness.js (ACT.registerRuntime stubbed, ACTP taken from 32_activities.js, the typed
+   like skill/noema-pack-builder/scripts/activity_harness.js (ACT.registerRuntime stubbed, ACTP: the app's protocol checks, tests/actp.js, the typed
    runtimes of build/harness.js made for it by NoemaCore.attachRuntimes; the player loaded through host.asset — npm run build first):
      1. the rules: tools/h5p_allow.json = the h5p@1 checks' ALLOW (NoemaCore.runtimes.checks.h5p); their check gives the golden errors of the former Python twin
         (tools/h5p_check.py, tests/fixtures/parity/activities_h5p.json) on the same packages (the fixtures and hostile variants: outside links, YouTube, a library off the list or refused, a .php file, a script in
@@ -84,7 +84,7 @@ const ATTACKS = {
 const hostile = (beacon, which) => variant('mc.h5p', es => { const i = es.findIndex(e => e[0] === MCJS); es[i][1] = Buffer.concat([es[i][1], Buffer.from(`\n;setTimeout(function(){var B=${JSON.stringify(beacon)};document.documentElement.dataset.ran=1;${which.map(k => 'try{' + ATTACKS[k] + '}catch(e){}').join(';')};document.documentElement.dataset.done=1;},600);\n`)]); });
 
 /* ---------- the stub host ---------- */
-const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8'), ACTPsrc = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
+const ACTPsrc = require('./actp.js').page();
 /** the stub host page, its scripts and the player from the repo over http (tests/serve.js: base = the repo's server) */
 const hostPage = base => `<!doctype html><meta charset="utf-8"><style>#box iframe{display:block;width:100%;height:100%;border:0}</style><body style="margin:0;font-family:system-ui"><div id="box" style="position:relative;width:820px;height:640px"></div><script>
 var RTS = {}, RT = null; var ACT = { registerRuntime: function (d) { RTS[d.id] = d; }, registerEngine: function () {} };

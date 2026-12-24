@@ -1,6 +1,7 @@
 /* noema-academy picture & document fetcher — GET /api/img?url=<image url>   GET /api/file?url=<document url>
    GET /api/imgsearch?q=…&n=12&sources=bing,commons — one picture search over the whole web and open collections
-   (engine/imglib.js, prepended by tools/build.py; JSON { results, errors }).
+   (the picture finder src/features/images, wired by src/composition/images.ts — tools/build.py bundles this file with it
+   (esbuild); JSON { results, errors }).
    /api/img also takes a PAGE: Wikimedia / Wikipedia file pages are turned into the picture file, and any other web page
    into its main picture (og:image…), so “give the image url, not the page” is no longer needed.
    GET /api/frame?url=<web page> — may this site's pages show the page in a frame (👁 previews)? → JSON { frame: 'yes' | 'no' | 'unknown' }
@@ -10,21 +11,14 @@
    "Create with Claude" inside the app, and importing packs whose web pictures are fetched by the app.
    Holds no secrets. Safety limits: http(s) only, no private / local addresses, images only, ≤ 15 MB,
    10 s timeout, at most 3 redirects (each re-checked), called from this site's pages only. */
+import { imageLibrary } from '../../src/composition/images.ts';
+import { blockedHost } from '../../src/features/images/domain/pictures.ts';
+/** Private / local addresses are never fetched (the same rule as the connector's noema_image_fetch). */
+export { blockedHost };
+
 const MAX = 15 * 1024 * 1024, MAX_FILE = 25 * 1024 * 1024;
 const TYPES = /^image\/(png|jpeg|webp|gif|svg\+xml|avif)$/;
 const FILE_TYPES = /^(image\/[\w.+-]+|audio\/[\w.+-]+|video\/[\w.+-]+|text\/(plain|csv|markdown|x-markdown|xml|tab-separated-values|calendar|rtf)|application\/(pdf|json|xml|zip|epub\+zip|rtf|msword|vnd\.ms-[\w.-]+|vnd\.openxmlformats-officedocument\.[\w.-]+|vnd\.oasis\.opendocument\.[\w.-]+|x-ipynb\+json|octet-stream|x-zip-compressed))$/;
-
-export function blockedHost(h) {
-  h = String(h || '').toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal') || !h.includes('.') && !h.includes(':')) return true;
-  const v4 = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (v4) {
-    const [a, b] = [+v4[1], +v4[2]];
-    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  if (h.includes(':')) return h === '::1' || h === '::' || /^(fc|fd|fe8|fe9|fea|feb)/.test(h) || h.startsWith('::ffff:');
-  return /^\d+$/.test(h);   // decimal IP tricks like http://2130706433/
-}
 
 /** Some hosts send pictures as application/octet-stream: recognise PNG, JPEG, GIF, WebP and SVG by their first bytes. */
 export function sniff(b) {
@@ -37,7 +31,8 @@ export function sniff(b) {
   return null;
 }
 
-const IMG = () => globalThis.NoemaImgLib;
+let lib = null;
+const IMG = () => (lib ??= imageLibrary());   // the search on this function's fetch (or a test's scripted web)
 const out = (status, msg, extra = {}) => new Response(msg, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', ...extra } });   // i18n-ignore
 /** A refusal with a stable code (docs/i18n.md §6, contract v1; the app shows t('err.' + code, params)):
     a client that accepts JSON gets { error: { code, params, message } }; any other client (older apps, scripts) gets the English

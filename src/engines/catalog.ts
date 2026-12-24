@@ -23,7 +23,7 @@ const E = (
 ): CatalogEntry => Object.freeze({ id, layer, plugin, file, slug, words: Object.freeze(words), ...(extra || {}) });
 const CATALOG = Object.freeze([
   // the library: general engines, each for a whole family of subjects
-  E('formula@1', 'library', false, 'engine/src/32_activities.js', 'formula', [
+  E('formula@1', 'library', false, 'src/features/activities/application/core.ts', 'formula', [
     'formula',
     'equation',
     'function',

@@ -12,9 +12,9 @@
  *   start(account) · stop() · ready() → Promise · changed()
  *   now() → Promise<number> · pull() → Promise<number> · push({ keepalive }) → Promise<number>
  *   status() → { signedIn, state, syncing, lastSync, error, errorInfo, pending, lease } · onStatus(fn) → unsubscribe
- *   onRemote(fn(account, keys)) → unsubscribe       the device keys a pull changed (engine/cloud.js: the noema:remote event)
+ *   onRemote(fn(account, keys)) → unsubscribe       the device keys a pull changed (NoemaCloud, src/composition/cloud.ts: the noema:remote event)
  *   channel({ name, pending(acc), pull(acc, { reason }), push(acc, { keepalive }), beforeLeave(acc) }) → unsubscribe
- *                                                   the key/value channel of engine/cloud.js (promises or plain values)
+ *                                                   the key/value channel of NoemaCloud (src/composition/cloud.ts) (promises or plain values)
  *   settings.changed(acc) · settings.importLegacy(acc, text, version) → Promise<string[]>
  *   legacyProgress(acc, key, text) → Promise
  *   lease.state · lease.holder · lease.device · lease.check({ take }) → Promise<'mine'|'other'|'unknown'> · lease.release()

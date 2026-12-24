@@ -4,7 +4,8 @@
  * `t(key, params)` formats a catalog message (ICU: plurals, selects, numbers in the locale's digits) in the current UI
  * locale, falling back along its chain to English; `err(e)` gives the words for an error (its "err." + code message, else
  * its English message: docs/i18n.md §6.1). Formats are Intl's, never hand-made. In the browser the adapter sits over the
- * existing runtime (engine/i18n.js, NoemaI18n) and its catalogs (i18n/<component>/*.arb → engine/i18n/<locale>.js).
+ * runtime (src/features/i18n/application/runtime.ts, window.NoemaI18n) and its catalogs (i18n/<component>/*.arb →
+ * engine/i18n/<locale>.js); the runtime reaches its page through the I18nHost port below.
  */
 import type { Unsubscribe } from './common.ts';
 
@@ -36,4 +37,56 @@ export interface I18n {
   dir(): TextDirection;
   readonly format: I18nFormats;
   onChange(listener: (locale: string) => void): Unsubscribe;
+}
+
+/* ---------- the runtime's page (I18nHost): where the catalogs, the device and <html> are ---------- */
+
+/** one locale's built catalog (engine/i18n/<tag>.js) */
+export interface Catalog {
+  /** approved messages */
+  readonly m?: Readonly<Record<string, string>>;
+  /** Claude's drafts */
+  readonly d?: Readonly<Record<string, string>>;
+  /** the keys never shown as a draft (English only) */
+  readonly s?: readonly string[];
+}
+/** the catalogs loaded so far, by locale (the catalog scripts fill it: window.NOEMA_I18N) */
+export type CatalogRegistry = Record<string, Catalog | undefined>;
+/** one ICU message, compiled for a locale */
+export interface MessageFormatter {
+  format(values?: Readonly<Record<string, unknown>>): unknown;
+}
+/** intl-messageformat's class */
+export type MessageFormatClass = new (
+  message: string,
+  locale: string,
+  formats?: undefined,
+  opts?: { ignoreTag: boolean },
+) => MessageFormatter;
+/** the deployment's switches (config.js) */
+export interface LocaleConfig {
+  /** per locale: 'on' | 'preview' (deploy previews only) | 'off' */
+  readonly locales?: Readonly<Record<string, string>>;
+  readonly pseudoLocales?: boolean;
+  /** Claude's drafts: true everywhere, false never, else in 'preview' and 'on' locales */
+  readonly i18nDrafts?: boolean;
+  /** the site counts as a deploy preview */
+  readonly i18nPreview?: boolean;
+}
+export interface I18nHost {
+  readonly catalogs: CatalogRegistry;
+  /** the ICU formatter (undefined: messages fill plain {x} only) */
+  messageFormat(): MessageFormatClass | undefined;
+  config(): LocaleConfig;
+  hostname(): string;
+  /** the device's languages, most wanted first */
+  languages(): readonly string[];
+  /** the last account's settings (lang, numerals), read before any account is open */
+  settings(): { readonly lang?: unknown; readonly numerals?: unknown };
+  /** runs the catalog of a locale → whether it loaded (false where there is no page) */
+  loadCatalog(tag: string): Promise<boolean>;
+  /** <html lang dir> follow the UI locale (lang only the first time) */
+  apply(locale: { readonly tag: string; readonly dir: TextDirection }, first: boolean): void;
+  now(): number;
+  warn(message: string): void;
 }

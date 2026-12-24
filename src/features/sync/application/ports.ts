@@ -6,9 +6,10 @@
  *  • LegacyProgress — what the cloud's key/value rows of progress from before the event log (s:<subject>:state, a:stats)
  *    become on this device: the one-time migration of the log turns them into events.
  *  • SyncChannel — one kind of data the loop pulls and pushes: the events, the settings, and the key/value rows, entry
- *    tables and conversations of engine/cloud.js (registered through the bridge until phase 3 moves them here).
+ *    tables and conversations of NoemaCloud (src/composition/cloud.ts) (registered through the bridge until phase 3 moves them here).
  */
 import type { AsyncResult } from '../../../kernel/result.ts';
+import type { SyncConversation } from '../../../ports/cloud.ts';
 import type { Json } from '../../../ports/common.ts';
 import type { PullReason } from '../domain/sync-machine.ts';
 
@@ -52,4 +53,14 @@ export interface SyncChannel {
   push(account: string, options: PushOptions): AsyncResult<number>;
   /** Right before the page is left: write what the open page holds (it is then pushed with keepalive). */
   beforeLeave?(account: string): void;
+}
+
+/** The cloud's sides of the entry tables and the conversations are ports (src/ports/cloud.ts). */
+export type { ConversationServer, EntryTableServer, SyncConversation } from '../../../ports/cloud.ts';
+
+/** This device's conversations (engine/convos.js today). */
+export interface ConversationStore {
+  get(account: string, id: string): Promise<SyncConversation | null>;
+  /** Keeps another device's copy as it is (no change event, its own updatedAt). */
+  keep(account: string, record: SyncConversation): Promise<void>;
 }

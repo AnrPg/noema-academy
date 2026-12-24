@@ -1,6 +1,6 @@
 /**
  * My page (#/profile) over the app of today: kept on this device (the account's key/value, synced) and, for a cloud
- * account, in the cloud's public profiles (engine/cloud.js: myPage, saveMyPage) with the card of what it shows. The card
+ * account, in the cloud's public profiles (NoemaCloud, src/composition/cloud.ts: myPage, saveMyPage) with the card of what it shows. The card
  * is counted from the learning log (NoemaCore.learning), the stats, the Roadmaps and the language courses, the same
  * counts as the Progress page (src/composition/ui-root.ts); the treasures are src/features/shell/domain/progress.ts.
  * docs/PROFILE.md.

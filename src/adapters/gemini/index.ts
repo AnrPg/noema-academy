@@ -3,11 +3,11 @@
  * (role "model" for the assistant, inlineData for pictures and PDFs, functionCall / functionResponse for tools), tools →
  * functionDeclarations with an OpenAPI-subset schema, tool choice → functionCallingConfig, JSON mode → responseMimeType
  * (+ responseSchema); the answer's parts, finishReason and usageMetadata → the port's answer. Errors → ai.* with the
- * English words engine/llm.js always used. A model that refuses a thinking setting is asked again without it.
+ * English words the app has always used (docs/i18n.md §6.2). A model that refuses a thinking setting is asked again without it.
  */
 import { NoemaError, type ErrorParams } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../kernel/result.ts';
-import type { AI, ChatRequest, ChatResponse, ContentPart, ModelInfo, StopReason, ToolCall } from '../../ports/ai.ts';
+import type { AI, ChatRequest, ChatResponse, ContentPart, ModelInfo, StopReason, ToolCall, WebSource } from '../../ports/ai.ts';
 import type { Json } from '../../ports/common.ts';
 import { backoffMs, realSleep, sseData, type HttpFetch, type Sleep } from '../local/http.ts';
 
@@ -134,10 +134,11 @@ export function geminiBody(r: ChatRequest, model: string, thinking: boolean): { 
     generationConfig: gc,
   };
   if (r.system) body['systemInstruction'] = { parts: [{ text: r.system }] };
+  const tools: Json[] = r.webSearch ? [{ google_search: {} }] : [];
   if (r.tools?.length) {
-    body['tools'] = [
-      { functionDeclarations: r.tools.map(t => ({ name: t.name, description: t.description, parameters: geminiSchema(t.inputSchema) })) },
-    ];
+    tools.push({
+      functionDeclarations: r.tools.map(t => ({ name: t.name, description: t.description, parameters: geminiSchema(t.inputSchema) })),
+    });
     const c = r.toolChoice ?? 'auto';
     body['toolConfig'] = {
       functionCallingConfig:
@@ -146,6 +147,7 @@ export function geminiBody(r: ChatRequest, model: string, thinking: boolean): { 
           : { mode: c === 'any' ? 'ANY' : c === 'none' ? 'NONE' : 'AUTO' },
     };
   }
+  if (tools.length) body['tools'] = tools;
   return body;
 }
 
@@ -163,6 +165,7 @@ interface Chunk {
   candidates?: Array<{
     content?: { parts?: Array<{ text?: string; thought?: boolean; functionCall?: { name: string; args?: Json } }> };
     finishReason?: string;
+    groundingMetadata?: { groundingChunks?: Array<{ web?: { title?: string; uri?: string } }> };
   }>;
   usageMetadata?: {
     promptTokenCount?: number;
@@ -182,6 +185,7 @@ class Answer {
   blocked = false;
   usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   model: string;
+  sources: WebSource[] = [];
   readonly r: ChatRequest;
   constructor(model: string, r: ChatRequest) {
     this.model = model;
@@ -202,6 +206,9 @@ class Answer {
         this.r.onDelta?.({ type: 'tool_input', callId: id, name: p.functionCall.name, partialJson: JSON.stringify(input) });
       }
     }
+    for (const g of cand?.groundingMetadata?.groundingChunks ?? [])
+      if (g.web?.uri && !this.sources.some(x => x.url === g.web?.uri))
+        this.sources.push({ title: g.web.title ?? g.web.uri, url: g.web.uri });
     if (cand?.finishReason) this.finish = cand.finishReason;
     if (c.promptFeedback?.blockReason) this.blocked = true;
     if (c.modelVersion) this.model = c.modelVersion;
@@ -220,7 +227,16 @@ class Answer {
       ...this.calls.map(c => ({ type: 'tool_call' as const, ...c })),
     ];
     const stop: StopReason = this.blocked ? 'refused' : this.calls.length ? 'tool_call' : (STOPS[this.finish ?? ''] ?? 'other');
-    return { provider: 'gemini', model: this.model, content, text: this.text, toolCalls: this.calls, stop, usage: this.usage };
+    return {
+      provider: 'gemini',
+      model: this.model,
+      content,
+      text: this.text,
+      toolCalls: this.calls,
+      stop,
+      usage: this.usage,
+      ...(this.sources.length ? { sources: this.sources } : {}),
+    };
   }
 }
 

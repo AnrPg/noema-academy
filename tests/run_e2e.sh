@@ -39,7 +39,6 @@ suites() {
   run parts node "$ROOT/tests/parts.js"   # several engines in one activity: the plan, the steppers, the co-simulation (docs/INTERACTIVE_LIBRARY.md §1.6)
   for f in "$ROOT"/tests/lib_*.js; do run "$(basename "$f" .js)" node "$f"; done   # each engine of the library, the kernel, and the snapshots of every engine's outputs
   run enginelib node "$ROOT/tests/enginelib.js"         # the engine library of sim-spec@1: the core, the catalogue, the golden checks of every engine (docs/INTERACTIVE_LIBRARY.md)
-  run xapi node "$ROOT/tests/xapi.js"            # the xAPI 1.0.3 / cmi5 export (docs/INTERACTIVE_XAPI.md)
   run h5p_import python3 "$ROOT/tests/h5p_import.py"   # H5P import into the exercise types (docs/INTERACTIVE_AUTHORING.md §H5P)
   run shell node "$ROOT/tests/shell.js" "$T"
   run visual_render node "$ROOT/tests/visual_render.js"   # the visual blind solve: a picture exercise rendered as the learner sees it, masks on, nothing of the key (Q5d)

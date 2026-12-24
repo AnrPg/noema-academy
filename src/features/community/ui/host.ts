@@ -185,7 +185,7 @@ export interface CommunityHost {
   /** 🌐 shared texts translated on request (NoemaShell.mt, src/features/translation): marks an element, the bar that switches it */
   translatable(el: HTMLElement, o: { readonly language?: string | undefined; readonly kind: string }): void;
   translateBar(scope: HTMLElement): HTMLElement | null;
-  /** the share dialog's data and calls (engine/cloud.js) */
+  /** the share dialog's data and calls (NoemaCloud, src/composition/cloud.ts) */
   share: ShareHost;
   /** 🔔 what the bell's sharing rows do (the Notes: src/features/community/application/notes.ts) */
   notes: NotesHost;
@@ -290,7 +290,7 @@ export interface NotesHost {
   clear(): void;
 }
 
-/** What the share dialog of a subject uses (the cloud's sharing: engine/cloud.js). */
+/** What the share dialog of a subject uses (the cloud's sharing: NoemaCloud (src/composition/cloud.ts)). */
 export interface ShareHost {
   /** the pack as it is shared (every translation inline), its info and its source files */
   prepare(subjectId: string): Promise<SharePrep>;

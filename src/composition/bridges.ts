@@ -7,7 +7,8 @@
  *                                      load(acc, packId, native, source?, own?) → Promise<bridge | null> ·
  *                                      attach(acc, bridge) → Promise<{ pack, native, source, title }> (throws a refused one:
  *                                      .code bridge.invalid | bridge.no_pack | bridge.not_saved, .message in the interface language) ·
- *                                      detach(…) · report(acc, r) · FADE · LEVELS
+ *                                      detach(…) · report(acc, r) · FADE · LEVELS ·
+ *                                      wordlink: the word-linking core (tokenize · index · find · readings · mathRanges · fold)
  *   NoemaShell.bridge (build/ui.js)    its screens (src/composition/bridges-ui.ts)
  *
  * Over the page: the account's keys (read from this device, written through Noema.kv so they sync), the settings writer
@@ -19,7 +20,8 @@ import { isCloudAccount } from '../ports/auth.ts';
 import { browserBridgeCache } from '../adapters/browser/bridge-cache.ts';
 import { createBridgeService, type BridgeService, type RegistryRow, type SubjectRow } from '../features/bridges/application/bridges.ts';
 import { FADE, LEVELS, type Bridge } from '../features/bridges/domain/help.ts';
-import type { OpenSubject, WordLinker } from '../features/bridges/ui/help.ts';
+import { find, fold, index, mathRanges, readings, tokenize } from '../features/bridges/domain/words.ts';
+import type { OpenSubject } from '../features/bridges/ui/help.ts';
 import { hash36 } from '../features/catalog/domain/records.ts';
 import type { BridgeExtension } from './bridge.ts';
 import type { Resolver } from './container.ts';
@@ -49,12 +51,13 @@ export interface BridgeGlobals {
   NOEMA_REGISTRY?: { subjects?: readonly (RegistryRow & { id: string })[] };
   NOEMA_LIBRARY_BASE?: string;
   NOEMA_BRIDGES?: Readonly<Record<string, Bridge>>;
-  NoemaWordlink?: WordLinker;
   NoemaI18n?: { locale?: string; fmt?: { langName?(code: string): string } };
   NoemaCore?: { bridges?: BridgeService; content?: { checkBridge?(b: unknown, pack: unknown): { errors: readonly string[] } } };
 }
 
 const P = 'noema1:';
+/** the word-linking core without the DOM (tests/bridge.js reads it in Node) */
+const wordlinkCore = Object.freeze({ tokenize, index, find, readings, mathRanges, fold });
 
 /** The bridges' service over the page. */
 export function pageBridges(r: Resolver, g: BridgeGlobals = globalThis as BridgeGlobals): BridgeService {
@@ -152,6 +155,7 @@ export const bridgesBridge: BridgeExtension = {
       ...s,
       FADE,
       LEVELS,
+      wordlink: wordlinkCore,
       // the older pages' way: a refused bridge throws, its message in the interface language
       attach: async (acc: string | null | undefined, b: Bridge) => {
         const res = await s.attach(acc, b);

@@ -2,7 +2,9 @@
  * The tokens of the core's registrations (src/composition/container.ts). Helpers add their own tokens in their own
  * modules (e.g. src/plugins/… for the plugin registry); these keys are taken.
  */
+import type { AsyncResult } from '../kernel/result.ts';
 import type { Auth } from '../ports/auth.ts';
+import type { CloudServer, ConversationServer, EntryTableServer } from '../ports/cloud.ts';
 import type { AiFactory } from '../ports/ai.ts';
 import type { Clock } from '../ports/clock.ts';
 import type { Compute } from '../ports/compute.ts';
@@ -33,6 +35,15 @@ export interface CoreConfig {
 export interface Cloud {
   readonly auth: Auth;
   readonly remote: Remote;
+  /** The account's cloud beyond Auth and Remote (src/ports/cloud.ts); absent in tests that need only the sync. */
+  readonly server?: CloudServer;
+  readonly tables?: EntryTableServer;
+  readonly conversations?: ConversationServer;
+  /** The old screens' raw REST door (NoemaCloud.api): a call's JSON answer. */
+  readonly call?: (
+    path: string,
+    options?: { method?: string; body?: unknown; headers?: Record<string, string>; auth?: boolean; keepalive?: boolean },
+  ) => AsyncResult<unknown>;
 }
 
 export const CONFIG = token<CoreConfig>('core.config', 'the deployment settings (config.js)');

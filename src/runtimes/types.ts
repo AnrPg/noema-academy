@@ -7,7 +7,7 @@ import type { PluginManifest } from '../plugins/index.ts';
 import type { ComputeHost } from './compute.ts';
 import type { ToolGateway, ToolLinks } from '../ports/tool.ts';
 
-/** a message of the activity protocol (ACTP.out in engine/src/32_activities.js): what the core reads from a runtime */
+/** a message of the activity protocol (out() of src/features/activities/domain/protocol.ts): what the core reads from a runtime */
 export interface ProtocolMessage {
   readonly p: string;
   readonly v: number;

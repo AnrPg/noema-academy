@@ -1,6 +1,6 @@
 /**
  * The Supabase client shared by the Auth and Remote adapters: HTTP over an injected fetch, the session (kept in the
- * device's key-value store in the same form engine/cloud.js keeps it, so both see one sign-in), the token refresh, and
+ * device's key-value store in the same form NoemaCloud (src/composition/cloud.ts) keeps it, so both see one sign-in), the token refresh, and
  * the version stamps of compare-and-swap. Supabase shapes live only in src/adapters/supabase/.
  */
 import { NoemaError } from '../../kernel/errors.ts';
@@ -13,13 +13,15 @@ export type FetchLike = (
   init: { method: string; headers: Record<string, string>; body?: BodyInit | null; signal?: AbortSignal; keepalive?: boolean },
 ) => Promise<Response>;
 
-/** The session as GoTrue gives it and engine/cloud.js keeps it ('noema1:cloud:session'). */
+/** The session as GoTrue gives it, kept in the device's store ('noema1:cloud:session'). */
 export interface StoredSession {
+  /** The project that issued it (a session of another project is no session here). */
+  readonly base?: string;
   readonly access_token: string;
   readonly refresh_token: string;
   /** Seconds since the epoch. */
   readonly expires_at: number;
-  /** engine/cloud.js may keep a session without it */
+  /** NoemaCloud (src/composition/cloud.ts) may keep a session without it */
   readonly user: { readonly id: string; readonly email: string; readonly user_metadata?: { readonly [key: string]: unknown } };
 }
 
@@ -63,10 +65,34 @@ export interface Answer {
 }
 
 /** A version stamp strictly later than the one it replaces, even within one millisecond or with a clock behind the server
-    (= engine/cloud.js isoAfter, cloud/mcp/server.mjs kvUpdate). */
+    (= NoemaCloud (src/composition/cloud.ts) isoAfter, cloud/mcp/server.mjs kvUpdate). */
 export function versionAfter(previous: string | null, now: number): string {
   const prev = previous ? Date.parse(previous) : NaN;
   return new Date(Math.max(now, (Number.isNaN(prev) ? 0 : prev) + 1)).toISOString();
+}
+
+/** The origin of an address (the address itself when it is not one). */
+const originOf = (u: string): string => {
+  try {
+    return new URL(u).origin;
+  } catch {
+    // not an address: compared as written
+    return u;
+  }
+};
+/** The issuer (`iss`) of a JWT, or null when it cannot be read (then the session is kept). */
+function issuerOf(token: string): string | null {
+  const part = token.split('.')[1];
+  const atob_ = (globalThis as { atob?: (s: string) => string }).atob;
+  if (!part || !atob_) return null;
+  try {
+    const claims: unknown = JSON.parse(atob_(part.replace(/-/g, '+').replace(/_/g, '/')));
+    const iss = claims && typeof claims === 'object' ? (claims as { iss?: unknown }).iss : undefined;
+    return typeof iss === 'string' ? iss : null;
+  } catch {
+    // not a JWT we can read: no issuer known, the session is kept (the server refuses it if it is not its own)
+    return null;
+  }
 }
 
 export class SupabaseClient {
@@ -87,16 +113,38 @@ export class SupabaseClient {
     return this.#c.sessionKey ?? SESSION_KEY;
   }
 
+  /**
+   * The signed-in session, only if this project issued it: after a move to another Supabase project (its url changed) a
+   * token of the old one is refused by the new one, so the learner is shown as signed out and signs in again. A session
+   * kept without its `base` is judged by its token's issuer.
+   */
   session(): StoredSession | null {
     const raw = this.#c.store.get(this.key);
     if (!raw.ok || !raw.value) return null;
+    let s: unknown;
     try {
-      const s: unknown = JSON.parse(raw.value);
-      return isStoredSession(s) ? s : null;
+      s = JSON.parse(raw.value);
     } catch {
       // a session copy that cannot be read is no session: the learner signs in again (nothing of theirs is lost)
       return null;
     }
+    if (!isStoredSession(s)) return null;
+    const from = s.base ?? issuerOf(s.access_token);
+    if (from !== null && originOf(from) !== originOf(this.#base)) {
+      this.#c.store.delete(this.key);
+      return null;
+    }
+    return s;
+  }
+
+  /** The project's address (https://<ref>.supabase.co). */
+  get base(): string {
+    return this.#base;
+  }
+
+  /** The project's key (the publishable key or a legacy anon JWT). */
+  get projectKey(): string {
+    return this.#c.key;
   }
 
   /** Keeps a GoTrue session answer (or forgets the session: null). */
@@ -114,6 +162,7 @@ export class SupabaseClient {
       user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
     };
     const s: StoredSession = {
+      base: this.#base,
       access_token: a.access_token,
       refresh_token: a.refresh_token,
       expires_at: a.expires_at ?? Math.floor(this.now() / 1000) + (a.expires_in ?? 3600),
@@ -122,6 +171,18 @@ export class SupabaseClient {
     this.#c.store.set(this.key, JSON.stringify(s));
     this.onSession?.(s, why);
     return s;
+  }
+
+  /** Keeps a newer copy of the signed-in user's record (its metadata changed on the server). */
+  keepUser(user: { readonly id: string; readonly email?: string; readonly user_metadata?: Record<string, unknown> }): StoredSession | null {
+    const s = this.session();
+    if (!s || s.user.id !== user.id) return s;
+    const next: StoredSession = {
+      ...s,
+      user: { ...s.user, user_metadata: { ...(s.user.user_metadata ?? {}), ...(user.user_metadata ?? {}) } },
+    };
+    this.#c.store.set(this.key, JSON.stringify(next));
+    return next;
   }
 
   /** The session, refreshed when it ends within a minute (one refresh at a time). */

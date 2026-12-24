@@ -1,4 +1,4 @@
-/* The colours of a subject's chapters: chapter n wears colour n % 13 (engine/src/10_core.js setAccent puts data-ci="<n>" on
+/* The colours of a subject's chapters: chapter n wears colour n % 13 (src/features/study/ui/parts.ts accentOf puts data-ci="<n>" on
    the element; nothing else in the app writes a chapter's colour). Each colour gives five tokens, in light and dark:
      --c       the colour itself, for fills, bars, borders and outlines
      --c-bg    its soft background

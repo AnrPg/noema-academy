@@ -1,0 +1,1215 @@
+/* ===================== interactive activities (src/features/activities: the host, noema-activity and the sim exercise; the typed runtimes of src/runtimes draw sim-*, code-*, act-py* in its box). Part of engine/engine.css at the place of the former engine/src/32_activities.css (tools/build.py ENGINE_CSS_AT) ===================== */
+.act {
+  position: relative;
+  margin: 4px 0;
+}
+.act-box {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 10px);
+  background: var(--card);
+  overflow: hidden;
+  max-width: 100%;
+}
+.act-box.act-running {
+  min-height: 160px;
+}
+.act-box.act-fallback {
+  padding: 12px;
+}
+.act-fbtext {
+  margin: 8px 0 0;
+  color: var(--ink2);
+}
+.act-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  border: 0;
+  background: var(--card);
+}
+.act-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.act-bar .btn {
+  min-height: 36px;
+}
+.act-note {
+  font-size: 13px;
+  color: var(--ink3);
+  min-height: 0;
+  margin-top: 4px;
+}
+.act-note:empty {
+  display: none;
+}
+.act-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+.act-skip:focus {
+  position: static;
+  display: inline-block;
+  margin-bottom: 4px;
+}
+.act-sr,
+.act-after {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.act:fullscreen {
+  background: var(--bg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+/* full screen: the box takes the screen below nothing but the bar; an app taller than the screen (a sim-spec with two plots, an H5P
+   quiz) scrolls inside the box, never cut off. A frame keeps filling the box (100 %), its own page scrolls itself */
+.act:fullscreen .act-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.act:fullscreen .act-bar {
+  flex: 0 0 auto;
+}
+.act-hints .fb {
+  margin-top: 6px;
+}
+/* ---- sim-spec@1 (src/runtimes/sim-spec): the app's own controls and plots, no frame; fits 320 px, tokens for light and dark ---- */
+.sim {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+}
+.sim-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sim-intro {
+  margin: 0;
+  color: var(--ink2);
+}
+.sim-ctl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px 18px;
+  min-width: 0;
+}
+.sim-p {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sim-lab {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.sim-lab output {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.sim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.sim-row input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  accent-color: var(--c);
+}
+.sim-num,
+.sim-sel {
+  min-height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 6px;
+}
+.sim-num {
+  flex: 0 0 auto;
+  width: 9ch;
+  min-width: 6.5em;
+  font-family: var(--mono);
+} /* 8 digits and a sign fit */
+.sim-unit {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--ink2);
+}
+/* a dropdown is as wide as its column, never its longest option: a long option is cut with … instead of spilling into the next control */
+.sim-sel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.sim-tog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+}
+.sim-tog input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c);
+}
+.sim-ro {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.sim-ro > div {
+  background: var(--bg2);
+  border-radius: var(--r-sm, 8px);
+  padding: 6px 10px;
+  min-width: 0;
+}
+.sim-ro dt {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.sim-ro dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sim-plot {
+  margin: 0;
+  min-width: 0;
+}
+.sim-plot figcaption {
+  font-size: 13px;
+  color: var(--ink2);
+  margin-bottom: 4px;
+}
+.sim-svg {
+  min-width: 0;
+  overflow: hidden;
+}
+.sim-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.sim-svg text {
+  font-family: var(--font);
+  fill: var(--ink3);
+}
+.sim-svg .sim-tick {
+  font-size: 11px;
+}
+.sim-svg .sim-axl {
+  font-size: 12px;
+  fill: var(--ink2);
+}
+.sim-svg .sim-markl {
+  font-size: 11px;
+  fill: var(--ink2);
+}
+.sim-svg .sim-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sim-svg .sim-mark {
+  stroke: var(--ink3);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.sim-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--ink2);
+  margin-top: 4px;
+}
+.sim-sw {
+  display: inline-block;
+  width: 18px;
+  border-top: 2px solid;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.sim-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sim-foot .btn {
+  min-height: 36px;
+}
+.sim-busy {
+  font-size: 12px;
+  color: var(--ink3);
+  margin-right: auto;
+}
+.sim-note {
+  font-size: 13px;
+  color: var(--ink2);
+  border-left: 3px solid var(--warn);
+  padding-left: 8px;
+  margin: 0;
+}
+.sim-note[hidden] {
+  display: none;
+}
+.sim-bench [hidden] {
+  display: none !important;
+}
+.sim-bench {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.sim-binst {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px 18px;
+  min-width: 0;
+}
+.sim-bctl {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+.sim-bsel .sim-sel {
+  width: 100%;
+}
+.sim-brow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sim-brow .btn {
+  min-height: 36px;
+}
+.sim-left {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.sim-face {
+  min-width: 0;
+  min-height: 60px;
+}
+.sim-meter {
+  display: grid;
+  gap: 2px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm, 8px);
+  padding: 10px 12px;
+}
+.sim-meter-i {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.sim-meter-v {
+  font-family: var(--mono);
+  font-size: 26px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sim-bh {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.sim-log {
+  margin: 0;
+  padding-left: 1.6em;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.sim-log b {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.sim-log-i {
+  color: var(--ink3);
+}
+.sim-log-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.sim-dx {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sim-dx-out {
+  margin: 0;
+  font-weight: 600;
+}
+.sim-dx-out.ok {
+  color: var(--ok);
+}
+.sim-dx-out.bad {
+  color: var(--bad);
+}
+.act-checks:empty {
+  display: none;
+}
+.act-checks {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.act-checks ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.act-checks li.ok {
+  color: var(--ok);
+}
+.act-checks li.bad {
+  color: var(--bad);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* py-module@1 (37_activity_py_ui.js): one quiet line above the controls (first use, loading, network); the runner frame shows nothing */
+.act-pyline {
+  font-size: 0.85em;
+  color: var(--ink2);
+  margin: 0 0 8px;
+}
+.act-pyline[hidden] {
+  display: none;
+}
+.act-pyline .btn {
+  margin-left: 6px;
+}
+.act-pyrun {
+  position: relative;
+  height: 0;
+  overflow: hidden;
+}
+.act-pyset .row {
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.act-pybar {
+  flex: 1 1 140px;
+  max-width: 260px;
+  height: 8px;
+}
+/* the engine library's drawings (plot kind scene, docs/INTERACTIVE_LIBRARY.md §1.4): roles, never colours, so every theme and dark mode fit */
+.sim-scene {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.sim-scene .sim-r-base {
+  --r: var(--ink2);
+}
+.sim-scene .sim-r-muted {
+  --r: var(--ink3);
+}
+.sim-scene .sim-r-hi {
+  --r: var(--c);
+}
+.sim-scene .sim-r-ok {
+  --r: var(--ok);
+}
+.sim-scene .sim-r-bad {
+  --r: var(--bad);
+}
+.sim-scene .sim-r-warn {
+  --r: var(--warn);
+}
+.sim-scene .sim-r-info {
+  --r: var(--info);
+}
+/* the categories of a scene (cat 0–7: tasks, classes of customers): eight colours apart from each other and from every
+   character's accent, the same in the chart and its legend; lighter in dark mode (Okabe–Ito, colour-blind safe) */
+.sim-scene .sim-k0 {
+  --r: #0072b2;
+}
+.sim-scene .sim-k1 {
+  --r: #d55e00;
+}
+.sim-scene .sim-k2 {
+  --r: #009e73;
+}
+.sim-scene .sim-k3 {
+  --r: #cc79a7;
+}
+.sim-scene .sim-k4 {
+  --r: #b07800;
+}
+.sim-scene .sim-k5 {
+  --r: #3a8fc4;
+}
+.sim-scene .sim-k6 {
+  --r: #7a5c2e;
+}
+.sim-scene .sim-k7 {
+  --r: #6a3d9a;
+}
+:root[data-theme='dark'] .sim-scene .sim-k0 {
+  --r: #5ab0f0;
+}
+:root[data-theme='dark'] .sim-scene .sim-k1 {
+  --r: #ff8a4c;
+}
+:root[data-theme='dark'] .sim-scene .sim-k2 {
+  --r: #3ccb9f;
+}
+:root[data-theme='dark'] .sim-scene .sim-k3 {
+  --r: #e79cc6;
+}
+:root[data-theme='dark'] .sim-scene .sim-k4 {
+  --r: #f5b83d;
+}
+:root[data-theme='dark'] .sim-scene .sim-k5 {
+  --r: #8fd0f5;
+}
+:root[data-theme='dark'] .sim-scene .sim-k6 {
+  --r: #c9a76a;
+}
+:root[data-theme='dark'] .sim-scene .sim-k7 {
+  --r: #b190e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .sim-scene .sim-k0 {
+    --r: #5ab0f0;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k1 {
+    --r: #ff8a4c;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k2 {
+    --r: #3ccb9f;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k3 {
+    --r: #e79cc6;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k4 {
+    --r: #f5b83d;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k5 {
+    --r: #8fd0f5;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k6 {
+    --r: #c9a76a;
+  }
+  :root:not([data-theme='light']) .sim-scene .sim-k7 {
+    --r: #b190e0;
+  }
+}
+.sim-scene .sim-pt {
+  fill: var(--r);
+  stroke: var(--bg, #fff);
+  stroke-width: 1.2;
+}
+.sim-scene .sim-seg {
+  stroke: var(--r);
+  stroke-linecap: round;
+}
+.sim-scene .sim-circ,
+.sim-scene .sim-poly {
+  fill: none;
+  stroke: var(--r);
+  stroke-width: 1.6;
+}
+.sim-scene .sim-fill {
+  fill: var(--r);
+  fill-opacity: 0.16;
+}
+.sim-scene .sim-sl {
+  fill: var(--r);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--bg, #fff);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.sim-scene .sim-arrowhead {
+  fill: var(--ink2);
+}
+.sim-svg .sim-bar {
+  opacity: 0.75;
+}
+.sim-svg .sim-dot {
+  opacity: 0.8;
+}
+.sim-plot-sound .sim-svg {
+  padding: 0.25rem 0;
+}
+/* ---- code@1 (src/runtimes/code, docs/INTERACTIVE_CODE.md): an editor, Run / Run the tests, the output and the tests; fits 320 px
+   (the editor and the output scroll inside themselves, the page never sideways), tokens for light and dark ---- */
+.code-act {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+.code-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.code-task {
+  margin: 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.code-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.code-tab {
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  color: var(--ink2);
+  border-radius: 8px 8px 0 0;
+  padding: 4px 10px;
+  min-height: 32px;
+  font: 13px var(--mono, ui-monospace, monospace);
+  cursor: pointer;
+}
+.code-tab.on {
+  background: var(--card);
+  color: var(--ink);
+  border-bottom-color: var(--card);
+  font-weight: 600;
+}
+.code-tab.code-answer {
+  font-family: inherit;
+  font-style: italic;
+}
+.code-ed {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0 8px 8px 8px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+/* the plain editor, until build/editor.js (CodeMirror) is in, or where it cannot load */
+.code-plain {
+  display: flex;
+  min-width: 0;
+}
+.code-gutter {
+  margin: 0;
+  padding: 8px 6px;
+  min-width: 2.6em;
+  text-align: right;
+  color: var(--ink3);
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  font: 13px/1.5 var(--mono, ui-monospace, monospace);
+  user-select: none;
+  overflow: hidden;
+  white-space: pre;
+}
+.code-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 13px/1.5 var(--mono, ui-monospace, monospace);
+  resize: vertical;
+  min-height: 12em;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+.code-area:focus {
+  outline: 2px solid var(--c);
+  outline-offset: -2px;
+}
+.code-area[readonly] {
+  color: var(--ink2);
+}
+.code-ed .cm-editor {
+  max-height: 60vh;
+  font: 13px/1.5 var(--mono, ui-monospace, monospace);
+  color: var(--ink);
+  background: transparent;
+}
+.code-ed .cm-editor.cm-focused {
+  outline: 2px solid var(--c);
+  outline-offset: -2px;
+}
+.code-ed .cm-scroller {
+  font-family: inherit;
+  line-height: 1.5;
+  overflow: auto;
+  min-height: 12em;
+}
+.code-ed .cm-content {
+  caret-color: var(--ink);
+  padding: 8px 0;
+}
+.code-ed .cm-cursor {
+  border-left-color: var(--ink);
+}
+.code-ed .cm-gutters {
+  background: var(--bg);
+  color: var(--ink3);
+  border-right: 1px solid var(--line);
+}
+.code-ed .cm-activeLine {
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+.code-ed .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  color: var(--ink2);
+}
+.code-ed .cm-selectionBackground,
+.code-ed .cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--c) 25%, transparent) !important;
+}
+.code-ed .cm-matchingBracket {
+  background: color-mix(in srgb, var(--ok) 25%, transparent);
+  outline: none;
+}
+.code-ed .cm-searchMatch {
+  background: color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.code-ed .cm-panels {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+  font-family: system-ui, sans-serif;
+}
+.code-ed .cm-panels input,
+.code-ed .cm-panels button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.code-ed .cm-tooltip {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.code-ed .cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--c);
+  color: var(--card);
+}
+.code-ed .code-mark-step {
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.code-ed .code-mark-error {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+/* the syntax colours (classHighlighter's tok-* classes), from the theme's tokens */
+.code-ed .tok-keyword,
+.code-ed .tok-operatorKeyword,
+.code-ed .tok-modifier {
+  color: var(--c);
+  font-weight: 600;
+}
+.code-ed .tok-string,
+.code-ed .tok-string2 {
+  color: var(--ok);
+}
+.code-ed .tok-number,
+.code-ed .tok-bool,
+.code-ed .tok-atom {
+  color: var(--warn);
+}
+.code-ed .tok-comment {
+  color: var(--ink3);
+  font-style: italic;
+}
+.code-ed .tok-variableName.tok-definition,
+.code-ed .tok-propertyName.tok-definition {
+  color: var(--info, var(--c));
+}
+.code-ed .tok-typeName,
+.code-ed .tok-className {
+  color: var(--info, var(--c));
+  font-style: italic;
+}
+.code-ed .tok-invalid {
+  color: var(--bad);
+}
+.code-ed .tok-meta {
+  color: var(--ink2);
+}
+.code-in {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  color: var(--ink);
+  font: 13px/1.5 var(--mono, ui-monospace, monospace);
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+.code-stdin summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink2);
+  min-height: 28px;
+}
+.code-stdin .code-in {
+  min-height: 4em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg2);
+  margin-top: 4px;
+}
+.code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.code-bar .btn {
+  min-height: 36px;
+}
+.code-status {
+  font-size: 13px;
+  color: var(--ink3);
+}
+.code-out {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--bg);
+}
+.code-stream {
+  margin: 0;
+  font: 13px/1.45 var(--mono, ui-monospace, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-stream.e {
+  color: var(--bad);
+}
+.code-none {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.code-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.code-table table {
+  border-collapse: collapse;
+  font: 13px var(--mono, ui-monospace, monospace);
+}
+.code-table th,
+.code-table td {
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.code-table th {
+  background: var(--bg2);
+  font-weight: 600;
+}
+.code-rows {
+  font-size: 12px;
+  color: var(--ink3);
+  margin-top: 2px;
+}
+.code-fig {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 6px;
+}
+.code-tests {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.code-test {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+  gap: 0 4px;
+  min-width: 0;
+}
+.code-mark {
+  color: var(--ink3);
+  font-weight: 600;
+}
+.code-test.ok .code-mark {
+  color: var(--ok);
+}
+.code-test.bad .code-mark {
+  color: var(--bad);
+}
+.code-tname {
+  overflow-wrap: anywhere;
+}
+.code-why {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font: 12px/1.45 var(--mono, ui-monospace, monospace);
+  color: var(--ink2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-runner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.code-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.code-ro {
+  margin-left: 6px;
+  font:
+    11px system-ui,
+    sans-serif;
+  color: var(--ink3);
+  font-weight: 400;
+}
+.code-tab:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 1px;
+}
+.code-hint {
+  display: none;
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--ink3);
+}
+@media (pointer: fine) {
+  .code-ed:focus-within + .code-hint {
+    display: block;
+  }
+}
+.code-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.code-act [hidden] {
+  display: none !important;
+}
+.code-ask-q {
+  margin: 0;
+  flex: 1 1 100%;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.code-ask .btn {
+  min-height: 36px;
+}
+.code-tests.stale {
+  opacity: 0.55;
+}
+.code-diff {
+  grid-column: 2;
+  margin-top: 4px;
+}
+.code-diff caption {
+  text-align: left;
+  font:
+    12px system-ui,
+    sans-serif;
+  color: var(--ink2);
+  padding-bottom: 2px;
+}
+/* iOS zooms into a text field under 16px: on touch screens and narrow ones the editor and the Input box use 16px */
+@media (pointer: coarse), (max-width: 480px) {
+  .code-area,
+  .code-gutter,
+  .code-in,
+  .code-ed .cm-editor {
+    font-size: 16px;
+  }
+}
+/* code: SQL view (the code workshop: Result · Plan · Schema tabs, src/runtimes/code/sqlview.ts) */
+.code-sql {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+}
+.code-sql-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.code-sql-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink2);
+  padding: 6px 10px;
+  min-height: 36px;
+  font:
+    13px system-ui,
+    sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.code-sql-tab.on {
+  color: var(--ink);
+  border-bottom-color: var(--c);
+  font-weight: 600;
+}
+.code-sql-tab:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.code-sql-panel {
+  padding: 8px 10px;
+  min-width: 0;
+  max-height: 360px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.code-sql-panel:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: -2px;
+}
+.code-sql-none,
+.code-sql-intro {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink3);
+}
+.code-sql-err {
+  margin: 0;
+  font: 12px/1.5 var(--mono, ui-monospace, monospace);
+  color: var(--bad);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-sql-result {
+  margin: 0;
+}
+.code-sql-plan {
+  min-width: 0;
+  overflow-x: auto;
+  font-size: 13px;
+}
+.code-sql-node,
+.code-sql-leaf {
+  margin-inline-start: 14px;
+}
+.code-sql-plan > .code-sql-node,
+.code-sql-plan > .code-sql-leaf {
+  margin-inline-start: 0;
+}
+.code-sql-node > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  gap: 4px;
+}
+.code-sql-node > summary::-webkit-details-marker {
+  display: none;
+}
+.code-sql-node > summary::before {
+  content: '\25B8';
+  flex: none;
+  width: 1em;
+  color: var(--ink3);
+  transition: transform 0.15s;
+}
+.code-sql-node[open] > summary::before {
+  transform: rotate(90deg);
+}
+.code-sql-leaf {
+  padding-inline-start: 1.25em;
+}
+.code-sql-step {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  padding: 2px 0;
+  min-width: 0;
+}
+.code-sql-detail {
+  font: 12px/1.5 var(--mono, ui-monospace, monospace);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.code-sql-hint {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.code-sql-kind {
+  font:
+    600 10px/1.6 system-ui,
+    sans-serif;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--bg2);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.code-sql-k-scan {
+  background: color-mix(in srgb, var(--warn) 14%, var(--card));
+  color: color-mix(in srgb, var(--warn) 65%, var(--ink));
+}
+.code-sql-k-index {
+  background: color-mix(in srgb, var(--ok) 14%, var(--card));
+  color: color-mix(in srgb, var(--ok) 65%, var(--ink));
+}
+.code-sql-k-sort {
+  background: color-mix(in srgb, var(--c) 12%, var(--card));
+  color: color-mix(in srgb, var(--c) 70%, var(--ink));
+}
+.code-sql-schema {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.code-sql-table {
+  min-width: 0;
+}
+.code-sql-thead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.code-sql-tname {
+  font: 600 13px var(--mono, ui-monospace, monospace);
+}
+.code-sql-cols {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.code-sql-col {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding-inline-start: 12px;
+  min-width: 0;
+}
+.code-sql-cname {
+  font: 13px/1.6 var(--mono, ui-monospace, monospace);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.code-sql-meta {
+  font-size: 12px;
+  color: var(--ink3);
+}
+.code-sql-index {
+  margin: 2px 0 0;
+  padding-inline-start: 12px;
+  font-size: 12px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.code-sql-name {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  margin: 0 -2px;
+  min-height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: start;
+}
+.code-sql-name:hover {
+  background: var(--bg2);
+}
+.code-sql-name:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 0;
+}

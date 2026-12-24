@@ -508,7 +508,7 @@ function start({ port = 54321, staticDir = null, configOverride = null, maxObjec
       if ((m = p.match(/^\/storage\/v1\/object\/noema-private\/(.+)$/))) { const k = decodeURIComponent(m[1]); if (k.split('/')[0] !== uid) return json(res, 403, { message: 'new row violates row-level security policy' }); if (server.state.failWrite && server.state.failWrite.test(k)) return json(res, 500, { message: 'test: write refused' }); files[k] = { data: buf, type: req.headers['content-type'] }; return json(res, 200, { Key: 'noema-private/' + k }); }
       // ---- /api/img: the picture fetcher Netlify function (cloud/img/proxy.mjs), run in-process; local hosts allowed in tests
       if (p === '/api/img' || p === '/api/file' || p === '/api/frame' || p === '/api/imgsearch') {
-        globalThis.NOEMA_IMG_ALLOW_LOCAL = true; require(path.join(__dirname, '..', 'engine', 'imglib.js'));   // as tools/build.py prepends it
+        globalThis.NOEMA_IMG_ALLOW_LOCAL = true;   // the picture finder it imports is TypeScript (src/features/images): Node strips the types
         return import(require('url').pathToFileURL(path.join(__dirname, '..', 'cloud', 'img', 'proxy.mjs')).href).then(async mod => {
           const r = await mod.default(new Request('http://localhost:' + port + req.url, { headers: req.headers.origin ? { origin: req.headers.origin } : {} }));
           const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));

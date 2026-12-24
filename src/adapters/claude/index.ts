@@ -1,14 +1,17 @@
 /**
  * The AI port over the Claude Messages API, behind its anti-corruption layer: the port's parts, tools and tool choice →
  * Anthropic's content blocks; its streamed events (always streamed, so long answers never time out) → the port's
- * answer, stop reason and usage; its HTTP failures → the contract codes ai.* with the English words engine/claude.js
+ * answer, stop reason and usage; its HTTP failures → the contract codes ai.* with the English words the app
  * always used (docs/i18n.md §6.2). Transient failures (429, 529, 5xx, a dropped connection) are retried with back-off.
  */
-import { NoemaError, type ErrorCode, type ErrorParams } from '../../kernel/errors.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import { err, ok, type AsyncResult, type Result } from '../../kernel/result.ts';
-import type { AI, ChatRequest, ChatResponse, ContentPart, ModelInfo, StopReason, ToolCall } from '../../ports/ai.ts';
+import type { AI, ChatRequest, ChatResponse, ContentPart, ModelInfo, StopReason, ToolCall, WebSource } from '../../ports/ai.ts';
 import type { Json } from '../../ports/common.ts';
-import { backoffMs, realSleep, sseData, type HttpFetch, type Sleep } from '../local/http.ts';
+import { sseData, type HttpFetch, type Sleep } from '../local/http.ts';
+import { claudeError, claudeHttp } from './http.ts';
+
+export { CLAUDE_API_VERSION, claudeError } from './http.ts';
 
 export interface ClaudeOptions {
   readonly apiKey: string;
@@ -20,37 +23,6 @@ export interface ClaudeOptions {
   readonly sleep?: Sleep;
 }
 
-export const CLAUDE_API_VERSION = '2023-06-01';
-
-/* ---------- errors: an answer of the API → [English message, code, params] (the same words as engine/claude.js) ---------- */
-export function claudeError(status: number, type: string, message: string): NoemaError {
-  const m = message;
-  const e = (msg: string, code: ErrorCode, params: ErrorParams = {}, retryable = false): NoemaError =>
-    new NoemaError(code, msg, { params, status, retryable });
-  if (status === 400 && /tool_choice|forced tool|not supported for this model|does not support tools/i.test(m))
-    return e(m, 'ai.unsupported', { detail: m });
-  if (status === 401)
-    return e(
-      'The key was not accepted — check that you copied all of it (it starts with sk-ant-), or create a new one.',
-      'ai.unauthorized',
-    );
-  if (status === 403)
-    return e('This key is not allowed to do that (' + m + '). Use a key from your own workspace.', 'ai.forbidden', { detail: m });
-  if (/credit balance|billing|purchase credits/i.test(m))
-    return e('Your Claude API account has no credit left. Add credit: platform.claude.com → Settings → Billing.', 'ai.no_credit');
-  if (status === 413)
-    return e('A file is too big for the Claude API (' + m + '). Split the PDF or attach fewer files.', 'ai.too_large', { detail: m });
-  if (status === 429)
-    return e(
-      'Too many requests or the spending limit was reached — waiting and trying again… (' + m + ')',
-      'ai.rate_limited',
-      { detail: m },
-      true,
-    );
-  if (status === 529 || type === 'overloaded_error') return e('Claude is busy right now — trying again…', 'ai.overloaded', {}, true);
-  return m ? e(m, 'ai.api', { status, detail: m }, status >= 500) : e(`HTTP ${status}`, 'ai.http', { status }, status >= 500);
-}
-const aborted = (): NoemaError => new NoemaError('ai.aborted', 'Stopped.');
 const noKey = (): NoemaError => new NoemaError('ai.no_key.device', 'No Claude API key on this device.');
 
 /* ---------- the port's request → the Messages API body ---------- */
@@ -88,7 +60,9 @@ export function claudeBody(r: ChatRequest, model: string): Block {
   };
   if (system) body['system'] = [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }];
   if (r.temperature !== undefined) body['temperature'] = r.temperature;
-  if (r.tools?.length) body['tools'] = r.tools.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+  const tools: Json[] = (r.tools ?? []).map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+  if (r.webSearch) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 8 });
+  if (tools.length) body['tools'] = tools;
   if (r.toolChoice && r.tools?.length) {
     const c = r.toolChoice;
     body['tool_choice'] = typeof c === 'object' ? { type: 'tool', name: c.tool } : { type: c };
@@ -118,6 +92,7 @@ async function readStream(res: Response, r: ChatRequest, model: string): Promise
   if (!res.body) throw new NoemaError('ai.api', 'Claude sent an empty answer', { params: { status: res.status, detail: 'empty body' } });
   const drafts: Array<Draft | undefined> = []; // by the stream's block index (a block may never start)
   const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  const sources: WebSource[] = [];
   let stop: StopReason = 'other',
     seenModel = model;
   for await (const data of sseData(res.body, r.signal)) {
@@ -136,7 +111,10 @@ async function readStream(res: Response, r: ChatRequest, model: string): Promise
       usage.cacheWrite += m?.usage?.['cache_creation_input_tokens'] ?? 0;
       usage.output += m?.usage?.['output_tokens'] ?? 0;
     } else if (t === 'content_block_start') {
-      const b = d['content_block'] as { type?: string; text?: string; id?: string; name?: string } | undefined;
+      const b = d['content_block'] as
+        { type?: string; text?: string; id?: string; name?: string; content?: Array<{ url?: string; title?: string }> } | undefined;
+      if (b?.type === 'web_search_tool_result' && Array.isArray(b.content))
+        for (const w of b.content) if (w.url) sources.push({ title: w.title ?? w.url, url: w.url });
       drafts[d['index'] as number] = {
         kind: b?.type === 'text' ? 'text' : b?.type === 'tool_use' ? 'tool' : 'other',
         text: b?.text ?? '',
@@ -185,67 +163,17 @@ async function readStream(res: Response, r: ChatRequest, model: string): Promise
     }
   }
   const text = content.flatMap(p => (p.type === 'text' ? [p.text] : [])).join('');
-  return { provider: 'claude', model: seenModel, content, text, toolCalls, stop, usage: usage };
+  return { provider: 'claude', model: seenModel, content, text, toolCalls, stop, usage, ...(sources.length ? { sources } : {}) };
 }
 
 export function claudeAI(o: ClaudeOptions): AI {
-  const base = (o.baseUrl ?? 'https://api.anthropic.com').replace(/\/+$/, '');
-  const sleep = o.sleep ?? realSleep,
+  const http = claudeHttp(o),
+    base = http.base,
     maxRetries = o.maxRetries ?? 5;
-  const headers = (json: boolean): Record<string, string> => ({
-    'x-api-key': o.apiKey,
-    'anthropic-version': CLAUDE_API_VERSION,
-    'anthropic-dangerous-direct-browser-access': 'true',
-    ...(json ? { 'content-type': 'application/json' } : {}),
-  });
-
-  /** One call with retries: a function that makes the request and reads the answer. */
-  async function withRetries<T>(signal: AbortSignal | undefined, attempt: (n: number) => Promise<T>): AsyncResult<T> {
-    for (let n = 0; ; n++) {
-      if (signal?.aborted) return err(aborted());
-      try {
-        return ok(await attempt(n));
-      } catch (e) {
-        if (signal?.aborted) return err(aborted());
-        const ne =
-          e instanceof NoemaError
-            ? e
-            : new NoemaError(
-                'ai.network',
-                `No connection to Claude (${e instanceof Error ? e.message : String(e)}). Check the internet connection and press Resume.`,
-                { params: { detail: e instanceof Error ? e.message : String(e) }, cause: e, retryable: true },
-              );
-        if (!ne.retryable || n >= maxRetries) return err(ne);
-        try {
-          await sleep(
-            ne.code === 'ai.network'
-              ? Math.min(30_000, 1500 * 2 ** n)
-              : backoffMs(n, (ne.params['retryAfter'] as string | undefined) ?? null),
-            signal,
-          );
-        } catch {
-          return err(aborted());
-        } // aborted while waiting
-      }
-    }
-  }
-  /** A failed HTTP answer → its NoemaError (the Retry-After kept for the back-off). */
-  async function failure(res: Response): Promise<NoemaError> {
-    let type = '',
-      msg = '';
-    try {
-      const j = (await res.json()) as { error?: { type?: string; message?: string } };
-      type = j.error?.type ?? '';
-      msg = j.error?.message ?? '';
-    } catch {
-      msg = '';
-    } // no JSON body: the status alone decides
-    const e = claudeError(res.status, type, msg);
-    const ra = res.headers.get('retry-after');
-    return ra && e.retryable
-      ? new NoemaError(e.code, e.message, { params: { ...e.params, retryAfter: ra }, status: res.status, retryable: true })
-      : e;
-  }
+  const headers = (json: boolean): Record<string, string> => http.headers(json);
+  const withRetries = <T>(signal: AbortSignal | undefined, attempt: (n: number) => Promise<T>): AsyncResult<T> =>
+    http.withRetries(signal, maxRetries, attempt);
+  const failure = (res: Response): Promise<NoemaError> => http.failure(res);
 
   let chosen: AsyncResult<string> | null = null;
   /** The model of a request: its own, the configured default, else the newest Sonnet of the key's models (asked once). */

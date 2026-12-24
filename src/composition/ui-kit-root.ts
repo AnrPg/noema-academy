@@ -1,6 +1,6 @@
 /**
  * THE UI ROOT (phase 3; src/composition/ui.ts is the entry that starts it, built to build/ui.js): it picks the adapters
- * the new UI uses — the I18n port over the app's i18n runtime (engine/i18n.js) and its catalogs, the system clock, the
+ * the new UI uses — the I18n port over the app's i18n runtime (src/features/i18n/application/runtime.ts) and its catalogs, the system clock, the
  * device storage for device preferences — defines the kit (src/ui), hands the components their services, applies the
  * appearance, wires the Notifier policy over the frame's toaster and routes the hash.
  *
@@ -30,7 +30,7 @@ export type KitRoutes = typeof KIT_ROUTES.table;
 /** the device preference of the demo's appearance (localStorage keeps device preferences only) */
 export const APPEARANCE_KEY = 'noema-ui:appearance';
 
-/** What the root uses of engine/i18n.js (NoemaI18n): its locales and the switch between them. */
+/** What the root uses of the i18n runtime (NoemaI18n): its locales and the switch between them. */
 export interface I18nRuntimeLocales {
   readonly ready?: Promise<unknown>;
   available(): readonly { readonly tag: string; readonly name: string; readonly dir?: string }[];

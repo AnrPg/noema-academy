@@ -209,7 +209,7 @@ export function contextText(c: TutorCtx | null, course: CourseLookup): string {
   );
 }
 
-/** The language rules of the AI's replies (engine/llm.js NoemaLLM: the 🗣 choice, else the UI language). */
+/** The language rules of the AI's replies (src/features/ai/domain/reply-language.ts: the 🗣 choice, else the UI language). */
 export interface ReplyLanguage {
   /** the BCP 47 code the AI writes in */
   readonly code: string;

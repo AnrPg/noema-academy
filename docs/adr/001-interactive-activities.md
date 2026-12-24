@@ -456,13 +456,13 @@ mode, audits. The content work (the electronics Roadmap) starts only after the h
   module, `reported` impossible: the module reports nothing). `tests/activities.js` compares the messages on 27 packs.
   `make_pack.py` inlines `module.wasm` as base64 + sha256; `unpack.py` writes it back byte for byte; an embed has no file.
   `45_activity_embed.js` declares `var NoemaEmbed`, because the app loads it both on its own (for packcheck) and inside `engine.js`.
-* **xAPI export** (`43_xapi.js`, `docs/INTERACTIVE_XAPI.md`): the subject's ⋮ menu has "Export learning record (xAPI)"; it
+* **xAPI export** (`src/adapters/xapi/`, was `43_xapi.js`; `docs/INTERACTIVE_XAPI.md`): the subject's ⋮ menu has "Export learning record (xAPI)"; it
   writes `<subject>.xapi.json` (`noema.xapi-export/v1`, xAPI 1.0.3 statements from the learning log's attempts and answers). The actor is
   `{account: {homePage: <site>, name: <account id>}}` — never an e-mail. Next to it **Course package for an LMS (cmi5)**
   downloads `<subject>.cmi5.zip` (cmi5.xml, zipped with JSZip like the package export); an LMS launch is not implemented, and
   there is no LRS posting. The shell's "My subjects" ⋮ has both items too (from the subject's saved state and pack:
-  `NoemaXAPI.subjectRecord` / `subjectCmi5`, so both menus write the same files; `43_xapi.js` declares `var` and is loaded by the
-  shell as well).
+  `NoemaXAPI.subjectRecord` / `subjectCmi5`, so both menus write the same files; since 2026-12-24 the code is `src/adapters/xapi/` in the lazy piece
+  `build/xapi.js`, reached through `NoemaCore.xapi`).
 * **H5P import** (`tools/h5p_import.py`, in the toolkit): `.h5p` quizzes become the pack's own exercise types; the playbook
   (`INTERACTIVE_AUTHORING.md` "Importing H5P quizzes"), `SKILL.md`, `CONTENT_SPEC.md`, `docs/PIPELINES.md` and the connector's
   instructions say that an import is a draft of exercises of the sources to which every rule Q1–Q8 still applies.

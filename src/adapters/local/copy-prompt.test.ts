@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/** The copy fallback (no AI key on this device) and the conversation store over the page's engine/convos.js. */
+/** The copy fallback (no AI key on this device) and the conversation store over the page's NoemaCore.conversations. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyPromptAI, promptText } from './copy-prompt.ts';
@@ -28,7 +28,7 @@ test('copy fallback: no instructions → only the turns, with the names given', 
   assert.equal(t, 'Me: hi');
 });
 
-test('conversation store: every call goes to engine/convos.js as it is then; without it, calls fail (nothing is lost silently)', async () => {
+test('conversation store: every call goes to the page’s store as it is then; without it, calls fail (nothing is lost silently)', async () => {
   const rows = new Map<string, StoredConversation>();
   let page: PageConvos | null = null;
   const store = pageConversationStore(() => page);

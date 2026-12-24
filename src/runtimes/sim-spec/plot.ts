@@ -363,7 +363,7 @@ export function drawPlot(fig: Element, p: PlotDef, data: PlotData, ctx: PlotCtx)
 
 const ROLE = (r: unknown): string =>
   typeof r === 'string' && ['base', 'muted', 'hi', 'ok', 'bad', 'warn', 'info'].includes(r) ? r : 'base';
-/** a category colour of the scenes' palette (cat 0–7: a task, a class of customers — engine/src/32_activities.css .sim-k*) */
+/** a category colour of the scenes' palette (cat 0–7: a task, a class of customers — src/features/activities/ui/activities.css .sim-k*) */
 const CAT = (k: unknown): string => (isNum(k) && k >= 0 ? ' sim-k' + String(Math.floor(k) % 8) : '');
 export interface SceneCtx {
   readonly locale: string;

@@ -251,7 +251,7 @@ test("settings: the cloud's old key/value copy is taken in with its own time; a 
   assert.deepEqual(
     A.readSettings(),
     { goal: 90, native: { code: 'el' } },
-    'the key of an old copy is not taken in here (engine/cloud.js moves it to the device)',
+    'the key of an old copy is not taken in here (NoemaCloud, src/composition/cloud.ts moves it to the device)',
   );
   unwrap(await A.sync.push());
   unwrap(await B.sync.pull());

@@ -128,7 +128,7 @@ async function register(): Promise<void> {
   sw.addEventListener('controllerchange', () => {
     if (hadController) showUpdateReady();
   }); // a newer build took over this tab
-  // signing out (engine/cloud.js signOut, noema:signout): this device stops receiving the account's notifications and
+  // signing out (NoemaCore.cloud signOut, src/composition/cloud.ts; noema:signout): this device stops receiving the account's notifications and
   // keeps none of its unsent hand-ins — a shared or school device (S3-06, S3-24, R2-S3-10)
   window.addEventListener('noema:signout', (e: Event) => {
     const person = (e as CustomEvent<{ person?: unknown } | null>).detail?.person;

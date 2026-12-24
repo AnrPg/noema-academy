@@ -40,7 +40,7 @@ const TYPES: ReadonlySet<string> = new Set([
   ...TTYPES,
   ...VTYPES,
 ]);
-/** the locales a learner can have as UI language (engine/i18n.js LOCALES) + the bare language a regional one falls back to */
+/** the locales a learner can have as UI language (src/features/i18n/domain/locales.ts LOCALES) + the bare language a regional one falls back to */
 export const UI_LOCALES: ReadonlySet<string> = new Set([
   'en',
   'el',

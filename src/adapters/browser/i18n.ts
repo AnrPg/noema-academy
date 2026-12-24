@@ -1,5 +1,5 @@
 /**
- * The I18n port over the app's i18n runtime (engine/i18n.js → window.NoemaI18n) and its catalogs. The runtime loads
+ * The I18n port over the app's i18n runtime (src/features/i18n/application/runtime.ts → window.NoemaI18n) and its catalogs. The runtime loads
  * after the core (index.html), so it is looked up at every call; until it is there (and in a context without it) the
  * adapter answers like a runtime with no catalog: the key's last part, an error's own message.
  */
@@ -7,7 +7,7 @@ import type { Unsubscribe } from '../../ports/common.ts';
 import type { I18n, I18nFormats, MessageParams, TextDirection } from '../../ports/i18n.ts';
 import { catalogI18n } from '../memory/i18n.ts';
 
-/** What the adapter uses of NoemaI18n (engine/i18n.js). */
+/** What the adapter uses of NoemaI18n (src/features/i18n/application/runtime.ts). */
 export interface NoemaI18nRuntime {
   t(key: string, params?: MessageParams): string;
   has(key: string): boolean;

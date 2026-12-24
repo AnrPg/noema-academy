@@ -16,6 +16,12 @@ can overwrite what another one did.
 | the "in use" card, the start | the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js) |
 | the open subject takes in what changed under it | `engine/src/10_core.js` (`noema:remote`) |
 
+Since P4 (ADR 068) the key/value channel is typed code: `src/features/sync/application/kv-channel.ts` (the rows, compare-and-swap,
+the merged copies, the entry tables' outbox), `conversations-channel.ts`, the pure rules in `src/features/sync/domain/kv-merge.ts`,
+`kv-keys.ts` and `entry-tables.ts`, and the page's object `NoemaCloud` (`src/composition/cloud.ts`), which registers both channels,
+keeps the meta keys of the device store in the same form and sends `noema:remote` and `noema:pulled` as before. A pull reads the
+keys and versions first (`RemoteRows.heads`), then only the rows that changed (`RemoteRows.getMany`).
+
 ## What travels how
 
 | Data | Cloud | How it merges |
@@ -203,3 +209,5 @@ delete from public.noema_kv where key = 'a:stats' or key = 'a:settings' or (key 
 lease, the loop), `src/ports/contract/remote.contract.ts` (the log and the registers, for the memory and Supabase adapters),
 `tests/sql_policies.py` (§19 on PostgreSQL), `tests/e2e.js` (two browsers on the Supabase emulator `tests/mock_supabase.js`:
 the settings, the legacy rows, the lease, compare-and-swap), `tests/lang_sync.js` (language courses).
+`src/composition/kv-channel.test.ts` (two devices on the memory cloud: a record across, a pull that downloads nothing, compare-and-swap
+with a combined copy, deletions, the entry tables' outbox) and `src/features/sync/domain/kv-merge.test.ts`, `entry-tables.test.ts`.

@@ -4,7 +4,7 @@
    Driven through the real inbox (NoemaCurJobs.App.poll) with 4 “links added” answers, the cloud calls stubbed.
      A. the new frame (shell.js): 2 toasts, then 0 toasts and 4 in the bell; ✕ one, reload keeps the rest, Clear all
      B. one or two pieces of news: only toasts, nothing in the bell
-     C. the classic screens' bell (engine/src/40_views.js) lists them too, ✕ and Clear all there
+     C. the classic screens' bell (src/composition/subject-engine.ts) lists them too, ✕ and Clear all there
      D. deleting a profile deletes its news
    Usage: node tests/notices.js <prepared-repo-dir> */
 const { chromium } = require(process.env.PW || 'playwright');

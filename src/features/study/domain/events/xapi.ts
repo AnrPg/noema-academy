@@ -1,5 +1,5 @@
 /**
- * What the xAPI export (engine/src/43_xapi.js, docs/INTERACTIVE_XAPI.md) reads, made from a subject's events: every
+ * What the xAPI export (src/adapters/xapi, docs/INTERACTIVE_XAPI.md) reads, made from a subject's events: every
  * attempt at an interactive exercise (each activity.attempted, the latest version of each attempt id) and every answer
  * (each answer.given is one "answered" statement at its own time; the answers counted before the log are one per
  * exercise, as the old export wrote them; a graded exercise of the chat tutor is an answer too). Only the events that count (a reset or a restore leaves the others out).

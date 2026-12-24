@@ -1,4 +1,4 @@
-/* 文A language help (engine/wordlink.js, src/features/bridges: NoemaCore.bridges and NoemaShell.bridge, docs/BRIDGE.md).
+/* 文A language help (src/features/bridges: NoemaCore.bridges and NoemaShell.bridge, docs/BRIDGE.md).
    Without a browser: words and folding, the longest entry wins, multi-word entries only across spaces, checkBridge (function
    words, markup, orphan anchors, the wrong pack or language; a section the pack lost only warns), tools/bridge.py check / build on the pilot and
    the same block ids as the app.
@@ -20,8 +20,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function unit() {
   console.log('— words, matching and the checks, without a browser');
   const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder }; ctx.window = ctx; vm.createContext(ctx);   // what a browser page has
-  for (const f of ['build/app.js', 'engine/wordlink.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
-  const W = ctx.NoemaWordlink, C = require('./engines.cjs').content().checkBridge;   // the content checks (build/noema-tools.cjs), as the app's NoemaCore.content
+  for (const f of ['build/app.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
+  const W = ctx.NoemaCore.bridges.wordlink, C = require('./engines.cjs').content().checkBridge;   // the content checks (build/noema-tools.cjs), as the app's NoemaCore.content
   ok(W.tokenize("Spark's data-skew, don’t 42x").map(t => t.t).join('|') === "Spark's|data-skew|don’t|42x", "words keep ' and - inside them, digits count as letters");
   const idx = W.index([{ k: 'data', forms: [] }, { k: 'data skew', forms: ['data skews'] }, { k: 'κατάσταση', forms: ['καταστάσεις'] }, { k: 'Delta', case: true }]);
   const f = t => W.find(t, idx).map(m => m.entry.k + '=' + m.form).join(' | ');

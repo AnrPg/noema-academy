@@ -34,13 +34,15 @@ const [mode, sdirArg, onlyId, outArg] = process.argv.slice(2);
 if (!mode || !sdirArg) { console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]); process.exit(1); }
 const SDIR = path.resolve(sdirArg);
 
-/* the app's runtime: in the skill zip it is in activity_host/; in the repository, in engine/src/ (the typed runtimes, src/runtimes, are in noema-core.js) */
-const srcDir = [path.join(HERE, 'activity_host'), path.join(HERE, '..', '..', '..', 'engine', 'src')].find(d => fs.existsSync(path.join(d, '32_activities.js')));
-if (!srcDir) { console.log('✗ the activity runtime (activity_host/32_activities.js) is missing from the toolkit'); process.exit(2); }
-const rd = f => fs.readFileSync(path.join(srcDir, f), 'utf8');
+/* the app's activity host: in the skill zip it is activity_host/ (noema-core.js: the protocol's checks, the engine library and the typed
+   runtimes, src/runtimes; activities.css: how the app draws them); in the repository, build/harness.js and src/features/activities/ui/activities.css
+   (srcDir is then engine/src: the other files are found beside it, ../vendor and ../../build) */
+const REPO = path.join(HERE, '..', '..', '..');
+const IN_ZIP = fs.existsSync(path.join(HERE, 'activity_host', 'noema-core.js'));
+const srcDir = IN_ZIP ? path.join(HERE, 'activity_host') : path.join(REPO, 'engine', 'src');
+const CSS = IN_ZIP ? path.join(srcDir, 'activities.css') : path.join(REPO, 'src', 'features', 'activities', 'ui', 'activities.css');
+if (!IN_ZIP && !fs.existsSync(path.join(REPO, 'build', 'harness.js'))) { console.log('✗ the activity host (activity_host/noema-core.js) is missing from the toolkit'); process.exit(2); }
 const inl = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');   // a source inlined in the host page: "</script" must not end the <script>, nor "<!--" … "<script" make the parser skip its end (tools/build.py esc)
-const rs = f => inl(rd(f));
-const s32 = rd('32_activities.js'), ACTP = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
 
 /* the subject's activities, read like make_pack.py does */
 const rj = p => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -105,7 +107,6 @@ const THEMES = {
   light: { tokens: { bg: '#fafaf7', bg2: '#f2f1ec', card: '#ffffff', ink: '#222', ink2: '#555', ink3: '#888', line: '#e3e1da', ok: '#2f8f5b', bad: '#c0483f', warn: '#b7791f', info: '#3b6ea8', c: '#4a6fa5', font: 'system-ui, sans-serif', mono: 'ui-monospace, monospace', r: '12px' }, scheme: 'light', reducedMotion: false, textScale: 1, dir: 'ltr' },
   dark: { tokens: { bg: '#16181c', bg2: '#1e2126', card: '#22262c', ink: '#e8e6e1', ink2: '#b9b6ae', ink3: '#8b8880', line: '#353a42', ok: '#5cc08a', bad: '#e2766d', warn: '#e0a84f', info: '#7fa8d8', c: '#8fb0e0', font: 'system-ui, sans-serif', mono: 'ui-monospace, monospace', r: '12px' }, scheme: 'dark', reducedMotion: false, textScale: 1, dir: 'ltr' },
 };
-const has = f => fs.existsSync(path.join(srcDir, f));
 // NoemaCore of an activity host (src/composition/harness.ts): the data contracts, the engine library (the expression language,
 // every engine of sim-spec@1, the catalogue) and the content checks (the spec check of sim-spec@1) — the skill's
 // activity_host/noema-core.js, or the repository's build/harness.js (npm run build)
@@ -167,7 +168,7 @@ const HOSTWORDS = { 'engine.act.sim.reset': 'Reset the values', 'engine.act.sim.
   'engine.act.bench.logStats': 'resets: {resets}, lost messages: {lost}, overrun wake-ups: {overruns}',
   "engine.common.sizeMB": "{size} MB", "engine.common.sizeKB": "{size} KB", "engine.common.sizeB": "{size} B", "engine.act.py.firstUse": "This activity runs Python: it downloads about {size} once, then works offline.", "engine.act.py.network": "The first time it also downloads {packages}, so it needs the internet.", "engine.act.py.download": "Download {size} and start", "engine.act.py.loading": "Getting Python ready… {done} of {total}", "engine.act.py.starting": "Starting Python…", "engine.act.py.stepError": "The activity's Python code stopped with an error ({code}).", "engine.act.py.noHere": "This activity runs Python, which works only on the website, not in a downloaded copy of the app. Here is what it shows.", "engine.act.py.offline": "Python is not on this device yet, and there is no connection. Connect once, or prepare Python ahead in Settings.", "engine.act.py.slow": "Python took too long to start." };
 const HOST = `<!doctype html><meta charset="utf-8"><style>#box iframe{display:block;width:100%;height:100%;border:0}
-${has('32_activities.css') ? rd('32_activities.css') : ''}
+${fs.existsSync(CSS) ? fs.readFileSync(CSS, 'utf8') : ''}
 body{margin:0;font-family:var(--font,system-ui);background:var(--bg);color:var(--ink)}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 10px;font:inherit}</style><body><div id="box" class="act-box" style="position:relative;box-sizing:border-box;width:100%;height:360px"></div>${EDITOR ? `<script type="text/plain" id="noema-lazy:editor">${inl(EDITOR)}</script>` : ''}<script>
 var RT = {}, EN = { 'formula@1': { id: 'formula@1', check: function () { return []; }, create: function () { return { run: function () { return {}; } }; } } };
 var ACT = { ITEMS: {}, PARTS: ${inl(JSON.stringify(PARTSLIB))}, registerRuntime: function (d) { RT[d.id] = d; }, runtime: function (id) { return RT[id] || null; }, loadedRuntime: function (id) { return RT[id] || null; }, registerEngine: function (d) { EN[d.id] = d; }, engine: function (id) { return EN[id] || (window.NoemaCore && NoemaCore.engines.engine(id)) || null; }, engines: function () { return Object.keys(EN).concat(window.NoemaCore ? NoemaCore.engines.ids() : []); }, enabled: function (id) { return !!RT[id] && (!RT[id].available || RT[id].available()); },
@@ -177,11 +178,10 @@ var SQLJS = ${SQLJS ? inl(JSON.stringify(SQLJS)) : 'null'};   // code@1 sql item
 var WORDS = ${JSON.stringify(HOSTWORDS)};   // the language of each run replaces them (start: wordsFor)
 function tE(k, v) { return String(WORDS[k] || k).replace(/\\{(\\w+)\\}/g, function (_, n) { return v && v[n] != null ? v[n] : ''; }); }
 function h(tag, attrs, ...kids) { const el = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k === 'class') el.className = v; else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v); else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); } for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid))); return el; }
-${ACTP}
-window.ACTP = ACTP;
 </script>${corePath ? `<script>${inl(fs.readFileSync(corePath, 'utf8'))}</script>` : ''}${H5POK ? `<script>${inl(fs.readFileSync(playerPath, 'utf8'))}</script>` : ''}${KITFILES.map(f => `<script>${inl(fs.readFileSync(f, 'utf8'))}</script>`).join('')}<script>
 /* the typed runtimes (src/runtimes), made for this page as the app's ACT.runtime(id) makes them: what they get from their host — the words,
    the protocol, the engines and the content checks (as the app's ACT gives them) */
+var ACTP = window.ACTP = NoemaCore.activityProtocol;   // the protocol's checks of the app's activity core (src/features/activities/domain/protocol.ts)
 var RTHOST = { t: tE, message: function (type, payload, extra) { return ACTP.out(type, payload, extra); }, check: function (raw) { return ACTP.check(raw); }, setting: function () { return undefined; }, setSetting: function () {},
   flags: function () { return {}; }, warn: function () { console.warn.apply(console, arguments); }, now: function () { return Date.now(); }, asset: function (p) { var f = String(p), w = f.slice(-13) === 'sql-wasm.wasm', j = f.slice(-11) === 'sql-wasm.js'; return SQLJS && (w || j) ? (j ? 'data:text/javascript;base64,' + btoa(unescape(encodeURIComponent(SQLJS.js))) : 'data:application/wasm;base64,' + SQLJS.wasm) : p; },
   items: function () { return ACT.ITEMS; }, expr: function () { return window.NoemaCore ? NoemaCore.engines.expr : null; }, loadedRuntime: function (id) { return RT[id] || null; },

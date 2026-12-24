@@ -7,7 +7,7 @@
      3. the synchronous sha256 equals node's crypto; the sim spec of the browser part passes NoemaCore.content.checkSimSpec;
      4. the ABI mapping: the worker's own code (run here in node) through the engine's prepare → the oscillator's numbers exactly,
         the seeded noema_random, the capped log, a capped memory grow; neutralise() removes the network globals.
-   Browser part (unless --node): a stub host page like activity_harness.js builds (ACTP from 32_activities.js, the sim runtime, the
+   Browser part (unless --node): a stub host page like activity_harness.js builds (ACTP: the app's protocol checks, tests/actp.js, the sim runtime, the
      typed runtimes of build/harness.js made for it by NoemaCore.attachRuntimes) served over http, plus a beacon server: the oscillator through the sim-spec renderer (values and plot), the runtime
      wasm-module@1 with its own spec, runaway (engine: 12 s; NoemaWasm.load: budget 300 ms) and Restart, a forbidden import refused
      (the page check and the worker's own), the memory limits, 0 requests from the worker (fetch, XHR, WebSocket, EventSource,
@@ -155,10 +155,10 @@ async function browserPart() {
   let pw; try { pw = require(process.env.PW || 'playwright'); } catch (e) { console.log('  (Playwright is not installed: the browser part is skipped)'); return; }
   const http = require('http');
   const rd = f => fs.readFileSync(path.join(ROOT, 'engine', 'src', f), 'utf8');
-  const s32 = rd('32_activities.js'), ACTP = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
+  const ACTP = require('./actp.js').page();
   const hline = fs.readFileSync(path.join(ROOT, 'skill', 'noema-pack-builder', 'scripts', 'activity_harness.js'), 'utf8').split('\n').find(l => l.startsWith('function h(tag'));
   const WORDS = { 'engine.act.sim.reset': 'Reset the values', 'engine.act.sim.computing': 'Computing…', 'engine.act.sim.results': 'Results', 'engine.act.sim.plot': 'Plot of {y} against {x}' };
-  const HOST = `<!doctype html><meta charset="utf-8"><style>${rd('32_activities.css')}</style><body><div id="box" class="act-box"></div><script>
+  const HOST = `<!doctype html><meta charset="utf-8"><style>${require('./actp.js').css()}</style><body><div id="box" class="act-box"></div><script>
 var RT = {}, EN = {}; var ACT = { ITEMS: ${JSON.stringify(ITEMS)}, registerRuntime: function (d) { RT[d.id] = d; }, registerEngine: function (d) { EN[d.id] = d; }, engine: function (id) { return EN[id] || null; }, engines: function () { return Object.keys(EN); }, runtime: function (id) { return RT[id] || null; }, loadedRuntime: function (id) { return RT[id] || null; } };
 var WORDS = ${JSON.stringify(WORDS)};
 function tE(k, v) { return String(WORDS[k] || k).replace(/\\{(\\w+)\\}/g, function (_, n) { return v && v[n] != null ? v[n] : ''; }); }

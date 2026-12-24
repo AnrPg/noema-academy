@@ -41,7 +41,7 @@ test('versionAfter: strictly later than the version it replaces, even with a clo
   assert.equal(versionAfter('garbage', t), '2026-11-07T12:00:00.000Z');
 });
 
-test('the session is kept where engine/cloud.js keeps it; it is refreshed before it ends; tokens never reach the port', async () => {
+test('the session is kept where NoemaCloud (src/composition/cloud.ts) keeps it; it is refreshed before it ends; tokens never reach the port', async () => {
   let t = Date.now();
   const sb = fakeSupabase(BASE, { now: () => t });
   sb.addUser('ada@example.org', 'pw-123456');
@@ -58,7 +58,7 @@ test('the session is kept where engine/cloud.js keeps it; it is refreshed before
   assert.ok(s.ok);
   assert.ok(!JSON.stringify(s.value).includes('at1'), 'no token in the session the app sees');
   const kept = JSON.parse(store.kvMap.get(SESSION_KEY) ?? '{}') as { access_token?: string; user?: { id?: string } };
-  assert.ok(kept.access_token && kept.user?.id, 'engine/cloud.js reads the same session');
+  assert.ok(kept.access_token && kept.user?.id, 'NoemaCloud (src/composition/cloud.ts) reads the same session');
   t += 90_000; // within a minute of the end
   const events: string[] = [];
   auth.onChange(e => events.push(e.type));

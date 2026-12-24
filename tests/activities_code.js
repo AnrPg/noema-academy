@@ -36,9 +36,8 @@ if (PY) {
 // the copied Pyodide site (about 200 MB) goes when the run ends (review 2, S9)
 process.on('exit', () => { if (SITE) fs.rmSync(SITE, { recursive: true, force: true }); });
 
-const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
-const ACTP_SRC = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
-const CSS = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.css'), 'utf8');
+const ACTP_SRC = require('./actp.js').page();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
+const CSS = require('./actp.js').css();
 const HOST = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>code host</title>
 <style>:root{--line:#ddd;--bg:#fafaf7;--bg2:#f2f1ec;--card:#fff;--ink:#222;--ink2:#555;--ink3:#888;--ok:#2f8f5b;--bad:#c0483f;--warn:#b7791f;--c:#4a6fa5}body{margin:8px;font-family:system-ui}
 ${CSS}</style><body><div id="box" class="act-box"></div>

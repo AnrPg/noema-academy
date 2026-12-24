@@ -14,14 +14,12 @@ import { markdown } from '../features/study/ui/text.ts';
 export const OPEN_CONVO = 'noema-device:openConvo';
 
 export interface PageGlobals {
-  NoemaCore?: { errors: { report(e: unknown, o: { where: string; severity: string }): void } };
-  NoemaConvos?: PageConvos & { toMarkdown?: (r: unknown, o: unknown) => string; KIND_NAME?: Record<string, string> };
-  NoemaClaude?: { Key: { get(acc: string): string } };
-  NoemaLLM?: {
-    replyLang(acc: null, pref: string, ui: string): { code: string; auto: boolean; name: string; address: string };
-    chatRule(r: unknown, content: string): string;
-    fieldsRule(r: unknown, content: string, what: string): string;
+  NoemaCore?: {
+    errors: { report(e: unknown, o: { where: string; severity: string }): void };
+    /** the conversation store (src/composition/conversations.ts) */
+    conversations?: PageConvos & { toMarkdown?: (r: unknown, o: unknown) => string; KIND_NAME?: Record<string, string> };
   };
+  NoemaClaude?: { Key: { get(acc: string): string } };
   NoemaI18n?: {
     LOCALES?: readonly { tag: string; name: string; pseudo?: boolean }[];
     t(k: string, p?: unknown): string;

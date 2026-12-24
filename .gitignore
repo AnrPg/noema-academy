@@ -9,7 +9,6 @@ config.local.js
 /engine/tokens.css
 /engine/langui.js
 /engine/langui.css
-/engine/authoring.js
 /engine/activity_author_schemas.js
 /engine/i18n/
 /library/registry.js

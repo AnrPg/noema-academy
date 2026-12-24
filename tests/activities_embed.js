@@ -149,7 +149,7 @@ if (t === 'hostile') setTimeout(function () {
     { id: 'fake2', name: 'OtherSim', status: 'allowed', origins: [PROV], path: '/other\\.html', query: null, hash: null, sandbox: ['allow-scripts', 'allow-same-origin'], licenses: ['CC-BY-4.0'], creditMust: 'Other Lab', credit: 'Other Lab', terms: PROV + '/terms2', supportsResult: false, notes: 'test' },
     { id: 'fakepending', name: 'PendingSim', status: 'pending', origins: [PROV], path: '/.*', query: '.*', hash: null, sandbox: ['allow-scripts', 'allow-same-origin'], licenses: ['CC-BY-4.0'], creditMust: 'P', credit: 'P', terms: PROV + '/t3', supportsResult: false, notes: 'test' },
   ];
-  const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8'), ACTPsrc = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
+  const ACTPsrc = require('./actp.js').page();
   const piece = fs.readFileSync(path.join(ROOT, 'build', 'runtimes.js'), 'utf8');   // the page's lazy piece of the runtimes (npm run build)
   const HOST = `<!doctype html><meta charset="utf-8"><style>${fs.readFileSync(path.join(RTDIR, 'embed.css'), 'utf8')}</style>
 <body style="margin:0;font-family:system-ui"><div id="box" class="act-box" style="position:relative;width:100%;height:420px"></div><div id="fb"></div><script>

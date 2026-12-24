@@ -35,7 +35,7 @@ export function conversationsWindow(
   /* ---------- Me › Conversations (the frame's window) ---------- */
   function conversations(openId?: string): void {
     const S = W().NoemaShell,
-      C = W().NoemaConvos,
+      C = W().NoemaCore?.conversations,
       a = accountId();
     if (!S || !C || !a) return;
     const L = (k: string, p?: MessageParams): string => S.L(k, p);

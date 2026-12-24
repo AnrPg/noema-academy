@@ -1,13 +1,14 @@
 /**
  * The tutor of the open subject (in build/study.js, the lazy piece of the study area: the tutor is only ever used with a
  * subject open): the session over the ports — the AI (the Gemini key in ⚙️ Settings, else a Claude key on this device,
- * else the copy fallback), the conversation store (engine/convos.js) and the I18n port — the drawer's screens
+ * else the copy fallback), the conversation store (NoemaCore.conversations) and the I18n port — the drawer's screens
  * (src/features/tutor/ui), and the two ports the study area sees (TutorPort, AiPort: src/features/study/ui/parts.ts).
  *
- *   NoemaCore.studyUi.tutor(pageHost) → { session, jobs, port, ai, md, gemini, chatLangs, chatLangIs, resumeAsked, … }
- *       the engine page (engine/src/40_views.js tutorHost()) hands in the open subject: its course, persona, settings
+ *   mountTutor(pageHost, i18n), run by the subject's start (NoemaCore.studyUi.start()) → { session, jobs, port, ai, md, gemini, chatLangs, chatLangIs, resumeAsked, … }
+ *       the engine page (src/composition/subject-engine.ts tutorHost()) hands in the open subject: its course, persona, settings
  *   NoemaTutor.current()   the mounted tutor (src/composition/ui.ts; the browser suites look in through it)
  */
+import { chatRule, fieldsRule, replyLanguage } from '../features/ai/domain/reply-language.ts';
 import { claudeAI } from '../adapters/claude/index.ts';
 import { browserAttachmentStore, readFile } from '../adapters/browser/attachments.ts';
 import { pageConversationStore } from '../adapters/browser/conversations.ts';
@@ -35,7 +36,7 @@ export interface TutorSettings {
   models?: string[];
   chatLang?: string;
 }
-/** What the engine page hands in (engine/src/40_views.js tutorHost()). */
+/** What the engine page hands in (src/composition/subject-engine.ts tutorHost()). */
 export interface TutorPageHost {
   readonly account: { readonly id: string; readonly name: string; readonly kind: string };
   subject(): {
@@ -103,7 +104,7 @@ const FALLBACK_MODELS = [GEMINI_DEFAULT_MODEL, 'gemini-2.5-flash', 'gemini-2.0-f
 /** mount the tutor of the open subject (once per page: a page holds one subject) */
 export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
   defineTutorUi();
-  const store = pageConversationStore(() => W().NoemaConvos);
+  const store = pageConversationStore(() => W().NoemaCore?.conversations);
   // fetch is read at each call, so a test's routes and a later polyfill apply
   const fetchOf = (u: string, init: RequestInit): Promise<Response> => fetch(u, init);
   const settings = (): TutorSettings => host.settings();
@@ -168,16 +169,12 @@ export function mountTutor(host: TutorPageHost, i18n: I18n): TutorUi {
   const courseLang = (): string => host.subject().language || 'en';
   const chatLang = (): string => settings().chatLang ?? '';
   function language(): ReplyLanguage {
-    const L = W().NoemaLLM;
-    const ui = host.uiLang();
-    const r = L?.replyLang
-      ? L.replyLang(null, chatLang(), ui)
-      : { code: chatLang() || 'en', auto: !chatLang(), name: chatLang() || 'English', address: '' };
+    const r = replyLanguage(chatLang(), host.uiLang());
     return {
       code: r.code,
       name: r.name,
-      rule: L?.chatRule ? L.chatRule(r, courseLang()) : '',
-      fields: what => (L?.fieldsRule ? L.fieldsRule(r, courseLang(), what) : ''),
+      rule: chatRule(r, courseLang()),
+      fields: what => fieldsRule(r, courseLang(), what),
     };
   }
   /** 🗣 automatic, the course's language, every UI language by its endonym, and an older choice that is none of them */

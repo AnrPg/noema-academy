@@ -97,7 +97,7 @@ forged result) → 0 beacon hits, the top page unmoved, no popup; offline (befor
 
 ## 7. What the integrator changes (existing files)
 
-1. `engine/src/32_activities.js` `onFail`: `embed-refused` / `embed-graded` → `stop(<note>, false)`; `embed-offline`,
+1. `src/features/activities/application/core.ts` `onFail`: `embed-refused` / `embed-graded` → `stop(<note>, false)`; `embed-offline`,
    `embed-timeout` → `stop(<note>)` with Restart (= retry). Optionally do not count a card (no frame yet) in the live limit.
 2. **Site CSP** (`tools/build.py` → `dist/site/_headers`, none today): when a CSP is added, `frame-src 'self'` + the
    `origins` of every `allowed` provider (generate it from `tools/embed_allow.json`) — the wrapper (`about:srcdoc`) inherits the

@@ -122,6 +122,26 @@ export function memoryCloud(
               return ok(out.slice(0, lo.limit ?? out.length));
             });
           },
+          heads(c) {
+            return promised(() => {
+              const u = guard(c);
+              if (typeof u !== 'string') return err(u);
+              const pre = `${u}\u0000${c}\u0000`;
+              return ok(
+                [...rows.entries()]
+                  .filter(([id]) => id.startsWith(pre))
+                  .map(([, r]) => ({ key: r.key, version: r.version }))
+                  .sort((a, b) => (a.key < b.key ? -1 : 1)),
+              );
+            });
+          },
+          getMany(c, keys) {
+            return promised(() => {
+              const u = guard(c);
+              if (typeof u !== 'string') return err(u);
+              return ok(keys.flatMap(key => rows.get(k(u, c, key)) ?? []));
+            });
+          },
           put(c, key, value, { expected }) {
             return promised(() => {
               const u = guard(c);

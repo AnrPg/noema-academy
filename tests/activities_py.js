@@ -48,8 +48,7 @@ MAN.wheels.noema_badpkg = { file: 'noema_badpkg-0.1-py3-none-any.whl', sha256: s
 fs.writeFileSync(MAN_PATH, JSON.stringify(MAN, null, 1));
 
 /* ---------- the host page: the runtime alone, like skill/noema-pack-builder/scripts/activity_harness.js ---------- */
-const s32 = fs.readFileSync(path.join(ROOT, 'engine', 'src', '32_activities.js'), 'utf8');
-const ACTP_SRC = s32.slice(s32.indexOf('const ACTP = '), s32.indexOf('const ACT = ('));
+const ACTP_SRC = require('./actp.js').page();   // the app's protocol checks (src/features/activities/domain/protocol.ts)
 const HOST = `<!doctype html><meta charset="utf-8"><title>py host</title><body><div id="box" style="position:relative;height:120px"></div>
 <script>window.NOEMA_CONFIG = { py: location.search.indexOf('nosw') >= 0 ? { sw: false } : {} };
 var RT = null;

@@ -6,7 +6,7 @@
  * to the newest one shown, in order — so the export, the search, the SQLite copy and an older version of the app read the
  * conversation the learner sees. Every other turn is in `branches`, each with its `parent` (the id of the turn before it;
  * null at the start). A path turn's parent is the turn before it on the path. Nodes are never deleted, so two copies of
- * one conversation merge by the union of their nodes (engine/convos.js mergeNodes).
+ * one conversation merge by the union of their nodes (./record.ts mergeNodes).
  *
  * Pure. The functions change the arrays they are given IN PLACE: the session keeps one array per conversation
  * (cv.msgs === hist[key]).

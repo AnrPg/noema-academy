@@ -603,7 +603,7 @@ export function fromLangCourse(course: unknown, meta: Obj = {}): CatalogRecord[]
   return out;
 }
 
-/** The conversations with the character (engine/convos.js records) → one record each: its title, what was said, its
+/** The conversations with the character (noema.conversation/v1 records, src/features/tutor/domain/record.ts) → one record each: its title, what was said, its
     style (mode) and where it began (context + origin: the button and the exact paragraph, table, exercise, card …). */
 export function fromConvos(conversations: unknown): CatalogRecord[] {
   const out: CatalogRecord[] = [];

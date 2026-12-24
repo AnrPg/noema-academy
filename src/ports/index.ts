@@ -16,3 +16,4 @@ export type * from './attachments.ts';
 export type * from './device-secrets.ts';
 export type * from './settings.ts';
 export type * from './records.ts';
+export type * from './web.ts';

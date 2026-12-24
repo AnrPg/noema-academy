@@ -1,6 +1,6 @@
 /**
  * The sync service (docs/SYNC.md): runs the sync loop's statechart (src/features/sync/domain/sync-machine.ts) over the
- * channels (events, settings, and the key/value channel of engine/cloud.js), with the "one device at a time" lease
+ * channels (events, settings, and the key/value channel of NoemaCloud (src/composition/cloud.ts)), with the "one device at a time" lease
  * beside it. One pull or push runs at a time (the loop's own rounds and the ones asked for: 🔄 Sync now, tests); a page
  * being left sends at once, without waiting for a round that runs.
  *

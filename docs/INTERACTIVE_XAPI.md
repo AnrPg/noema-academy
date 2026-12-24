@@ -9,6 +9,16 @@ Code: `engine/src/43_xapi.js` → `window.NoemaXAPI` (and `module.exports` for n
 `Date.now()`, no randomness. The menu item: `exportXAPI` in `engine/src/40_views.js`. The file's schema:
 `src/contracts/schemas/noema.xapi-export.v1.schema.json`. Tests: `node tests/xapi.js`; the app: `tests/activities_app.js`.
 
+Since P4 (2026-12-24) that code is TypeScript: `src/adapters/xapi/` (the xAPI / cmi5 adapter of ADR 021, behind the
+`LearningRecordFormat` port of `src/ports/learning-record.ts`), still pure functions with no network, no `Date.now()` and no
+randomness. The use case that reads the learning log and zips the package through the `ArchiveWriter` port is
+`src/features/study/application/learning-record.ts`; the page gets it as `NoemaCore.xapi` (`record`, `course`, `load`), its
+code in the lazy piece `build/xapi.js` (`src/composition/xapi-door.ts`, `xapi-root.ts`). The menu items are `exportXAPI` /
+`exportCmi5` in `src/composition/study-area.ts` and `exportRecord` in `src/composition/library-area.ts`; both call
+`NoemaCore.xapi`.
+The tests are `src/adapters/xapi/xapi.test.ts` (with the old engine's outputs as golden data) and
+`src/composition/xapi.test.ts`; the app: `tests/activities_app.js`, `tests/shell.js`.
+
 ## In the app
 
 * The item sits beside "Export package" in the subject menu, quiet (one line + a sub-line); with nothing recorded yet it says

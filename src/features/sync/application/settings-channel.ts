@@ -10,7 +10,7 @@
  *    yet; otherwise as old as possible), not "now", so a new device's defaults or an old copy that comes back after months
  *    never win over the choices made elsewhere.
  *  • The key/value row a:settings of the cloud (from before the registers) is taken in once: importLegacy, with the row's
- *    own time as the stamp; the row is then deleted by engine/cloud.js.
+ *    own time as the stamp; the row is then deleted by NoemaCloud (src/composition/cloud.ts).
  *
  * Its state is in the document collection `sync`: `reg|<account>|<record>` → field → register, `cursor|<account>|settings`.
  */

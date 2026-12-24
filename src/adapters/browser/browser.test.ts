@@ -2,12 +2,9 @@
 /** The browser adapters pass their contracts — over fakes of localStorage, IndexedDB, Worker, the DOM, and the real i18n runtime. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { abortReason } from '../../kernel/promise.ts';
 import { clockContract } from '../../ports/contract/clock.contract.ts';
 import { computeContract } from '../../ports/contract/compute.contract.ts';
-import { i18nContract } from '../../ports/contract/i18n.contract.ts';
 import { lifecycleContract } from '../../ports/contract/lifecycle.contract.ts';
 import { notifierContract } from '../../ports/contract/notifier.contract.ts';
 import { storageContract } from '../../ports/contract/storage.contract.ts';
@@ -18,7 +15,7 @@ import { fakeWebStorage } from '../testing/fake-web-storage.ts';
 import { fakeWorkerFactory } from '../testing/fake-worker.ts';
 import { systemClock } from './clock.ts';
 import { workerCompute } from './compute.ts';
-import { noemaI18n, type NoemaI18nRuntime } from './i18n.ts';
+import { noemaI18n } from './i18n.ts';
 import { browserLifecycle, describeAgent, TAB_KEY, type PageLike } from './lifecycle.ts';
 import { browserNotifier, domSurface, LIVE_REGION_ID } from './notifier.ts';
 import { browserStorage } from './storage.ts';
@@ -112,41 +109,7 @@ test('a timed-out job stops its Worker; the pool starts a fresh one; at most max
   assert.equal(f.alive(), 0);
 });
 
-/* ---------- i18n: the real runtime (engine/i18n.js + intl-messageformat) in a sandbox ---------- */
-const ROOT = new URL('../../../', import.meta.url);
-i18nContract('NoemaI18n (engine/i18n.js)', catalogs => {
-  const ctx: Record<string, unknown> = {
-    console: { warn() {}, log() {} },
-    Intl,
-    Promise,
-    Date,
-    Map,
-    Set,
-    JSON,
-    Math,
-    String,
-    Number,
-    Array,
-    Object,
-    Error,
-    setTimeout,
-    clearTimeout,
-  };
-  ctx['window'] = ctx;
-  ctx['NOEMA_CONFIG'] = { locales: { el: 'on', 'ar-EG': 'on' } };
-  ctx['NOEMA_I18N'] = Object.fromEntries(Object.entries(catalogs).map(([l, m]) => [l, { m }]));
-  vm.createContext(ctx);
-  for (const f of ['engine/vendor/intl-messageformat.iife.js', 'engine/i18n.js'])
-    vm.runInContext(readFileSync(new URL(f, ROOT), 'utf8'), ctx, { filename: f });
-  const rt = ctx['NoemaI18n'] as NoemaI18nRuntime & { use(l: string): Promise<string> };
-  return {
-    i18n: noemaI18n(() => rt),
-    use: async l => {
-      await rt.use(l);
-    },
-  };
-});
-
+/* ---------- i18n (the real runtime under the contract: src/composition/i18n-runtime.test.ts) ---------- */
 test("the i18n adapter before the runtime is loaded: the key's last part, an error's message, English formats", () => {
   const i = noemaI18n(() => undefined);
   assert.equal(i.t('loader.storage.full'), 'full');

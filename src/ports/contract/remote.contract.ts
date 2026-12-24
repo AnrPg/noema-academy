@@ -136,6 +136,25 @@ export function remoteContract(name: string, make: RemoteFactory): void {
       );
     });
 
+    test('rows: heads (keys and versions, no values) and getMany (only the keys that are there)', async () => {
+      const { remote } = await signedIn();
+      const a = value(await remote.rows.put('kv', 'a:one', '1', { expected: null }));
+      const b = value(await remote.rows.put('kv', 'a:"two"', '2', { expected: null }));
+      assert.deepEqual(
+        value(await remote.rows.heads('kv')),
+        [
+          { key: b.key, version: b.version },
+          { key: a.key, version: a.version },
+        ].sort((x, y) => (x.key < y.key ? -1 : 1)),
+      );
+      const got = value(await remote.rows.getMany('kv', ['a:one', 'a:"two"', 'a:missing']));
+      assert.deepEqual(got.map(r => [r.key, r.value]).sort(), [
+        ['a:"two"', '2'],
+        ['a:one', '1'],
+      ]);
+      assert.deepEqual(value(await remote.rows.getMany('kv', [])), []);
+    });
+
     test('rows: delete (missing is fine; with a stale version it is refused)', async () => {
       const { remote } = await signedIn();
       const r1 = value(await remote.rows.put('kv', 'a:d', 'x', { expected: null }));

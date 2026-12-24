@@ -21,7 +21,7 @@ export const rec = (x: unknown): Record<string, unknown> => (isObject(x) ? x : {
 export const lang0 = (x: unknown): string => str(x).split('-')[0]?.toLowerCase() ?? '';
 /** The extension of a file name ('bin' when it has none). */
 export const extOf = (name: unknown): string => /\.([a-z0-9]{1,8})$/.exec(str(name).toLowerCase())?.[1] ?? 'bin';
-/** A storage-safe path segment (= engine/srcfiles.js cloudPath). */
+/** A storage-safe path segment (= NoemaSrcFiles (src/features/source-files) cloudPath). */
 export const safeSeg = (x: unknown): string => str(x).replace(/[^a-zA-Z0-9_-]/g, '_');
 export const sleep = (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms));
 /** A short random pause between retries of a write that raced another one. */
@@ -48,7 +48,7 @@ export async function sha256Hex(input: string | Uint8Array): Promise<string> {
 }
 
 /** A version stamp strictly later than `prev` (and never earlier than now): every compare-and-swap write uses it, so a
-    row's version always moves forward, whatever the clocks of the writers say (= engine/cloud.js isoAfter). */
+    row's version always moves forward, whatever the clocks of the writers say (= NoemaCloud (src/composition/cloud.ts) isoAfter). */
 export const isoAfter = (prev: string | null | undefined, now: number = Date.now()): string =>
   new Date(Math.max(now, (Date.parse(prev ?? '') || 0) + 1)).toISOString();
 

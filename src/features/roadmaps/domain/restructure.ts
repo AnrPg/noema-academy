@@ -726,7 +726,7 @@ export function mergeBundles(
 
 /* ---------- the learner's progress in the old per-subject state (KV s:<subject>:state) ---------- */
 
-/** A subject's progress state as engine/src/10_core.js keeps it: maps keyed by section (read), exercise (res, pb), card (fc)
+/** A subject's progress state as the open subject's page keeps it (src/features/subject/application/page-state.ts): maps keyed by section (read), exercise (res, pb), card (fc)
     and chapter (boss) ids, plus totals. */
 export type ProgressState = Record<string, unknown> & {
   read?: Record<string, unknown>;

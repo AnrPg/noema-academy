@@ -2,26 +2,22 @@
  * The entry of build/author.js (tools/esbuild.mjs, kind "lazy"): the activity author (#/author; docs/activities-dev/authoring_ui.md)
  * — its domain and application (src/features/author), its screens (src/ui/screens/author: noema-schema-form, noema-author) —
  * wired to what the page has: the engine library and the content checks (window.NoemaCore), the words (the I18n port over
- * engine/i18n.js), the shipped schemas and reference activities (engine/activity_author_schemas.js) and, for the preview, the
- * app's sim-spec@1 runtime (ACT, engine/src/32_activities.js: its entry points are called, never moved). The page runs the
+ * the i18n runtime), the shipped schemas and reference activities (engine/activity_author_schemas.js) and, for the preview, the
+ * app's sim-spec@1 runtime (ACT, the page name of the activity core, src/composition/activities.ts: its entry points are called, never moved). The page runs the
  * piece the first time #/author opens (src/composition/shell/author-page.ts); it hands over self.__noemaAuthorPiece.
  */
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { createAuthoring, type AuthorChecks, type AuthorEngines } from '../features/author/application/index.ts';
 import type { AuthorDoc } from '../ports/authoring.ts';
 import { defineAuthor, type AuthorPreview, type NoemaAuthor } from '../ui/screens/author/index.ts';
+import { activityCore, openSubject } from './engine-scope.ts';
 
-/** the app's activity runtime (a global of the study engine, engine/src/32_activities.js) as the preview uses it */
+/** the app's activity runtime (a page name of the activity core, src/composition/activities.ts) as the preview uses it */
 interface ActRuntime {
   readonly ITEMS: Record<string, unknown>;
   mount(box: HTMLElement, id: string, o: { place: string; start: boolean }): { destroy(): void };
   engine?(id: string): unknown;
 }
-declare const ACT: ActRuntime | undefined;
-/** the engines' groups of #/engines (engine/src/49_lib_view.js) */
-declare const ENGINE_GROUPS: readonly (readonly [string, readonly string[]])[] | undefined;
-/** the study engine's state and the learning log (the preview forgets a saved state of its activity) */
-declare const S: { act?: Record<string, unknown> } | undefined;
 
 interface Page {
   NoemaCore?: { engines?: unknown; content?: unknown; learning?: { record(e: unknown): unknown } };
@@ -30,7 +26,10 @@ interface Page {
   NoemaActivityRefs?: Record<string, unknown>;
 }
 const W = (): Page => globalThis as unknown as Page;
-const act = (): ActRuntime | null => (typeof ACT !== 'undefined' && typeof ACT.mount === 'function' ? ACT : null);
+const act = (): ActRuntime | null => {
+  const A = activityCore() as ActRuntime | null;
+  return A && typeof A.mount === 'function' ? A : null;
+};
 
 /** the preview: the app's real sim-spec@1 runtime (ACT.mount), always from the spec's defaults (never a saved state); the
     runtime is looked up at every show; ready() waits for the subject's engine (the frame may open the page before it) */
@@ -39,7 +38,8 @@ function actPreview(): AuthorPreview {
     key = 'blk:author:' + ID;
   const forget = (): void => {
     try {
-      if (typeof S !== 'undefined' && S.act?.[key])
+      // the subject's progress (its saved states) and the learning log: the preview forgets a saved state of its activity
+      if ((openSubject()?.S as { act?: Record<string, unknown> } | undefined)?.act?.[key])
         W().NoemaCore?.learning?.record({
           type: 'activity.saved',
           subject: W().Noema?.subject?.id,
@@ -89,7 +89,6 @@ const authoring = createAuthoring({
     const A = act();
     return !A?.engine || !!A.engine(id);
   },
-  groups: () => (typeof ENGINE_GROUPS !== 'undefined' ? ENGINE_GROUPS : []),
 });
 
 /** what build/author.js hands the page */
