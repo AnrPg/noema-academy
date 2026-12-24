@@ -457,3 +457,28 @@ end $$;
 
 -- ── the DPA: each signature keeps the SHA-256 of the text signed (DPA_TEXT_SHA256; phase-2 review S1-30) ────────────
 alter table inst.dpa_signatures add column if not exists text_sha256 text check (text_sha256 ~ '^[0-9a-f]{64}$');
+
+-- ── the worker's own role (phase-2 review S2-25) ─────────────────────────────────────────────────────────────────────
+-- The functions only the worker calls (they refuse inside a person's unit of work, or sweep every tenant) belong to the
+-- login role noema_worker once it exists (the cluster makes it; the worker then connects as it). It is a member of
+-- noema_app (the outbox, the queues, the jobs, the tables' policies), and the API's role keeps no execute grant on these,
+-- so no API code path can call them. Without noema_worker nothing changes here: both processes still share noema_app.
+-- Run after every file that grants them (this file follows 010–027; 090 grants none of them).
+do $$
+declare
+  f record;
+begin
+  if exists (select 1 from pg_roles where rolname = 'noema_worker') and exists (select 1 from pg_roles where rolname = 'noema_app') then
+    execute 'grant noema_app to noema_worker';
+    for f in
+      select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'inst' and p.proname = any (array[
+         'claim_deliveries', 'finish_delivery', 'webhook_fanout', 'claim_webhooks', 'finish_webhook', 'push_targets',
+         'drop_push_subscription', 'take_file_garbage', 'file_garbage_done', 'tutor_remind', 'item_stats_due',
+         'item_stats_answers', 'item_stats_current', 'item_stats_save', 'retention_sweep', 'security_events_sweep'])
+    loop
+      execute format('grant execute on function %s to noema_worker', f.sig);
+      execute format('revoke execute on function %s from noema_app', f.sig);
+    end loop;
+  end if;
+end $$;

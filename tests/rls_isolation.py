@@ -537,6 +537,14 @@ try:
     passed = re.search(r'^# pass (\d+)', r.stdout, re.M); failed = re.search(r'^# fail (\d+)', r.stdout, re.M)
     ok(r.returncode == 0 and passed and int(passed.group(1)) >= 39 and failed and failed.group(1) == '0',
        f'the TenancyStore, AccessStore, AuditStore, ConsentStore, RetentionStore, EnrolmentStore, ClassroomStore, ShareStore, NotifyStore, AssignmentStore, SubmissionStore, FeedbackStore, PeerStore, TutoringStore (with its reports), LedgerStore, GradebookStore, PendingWorkStore, ClassInsightStore, ItemStatsStore and OrgStore contracts pass on PostgreSQL as noema_app ({passed.group(1) if passed else "?"} tests)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # S2-25: once the cluster has noema_worker, the worker-only functions are its own; the API's role cannot call them
+    psql("create role noema_worker login")
+    psql(sql('028_iam.sql'))
+    def as_role(role, q, expect_error=False):
+        return psql(f"set role {role};\n{q}", None, expect_error)
+    ok(as_role('noema_app', "select count(*) from inst.claim_webhooks(1, 1)", True) and as_role('noema_app', "select inst.retention_sweep(1)", True), 'S2-25: the API’s role cannot call the worker’s functions')
+    ok(as_role('noema_worker', "select count(*) from inst.claim_webhooks(1, 1)") == ['0'] and as_role('noema_worker', "select count(*) from inst.claim_deliveries(1, 1)") == ['0'], 'S2-25: the worker’s role can')
+    ok(as_role('noema_worker', "select count(*) from inst.outbox") is not None, 'and it reads the outbox as noema_app does (a member of it)')
 finally:
     subprocess.run(as_pg + [f'{BIN}/pg_ctl', '-D', data, 'stop', '-m', 'fast'], capture_output=True)
     shutil.rmtree(data, ignore_errors=True)
