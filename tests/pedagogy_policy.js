@@ -281,8 +281,12 @@ const ok = (cond, what) => {
     o?.rejected.some(r => r.term === 'demonstration' && r.code === 'teacher_choice'),
     'the learner’s preference yields to the teacher’s choice (teacher_choice)',
   );
-  const self = (await call('pedagogy.preview_plan', { ...open, policy: 'noema-self-study@1.0.0' }, 't')).value?.data;
-  ok(self?.policy === 'noema-self-study@1.0.0' && self.teacherChoicesKept, 'the platform’s defaults by name');
+  const self = (await call('pedagogy.preview_plan', { ...open, policy: 'catalogue-defaults' }, 't')).value?.data;
+  ok(self?.policy === 'catalogue-defaults' && self.teacherChoicesKept, 'the catalogue’s defaults by name');
+  ok(
+    rule(await call('pedagogy.preview_plan', { ...open, policy: 'noema-self-study@1.0.0' }, 't')) === 'use_catalogue_defaults',
+    'noema-self-study@1.0.0 names the self-study session’s whole policy, not the catalogue’s defaults: one id, one meaning (S2-15)',
+  );
 
   // 5. explanations: the term or the rule asked about, applied or rejected, with the codes
   const ex = (about, asker = 't') => call('pedagogy.explain_decision', { ...plan, ...about }, asker);

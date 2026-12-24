@@ -38,7 +38,12 @@ before a lesson and to see afterwards how close they were.
   afterwards (the table grants no update). The name `noema-self-study` is the platform's (`reserved_name`); a version
   must come after the tenant's earlier ones of that name (`version_not_newer`). The policy keeps its coverage counts and
   says whether it is complete. The setting `pedagogy.policy_version` then names it (ADR 027). `list_bindings` and the
-  preview take a policy id: `draft` (absent), a published policy, or `noema-self-study@1.0.0`.
+  preview take a policy id: `draft` (absent), a published policy, or `catalogue-defaults` — the release's bindings with
+  the priorities of «noema self-study» (changed 2026-12-24, review S2-15: it was named `noema-self-study@1.0.0`, but that
+  id names the self-study session's whole policy of 13 bindings, with the constraints wellbeing, gradual introduction
+  and quality that bind no catalogue term; one id means one thing, so the old name is refused with
+  `use_catalogue_defaults`). `base` still names `noema-self-study@1.0.0`, the policy the defaults' priorities come
+  from.
 - **Seven priority levels** (`PRIORITY_LEVELS` in `src/contracts/pedagogy-runtime.ts`), the first wins: **law**
   (safety, privacy), **accommodation** (the learner's accommodations, accessibility), **locked** (by the teacher or the
   programme), **assessment** (the blueprint's rules), **restricted** (within a range the teacher allows),

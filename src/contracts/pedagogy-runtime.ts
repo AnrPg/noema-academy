@@ -85,6 +85,13 @@ export const POLICY_ID_PATTERN = '^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.
 /** the platform's default policy (LX-PED0); a tenant cannot publish under its name */
 export const SELF_STUDY_POLICY_ID = 'noema-self-study@1.0.0';
 export const SELF_STUDY_POLICY_NAME = 'noema-self-study';
+/**
+ * what a preview or a list names the catalogue's own bindings by: the release's bindings with the priorities of
+ * «noema self-study». Not `noema-self-study@1.0.0`: that id names the self-study session's whole policy (with its
+ * constraint bindings — wellbeing, gradual introduction, quality — that bind no catalogue term), and one id means one
+ * thing (review S2-15).
+ */
+export const CATALOGUE_DEFAULTS = 'catalogue-defaults';
 export const MAX_RULES = 20;
 export const MAX_PRIORITY = 999;
 export const MAX_PENDING_REASON = 300;

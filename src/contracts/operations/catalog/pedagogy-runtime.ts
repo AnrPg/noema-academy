@@ -11,6 +11,7 @@ import { AXIS_IDS, PEDAGOGY_ID_PATTERN, RELEASE_VERSION_PATTERN } from '../../pe
 import { CLASS_ID_PATTERN } from '../../classroom.ts';
 import { LOG_KEY_PATTERN } from '../../insight.ts';
 import {
+  CATALOGUE_DEFAULTS,
   CONSTRAINT_LEVELS,
   LESSON_REF_PATTERN,
   MAX_BINDINGS,
@@ -41,7 +42,7 @@ const COVERAGE = oneOf([...RUNTIME_COVERAGE]);
 const RELEASE = str({ pattern: RELEASE_VERSION_PATTERN });
 const POLICY_ID = str({ pattern: POLICY_ID_PATTERN, maxLength: 120 });
 /** the bindings an answer is of: the tenant's draft, or a policy's id */
-const POLICY_REF = str({ pattern: `^(draft|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
+const POLICY_REF = str({ pattern: `^(draft|${CATALOGUE_DEFAULTS}|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
 const PRIORITY = int({ minimum: 1, maximum: MAX_PRIORITY });
 const BP = int({ minimum: 0, maximum: 10_000 });
 const COUNT = int({ minimum: 0 });
@@ -77,7 +78,9 @@ const policyBrief = obj({ id: POLICY_ID, release: RELEASE, coverage: coverageCou
   'publishedAt',
 ]);
 /** which bindings: the tenant's draft (absent) or a published policy (its id, or the platform's default) */
-const which = { tenantId: TENANT_ID, policy: POLICY_ID, release: RELEASE };
+/** the policy a read names: a published one, or the catalogue's defaults (absent: the tenant's draft) */
+const POLICY_NAMED = str({ pattern: `^(${CATALOGUE_DEFAULTS}|${POLICY_ID_PATTERN.slice(1, -1)})$`, maxLength: 120 });
+const which = { tenantId: TENANT_ID, policy: POLICY_NAMED, release: RELEASE };
 
 const choice = obj(
   {
