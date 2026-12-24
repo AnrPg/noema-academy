@@ -59,3 +59,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [053](053-language-progress-learning-log.md) | A language course's progress on the learning log, scheduled by FSRS-6 | accepted |
 | [054](054-institution-screens.md) | The institution screens: one area behind a flag, a typed client of noema-api, a registry of screens | accepted |
 | [055](055-pedagogy-catalogue.md) | The pedagogy catalogue: 20 axes, terms that dimensionalise items, immutable releases imported through an ACL | accepted |
+| [056](056-language-course-device-ports.md) | The language courses' speech, reading help and in-lesson Claude as ports and services | accepted |
