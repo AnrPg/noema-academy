@@ -7,6 +7,7 @@
  * do not change.
  */
 import type { CoursePort } from './course.ts';
+import type { PolyProdPort } from './polyprod.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -29,4 +30,6 @@ export interface ViewAct {
 export interface LangScreenPorts {
   /** the open course: its languages, its home, lessons, aspects, drills, words (course.ts) */
   readonly course: CoursePort;
+  /** ⇄ the compare lane, the polyglot drills, ✍️ writing, 📖 reading, 🎓 the language tutor (polyprod.ts) */
+  readonly polyprod: PolyProdPort;
 }

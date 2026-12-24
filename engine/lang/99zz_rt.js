@@ -23,4 +23,10 @@ window.NoemaLangUI.rt = Object.freeze({
   nodePlan, runSession, addProfiles,
   // 99_qa.js (until its port)
   qaPartsDistractors,
+  // 45_grammar.js (until its port): the exercises of the older runtime, the status of a grammar point
+  exItem, STATUS_LABEL,
+  // 90_script.js (until its port): a word's vowel marks as far as the learner reads them
+  shownMarks,
+  // 98_speech.js (until its port): the reader's text read aloud
+  readAloud,
 });

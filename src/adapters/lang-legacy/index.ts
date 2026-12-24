@@ -8,6 +8,7 @@
 import type { CoursePort } from '../../ports/lang-screens/course.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { legacyDrills } from './drills.ts';
+import { legacyPolyProd } from './polyprod.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
@@ -15,7 +16,7 @@ export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 const made = new WeakMap<LegacyLangRuntime, LangScreenPorts>();
 
 /** The ports of the open course's views over the runtime of this page (made once per runtime: they read its state live). */
-export function legacyLangPorts(rt: LegacyLangRuntime): LangScreenPorts {
+export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): LangScreenPorts {
   const have = made.get(rt);
   if (have) return have;
   const course: CoursePort = Object.freeze({
@@ -25,10 +26,10 @@ export function legacyLangPorts(rt: LegacyLangRuntime): LangScreenPorts {
     },
     ...legacyDrills(rt),
   });
-  const ports: LangScreenPorts = Object.freeze({ course });
+  const ports: LangScreenPorts = Object.freeze({ course, polyprod: legacyPolyProd(rt, win) });
   made.set(rt, ports);
   return ports;
 }
 
 /** The same, over a page (window.NoemaLangUI.rt). */
-export const legacyLangPortsOf = (win: Window): LangScreenPorts => legacyLangPorts(legacyRuntime(win));
+export const legacyLangPortsOf = (win: Window): LangScreenPorts => legacyLangPorts(legacyRuntime(win), win);

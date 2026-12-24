@@ -23,6 +23,10 @@
  *   noema-lang-parts     🔁 the principal parts of the words met, #/parts/<code> (languages/lang-drills.ts)
  *   noema-lang-peculiar  the peculiarities of a language, #/peculiar/<code> (languages/lang-peculiar.ts)
  *   noema-lang-others    “In other languages” under a word; noema-lang-compare its table, #/cmp/c/<id> too (languages/lang-others.ts)
+ *   noema-lang-cmp       ⇄ the compare lane, #/cmp[/fn|frame|c/<id>]; noema-lang-polystrip a concept's bridges; noema-lang-polyrun
+ *                        the polyglot drills, #/poly/<type> (languages/lang-poly.ts)
+ *   noema-lang-write     ✍️ #/write/<code>[/<set>]; noema-lang-read 📖 #/read/<code>[/<text>]; noema-lang-prodrun a run of their
+ *                        items; noema-lang-tutor 🎓 the language tutor's drawer (languages/lang-prod.ts)
  *   noema-lang-lesson    a lesson's page, #/lesson/<id>; noema-lang-run its run, noema-lang-result its end (languages/lang-lesson.ts)
  */
 import { defineRoutes, type RouteMatch } from '../router/routes.ts';
@@ -41,6 +45,8 @@ import { NoemaLangParts, NoemaLangSort } from './languages/lang-drills.ts';
 import { NoemaLangPeculiar } from './languages/lang-peculiar.ts';
 import { NoemaLangLesson, NoemaLangResult, NoemaLangRun } from './languages/lang-lesson.ts';
 import { NoemaLangCompare, NoemaLangOthers } from './languages/lang-others.ts';
+import { NoemaLangCmp, NoemaLangPolyRun, NoemaLangPolystrip } from './languages/lang-poly.ts';
+import { NoemaLangProdRun, NoemaLangRead, NoemaLangTutor, NoemaLangWrite } from './languages/lang-prod.ts';
 
 export const AREA5_ROUTES = defineRoutes({
   languages: '/lang',
@@ -103,6 +109,13 @@ export const AREA5_ELEMENTS = {
   'noema-lang-result': NoemaLangResult,
   'noema-lang-compare': NoemaLangCompare,
   'noema-lang-others': NoemaLangOthers,
+  'noema-lang-cmp': NoemaLangCmp,
+  'noema-lang-polystrip': NoemaLangPolystrip,
+  'noema-lang-polyrun': NoemaLangPolyRun,
+  'noema-lang-write': NoemaLangWrite,
+  'noema-lang-read': NoemaLangRead,
+  'noema-lang-prodrun': NoemaLangProdRun,
+  'noema-lang-tutor': NoemaLangTutor,
 } as const;
 
 declare global {
@@ -126,6 +139,13 @@ declare global {
     'noema-lang-result': NoemaLangResult;
     'noema-lang-compare': NoemaLangCompare;
     'noema-lang-others': NoemaLangOthers;
+    'noema-lang-cmp': NoemaLangCmp;
+    'noema-lang-polystrip': NoemaLangPolystrip;
+    'noema-lang-polyrun': NoemaLangPolyRun;
+    'noema-lang-write': NoemaLangWrite;
+    'noema-lang-read': NoemaLangRead;
+    'noema-lang-prodrun': NoemaLangProdRun;
+    'noema-lang-tutor': NoemaLangTutor;
   }
 }
 
