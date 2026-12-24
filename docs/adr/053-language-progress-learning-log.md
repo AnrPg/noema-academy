@@ -52,7 +52,10 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
   R and P (production, sentence choice), D23's strict mode and the script stage follow from the item states. Tested by
   `src/composition/language-progress-hook.test.ts` (the hook over a scripted session, same day vs next day, both schedulers).
 - **Migration** (`progress-migration.ts`, `LanguageProgress.migrate`): every record becomes one event with a content id, so a run
-  repeated adds nothing and a record an older app changed adds one import that the fold merges. The old keys stay in the KV as
+  repeated adds nothing and a record an older app changed adds one import that the fold merges. (2026-12-24, review P1-R1-12:
+  the ids stay as they were — a new hash would import every record once more — but a record the log already holds with its
+  keys in another order, as another device's merge writes it, is not imported again (compared with sorted keys), and
+  runs go one at a time, so the open and a sync batch never pass the same record together.) The old keys stay in the KV as
   the backup (nothing deletes them); a test proves that the fold of the migrated events equals the records and that
   langcore `fromKV` reads the same learner (`src/features/languages/domain/progress.test.ts`, the real runtime over
   tests/fixtures/lang-mini).

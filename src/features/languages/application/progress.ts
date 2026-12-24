@@ -136,8 +136,18 @@ export class LanguageProgress {
     this.#fold = new LanguageFold();
   }
 
-  /** Moves what the old KV records hold and the log lacks (idempotent) → how many events were added. */
-  async migrate(account: string): AsyncResult<{ migrated: number; unknown: string[] }> {
+  /** Moves what the old KV records hold and the log lacks (idempotent) → how many events were added. One run at a time (the
+      open and a sync batch may ask together): a run waits for the one before, so both never pass the same record. */
+  migrate(account: string): AsyncResult<{ migrated: number; unknown: string[] }> {
+    const run = this.#migrating.then(() => this.#migrate(account));
+    this.#migrating = run.then(
+      () => undefined,
+      () => undefined, // a run that threw is the caller's (returned to it); the next run still goes
+    );
+    return run;
+  }
+  #migrating: Promise<void> = Promise.resolve();
+  async #migrate(account: string): AsyncResult<{ migrated: number; unknown: string[] }> {
     const kv = this.#d.kv,
       pre = PREFIX(account);
     const keys = kv.keys(pre + 's:lang:');
@@ -180,7 +190,11 @@ export class LanguageProgress {
         return row !== null && wall !== null && wall.ok && row > wall.value.wall;
       };
       const p = languageMigration(account, course, records, { newer });
-      drafts.push(...p.drafts);
+      // a record the log has already, written with its keys in another order (another device's merge): not again
+      p.drafts.forEach((d, i) => {
+        const c = p.carries[i];
+        if (!c || c.own || !this.#fold.hasImport(course, c.item, c.value)) drafts.push(d);
+      });
       unknown.push(...p.unknown.map(k => `s:lang:${course}:${k}`), ...p.skipped.map(k => `s:lang:${course}:${k}`));
     }
     if (unreadable.length)

@@ -308,3 +308,31 @@ test('two reads of the log that end out of order: the later read’s fold stays 
   const fn = P.records('poly')['lang:de:fn:fn.case'] as { log: unknown[] };
   assert.equal(fn.log.length, 2, 'the later read’s fold is kept');
 });
+
+test('a record written with its keys in another order is not imported again; two migrations at once add each record once (P1-R1-12)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  const n0 = value(await A.log.events()).length;
+  // another device's merge wrote the same records, its keys in another order
+  const reorder = (x: unknown): unknown =>
+    Array.isArray(x)
+      ? x.map(reorder)
+      : x && typeof x === 'object'
+        ? Object.fromEntries(
+            Object.keys(x)
+              .reverse()
+              .map(k => [k, reorder((x as Record<string, unknown>)[k])]),
+          )
+        : x;
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(reorder(v))));
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 0);
+  assert.equal(value(await A.log.events()).length, n0, 'the log did not grow');
+
+  // the open and a sync batch together: one new record, added once
+  value(A.kv.set('noema1:anr:s:lang:poly:lang:de:fn:fn.two', JSON.stringify({ log: [{ day: 31, c: 1, n: 2 }] })));
+  const [a, b] = await Promise.all([A.progress.migrate('anr'), A.progress.migrate('anr')]);
+  assert.equal(value(a).migrated + value(b).migrated, 1);
+  assert.equal(value(await A.log.events()).length, n0 + 1);
+});

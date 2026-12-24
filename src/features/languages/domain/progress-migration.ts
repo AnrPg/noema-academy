@@ -36,6 +36,9 @@ export function splitKey(rest: string): { course: string; record: string } | nul
 export interface MigrationPlan {
   /** The events to record, each with its content id (origin migration). */
   readonly drafts: EventDraft[];
+  /** What each draft carries (same index): the record's item (setting:<key> for settings and prefs), its value, and whether it
+      is recorded as the learner's own (newer than their last change on the log). */
+  readonly carries: Array<{ readonly item: string; readonly value: unknown; readonly own: boolean }>;
   /** Records that are not progress of the course (kept only in the KV). */
   readonly unknown: string[];
   /** Records that could not be made into an event (their text stays in the KV). */
@@ -54,12 +57,14 @@ export function languageMigration(
   records: ReadonlyArray<readonly [string, unknown]>,
   o: { readonly newer?: (key: 'settings' | 'prefs') => boolean } = {},
 ): MigrationPlan {
-  const plan: MigrationPlan = { drafts: [], unknown: [], skipped: [] };
+  const plan: MigrationPlan = { drafts: [], carries: [], unknown: [], skipped: [] };
   const subject = courseSubject(course);
-  const add = (d: EventDraft, where: string): void => {
+  const add = (d: EventDraft, where: string, item: string, value: unknown): void => {
     // checked here, one by one: a record the contract refuses stays in the KV, the others still move
-    if (makeEvent(d, PROBE).ok) plan.drafts.push(d);
-    else plan.skipped.push(where);
+    if (makeEvent(d, PROBE).ok) {
+      plan.drafts.push(d);
+      plan.carries.push({ item, value, own: d.origin !== 'migration' });
+    } else plan.skipped.push(where);
   };
   for (const [k, value] of records) {
     const r = recordKind(k);
@@ -71,11 +76,11 @@ export function languageMigration(
       if (value === undefined || value === null) continue;
       if (o.newer?.(r.key)) {
         const id = contentId('lmig', [account, course, 'setting', r.key, value, 'own']);
-        add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'app' }, k);
+        add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'app' }, k, 'setting:' + r.key, value);
         continue;
       }
       const id = contentId('lmig', [account, course, 'setting', r.key, value]);
-      add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'migration' }, k);
+      add({ type: 'setting.changed', subject, data: { key: r.key, value }, id, origin: 'migration' }, k, 'setting:' + r.key, value);
       continue;
     }
     if (!isObj(value)) {
@@ -85,7 +90,8 @@ export function languageMigration(
     const key = r.kind === 'script' ? 'script' : r.key;
     const data = { lang: r.lang, record: r.kind, key, value };
     const id = contentId('lmig', [account, course, r.lang, r.kind, key, value]);
-    add({ type: 'lang.imported', subject, item: `${r.lang}:${r.kind}:${key}`, data, id, origin: 'migration' }, k);
+    const item = `${r.lang}:${r.kind}:${key}`;
+    add({ type: 'lang.imported', subject, item, data, id, origin: 'migration' }, k, item, value);
   }
   return plan;
 }

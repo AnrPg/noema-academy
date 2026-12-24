@@ -327,6 +327,9 @@ export class LanguageFold {
   #lastId = '';
   #count = 0;
   readonly #cache = new Map<string, CourseRecords>();
+  /** The values the KV records were imported with, by course and item (kept by reference): a migration asks whether a
+      record is in the log already in any key order (P1-R1-12). */
+  readonly #imports = new Map<string, unknown[]>();
 
   /** The whole log folded (in any order: sorted here). Events of other features are passed over. */
   static fold(events: Iterable<LearningEvent>): LanguageFold {
@@ -379,6 +382,7 @@ export class LanguageFold {
         const had = c.fields.get(k.field);
         if (!had || had.at < e.hlc) c.fields.set(k.field, { value: e.data.value, removed, at: e.hlc });
       } else if (e.origin === 'migration') {
+        this.#imported(course, 'setting:' + k.setting, e.data.value);
         // a KV record from before the log: under what the learner set on the log, its fields over the earlier imports'
         if (!removed) c.imported = isObj(c.imported) && isObj(e.data.value) ? { ...c.imported, ...e.data.value } : e.data.value;
       } else if (!c.own || c.own.at < e.hlc) c.own = { value: e.data.value, removed, at: e.hlc };
@@ -459,6 +463,7 @@ export class LanguageFold {
         return;
       }
       case 'lang.imported':
+        if (e.subject !== undefined && e.item !== undefined) this.#imported(courseOf(e.subject) ?? '', e.item, e.data.value);
         this.#import(L, e);
         return;
     }
@@ -548,6 +553,20 @@ export class LanguageFold {
         cell.seedAt = hlc;
       }
     }
+  }
+
+  #imported(course: string, item: string, value: unknown): void {
+    const k = course + '\u0000' + item,
+      list = this.#imports.get(k);
+    if (list) list.push(value);
+    else this.#imports.set(k, [value]);
+  }
+  /** Was this record imported already, its keys in any order (another device's merge writes them in another)? */
+  hasImport(course: string, item: string, value: unknown): boolean {
+    const list = this.#imports.get(course + '\u0000' + item);
+    if (!list) return false;
+    const want = canonicalJson(value);
+    return list.some(v => canonicalJson(v) === want);
   }
 
   /* ---------------- reading ---------------- */
@@ -651,6 +670,19 @@ export class LanguageFold {
   learner(course: string): LearnerState {
     return learnerOf(this.records(course));
   }
+}
+
+/** JSON with every object's keys sorted: one text per logical value, whatever order its keys were written in. */
+export function canonicalJson(x: unknown): string {
+  return JSON.stringify(x, (_k, v: unknown) =>
+    isObj(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map(k => [k, v[k]]),
+        )
+      : v,
+  );
 }
 
 /** langcore fromKV without the course (every language kept, the settings as stored). */
