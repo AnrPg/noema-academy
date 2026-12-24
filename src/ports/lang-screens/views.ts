@@ -11,6 +11,7 @@ import type { CoursePort } from './course.ts';
 import type { PolyProdPort } from './polyprod.ts';
 import type { ScriptPort } from './script.ts';
 import type { SpeechPort } from './speech.ts';
+import type { WordsPort } from './words.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -41,4 +42,6 @@ export interface LangScreenPorts {
   readonly script: ScriptPort;
   /** 🎧 listening and speaking: the lane, the settings, the speech exercises, the device's voices (speech.ts) */
   readonly speech: SpeechPort;
+  /** the words: a node, a concept, a word's card, the field map, name them all, settings, peculiarities, depth (words.ts) */
+  readonly words: WordsPort;
 }

@@ -14,6 +14,7 @@ import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping, reportError } from './script.ts';
 import { legacySpeech, type SpeechRuntime } from './speech.ts';
 import { browserSpeech } from '../browser/speech.ts';
+import { legacyWords } from './words.ts';
 
 export { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 
@@ -34,6 +35,7 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
     typing = legacyTyping(own);
   const ports: LangScreenPorts = Object.freeze({
     course,
+    words: Object.freeze(legacyWords(rt)),
     claude: legacyClaude(rt, claudePageOf(win)),
     polyprod: legacyPolyProd(rt, win),
     script: legacyScript(own, course, typing, win),

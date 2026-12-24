@@ -11,6 +11,10 @@ import { NoemaLangCmp, NoemaLangPolyRun } from './lang-poly.ts';
 import { NoemaLangRead, NoemaLangWrite } from './lang-prod.ts';
 import { NoemaLangListen } from './lang-listen.ts';
 import { NoemaLangScript } from './lang-script.ts';
+import { NoemaLangDeep } from './lang-deep.ts';
+import { NoemaLangPeculiar } from './lang-peculiar.ts';
+import { NoemaLangRecall, NoemaLangSettings } from './lang-vocab.ts';
+import { NoemaLangConcept, NoemaLangField, NoemaLangNode, NoemaLangWordPage } from './lang-words.ts';
 
 /** Makes a view's screen, or null when the address has nothing to show there (the course's home then). */
 export type CourseView = (r: CourseRoute, ports: LangScreenPorts, doc: Document) => HTMLElement | null;
@@ -93,11 +97,65 @@ const SCRIPT_SPEECH_VIEWS: Readonly<Record<string, CourseView>> = {
   },
 };
 
+/** The words (group "words"): a node, a concept, a word, the field map, name them all, settings, peculiarities, depth. */
+const WORD_VIEWS: Readonly<Record<string, CourseView>> = {
+  node: (r, P, doc) =>
+    r.arg && P.words.node(r.arg)
+      ? Object.assign(make(doc, 'noema-lang-node', NoemaLangNode), { words: P.words, port: P.course, node: r.arg })
+      : null,
+  c: (r, P, doc) =>
+    r.arg && P.words.concept(r.arg)
+      ? Object.assign(make(doc, 'noema-lang-concept', NoemaLangConcept), { words: P.words, port: P.course, concept: r.arg })
+      : null,
+  w: (r, P, doc) =>
+    r.arg && r.arg2 && P.words.card(r.arg, r.arg2)
+      ? Object.assign(make(doc, 'noema-lang-wordpage', NoemaLangWordPage), { words: P.words, port: P.course, code: r.arg, lex: r.arg2 })
+      : null,
+  field: (r, P, doc) =>
+    r.arg && P.words.field(r.arg, Number(r.arg2) || 0)
+      ? Object.assign(make(doc, 'noema-lang-field', NoemaLangField), {
+          words: P.words,
+          port: P.course,
+          field: r.arg,
+          tier: Number(r.arg2) || 0,
+        })
+      : null,
+  recall: (r, P, doc) =>
+    r.arg && P.words.recall(r.arg)
+      ? Object.assign(make(doc, 'noema-lang-recall', NoemaLangRecall), { words: P.words, port: P.course, field: r.arg })
+      : null,
+  settings: (_r, P, doc) =>
+    P.words.settings() ? Object.assign(make(doc, 'noema-lang-settings', NoemaLangSettings), { words: P.words, port: P.course }) : null,
+  peculiar: (r, P, doc) =>
+    Object.assign(make(doc, 'noema-lang-peculiar', NoemaLangPeculiar), { words: P.words, port: P.course, code: r.arg ?? '' }),
+  deep: (r, P, doc) =>
+    r.arg && r.arg2 && P.words.deepWord(r.arg, r.arg2)
+      ? Object.assign(make(doc, 'noema-lang-deep', NoemaLangDeep), {
+          words: P.words,
+          port: P.course,
+          kind: 'word' as const,
+          code: r.arg,
+          target: r.arg2,
+        })
+      : null,
+  deepen: (r, P, doc) =>
+    r.arg && P.words.deepNode(r.arg, r.arg2)
+      ? Object.assign(make(doc, 'noema-lang-deep', NoemaLangDeep), {
+          words: P.words,
+          port: P.course,
+          kind: 'node' as const,
+          code: r.arg2 ?? '',
+          target: r.arg,
+        })
+      : null,
+};
+
 export const COURSE_VIEWS: Readonly<Record<string, CourseView>> = {
   ...DRILL_VIEWS,
   ...CLAUDE_VIEWS,
   ...POLYPROD_VIEWS,
   ...SCRIPT_SPEECH_VIEWS,
+  ...WORD_VIEWS,
 };
 
 /** Puts the screen of a course view into `host`; false when the view is not a Lit screen yet, or has nothing to show. */
