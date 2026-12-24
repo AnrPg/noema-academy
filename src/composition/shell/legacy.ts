@@ -131,10 +131,13 @@ export interface NoemaAreas {
   notes?: Notes;
   shareRow?(sh: unknown, o: { onAccepted: (s: { kind?: string; curriculum?: string; id?: string; title?: string }) => void }): HTMLElement;
   boot?: AreaBoot;
-  /** what the areas lend each other (engine/app/*.js); the study area's focus sprint (engine/app/study.js) */
-  app?: { study?: { toggleSprint(): void } };
+  /** what the areas lend each other (engine/app/*.js, src/composition/roadmaps-area.ts); the study area's focus sprint
+      (engine/app/study.js) */
+  app?: { study?: { toggleSprint(): void } } & Record<string, unknown>;
+  /** 📚 the Shelf of the classic screens (engine/app/library.js) */
+  openShelf?(acc: string | null): void;
 }
-/** the library's part of the start (engine/app/library.js, engine/app/languages.js, engine/app/roadmaps.js) */
+/** the library's part of the start (engine/app/library.js, engine/app/languages.js, src/composition/roadmaps-area.ts) */
 export interface AreaBoot {
   /** the OAuth consent of the Claude connector (?authorization_id=) */
   connectClaude?(id: string): Promise<unknown>;

@@ -5,8 +5,9 @@
  * page in the learner's character at once, hands NoemaCore.notify the kit's toaster, and, once the page has loaded,
  * starts the app: who is learning, the account's language, the frame and its router, the subject's engine.
  *
- * The other areas' screens still live in engine/app/*.js and the engine modules; they add their parts to window.Noema
- * and register their pages with NoemaShell.registerPage while the page loads (docs/ARCHITECTURE.md §6.3).
+ * The Roadmaps and Claude area is installed here (roadmaps-area.ts). The other areas' screens still live in engine/app/*.js
+ * and the engine modules; they add their parts to window.Noema and register their pages with NoemaShell.registerPage while
+ * the page loads (docs/ARCHITECTURE.md §6.3).
  */
 import { area5Door, type Area5Door } from './area5.ts';
 import { lessonUpdatesDoor } from './lesson-updates-door.ts';
@@ -41,6 +42,7 @@ import { legacy, type AreaBoot, type NoemaAreas, type SubjectMeta } from './shel
 import { createThemes, type Themes } from './shell/themes.ts';
 import { roadmapDialogsDoor } from './roadmap-dialogs-door.ts';
 import { legacyRoadmapsData } from './roadmaps-ui.ts';
+import { installRoadmapsArea, type RoadmapsPublished } from './roadmaps-area.ts';
 import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
 
 export interface App {
@@ -54,7 +56,7 @@ export interface App {
   };
   start(): Promise<void>;
 }
-interface AppExtras {
+interface AppExtras extends Partial<RoadmapsPublished> {
   pickAccount(o?: { closable?: boolean }): Promise<Account>;
   openAccountPicker(): Promise<void>;
   ensureEngine?(): Promise<boolean>;
@@ -229,6 +231,21 @@ export function createApp(win: Window = window): App {
     },
   });
   N.framed(() => shell.mounted);
+
+  /* ---------------- 🧭 the Roadmaps and ✨ Claude (roadmaps-area.ts): Knowledge, a map, the Claude guides, the consent ---------------- */
+  Object.assign(
+    N,
+    installRoadmapsArea({
+      win,
+      N,
+      shell,
+      i18n: noemaI18n(),
+      clock: systemClock(),
+      errors: core.errors,
+      kv: core.storage.kv,
+      contracts: core.contracts,
+    }),
+  );
 
   /* ---------------- who is learning (the first-login overlay) ---------------- */
   const pickerData = (): PickerData => ({
