@@ -64,7 +64,14 @@ export function selfStudyTemplate(release: PedagogyRelease, policy: PedagogyPoli
 export function templatesOf(release: PedagogyRelease): readonly PlanTemplate[] {
   return [
     selfStudyTemplate(release),
-    ...release.templates.map(t => ({ id: t.id, name: t.name, family: t.family, field: t.field, rules: t.rules, origin: 'catalogue' as const })),
+    ...release.templates.map(t => ({
+      id: t.id,
+      name: t.name,
+      family: t.family,
+      field: t.field,
+      rules: t.rules,
+      origin: 'catalogue' as const,
+    })),
   ];
 }
 

@@ -45,7 +45,7 @@ export function levelProblems(
     const value = levels.find(l => l.dimension === k)?.value ?? '';
     if (!allowed.includes(value)) out.push({ rule: 'level_value', dimension: k, value });
   }
-  for (const u of term.itemDimensions) if (u.required && !keys.includes(u.dimension)) out.push({ rule: 'level_missing', dimension: u.dimension });
+  for (const u of term.itemDimensions)
+    if (u.required && !keys.includes(u.dimension)) out.push({ rule: 'level_missing', dimension: u.dimension });
   return out;
 }
-

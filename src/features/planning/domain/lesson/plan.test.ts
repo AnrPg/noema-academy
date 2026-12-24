@@ -31,7 +31,9 @@ const plan = (over: Partial<LessonPlan> = {}): LessonPlan => ({
   release: '1.0.0',
   minutes: 40,
   outcomes: [],
-  phases: [{ title: 'Predict', minutes: 40, text: null, outcomes: [], items: [item('q1', { 'poe-phase': ['predict', 'observe', 'explain'] })] }],
+  phases: [
+    { title: 'Predict', minutes: 40, text: null, outcomes: [], items: [item('q1', { 'poe-phase': ['predict', 'observe', 'explain'] })] },
+  ],
   pedagogy: { terms: { technique: ['predict-observe-explain'] }, template: null, variants: [] },
   status: 'draft',
   aiRef: null,
@@ -75,8 +77,17 @@ test('the dimension check: a term that requires a dimension without coverage giv
     ['observe', 'explain'],
   );
   // a value not allowed, a dimension the catalogue lacks, a term it lacks
-  const bad = checkDimensions(release, [...bloom, 'no-such-term'], at([item('q1', { 'cognitive-process': ['fly'], 'knowledge-type': ['factual'], colour: ['red'] })]));
-  assert.deepEqual([...new Set(bad.map(f => f.code))].sort(), ['dimension_missing', 'dimension_unknown', 'dimension_value_not_allowed', 'unknown_term']);
+  const bad = checkDimensions(
+    release,
+    [...bloom, 'no-such-term'],
+    at([item('q1', { 'cognitive-process': ['fly'], 'knowledge-type': ['factual'], colour: ['red'] })]),
+  );
+  assert.deepEqual([...new Set(bad.map(f => f.code))].sort(), [
+    'dimension_missing',
+    'dimension_unknown',
+    'dimension_value_not_allowed',
+    'unknown_term',
+  ]);
   for (const f of [...gaps, ...poe, ...bad]) assert.ok((CHECK_CODES as readonly string[]).includes(f.code));
 });
 
@@ -85,7 +96,8 @@ test('«Αυτομελέτη noema»: the self-study policy as a template, locke
   assert.equal(t.id, SELF_STUDY_TEMPLATE);
   assert.equal(t.name.el, 'Αυτομελέτη noema');
   const locked = t.rules.filter(r => r.mode === 'locked').flatMap(r => r.terms);
-  for (const id of ['retrieval-based-learning', 'spaced-repetition', 'interleaved-practice', 'metacognition', 'scaffolding']) assert.ok(locked.includes(id), id);
+  for (const id of ['retrieval-based-learning', 'spaced-repetition', 'interleaved-practice', 'metacognition', 'scaffolding'])
+    assert.ok(locked.includes(id), id);
   assert.deepEqual(
     t.rules.filter(r => r.mode === 'restricted').map(r => [r.axis, r.terms]),
     [['technique', ['socratic-questioning']]],
@@ -98,7 +110,11 @@ test('«Αυτομελέτη noema»: the self-study policy as a template, locke
 test('a template applied: locked axes set, restricted ones keep what they allow (the rest named), open ones untouched', () => {
   const t = templateOf(release, '5e-model-bscs');
   assert.ok(t);
-  const before = { terms: { 'activity-type': ['experiment', 'debate'], technique: ['predict-observe-explain'] }, template: null, variants: [] };
+  const before = {
+    terms: { 'activity-type': ['experiment', 'debate'], technique: ['predict-observe-explain'] },
+    template: null,
+    variants: [],
+  };
   const a = applyTemplate(before, t);
   assert.deepEqual(a.pedagogy.terms['teacher-role'], ['facilitator']);
   assert.deepEqual(a.pedagogy.terms['activity-type'], ['experiment']);
@@ -106,32 +122,62 @@ test('a template applied: locked axes set, restricted ones keep what they allow 
   assert.deepEqual(a.pedagogy.terms.technique, ['predict-observe-explain']);
   assert.equal(a.pedagogy.template, '5e-model-bscs');
   // choosing on a locked or restricted axis is refused; a variant is the way out
-  assert.deepEqual(pedagogyProblems(release, t, a.pedagogy, 'teacher-role', ['coach']).map(p => p.rule), ['unknown_term']);
-  assert.deepEqual(pedagogyProblems(release, t, a.pedagogy, 'teacher-role', ['facilitator']).map(p => p.rule), ['template_locked']);
-  assert.deepEqual(pedagogyProblems(release, t, a.pedagogy, 'activity-type', ['debate']).map(p => p.rule), ['template_restricted']);
+  assert.deepEqual(
+    pedagogyProblems(release, t, a.pedagogy, 'teacher-role', ['coach']).map(p => p.rule),
+    ['unknown_term'],
+  );
+  assert.deepEqual(
+    pedagogyProblems(release, t, a.pedagogy, 'teacher-role', ['facilitator']).map(p => p.rule),
+    ['template_locked'],
+  );
+  assert.deepEqual(
+    pedagogyProblems(release, t, a.pedagogy, 'activity-type', ['debate']).map(p => p.rule),
+    ['template_restricted'],
+  );
   assert.deepEqual(pedagogyProblems(release, t, a.pedagogy, 'activity-type', ['debate'], true), []);
-  assert.deepEqual(pedagogyProblems(release, t, a.pedagogy, 'technique', ['experiment']).map(p => p.rule), ['term_wrong_axis']);
+  assert.deepEqual(
+    pedagogyProblems(release, t, a.pedagogy, 'technique', ['experiment']).map(p => p.rule),
+    ['term_wrong_axis'],
+  );
   const myth = release.terms.find(x => x.axis === 'myth');
   assert.ok(myth);
-  assert.deepEqual(pedagogyProblems(release, undefined, a.pedagogy, 'myth', [myth.id]).map(p => p.rule), ['term_myth']);
+  assert.deepEqual(
+    pedagogyProblems(release, undefined, a.pedagogy, 'myth', [myth.id]).map(p => p.rule),
+    ['term_myth'],
+  );
 });
 
 test('the lesson plan check: errors first, a variant instead of a fault, time and outcomes', () => {
   const ctx = { release, newest: '1.0.0', template: undefined, outcomes: [] };
   const fine = checkLessonPlan(plan(), ctx);
   assert.equal(hasErrors(fine), false, JSON.stringify(fine.filter(f => f.severity === 'error')));
-  assert.deepEqual(fine.map(f => f.code), ['axis_open']);
+  assert.deepEqual(
+    fine.map(f => f.code),
+    ['axis_open'],
+  );
   const t = templateOf(release, '5e-model-bscs');
   const off = plan({ pedagogy: { terms: { 'teacher-role': ['controller'] }, template: '5e-model-bscs', variants: [] } });
   const codes = checkLessonPlan(off, { ...ctx, template: t }).map(f => f.code);
   assert.ok(codes.includes('template_locked'));
   const declared = plan({
-    pedagogy: { terms: { 'teacher-role': ['controller'] }, template: '5e-model-bscs', variants: [{ axis: 'teacher-role', terms: ['controller'], reason: 'A lecture hall', declaredAt: 1 }] },
+    pedagogy: {
+      terms: { 'teacher-role': ['controller'] },
+      template: '5e-model-bscs',
+      variants: [{ axis: 'teacher-role', terms: ['controller'], reason: 'A lecture hall', declaredAt: 1 }],
+    },
   });
-  const after = checkLessonPlan(declared, { ...ctx, template: t }).filter(f => f.params['axis'] === 'teacher-role').map(f => f.code);
+  const after = checkLessonPlan(declared, { ...ctx, template: t })
+    .filter(f => f.params['axis'] === 'teacher-role')
+    .map(f => f.code);
   assert.deepEqual(after, ['template_variant']);
   const late = checkLessonPlan(plan({ minutes: 30, outcomes: ['lo_x0000001'] }), { ...ctx, newest: '1.1.0' });
-  assert.deepEqual(late.slice(0, 2).map(f => f.code).sort(), ['outcome_unknown', 'time_over']);
+  assert.deepEqual(
+    late
+      .slice(0, 2)
+      .map(f => f.code)
+      .sort(),
+    ['outcome_unknown', 'time_over'],
+  );
   assert.ok(late.some(f => f.code === 'release_old'));
   const empty = checkLessonPlan(plan({ phases: [] }), ctx);
   assert.ok(empty.some(f => f.code === 'no_phases' && f.severity === 'error'));
@@ -139,32 +185,66 @@ test('the lesson plan check: errors first, a variant instead of a fault, time an
 });
 
 test('objective taxonomies: a sub-axis of the planning model; an outcome’s levels along its dimensions', () => {
-  assert.deepEqual(objectiveTaxonomies(release).map(t => t.id).sort(), [
-    'fink-significant-learning',
-    'marzano-new-taxonomy',
-    'revised-bloom-taxonomy',
-    'solo-taxonomy',
-    'webb-depth-of-knowledge',
-  ]);
+  assert.deepEqual(
+    objectiveTaxonomies(release)
+      .map(t => t.id)
+      .sort(),
+    ['fink-significant-learning', 'marzano-new-taxonomy', 'revised-bloom-taxonomy', 'solo-taxonomy', 'webb-depth-of-knowledge'],
+  );
   const ok = [
     { dimension: 'cognitive-process', value: 'apply' },
     { dimension: 'knowledge-type', value: 'procedural' },
   ];
   assert.deepEqual(levelProblems(release, 'revised-bloom-taxonomy', ok), []);
   assert.deepEqual(levelProblems(release, 'revised-bloom-taxonomy', ok.slice(0, 1)), [], 'the kind of knowledge is optional');
-  assert.deepEqual(levelProblems(release, 'revised-bloom-taxonomy', ok.slice(1)).map(p => p.rule), ['level_missing']);
-  assert.deepEqual(levelProblems(release, 'revised-bloom-taxonomy', [...ok, { dimension: 'solo-level', value: 'relational' }]).map(p => p.rule), ['level_dimension']);
-  assert.deepEqual(levelProblems(release, 'solo-taxonomy', [{ dimension: 'solo-level', value: 'nope' }]).map(p => p.rule), ['level_value']);
-  assert.deepEqual(levelProblems(release, 'scaffolding', []).map(p => p.rule), ['taxonomy_unknown']);
-  assert.deepEqual(levelProblems(release, null, ok).map(p => p.rule), ['levels_without_taxonomy']);
+  assert.deepEqual(
+    levelProblems(release, 'revised-bloom-taxonomy', ok.slice(1)).map(p => p.rule),
+    ['level_missing'],
+  );
+  assert.deepEqual(
+    levelProblems(release, 'revised-bloom-taxonomy', [...ok, { dimension: 'solo-level', value: 'relational' }]).map(p => p.rule),
+    ['level_dimension'],
+  );
+  assert.deepEqual(
+    levelProblems(release, 'solo-taxonomy', [{ dimension: 'solo-level', value: 'nope' }]).map(p => p.rule),
+    ['level_value'],
+  );
+  assert.deepEqual(
+    levelProblems(release, 'scaffolding', []).map(p => p.rule),
+    ['taxonomy_unknown'],
+  );
+  assert.deepEqual(
+    levelProblems(release, null, ok).map(p => p.rule),
+    ['levels_without_taxonomy'],
+  );
 });
 
 test('a framework’s hash does not depend on the outcomes’ order; coverage counts published plans and mapped items', () => {
-  const a = { name: 'F', version: '1', outcomes: [{ code: 'B', text: 'b' }, { code: 'A', text: 'a' }] };
+  const a = {
+    name: 'F',
+    version: '1',
+    outcomes: [
+      { code: 'B', text: 'b' },
+      { code: 'A', text: 'a' },
+    ],
+  };
   const b = { ...a, outcomes: [...a.outcomes].reverse() };
   assert.equal(frameworkHash(a), frameworkHash(b));
   assert.notEqual(frameworkHash(a), frameworkHash({ ...a, version: '2' }));
-  const o = (id: string) => ({ id, tenantId: 't', frameworkId: null, code: null, text: id, lang: null, subject: null, taxonomy: null, levels: [], release: null, madeBy: 'x', madeAt: 0 });
+  const o = (id: string) => ({
+    id,
+    tenantId: 't',
+    frameworkId: null,
+    code: null,
+    text: id,
+    lang: null,
+    subject: null,
+    taxonomy: null,
+    levels: [],
+    release: null,
+    madeBy: 'x',
+    madeAt: 0,
+  });
   const rows = outcomeCoverage(
     [o('lo_1'), o('lo_2'), o('lo_3')],
     [
@@ -188,7 +268,9 @@ test('suggestions from the class picture: fixed rules over what it shows, never 
     learners: 7,
     sharing: 6,
     knows: { items: [], subjects: [] },
-    stuck: [{ subject: 'phys', item: 'q2', learners: 6, right: 1667, range: [300, 5600] as const, commonWrong: { choice: '1', learners: 5 } }],
+    stuck: [
+      { subject: 'phys', item: 'q2', learners: 6, right: 1667, range: [300, 5600] as const, commonWrong: { choice: '1', learners: 5 } },
+    ],
     needHelp: [],
     reteach: [{ subject: 'phys', item: 'q2', choice: '1', learners: ['a', 'b', 'c', 'd', 'e'] }],
     hidden: 2,

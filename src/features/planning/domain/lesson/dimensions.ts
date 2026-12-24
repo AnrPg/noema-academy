@@ -60,7 +60,7 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
             ),
           );
     }
-    const giving = items.filter(p => (valuesOf(p.item, d.dimension)).some(v => allowed.has(v)));
+    const giving = items.filter(p => valuesOf(p.item, d.dimension).some(v => allowed.has(v)));
     for (const c of d.coverage) {
       const base = { term: c.term, termName: tName(c.term), dimension: d.dimension, dimensionName: dName(d.dimension) };
       if (items.length === 0) {
@@ -74,14 +74,25 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
             finding(
               'dimension_missing',
               severity,
-              { ...base, count: lacking.length, total: items.length, items: lacking.slice(0, NAMED).map(p => p.item.item).join(', ') },
+              {
+                ...base,
+                count: lacking.length,
+                total: items.length,
+                items: lacking
+                  .slice(0, NAMED)
+                  .map(p => p.item.item)
+                  .join(', '),
+              },
               lacking[0]?.path,
             ),
           );
       } else if (c.rule === 'each_value') {
         for (const v of d.values) {
-          const have = items.filter(p => (valuesOf(p.item, d.dimension)).includes(v)).length;
-          if (have < c.min) out.push(finding('dimension_value_uncovered', severity, { ...base, value: v, valueName: vName(d.dimension, v), min: c.min, have }));
+          const have = items.filter(p => valuesOf(p.item, d.dimension).includes(v)).length;
+          if (have < c.min)
+            out.push(
+              finding('dimension_value_uncovered', severity, { ...base, value: v, valueName: vName(d.dimension, v), min: c.min, have }),
+            );
         }
       } else if (giving.length < c.min) {
         out.push(finding('dimension_too_few', severity, { ...base, min: c.min, have: giving.length }));
@@ -91,6 +102,7 @@ export function checkDimensions(release: PedagogyRelease, termIds: readonly stri
   // dimensions an item gives that no chosen term asks for: the release does not know them at all
   for (const p of items)
     for (const k of p.item.dims.map(x => x.dimension))
-      if (!dims.has(k)) out.push(finding('dimension_unknown', 'warning', { dimension: k, dimensionName: k, item: p.item.item }, `${p.path}/dims/${k}`));
+      if (!dims.has(k))
+        out.push(finding('dimension_unknown', 'warning', { dimension: k, dimensionName: k, item: p.item.item }, `${p.path}/dims/${k}`));
   return out;
 }

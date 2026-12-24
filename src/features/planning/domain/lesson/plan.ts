@@ -78,7 +78,8 @@ export function pedagogyProblems(
   if (out.length || asVariant) return out;
   const r = ruleOn(template, axis, p.variants);
   if (r?.mode === 'locked') out.push({ rule: 'template_locked', axis });
-  else if (r?.mode === 'restricted') for (const id of terms) if (!r.terms.includes(id)) out.push({ rule: 'template_restricted', axis, term: id });
+  else if (r?.mode === 'restricted')
+    for (const id of terms) if (!r.terms.includes(id)) out.push({ rule: 'template_restricted', axis, term: id });
   return out;
 }
 
@@ -106,18 +107,36 @@ export function checkLessonPlan(plan: LessonPlan, c: CheckContext): Finding[] {
       const t = byId.get(id);
       if (t?.axis === 'myth') out.push(finding('term_myth', 'error', { term: id, termName: name(id) }, `/pedagogy/terms/${axis}`));
       else if (t && t.axis !== axis)
-        out.push(finding('term_wrong_axis', 'error', { term: id, termName: name(id), axis, axisName: axisName(axis) }, `/pedagogy/terms/${axis}`));
+        out.push(
+          finding('term_wrong_axis', 'error', { term: id, termName: name(id), axis, axisName: axisName(axis) }, `/pedagogy/terms/${axis}`),
+        );
     }
     const r = ruleOn(c.template, axis, p.variants);
     if (r?.mode === 'locked' && [...terms].sort().join() !== [...r.terms].sort().join())
-      out.push(finding('template_locked', 'error', { axis, axisName: axisName(axis), terms: r.terms.map(name).join(', ') }, `/pedagogy/terms/${axis}`));
+      out.push(
+        finding(
+          'template_locked',
+          'error',
+          { axis, axisName: axisName(axis), terms: r.terms.map(name).join(', ') },
+          `/pedagogy/terms/${axis}`,
+        ),
+      );
     if (r?.mode === 'restricted')
       for (const id of terms)
         if (!r.terms.includes(id))
-          out.push(finding('template_restricted', 'error', { axis, axisName: axisName(axis), term: id, termName: name(id) }, `/pedagogy/terms/${axis}`));
+          out.push(
+            finding(
+              'template_restricted',
+              'error',
+              { axis, axisName: axisName(axis), term: id, termName: name(id) },
+              `/pedagogy/terms/${axis}`,
+            ),
+          );
   }
   for (const v of p.variants)
-    out.push(finding('template_variant', 'info', { axis: v.axis, axisName: axisName(v.axis), reason: v.reason }, `/pedagogy/terms/${v.axis}`));
+    out.push(
+      finding('template_variant', 'info', { axis: v.axis, axisName: axisName(v.axis), reason: v.reason }, `/pedagogy/terms/${v.axis}`),
+    );
 
   // the dimension check
   out.push(...checkDimensions(c.release, planTerms(p), planItems(plan)));
@@ -126,21 +145,32 @@ export function checkLessonPlan(plan: LessonPlan, c: CheckContext): Finding[] {
   if (plan.phases.length === 0) out.push(finding('no_phases', 'error', {}));
   const used = plan.phases.reduce((s, ph) => s + ph.minutes, 0);
   if (used > plan.minutes) out.push(finding('time_over', 'error', { used, minutes: plan.minutes }, '/phases'));
-  else if (plan.phases.length && used < plan.minutes) out.push(finding('time_under', 'warning', { used, minutes: plan.minutes }, '/phases'));
+  else if (plan.phases.length && used < plan.minutes)
+    out.push(finding('time_under', 'warning', { used, minutes: plan.minutes }, '/phases'));
 
   // outcomes: the phases serve the plan's outcomes, every outcome is served, the taxonomy an outcome names is chosen
   const known = new Set(c.outcomes.map(o => o.id));
   for (const id of plan.outcomes) if (!known.has(id)) out.push(finding('outcome_unknown', 'error', { outcome: id }, '/outcomes'));
   plan.phases.forEach((ph, i) => {
-    for (const id of ph.outcomes) if (!plan.outcomes.includes(id)) out.push(finding('outcome_unknown', 'error', { outcome: id }, `/phases/${i}/outcomes`));
+    for (const id of ph.outcomes)
+      if (!plan.outcomes.includes(id)) out.push(finding('outcome_unknown', 'error', { outcome: id }, `/phases/${i}/outcomes`));
   });
   const served = new Set(plan.phases.flatMap(ph => ph.outcomes));
   const chosen = new Set(p.terms['planning-model'] ?? []);
   for (const o of c.outcomes) {
     if (!plan.outcomes.includes(o.id)) continue;
-    if (!served.has(o.id)) out.push(finding('outcome_unserved', 'warning', { outcome: o.id, code: o.code ?? '', text: o.text }, '/outcomes'));
+    if (!served.has(o.id))
+      out.push(finding('outcome_unserved', 'warning', { outcome: o.id, code: o.code ?? '', text: o.text }, '/outcomes'));
     if (o.taxonomy !== null && !chosen.has(o.taxonomy))
-      out.push(finding('outcome_taxonomy_not_chosen', 'info', { outcome: o.id, code: o.code ?? '', text: o.text, taxonomy: o.taxonomy, taxonomyName: name(o.taxonomy) }));
+      out.push(
+        finding('outcome_taxonomy_not_chosen', 'info', {
+          outcome: o.id,
+          code: o.code ?? '',
+          text: o.text,
+          taxonomy: o.taxonomy,
+          taxonomyName: name(o.taxonomy),
+        }),
+      );
   }
 
   // the axes a lesson names that this one leaves open (one line: a choice, never a fault)
@@ -149,7 +179,10 @@ export function checkLessonPlan(plan: LessonPlan, c: CheckContext): Finding[] {
   if (compareVersions(plan.release, c.newest) < 0) out.push(finding('release_old', 'info', { release: plan.release, newest: c.newest }));
 
   const rank = { error: 0, warning: 1, info: 2 } as const;
-  return out.map((f, i) => ({ f, i })).sort((a, b) => rank[a.f.severity] - rank[b.f.severity] || a.i - b.i).map(x => x.f);
+  return out
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank[a.f.severity] - rank[b.f.severity] || a.i - b.i)
+    .map(x => x.f);
 }
 
 export const hasErrors = (fs: readonly Finding[]): boolean => fs.some(f => f.severity === 'error');

@@ -76,10 +76,22 @@ export function planningContract(name: string, make: TenancyFactory): void {
       const run = await assignmentSchool(make);
       await run('t', tx => tx.plans.addOutcome(outcome('lo_tout001', 't')));
       await run('o', tx => tx.plans.addOutcome(outcome('lo_oout001', 'o', { taxonomy: null, levels: [], release: null, madeAt: T0 + 11 })));
-      await assert.rejects(run('l', tx => tx.plans.addOutcome(outcome('lo_lout001', 'l'))), 'a learner');
-      await assert.rejects(run('t', tx => tx.plans.addOutcome(outcome('lo_tout002', 'o'))), 'in someone else’s name');
-      await assert.rejects(run('x', tx => tx.plans.addOutcome(outcome('lo_xout001', 'x'))), 'outside the tenant');
-      await assert.rejects(run('t', tx => tx.plans.addOutcome(outcome('lo_tout001', 't'))), 'once');
+      await assert.rejects(
+        run('l', tx => tx.plans.addOutcome(outcome('lo_lout001', 'l'))),
+        'a learner',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.addOutcome(outcome('lo_tout002', 'o'))),
+        'in someone else’s name',
+      );
+      await assert.rejects(
+        run('x', tx => tx.plans.addOutcome(outcome('lo_xout001', 'x'))),
+        'outside the tenant',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.addOutcome(outcome('lo_tout001', 't'))),
+        'once',
+      );
       await assert.rejects(
         run('t', tx => tx.plans.addOutcome(outcome('lo_tout003', 't', { taxonomy: null, release: null }))),
         'levels need a taxonomy',
@@ -95,7 +107,10 @@ export function planningContract(name: string, make: TenancyFactory): void {
       const run = await assignmentSchool(make);
       const fw = framework('fw_phys2024', 'o');
       const of = (id: string, code: string) => outcome(id, 'o', { frameworkId: fw.id, code });
-      await assert.rejects(run('t', tx => tx.plans.addFramework(framework('fw_byteach1', 't'), [])), 'a teacher imports none');
+      await assert.rejects(
+        run('t', tx => tx.plans.addFramework(framework('fw_byteach1', 't'), [])),
+        'a teacher imports none',
+      );
       await assert.rejects(
         run('o', tx => tx.plans.addFramework(fw, [of('lo_fw00001', 'P.1'), of('lo_fw00002', 'P.1')])),
         'a code once in its framework',
@@ -103,7 +118,10 @@ export function planningContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('o', tx => tx.plans.framework(TN, fw.name, fw.version)), null, 'nothing of it was kept');
       await run('o', tx => tx.plans.addFramework(fw, [of('lo_fw00001', 'P.1'), of('lo_fw00002', 'P.2')]));
       assert.deepEqual(await run('l', tx => tx.plans.framework(TN, fw.name, fw.version)), fw);
-      await assert.rejects(run('o', tx => tx.plans.addFramework(framework('fw_phys2025', 'o'), [])), 'the same name and version again');
+      await assert.rejects(
+        run('o', tx => tx.plans.addFramework(framework('fw_phys2025', 'o'), [])),
+        'the same name and version again',
+      );
       assert.deepEqual(
         (await run('t', tx => tx.plans.outcomes(TN, { frameworkId: fw.id, limit: 10 }))).map(o => o.code),
         ['P.1', 'P.2'],
@@ -125,22 +143,51 @@ export function planningContract(name: string, make: TenancyFactory): void {
         madeBy: 't',
         madeAt: T0 + 40,
       };
-      const align: OutcomeMap = { ...item, id: 'om_algn0001', kind: 'outcome', subject: null, item: null, target: 'lo_tout002', madeAt: T0 + 41 };
+      const align: OutcomeMap = {
+        ...item,
+        id: 'om_algn0001',
+        kind: 'outcome',
+        subject: null,
+        item: null,
+        target: 'lo_tout002',
+        madeAt: T0 + 41,
+      };
       await run('t', tx => tx.plans.addMap(item));
       await run('t', tx => tx.plans.addMap(align));
-      await assert.rejects(run('t', tx => tx.plans.addMap({ ...item, id: 'om_item0002' })), 'once');
-      await assert.rejects(run('t', tx => tx.plans.addMap({ ...align, id: 'om_self0001', target: 'lo_tout001' })), 'not to itself');
-      await assert.rejects(run('t', tx => tx.plans.addMap({ ...item, id: 'om_none0001', outcomeId: 'lo_nothere' })), 'a known outcome');
-      await assert.rejects(run('l', tx => tx.plans.addMap({ ...item, id: 'om_lear0001', item: 'q2', madeBy: 'l' })), 'a learner maps none');
+      await assert.rejects(
+        run('t', tx => tx.plans.addMap({ ...item, id: 'om_item0002' })),
+        'once',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.addMap({ ...align, id: 'om_self0001', target: 'lo_tout001' })),
+        'not to itself',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.addMap({ ...item, id: 'om_none0001', outcomeId: 'lo_nothere' })),
+        'a known outcome',
+      );
+      await assert.rejects(
+        run('l', tx => tx.plans.addMap({ ...item, id: 'om_lear0001', item: 'q2', madeBy: 'l' })),
+        'a learner maps none',
+      );
       assert.deepEqual(await run('l', tx => tx.plans.maps(TN, ['lo_tout002'])), [align]);
       assert.deepEqual(await run('t', tx => tx.plans.maps(TN, ['lo_tout001'])), [item, align]);
     });
 
     test('a plan: made a draft by a teacher of its class; read by its people, and by its learners once published', async () => {
       const run = await assignmentSchool(make);
-      await assert.rejects(run('u', tx => tx.plans.createPlan(samplePlan('lp_uplan001', 'u'))), 'another class’s teacher');
-      await assert.rejects(run('l', tx => tx.plans.createPlan(samplePlan('lp_lplan001', 'l', { classId: null }))), 'a learner');
-      await assert.rejects(run('t', tx => tx.plans.createPlan(samplePlan('lp_tplan001', 'o'))), 'in someone else’s name');
+      await assert.rejects(
+        run('u', tx => tx.plans.createPlan(samplePlan('lp_uplan001', 'u'))),
+        'another class’s teacher',
+      );
+      await assert.rejects(
+        run('l', tx => tx.plans.createPlan(samplePlan('lp_lplan001', 'l', { classId: null }))),
+        'a learner',
+      );
+      await assert.rejects(
+        run('t', tx => tx.plans.createPlan(samplePlan('lp_tplan001', 'o'))),
+        'in someone else’s name',
+      );
       await assert.rejects(
         run('t', tx => tx.plans.createPlan(samplePlan('lp_tplan002', 't', { reteachId: 'rt_nothere1' }))),
         'a reteaching lesson of its class',
@@ -157,7 +204,10 @@ export function planningContract(name: string, make: TenancyFactory): void {
         (await run('o', tx => tx.plans.plans(TN, { limit: 10 }))).map(p => p.id),
         ['lp_uown0001', 'lp_tplan001'],
       );
-      assert.deepEqual((await run('o', tx => tx.plans.plans(TN, { classId: 'cl_tclass1', limit: 10 }))).map(p => p.id), ['lp_tplan001']);
+      assert.deepEqual(
+        (await run('o', tx => tx.plans.plans(TN, { classId: 'cl_tclass1', limit: 10 }))).map(p => p.id),
+        ['lp_tplan001'],
+      );
 
       // a draft changes from the revision read; then it is published once and never changes
       const changed = { ...samplePlan('lp_tplan001', 't'), title: 'Falling bodies, again', updatedAt: T0 + 50 };
@@ -207,7 +257,10 @@ export function planningContract(name: string, make: TenancyFactory): void {
           resultRef: ref,
         }),
       );
-      assert.deepEqual((await run('o', tx => tx.oversight.pending(TN))).map(i => i.id), ['ov_plandraft1']);
+      assert.deepEqual(
+        (await run('o', tx => tx.oversight.pending(TN))).map(i => i.id),
+        ['ov_plandraft1'],
+      );
       assert.equal(await run('t', tx => tx.plans.publishPlan('lp_aidraft01', T0 + 50, 1)), true);
       assert.equal((await run('t', tx => tx.plans.plan('lp_aidraft01')))?.publishedBy, 't');
       assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'the review item is settled');

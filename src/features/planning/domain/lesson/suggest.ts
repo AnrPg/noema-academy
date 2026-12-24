@@ -51,8 +51,7 @@ export function suggestFromInsight(release: PedagogyRelease, picture: ClassInsig
       ? { groups: picture.reteach.length, learners: new Set(picture.reteach.flatMap(r => r.learners)).size }
       : null,
     needs_help: picture.needHelp.length ? { learners: picture.needHelp.length } : null,
-    knows_most:
-      picture.knows.items.length >= KNOWS_MOST_ITEMS && picture.stuck.length === 0 ? { items: picture.knows.items.length } : null,
+    knows_most: picture.knows.items.length >= KNOWS_MOST_ITEMS && picture.stuck.length === 0 ? { items: picture.knows.items.length } : null,
   };
   const byId = new Map(release.terms.map(t => [t.id, t]));
   const out: Suggestion[] = [];
@@ -62,7 +61,15 @@ export function suggestFromInsight(release: PedagogyRelease, picture: ClassInsig
     for (const [axis, id] of r.terms) {
       const t = byId.get(id);
       if (t?.axis !== axis) continue;
-      out.push({ axis, term: id, termName: t.name.en, reason: r.reason, key: `inst.plan.suggest.${r.reason}`, params, chosen: chosen.has(id) });
+      out.push({
+        axis,
+        term: id,
+        termName: t.name.en,
+        reason: r.reason,
+        key: `inst.plan.suggest.${r.reason}`,
+        params,
+        chosen: chosen.has(id),
+      });
     }
   }
   return out;

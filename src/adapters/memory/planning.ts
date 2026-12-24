@@ -80,7 +80,8 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       );
     },
     outcomes(tenantId, q) {
-      const key = (o: LearningOutcome) => `${o.frameworkId ?? ''}\u0000${o.code ?? ''}\u0000${String(o.madeAt).padStart(15, '0')}\u0000${o.id}`;
+      const key = (o: LearningOutcome) =>
+        `${o.frameworkId ?? ''}\u0000${o.code ?? ''}\u0000${String(o.madeAt).padStart(15, '0')}\u0000${o.id}`;
       return Promise.resolve(
         db.t.learningOutcomes
           .filter(
@@ -125,7 +126,12 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
           : m.target !== null && m.target !== m.outcomeId && m.subject === null && m.item === null;
       if (!shape) return fails('a map names an item, or another outcome');
       const same = (y: OutcomeMap) =>
-        y.tenantId === m.tenantId && y.outcomeId === m.outcomeId && y.kind === m.kind && y.subject === m.subject && y.item === m.item && y.target === m.target;
+        y.tenantId === m.tenantId &&
+        y.outcomeId === m.outcomeId &&
+        y.kind === m.kind &&
+        y.subject === m.subject &&
+        y.item === m.item &&
+        y.target === m.target;
       if (db.t.outcomeMaps.some(y => y.id === m.id || same(y))) return fails('this map exists');
       db.t.outcomeMaps = [...db.t.outcomeMaps, m];
       return Promise.resolve();
@@ -134,7 +140,10 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       const want = new Set(outcomeIds);
       return Promise.resolve(
         db.t.outcomeMaps.filter(
-          m => m.tenantId === tenantId && (want.has(m.outcomeId) || (m.target !== null && want.has(m.target))) && rowAllowed(pm.select, mrow(m), f),
+          m =>
+            m.tenantId === tenantId &&
+            (want.has(m.outcomeId) || (m.target !== null && want.has(m.target))) &&
+            rowAllowed(pm.select, mrow(m), f),
         ),
       );
     },
@@ -148,7 +157,10 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
         const c = db.t.spaces.get(p.classId);
         if (c?.tenantId !== p.tenantId) return fails('no such class');
       }
-      if (p.reteachId !== null && !db.t.classReteach.some(r => r.id === p.reteachId && r.tenantId === p.tenantId && r.classId === p.classId))
+      if (
+        p.reteachId !== null &&
+        !db.t.classReteach.some(r => r.id === p.reteachId && r.tenantId === p.tenantId && r.classId === p.classId)
+      )
         return fails('a plan for a reteaching lesson is for its class');
       db.t.lessonPlans.set(p.id, made);
       return Promise.resolve();
@@ -192,7 +204,14 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     publishPlan(id, at, expectedRevision) {
       const old = db.t.lessonPlans.get(id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
-      db.t.lessonPlans.set(id, { ...old, status: 'published', publishedBy: f.person, publishedAt: at, updatedAt: at, revision: old.revision + 1 });
+      db.t.lessonPlans.set(id, {
+        ...old,
+        status: 'published',
+        publishedBy: f.person,
+        publishedAt: at,
+        updatedAt: at,
+        revision: old.revision + 1,
+      });
       // an AI draft: publishing it is the person's approval, which settles the review item its drafting call left
       // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/061)
       if (old.aiRef !== null)

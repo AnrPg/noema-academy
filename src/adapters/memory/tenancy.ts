@@ -1171,7 +1171,9 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
               publishedBy: lp.publishedBy === who ? anon : lp.publishedBy,
             });
           }
-        db.t.learningOutcomes = db.t.learningOutcomes.map(o => (o.tenantId === t && o.madeBy === who ? (tally.outcomes++, { ...o, madeBy: anon }) : o));
+        db.t.learningOutcomes = db.t.learningOutcomes.map(o =>
+          o.tenantId === t && o.madeBy === who ? (tally.outcomes++, { ...o, madeBy: anon }) : o,
+        );
         db.t.outcomeFrameworks = db.t.outcomeFrameworks.map(x =>
           x.tenantId === t && x.importedBy === who ? (tally.frameworks++, { ...x, importedBy: anon }) : x,
         );

@@ -53,7 +53,9 @@ export function handlePlanDraftOperations(bus: OperationBus, kit: PlanKit): void
         pedagogy: i => {
           const template = input.template !== undefined ? templateOf(i.release, input.template) : undefined;
           if (input.template !== undefined && !template)
-            return new NoemaError('state.not_found', `no template ${input.template}`, { params: { entity: 'template', id: input.template } });
+            return new NoemaError('state.not_found', `no template ${input.template}`, {
+              params: { entity: 'template', id: input.template },
+            });
           const drafted = draftPedagogy(i.release, template, input.pedagogy ?? {});
           const no = drafted.problems[0];
           return no ? kit.pedagogyError(no) : drafted.pedagogy;

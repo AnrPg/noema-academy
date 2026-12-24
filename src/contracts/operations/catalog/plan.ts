@@ -270,7 +270,12 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
           version: '2024',
           outcomes: [
             { code: 'P.1', text: 'Describe motion with distance and time' },
-            { code: 'P.2', text: 'Explain why bodies fall together', taxonomy: 'solo-taxonomy', levels: [{ dimension: 'solo-level', value: 'relational' }] },
+            {
+              code: 'P.2',
+              text: 'Explain why bodies fall together',
+              taxonomy: 'solo-taxonomy',
+              levels: [{ dimension: 'solo-level', value: 'relational' }],
+            },
           ],
         },
       },
@@ -287,7 +292,12 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     output: outcomeMap,
     errors: ['state.not_found', 'input.constraint'],
     emits: ['OutcomeMapped'],
-    examples: example('An exercise that serves an outcome', { tenantId: 'tn_abc123', outcomeId: 'lo_abc123', subject: 'phys', item: 'ch3-q2' }),
+    examples: example('An exercise that serves an outcome', {
+      tenantId: 'tn_abc123',
+      outcomeId: 'lo_abc123',
+      subject: 'phys',
+      item: 'ch3-q2',
+    }),
     runs: 'server',
     mcp: true,
   }),
@@ -380,7 +390,14 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       'Change a draft lesson plan from the revision read: its title, subject, minutes, outcomes or phases (its pedagogy changes with plan.set_pedagogy, plan.apply_template and plan.declare_variant). A published plan never changes.',
     audiences: [...AUD],
     input: obj(
-      { ...changeRef, title: text(MAX_PLAN_TITLE), subject: KEY, minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }), outcomes: OUTCOMES, phases: PHASES },
+      {
+        ...changeRef,
+        title: text(MAX_PLAN_TITLE),
+        subject: KEY,
+        minutes: int({ minimum: 1, maximum: MAX_PLAN_MINUTES }),
+        outcomes: OUTCOMES,
+        phases: PHASES,
+      },
       ['tenantId', 'planId', 'revision'],
     ),
     output: plan,
@@ -407,7 +424,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   query({
     name: 'plan.list_lesson_plans',
     context: 'C5',
-    summary: 'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
+    summary:
+      'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), limit: LIMIT }, ['tenantId']),
     output: obj({ plans: arr(plan) }, ['plans']),
@@ -458,10 +476,7 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       'Follow a template in a draft plan: its locked axes get its terms, its restricted axes keep only the terms it allows (the others are named in the answer), open axes stay. The variants of the template followed before go with it.',
     audiences: [...AUD],
     input: obj({ ...changeRef, templateId: ID }, ['tenantId', 'planId', 'revision', 'templateId']),
-    output: obj(
-      { plan, set: arr(AXIS), dropped: arr(obj({ axis: AXIS, term: ID }, ['axis', 'term'])) },
-      ['plan', 'set', 'dropped'],
-    ),
+    output: obj({ plan, set: arr(AXIS), dropped: arr(obj({ axis: AXIS, term: ID }, ['axis', 'term'])) }, ['plan', 'set', 'dropped']),
     errors: [...PLAN_ERRORS],
     emits: ['PedagogyTemplateApplied'],
     examples: example('noema self-study', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 1, templateId: 'noema-self-study' }),
@@ -475,7 +490,14 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'Depart from the template’s rule on one axis of a draft plan, with the reason: the axis takes these terms, and the check names the variant instead of a fault.',
     audiences: [...AUD],
-    input: obj({ ...changeRef, axis: AXIS, terms: TERMS, reason: text(MAX_REASON) }, ['tenantId', 'planId', 'revision', 'axis', 'terms', 'reason']),
+    input: obj({ ...changeRef, axis: AXIS, terms: TERMS, reason: text(MAX_REASON) }, [
+      'tenantId',
+      'planId',
+      'revision',
+      'axis',
+      'terms',
+      'reason',
+    ]),
     output: plan,
     errors: [...PLAN_ERRORS],
     emits: ['PedagogyVariantDeclared'],
@@ -498,7 +520,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       'The dimension check: the item schema the chosen terms produce (what each term needs from every item) and every item against it, with each finding’s stable code and i18n key. For a plan, or for terms and items given (an assignment, a bank).',
     audiences: [...AUD],
     input: obj(
-      { tenantId: TENANT_ID, planId: PLAN_ID, release: VERSION, terms: arr(ID, { maxItems: 100 }), items: arr(planItem, { maxItems: 1000 }) },
+      {
+        tenantId: TENANT_ID,
+        planId: PLAN_ID,
+        release: VERSION,
+        terms: arr(ID, { maxItems: 100 }),
+        items: arr(planItem, { maxItems: 1000 }),
+      },
       [],
     ),
     output: obj(
@@ -510,7 +538,9 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
               dimension: ID,
               values: arr(ID),
               required: bool(),
-              coverage: arr(obj({ term: ID, rule: oneOf(['every_item', 'each_value', 'any_item']), min: int({ minimum: 1 }) }, ['term', 'rule', 'min'])),
+              coverage: arr(
+                obj({ term: ID, rule: oneOf(['every_item', 'each_value', 'any_item']), min: int({ minimum: 1 }) }, ['term', 'rule', 'min']),
+              ),
             },
             ['dimension', 'values', 'required', 'coverage'],
           ),

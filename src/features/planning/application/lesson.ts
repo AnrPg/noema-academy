@@ -161,7 +161,10 @@ const pedagogyError = (p: PedagogyProblem): NoemaError => {
     case 'template_locked':
       return rule(p.rule, `the template locks ${p.axis}: declare a variant to depart from it`, { axis: p.axis });
     case 'template_restricted':
-      return rule(p.rule, `the template allows other terms on ${p.axis}: declare a variant to depart from it`, { axis: p.axis, term: p.term });
+      return rule(p.rule, `the template allows other terms on ${p.axis}: declare a variant to depart from it`, {
+        axis: p.axis,
+        term: p.term,
+      });
   }
 };
 
@@ -178,7 +181,11 @@ const phasesOf = (ps: readonly PhaseInput[]): PlanPhase[] =>
     minutes: p.minutes,
     text: p.text?.trim() ? p.text.trim() : null,
     outcomes: [...new Set(p.outcomes ?? [])],
-    items: (p.items ?? []).map(i => ({ subject: i.subject, item: i.item, dims: i.dims.map(x => ({ dimension: x.dimension, values: [...new Set(x.values)] })) })),
+    items: (p.items ?? []).map(i => ({
+      subject: i.subject,
+      item: i.item,
+      dims: i.dims.map(x => ({ dimension: x.dimension, values: [...new Set(x.values)] })),
+    })),
   }));
 /** a dimension an item names twice */
 const twiceNamed = (phases: readonly PlanPhase[]): string | null => {
@@ -216,7 +223,11 @@ export interface MakeHow {
 /** What the AI draft's operations (docs/adr/061, application/draft.ts) build on, so that nothing is done twice. */
 export interface PlanKit {
   /** make a draft plan as plan.create_lesson_plan does, under the action and event given */
-  readonly make: (input: PlanInput, ctx: CallContext, how: MakeHow) => Promise<Result<{ plan: LessonPlan; findings: Finding[]; events: string[] }>>;
+  readonly make: (
+    input: PlanInput,
+    ctx: CallContext,
+    how: MakeHow,
+  ) => Promise<Result<{ plan: LessonPlan; findings: Finding[]; events: string[] }>>;
   /** a plan for its review: its author, a teacher of its class or a manager (anyone else: not found), its check, and
    *  the review items the caller sees in the oversight queue */
   readonly forReview: (
@@ -234,7 +245,14 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   const release = (version?: string): Promise<CatalogIndex | NoemaError> => d.catalog(tx => reader.open(tx, version));
   const newest = (): Promise<CatalogIndex | NoemaError> => release(undefined);
 
-  const event = (ctx: CallContext, name: string, subject: string, tenantId: string, data: Record<string, unknown>, id?: string): CloudEvent => ({
+  const event = (
+    ctx: CallContext,
+    name: string,
+    subject: string,
+    tenantId: string,
+    data: Record<string, unknown>,
+    id?: string,
+  ): CloudEvent => ({
     specversion: '1.0',
     id: id ?? d.newId(),
     source: '/noema/plan',
@@ -249,11 +267,21 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   const denied = (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string, action: string, target: string | null, reason: string) =>
     tx.audit.append({ tenantId, action, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, now);
   const refusal = (action: string, no: PlanRefusal): NoemaError =>
-    no === 'not_member' ? notFound('tenant') : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
+    no === 'not_member'
+      ? notFound('tenant')
+      : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
 
   type Gate = (asker: string, tenant: Parameters<typeof mayPlan>[1], m: Parameters<typeof mayPlan>[2]) => PlanRefusal | null;
   /** the person's standing in the tenant, by the rule given; a refusal is audited */
-  const gate = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, tenantId: string, may: Gate, target: string | null = null) => {
+  const gate = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    now: number,
+    action: string,
+    tenantId: string,
+    may: Gate,
+    target: string | null = null,
+  ) => {
     const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
     const no = may(ctx.principal.id, tenant, m);
     if (no || !m) {
@@ -273,7 +301,13 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     classId !== null && (await tx.classroom.standing(tenantId, classId)).teacher;
 
   /** a draft plan the person may change, from the revision they read */
-  const editable = async (tx: TenancyTx, ctx: CallContext, now: number, action: string, input: { tenantId: string; planId: string; revision: number }) => {
+  const editable = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    now: number,
+    action: string,
+    input: { tenantId: string; planId: string; revision: number },
+  ) => {
     const g = await gate(tx, ctx, now, action, input.tenantId, mayPlan, input.planId);
     if ('error' in g) return { error: g.error } as const;
     const p = await tx.plans.plan(input.planId);
@@ -292,7 +326,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   const marked = (ctx: CallContext, p: LessonPlan): string | null =>
     p.aiRef ?? (automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null);
   /** save a draft and announce it */
-  const save = async (tx: TenancyTx, ctx: CallContext, before: LessonPlan, after: LessonPlan, action: string, name: string, data: Record<string, unknown>, reasons: readonly string[] = []) => {
+  const save = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    before: LessonPlan,
+    after: LessonPlan,
+    action: string,
+    name: string,
+    data: Record<string, unknown>,
+    reasons: readonly string[] = [],
+  ) => {
     const now = d.now();
     const next: LessonPlan = { ...after, aiRef: marked(ctx, before), updatedAt: now };
     if (!(await tx.plans.savePlan(next, before.revision))) return err(stale(before.id, before.revision));
@@ -333,7 +376,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   bus.handle(
     'plan.define_outcome',
     async (
-      input: { tenantId: string; text: string; code?: string; lang?: LearningOutcome['lang']; subject?: string; taxonomy?: string; levels?: OutcomeLevel[]; release?: string },
+      input: {
+        tenantId: string;
+        text: string;
+        code?: string;
+        lang?: LearningOutcome['lang'];
+        subject?: string;
+        taxonomy?: string;
+        levels?: OutcomeLevel[];
+        release?: string;
+      },
       ctx,
     ) => {
       const now = d.now();
@@ -408,7 +460,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           data: { framework: frameworkView(had), status: 'unchanged', outcomes: had.outcomes },
           events: [`ev_framework_${had.id}`],
         });
-      if (had) return err(rule('version_taken', `${content.name} ${content.version} is kept with other content: import it as a new version`));
+      if (had)
+        return err(rule('version_taken', `${content.name} ${content.version} is kept with other content: import it as a new version`));
       const busy = await writable(tx, ctx, now, 'plan.import_framework', input.tenantId, null);
       if (busy) return err(busy);
       const f: OutcomeFramework = {
@@ -447,58 +500,65 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     });
   });
 
-  bus.handle('plan.map_outcome', async (input: { tenantId: string; outcomeId: string; subject?: string; item?: string; target?: string }, ctx) => {
-    const now = d.now();
-    const toItem = input.subject !== undefined || input.item !== undefined;
-    if (toItem === (input.target !== undefined)) return err(rule('map_target', 'a map names an item (subject and item) or another outcome'));
-    if (toItem && (input.subject === undefined || input.item === undefined)) return err(rule('map_item', 'an item is named by its subject and its id'));
-    if (input.target === input.outcomeId) return err(rule('map_self', 'an outcome is not aligned to itself'));
-    return d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, now, 'plan.map_outcome', input.tenantId, mayPlan);
-      if ('error' in g) return err(g.error);
-      const ids = [input.outcomeId, ...(input.target !== undefined ? [input.target] : [])];
-      const found = await tx.plans.outcomesById(input.tenantId, ids);
-      const missing = ids.find(id => !found.some(o => o.id === id));
-      if (missing !== undefined) return err(notFound('outcome', missing));
-      const maps = await tx.plans.maps(input.tenantId, [input.outcomeId]);
-      const same = maps.find(
-        m =>
-          m.outcomeId === input.outcomeId &&
-          (toItem ? m.kind === 'item' && m.subject === input.subject && m.item === input.item : m.kind === 'outcome' && m.target === input.target),
-      );
-      if (same) return err(rule('map_twice', 'this map is kept already', { mapId: same.id }));
-      const busy = await writable(tx, ctx, now, 'plan.map_outcome', input.tenantId, input.outcomeId);
-      if (busy) return err(busy);
-      const m = {
-        id: safeId('om_', d.newId()),
-        tenantId: input.tenantId,
-        outcomeId: input.outcomeId,
-        kind: toItem ? ('item' as const) : ('outcome' as const),
-        subject: input.subject ?? null,
-        item: input.item ?? null,
-        target: input.target ?? null,
-        madeBy: ctx.principal.id,
-        madeAt: now,
-      };
-      await tx.plans.addMap(m);
-      await audited(tx, ctx, now, m.tenantId, 'plan.map_outcome', m.id, [m.kind]);
-      const e = event(ctx, 'OutcomeMapped', m.id, m.tenantId, { mapId: m.id, outcomeId: m.outcomeId, kind: m.kind });
-      await tx.outbox.append([e]);
-      return ok({
-        data: {
-          id: m.id,
-          tenantId: m.tenantId,
-          outcomeId: m.outcomeId,
-          kind: m.kind,
-          ...(m.subject !== null ? { subject: m.subject, item: m.item } : {}),
-          ...(m.target !== null ? { target: m.target } : {}),
-          madeBy: m.madeBy,
-          madeAt: iso(m.madeAt),
-        },
-        events: [e.id],
+  bus.handle(
+    'plan.map_outcome',
+    async (input: { tenantId: string; outcomeId: string; subject?: string; item?: string; target?: string }, ctx) => {
+      const now = d.now();
+      const toItem = input.subject !== undefined || input.item !== undefined;
+      if (toItem === (input.target !== undefined))
+        return err(rule('map_target', 'a map names an item (subject and item) or another outcome'));
+      if (toItem && (input.subject === undefined || input.item === undefined))
+        return err(rule('map_item', 'an item is named by its subject and its id'));
+      if (input.target === input.outcomeId) return err(rule('map_self', 'an outcome is not aligned to itself'));
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, now, 'plan.map_outcome', input.tenantId, mayPlan);
+        if ('error' in g) return err(g.error);
+        const ids = [input.outcomeId, ...(input.target !== undefined ? [input.target] : [])];
+        const found = await tx.plans.outcomesById(input.tenantId, ids);
+        const missing = ids.find(id => !found.some(o => o.id === id));
+        if (missing !== undefined) return err(notFound('outcome', missing));
+        const maps = await tx.plans.maps(input.tenantId, [input.outcomeId]);
+        const same = maps.find(
+          m =>
+            m.outcomeId === input.outcomeId &&
+            (toItem
+              ? m.kind === 'item' && m.subject === input.subject && m.item === input.item
+              : m.kind === 'outcome' && m.target === input.target),
+        );
+        if (same) return err(rule('map_twice', 'this map is kept already', { mapId: same.id }));
+        const busy = await writable(tx, ctx, now, 'plan.map_outcome', input.tenantId, input.outcomeId);
+        if (busy) return err(busy);
+        const m = {
+          id: safeId('om_', d.newId()),
+          tenantId: input.tenantId,
+          outcomeId: input.outcomeId,
+          kind: toItem ? ('item' as const) : ('outcome' as const),
+          subject: input.subject ?? null,
+          item: input.item ?? null,
+          target: input.target ?? null,
+          madeBy: ctx.principal.id,
+          madeAt: now,
+        };
+        await tx.plans.addMap(m);
+        await audited(tx, ctx, now, m.tenantId, 'plan.map_outcome', m.id, [m.kind]);
+        const e = event(ctx, 'OutcomeMapped', m.id, m.tenantId, { mapId: m.id, outcomeId: m.outcomeId, kind: m.kind });
+        await tx.outbox.append([e]);
+        return ok({
+          data: {
+            id: m.id,
+            tenantId: m.tenantId,
+            outcomeId: m.outcomeId,
+            kind: m.kind,
+            ...(m.subject !== null ? { subject: m.subject, item: m.item } : {}),
+            ...(m.target !== null ? { target: m.target } : {}),
+            madeBy: m.madeBy,
+            madeAt: iso(m.madeAt),
+          },
+          events: [e.id],
+        });
       });
-    });
-  });
+    },
+  );
 
   bus.handle('plan.list_outcomes', async (input: { tenantId: string; frameworkId?: string; subject?: string; limit?: number }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
@@ -513,29 +573,37 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     }),
   );
 
-  bus.handle('plan.get_outcome_coverage', async (input: { tenantId: string; frameworkId?: string; subject?: string; classId?: string }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, d.now(), 'plan.get_outcome_coverage', input.tenantId, mayReadPlans);
-      if ('error' in g) return err(g.error);
-      const outcomes = await tx.plans.outcomes(input.tenantId, {
-        ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
-        ...(input.subject !== undefined ? { subject: input.subject } : {}),
-        limit: COVERAGE_ROWS + 1,
-      });
-      const plans = await tx.plans.plans(input.tenantId, { ...(input.classId !== undefined ? { classId: input.classId } : {}), limit: COVERAGE_ROWS + 1 });
-      const kept = outcomes.slice(0, COVERAGE_ROWS);
-      const maps = await tx.plans.maps(input.tenantId, kept.map(o => o.id));
-      const rows = outcomeCoverage(kept, plans.slice(0, COVERAGE_ROWS), maps);
-      const covered = rows.filter(r => r.covered).length;
-      return ok({
-        data: {
-          outcomes: rows.map(({ code, ...r }) => ({ ...r, ...(code !== null ? { code } : {}) })),
-          covered,
-          uncovered: rows.length - covered,
-          ...(outcomes.length > COVERAGE_ROWS || plans.length > COVERAGE_ROWS ? { cut: true } : {}),
-        },
-      });
-    }),
+  bus.handle(
+    'plan.get_outcome_coverage',
+    async (input: { tenantId: string; frameworkId?: string; subject?: string; classId?: string }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, d.now(), 'plan.get_outcome_coverage', input.tenantId, mayReadPlans);
+        if ('error' in g) return err(g.error);
+        const outcomes = await tx.plans.outcomes(input.tenantId, {
+          ...(input.frameworkId !== undefined ? { frameworkId: input.frameworkId } : {}),
+          ...(input.subject !== undefined ? { subject: input.subject } : {}),
+          limit: COVERAGE_ROWS + 1,
+        });
+        const plans = await tx.plans.plans(input.tenantId, {
+          ...(input.classId !== undefined ? { classId: input.classId } : {}),
+          limit: COVERAGE_ROWS + 1,
+        });
+        const kept = outcomes.slice(0, COVERAGE_ROWS);
+        const maps = await tx.plans.maps(
+          input.tenantId,
+          kept.map(o => o.id),
+        );
+        const rows = outcomeCoverage(kept, plans.slice(0, COVERAGE_ROWS), maps);
+        const covered = rows.filter(r => r.covered).length;
+        return ok({
+          data: {
+            outcomes: rows.map(({ code, ...r }) => ({ ...r, ...(code !== null ? { code } : {}) })),
+            covered,
+            uncovered: rows.length - covered,
+            ...(outcomes.length > COVERAGE_ROWS || plans.length > COVERAGE_ROWS ? { cut: true } : {}),
+          },
+        });
+      }),
   );
 
   /* ---------- plans ---------- */
@@ -564,7 +632,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           await denied(tx, ctx, now, input.tenantId, how.action, classId, 'not_allowed');
           return err(refusal(how.action, 'not_allowed'));
         }
-        if (input.reteachId !== undefined && !(await tx.insight.reteaches(input.tenantId, classId, 200)).some(r => r.id === input.reteachId))
+        if (
+          input.reteachId !== undefined &&
+          !(await tx.insight.reteaches(input.tenantId, classId, 200)).some(r => r.id === input.reteachId)
+        )
           return err(notFound('reteach', input.reteachId));
       }
       const outcomes = [...new Set(input.outcomes ?? [])];
@@ -612,7 +683,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   bus.handle(
     'plan.update_lesson_plan',
     async (
-      input: { tenantId: string; planId: string; revision: number; title?: string; subject?: string; minutes?: number; outcomes?: readonly string[]; phases?: readonly PhaseInput[] },
+      input: {
+        tenantId: string;
+        planId: string;
+        revision: number;
+        title?: string;
+        subject?: string;
+        minutes?: number;
+        outcomes?: readonly string[];
+        phases?: readonly PhaseInput[];
+      },
       ctx,
     ) => {
       const now = d.now();
@@ -650,17 +730,19 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     }),
   );
 
-  bus.handle('plan.list_lesson_plans', async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; limit?: number }, ctx) =>
-    d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, d.now(), 'plan.list_lesson_plans', input.tenantId, mayReadPlans);
-      if ('error' in g) return err(g.error);
-      const rows = await tx.plans.plans(input.tenantId, {
-        ...(input.classId !== undefined ? { classId: input.classId } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-        limit: input.limit ?? 50,
-      });
-      return ok({ data: { plans: rows.map(planView) } });
-    }),
+  bus.handle(
+    'plan.list_lesson_plans',
+    async (input: { tenantId: string; classId?: string; status?: LessonPlan['status']; limit?: number }, ctx) =>
+      d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, d.now(), 'plan.list_lesson_plans', input.tenantId, mayReadPlans);
+        if ('error' in g) return err(g.error);
+        const rows = await tx.plans.plans(input.tenantId, {
+          ...(input.classId !== undefined ? { classId: input.classId } : {}),
+          ...(input.status !== undefined ? { status: input.status } : {}),
+          limit: input.limit ?? 50,
+        });
+        return ok({ data: { plans: rows.map(planView) } });
+      }),
   );
 
   bus.handle('plan.list_templates', async (input: { release?: string; field?: string }) => {
@@ -672,22 +754,34 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     return ok({ data: { release: i.release.version, templates: templatesOf(i.release).filter(visible).map(templateView) } });
   });
 
-  bus.handle('plan.set_pedagogy', async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[] }, ctx) => {
-    const now = d.now();
-    const terms = [...new Set(input.terms)];
-    return d.transact(ctx.principal.id, async tx => {
-      const run = await editable(tx, ctx, now, 'plan.set_pedagogy', input);
-      if ('error' in run) return err(run.error);
-      const p = run.plan;
-      const i = await release(p.release);
-      if (i instanceof NoemaError) return err(i);
-      const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
-      const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms)[0];
-      if (no) return err(pedagogyError(no));
-      const next = setAxis(p.pedagogy.terms, input.axis, terms);
-      return save(tx, ctx, p, { ...p, pedagogy: { ...p.pedagogy, terms: next } }, 'plan.set_pedagogy', 'PedagogySet', { axis: input.axis, terms }, [input.axis]);
-    });
-  });
+  bus.handle(
+    'plan.set_pedagogy',
+    async (input: { tenantId: string; planId: string; revision: number; axis: AxisId; terms: readonly string[] }, ctx) => {
+      const now = d.now();
+      const terms = [...new Set(input.terms)];
+      return d.transact(ctx.principal.id, async tx => {
+        const run = await editable(tx, ctx, now, 'plan.set_pedagogy', input);
+        if ('error' in run) return err(run.error);
+        const p = run.plan;
+        const i = await release(p.release);
+        if (i instanceof NoemaError) return err(i);
+        const template = p.pedagogy.template !== null ? templateOf(i.release, p.pedagogy.template) : undefined;
+        const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms)[0];
+        if (no) return err(pedagogyError(no));
+        const next = setAxis(p.pedagogy.terms, input.axis, terms);
+        return save(
+          tx,
+          ctx,
+          p,
+          { ...p, pedagogy: { ...p.pedagogy, terms: next } },
+          'plan.set_pedagogy',
+          'PedagogySet',
+          { axis: input.axis, terms },
+          [input.axis],
+        );
+      });
+    },
+  );
 
   bus.handle('plan.apply_template', async (input: { tenantId: string; planId: string; revision: number; templateId: string }, ctx) => {
     const now = d.now();
@@ -700,7 +794,16 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const t = templateOf(i.release, input.templateId);
       if (!t) return err(notFound('template', input.templateId));
       const applied = applyTemplate(p.pedagogy, t);
-      const r = await save(tx, ctx, p, { ...p, pedagogy: applied.pedagogy }, 'plan.apply_template', 'PedagogyTemplateApplied', { templateId: t.id }, [t.id]);
+      const r = await save(
+        tx,
+        ctx,
+        p,
+        { ...p, pedagogy: applied.pedagogy },
+        'plan.apply_template',
+        'PedagogyTemplateApplied',
+        { templateId: t.id },
+        [t.id],
+      );
       if (!r.ok) return r;
       return ok({ data: { plan: r.value.data, set: applied.set, dropped: applied.dropped }, events: r.value.events });
     });
@@ -721,7 +824,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         const i = await release(p.release);
         if (i instanceof NoemaError) return err(i);
         const template = templateOf(i.release, p.pedagogy.template);
-        if (!template?.rules.some(r => r.axis === input.axis)) return err(rule('axis_open', `the template leaves ${input.axis} open: choose its terms`));
+        if (!template?.rules.some(r => r.axis === input.axis))
+          return err(rule('axis_open', `the template leaves ${input.axis} open: choose its terms`));
         const no = pedagogyProblems(i.release, template, p.pedagogy, input.axis, terms, true)[0];
         if (no) return err(pedagogyError(no));
         const next = setAxis(p.pedagogy.terms, input.axis, terms);
@@ -737,7 +841,10 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   bus.handle(
     'plan.check_dimensions',
-    async (input: { tenantId?: string; planId?: string; release?: string; terms?: readonly string[]; items?: readonly PlanItem[] }, ctx) => {
+    async (
+      input: { tenantId?: string; planId?: string; release?: string; terms?: readonly string[]; items?: readonly PlanItem[] },
+      ctx,
+    ) => {
       const byPlan = input.planId !== undefined;
       if (byPlan === (input.terms !== undefined || input.items !== undefined))
         return err(rule('check_target', 'check a plan (tenantId and planId), or terms and items'));
@@ -789,7 +896,14 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     const now = d.now();
     return d.transact(ctx.principal.id, async tx => {
       // published again: the same event's id as the first time; it is written only once
-      const e = event(ctx, 'LessonPlanPublished', input.planId, input.tenantId, { planId: input.planId }, `ev_plan_published_${input.planId}`);
+      const e = event(
+        ctx,
+        'LessonPlanPublished',
+        input.planId,
+        input.tenantId,
+        { planId: input.planId },
+        `ev_plan_published_${input.planId}`,
+      );
       const seen = await tx.plans.plan(input.planId);
       if (seen?.tenantId === input.tenantId && seen.status === 'published' && seen.revision === input.revision + 1)
         return ok({ data: { plan: planView(seen), already: true }, events: [e.id] });
@@ -821,48 +935,51 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   /* ---------- suggestions from the class picture ---------- */
 
-  bus.handle('pedagogy.suggest_from_class_data', async (input: { tenantId: string; classId: string; planId?: string; subject?: string; from?: string }, ctx) => {
-    const now = d.now();
-    const i = await newest();
-    if (i instanceof NoemaError) return err(i);
-    const from = input.from !== undefined ? Date.parse(input.from) : null;
-    return d.transact(ctx.principal.id, async tx => {
-      const g = await gate(tx, ctx, now, 'pedagogy.suggest_from_class_data', input.tenantId, mayReadPlans, input.classId);
-      if ('error' in g) return err(g.error);
-      const space = await tx.classroom.space(input.classId);
-      if (space?.tenantId !== input.tenantId) return err(notFound('class', input.classId));
-      // the picture's readers: a teacher of the class or a manager (docs/adr/047)
-      if (!(await teaches(tx, input.tenantId, input.classId)) && !holds(g.m, MANAGERS)) {
-        await denied(tx, ctx, now, input.tenantId, 'pedagogy.suggest_from_class_data', input.classId, 'not_allowed');
-        return err(refusal('pedagogy.suggest_from_class_data', 'not_allowed'));
-      }
-      let chosen = new Set<string>();
-      if (input.planId !== undefined) {
-        const p = await tx.plans.plan(input.planId);
-        if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
-        chosen = new Set(planTerms(p.pedagogy));
-      }
-      const [members, events, voided] = await Promise.all([
-        tx.classroom.members(input.classId),
-        tx.insight.answers(input.tenantId, input.classId, { subject: input.subject ?? null, from, limit: MAX_INSIGHT_EVENTS }),
-        tx.quality.voided(input.tenantId, input.classId, null),
-      ]);
-      const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();
-      const picture = classInsight(events, learners, {
-        subject: input.subject ?? null,
-        from,
-        voided: new Set(voided.map(v => voidedKey(v.subject, v.item))),
+  bus.handle(
+    'pedagogy.suggest_from_class_data',
+    async (input: { tenantId: string; classId: string; planId?: string; subject?: string; from?: string }, ctx) => {
+      const now = d.now();
+      const i = await newest();
+      if (i instanceof NoemaError) return err(i);
+      const from = input.from !== undefined ? Date.parse(input.from) : null;
+      return d.transact(ctx.principal.id, async tx => {
+        const g = await gate(tx, ctx, now, 'pedagogy.suggest_from_class_data', input.tenantId, mayReadPlans, input.classId);
+        if ('error' in g) return err(g.error);
+        const space = await tx.classroom.space(input.classId);
+        if (space?.tenantId !== input.tenantId) return err(notFound('class', input.classId));
+        // the picture's readers: a teacher of the class or a manager (docs/adr/047)
+        if (!(await teaches(tx, input.tenantId, input.classId)) && !holds(g.m, MANAGERS)) {
+          await denied(tx, ctx, now, input.tenantId, 'pedagogy.suggest_from_class_data', input.classId, 'not_allowed');
+          return err(refusal('pedagogy.suggest_from_class_data', 'not_allowed'));
+        }
+        let chosen = new Set<string>();
+        if (input.planId !== undefined) {
+          const p = await tx.plans.plan(input.planId);
+          if (p?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+          chosen = new Set(planTerms(p.pedagogy));
+        }
+        const [members, events, voided] = await Promise.all([
+          tx.classroom.members(input.classId),
+          tx.insight.answers(input.tenantId, input.classId, { subject: input.subject ?? null, from, limit: MAX_INSIGHT_EVENTS }),
+          tx.quality.voided(input.tenantId, input.classId, null),
+        ]);
+        const learners = [...new Set(members.filter(e => e.role === 'learner').map(e => e.personId))].sort();
+        const picture = classInsight(events, learners, {
+          subject: input.subject ?? null,
+          from,
+          voided: new Set(voided.map(v => voidedKey(v.subject, v.item))),
+        });
+        return ok({
+          data: {
+            release: i.release.version,
+            suggestions: suggestFromInsight(i.release, picture, chosen),
+            applied: false,
+            basis: { learners: picture.learners, sharing: picture.sharing, hidden: picture.hidden },
+          },
+        });
       });
-      return ok({
-        data: {
-          release: i.release.version,
-          suggestions: suggestFromInsight(i.release, picture, chosen),
-          applied: false,
-          basis: { learners: picture.learners, sharing: picture.sharing, hidden: picture.hidden },
-        },
-      });
-    });
-  });
+    },
+  );
 
   return {
     make: makePlan,
@@ -875,7 +992,8 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
           return err(notFound('lesson_plan', planId));
         const findings = await checkOf(tx, p);
         if (findings instanceof NoemaError) return err(findings);
-        const pending = p.aiRef !== null ? (await tx.oversight.pending(tenantId)).filter(i => i.kind === 'review' && i.resultRef === p.aiRef) : [];
+        const pending =
+          p.aiRef !== null ? (await tx.oversight.pending(tenantId)).filter(i => i.kind === 'review' && i.resultRef === p.aiRef) : [];
         return ok({ plan: p, findings, pending });
       }),
     pedagogyError,

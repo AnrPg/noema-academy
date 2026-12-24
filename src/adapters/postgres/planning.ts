@@ -4,7 +4,16 @@
  * it). Statements are parameterised.
  */
 import type { PedagogyLang } from '../../contracts/pedagogy.ts';
-import type { LearningOutcome, LessonPlan, OutcomeLevel, OutcomeFramework, OutcomeMap, OutcomeMapKind, PlanPedagogy, PlanPhase } from '../../contracts/planning.ts';
+import type {
+  LearningOutcome,
+  LessonPlan,
+  OutcomeLevel,
+  OutcomeFramework,
+  OutcomeMap,
+  OutcomeMapKind,
+  PlanPedagogy,
+  PlanPhase,
+} from '../../contracts/planning.ts';
 import type { LessonPlanStore } from '../../ports/planning.ts';
 import type { SqlClient } from '../../ports/sql.ts';
 
@@ -153,10 +162,10 @@ export function pgPlanningStore(tx: SqlClient): LessonPlanStore {
     },
     async outcomesById(tenantId, ids) {
       if (!ids.length) return [];
-      const rows = await tx.query<OutcomeRow>(`select ${OUTCOME} from inst.learning_outcomes where tenant_id = $1 and id = any ($2::text[])`, [
-        tenantId,
-        [...ids],
-      ]);
+      const rows = await tx.query<OutcomeRow>(
+        `select ${OUTCOME} from inst.learning_outcomes where tenant_id = $1 and id = any ($2::text[])`,
+        [tenantId, [...ids]],
+      );
       return rows.map(outcomeOf);
     },
     async outcomes(tenantId, q) {
