@@ -10,7 +10,7 @@
    Usage: node tests/lang_speech.js [prepared-repo-dir]   (built with tools/build.py) */
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const { appUrl } = require('./serve');   // the app over http, as the website serves it (tests/serve.js)
-const N = require(path.join(__dirname, '..', 'engine', 'langcore.js'));
+const N = require(path.join(__dirname, '..', 'build', 'langcore-node.cjs'));
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 require('./built').ensureBuilt(ROOT);   // the generated files it reads (never committed): built first, unless tests/run_e2e.sh did
 let fails = 0, checks = 0; const ok = (c, m) => { checks++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };

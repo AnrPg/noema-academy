@@ -1,6 +1,6 @@
 /* P6 (the polyglot layer) and P7 (production and reading) of the language runtime on the mini course of the tests
    (tests/fixtures/lang-mini): parallel sentences, bridges, polyglot items and the session step; typed answers, numbers, the AI's
-   tasks. tools/lang_parity.mjs compares every function with engine/langcore.js on every course. */
+   tasks. tools/lang_golden.mjs compares every function with the golden fixtures of engine/langcore.js. */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

@@ -158,6 +158,9 @@ P2's pattern: the views' ports in `src/ports/lang-screens/`, one legacy adapter 
 runtime (`window.NoemaLangUI.rt`, engine/lang/99zz_rt.js), the Lit views by address in
 `src/ui/screens/languages/course-views.ts` (served before the old VIEWS); first moved: 🧩 sorting and 🔁 principal parts
 (engine/lang/35_drills.js deleted).
+**2026-12-24 (P1):** the rules are TypeScript — `engine/langcore.js` is deleted; the runtime is `src/features/languages/domain`
+(the app's lazy piece `build/langcore.js` through `NoemaCore.languages.runtime()`, Node's `build/langcore-node.cjs`, the
+connector's own copy), held to the old file's recorded outputs by `tools/lang_golden.mjs`.
 
 ### TD-13 · The last old-JS screens into Lit — ⏸ postponed by the owner (2026-11-08)
 Phase 3 ported to Lit the shell, the study area, the tutor, the community screens, #/author, the language screens and

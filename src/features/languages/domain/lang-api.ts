@@ -1,7 +1,8 @@
 /**
  * The NoemaLang API (engine/langcore.js's root.NoemaLang), section by section: every name the old file exposes, from the module
  * that holds it now. The composition roots (src/composition/langcore.ts for the page and the skill, langcore-node.ts for Node)
- * turn it into the same NoemaLang object; tools/lang_parity.mjs runs both on every course and compares them.
+ * turn it into the same NoemaLang object; tools/lang_golden.mjs compares it with the golden fixtures of the old file
+ * (tests/fixtures/lang-golden, recorded when every call on every course agreed; engine/langcore.js is deleted).
  *
  * The sections, and the module of each (one module per section; a section's porter adds its names here):
  *   core (langcore.js lines 1–1420)  lang-text, lang-basics, lang-types, lang-course, lang-native, lang-facade, lang-learner,

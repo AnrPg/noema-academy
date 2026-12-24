@@ -182,7 +182,7 @@ function compareGolden() {
       const want = g.calls[fn], got = m.get(fn), where = `${sec === '-' ? '' : path.basename(sec) + ' · '}${fn}`;
       if (!want) { problems.push(`${where}: called ${got.n} times, not in the fixtures`); continue; }
       if (!got) { problems.push(`${where}: in the fixtures (${want.n} calls), not called`); continue; }
-      if (want.n === got.n && want.h === got.h) continue;
+      if (want.n === got.n && want.h === got.h.digest('hex')) continue;
       const first = want.s.find(([i, l, v]) => { const o = got.s.find(x => x[0] === i); return !o || o[1] !== l || o[2] !== v; });
       const o = first && got.s.find(x => x[0] === first[0]);
       problems.push(`${where}: ${got.n} calls (fixtures ${want.n}), results differ` + (first ? ` — call #${first[0]} ${first[1]}: ${show(first[2])} ≠ ${o ? (o[1] !== first[1] ? 'call ' + o[1] : show(o[2])) : 'none'}` : ' (in a call that is not sampled)'));

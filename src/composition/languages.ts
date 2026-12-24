@@ -7,11 +7,15 @@
  *   NoemaCore.languages.courses(acc) · course(acc, id) · study(acc) · setStudy(acc, codes) · offered(acc) · chosen(acc, course)
  *   · studiesAny(acc, course) · progress(acc, course) · last(acc) · setLast(acc, id) · courseFor(acc, code)
  *   · setCourseLang(acc, courseId, code) · today(acc, { lead, current })
+ *   NoemaCore.languages.runtime() → Promise<NoemaLang>: the course runtime (src/features/languages/domain), the lazy piece
+ *   build/langcore.js (src/composition/langcore.ts: window.NoemaLang, its words through NoemaI18n), run the first time a
+ *   course opens (engine/app/languages.js loadLangUI)
  */
 import { coursesService, type CoursesService } from '../features/languages/application/courses.ts';
 import type { LibraryCourse } from '../features/languages/domain/courses.ts';
 import type { BridgeExtension } from './bridge.ts';
-import type { Resolver } from './container.ts';
+import { token, type Resolver } from './container.ts';
+import type { NoemaLang } from './langcore-api.ts';
 import { CLOCK, STORAGE } from './tokens.ts';
 
 interface LangGlobals {
@@ -44,4 +48,12 @@ export function pageCourses(r: Resolver, g: LangGlobals = globalThis as LangGlob
   });
 }
 
-export const languagesBridge: BridgeExtension = { name: 'languages', build: r => Object.freeze({ ...pageCourses(r) }) };
+/** Where build/langcore.js leaves the runtime (src/composition/langcore.ts): window.NoemaLang, the name the course's pages read. */
+export const LANG_RUNTIME_KEY = 'NoemaLang';
+/** the load of build/langcore.js (registered by the browser root, next to build/app.js) */
+export const LANG_RUNTIME = token<() => Promise<NoemaLang>>('languages.runtime', 'the load of build/langcore.js');
+
+export const languagesBridge: BridgeExtension = {
+  name: 'languages',
+  build: r => Object.freeze({ ...pageCourses(r), runtime: (): Promise<NoemaLang> => r.get(LANG_RUNTIME)() }),
+};

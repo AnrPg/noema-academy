@@ -44,5 +44,6 @@ log (event sourcing, sync by the union of events) and FSRS-6. Two models of prog
 
 - The runtime calls `LanguageProgress` (introduce, review, check, step, practise, saveSettings, records) instead of writing KV
   records; langcore's `sm2` stays only for the parity harness until langcore.js is deleted (P1's last step).
+  (2026-12-24: engine/langcore.js is deleted; the parity harness became the golden test `tools/lang_golden.mjs`.)
 - +40 KB on the start path (the compiled contract of six event types), budget raised in tools/esbuild.mjs.
 - Once every device runs an app with this, the `s:lang:` rows can go like the old progress rows (docs/SYNC.md §Cleaning up).

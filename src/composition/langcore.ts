@@ -1,7 +1,9 @@
 /**
- * build/langcore.js — the language runtime for a page or a script (an IIFE): sets globalThis.NoemaLang, the object
- * engine/langcore.js sets, from the TypeScript runtime (src/features/languages/domain), its words through NoemaI18n.
- * Callers (the app, the connector, the skill's scripts) move to it when engine/langcore.js is deleted (phase P1, last step).
+ * build/langcore.js — the language runtime for a page or a script (an IIFE): sets globalThis.NoemaLang, the object the
+ * deleted engine/langcore.js set, from the TypeScript runtime (src/features/languages/domain), its words through NoemaI18n.
+ * A lazy piece of the site: NoemaCore.languages.runtime() runs it the first time a language course opens
+ * (src/composition/languages.ts; engine/app/languages.js). The connector builds the same object (src/composition/connector.ts),
+ * Node and the skill's scripts use build/langcore-node.cjs.
  */
 import { noemaLang, type NoemaLang } from './langcore-api.ts';
 import { pageLangTexts } from './langcore-texts.ts';
