@@ -9,7 +9,7 @@ import { instError, instLoading, InstLoad } from '../../../ui/screens/inst/kit.t
 import { CONSENT_PURPOSES, DPA_VERSION, type ConsentPurpose } from '../../../contracts/consent.ts';
 import type { IamGetConsentsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { AdminScreen, classPeople, field, formValues, peopleList, when } from './inst-admin-kit.ts';
+import { AdminScreen, field, formValues, peopleSelect, tenantMembers, when } from './inst-admin-kit.ts';
 
 /**
  * the version of the DPA in force (src/contracts/consent.ts, docs/compliance/DPA.md; its words here:
@@ -69,7 +69,8 @@ export class AdminConsent extends AdminScreen {
   declare learner: string;
   declare consents: { kind: 'loading' } | { kind: 'error'; error: unknown } | { kind: 'ready'; value: IamGetConsentsOutput } | null;
   #dpa = new InstLoad(this, ctx => ctx.ops.auditGetDpa({ tenantId: ctx.tenant.id }));
-  #people = new InstLoad(this, classPeople);
+  #people = new InstLoad(this, ctx => tenantMembers(ctx, 'learner'));
+  #guardians = new InstLoad(this, ctx => tenantMembers(ctx, 'guardian'));
 
   constructor() {
     super();
@@ -192,7 +193,7 @@ export class AdminConsent extends AdminScreen {
           ${field(
             'ac-guardian',
             this.t('inst.admin.consent.guardian'),
-            html`<input id="ac-guardian" name="guardian" required list="ac-people" autocomplete="off" />`,
+            peopleSelect('ac-guardian', 'guardian', this.#guardians.value ?? [], k => this.t(k)),
             this.t('inst.admin.consent.guardianTip'),
           )}
           <fieldset class="ia-form">
@@ -235,10 +236,9 @@ export class AdminConsent extends AdminScreen {
           ${field(
             'ac-learner',
             this.t('inst.admin.consent.learner'),
-            html`<input id="ac-learner" name="learner" required list="ac-people" autocomplete="off" />`,
+            peopleSelect('ac-learner', 'learner', people, k => this.t(k), { value: this.learner }),
             this.t('inst.admin.consent.learnerTip'),
           )}
-          ${peopleList('ac-people', people)}
           <div class="ia-actions">
             <button class="ia-btn" type="submit">${icon('search')}<span>${this.t('inst.admin.consent.show')}</span></button>
           </div>

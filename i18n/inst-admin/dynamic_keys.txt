@@ -20,3 +20,6 @@ inst.admin.oversight.kind.*   # inst-oversight.ts
 inst.admin.oversight.approved
 inst.admin.oversight.rejected
 inst.admin.nav.*   # src/features/org/ui/inst.ts (the registry's nav labels)
+inst.admin.why.code.*   # a reason of iam.explain_access (inst-members.ts)
+inst.admin.rel.kind.*   # a link's kind (inst-members.ts)
+inst.admin.me.correction.*   # a correction's status (inst-me.ts)

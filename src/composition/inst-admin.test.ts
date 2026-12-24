@@ -107,7 +107,7 @@ describe('the screens', () => {
     await fake.client(DEMO.owner).orgUpdateSettings({ tenantId: demo.school.id, revision: now.revision, lessonMinutes: 45 });
     set(el, '#as-min', '55');
     submit(el.querySelector('form') as HTMLFormElement);
-    await until(() => el.querySelector('.ia-admin-err'));
+    await until(() => el.querySelector('.ia-err'));
     set(el, '#as-min', '500');
     submit(el.querySelector('form') as HTMLFormElement);
     await until(() => /15 to 240/.test(text(el)));
@@ -117,13 +117,54 @@ describe('the screens', () => {
     const el = await mountInstScreen('admin.members', await fake.context(DEMO.owner, demo.school.id));
     await until(() => el.querySelector('details'));
     set(el, '#am-role', 'learner');
-    submit(el.querySelector('form') as HTMLFormElement);
-    const code = await until(() => el.querySelector('.ia-item code'));
+    submit((el.querySelector('#am-role') as HTMLElement).closest('form') as HTMLFormElement);
+    const code = await until(() => el.querySelector('[aria-live] .ia-item code'));
     assert.ok(code.textContent);
     const revoke = await until(() => [...el.querySelectorAll('button')].find(b => /Revoke/.test(b.textContent)));
     revoke.click();
     await until(() => /Revoked/.test(text(el)));
     assert.match(text(el), /Read the audit log/);
+  });
+
+  test('people by name: a role changed, a member removed (asked first), a link added and removed, why I may see a learner', async () => {
+    const el = await mountInstScreen('admin.members', await fake.context(DEMO.owner, demo.school.id));
+    const row = (id: string) => el.querySelector<HTMLElement>(`[data-person="${id}"]`);
+    const staff = await until(() => row(DEMO.teacher));
+    assert.match(text(staff), /Nikos Georgiou/, 'S3-02: names, never ids');
+    assert.doesNotMatch(text(el), /[0-9a-f]{8}-[0-9a-f]{4}-/);
+    assert.equal(row(DEMO.owner)?.querySelector('form'), null, 'no role change or removal of oneself');
+    // a role changed
+    const learner = DEMO.learners[4] ?? '';
+    const f = row(learner)?.querySelector('form') as HTMLFormElement;
+    (f.querySelector('select[name="role"]') as HTMLSelectElement).value = 'staff';
+    submit(f);
+    await until(() => [...(row(learner)?.querySelectorAll('.ia-pill') ?? [])].some(p => /Staff/.test(p.textContent)));
+    const m = await fake.client(DEMO.owner).iamListMembers({ tenantId: demo.school.id, role: 'staff' });
+    assert.ok(m.items.some(x => x.personId === learner));
+    // why I may see a learner (iam.explain_access)
+    const why = await until(() =>
+      [...(row(DEMO.learners[0] ?? '')?.querySelectorAll('button') ?? [])].find(b => /Why/.test(b.textContent)),
+    );
+    why.click();
+    const box = await until(() => el.querySelector<HTMLElement>('.ia-why'));
+    assert.match(text(box), /You may see this learner/);
+    // removed, after a yes
+    const gone = DEMO.learners[3] ?? '';
+    const rm = [...(row(gone)?.querySelectorAll('button') ?? [])].find(b => /Remove/.test(b.textContent)) as HTMLButtonElement;
+    rm.click();
+    const yes = await until(() => [...(row(gone)?.querySelectorAll('button') ?? [])].find(b => /Yes, remove/.test(b.textContent)));
+    yes.click();
+    await until(() => !row(gone));
+    // a link added, then removed
+    const lf = (el.querySelector('#am-kind') as HTMLElement).closest('form') as HTMLFormElement;
+    set(el, '#am-from', DEMO.teacher);
+    set(el, '#am-kind', 'teacher_of');
+    set(el, '#am-to', DEMO.learners[2] ?? '');
+    submit(lf);
+    const link = await until(() => el.querySelector<HTMLElement>('[data-kind="teacher_of"]'));
+    assert.match(text(link), /Nikos Georgiou.*teacher of.*Chloe Dimou/);
+    (link.querySelector('button') as HTMLButtonElement).click();
+    await until(() => !el.querySelector('[data-kind="teacher_of"]'));
   });
 
   test('consent & DPA: the signed version, a learner’s consents, a guardian asked', async () => {
@@ -155,6 +196,8 @@ describe('the screens', () => {
     await until(() => el.querySelectorAll('.ia-item').length > 0);
     (el.querySelector('.ia-head button') as HTMLButtonElement).click();
     await until(() => /Intact/.test(text(el)));
+    assert.match(text(el), /anchor/i, 'the last anchor, verified or not');
+    assert.doesNotMatch(text(el), /By [0-9a-f]{8}-/, 'S3-02: a person by name');
     set(el, '#aa-action', 'no.such_operation');
     submit(el.querySelector('form') as HTMLFormElement);
     await until(() => /No entries match/.test(text(el)));
@@ -179,14 +222,65 @@ describe('the screens', () => {
     const el = await mountInstScreen('admin.me', await fake.context(me, demo.school.id), instServices('el'));
     const give = await until(() => el.querySelector<HTMLButtonElement>('.ia-item .ia-actions button'));
     give.click();
-    await until(() => el.querySelector('.ia-item [aria-pressed="true"]'));
+    await until(() => el.querySelector('.ia-item [data-consent="given"]'));
     const c = await fake.client(me).iamGetConsents({ tenantId: demo.school.id, learnerId: me });
     assert.equal(c.inForce[0]?.textVersion, consentVersion('learning_data'));
-    (el.querySelector('.ia-item [aria-pressed="true"]') as HTMLButtonElement).click();
-    await until(() => !el.querySelector('.ia-item [aria-pressed="true"]'));
+    (el.querySelector('.ia-item [data-consent="given"]') as HTMLButtonElement).click();
+    await until(() => !el.querySelector('.ia-item [data-consent="given"]'));
     const exp = [...el.querySelectorAll('.ia-card .ia-actions button')].find(b => /αρχείου/.test(b.textContent)) as HTMLButtonElement;
     exp.click();
     await until(() => el.querySelector('.ia-card [role="status"] .ia-pill'));
+    // S3-26: the job is polled by itself and kept for the tab: coming back resumes it
+    assert.ok(sessionStorage.getItem(`noema.inst.export:${demo.school.id}:${me}`));
+    document.body.replaceChildren();
+    const back = await mountInstScreen('admin.me', await fake.context(me, demo.school.id));
+    await until(() => back.querySelector('.ia-card [role="status"] .ia-pill'));
+  });
+
+  test('my data: my corrections to the pedagogy dictionary and their decisions (pedagogy.list_my_corrections)', async () => {
+    const ctx = await fake.context(DEMO.teacher, demo.school.id);
+    const item = {
+      id: 'pc_1',
+      release: 'r1',
+      target: 'term' as const,
+      targetId: 'scaffolding',
+      field: 'summary' as const,
+      proposed: 'Support that is taken away step by step',
+      reason: 'clearer',
+      proposedAt: '2026-12-01T10:00:00Z',
+      status: 'approved' as const,
+      decidedAt: '2026-12-02T10:00:00Z',
+    };
+    const ops = new Proxy(ctx.ops, {
+      get: (t, p, r) => (p === 'pedagogyListMyCorrections' ? () => Promise.resolve({ items: [item] }) : (Reflect.get(t, p, r) as unknown)),
+    });
+    const el = await mountInstScreen('admin.me', { ...ctx, ops });
+    const li = await until(() => el.querySelector('[data-status="approved"]'));
+    assert.match(text(li), /scaffolding.*Accepted.*taken away step by step.*decided/);
+  });
+
+  test('my data: the name others see; a guardian types no id; an owner is told to hand over before erasure', async () => {
+    const me = DEMO.learners[2] ?? '';
+    const el = await mountInstScreen('admin.me', await fake.context(me, demo.school.id));
+    const name = await until(() => {
+      const x = el.querySelector<HTMLInputElement>('#am-name');
+      return x?.value ? x : null;
+    });
+    assert.equal(name.value, 'Chloe Dimou');
+    name.value = 'Chloé Dimou';
+    submit(name.closest('form') as HTMLFormElement);
+    await until(async () => {
+      const p = await fake.client(DEMO.teacher).iamGetPeople({ tenantId: demo.school.id, personIds: [me] });
+      return p.items[0]?.displayName === 'Chloé Dimou';
+    });
+    document.body.replaceChildren();
+    const g = await mountInstScreen('admin.me', await fake.context(DEMO.guardian, demo.school.id));
+    await until(() => /Consents of Ana Pappa/.test(text(g)));
+    assert.equal(g.querySelector('input[name="child"]'), null, 'S3-02: no typed id');
+    document.body.replaceChildren();
+    const o = await mountInstScreen('admin.me', await fake.context(DEMO.owner, demo.school.id));
+    await until(() => /hand the institution over/.test(text(o)));
+    assert.equal(o.querySelector('input[name="sure"]'), null, 'S3-27');
   });
 
   test('every key the screens use is in all five catalogs', () => {

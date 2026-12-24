@@ -1,18 +1,19 @@
 /**
  * What the admin area's screens share (docs/handoff/ui2-screens.md): AdminScreen (an InstScreen that runs commands with
  * an idempotency key kept while the person retries the same action, and shows the last failure in their language), the
- * form's look (every rule under .ia-admin), a field with its label and ⓘ, and the people of the tenant's classes for a
- * picker (ids only: the server gives no names here).
+ * form's look (every rule under .ia-admin), a field with its label and ⓘ, and the tenant's members by name for a picker
+ * (iam.list_members; never an id on screen).
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { adoptInstCss, errorText, InstScreen } from '../../../ui/screens/inst/kit.ts';
-import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 
 export class AdminScreen extends InstScreen {
   static override properties = { ...InstScreen.properties, busy: { state: true }, failure: { state: true } };
   /** the action now running ('' none) */
   declare busy: string;
   declare failure: unknown;
+  /** the action that failed last */
+  #failedAt = '';
   #keys = new Map<string, string>();
 
   constructor() {
@@ -37,6 +38,7 @@ export class AdminScreen extends InstScreen {
     if (!key) this.#keys.set(id, (key = crypto.randomUUID()));
     this.busy = name;
     this.failure = null;
+    this.#failedAt = name;
     try {
       const v = await run(key);
       this.#keys.delete(id);
@@ -49,9 +51,11 @@ export class AdminScreen extends InstScreen {
     }
   }
 
-  /** the last command's failure, in the interface language (never the server's English) */
-  protected failed(): TemplateResult | typeof nothing {
-    return this.failure ? html`<p class="ia-admin-err" role="alert">${errorText(this.i18n, this.failure)}</p>` : nothing;
+  /** the last command's failure, in the interface language (never the server's English); `of`: only that action's */
+  protected failed(...of: readonly string[]): TemplateResult | typeof nothing {
+    return this.failure && (!of.length || of.includes(this.#failedAt))
+      ? html`<p class="ia-err" role="alert">${errorText(this.i18n, this.failure)}</p>`
+      : nothing;
   }
 
   protected toast(key: string, params?: Record<string, string | number>): void {
@@ -77,24 +81,7 @@ export const formValues = (e: Event): Record<string, string> => {
   return out;
 };
 
-/** the people of the tenant's classes (ids, by role), for a picker; [] where the person may not read them */
-export async function classPeople(ctx: InstContext): Promise<readonly { readonly id: string; readonly role: string }[]> {
-  try {
-    const { spaces } = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id });
-    const seen = new Map<string, string>();
-    for (const s of spaces.slice(0, 20)) {
-      const g = await ctx.ops.classGetSpace({ tenantId: ctx.tenant.id, classId: s.id });
-      for (const m of g.members) if (!seen.has(m.personId)) seen.set(m.personId, m.role);
-    }
-    return [...seen].map(([id, role]) => ({ id, role }));
-  } catch {
-    return [];
-  }
-}
-
-/** a datalist of people ids (for an <input list=…>) */
-export const peopleList = (id: string, people: readonly { readonly id: string }[]): TemplateResult =>
-  html`<datalist id=${id}>${people.map(p => html`<option value=${p.id}></option>`)}</datalist>`;
+export { peopleSelect, tenantMembers, type Member } from '../../../ui/screens/inst/kit.ts';
 
 /** a date (and time) in the interface language */
 export const when = (i: { format: { date(d: string, o?: Intl.DateTimeFormatOptions): string } }, at: string): string =>
