@@ -131,7 +131,7 @@ export class NoemaRoadmapStepSources extends RoadmapDialog {
         );
       }
     return html`<div class="row cm-srchead">
-        <h3 class="grow">${'📚 ' + this.t('sh.stepSources')}</h3>
+        <h3 class="grow" data-dialog-name=${this.t('sh.stepSources')}>${'📚 ' + this.t('sh.stepSources')}</h3>
         <button
           class="btn small ghost"
           aria-label=${this.t('roadmap.map.close')}

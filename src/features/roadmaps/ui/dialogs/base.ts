@@ -47,9 +47,9 @@ export abstract class RoadmapDialog extends NoemaElement {
     return this.data.dialogs;
   }
 
-  /** the dialog's title and its line below */
-  protected head(title: string, sub?: string | null): TemplateResult {
-    return html`<div class="noema-ovhead">
+  /** the dialog's title and its line below; `name`: what the dialog is called for screen readers, when the title says something else */
+  protected head(title: string, sub?: string | null, name?: string): TemplateResult {
+    return html`<div class="noema-ovhead" data-dialog-name=${name ?? nothing}>
       <div>
         <h1>${title}</h1>
         ${sub ? html`<p class="muted">${sub}</p>` : nothing}
