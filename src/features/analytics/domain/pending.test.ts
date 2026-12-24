@@ -119,7 +119,7 @@ test('excused work is listed as excused and counted apart, never as open, late o
   const [board] = classBoards(facts, now);
   assert.deepEqual(board?.counts, { to_grade: 0, open: 0, late: 0, missing: 1, excused: 1 });
   assert.deepEqual(
-    board?.items.map(i => [i.learners.join(), i.kind, i.excused]),
+    board.items.map(i => [i.learners.join(), i.kind, i.excused]),
     [
       ['b', 'missing', false],
       ['a', 'missing', true],
