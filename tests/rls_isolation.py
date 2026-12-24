@@ -645,6 +645,11 @@ try:
     ok(psql("select string_agg(feature || ':' || enabled, ',' order by feature) from inst.feature_switches", 't') == ['plan:false,tdev:false'] and psql("select count(*) from inst.feature_switches", 'a') == ['0'], 'every member reads the switches; another tenant does not')
     ok(psql("delete from inst.feature_switches returning 1", 'b', expect_error=True), 'a switch is never deleted')
     psql("update inst.feature_switches set enabled = true where feature = 'plan'", 'b')
+    # S1R2-05: the platform's level is the operator's (the database owner's); the API's role reads it and writes nothing
+    ok(psql("insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'b', 1)", 'b', expect_error=True), 'S1R2-05: no member, and not the API’s role, sets the platform’s level')
+    psql("insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'operator', 1)")
+    ok(psql("select value::text from inst.platform_settings where key = 'plan.enabled'", 'l') == ['false'] and psql("update inst.platform_settings set value = 'true' returning 1", 'b', expect_error=True), 'S1R2-05: everyone reads it; only the owner changes it')
+    psql("delete from inst.platform_settings")
     # S1-09: a run starts running, with no result, at revision 1, and is of its teacher's own rehearsal
     psql(rh.format(id='rh_rlsbyc02', who='c'), 'c')
     ok(psql(sim.format(id='sim_rlsofc1', who='t', rh="'rh_rlsbyc02'"), 't', expect_error=True), 'S1-09: no run of another teacher’s rehearsal')

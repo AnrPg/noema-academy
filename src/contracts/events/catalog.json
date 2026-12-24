@@ -2694,7 +2694,7 @@
       "name": "SettingChanged",
       "type": "noema.platform.SettingChanged.v1",
       "context": "C22",
-      "from": ["platform.set_setting", "audit.set_retention", "org.set_feature"],
+      "from": ["platform.set_setting", "audit.set_retention", "org.set_feature", "pedagogy.publish_policy"],
       "process": false,
       "codes": ["Ρυθμίσεις"],
       "privacy": "ids_only",

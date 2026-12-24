@@ -1,6 +1,6 @@
 # The interface-language checks on every pull request that changes catalogs — above all Weblate's pull requests
 # (branch weblate-translations, docs/i18n.md §9): ICU syntax, placeholders as in English, every CLDR plural category of
-# the locale, apostrophes, sensitive keys; then the runtime test. Node only, a few seconds.
+# the locale, apostrophes, sensitive keys; then the runtime test over the built app. A minute or two.
 name: i18n
 on:
   pull_request:
@@ -12,11 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: '22' }
+        with: { node-version: '22', cache: npm }
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - name: catalog checks (tools/i18n/check.js)
         run: node tools/i18n/check.js
+      # the runtime test boots the built app (build/app.js, engine/i18n/*.js), which is never committed: build it first, as
+      # tests/run_e2e.sh does (it failed on 1511f61 with ENOENT build/app.js since the i18n runtime moved into app.js, ADR 065)
+      - run: npm ci --no-audit --no-fund
+      - name: the built app (tools/build.py --no-validate)
+        run: python tools/build.py --no-validate
       - name: runtime (tests/i18n.js)
         run: node tests/i18n.js
       - name: drafts already approved (warning only)

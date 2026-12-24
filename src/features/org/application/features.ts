@@ -14,7 +14,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { FEATURES, featureEnabled, featureSetting, type FeatureId } from '../../../contracts/features.ts';
+import { FEATURE_OPERATIONS, FEATURES, featureEnabled, featureSetting, type FeatureId } from '../../../contracts/features.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { audited, check } from '../../identity/application/access.ts';
@@ -29,9 +29,10 @@ const iso = (t: number): string => new Date(t).toISOString();
 const notFound = (id: string): NoemaError => new NoemaError('state.not_found', `no tenant ${id}`, { params: { entity: 'tenant', id } });
 const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
 
-/** Whether `feature` is on for the tenant, as its gates read it (the tenant's switch, else the platform's default). */
+/** Whether `feature` is on for the tenant, as its gates read it (the platform's off, else the tenant's switch, else the platform's level). */
 export async function featureOn(tx: TenancyTx, tenantId: string, feature: FeatureId): Promise<boolean> {
-  return featureEnabled(feature, await tx.features.switchOf(tenantId, feature)).enabled;
+  const [sw, platform] = await Promise.all([tx.features.switchOf(tenantId, feature), tx.features.platformSwitchOf(feature)]);
+  return featureEnabled(feature, sw, platform).enabled;
 }
 
 /** The refusal of an operation of a feature that is switched off (the feature is hidden; its data stays). */
@@ -44,12 +45,18 @@ export function handleFeatureSwitchOperations(bus: OperationBus, d: FeatureSwitc
       const allowed = await check(tx, ctx.principal.id, 'tenant.read', { tenantId: input.tenantId }, { now: d.now() });
       if (!allowed.ok) return err(allowed.error.code === 'state.not_found' ? notFound(input.tenantId) : allowed.error);
       const set = new Map((await tx.features.switches(input.tenantId)).map(s => [s.feature, s]));
+      const platform = await Promise.all(FEATURES.map(f => tx.features.platformSwitchOf(f)));
       return ok({
         data: {
           tenantId: input.tenantId,
-          features: FEATURES.map(feature => {
+          features: FEATURES.map((feature, k) => {
             const sw = set.get(feature) ?? null;
-            return { feature, ...featureEnabled(feature, sw), ...(sw ? { setAt: iso(sw.setAt) } : {}) };
+            return {
+              feature,
+              ...featureEnabled(feature, sw, platform[k] ?? null),
+              ...(sw ? { tenantSwitch: sw.enabled, setAt: iso(sw.setAt) } : {}),
+              operations: FEATURE_OPERATIONS[feature],
+            };
           }),
         },
       });
@@ -78,6 +85,13 @@ export function handleFeatureSwitchOperations(bus: OperationBus, d: FeatureSwitc
         );
         return err(rule('erasing', 'your data in this tenant is being erased'));
       }
+      // the value it has already: nothing is written, audited or announced (the bus's noop, R2-S1-11; S1R2-13)
+      const was = await tx.features.switchOf(input.tenantId, input.feature);
+      if (was?.enabled === input.enabled)
+        return ok({
+          data: { tenantId: input.tenantId, feature: input.feature, enabled: input.enabled, setAt: iso(was.setAt) },
+          noop: true,
+        });
       await tx.features.setSwitch({ tenantId: input.tenantId, feature: input.feature, enabled: input.enabled, setBy: person, setAt: now });
       await audited(tx, ctx, now, input.tenantId, 'org.set_feature', input.tenantId, [input.feature, input.enabled ? 'on' : 'off']);
       const e: CloudEvent = {

@@ -16,6 +16,18 @@ create table if not exists inst.feature_switches (
   primary key (tenant_id, feature)
 );
 
+-- the platform's level of a setting of the registry (docs/adr/016, phase-3 review S1R2-05): the operator's assignment,
+-- for every tenant, with no release. A feature's switch `<feature>.enabled` off here wins over every tenant's switch (the
+-- setting is off_only from the tenant down). Written only by the database's owner (the operator: an SQL statement or a
+-- migration); the API's role reads it. It names no tenant and no member, so it has no row-level security.
+create table if not exists inst.platform_settings (
+  key    text primary key check (key ~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$'),
+  value  jsonb not null,
+  -- who set it: an operator, never a member (tests/erasure_columns.py explains it)
+  set_by text not null,
+  set_at bigint not null
+);
+
 -- teacher development's own switch table, from before the shared store: its rows move over once, then it goes
 do $$ begin
   if to_regclass('inst.tdev_switches') is not null then
@@ -36,6 +48,8 @@ alter table inst.feature_switches enable row level security;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant select, insert, update on inst.feature_switches to noema_app';
+    execute 'grant select on inst.platform_settings to noema_app';
+    execute 'revoke insert, update, delete, truncate on inst.platform_settings from noema_app';
     execute 'revoke delete on inst.feature_switches from noema_app';
   end if;
 end $$;

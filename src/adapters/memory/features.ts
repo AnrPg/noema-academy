@@ -10,6 +10,8 @@ import type { FeatureSwitchStore } from '../../ports/features.ts';
 export interface FeatureTables {
   /** key: tenant \u0000 feature */
   featureSwitches: Map<string, FeatureSwitch>;
+  /** the operator's platform-level settings (inst.platform_settings of 039): key → value */
+  platformSettings: Map<string, unknown>;
 }
 
 export const featureKey = (tenantId: string, feature: string): string => `${tenantId}\u0000${feature}`;
@@ -25,6 +27,10 @@ export function featuresFor(db: { t: FeatureTables }, f: RowFacts): FeatureSwitc
     },
     switches(tenantId) {
       return Promise.resolve([...db.t.featureSwitches.values()].filter(s => s.tenantId === tenantId && readable(s)));
+    },
+    platformSwitchOf(feature) {
+      const v = db.t.platformSettings.get(`${feature}.enabled`);
+      return Promise.resolve(typeof v === 'boolean' ? v : null);
     },
     setSwitch(s) {
       if (!(FEATURES as readonly string[]).includes(s.feature)) return Promise.reject(new Error(`no feature ${s.feature}`));

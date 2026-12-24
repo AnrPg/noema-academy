@@ -94,6 +94,8 @@ const choice = obj(
 const suggestion = obj({ term: TERM, source: SOURCE }, ['term']);
 const planInput: Record<string, JsonSchema> = {
   ...which,
+  // absent: the tenant's policy in force (its last published, else the catalogue's defaults); draft: the tenant's draft
+  policy: POLICY_REF,
   // the lesson plan the choices are of (an opaque id of the planning feature; echoed, never read)
   plan: str({ pattern: LESSON_REF_PATTERN }),
   choices: arr(choice, { maxItems: AXIS_IDS.length }),
@@ -179,18 +181,20 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'pedagogy.list_bindings',
     context: 'C17',
     summary:
-      'The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies.',
+      'The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies and names the one in force (inForce).',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
     input: obj(which, ['tenantId']),
     output: obj(
       {
         policy: POLICY_REF,
+        // the tenant's policy in force: its last published, else the catalogue's defaults (pedagogy.policy_version)
+        inForce: POLICY_NAMED,
         base: POLICY_ID,
         release: RELEASE,
         bindings: arr(binding, { maxItems: MAX_BINDINGS }),
         published: arr(policyBrief),
       },
-      ['policy', 'base', 'release', 'bindings', 'published'],
+      ['policy', 'inForce', 'base', 'release', 'bindings', 'published'],
     ),
     errors: ['state.not_found'],
     runs: 'server',
@@ -283,7 +287,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'pedagogy.publish_policy',
     context: 'C17',
     summary:
-      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published, it is read where its id is named; nothing applies it to the tenant’s learners by itself yet.',
+      'Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (the setting pedagogy.policy_version at the tenant’s level; event SettingChanged): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.',
     audiences: ['admin', 'agent'],
     risk: OVERSIGHT,
     input: obj(
@@ -296,7 +300,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
       ['tenantId', 'name', 'version'],
     ),
     description:
-      'Published again with the same name@version, release and draft (a retry), it answers the first publish (already: true) with the first event’s id. In phase 3 a published policy is read where it is named: pedagogy.list_bindings, pedagogy.get_coverage, pedagogy.preview_plan and pedagogy.explain_decision take its id. The setting pedagogy.policy_version is read by the agents on the learner’s device, which see no tenant’s policies; nothing on the server applies a tenant’s policy by itself yet (docs/adr/064).',
+      'Published again with the same name@version, release and draft (a retry), it answers the first publish (already: true) with the first event’s id; a retry that names no release is compared with the release the first publish used, even if a newer one was imported since. A published policy is read where it is named (pedagogy.list_bindings, pedagogy.get_coverage take its id), and the last one published is the tenant’s policy in force, on which the preview and the explanation run by default. The agents on a learner’s own device keep their own setting (they see no tenant’s policies; docs/adr/064).',
     version: '1.1.0',
     output: obj({ id: POLICY_ID, release: RELEASE, coverage: coverageCounts, complete: bool(), publishedAt: WHEN, already: bool() }, [
       'id',
@@ -306,7 +310,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
       'publishedAt',
     ]),
     errors: ['state.not_found', 'input.constraint'],
-    emits: ['PedagogyPolicyPublished'],
+    emits: ['PedagogyPolicyPublished', 'SettingChanged'],
     runs: 'server',
     nextActions: ['pedagogy.list_bindings', 'pedagogy.preview_plan', 'platform.set_setting'],
     examples: [
@@ -319,7 +323,7 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
     summary:
       'What the automatic selector makes of a plan’s pedagogy: the terms per axis (the teacher’s, kept as they are, and those the policy or the learner fill in where the teacher left room), the moves (rule codes) with the term and level that led to each, and every rejection with its reason code. Seven levels, the first wins: law, accommodation, locked, assessment, restricted, policy, learner_preference. It never changes a teacher’s choice silently.',
     description:
-      'Choices: per axis, locked (these terms), restricted (among these; chosen: the teacher’s pick) or open. Constraints: rules the law, the learner’s accommodations or the assessment forbid. Suggestions: terms the learner model or the class’s data propose (the policy level). Preferences: the learner’s. Nothing is stored; the plan is named by its opaque id.',
+      'The bindings: the tenant’s policy in force (its last published policy, else the catalogue’s defaults), unless policy names another or draft. Choices: per axis, locked (these terms), restricted (among these; chosen: the teacher’s pick) or open. Constraints: rules the law, the learner’s accommodations or the assessment forbid. Suggestions: terms the learner model or the class’s data propose (the policy level). Preferences: the learner’s. Nothing is stored; the plan is named by its opaque id.',
     audiences: ['teacher', 'admin', 'agent'],
     input: obj(planInput, ['tenantId', 'choices']),
     output: obj(decision, ['policy', 'release', 'terms', 'moves', 'rejected', 'labels', 'undecided', 'teacherChoicesKept']),

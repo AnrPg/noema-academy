@@ -60,5 +60,12 @@ export function featuresContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('x', tx => tx.features.switchOf(TN, 'plan')), null, 'an outsider reads nothing');
       assert.deepEqual(await run('x', tx => tx.features.switches(TN)), []);
     });
+
+    test('the platform’s level of a switch: unassigned in a fresh database, read by anyone (S1R2-05)', async () => {
+      const run = await school(make);
+      for (const who of ['o', 't', 'x'])
+        for (const f of ['tdev', 'plan', 'pedagogy'] as const)
+          assert.equal(await run(who, tx => tx.features.platformSwitchOf(f)), null, `${f}: no operator's assignment`);
+    });
   });
 }

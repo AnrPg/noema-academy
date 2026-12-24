@@ -164,9 +164,12 @@ function snapshot() {
       );
       ok(r.status === 0, `a fresh import of the source at ${commits[version]?.commit} gives the committed release ${version}: ` + (r.stderr || r.stdout).trim());
     }
-  } else if (process.env.CI === 'true')
-    // in CI the check must run (phase-3 review S1-15): .github/workflows/ci.yml checks the source out at its commit
-    ok(false, `CI has no Little Kenling checkout at ${source}: the fresh import cannot run (the secret PEDAGOGY_SOURCE_TOKEN, ci.yml)`);
+  } else if (process.env.CI === 'true' && process.env.PEDAGOGY_SOURCE_SKIP === 'fork')
+    // a fork's pull request gets no secrets: ci.yml says so in a notice, and the base repository's run checks it (S1R2-03)
+    console.log('  ⚠️ SKIPPED in this run: a pull request from a fork gets no PEDAGOGY_SOURCE_TOKEN, so the fresh import of each release is checked after the merge');
+  else if (process.env.CI === 'true')
+    // in CI the check must run (phase-3 review S1-15): .github/workflows/ci.yml fetches every recorded commit of the source
+    ok(false, `CI has no Little Kenling checkout at ${source}: the fresh import cannot run — the repository secret PEDAGOGY_SOURCE_TOKEN (a read-only token for AnrPg/lil_greekling) is missing (ci.yml)`);
   else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
 
   // 4. over the operation bus

@@ -30,7 +30,7 @@ Input:
     },
     "policy": {
       "type": "string",
-      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+      "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
       "maxLength": 120
     },
     "release": {
@@ -3119,7 +3119,7 @@ Example (teacher): The axes of the latest release
 
 ## `pedagogy.list_bindings`
 
-The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies.
+The bindings a tenant runs on: what each term of the pedagogy catalogue makes the app do (rule codes), its priority (lower first) and coverage. Without policy, the tenant’s draft: the defaults of «noema self-study» with the tenant’s own bindings over them (origin); with policy, a published one. Also lists the tenant’s published policies and names the one in force (inForce).
 
 | | |
 |---|---|
@@ -3169,6 +3169,11 @@ Output:
     "policy": {
       "type": "string",
       "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+      "maxLength": 120
+    },
+    "inForce": {
+      "type": "string",
+      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
       "maxLength": 120
     },
     "base": {
@@ -3310,6 +3315,7 @@ Output:
   },
   "required": [
     "policy",
+    "inForce",
     "base",
     "release",
     "bindings",
@@ -3504,7 +3510,7 @@ Input:
     },
     "policy": {
       "type": "string",
-      "pattern": "^(catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
+      "pattern": "^(draft|catalogue-defaults|[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3}))$",
       "maxLength": 120
     },
     "release": {
@@ -4112,7 +4118,7 @@ Example (teacher): A better English name
 
 ## `pedagogy.publish_policy`
 
-Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published, it is read where its id is named; nothing applies it to the tenant’s learners by itself yet.
+Publish the tenant’s draft as a policy name@version, checked against the catalogue (no myth, no unknown term, no rule of the law) and never changed after; its version must come after the tenant’s earlier ones of that name. It says whether its coverage is complete (no binding pending). Once published it is the tenant’s policy in force (the setting pedagogy.policy_version at the tenant’s level; event SettingChanged): pedagogy.preview_plan and pedagogy.explain_decision run on it unless a call names another policy or the draft.
 
 | | |
 |---|---|
@@ -4122,7 +4128,7 @@ Publish the tenant’s draft as a policy name@version, checked against the catal
 | HTTP | `POST /v1/pedagogy/publish-policy` |
 | MCP | — |
 | Scopes | `pedagogy:write` |
-| Emits | `PedagogyPolicyPublished` |
+| Emits | `PedagogyPolicyPublished`, `SettingChanged` |
 | Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
 | Runs | server |
 

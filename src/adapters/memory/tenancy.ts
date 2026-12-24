@@ -169,6 +169,8 @@ interface Tables {
   lessonPlans: Map<string, LessonPlan>;
   /** the tenant's feature switches (039_feature_switches.sql), key tenant \u0000 feature */
   featureSwitches: Map<string, FeatureSwitch>;
+  /** the operator's platform-level settings (039_feature_switches.sql's inst.platform_settings) */
+  platformSettings: Map<string, unknown>;
   /** teacher development (034_teacher_dev.sql) */
   tdevRehearsals: Rehearsal[];
   tdevSimulations: Simulation[];
@@ -245,6 +247,7 @@ const copy = (t: Tables): Tables => ({
   outcomeMaps: [...t.outcomeMaps],
   lessonPlans: new Map(t.lessonPlans),
   featureSwitches: new Map(t.featureSwitches),
+  platformSettings: new Map(t.platformSettings),
   tdevRehearsals: [...t.tdevRehearsals],
   tdevSimulations: [...t.tdevSimulations],
   orgSettings: new Map(t.orgSettings),
@@ -2439,6 +2442,8 @@ export interface MemoryTenancyOptions {
   readonly via?: () => 'person' | 'agent' | 'service';
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
   readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
+  /** the operator's platform-level settings, as inst.platform_settings holds them (key → value; e.g. `plan.enabled`) */
+  readonly platformSettings?: Readonly<Record<string, unknown>>;
 }
 
 export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions = {}): MemoryTenancy {
@@ -2498,6 +2503,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     outcomeMaps: [],
     lessonPlans: new Map(),
     featureSwitches: new Map(),
+    platformSettings: new Map(Object.entries(opts.platformSettings ?? {})),
     tdevRehearsals: [],
     tdevSimulations: [],
     orgSettings: new Map(),

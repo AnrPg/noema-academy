@@ -25,6 +25,7 @@ EXPLAINED = {
     ('submission_grades', 'members'): 'the format() loop over the group tables removes the person',
     ('submission_comments', 'members'): 'the format() loop over the group tables removes the person',
     ('pedagogy_releases', 'imported_by'): 'a platform operator (a service), never a member',
+    ('platform_settings', 'set_by'): 'a platform operator (the database owner), never a member',
     ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
 }
 fails = 0
@@ -95,6 +96,7 @@ NOT_EXPORTED = {
     'outcome_maps': "made as staff",
     'lesson_plans': "made and published as staff; a plan names items and outcomes, never learners",
     'feature_switches': "a manager's setting (the tenant's feature switches, docs/adr/016)",
+    'platform_settings': "set by a platform operator, for every tenant",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
 }

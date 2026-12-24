@@ -296,6 +296,17 @@ const ok = (cond, what) => {
   await sw(true, 'o');
   const back = await call('tdev.replay', { tenantId, simulationId: a.id }, 't');
   ok(code(back) === 'ok' && back.value.data.same, 'on again: the data was kept');
+  // the same value again changes nothing: no audit entry, no event (phase-3 review S1R2-13)
+  const swAgain = await sw(true, 'o');
+  ok(code(swAgain) === 'ok' && swAgain.value.receipt.events.length === 0 && swAgain.value.reasons.some(r => r.code === 'noop'), 'on when it is on: noop, no event');
+  // the platform's operator switches training off for every tenant (inst.platform_settings): it wins over the tenant's on
+  // (phase-3 review S1R2-05), and nothing of it is lost
+  store.db.t.platformSettings.set('tdev.enabled', false);
+  ok(why(await call('tdev.replay', { tenantId, simulationId: a.id }, 't')) === 'switched_off', 'the platform’s off: refused, though the tenant has it on');
+  const pf = ((await call('org.get_features', { tenantId }, 't')).value?.data.features ?? []).find(f => f.feature === 'tdev');
+  ok(pf?.enabled === false && pf.level === 'platform' && pf.tenantSwitch === true && pf.operations.includes('tdev.replay'), 'org.get_features says the platform decides, and which operations: ' + JSON.stringify(pf));
+  store.db.t.platformSettings.delete('tdev.enabled');
+  ok(code(await call('tdev.replay', { tenantId, simulationId: a.id }, 't')) === 'ok', 'the platform’s assignment lifted: the tenant’s on again');
 
   // 6 · events and the audit carry ids only
   const events = outbox.rows().map(r => r.event);

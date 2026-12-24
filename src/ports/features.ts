@@ -14,4 +14,10 @@ export interface FeatureSwitchStore {
   switches(tenantId: string): Promise<readonly FeatureSwitch[]>;
   /** Set one (refused unless the person manages the tenant and sets it in their own name). */
   setSwitch(s: FeatureSwitch): Promise<void>;
+  /**
+   * The platform's level of a feature's setting `<feature>.enabled`, as the operator assigned it (`inst.platform_settings`,
+   * 039; never written through the API): true, false, or null when not assigned (the registry's default applies).
+   * Every person reads it; it names no tenant.
+   */
+  platformSwitchOf(feature: FeatureId): Promise<boolean | null>;
 }

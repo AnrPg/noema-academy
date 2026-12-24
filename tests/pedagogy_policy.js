@@ -190,7 +190,7 @@ const ok = (cond, what) => {
     code(repub) === 'ok' &&
       repub.value.data.already === true &&
       p1.value.data.already === false &&
-      repub.value.receipt.events.join() === p1.value.receipt.events.join() &&
+      repub.value.receipt.events[0] === p1.value.receipt.events[0] &&
       repub.value.data.publishedAt === p1.value.data.publishedAt,
     'S1-18: published again with the same draft, it answers the first publish (already, the same event)',
   );
@@ -213,6 +213,21 @@ const ok = (cond, what) => {
   );
   const p2 = await pub({ name: 'school', version: '1.1.0' });
   ok(p2.value?.data.complete === true, 'school@1.1.0: coverage complete');
+  // S1R2-11: a retry that names no release, after a newer release was imported, is compared with the first publish's
+  const newer = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.1.0.json'), 'utf8'));
+  ok(code(await bus.call('pedagogy.import_release', { release: newer }, operator)) === 'ok', 'the operator imports 1.1.0 meanwhile');
+  const retry = await pub({ name: 'school', version: '1.1.0' });
+  ok(retry.value?.data.already === true && retry.value.data.release === '1.0.0', 'S1R2-11: a retry without a release still answers the first publish: ' + why(retry));
+  // the last policy published is the tenant's in force (pedagogy.policy_version at its level, S1-07, S1R2-04): publishing
+  // says so (SettingChanged), the lists name it, and the preview runs on it unless a call names another or the draft
+  const setting = (await events('noema.platform.SettingChanged.v1')).filter(e => e.data.key === 'pedagogy.policy_version');
+  ok(setting.map(e => e.data.value).join() === 'school@1.0.0,school@1.1.0' && setting.every(e => e.data.level === 'tenant'), 'publishing sets pedagogy.policy_version at the tenant’s level (SettingChanged)');
+  ok((await call('pedagogy.list_bindings', { tenantId }, 't')).value?.data.inForce === 'school@1.1.0', 'the tenant’s policy in force is its last published');
+  const byDefault = (await call('pedagogy.preview_plan', { tenantId, choices: [] }, 't')).value?.data;
+  const byDraft = (await call('pedagogy.preview_plan', { tenantId, policy: 'draft', choices: [] }, 't')).value?.data;
+  ok(byDefault?.policy === 'school@1.1.0' && byDraft?.policy === 'draft', 'the preview runs on the policy in force by default, on the draft when asked');
+  const whyDefault = (await call('pedagogy.explain_decision', { tenantId, choices: [], term: 'elicitation' }, 't')).value?.data;
+  ok(whyDefault?.policy === 'school@1.1.0', 'and so does the explanation');
   const frozen = (await call('pedagogy.list_bindings', { tenantId, policy: 'school@1.0.0' }, 't')).value?.data;
   ok(frozen?.bindings.find(b => b.term === 'elicitation')?.coverage === 'pending', 'a published policy never changes');
   ok(frozen?.published.map(p => p.id).join() === 'school@1.0.0,school@1.1.0', 'both policies are listed');
@@ -303,6 +318,7 @@ const ok = (cond, what) => {
   // an open axis with the teacher's pick, and a learner's preference: the pick stays; moves that exclude each other
   const open = {
     tenantId,
+    policy: 'draft',
     choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['socratic-questioning'] }],
     preferences: [{ term: 'demonstration' }],
   };
@@ -376,6 +392,7 @@ const ok = (cond, what) => {
   ok(code(sw) === 'ok', 'the owner binds worked example to explanation_first (priority 60)');
   const clash = {
     tenantId,
+    policy: 'draft',
     choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['worked-example'] }],
     suggestions: [{ term: 'retrieval-based-learning', source: 'class_insight' }],
   };

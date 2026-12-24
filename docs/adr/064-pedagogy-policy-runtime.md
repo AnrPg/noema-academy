@@ -37,8 +37,9 @@ before a lesson and to see afterwards how close they were.
   checked again against a release of the catalogue (no myth, no unknown term, no rule of the law), never changed
   afterwards (the table grants no update). The name `noema-self-study` is the platform's (`reserved_name`); a version
   must come after the tenant's earlier ones of that name (`version_not_newer`). The policy keeps its coverage counts and
-  says whether it is complete. The setting `pedagogy.policy_version` then names it (ADR 027). `list_bindings` and the
-  preview take a policy id: `draft` (absent), a published policy, or `catalogue-defaults` — the release's bindings with
+  says whether it is complete. The setting `pedagogy.policy_version` of the tenant then names it (ADR 027; see «Where a
+  published policy applies» below). `list_bindings` and the preview take a policy id: `draft` (absent for `list_bindings`; the preview without one uses
+  the policy in force), a published policy, or `catalogue-defaults` — the release's bindings with
   the priorities of «noema self-study» (changed 2026-12-24, review S2-15: it was named `noema-self-study@1.0.0`, but that
   id names the self-study session's whole policy of 13 bindings, with the constraints wellbeing, gradual introduction
   and quality that bind no catalogue term; one id means one thing, so the old name is refused with
@@ -129,13 +130,19 @@ before a lesson and to see afterwards how close they were.
 - **Evidence per learner (changed 2026-12-24, phase-3 review S2-R2-14).** In a subject's prediction a learner counts
   only with at least two answers in the window (`GETS_IT_MIN_ANSWERS`): one right answer weighed as much as twenty. A
   learner below it is not counted, and the cell waits while fewer than 5 learners count.
-- **Where a published policy applies, in phase 3 (phase-3 review S1-07).** A published policy is read where it is named:
-  `pedagogy.list_bindings`, `get_coverage`, `preview_plan` and `explain_decision` take its id. The setting
-  `pedagogy.policy_version` is read only by the agents on the learner's device (`src/features/agents`), which see no
-  tenant's `inst.pedagogy_policies`; so publishing does not yet change what the app does for a tenant's learners by
-  itself, and the sentence above on the setting describes where it is to go, not what phase 3 does. The operation's
-  `description` says so. Applying a tenant's policy on the server (a tenant-level assignment of the setting, read by
-  whatever applies it) is open work.
+- **Where a published policy applies (phase-3 review S1-07, round 2 S1R2-04).** Publishing is what puts a policy in
+  force for the tenant: `pedagogy.publish_policy` emits, beside `PedagogyPolicyPublished`, the event `SettingChanged`
+  with the key `pedagogy.policy_version`, the level `tenant` and the policy's id (ADR 016, 027), and the policy in force
+  is the tenant's last published one (by `publishedAt`; `inForceOf` in `src/features/planning/application/policy.ts`),
+  else `catalogue-defaults`. No separate manager operation sets it: one way, so a published policy cannot stay unused by
+  mistake, and going back to an older version is publishing again under a newer version. The server reads it where the
+  selector runs for the tenant: `pedagogy.preview_plan` and `explain_decision` without a `policy` use the policy in
+  force, and `list_bindings` says which it is (`inForce`); the unpublished draft is asked for by name (`policy:
+  'draft'`). The agents on the learner's device (`src/features/agents`) keep reading their own level of the setting;
+  they see no tenant's `inst.pedagogy_policies`.
+- **A retried publish keeps its release (round 2 S1R2-11).** A publish without `release` that repeats a published
+  `name@version` is compared with the release the first publish used, not with the newest one imported since, so the
+  retry answers `already` instead of `version_not_newer` after a new catalogue release.
 - **A retried publish answers the first (phase-3 review S1-18).** `pedagogy.publish_policy` (version 1.1.0, output
   `already`) answers a publish of the same `name@version` with the same release and the same bindings (compared as
   canonical JSON) with the stored policy, `already: true` and the first event's id, `ev_policy_<tenant>_<name@version>`,

@@ -37,6 +37,11 @@ export function pgFeatureSwitchStore(tx: SqlClient): FeatureSwitchStore {
       ]);
       return rows.map(switchOf);
     },
+    async platformSwitchOf(feature) {
+      const rows = await tx.query<{ value: unknown }>('select value from inst.platform_settings where key = $1', [`${feature}.enabled`]);
+      const v = rows[0]?.value;
+      return typeof v === 'boolean' ? v : null;
+    },
     async setSwitch(s) {
       await tx.query(
         `insert into inst.feature_switches (${COLUMNS}) values ($1, $2, $3, $4, $5)

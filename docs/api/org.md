@@ -150,7 +150,7 @@ Example (service): The platform opens a school for its head teacher
 
 ## `org.get_features`
 
-Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: the tenant’s switch when a manager set one (level tenant), else the platform’s default (level platform). Any member reads them.
+Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.
 
 | | |
 |---|---|
@@ -213,15 +213,26 @@ Output:
               "tenant"
             ]
           },
+          "tenantSwitch": {
+            "type": "boolean"
+          },
           "setAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]+\\.[a-z_]+$"
+            }
           }
         },
         "required": [
           "feature",
           "enabled",
-          "level"
+          "level",
+          "operations"
         ],
         "additionalProperties": false
       }
@@ -580,7 +591,7 @@ Example (teacher): Read my practice
 
 ## `org.set_feature`
 
-Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. For the tenant’s owner and admins.
+Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.
 
 | | |
 |---|---|

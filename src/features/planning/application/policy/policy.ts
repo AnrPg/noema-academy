@@ -10,6 +10,9 @@
  *    and changes nothing. Events carry ids only.
  *  · The preview runs the selector (src/features/planning/domain/policy/selector.ts): the teacher's choices stay as they
  *    are, and the answer says so (teacherChoicesKept, checked every time). Nothing of a preview is stored.
+ *  · The tenant's policy in force — the setting pedagogy.policy_version at the tenant's level — is the policy it published
+ *    last, else the catalogue's defaults: publishing sets it (SettingChanged), and the preview and the explanation run
+ *    on it unless the call names another policy or `draft` (docs/adr/064, phase-3 review S1-07, S1R2-04).
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok } from '../../../../kernel/result.ts';
@@ -96,6 +99,9 @@ interface Which {
   readonly release?: string;
 }
 type PlanCall = Which & PlanInput & { readonly plan?: string };
+/** the tenant's policy in force (pedagogy.policy_version at the tenant's level): its last published, else the defaults */
+export const inForceOf = (published: readonly PublishedPolicy[]): string =>
+  [...published].sort((a, b) => b.publishedAt - a.publishedAt || (a.id < b.id ? 1 : -1))[0]?.id ?? CATALOGUE_DEFAULTS;
 /** the releases a read needs, read before its unit of work: the one named (or the newest) and a published policy's own */
 interface ReadCatalogue {
   readonly named: CatalogIndex | NoemaError;
@@ -208,6 +214,7 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
       return ok({
         data: {
           policy: r.id,
+          inForce: inForceOf(published),
           base: SELF_STUDY_POLICY_ID,
           release: r.i.release.version,
           bindings: r.bindings.map(bindingView),
@@ -319,7 +326,13 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
     const id = `${input.name}@${input.version}`;
     if (input.name === SELF_STUDY_POLICY_NAME) return err(rule('reserved_name', `${SELF_STUDY_POLICY_NAME} is the platform’s own policy`));
     if (!new RegExp(POLICY_ID_PATTERN).test(id)) return err(rule('policy_id', `${id} is not name@version`));
-    const i = await release(input.release);
+    // a retry that names no release is compared with the release its first publish used, not a newer one imported since
+    // (phase-3 review S1R2-11); the tenancy read comes before the catalogue's, never inside it (S1-01)
+    const first =
+      input.release === undefined
+        ? await d.transact(person, async tx => (await tx.policy.policies(input.tenantId)).find(p => p.id === id)?.release)
+        : undefined;
+    const i = await release(input.release ?? first);
     if (i instanceof NoemaError) return err(i);
     return d.transact(person, async tx => {
       const no = await gate(tx, ctx, now, 'pedagogy.publish_policy', input.tenantId, mayChangePolicy);
@@ -370,8 +383,22 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
         ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
         data: { tenantId: input.tenantId, policy: id, release: p.release, complete: p.complete },
       };
-      await tx.outbox.append([e]);
-      return ok({ data: { ...policyBrief(p), already: false }, events: [e.id] });
+      // the published policy is the tenant's in force from now on: the setting pedagogy.policy_version at its level
+      // names it (docs/adr/064, S1R2-04); the preview and the explanation run on it
+      const setting: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/pedagogy',
+        type: 'noema.platform.SettingChanged.v1',
+        subject: input.tenantId,
+        time: iso(now),
+        datacontenttype: 'application/json',
+        tenantid: input.tenantId,
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { tenantId: input.tenantId, key: 'pedagogy.policy_version', level: 'tenant', value: id },
+      };
+      await tx.outbox.append([e, setting]);
+      return ok({ data: { ...policyBrief(p), already: false }, events: [e.id, setting.id] });
     });
   });
 
@@ -397,7 +424,19 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
     return { policy: r.id, release: r.i.release.version, decision, kept: keepsTeacherChoices(plan, decision, c) };
   };
 
-  bus.handle('pedagogy.preview_plan', async (input: PlanCall, ctx) => {
+  /** a preview's policy: the one named, the draft when `draft` is named, else the tenant's in force */
+  const inForce = async <T extends PlanCall>(ctx: CallContext, input: T): Promise<T> => {
+    if (input.policy === 'draft') {
+      const rest: PlanCall = { ...input };
+      delete (rest as { policy?: string }).policy;
+      return rest as T;
+    }
+    if (input.policy !== undefined) return input;
+    return { ...input, policy: await d.transact(ctx.principal.id, async tx => inForceOf(await tx.policy.policies(input.tenantId))) };
+  };
+
+  bus.handle('pedagogy.preview_plan', async (asked: PlanCall, ctx) => {
+    const input = await inForce(ctx, asked);
     const cat = await forReading(ctx, input);
     return d.transact(ctx.principal.id, async tx => {
       const r = await decide(tx, ctx, 'pedagogy.preview_plan', input, mayPreview, cat);
@@ -414,8 +453,9 @@ export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
     });
   });
 
-  bus.handle('pedagogy.explain_decision', async (input: PlanCall & { term?: string; rule?: string }, ctx) => {
-    if ((input.term === undefined) === (input.rule === undefined)) return err(rule('about', 'ask about one term or one rule'));
+  bus.handle('pedagogy.explain_decision', async (asked: PlanCall & { term?: string; rule?: string }, ctx) => {
+    if ((asked.term === undefined) === (asked.rule === undefined)) return err(rule('about', 'ask about one term or one rule'));
+    const input = await inForce(ctx, asked);
     const cat = await forReading(ctx, input);
     return d.transact(ctx.principal.id, async tx => {
       const r = await decide(tx, ctx, 'pedagogy.explain_decision', input, mayReadPolicy, cat);

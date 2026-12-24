@@ -179,6 +179,12 @@ class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy
 `pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
 `pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
 the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/064).
+The operator switches a feature of the institutions' area off for every tenant at once (docs/adr/016) with a row of
+`inst.platform_settings` (`039_feature_switches.sql`), written as the database's owner — the app's role only reads it:
+`insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'operator:<name>',
+<epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
+(the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
+setting it to `true`, gives the tenants' own switches back.
 
 ## noema-worker
 

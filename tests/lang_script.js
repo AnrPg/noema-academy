@@ -226,7 +226,13 @@ console.log('— 3 · the app');
   const over = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   const cur = () => page.evaluate(() => { const c = NoemaLangUI.UI.current; return c && { ...c, it: c.it && { ...c.it, medians: undefined } }; });
   const next = async () => { const b = await page.$('.lx-stage .lx-next'); if (b) await b.click(); await wait(60); };
-  const drill = async (c, type) => { await hashTo('#/script/' + c); await page.click(`.lx-scriptdrills button[data-type="${type}"]`); await wait(250); };
+  // a drill is ready once the stage holds an item of that type (not after a fixed sleep: on a slow runner the item of
+  // the previous drill was still current — CI 1511f61, e2e 1/12)
+  const drill = async (c, type) => {
+    await hashTo('#/script/' + c); await page.click(`.lx-scriptdrills button[data-type="${type}"]`);
+    await page.waitForFunction(t => { const x = NoemaLangUI.UI.current; return !!(x && x.it && x.it.type === t && document.querySelector('.lx-stage')); }, type, { timeout: 5000 }).catch(() => { });
+    await wait(60);
+  };
   await open('#/'); await page.waitForSelector('.lx-scriptbtn', { timeout: 8000 }).catch(() => { });
   const nsb = await page.locator('.lx-scriptbtn').count();
   ok(nsb === 4, `home: a 🔤 button per language (${nsb})`);
@@ -403,7 +409,8 @@ console.log('— 3 · the app');
   ok(shownLemma === N.fadeMarks('ar', fade, 'light') && shownLemma !== fade, `fading: a word known for reading shows only its šadda (${shownLemma})`);
   await open('#/c/person.student'); await page.click('.lx-railbtn >> nth=0'); await wait(150);
   ok(/[ًٌٍَُِّْ]/.test(await page.locator('.lx-card .lx-lemma .lx-w').first().innerText()), 'fading: a new word keeps every mark');
-  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")'); await wait(60);
+  await drill('ar', 'vowelize'); it = (await cur()).it; await page.click('.lx-stage button:has-text("Show me")');
+  await page.waitForSelector('.lx-stage .lx-fb .lx-extext', { timeout: 5000 }).catch(() => { });
   ok((await page.locator('.lx-stage .lx-fb .lx-extext').innerText()).normalize('NFC') === it.text, 'drills about the marks keep them whatever the fading says');
 
   // the daily session: a few script items from the second day on
