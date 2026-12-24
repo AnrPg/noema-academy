@@ -241,6 +241,8 @@ export class NoemaInstArea extends InstScreen {
   #people = new Map<string, InstPeople>();
   /** has a one-tutor practice a class (per person and tenant): R2-S3-14 */
   #hasClass = new Map<string, boolean | 'asking'>();
+  /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
+  #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
   #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
   /** the area's one message (a new one replaces the last) */
@@ -408,6 +410,7 @@ export class NoemaInstArea extends InstScreen {
       this.#loadedFor = d;
       this.#people.clear();
       this.#hasClass.clear();
+      this.#setupDone.clear();
       this.#badges = new Map();
       this.#badgeKey = '';
       this.#screen = null;
@@ -572,7 +575,34 @@ export class NoemaInstArea extends InstScreen {
    * (class.list_spaces answers one), and its classes to a learner or a guardian only then; the tutor always sees Classes,
    * where a group's first class is made. Until the answer is in, those entries wait; a failed read shows them all.
    */
-  #visible(ctx: InstContext, entries: readonly InstScreenDef[]): readonly InstScreenDef[] {
+  #visible(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    return this.#practice(ctx, this.#setup(ctx, entries, here));
+  }
+
+  /**
+   * "Get started" (admin.setup) stays in the nav until org.get_setup says every step is done; then it leaves the nav
+   * (it is still there while open, and a failed read keeps it). The Institution entry then opens its next screen.
+   */
+  #setup(ctx: InstContext, entries: readonly InstScreenDef[], here?: string): readonly InstScreenDef[] {
+    if (!entries.some(e => e.id === 'admin.setup') || here === 'admin.setup') return entries;
+    const k = ctx.person + '|' + ctx.tenant.id;
+    const done = this.#setupDone.get(k);
+    if (done === undefined) {
+      this.#setupDone.set(k, 'asking');
+      ctx.ops.orgGetSetup({ tenantId: ctx.tenant.id }).then(
+        r => {
+          this.#setupDone.set(k, r.done);
+          if (r.done) this.requestUpdate();
+        },
+        () => {
+          this.#setupDone.set(k, false);
+        },
+      );
+    }
+    return done === true ? entries.filter(e => e.id !== 'admin.setup') : entries;
+  }
+
+  #practice(ctx: InstContext, entries: readonly InstScreenDef[]): readonly InstScreenDef[] {
     if (ctx.tenant.kind !== 'tutor') return entries;
     const k = ctx.person + '|' + ctx.tenant.id;
     const has = this.#hasClass.get(k);
@@ -677,7 +707,7 @@ export class NoemaInstArea extends InstScreen {
       return page(html`${flash}${this.#none(d)}`);
     }
     const ctx = this.#context(d, ops, person, tenant, L.tenants);
-    const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind));
+    const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind), here?.id);
     const switcher =
       L.tenants.length > 1
         ? html`<label class="ia-tenant"

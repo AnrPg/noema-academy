@@ -125,6 +125,9 @@ export const GRADES_CSS = css`
 .ia-grades .gr-sec{display:grid;gap:10px}
 .ia-grades a.ia-btn{text-decoration:none}
 .ia-grades .gr-form{display:grid;gap:12px;max-width:560px}
+.ia-grades .gr-known{border:1px solid var(--ia-line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0}
+.ia-grades .gr-known legend{padding:0 4px}
+.ia-grades .gr-check{display:inline-flex;align-items:center;gap:6px;min-height:24px;overflow-wrap:anywhere}
 .ia-grades .gr-field{display:grid;gap:4px;min-width:0}
 .ia-grades .gr-field input,.ia-grades .gr-field select,.ia-grades .gr-field textarea{min-height:44px;max-width:100%;min-width:0;padding:6px 10px;border:1px solid var(--ia-line);border-radius:10px;background:var(--ia-paper);color:var(--ia-ink);font:inherit}
 .ia-grades .gr-cats{display:grid;gap:8px;margin:0;padding:0;list-style:none}

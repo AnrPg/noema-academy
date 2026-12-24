@@ -9,6 +9,7 @@
  *   comm.get_notifications             each notification's `subject` (a short title: the assignment's or the class's);
  *                                      its `link` is left out (the screen finds the address from the kind and ids)
  *   iam.get_people                     also the name of a learner's or guardian's own private tutor
+ *   assign.list_submissions            each learner's `excused` (the teacher excused them: neither late nor missing)
  *
  * The client side of a new operation (its kind and its method on the typed client) is src/composition/inst-agreed.ts.
  */
@@ -26,6 +27,12 @@ const hasInput = (name: string, field: string): boolean => field in props(op(nam
 const notificationHas = (field: string): boolean => {
   const out = props(op('comm.get_notifications')?.output);
   return field in props((out['notifications'] as { items?: unknown } | undefined)?.items);
+};
+
+/** does a row of assign.list_submissions carry `field` */
+const submissionHas = (field: string): boolean => {
+  const out = props(op('assign.list_submissions')?.output);
+  return field in props((out['submissions'] as { items?: unknown } | undefined)?.items);
 };
 
 const personOf = (req: Request): string => (req.headers.get('authorization') ?? '').replace(/^Bearer fake(-service)?:/, '');
@@ -109,6 +116,19 @@ export function agreedContracts(real: (req: Request) => Promise<Response>, store
           });
         return { ...d, items: [...items, ...add] };
       });
+    }
+    if (req.method === 'GET' && path === '/v1/assign/list-submissions' && !submissionHas('excused')) {
+      const input = inputOf(url);
+      const r = await real(req);
+      return rewrite(r, d => ({
+        ...d,
+        submissions: ((d['submissions'] ?? []) as Json[]).map(x => ({
+          ...x,
+          excused: db().variants.some(
+            v => v.assignmentId === input['assignmentId'] && v.learnerId === x['learnerId'] && v.excused === true,
+          ),
+        })),
+      }));
     }
     return real(req);
   };

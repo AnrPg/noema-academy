@@ -41,7 +41,7 @@ function shell(person: string, tenantId?: string) {
   const piece = instRoot({ services: instServices(), transport: () => fake.transport(person), loadArea: loadInstArea });
   let host = document.createElement('div');
   const move = (hash: string): void => {
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    (document.activeElement as HTMLElement | null)?.blur();
     const next = document.createElement('div');
     host.replaceWith(next);
     if (!next.isConnected) document.body.append(next);
@@ -121,12 +121,39 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     await until(() => s.host().querySelector('nav.ia-top a[data-area="grades"]'));
   });
 
+  test('"Get started" leaves the nav once every setup step is done, and stays while it is open', async () => {
+    const f = fakeInstitutions(),
+      d = await seedDemoSchool(f);
+    const was = fake;
+    fake = f;
+    try {
+      const subs = (h: Element): string[] => [...h.querySelectorAll('nav a')].map(a => a.textContent.trim());
+      const a = shell(DEMO.owner, d.school.id);
+      a.move('#/inst/admin/settings');
+      await until(() => subs(a.host()).some(x => /Settings/.test(x)));
+      await new Promise(r => setTimeout(r, 50));
+      assert.ok(
+        subs(a.host()).some(x => /Get started/.test(x)),
+        'a step to do: it stays',
+      );
+      const now = await f.client(DEMO.owner).orgGetSettings({ tenantId: d.school.id });
+      await f.client(DEMO.owner).orgUpdateSettings({ tenantId: d.school.id, revision: now.revision, lessonMinutes: 45 });
+      const b = shell(DEMO.owner, d.school.id);
+      b.move('#/inst/admin/settings');
+      await until(() => subs(b.host()).some(x => /Settings/.test(x)) && !subs(b.host()).some(x => /Get started/.test(x)));
+      b.move('#/inst/admin');
+      await until(() => subs(b.host()).some(x => /Get started/.test(x)));
+    } finally {
+      fake = was;
+    }
+  });
+
   test('R2-S3-17: a nav entry that sums several badges says each in its own words', async () => {
     const p = shell(DEMO.learners[0] ?? '', demo.school.id);
     p.move('#/inst');
     await until(() => p.host().querySelector('nav.ia-top a[data-area="notify"]'));
     const vh = await until(() => p.host().querySelector('nav.ia-top a[data-area="notify"] .ia-vh'), 3000).catch(() => null);
-    if (vh) assert.doesNotMatch(vh.textContent ?? '', /^\s*$/);
+    if (vh) assert.doesNotMatch(vh.textContent, /^\s*$/);
   });
 });
 
@@ -161,7 +188,7 @@ describe('names and members (R2-S3-02, R2-S3-03)', () => {
   test('the area says when names could not be loaded, with Try again', async () => {
     const p = shell(DEMO.owner, demo.school.id);
     p.move('#/inst');
-    await until(() => p.area()?.tenant);
+    await until(() => p.area().tenant);
     const ctx = (p.host().querySelector('noema-inst-home') as HTMLElement & { ctx: InstContext }).ctx;
     const orig = ctx.ops.iamGetPeople;
     (ctx.ops as { iamGetPeople: unknown }).iamGetPeople = () =>
