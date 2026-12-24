@@ -123,6 +123,7 @@ function fakes(
   f.deps = {
     ...base,
     kv: {
+      accountKey: (acc, name) => `noema1:${acc}:a:${name}`,
       get: k => store.get(k) ?? null,
       set: (k, v) => {
         store.set(k, v);

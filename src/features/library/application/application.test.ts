@@ -418,3 +418,21 @@ test('exportPackage: without source files the pack is saved as JSON; with them a
   assert.ok(Array.isArray((got as Pack).translations?.['el']?.chapters), 'it stands alone');
   assert.ok(w2.toasts.some(t => t.includes('loader.export.missingActivities')));
 });
+
+test('unlinkFromStep: the card no longer names its step (📚 the Shelf) — only when it names the step asked about', () => {
+  const w = world();
+  const L = createLibrary(w.d);
+  const key = 'noema1:me:a:packmeta:p1';
+  w.records.set(key, JSON.stringify({ id: 'p1', title: 'P', curriculum: 'c1', node: 'a' }));
+  L.unlinkFromStep('me', 'p1', { roadmap: 'c1', node: 'b' }); // another step's
+  assert.equal(JSON.parse(w.records.get(key) ?? '{}').node, 'a');
+  L.unlinkFromStep('me', 'p1', { roadmap: 'c2', node: null }); // another Roadmap's
+  assert.equal(JSON.parse(w.records.get(key) ?? '{}').curriculum, 'c1');
+  L.unlinkFromStep('me', 'p1', { roadmap: 'c1', node: null }); // any step of c1
+  assert.deepEqual(JSON.parse(w.records.get(key) ?? '{}'), { id: 'p1', title: 'P' });
+  w.records.set(key, JSON.stringify({ id: 'p1', curriculum: 'c9', node: 'z' }));
+  L.unlinkFromStep('me', 'p1'); // whatever it names
+  assert.deepEqual(JSON.parse(w.records.get(key) ?? '{}'), { id: 'p1' });
+  L.unlinkFromStep('me', 'nope'); // no card: nothing
+  assert.equal(w.records.has('noema1:me:a:packmeta:nope'), false);
+});

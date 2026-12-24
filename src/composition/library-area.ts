@@ -8,6 +8,7 @@
  * Noema.app) every function the other areas and the engine call: their names and arguments are the ones they always were.
  * The one place the library meets those globals.
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import { createLibrary, type Library } from '../features/library/application/library.ts';
 import type { LibraryDeps, Roadmaps, SourceFiles } from '../features/library/application/ports.ts';
 import { contentTagOf, localizedSubject, translatedChapters } from '../features/library/domain/locale.ts';
@@ -156,7 +157,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   };
   const isCloudAcc = (acc: string): boolean => {
     const s = G().NoemaCloud?.session();
-    return !!s && acc === 'u_' + s.user.id;
+    return isCloudAccount(acc, s?.user);
   };
   const cloud = (): NonNullable<LibraryGlobals['NoemaCloud']> => {
     const c = G().NoemaCloud;
@@ -1000,6 +1001,9 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
       editSubject(acc0(), s, o);
     },
     deleteSubject: (s: SubjectEntry) => lib.deleteSubject(acc0(), s),
+    unlinkFromStep: (acc: string, id: string, step?: { roadmap: string; node: string | null }) => {
+      lib.unlinkFromStep(acc, id, step);
+    },
     setHidden: (id: string, h: boolean) => {
       lib.setHidden(acc0(), id, h);
     },

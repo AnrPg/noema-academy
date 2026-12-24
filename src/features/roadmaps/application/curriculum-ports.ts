@@ -10,6 +10,8 @@ import type { Roadmap } from '../domain/model.ts';
 
 /** The account's key-value store: full keys (noema1:<account>:a:<name>); a write syncs like every account key. */
 export interface RoadmapKv {
+  /** the full key of an account's record (noema1:<account>:a:<name>) */
+  accountKey(acc: string, name: string): string;
   get(key: string): string | null;
   set(key: string, text: string): void;
   delete(key: string): void;
@@ -181,6 +183,8 @@ export interface RoadmapLibrary {
   loadSubject(acc: string | null, id: string): Promise<unknown>;
   subjectsFor(acc: string | null): Promise<readonly SubjectMeta[]>;
   deleteSubject(o: { id: string; curriculum: null }): Promise<unknown>;
+  /** 📚 the subject's card no longer names a Roadmap step (step: only when it names that one; node null: any of its steps) */
+  unlinkFromStep(acc: string | null, subjectId: string, step?: { roadmap: string; node: string | null }): void;
   notice(text: string): void;
   toast(text: string, ms?: number): void;
   progressOf(acc: string | null, subjectId: string): ProgressFold | null;

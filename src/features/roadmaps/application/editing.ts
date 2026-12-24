@@ -63,15 +63,6 @@ export function createEditing(C: CurriculumCore, inner: CurriculumInternals, dep
         : why === 'loop'
           ? rt('roadmap.edit.loop')
           : rt('roadmap.edit.needName');
-  const metaKey = (acc: string | null, subjectId: string): string => `noema1:${String(acc)}:a:packmeta:${subjectId}`;
-  const readMeta = (acc: string | null, subjectId: string): Record<string, unknown> | null => {
-    try {
-      return JSON.parse(deps.kv.get(metaKey(acc, subjectId)) ?? 'null') as Record<string, unknown> | null;
-    } catch (e) {
-      reporter.report('roadmaps.edit.packmeta', e, 'warning');
-      return null;
-    }
-  };
 
   /** Change a step. patch: { title, summary, role, learningGoals, chapters, parents, children }. Chapters and learning goals
       change only BEFORE the step is generated; the rest always. → { ok: true } | { error } */
@@ -135,23 +126,13 @@ export function createEditing(C: CurriculumCore, inner: CurriculumInternals, dep
         await deps.library.deleteSubject({ id: pid, curriculum: null }).catch((e: unknown) => {
           reporter.report('roadmaps.edit.deleteSubject', e, 'warning');
         });
-      else {
-        const m = readMeta(acc, pid);
-        if (m) unlink(acc, pid, m); // keep it as a normal subject
-      }
+      else deps.library.unlinkFromStep(acc, pid); // keep it as a normal subject
     }
     return { ok: true };
   }
-  /** A subject made for this step (its metadata names the step) becomes a normal subject — 📚 on the Shelf. */
+  /** A subject made for this step (its card names the step) becomes a normal subject — 📚 on the Shelf (the library's card). */
   function toShelf(acc: string | null, cid: string, nid: string | null, subjectId: string): void {
-    const m = readMeta(acc, subjectId);
-    if (m && m.curriculum === cid && (!nid || m.node === nid)) unlink(acc, subjectId, m);
-  }
-  /** The subject's metadata no longer names a Roadmap step. */
-  function unlink(acc: string | null, subjectId: string, m: Record<string, unknown>): void {
-    Reflect.deleteProperty(m, 'curriculum');
-    Reflect.deleteProperty(m, 'node');
-    deps.kv.set(metaKey(acc, subjectId), JSON.stringify(m));
+    deps.library.unlinkFromStep(acc, subjectId, { roadmap: cid, node: nid });
   }
   const assignNo = (why: string): string =>
     why === 'generating' ? rt('roadmap.assign.generating') : why === 'missing' ? rt('roadmap.stepNotFound') : rt('roadmap.notFound');

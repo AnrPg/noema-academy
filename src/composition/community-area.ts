@@ -6,6 +6,7 @@
  * them) and Discover (#/discover). It publishes on window.Noema (and Noema.app) what the other areas call, with the names and
  * arguments they always had. The one place sharing meets the globals (engine/cloud.js, NoemaCurShare, srcfiles.js).
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import { createExplore, type ExploreItem, type KnownSubject } from '../features/community/application/explore.ts';
 import { createNotes, createSubjectUpdates } from '../features/community/application/notes.ts';
 import type { CommunityDeps, Note, PublicListRow, SharedRoadmaps } from '../features/community/application/ports.ts';
@@ -93,7 +94,7 @@ export function installCommunity(win: Window, N: LibraryNoema, shell: AreaShell,
   const L = (k: string, v?: Record<string, unknown>): string => shell.L(k, v);
   const isCloudAcc = (acc: string): boolean => {
     const s = G().NoemaCloud?.session();
-    return !!s && acc === 'u_' + s.user.id;
+    return isCloudAccount(acc, s?.user);
   };
   const cloud = (): NonNullable<Globals['NoemaCloud']> => {
     const c = G().NoemaCloud;

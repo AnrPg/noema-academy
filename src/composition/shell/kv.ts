@@ -6,6 +6,7 @@
  * Everything goes through NoemaCore.storage.kv (src/adapters/browser/storage.ts), so a full storage warns once.
  */
 import { slugify } from '../../kernel/text.ts';
+import { accountRecordKey } from '../../ports/storage.ts';
 
 /** The device's key/value storage (NoemaCore.storage.kv). */
 export interface DeviceKv {
@@ -53,7 +54,7 @@ export class AccountKv {
     return [this.frozen, this.sealed].some(a => !!a && key.startsWith(`${P}${a}:`) && !key.startsWith(`${P}${a}:meta:`));
   }
   accountKey(name: string, acc: string | null = this.acc): string {
-    return `${P}${acc ?? ''}:a:${name}`;
+    return accountRecordKey(acc ?? '', name);
   }
   subjectKey(name: string, subj: string | null = this.subj, acc: string | null = this.acc): string {
     return `${P}${acc ?? ''}:s:${subj ?? ''}:${name}`;

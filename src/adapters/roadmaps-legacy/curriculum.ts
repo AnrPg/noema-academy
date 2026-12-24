@@ -12,6 +12,7 @@
 import { NoemaError, type Severity } from '../../kernel/errors.ts';
 import type { SubjectMeta } from '../../features/roadmaps/application/curriculum-ports.ts';
 import { asText } from '../../features/roadmaps/domain/texts.ts';
+import { accountRecordKey } from '../../ports/storage.ts';
 
 type Fn = (...a: never[]) => unknown;
 type Rec = Record<string, unknown>;
@@ -32,6 +33,7 @@ export interface CurriculumGlobals {
     getPackById?(acc: string | null, id: string): Promise<unknown>;
     subjectsFor?(acc: string | null): Promise<readonly ({ id: string } & Rec)[]>;
     deleteSubject?(o: object): Promise<unknown>;
+    unlinkFromStep?(acc: string, id: string, step?: { roadmap: string; node: string | null }): void;
     notice?(text: string): unknown;
     toast?(text: string, ms?: number): unknown;
   };
@@ -176,6 +178,7 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
 
   return {
     kv: {
+      accountKey: accountRecordKey,
       get: (k: string): string | null => {
         try {
           return store().get(k);
@@ -296,6 +299,9 @@ export function legacyCurriculumPorts(page: () => CurriculumGlobals) {
       },
       subjectsFor: async (acc: string | null): Promise<SubjectMeta[]> => ((await page().Noema?.subjectsFor?.(acc)) ?? []).map(subjectMeta),
       deleteSubject: (o: object): Promise<unknown> => noema().deleteSubject?.(o) ?? Promise.resolve(null),
+      unlinkFromStep: (acc: string | null, id: string, step?: { roadmap: string; node: string | null }): void => {
+        if (acc) page().Noema?.unlinkFromStep?.(acc, id, step);
+      },
       notice: (text: string): void => {
         const N = page().Noema;
         if (N?.notice) N.notice(text);

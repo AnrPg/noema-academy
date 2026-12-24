@@ -71,7 +71,7 @@ function createCurriculumCore(deps: CurriculumDeps) {
   const iso = (): string => new Date(clock.now()).toISOString();
 
   /* ---------- persistence (KV → cloud) ---------- */
-  const kvKey = (acc: string | null, name: string): string => `noema1:${String(acc)}:a:${name}`;
+  const kvKey = (acc: string | null, name: string): string => kv.accountKey(String(acc), name);
   const kvSet = (acc: string | null, name: string, obj: unknown): void => {
     kv.set(kvKey(acc, name), JSON.stringify(obj));
   };

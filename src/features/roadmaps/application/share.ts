@@ -2,6 +2,7 @@
    connector runs too) and the app's side — share, join, take the owner's changes, reserve, publish and get prepared steps.
    The rules of the map are the domain's (domain/share.ts). Published as NoemaCore.roadmaps.share (window.NoemaCurShare keeps
    the older callers' API: errors are thrown, with readable text). */
+import { isCloudAccount } from '../../../ports/auth.ts';
 import type { CurApi, JsonObject, ShareFile } from '../../../ports/roadmap-world.ts';
 import { curStore, packId } from '../domain/graph.ts';
 import type { Roadmap, SharedFile, Step, StepPack } from '../domain/model.ts';
@@ -236,7 +237,7 @@ export function createShare(deps: ServiceDeps) {
   const me = (): string | null => W.cloud()?.user()?.id ?? null;
   const cloudOn = (acc: string): boolean => {
     const u = W.cloud()?.user();
-    return !!u && acc === 'u_' + u.id;
+    return isCloudAccount(acc, u);
   };
   const myName = (acc: string): string => {
     const u = W.cloud()?.user();

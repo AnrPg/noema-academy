@@ -7,6 +7,7 @@
  * The app's root (ui-root.ts) defines the Roadmap elements and provides this port on the page's body beside the kit's
  * services, so any page (src/composition/roadmaps-area.ts, a classic overlay) can put a <noema-roadmap-…> element anywhere.
  */
+import { isCloudAccount } from '../ports/auth.ts';
 import type { LevelService } from '../features/roadmaps/application/levels.ts';
 import type { Roadmap } from '../features/roadmaps/domain/model.ts';
 import type { StepStatus } from '../features/roadmaps/domain/status.ts';
@@ -167,7 +168,7 @@ export function legacyRoadmapsData(win: Window): RoadmapsData {
   const SP = (): NonNullable<Globals['NoemaSourcePlan']> => need('NoemaSourcePlan', 'NoemaCore.roadmaps.sourcePlan');
   const cloudOn = (acc: string): boolean => {
     const s = g().NoemaCloud?.session?.();
-    return !!s && acc === 'u_' + s.user.id;
+    return isCloudAccount(acc, s?.user);
   };
   const pushCloud = (acc: string): void => {
     if (cloudOn(acc))

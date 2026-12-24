@@ -90,7 +90,7 @@ test("the library's cards are read as text (a description that is not text never
           { id: 'bio', kind: 'pack' },
         ]),
     },
-    NoemaClaude: { jobs: () => Promise.resolve([{ nope: 1 }]) } as unknown as CurriculumGlobals['NoemaClaude'],
+    NoemaClaude: { jobs: () => Promise.resolve([{ nope: 1 }]) } as unknown as NonNullable<CurriculumGlobals['NoemaClaude']>,
   };
   const P = legacyCurriculumPorts(() => g);
   const list = await P.library.subjectsFor('a');

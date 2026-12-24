@@ -4,6 +4,7 @@
    refuses with an internal error (a bug: it is never called there). Words are their keys, as the connector's English
    messages never show them to a learner. */
 import { NoemaError } from '../../../kernel/errors.ts';
+import { accountRecordKey } from '../../../ports/storage.ts';
 import type { CurriculumDeps } from './curriculum-ports.ts';
 
 const refuse = (what: string) => (): never => {
@@ -15,7 +16,7 @@ const none = (): false => false;
 export function detachedCurriculumDeps(o: { now: () => number; random: () => number }): CurriculumDeps {
   const noTimers = refuse('timers');
   return {
-    kv: { get: () => null, set: refuse('store'), delete: refuse('store'), keys: () => [] },
+    kv: { accountKey: accountRecordKey, get: () => null, set: refuse('store'), delete: refuse('store'), keys: () => [] },
     device: { get: () => null, set: refuse('device store') },
     words: { t: k => k, err: e => (e instanceof Error ? e.message : String(e)) },
     reporter: { report: () => undefined },
@@ -60,6 +61,7 @@ export function detachedCurriculumDeps(o: { now: () => number; random: () => num
       loadSubject: refuse('library'),
       subjectsFor: () => Promise.resolve([]),
       deleteSubject: refuse('library'),
+      unlinkFromStep: () => undefined,
       notice: () => undefined,
       toast: () => undefined,
       progressOf: () => null,
