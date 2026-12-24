@@ -86,7 +86,7 @@ export class NoemaToday extends ShellElement {
       lead.replaceChildren();
       after.replaceChildren();
       const led = !m.cont && d.lang(lead, true);
-      this.querySelector('.ns-first')?.toggleAttribute('hidden', led || d.langOnly);
+      this.querySelector<HTMLElement>('.ns-first')?.style.setProperty('display', led || d.langOnly ? 'none' : 'contents'); // (its display:contents outranks [hidden])
       if (!led) d.lang(after, false);
     }
   }
