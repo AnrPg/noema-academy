@@ -709,7 +709,12 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint'],
     emits: ['LessonPlanDuplicated'],
     nextActions: ['plan.update_lesson_plan', 'plan.check_lesson_plan'],
-    examples: example('Next term’s lesson', { tenantId: 'tn_abc123', planId: 'lp_abc123', title: 'Falling bodies (copy)', classId: 'cl_abc123' }),
+    examples: example('Next term’s lesson', {
+      tenantId: 'tn_abc123',
+      planId: 'lp_abc123',
+      title: 'Falling bodies (copy)',
+      classId: 'cl_abc123',
+    }),
     // an agent's copy marks the plan as AI-written and waits for a person's review, as plan.create_lesson_plan
     risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',

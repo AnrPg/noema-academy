@@ -6,7 +6,8 @@
  * or "Leave out"; "Take all" and "Keep all mine" decide every part at once (phase-3 review S3-07).
  * Save (once every part is decided) writes the result into the draft (plan.update_lesson_plan, plan.set_pedagogy), which
  * keeps its mark; nothing reaches the learners until a person publishes it (the plan's page: "Approve and publish", which
- * opens only once the review was saved here, or found nothing to decide: S3-01).
+ * opens only once the review was saved here, or found nothing to decide: S3-01). Once saved, it offers in place to
+ * archive the plan it was compared with, so the two do not stay side by side in the lists and counts (S3-05).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { PlanGetDraftOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -46,6 +47,7 @@ export class TeachDraft extends PlanScreen {
     base: { state: true },
     choices: { state: true },
     saved: { state: true },
+    shelved: { state: true },
     failed: { state: true },
     drawn: { state: true },
   };
@@ -56,6 +58,8 @@ export class TeachDraft extends PlanScreen {
   declare base: string;
   declare choices: ReadonlyMap<string, Choice>;
   declare saved: boolean;
+  /** the plan compared with, archived after the review (S3-05; '' none) */
+  declare shelved: string;
   declare failed: unknown;
   declare drawn: number;
   #cat: CatalogWords | null = null;
@@ -69,8 +73,38 @@ export class TeachDraft extends PlanScreen {
     this.base = '';
     this.choices = new Map();
     this.saved = false;
+    this.shelved = '';
     this.failed = null;
     this.drawn = 0;
+  }
+
+  /** archives the plan the draft was compared with (S3-05): out of the lists, the counts and the coverage */
+  async #shelve(m: Plan): Promise<void> {
+    const c = this.ctx;
+    if (!c) return;
+    const input = { tenantId: c.tenant.id, planId: m.id };
+    const out = await this.command(
+      'shelve',
+      input,
+      key => c.ops.planArchiveLessonPlan(input, { idempotencyKey: key }),
+      this.t('inst.plan.ai.shelved', { title: m.title }),
+    );
+    if (out) this.shelved = m.id;
+  }
+
+  /** after the review was saved: offer to archive the plan it was compared with */
+  #offer(): TemplateResult | typeof nothing {
+    const m = this.#mine;
+    if (!this.saved || !m) return nothing;
+    if (this.shelved === m.id)
+      return html`<p class="ia-card lp-shelved" role="status">${this.t('inst.plan.ai.shelved', { title: m.title })}</p>`;
+    return html`<div class="ia-card lp-shelve" role="group" aria-label=${this.t('inst.plan.ai.shelve', { title: m.title })}>
+      <p>${this.t('inst.plan.ai.shelveWhy', { title: m.title })}</p>
+      ${this.errOf('shelve')}
+      <div class="ia-actions">
+        ${btn(this.t('inst.plan.ai.shelve', { title: m.title }), 'vault', () => void this.#shelve(m), { cls: 'lp-shelvebtn', disabled: !!this.busy })}
+      </div>
+    </div>`;
   }
 
   override willUpdate(): void {
@@ -310,6 +344,7 @@ export class TeachDraft extends PlanScreen {
           >${icon('forward')}<span>${this.t(done ? 'inst.plan.ai.open' : 'inst.plan.ai.checkPublish')}</span></a
         >
       </div>
+      ${this.#offer()}
       ${!done && !decided && parts.length ? html`<p class="ia-muted">${this.t('inst.plan.ai.decideAll', { n: parts.filter(x => !this.choices.has(x.id)).length })}</p>` : nothing}`;
   }
 

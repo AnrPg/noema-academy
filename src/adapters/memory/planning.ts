@@ -48,8 +48,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const mrow = (m: OutcomeMap) => ({ tenant_id: m.tenantId, made_by: m.madeBy });
   const prow = (p: LessonPlan) => ({ tenant_id: p.tenantId, class_id: p.classId, made_by: p.madeBy, status: p.status });
   const seen = (p: LessonPlan | undefined): p is LessonPlan => !!p && rowAllowed(pp.select, prow(p), f);
-  const updatable = (p: LessonPlan | undefined): p is LessonPlan =>
-    seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f);
+  const updatable = (p: LessonPlan | undefined): p is LessonPlan => seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f);
   /** a draft the person may change; an archived one changes only once unarchived (041_plan_archive.sql, S3-05) */
   const changeable = (p: LessonPlan | undefined): p is LessonPlan => updatable(p) && p.status === 'draft' && !p.archivedAt;
   /** the pending review items its maker's agent calls left under the plan's ref, and only those, settled by the person (033) */

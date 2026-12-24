@@ -479,12 +479,24 @@ export function planningContract(name: string, make: TenancyFactory): void {
       );
       assert.deepEqual(await run('t', tx => tx.plans.coverage(TN, ['lo_none001'], {})), [], 'counted nowhere');
       assert.deepEqual(await run('t', tx => tx.plans.placed(TN, [{ subject: 'phys', item: 'q1' }], {})), [], 'its items placed nowhere');
-      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'x' }), 1)), false, 'an archived draft does not change');
+      assert.equal(
+        await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'x' }), 1)),
+        false,
+        'an archived draft does not change',
+      );
       assert.equal(await run('t', tx => tx.plans.publishPlan('lp_arch0001', T0 + 70, 1)), false, 'nor is published');
       assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0001', null)), true, 'unarchived');
       assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0001', null)), false, 'once');
-      assert.deepEqual((await run('t', tx => tx.plans.plans(TN, { limit: 10 }))).map(p => p.id), ['lp_arch0001'], 'back in the list');
-      assert.equal(await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'Back' }), 1)), true, 'and changes again');
+      assert.deepEqual(
+        (await run('t', tx => tx.plans.plans(TN, { limit: 10 }))).map(p => p.id),
+        ['lp_arch0001'],
+        'back in the list',
+      );
+      assert.equal(
+        await run('t', tx => tx.plans.savePlan(samplePlan('lp_arch0001', 't', { title: 'Back' }), 1)),
+        true,
+        'and changes again',
+      );
       await run('t', tx => tx.plans.createPlan(samplePlan('lp_arch0003', 't')));
       assert.equal(await run('t', tx => tx.plans.discardPlan('lp_arch0003', T0 + 80, 1)), true);
       assert.equal(await run('t', tx => tx.plans.setArchived('lp_arch0003', T0 + 90)), false, 'a discarded plan is not archived');

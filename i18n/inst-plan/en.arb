@@ -1107,5 +1107,113 @@
   "inst.plan.list.changed": "changed {date}",
   "@inst.plan.list.changed": {
     "description": "In the list of plans: when the plan was last changed (a plan has no lesson date). {date}: a short date."
+  },
+  "inst.plan.head.edit": "Change title and minutes",
+  "@inst.plan.head.edit": {
+    "description": "The plan editor (phase-3 review S3-05): the button and form that change a draft plan’s title and minutes in place."
+  },
+  "inst.plan.head.fixFirst": "Give the plan a title and whole minutes first.",
+  "@inst.plan.head.fixFirst": {
+    "description": "Said when Save is pressed while the title or the minutes of the plan are not valid; nothing is sent."
+  },
+  "inst.plan.head.titleMissing": "Give the plan a title.",
+  "@inst.plan.head.titleMissing": {
+    "description": "The message beside an empty plan title (head form, copy form)."
+  },
+  "inst.plan.head.titleLong": "{max, plural, one {At most # character.} other {At most # characters.}}",
+  "@inst.plan.head.titleLong": {
+    "description": "The message beside a plan title that is too long. {max}: the most characters."
+  },
+  "inst.plan.status.archived": "Archived",
+  "@inst.plan.status.archived": {
+    "description": "A pill beside a plan’s status: the plan is archived (out of the lists, counts and coverage)."
+  },
+  "inst.plan.archive.menu": "Archive",
+  "@inst.plan.archive.menu": {
+    "description": "The plan editor’s ⋮ menu: archive the plan (a draft or a published one)."
+  },
+  "inst.plan.archive.done": "Plan archived",
+  "@inst.plan.archive.done": {
+    "description": "The toast once a plan is archived."
+  },
+  "inst.plan.archive.note": "This plan is archived: it’s out of your lists, counts and coverage. Unarchive it to change it again.",
+  "@inst.plan.archive.note": {
+    "description": "The note on an archived draft plan, above its tabs, with Unarchive beside it."
+  },
+  "inst.plan.archive.notePublished": "This plan is archived: it’s out of your lists, counts and coverage. Its learners can still read it.",
+  "@inst.plan.archive.notePublished": {
+    "description": "The note on an archived published plan: its learners still read it."
+  },
+  "inst.plan.unarchive.menu": "Unarchive",
+  "@inst.plan.unarchive.menu": {
+    "description": "The ⋮ menu and the archived note: bring an archived plan back."
+  },
+  "inst.plan.unarchive.done": "Plan back in your list",
+  "@inst.plan.unarchive.done": {
+    "description": "The toast once a plan is back from the archive."
+  },
+  "inst.plan.copy.menu": "Duplicate",
+  "@inst.plan.copy.menu": {
+    "description": "The ⋮ menu: make a copy of the plan as a new draft; also the copy form’s name."
+  },
+  "inst.plan.copy.title": "{title} (copy)",
+  "@inst.plan.copy.title": {
+    "description": "The title a copy of a plan gets, which the person may change. {title}: the plan’s title."
+  },
+  "inst.plan.copy.what": "The copy keeps the minutes, phases, outcomes and pedagogy, and starts as a new draft of yours.",
+  "@inst.plan.copy.what": {
+    "description": "The copy form: what a copy keeps and what it is."
+  },
+  "inst.plan.copy.go": "Make the copy",
+  "@inst.plan.copy.go": {
+    "description": "The copy form’s button."
+  },
+  "inst.plan.copy.made": "Copy made: a new draft",
+  "@inst.plan.copy.made": {
+    "description": "The toast once the copy is made (the editor then opens it)."
+  },
+  "inst.plan.delete.menu": "Delete draft",
+  "@inst.plan.delete.menu": {
+    "description": "The ⋮ menu of a draft and the question’s button: delete the draft for good."
+  },
+  "inst.plan.delete.ask": "Delete “{title}” for good?",
+  "@inst.plan.delete.ask": {
+    "description": "The question before a draft is deleted. {title}: the plan’s title."
+  },
+  "inst.plan.delete.lost": "Its {phases, plural, one {# phase} other {# phases}}, {outcomes, plural, one {# outcome} other {# outcomes}} and its pedagogy will be gone.",
+  "@inst.plan.delete.lost": {
+    "description": "What is lost when the draft is deleted. {phases}, {outcomes}: how many the plan has."
+  },
+  "inst.plan.delete.ai": "Claude’s draft is then rejected in the review queue.",
+  "@inst.plan.delete.ai": {
+    "description": "Deleting Claude’s draft: its review is closed as rejected by the person."
+  },
+  "inst.plan.delete.final": "This can’t be undone. To keep it out of the way instead, archive it.",
+  "@inst.plan.delete.final": {
+    "description": "Deleting cannot be undone; a published plan is never deleted, only archived."
+  },
+  "inst.plan.delete.keep": "Keep it",
+  "@inst.plan.delete.keep": {
+    "description": "The question’s button that keeps the draft."
+  },
+  "inst.plan.delete.done": "Draft deleted",
+  "@inst.plan.delete.done": {
+    "description": "The toast once the draft is deleted (the list of plans opens)."
+  },
+  "inst.plan.list.show.archived": "Archived ({n})",
+  "@inst.plan.list.show.archived": {
+    "description": "The list of plans: the filter of archived plans. {n}: how many."
+  },
+  "inst.plan.ai.shelve": "Archive “{title}”",
+  "@inst.plan.ai.shelve": {
+    "description": "After the draft review is saved: the button that archives the person’s plan the draft was compared with. {title}: its title."
+  },
+  "inst.plan.ai.shelveWhy": "If Claude’s draft replaces “{title}”, archive it so the two don’t both stay in your lists and counts.",
+  "@inst.plan.ai.shelveWhy": {
+    "description": "After the draft review is saved: why one may archive the plan it was compared with. {title}: its title."
+  },
+  "inst.plan.ai.shelved": "“{title}” archived",
+  "@inst.plan.ai.shelved": {
+    "description": "The toast and line once the compared plan is archived. {title}: its title."
   }
 }

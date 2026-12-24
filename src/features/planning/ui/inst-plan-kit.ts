@@ -23,6 +23,17 @@ export type PlanKind = 'draft' | 'ai' | 'published';
 export const kindOf = (p: Pick<Plan, 'status' | 'aiDrafted'>): PlanKind =>
   p.status === 'published' ? 'published' : p.aiDrafted ? 'ai' : 'draft';
 
+/**
+ * The title of a copy in the person's language (“Fractions 2 (copy)”), at most `max` characters: the source's title is
+ * cut, with an ellipsis, until the whole fits (phase-3 review S3-05).
+ */
+export const copyTitle = (make: (title: string) => string, title: string, max: number): string => {
+  const whole = make(title);
+  if (whole.length <= max) return whole;
+  const room = max - (make('').length + 1);
+  return make(title.slice(0, Math.max(1, room)).trimEnd() + '…').slice(0, max);
+};
+
 /** a name in several languages (the catalogue's) in the interface language, else English */
 export type Names = Readonly<Record<string, string | undefined>> & { readonly en: string };
 export const nameIn = (n: Names | undefined, locale: string, fallback = ''): string => {

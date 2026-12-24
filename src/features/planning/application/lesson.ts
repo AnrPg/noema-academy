@@ -1116,7 +1116,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
   /* ---------- archive, delete, duplicate (phase-3 review S3-05) ---------- */
 
   /** archive (`on`) or unarchive a draft or a published plan: nothing else about it changes, its revision neither */
-  const archiving = (action: 'plan.archive_lesson_plan' | 'plan.unarchive_lesson_plan', on: boolean) =>
+  const archiving = (action: 'plan.archive_lesson_plan' | 'plan.unarchive_lesson_plan', on: boolean) => {
     bus.handle(action, async (input: { tenantId: string; planId: string }, ctx) => {
       const now = d.now();
       return d.transact(ctx.principal.id, async tx => {
@@ -1141,6 +1141,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
         return ok({ data: { plan: planView(after), already: false }, events: [e.id] });
       });
     });
+  };
   archiving('plan.archive_lesson_plan', true);
   archiving('plan.unarchive_lesson_plan', false);
 
