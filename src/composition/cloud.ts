@@ -448,7 +448,8 @@ export function createCloudFacade(r: Resolver, page: Page = globalThis) {
         }
       }
       if (unsent && page.confirm && !page.confirm(r.get(I18N).t('loader.signout.unsent', { n: unsent }))) return false;
-      emit('noema:signout', { person: me }); // this device stops receiving the account's notifications (src/composition/pwa.ts)
+      // this device stops receiving the account's notifications (src/composition/pwa.ts) and drops its linked tools' keys (account u_<uid>, src/composition/shell/tools-page.ts)
+      emit('noema:signout', { person: me, account: me ? 'u_' + me : null });
       service()?.stop();
       autoAcc = null;
       const x = await cloud().auth.signOut();

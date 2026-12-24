@@ -207,3 +207,33 @@ test('databricks@1 reads only the parts the task names, the queries within the t
   assert.deepEqual(s.value.partial, [{ key: 'jobs', code: 'dependency.timeout' }]);
   assert.ok(Array.isArray(s.value.data.warehouses));
 });
+
+test('databricks@1: the queries budget against their part’s own deadline and keep what finished when time runs out (U11)', async () => {
+  const f = fixtureFetch(FX);
+  f.setState('done');
+  let clock = NOW;
+  // each statement takes 8 s of the clock
+  const timed: ToolFetch = async (url, init) => {
+    const r = await f.fetch(url, init);
+    if (url.includes('/api/2.0/sql/statements')) clock += 8_000;
+    return r;
+  };
+  const t = databricksTool({ fetch: timed, now: () => clock });
+  const queries = [
+    { ...QUERY, id: 'a-orders' },
+    { ...QUERY, id: 'b-orders' },
+  ];
+  // 14 s for the whole observation: the first query waits 10 s (its most) and takes 8, then 6 s are left, too few for the second (5 s + 2 s margin)
+  const o = await t.observe({ ...SESSION, queries, parts: ['sql'], until: NOW + 14_000 });
+  assert.ok(o.ok, o.ok ? '' : o.error.message);
+  assert.equal(o.value.partial, undefined, 'the part is not thrown away');
+  const res = (o.value.data.sql as { results: { id: string; state: string; rowCount: number }[] }).results;
+  assert.deepEqual(
+    res.map(r => [r.id, r.state]),
+    [
+      ['a-orders', 'SUCCEEDED'],
+      ['b-orders', 'NOT_RUN'],
+    ],
+  );
+  assert.ok((res[0]?.rowCount ?? 0) > 0);
+});

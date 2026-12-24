@@ -1,4 +1,4 @@
-/* The small parts tool-task@1's screens share (the task in full screen, the linking helper, Settings › Linked tools): the tools'
+/* The small parts tool-task@1's screens share (the task in full screen, the linking helper, Settings › Accounts): the tools'
    names and tiles, a tooltip that stays on the screen, the "kept on this device" line, a button with a line icon, a spinner.
    Plain DOM on the app's tokens (tool-task.css); every word comes through the host's t() (i18n/engine: engine.act.tool.*). */
 import { h, type Child } from '../dom.ts';
@@ -128,16 +128,29 @@ export const NO_PASSWORD_MANAGER: Readonly<Record<string, string>> = {
   'data-form-type': 'other',
 };
 
-/** a labelled text field (its own id, the label tied to it); `secret`: drawn as dots, with a Show / Hide button. Never a
-    password field and never in a form: a key must not land in the browser's password manager (synced to the learner's cloud) */
+/** does this browser draw a text field as dots (CSS -webkit-text-security)? Where it does not (older Firefox), a key would show in
+    clear: the field is then a password field instead, still outside any <form>, with the managers' opt-outs (review 2 U9) */
+export function masksText(): boolean {
+  try {
+    const c = (globalThis as { CSS?: { supports?(p: string, v: string): boolean } }).CSS;
+    return typeof c?.supports === 'function' && c.supports('-webkit-text-security', 'disc');
+  } catch {
+    return false;
+  }
+}
+
+/** a labelled text field (its own id, the label tied to it); `secret`: drawn as dots, with a Show / Hide button. Not a password
+    field where the browser can draw dots, and never in a form: a key must not land in the browser's password manager (synced to
+    the learner's cloud). While hidden, the field's name says so ("…, hidden"), and it cannot be copied or cut (review 2 U9) */
 export function field(
   t: T,
   o: { readonly id: string; readonly label: string; readonly placeholder?: string; readonly secret?: boolean; readonly hint?: Child },
 ): { readonly el: HTMLElement; readonly input: HTMLInputElement } {
+  const dots = !o.secret || masksText();
   const input = h('input', {
     id: o.id,
-    class: 'tt-input' + (o.secret ? ' tt-secret' : ''),
-    type: 'text',
+    class: 'tt-input' + (o.secret && dots ? ' tt-secret' : ''),
+    type: dots ? 'text' : 'password',
     ...NO_PASSWORD_MANAGER,
     spellcheck: 'false',
     autocapitalize: 'off',
@@ -146,13 +159,29 @@ export function field(
   });
   const wrap = h('div', { class: 'tt-in' }, input);
   if (o.secret) {
+    let hidden = true;
+    const name = (): void => {
+      if (hidden) input.setAttribute('aria-label', t('engine.act.tool.link.hiddenField', { label: o.label }));
+      else input.removeAttribute('aria-label');
+    };
+    name();
+    // a hidden key is not copied or cut out of the field (it can be pasted in)
+    const guard = (e: Event): void => {
+      if (hidden) e.preventDefault();
+    };
+    input.addEventListener('copy', guard);
+    input.addEventListener('cut', guard);
+    input.addEventListener('dragstart', guard);
     const toggle = btn(t('engine.act.tool.link.show'), { cls: 'ghost', ico: 'eye', iconOnly: true });
     toggle.setAttribute('aria-pressed', 'false');
     toggle.addEventListener('click', () => {
-      const shown = !input.classList.toggle('tt-secret');
-      toggle.replaceChildren(icon(document, shown ? 'eyeoff' : 'eye'));
-      toggle.setAttribute('aria-pressed', String(shown));
-      const words = t(shown ? 'engine.act.tool.link.hide' : 'engine.act.tool.link.show');
+      hidden = !hidden;
+      if (dots) input.classList.toggle('tt-secret', hidden);
+      else input.type = hidden ? 'password' : 'text';
+      name();
+      toggle.replaceChildren(icon(document, hidden ? 'eye' : 'eyeoff'));
+      toggle.setAttribute('aria-pressed', String(!hidden));
+      const words = t(hidden ? 'engine.act.tool.link.show' : 'engine.act.tool.link.hide');
       toggle.setAttribute('aria-label', words);
       toggle.dataset.tip = words;
     });

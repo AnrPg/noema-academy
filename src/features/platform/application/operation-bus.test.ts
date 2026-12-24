@@ -122,3 +122,40 @@ test('R2-S1-11/17: a no-op answers the reason noop; a change without an event fa
   assert.equal(r2.ok ? 'ok' : r2.error.code, 'invariant.failed');
   assert.deepEqual(heard, ['invariant.failed'], 'the approval spent on a broken run is given back');
 });
+
+test('T28: a replay answers the reduced replayData, marked receipt.reduced; the first answer and a concurrent duplicate are whole', async () => {
+  const b = bus();
+  let calls = 0;
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>(r => {
+    release = r;
+  });
+  b.handle(OP, async () => {
+    calls++;
+    await gate;
+    return ok({ data: { n: 1, got: 'read from the account' }, events: ['e'], replayData: { n: 1 } });
+  });
+  const first = b.call<{ n: number; got?: string }>(OP, INPUT, ctx('k'));
+  const dup = b.call<{ n: number; got?: string }>(OP, INPUT, ctx('k'));
+  release();
+  const [a, c] = await Promise.all([first, dup]);
+  assert.ok(a.ok && c.ok);
+  assert.deepEqual(a.value.data, { n: 1, got: 'read from the account' }, 'the first answer is unchanged');
+  assert.equal(a.value.receipt.replayed, false);
+  assert.equal(a.value.receipt.reduced, undefined);
+  assert.deepEqual(c.value.data, { n: 1, got: 'read from the account' }, 'the duplicate that waited gets the whole answer once');
+  assert.equal(c.value.receipt.replayed, true);
+  const later = await b.call<{ n: number; got?: string }>(OP, INPUT, ctx('k'));
+  assert.ok(later.ok);
+  assert.deepEqual(later.value.data, { n: 1 }, 'the kept receipt never holds got');
+  assert.equal(later.value.receipt.replayed, true);
+  assert.equal(later.value.receipt.reduced, true);
+  assert.equal(calls, 1);
+  // without replayData, a replay answers data as before, not marked
+  b.handle(OP, () => Promise.resolve(ok({ data: { n: 2 }, events: ['e'] })));
+  await b.call(OP, INPUT, ctx('k2'));
+  const again = await b.call<{ n: number }>(OP, INPUT, ctx('k2'));
+  assert.ok(again.ok);
+  assert.deepEqual(again.value.data, { n: 2 });
+  assert.equal(again.value.receipt.reduced, undefined);
+});

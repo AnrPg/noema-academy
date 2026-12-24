@@ -99,10 +99,13 @@ export interface ResultView {
   readonly attempts: readonly boolean[];
   /** the parts the tool could not read */
   readonly partial?: readonly PartialPart[];
-  /** opens Linked tools (a Foundry folder to set), where the app has it */
+  /** opens Settings › Accounts at the tool's page (a Foundry folder to set), where the app has it */
   readonly manage?: () => void;
   /** the id of the verdict's heading (the runtime moves the focus there after a check) */
   readonly headingId?: string;
+  /** whether a failed condition may show what the task wants: only once a hint of a step that closes it was taken (the owner's
+      pick, 2026-12-24: the hint's ×0.85 keeps its meaning); without it, every condition shows it */
+  readonly wantShown?: (checkId: string) => boolean;
 }
 
 /** the result of one check */
@@ -132,13 +135,15 @@ export function resultList(
       const a = byId.get(r.id);
       const gap = !r.ok && a ? unread.get(partOf(a.path)) : undefined;
       // exists and absent ask whether something is there, not what it is: "present", not the whole object
+      // a result read back from the state has no values (they never leave the page: review 2 U7): no "found …" then, unless
+      // nothing was there or the question is only whether something is
       const found = gap
         ? t(partialWords(gap.code)[0])
-        : r.found === 0 || r.got === undefined
+        : r.found === 0
           ? t('engine.act.tool.foundNothing')
           : a?.op === 'exists' || a?.op === 'absent'
             ? t('engine.act.tool.want.exists')
-            : r.got;
+            : (r.got ?? null);
       const api = gap
         ? `${t(partialWords(gap.code)[1], { part: gap.key })} ${t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') })}`
         : t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') });
@@ -158,9 +163,11 @@ export function resultList(
           h(
             'span',
             { class: 'o' },
-            gap ? null : [t('engine.act.tool.foundLabel'), ' '],
-            h('span', { class: gap ? 'why' : 'mono' }, found),
-            r.ok || gap ? null : [' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
+            gap || found === null ? null : [t('engine.act.tool.foundLabel'), ' '],
+            found === null ? null : h('span', { class: gap ? 'why' : 'mono' }, found),
+            r.ok || gap || (v.wantShown && !v.wantShown(r.id))
+              ? null
+              : [found === null ? '' : ' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
             ' ',
             h('button', { type: 'button', class: 'tt-infob', 'aria-label': api, 'data-tip': api }, icon(document, 'info')),
           ),
@@ -213,6 +220,11 @@ export function resultList(
       )
     : null;
   return h('div', { class: 'tt-res' }, verdict, notes, conds, score, attempts);
+}
+
+/** the score, as the live region says it after a check whose verdict heading took the focus (review 2 U17) */
+export function scoreWords(t: T, num: (n: number) => string, report: ToolCheckReport): string {
+  return t('engine.act.tool.score', { score: num(Math.round(report.score * 100)) });
 }
 
 /** the words a screen reader hears after a check (the runtime's one live region): the verdict and the score */

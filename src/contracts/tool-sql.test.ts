@@ -84,6 +84,22 @@ test('sqlProblem: the review’s bypasses are refused (T4)', () => {
   for (const [sql, why] of bad) assert.match(sqlProblem(sql) ?? 'accepted', why, sql);
 });
 
+test('sqlProblem: the second review’s leftovers are refused (U8)', () => {
+  const bad: readonly [string, RegExp][] = [
+    ['SELECT * FROM list_secrets()', /list_secrets\(\) is not allowed/],
+    ['SELECT * FROM system.list_secrets ()', /list_secrets\(\) is not allowed/],
+    ["SELECT my_secret_reader('a') AS s", /my_secret_reader\(\) is not allowed/],
+    ["SELECT \"secret\"('a','b') AS s", /a quoted text is a value/],
+    ["SELECT 'secret' ('a','b') AS s", /a quoted text is a value/],
+    ['SELECT * FROM json."s3://b/x"', /a quoted text is a value/],
+    ['SELECT * FROM "main".default.t', /a quoted text is a value/],
+  ];
+  for (const [sql, why] of bad) assert.match(sqlProblem(sql) ?? 'accepted', why, sql);
+  // a text as a value stays fine, also beside a "(" it does not open
+  for (const ok of ["SELECT concat('a', 'b') AS s", "SELECT ('x') AS s", "SELECT name FROM t WHERE name IN ('a', 'b')"])
+    assert.equal(sqlProblem(ok), null, ok);
+});
+
 test('sqlProblem: common read-only SQL is accepted once tokenised (T21)', () => {
   for (const ok of [
     "SELECT replace(name, 'a', 'b') AS n FROM main.default.t",

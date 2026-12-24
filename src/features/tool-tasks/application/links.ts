@@ -11,7 +11,8 @@
  * read, and `wipe(account)` removes all of one account's (Log out on a shared device). A link is kept only after a test: one
  * read-only observation of the tool. Unlink wipes it. A device store that fails (a private window, a full disk, IndexedDB
  * blocked) answers storage.unavailable or storage.quota, which the screens turn into words (review T18).
- * Opening Settings (`manage`) is the screens' business: the composition adds it (src/composition/tool-links.ts).
+ * Opening Settings › Accounts is the screens' business, never this service's or its port's: the runtime gets it as an option
+ * (src/composition/tools-piece.ts, review T15).
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type AsyncResult } from '../../../kernel/result.ts';
@@ -134,13 +135,35 @@ export function linkProblem(tool: string, input: ToolLinkInput): string | null {
   return null;
 }
 
-/** a failure of the device's store as the error the screens have words for */
-export function storageError(thrown: unknown): NoemaError {
+/** the DOMException names a store (IndexedDB, WebCrypto) throws when it cannot be used here: private mode, blocked site data, a
+    closed or upgraded database, a key that cannot open a value */
+const STORE_FAILURES: ReadonlySet<string> = new Set([
+  'InvalidStateError',
+  'SecurityError',
+  'UnknownError',
+  'NotFoundError',
+  'NotAllowedError',
+  'NotSupportedError',
+  'TransactionInactiveError',
+  'ReadOnlyError',
+  'VersionError',
+  'AbortError',
+  'DataError',
+  'DataCloneError',
+  'OperationError',
+  'InvalidAccessError',
+]);
+
+/** a thrown failure as the error the screens have words for (review 2 U13): a NoemaError as it is; the store's own refusals
+    (a DOMException by its name) as storage.quota or storage.unavailable; anything else — a bug — as `fallback`
+    (internal.unexpected: the screens say the generic words and the cause is logged, never "the browser does not keep keys") */
+export function storageError(thrown: unknown, fallback: 'internal.unexpected' | 'storage.unavailable' = 'internal.unexpected'): NoemaError {
   if (thrown instanceof NoemaError) return thrown;
   const name = isObj(thrown) && typeof thrown.name === 'string' ? thrown.name : '';
-  return name === 'QuotaExceededError'
-    ? new NoemaError('storage.quota', 'the device has no room left for the key', { cause: thrown })
-    : new NoemaError('storage.unavailable', 'the device’s store of keys cannot be used here', { cause: thrown });
+  if (name === 'QuotaExceededError') return new NoemaError('storage.quota', 'the device has no room left for the key', { cause: thrown });
+  if (STORE_FAILURES.has(name) || fallback === 'storage.unavailable')
+    return new NoemaError('storage.unavailable', 'the device’s store of keys cannot be used here', { cause: thrown });
+  return NoemaError.from(thrown, fallback);
 }
 
 export function createToolLinksService(d: ToolLinksDeps): ToolLinksService {
@@ -166,7 +189,7 @@ export function createToolLinksService(d: ToolLinksDeps): ToolLinksService {
     try {
       return await f();
     } catch (thrown) {
-      throw storageError(thrown);
+      throw storageError(thrown, 'storage.unavailable'); // a call of the store itself: whatever it throws, it cannot be used
     }
   };
   const read = async (acc: string, tool: string): Promise<Kept | null> => {
@@ -324,10 +347,10 @@ export function createToolLinksService(d: ToolLinksDeps): ToolLinksService {
     },
     refresh,
     async wipe(account) {
-      const names = await store(() => d.secrets.names(`${account}|`));
-      for (const n of names) await store(() => d.secrets.remove(n));
+      if (!account) return 0; // never every account's
+      const n = await store(() => d.secrets.removeAll(`${account}|`));
       if (loadedFor === account) await refresh();
-      return names.length;
+      return n;
     },
   };
 }

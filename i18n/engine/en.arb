@@ -14049,7 +14049,7 @@
   "@engine.act.tool.link.opensTab": {
     "description": "Tooltip of a button that opens another site."
   },
-  "engine.act.tool.link.settingsWhere": "Afterwards it is in Settings › Data and sync › Linked tools, where you can test, replace or unlink it.",
+  "engine.act.tool.link.settingsWhere": "Afterwards it is in Settings › Accounts, where you can test, replace or unlink it.",
   "@engine.act.tool.link.settingsWhere": {
     "description": "Tooltip in the linking helper: where linked tools are managed. Keep the menu path as the app names it."
   },
@@ -14087,7 +14087,7 @@
   },
   "engine.act.tool.manage": "Linked tools",
   "@engine.act.tool.manage": {
-    "description": "Menu item of a tool task: open Settings › Linked tools."
+    "description": "Menu item of a tool task: open the tool's page in Settings › Accounts (the section of linked tools)."
   },
   "engine.act.tool.mayCost": "This step may cost money in your account.",
   "@engine.act.tool.mayCost": {
@@ -14187,27 +14187,27 @@
   },
   "engine.act.tool.set.app": "App",
   "@engine.act.tool.set.app": {
-    "description": "Settings › Linked tools: the Entra app's client ID of a link."
+    "description": "Settings › Accounts: the Entra app's client ID of a link."
   },
   "engine.act.tool.set.awsLocal": "LocalStack at {url}",
   "@engine.act.tool.set.awsLocal": {
-    "description": "Settings › Linked tools, AWS row: where LocalStack is reached."
+    "description": "Settings › Accounts, AWS row: where LocalStack is reached."
   },
   "engine.act.tool.set.expires": "expires {when}",
   "@engine.act.tool.set.expires": {
-    "description": "Settings › Linked tools row: when the token expires."
+    "description": "Settings › Accounts row: when the token expires."
   },
   "engine.act.tool.set.expiresK": "Expires",
   "@engine.act.tool.set.expiresK": {
-    "description": "Settings › Linked tools: label of the expiry date of a token."
+    "description": "Settings › Accounts: label of the expiry date of a token."
   },
   "engine.act.tool.set.host": "Address",
   "@engine.act.tool.set.host": {
-    "description": "Settings › Linked tools: label of the workspace or stack address of a link."
+    "description": "Settings › Accounts: label of the workspace or stack address of a link."
   },
   "engine.act.tool.set.intro": "Your own accounts, used only to check tool tasks.",
   "@engine.act.tool.set.intro": {
-    "description": "Intro of Settings › Linked tools."
+    "description": "Intro of Settings › Accounts."
   },
   "engine.act.tool.set.keep": "Keep",
   "@engine.act.tool.set.keep": {
@@ -14215,11 +14215,11 @@
   },
   "engine.act.tool.set.keyId": "Access key",
   "@engine.act.tool.set.keyId": {
-    "description": "Settings › Linked tools: label of an AWS access key ID (shown masked)."
+    "description": "Settings › Accounts: label of an AWS access key ID (shown masked)."
   },
   "engine.act.tool.set.lastUsed": "Last used",
   "@engine.act.tool.set.lastUsed": {
-    "description": "Settings › Linked tools: label of when a link was last used."
+    "description": "Settings › Accounts: label of when a link was last used."
   },
   "engine.act.tool.set.linked": "Linked",
   "@engine.act.tool.set.linked": {
@@ -14227,7 +14227,7 @@
   },
   "engine.act.tool.set.linkedAs": "Linked · {label}",
   "@engine.act.tool.set.linkedAs": {
-    "description": "Settings › Linked tools row: linked, with the key shown masked."
+    "description": "Settings › Accounts row: linked, with the key shown masked."
   },
   "engine.act.tool.set.lsBad": "Use an address like http://localhost:4566 (no path).",
   "@engine.act.tool.set.lsBad": {
@@ -14235,7 +14235,7 @@
   },
   "engine.act.tool.set.lsIntro": "Where this device reaches LocalStack for the AWS tasks.",
   "@engine.act.tool.set.lsIntro": {
-    "description": "Settings › Linked tools › AWS: intro of the LocalStack address."
+    "description": "Settings › Accounts › AWS: intro of the LocalStack address."
   },
   "engine.act.tool.set.lsLabel": "LocalStack address",
   "@engine.act.tool.set.lsLabel": {
@@ -14243,19 +14243,19 @@
   },
   "engine.act.tool.set.lsTip": "Start it with the command under “How to start LocalStack for Noema”. The browser talks to it directly; nothing goes through our server.",
   "@engine.act.tool.set.lsTip": {
-    "description": "Tooltip about LocalStack on Settings › Linked tools › AWS."
+    "description": "Tooltip about LocalStack on Settings › Accounts › AWS."
   },
   "engine.act.tool.set.lsTitle": "LocalStack on this device",
   "@engine.act.tool.set.lsTitle": {
-    "description": "Heading on Settings › Linked tools › AWS."
+    "description": "Heading on Settings › Accounts › AWS."
   },
   "engine.act.tool.set.never": "Not yet",
   "@engine.act.tool.set.never": {
-    "description": "Settings › Linked tools: a link never used yet."
+    "description": "Settings › Accounts: a link never used yet."
   },
   "engine.act.tool.set.notLinked": "Not linked",
   "@engine.act.tool.set.notLinked": {
-    "description": "Settings › Linked tools row: no link."
+    "description": "Settings › Accounts row: no link."
   },
   "engine.act.tool.set.nowLinked": "{tool} is linked.",
   "@engine.act.tool.set.nowLinked": {
@@ -14263,15 +14263,15 @@
   },
   "engine.act.tool.set.perDevice": "Keys stay on this device only. On another device, link again there.",
   "@engine.act.tool.set.perDevice": {
-    "description": "Note at the foot of Settings › Linked tools."
+    "description": "Note at the foot of Settings › Accounts."
   },
   "engine.act.tool.set.placesNone": "No course has asked yet. Each course with AWS tasks asks once.",
   "@engine.act.tool.set.placesNone": {
-    "description": "Settings › Linked tools › AWS: no course choice made yet."
+    "description": "Settings › Accounts › AWS: no course choice made yet."
   },
   "engine.act.tool.set.placesTitle": "Where each course's AWS tasks run",
   "@engine.act.tool.set.placesTitle": {
-    "description": "Heading on Settings › Linked tools › AWS: the choice of each course."
+    "description": "Heading on Settings › Accounts › AWS: the choice of each course."
   },
   "engine.act.tool.set.remove": "Remove",
   "@engine.act.tool.set.remove": {
@@ -14283,7 +14283,7 @@
   },
   "engine.act.tool.set.rowSub": "Your own AWS, Databricks, Fabric and Foundry accounts for tool tasks, kept on this device",
   "@engine.act.tool.set.rowSub": {
-    "description": "Under 'Linked tools' on Settings › Data and sync."
+    "description": "Subtitle of the linked tools (an older row of Settings; now the Accounts item uses set.accountsSub)."
   },
   "engine.act.tool.set.save": "Save",
   "@engine.act.tool.set.save": {
@@ -14295,15 +14295,15 @@
   },
   "engine.act.tool.set.scope": "Folder",
   "@engine.act.tool.set.scope": {
-    "description": "Settings › Linked tools: label of the Foundry folder RID of a link."
+    "description": "Settings › Accounts: label of the Foundry folder RID of a link."
   },
   "engine.act.tool.set.tasks": "{n, plural, =0 {no task yet} one {# task} other {# tasks}}",
   "@engine.act.tool.set.tasks": {
-    "description": "Settings › Linked tools: how many tasks used a link."
+    "description": "Settings › Accounts: how many tasks used a link."
   },
   "engine.act.tool.set.tenant": "Tenant",
   "@engine.act.tool.set.tenant": {
-    "description": "Settings › Linked tools: label of the Entra tenant of a Fabric link."
+    "description": "Settings › Accounts: label of the Entra tenant of a Fabric link."
   },
   "engine.act.tool.set.testAgain": "Test again",
   "@engine.act.tool.set.testAgain": {
@@ -14315,15 +14315,15 @@
   },
   "engine.act.tool.set.title": "Linked tools",
   "@engine.act.tool.set.title": {
-    "description": "Title of the Settings page of the learner's own tool accounts."
+    "description": "Section heading on Settings › Accounts: the list of the learner's linked tools (AWS, Databricks, Fabric, Foundry)."
   },
   "engine.act.tool.set.token": "Token",
   "@engine.act.tool.set.token": {
-    "description": "Settings › Linked tools: label of a token (shown masked)."
+    "description": "Settings › Accounts: label of a token (shown masked)."
   },
   "engine.act.tool.set.unknown": "Not known",
   "@engine.act.tool.set.unknown": {
-    "description": "Settings › Linked tools: the token does not say when it expires."
+    "description": "Settings › Accounts: the token does not say when it expires."
   },
   "engine.act.tool.set.unlink": "Unlink",
   "@engine.act.tool.set.unlink": {
@@ -14343,7 +14343,7 @@
   },
   "engine.act.tool.set.usedBy": "Used by",
   "@engine.act.tool.set.usedBy": {
-    "description": "Settings › Linked tools: label of how many tasks used a link."
+    "description": "Settings › Accounts: label of how many tasks used a link."
   },
   "engine.act.tool.somePass": "{n} of {total} checks pass",
   "@engine.act.tool.somePass": {
@@ -14373,7 +14373,7 @@
   "@engine.act.tool.toCheck": {
     "description": "Footer button on the last step of a tool task: go to the Check stop."
   },
-  "engine.act.tool.unreachableAt": "LocalStack does not answer at {url}. Is LocalStack running? Start it as shown below, or change its address in Settings › Linked tools › AWS.",
+  "engine.act.tool.unreachableAt": "LocalStack does not answer at {url}. Is LocalStack running? Start it as shown below, or change its address in Settings › Accounts › AWS.",
   "@engine.act.tool.unreachableAt": {
     "description": "Error of a tool task on LocalStack: it does not answer. Keep {url}."
   },
@@ -14523,17 +14523,17 @@
   },
   "engine.act.tool.partial.noScope": "No Foundry folder set",
   "@engine.act.tool.partial.noScope": {
-    "description": "Short reason on a condition: no Foundry folder is set in Linked tools."
+    "description": "Short reason on a condition: no Foundry folder is set in Settings › Accounts."
   },
-  "engine.act.tool.partial.noScopeDo": "Set the folder of your work in Linked tools › Foundry, then check again.",
+  "engine.act.tool.partial.noScopeDo": "Set the folder of your work in Settings › Accounts › Foundry, then check again.",
   "@engine.act.tool.partial.noScopeDo": {
     "description": "Note above a tool task's result: the Foundry folder is missing."
   },
   "engine.act.tool.partial.scopeGone": "Folder not found",
   "@engine.act.tool.partial.scopeGone": {
-    "description": "Short reason on a condition: the Foundry folder set in Linked tools does not exist."
+    "description": "Short reason on a condition: the Foundry folder set in Settings › Accounts does not exist."
   },
-  "engine.act.tool.partial.scopeGoneDo": "The Foundry folder was not found. Check its address in Linked tools › Foundry.",
+  "engine.act.tool.partial.scopeGoneDo": "The Foundry folder was not found. Check its address in Settings › Accounts › Foundry.",
   "@engine.act.tool.partial.scopeGoneDo": {
     "description": "Note above a tool task's result: the Foundry folder does not exist."
   },
@@ -14563,18 +14563,38 @@
   },
   "engine.act.tool.set.retry": "Try again",
   "@engine.act.tool.set.retry": {
-    "description": "Button on Settings › Linked tools after the device's store failed."
+    "description": "Button on Settings › Accounts after the device's store failed."
   },
   "engine.act.tool.set.logoutWipe": "Logging out removes them from this device.",
   "@engine.act.tool.set.logoutWipe": {
-    "description": "Note at the foot of Settings › Linked tools: logging out wipes the account's keys from the device."
+    "description": "Note at the foot of Settings › Accounts: logging out wipes the account's keys from the device."
   },
   "engine.act.tool.set.accounts": "Accounts",
   "engine.act.tool.set.accountsSub": "Your own accounts for tool tasks (AWS, Databricks, Fabric, Foundry), kept on this device",
   "@engine.act.tool.set.accounts": {
-    "description": "Settings list item and page title: the learner's own tool accounts (Linked tools)."
+    "description": "Settings list item, page title and crumb: the learner's own tool accounts, whose section is 'Linked tools'."
   },
   "@engine.act.tool.set.accountsSub": {
     "description": "Subtitle of the Accounts item in Settings."
+  },
+  "engine.act.tool.link.hiddenField": "{label} (hidden)",
+  "@engine.act.tool.link.hiddenField": {
+    "description": "The accessible name of a secret field while its value is drawn as dots: its label, then that it is hidden. Keep {label}."
+  },
+  "engine.act.tool.staleChecking": "Last result ({time}) · checking again…",
+  "@engine.act.tool.staleChecking": {
+    "description": "Above the dimmed earlier result of a tool task while a new check runs. Keep {time} (when it was read)."
+  },
+  "engine.act.tool.staleError": "Last result ({time}), from before this error",
+  "@engine.act.tool.staleError": {
+    "description": "Above the dimmed earlier result of a tool task when the new check failed with an error. Keep {time} (when it was read)."
+  },
+  "engine.act.tool.publishedRefused": "This course’s checks could not be read from its publisher, so Noema cannot check this task. Update the course, or ask its author.",
+  "@engine.act.tool.publishedRefused": {
+    "description": "Error of a tool task from a published course: the server could not read the published checks (the pack or the task in it is gone or changed). Not a 'try again'."
+  },
+  "engine.act.tool.publishedNoSource": "This Noema server cannot read published courses, so it cannot check this course’s tasks. Tell the people who run it.",
+  "@engine.act.tool.publishedNoSource": {
+    "description": "Error of a tool task from a published course: this deployment reads no published packs. Not a 'try again'."
   }
 }

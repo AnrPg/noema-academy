@@ -35,6 +35,15 @@ curl localhost:8787/healthz
 
 Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and only public operations answer.
 
+**`NOEMA_PACKS_URL` unset (corrected after review 2, U5).** Without it, a check of a tool task that names its published pack
+(`publisher` and `subject`), or an institution's (`tenantId`), is refused: `input.constraint`, rule `tool.published`, reason
+`no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked
+`assertionsFrom: "device"`. The server logs a warning at start (`noema.api.tool_tasks`) when it checks tool tasks without it.
+
+**Request headers.** The Node server takes 32 KB of request headers in all (`maxHeaderSize`, Node's default is 16 KB): a tool
+check carries the learner's key in `Noema-Tool-Credential`, up to 14 503 characters with every field at its largest, beside the
+JWT in `Authorization` (docs/adr/057). A proxy or ingress in front of it must allow as much.
+
 ## HTTP
 
 | | |

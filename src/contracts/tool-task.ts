@@ -252,6 +252,8 @@ export const TOOL_LIM = Object.freeze({
   path: 200,
   segments: 12,
   pattern: 200,
+  /** "matches" assertions of one task (review U2): each runs over every value its path selects */
+  patterns: 10,
   /** a string value is matched on its first characters only */
   matchChars: 1024,
   steps: 20,
@@ -528,8 +530,23 @@ const brief = (v: Json | undefined): string | undefined => {
   return t.length > 200 ? t.slice(0, 199) + '…' : t;
 };
 
-/** does one assertion hold over the data? → its result */
-export function evaluateOne(a: Assertion, data: Json): AssertionResult {
+/** what the matches of one check share (review U2): steps of the pattern VM, and a time bound where a clock is given */
+export interface MatchBudget {
+  left: number;
+  /** the caller's clock (ms) and when the matches must be over: a match that would start later fails */
+  readonly now?: () => number;
+  readonly until?: number;
+}
+
+/** a budget for one check: PATTERN_LIM.checkSteps steps, and PATTERN_LIM.checkMs from now when a clock is given */
+export const matchBudget = (now?: () => number): MatchBudget =>
+  now ? { left: PATTERN_LIM.checkSteps, now, until: now() + PATTERN_LIM.checkMs } : { left: PATTERN_LIM.checkSteps };
+
+const spent = (b: MatchBudget): boolean => b.left <= 0 || (b.now !== undefined && b.until !== undefined && b.now() > b.until);
+
+/** does one assertion hold over the data? → its result. `budget`: what its matches share with the rest of the check (default:
+    a budget of its own) */
+export function evaluateOne(a: Assertion, data: Json, budget: MatchBudget = matchBudget()): AssertionResult {
   const p = parsePath(a.path);
   const base = { id: a.id, label: a.label ?? null, weight: isNum(a.weight) && a.weight > 0 ? a.weight : 1 };
   if (!p.ok) return { ...base, ok: false, found: 0 };
@@ -549,9 +566,9 @@ export function evaluateOne(a: Assertion, data: Json): AssertionResult {
     case 'matches': {
       const c = compilePattern(a.pattern);
       if (!c.ok) return out(false);
-      // one step budget for every value the path selects: a match that runs out of it fails (never runs long)
-      const budget = { left: PATTERN_LIM.steps };
-      return out(quant(v => typeof v === 'string' && c.pattern.test(v.slice(0, TOOL_LIM.matchChars), budget) === true));
+      // the check's one budget for every value of every pattern: a match that runs out of it, or starts after the time bound,
+      // fails (never runs long)
+      return out(quant(v => typeof v === 'string' && !spent(budget) && c.pattern.test(v.slice(0, TOOL_LIM.matchChars), budget) === true));
     }
     case 'range':
       return out(quant(v => isNum(v) && (a.min === undefined || v >= a.min) && (a.max === undefined || v <= a.max)));
@@ -562,16 +579,27 @@ export function evaluateOne(a: Assertion, data: Json): AssertionResult {
   }
 }
 
+/** why a task's list of assertions is refused as a whole (null: it is fine): at most TOOL_LIM.assertions, of which at most
+    TOOL_LIM.patterns are "matches" (review U2) */
+export function assertionListProblem(as: readonly unknown[]): string | null {
+  if (as.length > TOOL_LIM.assertions) return `a task has at most ${String(TOOL_LIM.assertions)} checks`;
+  const n = as.filter(a => isRecord(a) && a.op === 'matches').length;
+  return n > TOOL_LIM.patterns ? `a task has at most ${String(TOOL_LIM.patterns)} checks with op matches (it has ${String(n)})` : null;
+}
+
 /** the hint factor of every graded activity: × 0.85 per hint used, never below × 0.5 (docs/adr/001 D8, code@1, sim checks) */
 export const hintFactor = (hintsUsed: number): number => Math.max(0.5, Math.pow(0.85, Math.max(0, Math.floor(hintsUsed))));
 
-/** evaluate(assertions, snapshot) → the report; pass: the share that passes (default 1: every assertion) */
+/** evaluate(assertions, snapshot) → the report; pass: the share that passes (default 1: every assertion). All the matches of
+    one evaluate share one budget (matchBudget(opts.now)): PATTERN_LIM.checkSteps steps, and PATTERN_LIM.checkMs of the
+    caller's clock when it gives one (review U2) */
 export function evaluate(
   assertions: readonly Assertion[],
   snapshot: Pick<ToolSnapshot, 'data'>,
-  opts: { readonly hintsUsed?: number; readonly pass?: number } = {},
+  opts: { readonly hintsUsed?: number; readonly pass?: number; readonly now?: () => number } = {},
 ): ToolCheckReport {
-  const results = assertions.map(a => evaluateOne(a, snapshot.data));
+  const budget = matchBudget(opts.now);
+  const results = assertions.map(a => evaluateOne(a, snapshot.data, budget));
   const total = results.reduce((t, r) => t + r.weight, 0);
   const got = results.reduce((t, r) => t + (r.ok ? r.weight : 0), 0);
   const share = total ? got / total : 0;
@@ -620,8 +648,20 @@ export const encodeToolCredential = (c: ToolCredential): string =>
     .replace(/=+$/, '');
 
 /** the sizes a credential header takes (review T13): a delegated Microsoft Entra token is often 2–4 KB, an AWS session token
-    with session tags or from SSO well over 1 KB; still bounded, under the API server's header limit (Node: 16 KB in all) */
-export const TOOL_CREDENTIAL_LIM = Object.freeze({ header: 12_288, secret: 6_144, session: 4_096, id: 256 });
+    with session tags or from SSO well over 1 KB. The header's own cap is derived from the fields' (review U18): every field
+    at its largest, plus the JSON around them, in base64url (4/3), so that a credential whose fields pass is never refused as a
+    whole. Its fields are printable ASCII without " and \ (every vendor's keys and tokens are), so their JSON is as long as
+    they are. The API server takes request headers of 32 KB in all (src/composition/api-node.ts), the header plus a
+    Supabase JWT in Authorization and the browser's own headers. */
+const CRED_FIELDS = { secret: 6_144, session: 4_096, id: 256, tenant: 253 } as const;
+/** the JSON around the fields at most: {"kind":"entra-client","id":"","secret":"","session":"","tenant":""} is 72 characters */
+const CRED_JSON = 128;
+export const TOOL_CREDENTIAL_LIM = Object.freeze({
+  ...CRED_FIELDS,
+  header: Math.ceil(((CRED_FIELDS.secret + CRED_FIELDS.session + CRED_FIELDS.id + CRED_FIELDS.tenant + CRED_JSON) * 4) / 3),
+});
+/** what a credential's id, secret and session may hold: printable ASCII, no space, " or \ */
+const CRED_CHARS = /^[\x21\x23-\x5b\x5d-\x7e]+$/;
 
 /** the credential of a header, or null when it is not one (at most TOOL_CREDENTIAL_LIM.header characters; the fields' sizes
     checked) */
@@ -634,7 +674,7 @@ export function decodeToolCredential(h: string): ToolCredential | null {
     const v = JSON.parse(utf8Text(bytes)) as unknown;
     if (!isRecord(v) || !(TOOL_CREDENTIAL_KINDS as readonly unknown[]).includes(v.kind)) return null;
     const kind = v.kind as ToolCredentialKind;
-    const str = (x: unknown, max: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= max;
+    const str = (x: unknown, max: number): x is string => typeof x === 'string' && x.length > 0 && x.length <= max && CRED_CHARS.test(x);
     const L = TOOL_CREDENTIAL_LIM;
     if (!str(v.secret, L.secret) || (v.id !== undefined && !str(v.id, L.id)) || (v.session !== undefined && !str(v.session, L.session)))
       return null;
@@ -642,7 +682,7 @@ export function decodeToolCredential(h: string): ToolCredential | null {
     // a tenant belongs to an Entra app only, and an Entra app needs its client id and its tenant
     if (
       kind === 'entra-client'
-        ? !(str(v.id, L.id) && typeof v.tenant === 'string' && ENTRA_TENANT_RE.test(v.tenant))
+        ? !(str(v.id, L.id) && typeof v.tenant === 'string' && v.tenant.length <= L.tenant && ENTRA_TENANT_RE.test(v.tenant))
         : v.tenant !== undefined
     )
       return null;
