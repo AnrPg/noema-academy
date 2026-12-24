@@ -18,7 +18,9 @@ import {
   type PartOptions,
 } from '../ui/screens/languages-activities.ts';
 import { languagesPort, type CoreForScreens } from './lang-activities-ports.ts';
-import { legacyLangPortsOf, legacyRuntime } from '../adapters/lang-legacy/index.ts';
+import { legacyLangPortsOf, legacyRuntime, legacyShellOf } from '../adapters/lang-legacy/index.ts';
+import type { LegacyShell } from '../adapters/lang-legacy/shell.ts';
+import { drawCourseHome } from '../ui/screens/languages/lang-course-home.ts';
 import { claudePageOf, legacyNewCourse } from '../adapters/lang-legacy/claude.ts';
 import type { CourseRoute, LangScreenPorts } from '../ports/lang-screens/views.ts';
 import { mountCourseView } from '../ui/screens/languages/course-views.ts';
@@ -29,7 +31,7 @@ import { i18nRuntime } from './page-core.ts';
 export interface ScreenContext {
   /** the profile: its id and kind (local profiles keep their requests on this device) */
   readonly account: { readonly id?: string | null; readonly kind?: string } | null;
-  /** the open language course's port (engine/lang/14_screens.js: src/ui/screens/languages/course-port.ts) */
+  /** a language course is open (its ports: the legacy adapter, src/adapters/lang-legacy) */
   readonly course?: unknown;
   /** opens an address of the app (the shell's router; else the address bar) */
   readonly go?: (hash: string) => void;
@@ -52,6 +54,11 @@ export interface ScreensApi {
   view(route: CourseRoute, host: HTMLElement): boolean;
   /** the ports of the open course's views (the legacy adapter, src/adapters/lang-legacy) */
   langPorts(): LangScreenPorts;
+  /** the home of all the open course's languages, drawn at once into `host` (the frame tidies it right after); false: a page
+      of one language */
+  courseHome(host: HTMLElement): boolean;
+  /** the open course's page shell: its router, its start (the course runtime's doors, engine/lang/00_base.js) */
+  langShell(): LegacyShell;
 }
 
 /** What the root uses of the i18n runtime (NoemaI18n) for the interface languages. */
@@ -117,6 +124,7 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       if (!svc) throw new Error('this build has no NoemaCore.languages');
       return languagesPort(svc, ctx, win);
     },
+    shell: () => (ctx.course ? coursePorts().shell : null),
     newCourse: () => legacyNewCourse(legacyRuntime(win), ctx.account?.id ?? '', claudePageOf(win)), // the course runtime's languages and the course jobs
   });
   return {
@@ -138,5 +146,10 @@ export function langActivities(o: LangActivitiesOptions = {}): ScreensApi {
       return mountCourseView(route, host, coursePorts());
     },
     langPorts: coursePorts,
+    courseHome(host: HTMLElement): boolean {
+      provide(host);
+      return drawCourseHome(host, coursePorts().shell, (k, p) => services.i18n.t(k, p));
+    },
+    langShell: () => legacyShellOf(win),
   };
 }

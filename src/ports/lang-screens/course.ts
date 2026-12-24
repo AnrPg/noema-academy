@@ -2,7 +2,7 @@
  * What the screens of an open language course read and do (docs/LANGUAGES.md §8, docs/LANGUAGE_RULES.md D21–D29): plain
  * models of the course as the learner has it now, and the commands its pages start. The course's runtime (engine/langcore.js
  * and the course state of engine/lang/*: the learner, the languages studied, the explanation locale) answers them today
- * (engine/lang/14_screens.js, then src/adapters/lang-legacy); the screens never see that state itself.
+ * (src/adapters/lang-legacy/course.ts and the groups' modules); the screens never see that state itself.
  */
 
 import type { ViewAct } from './views.ts';

@@ -9,18 +9,24 @@ window.NoemaLangUI.rt = Object.freeze({
   formsMemo, formsOf, NO_VOWEL, sameWord, wordOf, runTokens, metNew, noteNew, newWordsList, gloss, STATE_SIGN, STATE_LABEL,
   P, loadLearner, save, foldRemote, today, courseTitle, activeLangs, storedCourseSettings, studyAnswer, studyChoice,
   offeredLangs, putStudy, toggleStudy,
-  // 10_shell.js
-  start, facadeStatuses, previewHost, facadeOpts, explanationLocales, buildCourse, restudy, facadeProfMap, facadeLoading,
-  applyExplanationLocale, shown, go, LANG_ARG1, route, inScope, syncStrip, topbar, VIEWS, VIEW_NAMES, VIEW_LABEL, viewLabel,
-  render, frameMenu, frameSummary, flagRail, railModel, nodeList,
+  // moved from 10_shell.js, 14_screens.js, 50_session.js (00_base.js's doors into src/adapters/lang-legacy/shell.ts)
+  VIEWS, go, render, restudy, applyExplanationLocale, buildCourse, explanationLocales, facadeProfMap, frameMenu, railModel,
+  courseLang, planFor, scopeLangs, screenPart, runSession,
   // 13_aspects.js
   ASPECT_OF_CAT, ASPECT_ORDER, aspectOf, aspectRank, aspectText, aspectLabel, PHRASE_IDIOM, PROFILE_PARTS, PAGE_PARTS,
   ASPECT_PAGES, ASPECT_VIEWS, searchFold, aspectEntry, KNOWN_TAGS, FACETS, facetLabel, aspectPage,
-  // 14_screens.js
-  scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
-  screenEl, screenPart,
-  // 50_session.js
-  runSession, addProfiles,
+  // 99z_frame.js (until its port): the frame's tidying of a view, its watch over the course
+  frameTidy, frameWatch,
+  // 20_cards.js (until its port): the questions on the home
+  studyAsk, nativeAsk,
+  // 36_lanes.js (until its port)
+  lanesModel, laneInfo, laneOpen,
+  // 80_poly.js (until its port)
+  polyHome, polyConceptStrip,
+  // 90_script.js (until its port)
+  scriptHomeButtons,
+  // 70_grammar2.js (until its port)
+  grammarLaneHome,
   // 45_grammar.js (until its port)
   wordsIn,
   // 70_grammar2.js (until its port)
@@ -29,7 +35,7 @@ window.NoemaLangUI.rt = Object.freeze({
   todayLangs,
   // 85_prod.js (until its port)
   runProd,
-  // 75_vocab2.js (kept for 50_session.js)
+  // 75_vocab2.js (kept for the runs)
   DEEP_LABEL,
   // 80_poly.js (until its port)
   polyWordExtras,

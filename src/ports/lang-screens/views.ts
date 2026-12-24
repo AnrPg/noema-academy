@@ -15,6 +15,7 @@ import type { WordsPort } from './words.ts';
 import type { ExercisePort } from './exercises.ts';
 import type { GrammarPort } from './grammar.ts';
 import type { RunsPort } from './runs.ts';
+import type { CourseShellPort } from './shell.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -55,4 +56,6 @@ export interface LangScreenPorts {
   readonly runs: RunsPort;
   /** the grammar: a function's page and card, the 📐 lanes (grammar.ts) */
   readonly grammar: GrammarPort;
+  /** the page around the views: the home of all the course's languages, the top bar of the whole page (shell.ts) */
+  readonly shell: CourseShellPort;
 }

@@ -100,7 +100,7 @@ function setTranslit(on) {
   UI.prefs.translit = on; UI.prefs.pinyin = on; save(); document.body.classList.toggle('lx-nohelp', !on); if (!$('.lx-session')) render();
 }
 /** A foreign word as the learner should see it: right font and direction; vowel marks on/off; transliteration or pinyin under it;
-    its words open their cards — noema-lang-word (src/ui/screens/languages/lang-word.ts, answered by COURSE_PORT.word). It holds
+    its words open their cards — noema-lang-word (src/ui/screens/languages/lang-word.ts, answered by the course port's word, src/adapters/lang-legacy/course.ts). It holds
     the plain text until it is drawn. */
 function word(code, text, { lex = null, cls = '', sub = true, marks = null, plain = false } = {}) {
   const e = document.createElement('noema-lang-word');
@@ -108,7 +108,7 @@ function word(code, text, { lex = null, cls = '', sub = true, marks = null, plai
   e.append(shownMarks(code, text, lex, marks) ?? '');
   return e;
 }
-/** The word as the element draws it (COURSE_PORT.word): its marks, its reading under it, the words of the run when they may link. */
+/** The word as the element draws it (the course port's word): its marks, its reading under it, the words of the run when they may link. */
 function wordView(code, text, { lex = null, sub = true, marks = null, link = false, quiet = false } = {}) {
   const X = UI.C?.lang[code]; if (!X) return null;
   const lx = lex && X.lex[lex] || null, t = String(text ?? '');
@@ -349,3 +349,32 @@ function toggleStudy(code, on) {
   if (!UI.data.course.languages.some(c => next.includes(c))) return false;
   putStudy(next); restudy(); return true;
 }
+/* ---------- moved from 10_shell.js, 14_screens.js, 50_session.js and 55_lesson.js (lead step): the page shell of the open course is
+   src/adapters/lang-legacy/shell.ts (its router, start, home, top bar, the screens' hosts, the runs' doors). The older files left
+   and the adapter's modules (rt.<name>, 99zz_rt.js) call it by these names, each a thin door, until they go. ---------- */
+const SH = () => window.NoemaShell.area5.now().langShell();
+/** The older views by name (VIEWS.aspects …); a Lit view is served before them, VIEWS.home is the shell's home (the files that
+    add to the home wrap it). */
+const VIEWS = { home: (v, r) => SH().home(v, r) };
+const go = hash => SH().go(hash);
+const render = () => SH().render();
+const restudy = () => SH().restudy();
+const applyExplanationLocale = () => SH().applyExplanationLocale();
+const buildCourse = data => SH().buildCourse(data);
+const explanationLocales = () => SH().explanationLocales();
+const facadeProfMap = map => SH().facadeProfMap(map);
+const frameMenu = acts => SH().frameMenu(acts);
+const railModel = (cid, current, onPick) => SH().railModel(cid, current, onPick);
+const courseLang = c => SH().courseLang(c);
+const planFor = langs => SH().planFor(langs);
+const scopeLangs = () => SH().scopeLangs();
+const screenPart = (v, name, cls, options) => SH().screenPart(v, name, cls, options);
+const screenEl = (tag, props) => SH().screenEl(tag, props);
+const coursePort = () => SH().coursePort();
+const langPorts = () => SH().langPorts();
+const runSession = (plan, o) => SH().runSession(plan, o);
+const runLesson = (nid, langs, o) => SH().runLesson(nid, langs, o);
+const stepLabel = n => SH().stepLabel(n);
+const lessonLangs = nid => SH().lessonLangs(nid);
+/** The course runtime of the page: the frame opens a course with start, the tests read its state. */
+window.NoemaLangUI = { titleOf: id => (UI.id === id && UI.C ? courseTitle() : null), start: o => SH().start(o), render, go, toHash, innerHash, FR, UI, addProfiles: map => SH().addProfiles(map), save, foldRemote };
