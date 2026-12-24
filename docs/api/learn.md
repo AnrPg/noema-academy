@@ -217,7 +217,8 @@ Input:
     "environment": {
       "enum": [
         "real",
-        "free-account"
+        "free-account",
+        "workspace"
       ]
     },
     "region": {
@@ -232,7 +233,7 @@ Input:
     "scope": {
       "type": "string",
       "maxLength": 120,
-      "description": "where inside the tool to look (a Foundry folder or project RID)"
+      "description": "where inside the tool to look (a Foundry folder or project RID; the learner’s own workspace id for terminal@1)"
     },
     "queries": {
       "type": "array",

@@ -30,6 +30,7 @@ const ok = (cond, what) => {
   const { handleAuditOperations } = await src('features/compliance/application/audit.ts');
   const { handlePedagogyOperations } = await src('features/pedagogy/application/catalog.ts');
   const { handlePolicyOperations } = await src('features/planning/application/policy/policy.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
@@ -45,8 +46,25 @@ const ok = (cond, what) => {
   const bus = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
   handleTenancyOperations(bus, deps);
   handleAuditOperations(bus, deps);
+  handleFeatureSwitchOperations(bus, deps);
   handlePedagogyOperations(bus, { transact: memoryPedagogyTx(catalog, outbox), now: clock, newId });
-  handlePolicyOperations(bus, { ...deps, catalog: memoryPedagogyTx(catalog, outbox) });
+  // S1-01: the catalogue is never read inside a tenancy unit of work (each would hold a connection of the pool while
+  // waiting for another, and a few calls at a time would starve it)
+  let inside = 0;
+  let nested = 0;
+  const tracked = (person, work) => {
+    inside++;
+    return store.transact(person, work).finally(() => inside--);
+  };
+  const cat = memoryPedagogyTx(catalog, outbox);
+  handlePolicyOperations(bus, {
+    ...deps,
+    transact: tracked,
+    catalog: work => {
+      if (inside > 0) nested++;
+      return cat(work);
+    },
+  });
   const SC = [
     'org:read',
     'org:write',
@@ -62,6 +80,7 @@ const ok = (cond, what) => {
   const who = id => ({ principal: { id, kind: 'learner', scopes: SC }, correlationId: 'corr-' + id });
   const call = (op, input, asker) => bus.call(op, input, who(asker));
   const code = r => (r.ok ? 'ok' : r.error.code);
+  const why = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
   const rule = r => (r.ok ? 'ok' : (r.error.params?.rule ?? r.error.params?.reason ?? r.error.code));
   const events = async type => (await outbox.pending(5000)).map(r => r.event).filter(e => e.type === type);
 
@@ -166,11 +185,19 @@ const ok = (cond, what) => {
     code(p1) === 'ok' && p1.value.data.id === 'school@1.0.0' && p1.value.data.complete === false,
     'school@1.0.0 published, not complete (one pending)',
   );
-  ok(rule(await pub({ name: 'school', version: '1.0.0' })) === 'version_not_newer', 'a version is never published twice');
+  const repub = await pub({ name: 'school', version: '1.0.0' });
+  ok(
+    code(repub) === 'ok' &&
+      repub.value.data.already === true &&
+      p1.value.data.already === false &&
+      repub.value.receipt.events[0] === p1.value.receipt.events[0] &&
+      repub.value.data.publishedAt === p1.value.data.publishedAt,
+    'S1-18: published again with the same draft, it answers the first publish (already, the same event)',
+  );
   const pubEv = await events('noema.pedagogy.PedagogyPolicyPublished.v1');
   ok(
     pubEv.length === 1 && pubEv[0].data.policy === 'school@1.0.0' && pubEv[0].data.complete === false,
-    'PedagogyPolicyPublished is emitted',
+    'PedagogyPolicyPublished is emitted, once',
   );
   const s3 = await save('o', {
     term: 'elicitation',
@@ -180,8 +207,27 @@ const ok = (cond, what) => {
     expectedRevision: 1,
   });
   ok(code(s3) === 'ok', 'the move is built: elicitation is executable');
+  ok(
+    rule(await pub({ name: 'school', version: '1.0.0' })) === 'version_not_newer',
+    'a version is never published twice (with another draft)',
+  );
   const p2 = await pub({ name: 'school', version: '1.1.0' });
   ok(p2.value?.data.complete === true, 'school@1.1.0: coverage complete');
+  // S1R2-11: a retry that names no release, after a newer release was imported, is compared with the first publish's
+  const newer = JSON.parse(fs.readFileSync(path.join(ROOT, 'library/pedagogy/1.1.0.json'), 'utf8'));
+  ok(code(await bus.call('pedagogy.import_release', { release: newer }, operator)) === 'ok', 'the operator imports 1.1.0 meanwhile');
+  const retry = await pub({ name: 'school', version: '1.1.0' });
+  ok(retry.value?.data.already === true && retry.value.data.release === '1.0.0', 'S1R2-11: a retry without a release still answers the first publish: ' + why(retry));
+  // the last policy published is the tenant's in force (pedagogy.policy_version at its level, S1-07, S1R2-04): publishing
+  // says so (SettingChanged), the lists name it, and the preview runs on it unless a call names another or the draft
+  const setting = (await events('noema.platform.SettingChanged.v1')).filter(e => e.data.key === 'pedagogy.policy_version');
+  ok(setting.map(e => e.data.value).join() === 'school@1.0.0,school@1.1.0' && setting.every(e => e.data.level === 'tenant'), 'publishing sets pedagogy.policy_version at the tenant’s level (SettingChanged)');
+  ok((await call('pedagogy.list_bindings', { tenantId }, 't')).value?.data.inForce === 'school@1.1.0', 'the tenant’s policy in force is its last published');
+  const byDefault = (await call('pedagogy.preview_plan', { tenantId, choices: [] }, 't')).value?.data;
+  const byDraft = (await call('pedagogy.preview_plan', { tenantId, policy: 'draft', choices: [] }, 't')).value?.data;
+  ok(byDefault?.policy === 'school@1.1.0' && byDraft?.policy === 'draft', 'the preview runs on the policy in force by default, on the draft when asked');
+  const whyDefault = (await call('pedagogy.explain_decision', { tenantId, choices: [], term: 'elicitation' }, 't')).value?.data;
+  ok(whyDefault?.policy === 'school@1.1.0', 'and so does the explanation');
   const frozen = (await call('pedagogy.list_bindings', { tenantId, policy: 'school@1.0.0' }, 't')).value?.data;
   ok(frozen?.bindings.find(b => b.term === 'elicitation')?.coverage === 'pending', 'a published policy never changes');
   ok(frozen?.published.map(p => p.id).join() === 'school@1.0.0,school@1.1.0', 'both policies are listed');
@@ -272,6 +318,7 @@ const ok = (cond, what) => {
   // an open axis with the teacher's pick, and a learner's preference: the pick stays; moves that exclude each other
   const open = {
     tenantId,
+    policy: 'draft',
     choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['socratic-questioning'] }],
     preferences: [{ term: 'demonstration' }],
   };
@@ -281,8 +328,12 @@ const ok = (cond, what) => {
     o?.rejected.some(r => r.term === 'demonstration' && r.code === 'teacher_choice'),
     'the learner’s preference yields to the teacher’s choice (teacher_choice)',
   );
-  const self = (await call('pedagogy.preview_plan', { ...open, policy: 'noema-self-study@1.0.0' }, 't')).value?.data;
-  ok(self?.policy === 'noema-self-study@1.0.0' && self.teacherChoicesKept, 'the platform’s defaults by name');
+  const self = (await call('pedagogy.preview_plan', { ...open, policy: 'catalogue-defaults' }, 't')).value?.data;
+  ok(self?.policy === 'catalogue-defaults' && self.teacherChoicesKept, 'the catalogue’s defaults by name');
+  ok(
+    rule(await call('pedagogy.preview_plan', { ...open, policy: 'noema-self-study@1.0.0' }, 't')) === 'use_catalogue_defaults',
+    'noema-self-study@1.0.0 names the self-study session’s whole policy, not the catalogue’s defaults: one id, one meaning (S2-15)',
+  );
 
   // 5. explanations: the term or the rule asked about, applied or rejected, with the codes
   const ex = (about, asker = 't') => call('pedagogy.explain_decision', { ...plan, ...about }, asker);
@@ -293,8 +344,10 @@ const ok = (cond, what) => {
   );
   const whySoc = (await ex({ term: 'socratic-questioning' })).value?.data;
   ok(
-    whySoc?.decision === 'applied' && whySoc.moves.some(m => m.rule === 'questions_before_explanations'),
-    'why socratic questioning: applied, with its moves',
+    whySoc?.decision === 'partly' &&
+      whySoc.moves.some(m => m.rule === 'questions_before_explanations') &&
+      whySoc.rejected.some(r => r.rule === 'wait_time' && r.code === 'accommodation'),
+    'why socratic questioning: partly — its move kept, wait time removed by the accommodation',
   );
   const whyMyth = (await ex({ term: 'learning-styles' }, 'a')).value?.data;
   ok(
@@ -321,6 +374,58 @@ const ok = (cond, what) => {
     'switched on: the bindings and policies are kept',
   );
 
+  // 6b. the policy's own switch (pedagogy.enabled, review S2-10): off, it is hidden from everyone — the owner too — and
+  //     nothing is saved or published; on again, every binding and policy is there
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: false }, 'o')) === 'ok', 'the owner switches the pedagogy policy off');
+  ok(why(await save('o', { term: 'scaffolding', rules: ['graded_hints'] })) === 'switched_off', 'off: no binding is saved (switched_off)');
+  ok(why(await call('pedagogy.list_bindings', { tenantId }, 'o')) === 'switched_off', 'off: the owner does not read the bindings either');
+  ok(why(await call('pedagogy.preview_plan', { tenantId, choices: [] }, 't')) === 'switched_off', 'off: no preview');
+  ok(code(await call('pedagogy.list_bindings', { tenantId }, 'zz')) === 'state.not_found', 'off: an outsider still finds no tenant');
+  ok(code(await call('org.set_feature', { tenantId, feature: 'pedagogy', enabled: true }, 'o')) === 'ok', 'on again');
+  const back2 = (await call('pedagogy.list_bindings', { tenantId }, 't')).value?.data;
+  ok(back2?.bindings.filter(b => b.origin === 'tenant').length === 2 && back2.published.length === 2, 'on again: the bindings and policies are kept');
+
+  // 7. a teacher's pick on an open axis against a suggestion whose move excludes its move (review S2-01): the
+  //    teacher's move stays whatever the binding priorities, the suggestion's move is rejected with teacher_choice, and
+  //    teacherChoicesKept and explain_decision say the truth
+  const sw = await save('o', { term: 'worked-example', rules: ['explanation_first'], priority: 60 });
+  ok(code(sw) === 'ok', 'the owner binds worked example to explanation_first (priority 60)');
+  const clash = {
+    tenantId,
+    policy: 'draft',
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['worked-example'] }],
+    suggestions: [{ term: 'retrieval-based-learning', source: 'class_insight' }],
+  };
+  const cd = (await call('pedagogy.preview_plan', clash, 't')).value?.data;
+  ok(
+    cd?.moves.some(m => m.rule === 'explanation_first' && m.term === 'worked-example'),
+    'the teacher’s open-axis pick keeps its move against a suggestion of a higher binding priority',
+  );
+  ok(
+    cd?.terms.find(t => t.term === 'worked-example')?.level === 'restricted',
+    'a teacher’s open-axis pick stands on the teacher’s level (restricted), above the policy',
+  );
+  ok(
+    cd?.rejected.some(r => r.rule === 'question_before_reveal' && r.code === 'teacher_choice' && !r.teacher && r.from === 'policy'),
+    'the suggestion’s excluding move is rejected with teacher_choice',
+  );
+  ok(cd?.teacherChoicesKept === true && !cd.rejected.some(r => r.teacher && r.what === 'move'), 'teacherChoicesKept, truthfully');
+  const whyWe = (await call('pedagogy.explain_decision', { ...clash, term: 'worked-example' }, 't')).value?.data;
+  ok(whyWe?.decision === 'applied' && whyWe.moves.some(m => m.rule === 'explanation_first'), 'explained: the teacher’s term applied');
+  const whyRt = (await call('pedagogy.explain_decision', { ...clash, term: 'retrieval-based-learning' }, 't')).value?.data;
+  ok(whyRt?.decision === 'partly', 'explained: the suggestion is in the plan only partly (one move rejected)');
+  // an accommodation removes the teacher's move: shown to the teacher, and explained as rejected
+  const acc = { ...clash, suggestions: [], constraints: [{ level: 'accommodation', forbid: ['explanation_first'] }] };
+  const ad = (await call('pedagogy.preview_plan', acc, 't')).value?.data;
+  ok(
+    ad?.rejected.some(r => r.rule === 'explanation_first' && r.teacher && r.code === 'accommodation') && ad.teacherChoicesKept === true,
+    'a higher level may remove the teacher’s move, and the teacher is shown it',
+  );
+  const whyAcc = (await call('pedagogy.explain_decision', { ...acc, term: 'worked-example' }, 't')).value?.data;
+  ok(whyAcc?.decision === 'kept_without_moves', 'a chosen term whose every move was rejected is explained as kept_without_moves (in the plan, no move), not applied');
+
+
+  ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(fails ? `❌ pedagogy_policy: ${fails} failed, ${passes} passed` : `✅ pedagogy_policy: all ${passes} passed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

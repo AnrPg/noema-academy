@@ -195,3 +195,45 @@ test('code@1: practice of the real skill counts neither in the mix of engines no
   assert.deepEqual(engineUses(pack), { 'ode@1': 1 });
   assert.equal(gameUses(pack).total, 1);
 });
+
+test('code@1: a language our server runs (go, java …): online only, output tests, its own limits', () => {
+  const go = () => ({
+    id: 'loops',
+    runtime: 'code@1',
+    entry: 'activities/loops/main.go',
+    language: 'go',
+    requiresNetwork: true,
+    files: { 'main.go': 'package main\n', 'go.mod': 'module loops\n', 'in.txt': '3' },
+    tests: [
+      { label: 'tEmpty', stdin: '3\n', output: 'Hello 1\nHello 2\nHello 3', match: 'lines' },
+      { label: 'tSum', hidden: true, exitCode: 0 },
+    ],
+    task: 'task',
+    strings,
+  });
+  assert.deepEqual(checkCodeItem(go()), []);
+  assert.deepEqual(
+    checkCodeItem({ ...go(), language: 'java', entry: 'activities/loops/Main.java', files: { 'Main.java': 'class Main {}' } }),
+    [],
+  );
+  assert.deepEqual(
+    checkCodeItem({ ...go(), language: 'r', entry: 'activities/loops/main.R', files: { 'main.R': 'print(1)' } }),
+    [],
+    'main.R: an upper-case extension',
+  );
+  const e = (o: object): string => checkCodeItem({ ...go(), ...o }).join('\n');
+  assert.match(e({ requiresNetwork: undefined }), /runs on our server: set "requiresNetwork": true/);
+  assert.match(e({ tests: [{ label: 'tEmpty', code: 'assert x' }] }), /a go test is an output test/);
+  assert.match(e({ tests: [{ label: 'tEmpty', exitCode: 300 }] }), /exitCode must be a whole number 0–255/);
+  assert.match(e({ tests: [{ label: 'tEmpty', stdin: 'x' }] }), /has output \(what the program prints\) or exitCode/);
+  assert.match(e({ setup: 'x' }), /setup: not for a go item/);
+  assert.match(e({ timeMs: 5000 }), /timeMs: not for a go item/);
+  assert.match(e({ files: { 'main.go': 'x', 'evil.py': 'y' } }), /evil\.py: a go item takes \.go/);
+  const many = [1, 2, 3, 4, 5, 6].map(i => ({ label: i === 1 ? 'tEmpty' : 'tSum', stdin: String(i), output: 'x' }));
+  assert.match(e({ tests: many }), /at most 5 different inputs/);
+  assert.match(e({ language: 'kotlin' }), /language must be one of/, 'no image yet: not offered');
+  assert.match(
+    checkCodeItem({ ...good(), tests: [{ label: 'tEmpty', output: '0', exitCode: 0 }] }).join('\n'),
+    /exitCode: only for a test of a language our server runs/,
+  );
+});

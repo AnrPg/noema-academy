@@ -6,10 +6,15 @@
  */
 import { RUNTIME_PLUGINS } from '../runtimes/plugins.ts';
 import type { RuntimesPiece } from '../runtimes/library.ts';
+import type { RuntimeHost, RuntimePlugin } from '../runtimes/types.ts';
 import * as codeEditorDoor from '../runtimes/code/editor-door.ts';
 import * as codePython from '../runtimes/code/python.ts';
 import * as codeSandbox from '../runtimes/code/sandbox.ts';
 import * as codeSqlPlan from '../runtimes/code/sqlplan.ts';
+import * as codeServer from '../runtimes/code/server.ts';
+import * as codeServerLine from '../runtimes/code/server-line.ts';
+import * as deviceCodeServer from '../composition/code-server.ts';
+import * as runContracts from '../contracts/code-runner.ts';
 import * as pyRunner from '../runtimes/py-module/runner.ts';
 import { lazyToolTask, toolsLoader, toolsUrlNextTo } from './tools-door.ts';
 
@@ -19,8 +24,20 @@ import { lazyToolTask, toolsLoader, toolsUrlNextTo } from './tools-door.ts';
 const loadTools = toolsLoader(
   toolsUrlNextTo(((globalThis as { document?: Document }).document?.currentScript as HTMLScriptElement | null | undefined)?.src),
 );
+/** code@1 gets the device's code.run_server for its server languages (src/composition/code-server.ts; docs/INTERACTIVE_CODE.md
+    "The server runner: the screens"): the host the core made, with runServer and the device's connection added */
+const withRunServer = (p: RuntimePlugin): RuntimePlugin =>
+  Object.freeze({
+    ...p,
+    entry: () =>
+      p.entry().then(m => ({
+        create: (host: RuntimeHost) => m.create(Object.freeze({ ...host, runServer: deviceCodeServer.deviceRunServer })),
+      })),
+  });
 const piece: RuntimesPiece = Object.freeze({
-  plugins: RUNTIME_PLUGINS.map(p => (p.manifest.id === 'tool-task@1' ? lazyToolTask(p, loadTools) : p)),
+  plugins: RUNTIME_PLUGINS.map(p =>
+    p.manifest.id === 'tool-task@1' ? lazyToolTask(p, loadTools) : p.manifest.id === 'code@1' ? withRunServer(p) : p,
+  ),
 });
 (globalThis as { __noemaRuntimesPiece?: RuntimesPiece }).__noemaRuntimesPiece = piece;
 
@@ -33,6 +50,10 @@ export const RUNTIMES_SHARED = {
   'src/runtimes/code/python.ts': codePython,
   'src/runtimes/code/editor-door.ts': codeEditorDoor,
   'src/runtimes/code/sqlplan.ts': codeSqlPlan,
+  'src/runtimes/code/server.ts': codeServer,
+  'src/runtimes/code/server-line.ts': codeServerLine,
+  'src/composition/code-server.ts': deviceCodeServer,
+  'src/contracts/code-runner.ts': runContracts,
   'src/runtimes/py-module/runner.ts': pyRunner,
 };
 declare const __NOEMA_RUNTIMES_STAMP__: string | undefined;

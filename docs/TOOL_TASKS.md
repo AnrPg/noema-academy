@@ -431,3 +431,55 @@ Settings, unlink; screenshots at 320 px and on a desktop).
   build/tools.js, loaded by build/runtimes.js.
 
 **What a failed condition wants (owner's pick, 2026-12-24):** a failed condition shows what was found, and what the task wants only once the learner has taken a hint of a step that closes it, so a hint's ×0.85 keeps its meaning.
+
+## 19. Terminal workspaces (`terminal@1`)
+
+A task with `"tool": "terminal@1"` is done in a terminal in the browser, on a small Linux machine of the learner's own on our
+server runner (docs/adr/072 "Phase 4b"). Its only environment is `workspace` (observed through our API, no credential, no
+cost); it needs the network and a signed-in learner.
+
+- **`workspace`** (required for this tool, refused for any other): `image` (`workspace`, the default, with git; or `bash`),
+  `files` (the starting files: an object of relative paths to their text, at most 64 files and 256 KB, nothing under
+  `.noema`) and `cwd` (the folder the terminal starts in, relative to the home).
+- **A step's `command`** (this tool only): one line of at most 200 characters, shown in the step with Paste, which types it
+  into the terminal without Enter.
+- **The paths** a check reads: `files.path`, `files.type`, `files.size`; `history.command`, `history.exit`, `history.cwd`
+  (relative to the home: `.` for the home itself); `git.repos.path`, `.branch`, `.branches`, `.commitCount`, `.commits.id`,
+  `.commits.message` (newest first), `.tree`, `.staged`, `.modified`, `.untracked`, `.clean`.
+- **The check** runs the runner's probe in the learner's workspace (scope: its id); a workspace that has closed cannot be
+  checked, and the learner starts a new one.
+- **The sample task** `tools/activities_examples/git-first-commit/`: git init, a first commit of README.md and git status, with
+  six checks (a repository in `project`, at least one commit, README.md in the tree, a message, a clean tree, git status run).
+- **Tests:** `src/adapters/sandboxes/workspaces.test.ts` (the contract on memory and the Kubernetes fake, and on Docker with
+  `NOEMA_TEST_WORKSPACE_IMAGE`), `src/composition/workspace-manager.test.ts`, `src/composition/workspace-terminal.test.ts`,
+  `tests/runner_workspace.js` (Docker and gVisor for real) and `tests/terminal_tasks.js` (the screen at 320 px and on
+  desktop, with a fake WebSocket).
+
+## 20. Streamed programs (`desktop@1`)
+
+A task with `"tool": "desktop@1"` is done in a program with windows (Blender, an office suite, a desktop) running on our
+server runner and streamed to the browser (docs/adr/072 "The screens"). Like `terminal@1`, its only environment is
+`workspace` (observed through our API, no credential, no cost); it needs the network and a signed-in learner.
+
+- **`workspace`**: `image` (`desktop`, the default: the runner's images of kind desktop, `DESKTOP_IMAGE_IDS` in `src/contracts/streams.ts`), `files`
+  and `cwd` as for `terminal@1`. A step's `command` is refused: there is no terminal to paste it into.
+- **The paths** a check reads: `files.path`, `files.type`, `files.size`.
+- **Two streams.** Selkies (WebRTC: the picture as video, input over the data channel) is fast and smooth, but some networks
+  block it; KasmVNC (RFB over an ordinary WebSocket, drawn by noVNC, `@novnc/novnc` 1.7.0, MPL-2.0, pinned, in its own lazy
+  piece `build/vnc.js`, loaded only when it is needed) works on strict networks and is a little slower.
+- **Auto** (the default) tries Selkies first and takes it if it is connected and shows a first picture within 8 s; otherwise
+  it takes KasmVNC and says so with the toast "Switched to a compatible stream". After a fallback the screen stays with
+  KasmVNC for that task. Settings › Advanced › Streamed programs (the setting `streamMode`) forces one kind; **Test my
+  connection** there tries each kind and says which works and what Auto will use (`src/runtimes/tool-task/stream-policy.ts`).
+- **The operations** the browser calls (`src/composition/stream-gateway.ts`): `code.open_workspace {kind: 'desktop',
+  activityId, image, files, cwd?, workspaceId?}` → `{workspaceId, streams}`; `code.stream_ticket {workspaceId, purpose}` →
+  `{path, ticket}` (a one-time ticket, in the stream's address on the API); `code.stream_ice` → `{iceServers,
+  iceTransportPolicy}` (relay: only through our TURN server); `code.close_workspace`; `code.stream_test {purpose}` → `{path,
+  ticket}` for Test my connection (a small test desktop of the learner's own).
+- **The screen** (`src/runtimes/tool-task/desktop.ts`, owner's pick 4 B): the picture fills the screen under the folded step;
+  a floating pill shows the state, the delay in ms with signal bars, and on hover the kind, Full screen and ⋮ (Reconnect,
+  Restart workspace…, Stream settings). A lost stream reconnects by itself after 3 s. On a phone the stream is view only.
+- **The check** runs the runner's probe in the learner's workspace (scope: its id), as for `terminal@1`.
+- **Tests:** `src/composition/stream-policy.test.ts` (the auto policy's timing on a manual clock, a forced kind, Test my
+  connection, the setting) and `tests/stream_frame.js` (the screen and Settings › Advanced in a browser: a refused Selkies
+  and the fallback to a tiny RFB server, Selkies over WebRTC with a peer page, 320 px view only).

@@ -73,9 +73,15 @@ export interface Assignment {
   readonly aiDraft: AiDraft | null;
 }
 
-/** An agent's draft: the call it came from, and the person who approved it by publishing it. */
+/**
+ * The ref an agent's draft of an assignment carries and its review item names (docs/adr/041): made by the server from the
+ * assignment's own id, never from the call's correlation id (phase-3 review S1-02).
+ */
+export const draftRefOfAssignment = (assignmentId: string): string => `assignment:${assignmentId}`;
+
+/** An agent's draft: its ref, and the person who approved it by publishing it. */
 export interface AiDraft {
-  /** the drafting call's correlation id, which its oversight review item names */
+  /** draftRefOfAssignment(id), which its oversight review item names */
   readonly ref: string;
   readonly approvedBy: string | null;
   /** epoch ms */

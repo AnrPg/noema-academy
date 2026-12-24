@@ -282,7 +282,13 @@ export class AdminSettings extends AdminScreen {
             }
             <ul class="ia-list as-rows">
               ${SETTING_ROWS.map(row => this.#row(s, row))}
-            </ul>`,
+            </ul>
+            <div class="ia-actions as-terms">
+              <a class="ia-btn" href=${c.href('admin.terms')}>${icon('edit')}<span>${this.t('inst.admin.terms.open')}</span></a>
+              <span class="ia-muted"
+                >${s.terms.length ? this.t('inst.admin.terms.count', { n: s.terms.length }) : this.t('inst.admin.terms.none')}</span
+              >
+            </div>`,
       )}
     </section>`;
   }

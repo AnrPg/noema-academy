@@ -36,6 +36,7 @@ import { registerAuthorPage } from './shell/author-page.ts';
 import { registerLanguages } from './shell/languages.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
 import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
+import { advancedPage, streamsOn } from './shell/advanced-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -784,6 +785,7 @@ export function createApp(win: Window = window): App {
         shell.drawTabs();
       },
       ...(toolTasksOn() ? { accounts: { title: tW('engine.act.tool.set.accounts'), sub: tW('engine.act.tool.set.accountsSub') } } : {}),
+      ...(streamsOn() ? { advanced: { title: tW('engine.act.tool.adv.title'), sub: tW('engine.act.tool.adv.itemSub') } } : {}),
       workshop: {
         value: () => {
           const v = settings()['workshop'];
@@ -919,6 +921,10 @@ export function createApp(win: Window = window): App {
       );
       return;
     }
+    if (sec === 'advanced') {
+      advancedPage(shell, { L, settings, put: putS });
+      return;
+    }
     if (sec === 'look') {
       const el = document.createElement('noema-look');
       el.ctx = shell.ctx();
@@ -968,7 +974,7 @@ export function createApp(win: Window = window): App {
     uiScript,
   );
   // #/inst: the institutions area when the site switches it on (docs/adr/054; its code loads on the first visit: build/inst.js)
-  instDoor(win, uiScript, shell);
+  const instOn = instDoor(win, uiScript, shell);
   // the Languages tab, a language course inside the frame, its part of the start and of Today (was engine/app/languages.js)
   registerLanguages(shell, N);
   // the 5-minute try's bar, above the top bar
@@ -989,6 +995,8 @@ export function createApp(win: Window = window): App {
       { label: L('settings'), sub: L('settingsSub'), icon: 'gear', href: '#/me' },
       { label: L('help'), sub: L('helpSub'), icon: 'help', href: '#/help' },
       { label: L('mySubjects'), sub: L('subjectsSub'), icon: 'book', href: '#/subjects' },
+      // with no space of an institution yet, the way into one (an invitation's code; docs/adr/073)
+      instOn && !shell.spacesAny() ? { label: L('joinInst'), sub: L('joinInstSub'), icon: 'school', href: '#/inst' } : null,
       shell.reports.admin
         ? {
             label: RL('adminTitle'),

@@ -6,7 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ClassSpace } from '../../contracts/classroom.ts';
-import type { Assignment } from '../../contracts/assignments.ts';
+import { draftRefOfAssignment, type Assignment } from '../../contracts/assignments.ts';
 import type { Invitation } from '../../contracts/enrolment.ts';
 import type { Role } from '../../contracts/tenancy.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
@@ -125,7 +125,16 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
 
     test('an agent’s draft: made with no approval; publishing it names the person and settles its review item', async () => {
       const run = await school();
-      const ref = 'corr_draft0001';
+      const ref = draftRefOfAssignment('as_aidraft01');
+      // a draft carries its own ref, never a call's or another assignment's (phase-3 review S1-02)
+      await assert.rejects(
+        run('t', tx =>
+          tx.assign.create({
+            ...sampleAssignment('as_aidraft02', 'cl_tclass1', 't'),
+            aiDraft: { ref, approvedBy: null, approvedAt: null },
+          }),
+        ),
+      );
       await run('t', tx =>
         tx.assign.create({
           ...sampleAssignment('as_aidraft01', 'cl_tclass1', 't'),
@@ -155,6 +164,32 @@ export function assignmentsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.assign.publish('as_aidraft01', T0 + 5)), true);
       assert.deepEqual((await run('t', tx => tx.assign.get('as_aidraft01')))?.aiDraft, { ref, approvedBy: 't', approvedAt: T0 + 5 });
       assert.deepEqual(await run('o', tx => tx.oversight.pending(TN)), [], 'the review item is settled');
+      // a draft whose review item a manager rejected is never published (phase-3 review S1-03)
+      const ref3 = draftRefOfAssignment('as_aidraft03');
+      await run('t', tx =>
+        tx.assign.create({
+          ...sampleAssignment('as_aidraft03', 'cl_tclass1', 't'),
+          aiDraft: { ref: ref3, approvedBy: null, approvedAt: null },
+        }),
+      );
+      await run('t', tx =>
+        tx.oversight.enqueue({
+          id: 'ov_draft0003',
+          tenantId: TN,
+          kind: 'review',
+          operation: 'assign.draft_from_lesson',
+          inputHash: 'd'.repeat(64),
+          requestedBy: 't',
+          status: 'pending',
+          decidedBy: null,
+          createdAt: T0,
+          decidedAt: null,
+          resultRef: ref3,
+        }),
+      );
+      assert.equal(await run('o', tx => tx.oversight.decide(TN, 'ov_draft0003', 'rejected', T0 + 6)), true);
+      await assert.rejects(run('t', tx => tx.assign.publish('as_aidraft03', T0 + 7)));
+      assert.equal((await run('t', tx => tx.assign.get('as_aidraft03')))?.status, 'draft');
       // a person's own assignment has no draft to approve
       await run('t', tx => tx.assign.create(sampleAssignment('as_ownmade01', 'cl_tclass1', 't')));
       await run('t', tx => tx.assign.publish('as_ownmade01', T0 + 5));

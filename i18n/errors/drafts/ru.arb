@@ -94,6 +94,8 @@
   "err.img.unreadable": "файл не читается как картинка",
   "err.img.picture_too_large": "картинка больше {max, number} МБ",
   "err.img.url_scheme": "адрес должен начинаться с https://",
+  "err.runner.unavailable": "Программы на {language} запускаются на нашем сервере кода, который сейчас недоступен. Попробуй ещё раз чуть позже.",
+  "err.workspace.closed": "Это рабочее пространство закрылось, и его файлы удалены. Открой новое.",
   "err.ui.selftest.step.signIn": "Вход, обновление токена",
   "err.ui.selftest.step.profile": "Профиль",
   "err.ui.selftest.step.progress": "Синхронизация ключ/значение (маршруты, языковые курсы…)",

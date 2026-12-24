@@ -1,15 +1,14 @@
 /**
  * TrainingStore in memory, as cloud/sql/institutions/034_teacher_dev.sql: the generated row rules (policyOf: a person's
- * rehearsals and runs are theirs alone; every member reads the switch, a manager sets it) and the trigger (a run keeps
+ * rehearsals and runs are theirs alone) and the trigger (a run keeps
  * its teacher, scenario and seed, only grows, ends once, and moves its revision on by one). Its tables live in the
  * memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { REHEARSAL_ID_PATTERN, SIMULATION_ID_PATTERN, type Rehearsal, type Simulation, type TdevSwitch } from '../../contracts/tdev.ts';
+import { REHEARSAL_ID_PATTERN, SIMULATION_ID_PATTERN, type Rehearsal, type Simulation } from '../../contracts/tdev.ts';
 import type { TrainingStore } from '../../ports/tdev.ts';
 
 export interface TrainingTables {
-  tdevSwitches: Map<string, TdevSwitch>;
   tdevRehearsals: Rehearsal[];
   tdevSimulations: Simulation[];
 }
@@ -18,27 +17,12 @@ const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-
 const fails = (what: string): Promise<never> => Promise.reject(new Error(what));
 
 export function trainingFor(db: { t: TrainingTables }, f: RowFacts): TrainingStore {
-  const pw = policyOf('tdev_switches');
   const pr = policyOf('tdev_rehearsals');
   const ps = policyOf('tdev_simulations');
-  const wrow = (s: TdevSwitch) => ({ tenant_id: s.tenantId, set_by: s.setBy });
   const own = (x: { tenantId: string; personId: string }) => ({ tenant_id: x.tenantId, person_id: x.personId });
   const frozen = (s: Simulation): Simulation =>
     Object.freeze({ ...s, actions: Object.freeze([...s.actions]), result: s.result ? structuredClone(s.result) : null });
   return {
-    switchOf(tenantId) {
-      const s = db.t.tdevSwitches.get(tenantId);
-      return Promise.resolve(s && rowAllowed(pw.select, wrow(s), f) ? s : null);
-    },
-    setSwitch(s) {
-      const was = db.t.tdevSwitches.get(s.tenantId);
-      const allowed = was
-        ? !!pw.update && rowAllowed(pw.update, wrow(was), f) && rowAllowed(pw.updateCheck ?? pw.update, wrow(s), f)
-        : rowAllowed(pw.insert, wrow(s), f);
-      if (!allowed) return refused('this switch');
-      db.t.tdevSwitches.set(s.tenantId, Object.freeze({ ...s }));
-      return Promise.resolve();
-    },
     addRehearsal(r) {
       if (!new RegExp(REHEARSAL_ID_PATTERN).test(r.id)) return fails(`bad rehearsal id ${r.id}`);
       if (!rowAllowed(pr.insert, own(r), f)) return refused('this rehearsal');
@@ -65,6 +49,10 @@ export function trainingFor(db: { t: TrainingTables }, f: RowFacts): TrainingSto
       if (s.revision !== 1) return fails('a run starts at revision 1');
       if (s.rehearsalId !== null && !db.t.tdevRehearsals.some(r => r.id === s.rehearsalId && r.tenantId === s.tenantId))
         return fails('no such rehearsal');
+      // a run starts running with no result, and is of its teacher's own rehearsal (038, phase-3 review S1-09)
+      if (s.status !== 'running' || s.result !== null || s.completedAt !== null) return fails('a run starts running');
+      if (s.rehearsalId !== null && !db.t.tdevRehearsals.some(r => r.id === s.rehearsalId && r.personId === s.personId))
+        return fails("a run of a rehearsal is of its teacher's own rehearsal");
       db.t.tdevSimulations = [...db.t.tdevSimulations, frozen(s)];
       return Promise.resolve();
     },

@@ -24,7 +24,12 @@ curl localhost:8787/healthz
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | where telemetry goes: Grafana Cloud's OTLP gateway (`https://otlp-gateway-<zone>.grafana.net/otlp`, the owner's choice of 2026-12-22: no telemetry stack in the cluster); unset: telemetry stays in memory |
 | `OTEL_EXPORTER_OTLP_HEADERS` | `Authorization=Basic%20<base64 of instance-id:token>` for Grafana Cloud (a secret) |
 | `NOEMA_RATE_LIMIT` | calls per minute per principal (default 600) |
+| `NOEMA_MAX_BODY_BYTES` | the most bytes a person's request may carry (default 262144000, 250 MiB; docs/adr/029) |
+| `NOEMA_MAX_SERVICE_BODY_BYTES` | the most bytes the platform's service (a `service_role` key) may send (default 524288000, 500 MiB) |
+| `NOEMA_MAX_ANONYMOUS_BODY_BYTES` | the most bytes a request with no token may carry (default 1048576, 1 MiB) |
+| `NOEMA_OPERATION_BODY_BYTES` | `name=bytes,…`: a service-only operation's own limit (`pedagogy.import_release` declares 536870888, the most one JSON text can be) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
+| `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
 | `NOEMA_AUDIT_ANCHOR_KEY` | the secret the worker signs the audit chains' anchors with and the API checks them with (docs/adr/023); the database never sees it |
 | `NOEMA_DRAIN_MS` | how long `/readyz` answers 503 after SIGTERM before the server closes |
@@ -43,6 +48,14 @@ Without `SUPABASE_JWKS_URL` or `SUPABASE_JWT_SECRET` nobody can sign in, and onl
 **Request headers.** The Node server takes 32 KB of request headers in all (`maxHeaderSize`, Node's default is 16 KB): a tool
 check carries the learner's key in `Noema-Tool-Credential`, up to 14 503 characters with every field at its largest, beside the
 JWT in `Authorization` (docs/adr/057). A proxy or ingress in front of it must allow as much.
+
+**Request bodies.** A body may carry 1 MiB with no token, 250 MiB from a person and 500 MiB from the platform's service;
+`pedagogy.import_release` takes up to 512 MiB from the service (docs/adr/029, "Body limits"). The server counts a body as
+it arrives and keeps it once; past the caller's limit it answers 413. A proxy or ingress in front of it must let the largest
+of these through, or it answers 413 itself: for ingress-nginx `nginx.ingress.kubernetes.io/proxy-body-size: "512m"`, with
+`proxy-request-buffering: "off"` (the body is streamed to the API, not spooled to the proxy's disk) and read and send
+timeouts long enough for such a body (`proxy-read-timeout`, `proxy-send-timeout`: `"600"`); the Node server itself
+waits up to 600 s for a whole request (`requestTimeout`, Node's default is 300 s).
 
 ## HTTP
 
@@ -161,6 +174,7 @@ tenant) runs after `001_platform.sql`, in any order with the others; `pedagogy.g
 `pedagogy.import_release` the scope `pedagogy:import`, which only a service-role token holds: the platform operator posts
 a release written by `tools/pedagogy_import` (`POST /v1/pedagogy/import-release` with `{"release": <the file>}`;
 the same release again changes nothing) (docs/adr/055, docs/PEDAGOGY.md).
+`pedagogy.list_axes` (the catalogue's home) needs the scope `pedagogy:read` too.
 `028_iam.sql` (the phase-2 review's server fixes: members' display names and the people directory, the guards of
 memberships, the worker's leases, the audit log's actor kind and anchors, outsiders' refusals, the erasure gaps, the
 worker-only functions behind `noema_worker`) runs after `027_pedagogy.sql` and before `090_policies.sql`; the `iam.*`
@@ -186,6 +200,12 @@ class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy
 `pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
 `pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
 the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/064).
+The operator switches a feature of the institutions' area off for every tenant at once (docs/adr/016) with a row of
+`inst.platform_settings` (`039_feature_switches.sql`), written as the database's owner — the app's role only reads it:
+`insert into inst.platform_settings (key, value, set_by, set_at) values ('plan.enabled', 'false', 'operator:<name>',
+<epoch ms>) on conflict (key) do update set value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at;`
+(the keys `tdev.enabled`, `plan.enabled`, `pedagogy.enabled`). Off wins over every tenant's switch; deleting the row, or
+setting it to `true`, gives the tenants' own switches back.
 
 ## noema-worker
 

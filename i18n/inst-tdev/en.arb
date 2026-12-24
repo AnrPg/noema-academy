@@ -32,7 +32,7 @@
   "@inst.tdev.suggestion.stuck_items": {
     "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes get stuck on several exercises."
   },
-  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Some learners in one of your classes need help: practise wait time and open questions} other {Some learners in # of your classes need help: practise wait time and open questions}}",
+  "inst.tdev.suggestion.learners_need_help": "{classes, plural, one {Some learners in one of your classes need help: practise graded help, the least help first} other {Some learners in # of your classes need help: practise graded help, the least help first}}",
   "@inst.tdev.suggestion.learners_need_help": {
     "description": "A private training suggestion, seen only by the teacher. {classes}: how many of their classes have learners who need help."
   },
@@ -55,5 +55,613 @@
   "inst.tdev.suggestion.first_steps": "Start with two short simulations: a classroom moment and a diagnosis",
   "@inst.tdev.suggestion.first_steps": {
     "description": "A private training suggestion for a teacher who has not trained yet."
+  },
+  "inst.tdev.tile": "{n, plural, =0 {Training} one {# training suggestion} other {# training suggestions}}",
+  "@inst.tdev.tile": {
+    "description": "Tile of training on the Teaching page; n = training suggestions for the teacher."
+  },
+  "inst.tdev.private": "Only you",
+  "@inst.tdev.private": {
+    "description": "Pill beside a training heading: nobody else sees it."
+  },
+  "inst.tdev.private.tip": "Only you see this. Nothing here goes to your school, a learner or anyone else.",
+  "@inst.tdev.private.tip": {
+    "description": "Hover text of the Only you pill."
+  },
+  "inst.tdev.err.gone": "This is not here. The link may be wrong or out of date.",
+  "@inst.tdev.err.gone": {
+    "description": "A training screen’s link names nothing there."
+  },
+  "inst.tdev.err.runGone": "This run is not here. The link may be wrong, or the run is someone else’s.",
+  "@inst.tdev.err.runGone": {
+    "description": "The link of a simulation or diagnosis names no run of yours."
+  },
+  "inst.tdev.err.rehearsalGone": "This rehearsal is not here. The link may be wrong, or the rehearsal is someone else’s.",
+  "@inst.tdev.err.rehearsalGone": {
+    "description": "The link of a rehearsal names no rehearsal of yours."
+  },
+  "inst.tdev.off": "Your institution has switched training off for now.",
+  "@inst.tdev.off": {
+    "description": "Training is switched off in this institution: the quiet line shown instead of a screen."
+  },
+  "inst.tdev.offTip": "Nothing of your training is lost: it is all here again once it is switched back on. Ask an administrator if you need it.",
+  "@inst.tdev.offTip": {
+    "description": "ⓘ of training switched off."
+  },
+  "inst.tdev.score": "{score} of 10",
+  "@inst.tdev.score": {
+    "description": "A score out of ten; score = a number with one decimal."
+  },
+  "inst.tdev.minutes": "{n, plural, one {# min} other {# min}}",
+  "@inst.tdev.minutes": {
+    "description": "Minutes, e.g. of a phase or a scenario."
+  },
+  "inst.tdev.start": "Start",
+  "@inst.tdev.start": {
+    "description": "Button: start a training."
+  },
+  "inst.tdev.startAgain": "Start anew",
+  "@inst.tdev.startAgain": {
+    "description": "Button: start a scenario again while a run of it is not over."
+  },
+  "inst.tdev.continue": "Continue",
+  "@inst.tdev.continue": {
+    "description": "Button: continue a run not yet over."
+  },
+  "inst.tdev.back": "Back",
+  "@inst.tdev.back": {
+    "description": "Button: the previous phase."
+  },
+  "inst.tdev.yes": "Yes",
+  "@inst.tdev.yes": {
+    "description": "Answer yes."
+  },
+  "inst.tdev.no": "No",
+  "@inst.tdev.no": {
+    "description": "Answer no."
+  },
+  "inst.tdev.home.title": "Training",
+  "@inst.tdev.home.title": {
+    "description": "Title of the training home."
+  },
+  "inst.tdev.home.continue": "Continue where you left off",
+  "@inst.tdev.home.continue": {
+    "description": "Above the run to continue."
+  },
+  "inst.tdev.home.steps": "{n, plural, =0 {Not started} one {# step taken} other {# steps taken}}",
+  "@inst.tdev.home.steps": {
+    "description": "Moves taken in a run so far."
+  },
+  "inst.tdev.home.atPhase": "phase {n} of {of}",
+  "@inst.tdev.home.atPhase": {
+    "description": "Continue: the phase a rehearsal was left at, “phase 2 of 5”."
+  },
+  "inst.tdev.home.tile.rehearsals": "{n, plural, one {Rehearsal} other {Rehearsals}}",
+  "@inst.tdev.home.tile.rehearsals": {
+    "description": "Tile: the rehearsals made."
+  },
+  "inst.tdev.home.tile.simulations": "{n, plural, one {Simulation} other {Simulations}}",
+  "@inst.tdev.home.tile.simulations": {
+    "description": "Tile: classroom simulations done."
+  },
+  "inst.tdev.home.tile.diagnoses": "{n, plural, one {Diagnosis} other {Diagnoses}}",
+  "@inst.tdev.home.tile.diagnoses": {
+    "description": "Tile: diagnoses of virtual learners done."
+  },
+  "inst.tdev.home.tile.accuracy": "Diagnostic accuracy (out of 10)",
+  "@inst.tdev.home.tile.accuracy": {
+    "description": "Tile: mean accuracy of diagnoses out of ten."
+  },
+  "inst.tdev.home.suggested": "Suggested for you · {n}",
+  "@inst.tdev.home.suggested": {
+    "description": "Heading of the suggestions on the training home."
+  },
+  "inst.tdev.home.allSuggestions": "All suggestions",
+  "@inst.tdev.home.allSuggestions": {
+    "description": "Link to every suggestion."
+  },
+  "inst.tdev.home.noSuggestions": "No suggestions right now.",
+  "@inst.tdev.home.noSuggestions": {
+    "description": "No suggestion now."
+  },
+  "inst.tdev.practice.title": "Short simulations",
+  "@inst.tdev.practice.title": {
+    "description": "Title of the list of scenarios."
+  },
+  "inst.tdev.practice.kinds": "Kind of training",
+  "@inst.tdev.practice.kinds": {
+    "description": "Label of the row of kinds of scenario."
+  },
+  "inst.tdev.practice.all": "All",
+  "@inst.tdev.practice.all": {
+    "description": "Every kind of scenario."
+  },
+  "inst.tdev.practice.best": "best {score}",
+  "@inst.tdev.practice.best": {
+    "description": "Best score of a scenario."
+  },
+  "inst.tdev.practice.last": "last {score}",
+  "@inst.tdev.practice.last": {
+    "description": "Last score of a scenario."
+  },
+  "inst.tdev.practice.none": "No scenarios of this kind yet.",
+  "@inst.tdev.practice.none": {
+    "description": "No scenario of this kind."
+  },
+  "inst.tdev.sim.title": "Simulation",
+  "@inst.tdev.sim.title": {
+    "description": "Title of a classroom simulation."
+  },
+  "inst.tdev.sim.step": "{n} of {of}",
+  "@inst.tdev.sim.step": {
+    "description": "Where the run is: beat n of all."
+  },
+  "inst.tdev.sim.happened": "What happened",
+  "@inst.tdev.sim.happened": {
+    "description": "Heading: what followed the last move."
+  },
+  "inst.tdev.sim.you": "You: {move}",
+  "@inst.tdev.sim.you": {
+    "description": "The move the teacher chose."
+  },
+  "inst.tdev.sim.choose": "What do you do?",
+  "@inst.tdev.sim.choose": {
+    "description": "Label of the choices."
+  },
+  "inst.tdev.sim.finish": "See all branches",
+  "@inst.tdev.sim.finish": {
+    "description": "Button: end the run and see the map."
+  },
+  "inst.tdev.sim.map": "All branches",
+  "@inst.tdev.sim.map": {
+    "description": "Heading of the map of branches."
+  },
+  "inst.tdev.sim.total": "Overall",
+  "@inst.tdev.sim.total": {
+    "description": "The run’s overall score."
+  },
+  "inst.tdev.sim.unmeasured": "Not measured on this path: {criteria}",
+  "@inst.tdev.sim.unmeasured": {
+    "description": "Below the bars of a simulation’s result: criteria the moves met on this path did not test, so they have no score and do not count in the total. {criteria} is a list of their names."
+  },
+  "inst.tdev.sim.unmeasuredTip": "Every move you met here had the same effect on it, so this run says nothing about it. It is left out of the total; another path may measure it.",
+  "@inst.tdev.sim.unmeasuredTip": {
+    "description": "ⓘ of the criteria not measured."
+  },
+  "inst.tdev.sim.beat": "Moment {n}",
+  "@inst.tdev.sim.beat": {
+    "description": "Heading of a moment of the scenario."
+  },
+  "inst.tdev.sim.yours": "Your choice",
+  "@inst.tdev.sim.yours": {
+    "description": "Pill on the branch the teacher took."
+  },
+  "inst.tdev.sim.replayThis": "Replay this",
+  "@inst.tdev.sim.replayThis": {
+    "description": "Button: play this branch with the same class."
+  },
+  "inst.tdev.sim.again": "Play again",
+  "@inst.tdev.sim.again": {
+    "description": "Button: play the scenario again with the same class."
+  },
+  "inst.tdev.sim.seed": "Same learners every time you play this run again.",
+  "@inst.tdev.sim.seed": {
+    "description": "Under a simulation’s map: a replay gives the same learners (the same seed). No number."
+  },
+  "inst.tdev.diag.title": "A learner’s sheet",
+  "@inst.tdev.diag.title": {
+    "description": "Title of a diagnosis of a virtual learner."
+  },
+  "inst.tdev.diag.concept": "Learning: {concept}",
+  "@inst.tdev.diag.concept": {
+    "description": "What the virtual learner learns."
+  },
+  "inst.tdev.diag.sheet": "The questions",
+  "@inst.tdev.diag.sheet": {
+    "description": "Heading of the learner’s questions."
+  },
+  "inst.tdev.diag.left": "{n, plural, =0 {No answers left to see} one {# answer left to see} other {# answers left to see}}",
+  "@inst.tdev.diag.left": {
+    "description": "Answers the teacher may still look at."
+  },
+  "inst.tdev.diag.probeTip": "Each answer you look at is a probe. Answers that tell the ideas apart raise your probing score; any good one counts.",
+  "@inst.tdev.diag.probeTip": {
+    "description": "ⓘ of the answers left."
+  },
+  "inst.tdev.diag.answered": "Answered: {answer}",
+  "@inst.tdev.diag.answered": {
+    "description": "The learner’s answer to a question."
+  },
+  "inst.tdev.diag.see": "See the answer",
+  "@inst.tdev.diag.see": {
+    "description": "Button: look at the learner’s answer."
+  },
+  "inst.tdev.diag.notSeen": "Not seen",
+  "@inst.tdev.diag.notSeen": {
+    "description": "An answer not looked at."
+  },
+  "inst.tdev.diag.yours": "Your diagnosis",
+  "@inst.tdev.diag.yours": {
+    "description": "Heading of the diagnosis form."
+  },
+  "inst.tdev.diag.idea": "The idea behind the errors",
+  "@inst.tdev.diag.idea": {
+    "description": "Legend: the idea behind the errors."
+  },
+  "inst.tdev.diag.none": "No misconception: the learner has the right idea",
+  "@inst.tdev.diag.none": {
+    "description": "Hypothesis: no misconception."
+  },
+  "inst.tdev.diag.arises": "How the error arises",
+  "@inst.tdev.diag.arises": {
+    "description": "Legend: how the error arises."
+  },
+  "inst.tdev.diag.arisesTip": "Predict what this learner would answer on questions you have not seen; the kind of failure is optional and adds a quarter.",
+  "@inst.tdev.diag.arisesTip": {
+    "description": "ⓘ of the reconstruction."
+  },
+  "inst.tdev.diag.wouldAnswer": "{q} — the learner would answer:",
+  "@inst.tdev.diag.wouldAnswer": {
+    "description": "Question of the reconstruction."
+  },
+  "inst.tdev.diag.failure": "Kind of failure (optional)",
+  "@inst.tdev.diag.failure": {
+    "description": "Label of the kind of failure."
+  },
+  "inst.tdev.diag.failureNone": "Not sure",
+  "@inst.tdev.diag.failureNone": {
+    "description": "No kind of failure chosen."
+  },
+  "inst.tdev.diag.judge": "Which questions tell ideas apart?",
+  "@inst.tdev.diag.judge": {
+    "description": "Legend: which questions tell two ideas apart."
+  },
+  "inst.tdev.diag.judgeTip": "A question tells two ideas apart when a learner with one would answer it differently from a learner with the other.",
+  "@inst.tdev.diag.judgeTip": {
+    "description": "ⓘ of the judgements."
+  },
+  "inst.tdev.diag.tellsApart": "Does it tell “{a}” from “{b}”?",
+  "@inst.tdev.diag.tellsApart": {
+    "description": "A judgement: does it tell a from b?"
+  },
+  "inst.tdev.diag.probeFirst": "Look at one answer at least before you diagnose.",
+  "@inst.tdev.diag.probeFirst": {
+    "description": "Submit waits for one answer seen."
+  },
+  "inst.tdev.diag.submit": "Submit",
+  "@inst.tdev.diag.submit": {
+    "description": "Button: submit the diagnosis."
+  },
+  "inst.tdev.diag.result": "Result",
+  "@inst.tdev.diag.result": {
+    "description": "Heading of the result."
+  },
+  "inst.tdev.diag.right": "Found",
+  "@inst.tdev.diag.right": {
+    "description": "The hidden idea was found."
+  },
+  "inst.tdev.diag.missed": "Not this time",
+  "@inst.tdev.diag.missed": {
+    "description": "The hidden idea was missed."
+  },
+  "inst.tdev.diag.rightIdea": "The right idea: {idea}",
+  "@inst.tdev.diag.rightIdea": {
+    "description": "The right idea."
+  },
+  "inst.tdev.diag.probes": "What your answers told apart",
+  "@inst.tdev.diag.probes": {
+    "description": "Heading: what each answer told apart."
+  },
+  "inst.tdev.diag.told": "Told it apart from: {ideas}",
+  "@inst.tdev.diag.told": {
+    "description": "Ideas an answer told apart from the hidden one."
+  },
+  "inst.tdev.diag.toldNothing": "Told no ideas apart",
+  "@inst.tdev.diag.toldNothing": {
+    "description": "An answer that told nothing apart."
+  },
+  "inst.tdev.diag.summary": "Predicted {predicted} of {held} · judged {judged} of {judgements} right",
+  "@inst.tdev.diag.summary": {
+    "description": "Predictions and judgements right."
+  },
+  "inst.tdev.diag.next": "Next learner",
+  "@inst.tdev.diag.next": {
+    "description": "Button: another virtual learner."
+  },
+  "inst.tdev.profile.title": "Diagnostic profile",
+  "@inst.tdev.profile.title": {
+    "description": "Title of the diagnostic profile."
+  },
+  "inst.tdev.profile.open": "My profile",
+  "@inst.tdev.profile.open": {
+    "description": "Link to the diagnostic profile."
+  },
+  "inst.tdev.profile.from": "{n, plural, one {From # diagnosis} other {From # diagnoses}}",
+  "@inst.tdev.profile.from": {
+    "description": "How many diagnoses the profile is from."
+  },
+  "inst.tdev.profile.none": "No diagnoses yet: diagnose a virtual learner to see your profile.",
+  "@inst.tdev.profile.none": {
+    "description": "No diagnosis yet."
+  },
+  "inst.tdev.profile.practise": "Diagnose a learner",
+  "@inst.tdev.profile.practise": {
+    "description": "Button: practise a diagnosis."
+  },
+  "inst.tdev.profile.weakest": "practise this first",
+  "@inst.tdev.profile.weakest": {
+    "description": "The criterion to practise most."
+  },
+  "inst.tdev.profile.recent": "Last three: {score}",
+  "@inst.tdev.profile.recent": {
+    "description": "Mean of the latest three."
+  },
+  "inst.tdev.profile.latest": "Latest: {score}",
+  "@inst.tdev.profile.latest": {
+    "description": "The latest score."
+  },
+  "inst.tdev.profile.line.accuracy": "Found the hidden idea",
+  "@inst.tdev.profile.line.accuracy": {
+    "description": "Line under the accuracy bar."
+  },
+  "inst.tdev.profile.line.probing": "Looked at answers that tell ideas apart",
+  "@inst.tdev.profile.line.probing": {
+    "description": "Line under the probing bar."
+  },
+  "inst.tdev.profile.line.reconstruction": "Explained how the error arises",
+  "@inst.tdev.profile.line.reconstruction": {
+    "description": "Line under the reconstruction bar."
+  },
+  "inst.tdev.profile.line.assessment": "Said what a question can show",
+  "@inst.tdev.profile.line.assessment": {
+    "description": "Line under the assessment bar."
+  },
+  "inst.tdev.profile.tip.accuracy": "Whether your diagnosis names the learner’s hidden idea. Look at answers that tell the ideas apart before you choose.",
+  "@inst.tdev.profile.tip.accuracy": {
+    "description": "ⓘ of accuracy."
+  },
+  "inst.tdev.profile.tip.probing": "How many rival ideas your answers rule out. An answer that tells nothing apart costs a quarter; any good one earns full credit.",
+  "@inst.tdev.profile.tip.probing": {
+    "description": "ⓘ of probing."
+  },
+  "inst.tdev.profile.tip.reconstruction": "How well you predict the learner’s next answers, and the kind of failure behind them. Picture the idea at work before you predict.",
+  "@inst.tdev.profile.tip.reconstruction": {
+    "description": "ⓘ of reconstruction."
+  },
+  "inst.tdev.profile.tip.assessment": "Whether you can tell which questions separate two ideas. Ask yourself what each idea would answer.",
+  "@inst.tdev.profile.tip.assessment": {
+    "description": "ⓘ of assessment."
+  },
+  "inst.tdev.sug.title": "Suggestions",
+  "@inst.tdev.sug.title": {
+    "description": "Title of the training suggestions."
+  },
+  "inst.tdev.sug.noticed": "What we noticed",
+  "@inst.tdev.sug.noticed": {
+    "description": "Lead-in above the pattern of a suggestion: what the app noticed in the teacher’s classes or training (not a read status). Two to four words."
+  },
+  "inst.tdev.sug.try": "Try: {title}",
+  "@inst.tdev.sug.try": {
+    "description": "The training a suggestion offers."
+  },
+  "inst.tdev.sug.later": "Not now",
+  "@inst.tdev.sug.later": {
+    "description": "Button: hide a suggestion for a while."
+  },
+  "inst.tdev.sug.hidden": "{days, plural, one {Hidden on this device for # day.} other {Hidden on this device for # days.}}",
+  "@inst.tdev.sug.hidden": {
+    "description": "Toast after Not now."
+  },
+  "inst.tdev.sug.why": "From your own classes and your own training. Groups of fewer than 5 learners are not used. Nobody else sees this, and nothing of it is kept.",
+  "@inst.tdev.sug.why": {
+    "description": "ⓘ of a suggestion."
+  },
+  "inst.tdev.sug.none": "Nothing to suggest right now.",
+  "@inst.tdev.sug.none": {
+    "description": "No suggestion."
+  },
+  "inst.tdev.sug.classes": "{n, plural, =0 {You teach no class here yet: suggestions come from your training.} one {From the one class you teach.} other {From the # classes you teach.}}",
+  "@inst.tdev.sug.classes": {
+    "description": "How many classes the suggestions looked at."
+  },
+  "inst.tdev.rh.title": "Rehearse a lesson",
+  "@inst.tdev.rh.title": {
+    "description": "Title of rehearsing a lesson."
+  },
+  "inst.tdev.rh.one": "Rehearsal",
+  "@inst.tdev.rh.one": {
+    "description": "Title of one rehearsal."
+  },
+  "inst.tdev.rh.planOff": "Lesson plans are switched off here for now, so the phases cannot be shown. The simulations below still work.",
+  "@inst.tdev.rh.planOff": {
+    "description": "A rehearsal whose lesson plan cannot be read because lesson planning is switched off."
+  },
+  "inst.tdev.rh.plans": "Your lesson plans",
+  "@inst.tdev.rh.plans": {
+    "description": "Heading of the lesson plans to rehearse."
+  },
+  "inst.tdev.rh.noPlans": "No lesson plans yet. Make one under Teaching, or rehearse a lesson without a plan.",
+  "@inst.tdev.rh.noPlans": {
+    "description": "No lesson plan to rehearse."
+  },
+  "inst.tdev.rh.published": "Published",
+  "@inst.tdev.rh.published": {
+    "description": "A published plan."
+  },
+  "inst.tdev.rh.draft": "Draft",
+  "@inst.tdev.rh.draft": {
+    "description": "A draft plan."
+  },
+  "inst.tdev.rh.phases": "{n, plural, one {# phase} other {# phases}}",
+  "@inst.tdev.rh.phases": {
+    "description": "How many phases a plan has."
+  },
+  "inst.tdev.rh.rehearse": "Rehearse",
+  "@inst.tdev.rh.rehearse": {
+    "description": "Button: rehearse this lesson."
+  },
+  "inst.tdev.rh.noPlan": "A lesson without a plan",
+  "@inst.tdev.rh.noPlan": {
+    "description": "Fold: a lesson without a plan."
+  },
+  "inst.tdev.rh.lesson": "The lesson",
+  "@inst.tdev.rh.lesson": {
+    "description": "Field: the lesson’s title."
+  },
+  "inst.tdev.rh.mine": "Your rehearsals",
+  "@inst.tdev.rh.mine": {
+    "description": "Heading of the teacher’s rehearsals."
+  },
+  "inst.tdev.rh.done": "Done",
+  "@inst.tdev.rh.done": {
+    "description": "A rehearsal fully practised."
+  },
+  "inst.tdev.rh.practised": "Practised: {done} of {n}",
+  "@inst.tdev.rh.practised": {
+    "description": "Simulations of a rehearsal done."
+  },
+  "inst.tdev.rh.stepsLabel": "Phases",
+  "@inst.tdev.rh.stepsLabel": {
+    "description": "Label of the phases’ numbered buttons."
+  },
+  "inst.tdev.rh.stepN": "Phase {n}: {title}",
+  "@inst.tdev.rh.stepN": {
+    "description": "A phase’s number button."
+  },
+  "inst.tdev.rh.phaseTitle": "{n} · {title}",
+  "@inst.tdev.rh.phaseTitle": {
+    "description": "Heading of a phase."
+  },
+  "inst.tdev.rh.yourRun": "Your run",
+  "@inst.tdev.rh.yourRun": {
+    "description": "Heading and step: the timed run."
+  },
+  "inst.tdev.rh.clock": "Time in this phase",
+  "@inst.tdev.rh.clock": {
+    "description": "Label of the clock."
+  },
+  "inst.tdev.rh.planned": "{n, plural, one {of # min} other {of # min}}",
+  "@inst.tdev.rh.planned": {
+    "description": "The phase’s minutes planned, beside the clock."
+  },
+  "inst.tdev.rh.over": "{n, plural, one {# min over} other {# min over}}",
+  "@inst.tdev.rh.over": {
+    "description": "Minutes over in a phase."
+  },
+  "inst.tdev.rh.startClock": "Start the clock",
+  "@inst.tdev.rh.startClock": {
+    "description": "Button: start the clock."
+  },
+  "inst.tdev.rh.pause": "Pause",
+  "@inst.tdev.rh.pause": {
+    "description": "Button: pause the clock."
+  },
+  "inst.tdev.rh.noText": "No notes for this phase.",
+  "@inst.tdev.rh.noText": {
+    "description": "A phase with no text."
+  },
+  "inst.tdev.rh.items": "{n, plural, one {# exercise} other {# exercises}}",
+  "@inst.tdev.rh.items": {
+    "description": "Items a phase uses."
+  },
+  "inst.tdev.rh.outcomes": "{n, plural, one {# outcome} other {# outcomes}}",
+  "@inst.tdev.rh.outcomes": {
+    "description": "Outcomes a phase serves."
+  },
+  "inst.tdev.rh.next": "Next phase",
+  "@inst.tdev.rh.next": {
+    "description": "Button: the next phase."
+  },
+  "inst.tdev.rh.finish": "Finish run",
+  "@inst.tdev.rh.finish": {
+    "description": "Button on the last phase."
+  },
+  "inst.tdev.rh.col.phase": "Phase",
+  "@inst.tdev.rh.col.phase": {
+    "description": "Column: phase."
+  },
+  "inst.tdev.rh.col.planned": "Planned",
+  "@inst.tdev.rh.col.planned": {
+    "description": "Column: minutes planned."
+  },
+  "inst.tdev.rh.col.you": "You",
+  "@inst.tdev.rh.col.you": {
+    "description": "Column: time spent."
+  },
+  "inst.tdev.rh.ranOver": "{n, plural, one {{title} ran # min over.} other {{title} ran # min over.}}",
+  "@inst.tdev.rh.ranOver": {
+    "description": "The phase that ran most over."
+  },
+  "inst.tdev.rh.inTime": "Every phase within its minutes.",
+  "@inst.tdev.rh.inTime": {
+    "description": "Every phase within its minutes."
+  },
+  "inst.tdev.rh.notTimed": "Start the clock in a phase to time your run.",
+  "@inst.tdev.rh.notTimed": {
+    "description": "The run was not timed."
+  },
+  "inst.tdev.rh.again": "Run again",
+  "@inst.tdev.rh.again": {
+    "description": "Button: time the run again."
+  },
+  "inst.tdev.rh.noPhases": "This plan has no phases yet.",
+  "@inst.tdev.rh.noPhases": {
+    "description": "A plan without phases."
+  },
+  "inst.tdev.rh.practise": "Practise before the lesson",
+  "@inst.tdev.rh.practise": {
+    "description": "Heading of the rehearsal’s simulations."
+  },
+  "inst.tdev.rh.practiseSub": "Short simulations of the teaching moves this lesson uses.",
+  "@inst.tdev.rh.practiseSub": {
+    "description": "Line under it."
+  },
+  "inst.tdev.rh.see": "See",
+  "@inst.tdev.rh.see": {
+    "description": "Button: see a finished run."
+  },
+  "inst.tdev.rh.status.open": "Not yet",
+  "@inst.tdev.rh.status.open": {
+    "description": "A simulation not started."
+  },
+  "inst.tdev.rh.status.running": "Under way",
+  "@inst.tdev.rh.status.running": {
+    "description": "A simulation under way."
+  },
+  "inst.tdev.rh.status.completed": "Done",
+  "@inst.tdev.rh.status.completed": {
+    "description": "A simulation done."
+  },
+  "inst.tdev.sim.tone.best": "Best",
+  "@inst.tdev.sim.tone.best": {
+    "description": "A branch: the best move."
+  },
+  "inst.tdev.sim.tone.good": "Helps",
+  "@inst.tdev.sim.tone.good": {
+    "description": "A branch that helps."
+  },
+  "inst.tdev.sim.tone.weak": "Does not help",
+  "@inst.tdev.sim.tone.weak": {
+    "description": "A branch that does not help."
+  },
+  "inst.tdev.failure.proactive_interference": "An older idea gets in the way",
+  "@inst.tdev.failure.proactive_interference": {
+    "description": "A kind of failure (error ontology): an older idea gets in the way."
+  },
+  "inst.tdev.failure.analogy_overreach": "An analogy stretched too far",
+  "@inst.tdev.failure.analogy_overreach": {
+    "description": "A kind of failure: an analogy stretched too far."
+  },
+  "inst.tdev.failure.rule_misfire": "A rule used where it does not apply",
+  "@inst.tdev.failure.rule_misfire": {
+    "description": "A kind of failure: a rule used where it does not apply."
+  },
+  "inst.tdev.sim.toRehearsal": "Back to the rehearsal",
+  "@inst.tdev.sim.toRehearsal": {
+    "description": "Link from a finished simulation back to its rehearsal."
+  },
+  "inst.tdev.diag.hidden": "The learner’s idea:",
+  "@inst.tdev.diag.hidden": {
+    "description": "Before the hidden misconception, in the result of a diagnosis."
   }
 }

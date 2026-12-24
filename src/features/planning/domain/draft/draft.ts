@@ -5,7 +5,7 @@
  * it, and publishing it is the approval.
  */
 import type { AxisId, PedagogyRelease } from '../../../../contracts/pedagogy.ts';
-import type { LessonPlan, PlanPedagogy, PlanTemplate } from '../../../../contracts/planning.ts';
+import type { LessonPlan, PlanPedagogy, PlanTemplate, ReviewStatus } from '../../../../contracts/planning.ts';
 import type { OversightItem } from '../../../../contracts/audit.ts';
 import { pedagogyProblems, type PedagogyProblem } from '../lesson/plan.ts';
 import { applyTemplate, setAxis } from '../lesson/templates.ts';
@@ -36,11 +36,14 @@ export function draftPedagogy(
   return { pedagogy: p, problems };
 }
 
-export type ReviewStatus = 'awaiting_approval' | 'approved';
+export type { ReviewStatus } from '../../../../contracts/planning.ts';
 
-/** Where a draft's review stands: approved once a person published it (who and when), awaiting until then. */
+/**
+ * Where a draft's review stands: approved once a person published it (who and when); rejected once a manager rejected
+ * its review item (phase-3 review S1-03); discarded once a person discarded it; awaiting until then.
+ */
 export function reviewOf(
-  plan: Pick<LessonPlan, 'aiRef' | 'status' | 'publishedBy' | 'publishedAt'>,
+  plan: Pick<LessonPlan, 'aiRef' | 'aiRejected' | 'status' | 'publishedBy' | 'publishedAt'>,
   pending: readonly Pick<OversightItem, 'id' | 'kind' | 'resultRef'>[],
 ): { ref: string; status: ReviewStatus; queueItem: string | null; approvedBy: string | null; approvedAt: number | null } | null {
   if (plan.aiRef === null) return null;
@@ -48,8 +51,8 @@ export function reviewOf(
   const item = pending.find(i => i.kind === 'review' && i.resultRef === plan.aiRef);
   return {
     ref: plan.aiRef,
-    status: approved ? 'approved' : 'awaiting_approval',
-    queueItem: !approved && item ? item.id : null,
+    status: approved ? 'approved' : plan.status === 'discarded' ? 'discarded' : plan.aiRejected ? 'rejected' : 'awaiting_approval',
+    queueItem: plan.status === 'draft' && item ? item.id : null,
     approvedBy: approved ? plan.publishedBy : null,
     approvedAt: approved ? plan.publishedAt : null,
   };

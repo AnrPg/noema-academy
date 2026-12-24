@@ -1,0 +1,96 @@
+# the runner: the noema-api image started as `noema runner` (docker/entrypoint.sh). One replica is enough (a run is a
+# pod of its own; the sweeper is safe to run twice).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noema-runner
+  labels:
+    app: noema-runner
+    app.kubernetes.io/name: noema-runner
+    app.kubernetes.io/component: runner
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: noema-runner
+  template:
+    metadata:
+      labels:
+        app: noema-runner
+        app.kubernetes.io/name: noema-runner
+        app.kubernetes.io/component: runner
+    spec:
+      serviceAccountName: noema-runner
+      # the runner talks to the Kubernetes API with this account's token
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: noema-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner
+          image: ghcr.io/anrpg/noema-api
+          imagePullPolicy: IfNotPresent
+          args: ["runner"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: NOEMA_RUNNER_BACKEND
+              value: kubernetes
+            # the cluster's gVisor RuntimeClass (the cluster admin names it); empty = none (k3d only)
+            - name: NOEMA_RUNNER_RUNTIME_CLASS
+              value: gvisor
+            # the run pods pull ghcr.io/anrpg/noema-run-<lang> with the same pull secret as this pod
+            - name: NOEMA_RUNNER_IMAGE_PULL_SECRET
+              value: noema-pull-secret
+            - name: NOEMA_RUNNER_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            # the HMAC key the API signs its calls with (Noema-Runner-Signature); the same value in the API's environment
+            - name: NOEMA_RUNNER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: noema-runner
+                  key: NOEMA_RUNNER_SECRET
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

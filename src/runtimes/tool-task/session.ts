@@ -18,6 +18,15 @@ export interface TaskStep {
   readonly needs: ToolEnvironment | null;
   /** a key: what the step's result looks like, for a learner who only watches it (LocalStack and a step that needs a real account) */
   readonly expected: string | null;
+  /** terminal@1: the command the step's Paste puts at the prompt (one line, never translated, never run by itself) */
+  readonly command: string | null;
+}
+
+/** terminal@1: the workspace the task opens (its image, its starting files, where the shell starts) */
+export interface TaskWorkspace {
+  readonly image: string;
+  readonly files: Readonly<Record<string, string>>;
+  readonly cwd: string | null;
 }
 
 export interface TaskModel {
@@ -34,6 +43,10 @@ export interface TaskModel {
   readonly pass: number | undefined;
   /** the author's fixed read-only queries (Databricks SQL), as the pack declares them */
   readonly queries: readonly ToolQuery[];
+  /** terminal@1's (and desktop@1's) workspace, or null for every other tool */
+  readonly workspace: TaskWorkspace | null;
+  /** the workspace is a streamed desktop (desktop@1, docs/TOOL_TASKS.md §20) */
+  readonly desktop: boolean;
 }
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -54,7 +67,10 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     checks: strs(s.checks),
     needs: typeof s.needs === 'string' && (known as readonly string[]).includes(s.needs) ? (s.needs as ToolEnvironment) : null,
     expected: typeof s.expected === 'string' ? s.expected : null,
+    command: typeof s.command === 'string' && s.command && !/[\r\n]/.test(s.command) ? s.command : null,
   }));
+  const w = isObj(act.workspace) ? act.workspace : null;
+  const wfiles = w && isObj(w.files) ? w.files : {};
   return {
     id: act.id,
     tool,
@@ -68,6 +84,15 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
     checks: act.checks.filter(isObj) as unknown as Assertion[],
     pass: typeof act.pass === 'number' ? act.pass : undefined,
     queries: readQueries(act.queries),
+    workspace:
+      desc.workspace && w
+        ? {
+            image: typeof w.image === 'string' ? w.image : desc.desktop ? 'desktop' : 'workspace',
+            files: Object.fromEntries(Object.entries(wfiles).filter((e): e is [string, string] => typeof e[1] === 'string')),
+            cwd: typeof w.cwd === 'string' && w.cwd ? w.cwd : null,
+          }
+        : null,
+    desktop: !!desc.desktop,
   };
 }
 
@@ -196,7 +221,8 @@ export interface TaskSession {
   /** make the task's starting state (LocalStack only: Noema creates nothing in a learner's own account) */
   prepare(): AsyncResult<PrepareReceipt>;
   /** observe the tool and grade every check: closes the steps whose checks hold and moves to the first open one */
-  check(): AsyncResult<LastCheck>;
+  /** scope: where inside the tool to look (terminal@1: the learner's workspace) */
+  check(o?: { readonly scope?: string }): AsyncResult<LastCheck>;
   /** remove what prepare made */
   reset(): AsyncResult<void>;
   /** the state to keep (the activity protocol's "state") and to start from again */
@@ -284,7 +310,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
         if (r.ok) receipt = r.value;
         return r;
       }),
-    check: () =>
+    check: (o = {}) =>
       once(async () => {
         const graded = gradedChecks(task, environment);
         if (!graded.length)
@@ -294,6 +320,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
           tool: task.tool,
           environment,
           ...(task.region ? { region: task.region } : {}),
+          ...(o.scope ? { scope: o.scope } : {}),
           assertions: graded,
           ...(task.queries.length ? { queries: task.queries } : {}),
           hintsUsed: used(),

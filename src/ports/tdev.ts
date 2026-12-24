@@ -1,17 +1,13 @@
 /**
- * TrainingStore (plans TD0-BASE and LX-TDX, docs/adr/062, 063): a teacher's rehearsals and simulations, and the tenant's
- * switch for teacher development. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named
+ * TrainingStore (plans TD0-BASE and LX-TDX, docs/adr/062, 063): a teacher's rehearsals and simulations (the tenant's
+ * switch for teacher development is a feature switch: src/ports/features.ts). It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named
  * there; row-level security (TABLE_POLICIES in src/contracts/authz.ts, cloud/sql/institutions/034_teacher_dev.sql)
- * decides: a person reads and writes only their own rehearsals and runs (no manager, no head teacher, nobody else); every
- * member reads the tenant's switch, its managers set it. Nothing is ever deleted but by erasure.
+ * decides: a person reads and writes only their own rehearsals and runs (no manager, no head teacher, nobody else).
+ * Nothing is ever deleted but by erasure.
  */
-import type { Rehearsal, Simulation, TdevSwitch } from '../contracts/tdev.ts';
+import type { Rehearsal, Simulation } from '../contracts/tdev.ts';
 
 export interface TrainingStore {
-  /** The tenant's switch (null: never set, the default applies). */
-  switchOf(tenantId: string): Promise<TdevSwitch | null>;
-  /** Set it (refused unless the person manages the tenant). */
-  setSwitch(s: TdevSwitch): Promise<void>;
   /** Keep a new rehearsal (refused unless it is the person's own). */
   addRehearsal(r: Rehearsal): Promise<void>;
   /** One of the person's rehearsals (null: none, or another's). */

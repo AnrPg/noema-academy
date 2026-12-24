@@ -45,6 +45,7 @@ import {
   type Json,
   type ToolEnvironment,
 } from '../../../contracts/tool-task.ts';
+import { ownerKey } from '../../../contracts/workspaces.ts';
 import { queryProblems, type ToolQuery } from '../../../contracts/tool-sql.ts';
 import type { RateLimiter } from '../../../ports/rate-limit.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -219,6 +220,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       const why = hostProblem(input.host, desc.apiHosts);
       if (why) return err(new NoemaError('input.invalid', `host: ${why}`, { params: { path: '/host', rule: 'tool.host' } }));
     }
+    if (desc.workspace && input.scope === undefined)
+      return err(new NoemaError('input.invalid', `${input.tool} needs the workspace to look in (scope)`, { params: { path: '/scope' } }));
     if (input.scope !== undefined && !(desc.scopePattern && new RegExp(desc.scopePattern).test(input.scope)))
       return err(new NoemaError('input.invalid', `${input.tool} takes no such scope`, { params: { path: '/scope' } }));
     const qwhy = queryProblems(queries, desc.queries);
@@ -243,6 +246,8 @@ export function handleToolTaskOperations(bus: OperationBus, d: ToolCheckDeps): v
       ...(input.region ? { region: input.region } : {}),
       ...(input.host ? { host: input.host } : {}),
       ...(input.scope ? { scope: input.scope } : {}),
+      // a terminal workspace (terminal@1) must be the asker's own: the runner refuses another's as closed
+      ...(desc.workspace ? { owner: ownerKey(person) } : {}),
       ...(queries?.length && parts.includes('sql') ? { queries } : {}),
       ...(credential ? { credential } : {}),
       ...(signal ? { signal } : {}),

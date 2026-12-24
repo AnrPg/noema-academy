@@ -87,6 +87,42 @@ test('dialogue@1: a run folds from seed and actions; the best moves score 10 000
   assert.ok(opening.size > 1, 'the seed decides the variant and the order');
 });
 
+test('dialogue@1: a criterion no beat met tells apart is not measured: it stays out of the total and of the criteria (review S2-16, round 2 S2-R2-10)', () => {
+  const flat: DialogueScenario = {
+    ...dialogue,
+    criteria: [
+      { id: 'c', label: t('C') },
+      { id: 'flat', label: t('Flat') },
+    ],
+    beats: [
+      beat('b1', [
+        { c: 2, flat: 1 },
+        { c: -2, flat: 1 },
+      ]),
+      beat('b2', [{ c: 1 }, { c: -1 }]),
+    ],
+  };
+  assert.deepEqual(dialogueEngine.result(flat, null, 11, ['o1', 'o1'], null), { criteria: { c: 0 }, total: 0 });
+});
+
+test('dialogue@1: the debrief maps every branch of each beat met, in the order the run offered them, yours among them', () => {
+  const view = dialogueEngine.view(dialogue, null, 11, [], 'en') as unknown as { options: { id: string }[] };
+  const d = dialogueEngine.debrief(dialogue, null, 11, ['o2', 'o0'], null, 'en') as {
+    steps: { chose: { id: string }; options: { id: string; feedback: string; tone: string }[] }[];
+  };
+  assert.equal(d.steps.length, 2);
+  const first = d.steps[0];
+  assert.ok(first, 'the run has a first step');
+  assert.deepEqual(
+    first.options.map(o => o.id),
+    view.options.map(o => o.id),
+  );
+  const tones = Object.fromEntries(first.options.map(o => [o.id, o.tone]));
+  assert.deepEqual(tones, { o0: 'best', o1: 'weak', o2: 'weak' }, 'the best move, and moves that do not help');
+  assert.equal(first.chose.id, 'o2');
+  assert.equal(first.options.find(o => o.id === 'o1')?.feedback, 'after 1', 'a branch not taken says what it leads to');
+});
+
 const item = (id: string, answer: number) => ({
   id,
   type: 'mcq' as const,
@@ -150,5 +186,42 @@ test('diagnosis@1: two different good probes both earn full credit; a blind prob
   assert.ok(wrong && !('rule' in wrong));
   assert.equal(wrong.criteria['accuracy'], 0);
   assert.deepEqual(diagnosisEngine.check(diag, lib, seed, ['p1', 'p1']), { rule: 'asked' });
+  assert.deepEqual(
+    (diagnosisEngine.view(diag, lib, seed, [], 'en') as unknown as { failures: string[] }).failures,
+    ['analogy_overreach', 'proactive_interference'],
+    'the view offers the failure subtypes of the whole library, never only the hidden one’s',
+  );
   assert.deepEqual(diagnosisEngine.result(diag, lib, seed, ['p1'], { ...answer, predictions: [] }), { rule: 'predictions' });
+});
+
+test('diagnosis@1: the learner sometimes has the right idea, and "no misconception" is then the right diagnosis', () => {
+  const hiddenOf = (s: number) => (diagnosisEngine.debrief(diag, lib, s, [], null, 'en') as { hidden: { id: string } }).hidden.id;
+  const seeds = Array.from({ length: 300 }, (_, s) => s);
+  const counts = new Map<string, number>();
+  for (const s of seeds) counts.set(hiddenOf(s), (counts.get(hiddenOf(s)) ?? 0) + 1);
+  assert.deepEqual([...counts.keys()].sort(), ['ll', 'none', 'sl'], 'the right idea is drawn too');
+  assert.ok((counts.get('none') ?? 0) > 60, 'about one in three (1 in n + 1): ' + String(counts.get('none')));
+  const seed = seeds.find(s => hiddenOf(s) === 'none') ?? 0;
+  const v = diagnosisEngine.view(diag, lib, seed, [], 'en') as unknown as {
+    reconstruction: { id: string }[];
+    judgements: unknown[];
+  };
+  const key: Record<string, number> = { p1: 1, p2: 1, p3: 2, p4: 0, blind: 1 };
+  const answer = {
+    hypothesis: 'none',
+    predictions: v.reconstruction.map(i => key[i.id] ?? 0),
+    judgements: v.judgements.map(() => true),
+  };
+  const r = diagnosisEngine.result(diag, lib, seed, [], answer);
+  assert.ok(r && !('rule' in r));
+  assert.equal(r.criteria['accuracy'], 10_000);
+  assert.equal(r.criteria['reconstruction'], 10_000, 'the learner answers the key: predicting the key is right');
+  const over = diagnosisEngine.result(diag, lib, seed, [], { ...answer, hypothesis: 'll' });
+  assert.ok(over && !('rule' in over));
+  assert.equal(over.criteria['accuracy'], 0, 'over-diagnosis is wrong');
+  const d = diagnosisEngine.debrief(diag, lib, seed, [], answer, 'en') as {
+    hidden: { id: string; wrong: string; remediation: unknown[] };
+    failures: unknown[];
+  };
+  assert.deepEqual([d.hidden.id, d.hidden.wrong, d.hidden.remediation, d.failures], ['none', '', [], []]);
 });

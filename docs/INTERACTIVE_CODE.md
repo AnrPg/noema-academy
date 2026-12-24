@@ -332,3 +332,105 @@ then), and the chosen tab stays chosen across Runs. `sqlInfo` is not asked after
 setup: Plan and Schema then say why they are empty. Stop ends a `sqlInfo` still working (`SandboxRunner.stop()`, or the
 `AbortSignal` its caller passes as `sqlInfo(setup, query, { signal })`), and so does a new Run. The pure parts of the view (the
 plan's tree, a step's hint, a name as SQL reads it) live in `src/runtimes/code/sqlplan.ts`, so the runner never imports the view.
+
+## The server runner (phase 4a)
+
+The languages a browser cannot run — Go, Rust, Java, C, C++, C#, Kotlin, Ruby, PHP, R, Bash, and Python with PyTorch,
+TensorFlow, JAX or PySpark (`python-ml`) — run on our server, in the service `noema runner` (`docs/adr/072-server-runner.md`).
+Each run gets its own container under gVisor, with no network, the language's limits, and is removed after. The browser's
+code@1 runtime and the workshop do not send these languages there yet: the screens come in a later step, chosen by the owner.
+
+**Where each language runs** is one table, `RUN_LANGUAGES` in `src/contracts/code-runner.ts`: `where: 'browser'` (exactly the
+languages of code@1's validator, `CODE_LANGS`) or `where: 'server'`, with the server language's image, entry file, file
+extensions and limits.
+
+| Limit | Default | Notes |
+|---|---|---|
+| run time | 10 s | wall clock; `python-ml` 30 s |
+| compile time | 30 s | none for Ruby, PHP, R, Bash, `python-ml` |
+| CPU | 1 core | `python-ml` 2 |
+| memory | 256 MB | Java, Kotlin, C#, Rust, R 512 MB; `python-ml` 2 GB |
+| processes | 64 | Java, Kotlin, C# 128 (on Kubernetes the node's `podPidsLimit`) |
+| output | 64 KB of each stream | cut and marked `truncated` |
+| files | 900 KB with stdin and args | at most 64 files, safe relative paths |
+| /work and /tmp | 64 MB each | /tmp allows exec: the entry compiles there |
+
+A job may ask for less than its language allows (`limits`), never for more.
+
+**The operation** `code.run_server` (on the API, for a signed-in learner; `docs/api/code.md`) takes `language`, `files` as
+`[{path, text}]`, and optionally `entry`, `stdin`, `args`, `limits` and `activityId`, and answers the RunResult: `phase`
+(`compile` or `run`), `exitCode` (null when the program was killed), `signal`, `stdout`, `stderr`, `truncated`, `timedOut`,
+`oom`, `wallMs`, `compileMs`, `runMs`. A compile error, a non-zero exit, a timeout or running out of memory are results, not
+errors. Each person may start 30 runs in 10 minutes, two at a time. Without a runner (`NOEMA_RUNNER_URL` unset) or with one that
+does not answer, the answer is `runner.unavailable`, which the learner reads in their language. This port is
+`src/ports/code-runner.ts`, the server's; the browser runners' `CodeRunner` of §6 (`src/runtimes/code/types.ts`) is another.
+
+**The image contract** (the images: `cloud/runner/images/`, their shared entry `noema-run`): the job's files are in `/in`, read-only
+to the program, with `.stdin`, `.args` (a JSON array of strings) and `.entry` (the main file) beside them; the entry copies the
+files to `/work`, compiles, runs within `NOEMA_COMPILE_TIMEOUT_S` and `NOEMA_RUN_TIMEOUT_S`, lets the program's output through,
+and writes last on stderr a newline and the line `NOEMA-RESULT {"phase":…,"exitCode":…,"compileMs":…,"runMs":…}`, which the
+runner removes and reads.
+
+**Running it locally.** `node tests/runner_docker.js` builds a small test image (`noema-run-test:local`, a `sh` entry that keeps
+the contract), runs the Sandboxes contract against Docker and the runner over HTTP with its signature, under runsc when the Docker
+Engine has it, and skips with a message when no Docker daemon answers. The settings of the runner and of the API:
+
+| Setting | Where | What |
+|---|---|---|
+| `NOEMA_RUNNER_URL`, `NOEMA_RUNNER_SECRET` | API | the runner's address inside the cluster and the shared key (at least 32 characters); unset: `runner.unavailable` |
+| `NOEMA_RUNNER_SECRET` | runner | the same key: every `POST /v1/run` carries `Noema-Runner-Signature` (HMAC-SHA256, 60 s, each signature once) |
+| `NOEMA_RUNNER_BACKEND` | runner | `docker` (default) or `kubernetes` |
+| `NOEMA_RUNNER_MAX_RUNS`, `NOEMA_RUNNER_QUEUE` | runner | runs at once (default 8) and jobs waiting (default twice that); past both `runner.busy` |
+| `NOEMA_RUNNER_IMAGE_PREFIX`, `NOEMA_RUNNER_IMAGE_TAG`, `NOEMA_RUNNER_IMAGES` | runner | the images (`ghcr.io/anrpg/noema-run-<image>:1`), and per-language references `lang=ref,…` |
+| `NOEMA_RUNNER_DOCKER_SOCKET`, `NOEMA_RUNNER_DOCKER_RUNTIME` | runner, Docker | the Engine's socket; `runsc` for gVisor |
+| `NOEMA_RUNNER_NAMESPACE`, `NOEMA_RUNNER_RUNTIME_CLASS`, `NOEMA_RUNNER_KUBECONFIG`, `NOEMA_RUNNER_IMAGE_PULL_SECRET`, `NOEMA_RUNNER_K8S_SPLIT_STREAMS` | runner, Kubernetes | the namespace (default the pod's), the RuntimeClass (default `gvisor`, empty for k3d), a kubeconfig outside the cluster, the run pods' pull secret, `1` where the cluster splits a pod's log into stdout and stderr |
+
+### The server runner: the screens (added 2026-12-24)
+
+The owner picked the screens (questions 1 and 2 of the mockups): code@1 and the code workshop now send the server languages
+that have an image (`SERVER_LANGUAGES_READY` in `src/contracts/code-runner.ts`: Go, Rust, Java, C, C++, Ruby, PHP, R, Bash) to
+`code.run_server`, through the device's operations client (`src/composition/code-server.ts`: the site's `apiUrl` and the
+signed-in learner's token). C#, Kotlin and `python-ml` follow when their images are built.
+
+**Choosing a language (1 A).** The workshop's language list has two groups, "In your browser" (Python, JavaScript, TypeScript,
+SQL) and "☁ On our server". A server language keeps the cloud mark beside the list once picked, with an ⓘ that gives its
+limits from `RUN_LANGUAGES` (run and compile time, memory, output). A code@1 activity has one language and no list: an
+activity in a server language shows the line "☁ <Language> runs on our server." with the same ⓘ above its editor.
+
+**A run (2 B): one status line in the console's header.** While the run waits, "Running on our server…" with a spinner; the
+operation answers once, so the phases come with the answer: "Done · exit 0 · run 0.4 s", and its ⓘ gives "Queued … s ·
+compiled in … s · ran in … s" (queued is the time the learner waited less the compile and run times). The other endings, each
+with an ⓘ that says why:
+
+| Ending | The line |
+|---|---|
+| a non-zero exit | Ended with exit code N |
+| a compile error | Compile error · line N, "Go to line N" (the line is marked in the editor and gets the focus); the compiler's message below |
+| the time limit | Stopped at the 10 s limit (the compile limit: Stopped at the 30 s compile limit) |
+| memory | Stopped · memory limit 256 MB |
+| output over 64 KB | Done · output cut at 64 KB, and a mark at the end of the output |
+| 30 runs in 10 minutes | Too many runs: wait N min (two at once: Your other runs are still going) |
+| offline | "<Language> runs on our server: connect to run it.", and the ⓘ names the languages that run in the browser, offline too |
+| not signed in | <Language> runs on our server: sign in to run it. |
+| `runner.unavailable` | <Language> runs on our server, which cannot be reached right now. Try again in a moment. |
+
+The first compile error's line comes from the compiler's text (`src/runtimes/code/compile-errors.ts`: Go, rustc, javac,
+gcc/g++; a linker error has no line). The words are `engine.act.code.srv.*` in every UI language.
+
+**Grading a server language.** code@1's tests for a server language compare the output (`output`, with `stdin`) or the exit
+code (`exitCode`, 0–255), never code: the runner makes one run for each distinct input, at most five, in turn, and a compile
+error ends them all. An item in a server language needs `requiresNetwork: true`, and has no `setup` and no `timeMs` (the
+language's limits apply). `exitCode` is refused for the browser languages.
+
+The browser side is `src/runtimes/code/server.ts` (a `CodeRunner` of §6 over the operation) and `server-line.ts` (the line);
+`tests/workshop.js` K checks the grouped list, the line's endings, the compile error's mark and the offline message at 320 px
+with a fake operation.
+
+## The terminal workspace (phase 4b, added 2026-12-24)
+
+A tool task with `terminal@1` (docs/TOOL_TASKS.md §19) gives the learner a terminal in the browser on a small Linux machine of
+their own on the server runner: bash, git and the usual tools, no network (docs/adr/072 "Phase 4b"). It is not a run: the
+machine keeps its files while the learner works (closed after 15 minutes without typing, or 2 hours), and the terminal comes
+back with its last output after a reconnect. The screen is the owner's pick 3 C, "Terminal first, the step folded": the
+terminal takes the screen, the step is one line above it with Show, and Check my work reads the machine's state. The
+terminal is xterm.js in build/terminal.js, loaded the first time a terminal task opens.

@@ -54,6 +54,12 @@ export interface HandlerOutput<T = unknown> {
    */
   readonly noop?: boolean;
   /**
+   * The ref of what the call produced, made by the server (a draft's: docs/adr/041, 061), for the review item human
+   * oversight leaves (docs/adr/024). Without one the item names the call's correlation id, which the client may choose:
+   * nothing is ever settled by that (phase-3 review S1-02).
+   */
+  readonly oversightRef?: string;
+  /**
    * What a replay of this call answers instead of `data`: a reduced copy without what was read from someone's account
    * (learn.check_tool_task: ok and found per assertion, never `got`; docs/adr/057 "The token rule", review T28). The first
    * answer, and a concurrent duplicate waiting on it, get `data`; the receipt kept for replays holds only this, marked
@@ -70,7 +76,8 @@ export interface OperationBus {
   handled(): readonly string[];
 }
 
-const holds = (scopes: readonly string[], need: string): boolean =>
+/** whether these scopes hold one scope (an exact one, `area:*` or `*`) */
+export const holds = (scopes: readonly string[], need: string): boolean =>
   scopes.includes(need) || scopes.includes(`${need.split(':')[0] ?? ''}:*`) || scopes.includes('*');
 
 /**
@@ -81,7 +88,8 @@ const holds = (scopes: readonly string[], need: string): boolean =>
 export interface CallGuard {
   /** An error stops the call with it (it is not kept as the key's answer). */
   before(d: OperationDescriptor, input: unknown, ctx: CallContext): AsyncResult<void>;
-  after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult): Promise<void>;
+  /** `ref`: the handler's oversightRef (HandlerOutput), the ref a review item names. */
+  after(d: OperationDescriptor, input: unknown, ctx: CallContext, result: OperationResult, ref?: string): Promise<void>;
   /** The call was let through but its handler failed (an error, or a throw): undo what `before` spent. Never fails the call. */
   failed?(d: OperationDescriptor, input: unknown, ctx: CallContext, error: NoemaError): Promise<void>;
 }
@@ -211,7 +219,7 @@ export function createOperationBus(deps: {
         if (deps.guard) {
           // the handler's change is committed: a failing after-step must not answer an error for it
           try {
-            await deps.guard.after(d, input, ctx, result);
+            await deps.guard.after(d, input, ctx, result, out.value.oversightRef);
           } catch {
             return ok(reduce(Object.freeze({ ...result, warnings: [...result.warnings, { code: 'oversight.not_recorded' }] })));
           }

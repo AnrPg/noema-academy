@@ -1,0 +1,332 @@
+/**
+ * The runner's workspace routes (docs/adr/072 "Phase 4b"), every one signed by the API like POST /v1/run (the signature is
+ * over the method, the path WITH its query, the time and the body's hash):
+ *
+ *   POST   /v1/workspaces                      {owner, activity, image, files?, cwd?, streams?, capMs?} → 200 {workspace}
+ *                                              (made or reused; streams and capMs: a desktop's, phase 4c)
+ *   GET    /v1/workspaces/{id}?owner=…         → 200 {workspace}; gone or not the owner's: 410 workspace.closed
+ *   DELETE /v1/workspaces/{id}?owner=…         → 204 (also when it is gone)
+ *   POST   /v1/workspaces/{id}/probe?owner=…   → 200 {snapshot} (terminal@1's observation)
+ *   GET    /v1/workspaces/{id}/terminal?owner=…&cols=…&rows=…   upgraded to a WebSocket: binary frames are the terminal's
+ *                                              bytes, text frames JSON control messages (resize, stay; state, closed)
+ *   GET    /v1/workspaces/{id}/stream/{selkies|kasmvnc}?owner=…   (phase 4c) upgraded to a WebSocket that is the desktop's
+ *                                              own streamer's: the runner opens a tunnel into the sandbox, makes the
+ *                                              handshake there (the sub-protocols the caller offered, KasmVNC's Origin),
+ *                                              answers the caller's with the protocol chosen inside, then joins the two byte
+ *                                              for byte (frames pass unchanged: the caller's masked, the streamer's not)
+ * The owner is a sha256 of the person's id (the API's), so the runner never holds who the learner is.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { NoemaError } from '../kernel/errors.ts';
+import { toProblem } from '../kernel/failure.ts';
+import { WORKSPACE_ID_RE, WORKSPACE_LIM, readClientMessage } from '../contracts/workspaces.ts';
+import type { TerminalSink, WorkspaceManager } from '../features/code-runner/application/workspaces.ts';
+import {
+  acceptHandshake,
+  acceptUpgrade,
+  handshakeOver,
+  isWebSocketHandshake,
+  offeredProtocols,
+  refuseUpgrade,
+  type WsMessage,
+} from '../adapters/websocket/websocket.ts';
+import { STREAM_ENDPOINTS, isStreamKind } from '../contracts/desktops.ts';
+import { SIGNATURE_HEADER, verifyRequest, type ReplayCache } from '../adapters/runner-http/signature.ts';
+
+export const WORKSPACES_PATH = '/v1/workspaces';
+/** a workspace create body is the task's files (≤ 256 KB) and a little more */
+export const MAX_WORKSPACE_BODY = 512 * 1024;
+const ROUTE = /^\/v1\/workspaces(?:\/([a-z0-9]{20})(?:\/(probe|terminal|stream\/(?:selkies|kasmvnc)))?)?$/;
+
+export interface WorkspaceRoutes {
+  /** true when the request was a workspace route (answered here) */
+  handle(req: IncomingMessage, res: ServerResponse): boolean;
+  upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void;
+}
+
+export function workspaceRoutes(o: {
+  readonly manager: WorkspaceManager;
+  readonly secret: string;
+  readonly seen: ReplayCache;
+  readonly now: () => number;
+  readonly draining: () => boolean;
+  readonly log: (level: 'info' | 'warn' | 'error', event: string, attrs?: Record<string, string | number | boolean>) => void;
+}): WorkspaceRoutes {
+  const send = (res: ServerResponse, status: number, body?: unknown, type = 'application/json'): void => {
+    res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+    res.end(body === undefined ? undefined : JSON.stringify(body));
+  };
+  const problem = (res: ServerResponse, e: NoemaError): void => {
+    const p = toProblem(e);
+    send(res, p.status, p, 'application/problem+json');
+  };
+  const signed = (req: IncomingMessage, body: Buffer) => {
+    const h = req.headers[SIGNATURE_HEADER];
+    return verifyRequest(
+      o.secret,
+      Array.isArray(h) ? h[0] : h,
+      { method: req.method ?? 'GET', path: req.url ?? '/', body },
+      o.now(),
+      o.seen,
+    );
+  };
+  const read = (req: IncomingMessage): Promise<Buffer | null> =>
+    new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on('data', (c: Buffer) => {
+        size += c.length;
+        if (size <= MAX_WORKSPACE_BODY) chunks.push(c);
+      });
+      req.on('end', () => {
+        resolve(size > MAX_WORKSPACE_BODY ? null : Buffer.concat(chunks));
+      });
+      req.on('error', reject);
+    });
+  const ownerOf = (url: URL): string => url.searchParams.get('owner') ?? '';
+
+  async function answer(req: IncomingMessage, res: ServerResponse, m: RegExpExecArray, url: URL): Promise<void> {
+    const body = await read(req);
+    if (!body) {
+      problem(res, new NoemaError('input.invalid', 'body too large', { params: { path: '/' }, status: 413 }));
+      return;
+    }
+    const s = signed(req, body);
+    if (!s.ok) {
+      o.log('warn', 'noema.runner.refused', { why: String(s.error.params['why'] ?? '') });
+      problem(res, s.error);
+      return;
+    }
+    const id = m[1];
+    const sub = m[2];
+    if (!id && req.method === 'POST') {
+      if (o.draining()) {
+        problem(res, new NoemaError('runner.busy', 'the runner is stopping: try again', { retryable: true }));
+        return;
+      }
+      let input: {
+        owner?: unknown;
+        activity?: unknown;
+        image?: unknown;
+        files?: unknown;
+        cwd?: unknown;
+        streams?: unknown;
+        capMs?: unknown;
+      };
+      try {
+        input = JSON.parse(body.toString('utf8')) as typeof input;
+      } catch {
+        problem(res, new NoemaError('input.invalid', 'the body is not JSON', { params: { path: '/' } }));
+        return;
+      }
+      const r = await o.manager.open({
+        owner: typeof input.owner === 'string' ? input.owner : '',
+        activity: typeof input.activity === 'string' ? input.activity : '',
+        image: typeof input.image === 'string' ? input.image : '',
+        ...(input.files && typeof input.files === 'object' ? { files: input.files as Record<string, string> } : {}),
+        ...(typeof input.cwd === 'string' ? { cwd: input.cwd } : {}),
+        ...(Array.isArray(input.streams) ? { streams: input.streams.filter(isStreamKind) } : {}),
+        ...(typeof input.capMs === 'number' && Number.isInteger(input.capMs) && input.capMs > 0 ? { capMs: input.capMs } : {}),
+      });
+      if (!r.ok) {
+        o.log(r.error.code === 'sandbox.failed' ? 'error' : 'info', 'noema.runner.workspace_failed', { 'error.code': r.error.code });
+        problem(res, r.error);
+        return;
+      }
+      o.log('info', 'noema.runner.workspace', { image: r.value.image, open: o.manager.load().open });
+      send(res, 200, { workspace: r.value });
+      return;
+    }
+    if (!id) {
+      problem(res, new NoemaError('state.not_found', 'no such route', { status: 404 }));
+      return;
+    }
+    const owner = ownerOf(url);
+    if (!sub && req.method === 'GET') {
+      const r = o.manager.state(id, owner);
+      if (r.ok) send(res, 200, { workspace: r.value });
+      else problem(res, r.error);
+      return;
+    }
+    if (!sub && req.method === 'DELETE') {
+      await o.manager.close(id, owner);
+      res.writeHead(204, { 'cache-control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (sub === 'probe' && req.method === 'POST') {
+      const r = await o.manager.probe(id, owner);
+      if (r.ok) send(res, 200, { snapshot: r.value });
+      else problem(res, r.error);
+      return;
+    }
+    problem(res, new NoemaError('state.not_found', 'no such route', { status: 404 }));
+  }
+
+  /** a desktop's stream: the tunnel, the handshake inside, then the caller's 101 and the two joined */
+  function stream(req: IncomingMessage, socket: Duplex, head: Buffer, id: string, kind: string, url: URL): void {
+    if (!isStreamKind(kind) || !WORKSPACE_ID_RE.test(id) || !isWebSocketHandshake(req)) {
+      refuseUpgrade(socket, 400, 'a WebSocket handshake of a stream (selkies, kasmvnc) was expected');
+      return;
+    }
+    const s = signed(req, Buffer.alloc(0));
+    if (!s.ok) {
+      o.log('warn', 'noema.runner.refused', { why: String(s.error.params['why'] ?? '') });
+      refuseUpgrade(socket, 401, s.error.message, 'runner.signature');
+      return;
+    }
+    socket.on('error', () => {
+      socket.destroy();
+    });
+    void (async () => {
+      const t = await o.manager.stream(id, ownerOf(url), kind);
+      if (!t.ok) {
+        const st = t.error.code === 'workspace.closed' ? 410 : t.error.code === 'input.invalid' ? 400 : 502;
+        refuseUpgrade(socket, st, t.error.message, t.error.code);
+        return;
+      }
+      const tunnel = t.value;
+      const ep = STREAM_ENDPOINTS[kind];
+      const offered = offeredProtocols(req);
+      const inside = await handshakeOver(tunnel, {
+        path: ep.path,
+        ...(ep.origin ? { origin: ep.origin } : {}),
+        ...(offered.length ? { protocols: offered } : {}),
+      });
+      if (!inside.ok || socket.destroyed) {
+        tunnel.close();
+        if (!inside.ok) o.log('warn', 'noema.runner.stream_failed', { kind, status: inside.status });
+        refuseUpgrade(socket, 502, 'the desktop’s stream did not answer', 'sandbox.failed');
+        return;
+      }
+      if (acceptHandshake(req, socket, inside.protocol ? [inside.protocol] : []) === false) {
+        tunnel.close();
+        return;
+      }
+      o.log('info', 'noema.runner.stream', { kind });
+      if (inside.head.length) socket.write(inside.head);
+      if (head.length) tunnel.write(head);
+      tunnel.onData(b => {
+        if (!socket.destroyed) socket.write(b);
+      });
+      socket.on('data', (c: Buffer) => {
+        tunnel.write(c);
+      });
+      let closed = false;
+      const done = (): void => {
+        if (closed) return;
+        closed = true;
+        tunnel.close();
+        socket.destroy();
+      };
+      tunnel.onEnd(done);
+      socket.on('close', done);
+      socket.on('end', done);
+    })().catch(() => {
+      socket.destroy();
+    });
+  }
+
+  return {
+    handle(req, res) {
+      const url = new URL(req.url ?? '/', 'http://runner');
+      const m = ROUTE.exec(url.pathname);
+      if (!m || m[2] === 'terminal' || m[2]?.startsWith('stream/')) return false;
+      answer(req, res, m, url).catch((e: unknown) => {
+        const ne = NoemaError.from(e);
+        o.log('error', 'noema.runner.unhandled', { 'error.code': ne.code });
+        if (!res.headersSent) problem(res, ne);
+        else res.end();
+      });
+      return true;
+    },
+
+    upgrade(req, socket, head) {
+      const url = new URL(req.url ?? '/', 'http://runner');
+      const m = ROUTE.exec(url.pathname);
+      const id = m?.[1];
+      if (m && id && m[2]?.startsWith('stream/')) {
+        stream(req, socket, head, id, m[2].slice('stream/'.length), url);
+        return;
+      }
+      if (!m || m[2] !== 'terminal' || !id || !WORKSPACE_ID_RE.test(id)) {
+        refuseUpgrade(socket, 404, 'no such route', 'state.not_found');
+        return;
+      }
+      const s = signed(req, Buffer.alloc(0));
+      if (!s.ok) {
+        o.log('warn', 'noema.runner.refused', { why: String(s.error.params['why'] ?? '') });
+        refuseUpgrade(socket, 401, s.error.message, 'runner.signature');
+        return;
+      }
+      const owner = ownerOf(url);
+      const st = o.manager.state(id, owner);
+      if (!st.ok) {
+        refuseUpgrade(socket, 410, 'this workspace has closed', 'workspace.closed');
+        return;
+      }
+      const num = (k: string, lo: number, hi: number, d: number): number => {
+        const v = Number(url.searchParams.get(k));
+        return Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d;
+      };
+      const size = {
+        cols: num('cols', WORKSPACE_LIM.minCols, WORKSPACE_LIM.maxCols, 80),
+        rows: num('rows', WORKSPACE_LIM.minRows, WORKSPACE_LIM.maxRows, 24),
+      };
+      const up = acceptUpgrade(req, socket, head, { maxBytes: WORKSPACE_LIM.frameBytes });
+      if (!up) return;
+      const { conn } = up;
+      // what comes before the shell is there waits for it
+      let sink: TerminalSink | null = null;
+      const early: WsMessage[] = [];
+      let gone = false;
+      const take = (msg: WsMessage): void => {
+        if (!sink) {
+          if (early.length < 256) early.push(msg);
+          return;
+        }
+        if (msg.kind === 'binary') sink.input(new Uint8Array(msg.bytes));
+        else {
+          const c = readClientMessage(msg.text);
+          if (c) sink.message(c);
+        }
+      };
+      conn.onMessage(take);
+      conn.onClose(() => {
+        gone = true;
+        sink?.gone();
+      });
+      void o.manager
+        .connect(
+          id,
+          owner,
+          {
+            sendBytes: b => {
+              conn.sendBinary(b);
+            },
+            sendMessage: msg => {
+              conn.sendText(JSON.stringify(msg));
+            },
+            close: (code, reason) => {
+              conn.close(code, reason);
+            },
+          },
+          size,
+        )
+        .then(r => {
+          if (!r.ok) {
+            conn.sendText(JSON.stringify({ t: 'closed', why: 'failed' }));
+            conn.close(4000, r.error.code);
+            return;
+          }
+          sink = r.value;
+          if (gone) {
+            sink.gone();
+            return;
+          }
+          for (const msg of early.splice(0)) take(msg);
+        });
+    },
+  };
+}

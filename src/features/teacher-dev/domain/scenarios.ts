@@ -143,8 +143,11 @@ function dialogueProblems(s: DialogueScenario, out: string[]): void {
       for (const [k, v] of Object.entries(o.effects))
         if (!crit.has(k) || !Number.isInteger(v) || v < -2 || v > 2) out.push(at(`${b.id}.${o.id}: effect ${k}=${String(v)}`));
     }
-    // every criterion must tell the moves of a beat apart somewhere, or it scores nothing
   }
+  // every criterion must tell the moves of a beat apart somewhere, or it scores nothing
+  for (const c of s.criteria)
+    if (!s.beats.some(b => new Set(b.options.map(o => o.effects[c.id] ?? 0)).size > 1))
+      out.push(at(`criteria.${c.id}: no beat tells its moves apart`));
   for (const b of s.beats)
     for (const o of b.options)
       if (o.next !== undefined && o.next !== null && !beats.has(o.next)) out.push(at(`${b.id}.${o.id}: next ${o.next}`));

@@ -4,8 +4,9 @@
 // (revised Bloom, SOLO, Webb's DOK, Fink, Marzano) a sub-axis inside the planning model, every term's item dimensions
 // valid, the added terms there (cognitive conflict and predict–observe–explain, Robinson's task complexity, 4C/ID, DeFT),
 // no difficulty dimension, no graph of relations. The ACL maps a source-shaped snapshot deterministically and lets none
-// of the source's shape through; each release names its source commit, and when the source checkout is there a fresh
-// import from that commit gives the committed bytes. Over the
+// of the source's shape through; each release names its source commit and sha256, the ACL on the committed snapshot of
+// the source (a one-off copy) gives every release's bytes again, and when a local checkout is there a fresh import from
+// that commit does too. Over the
 // operation bus: importing the same release twice is idempotent (one PedagogyCatalogReleased), only a platform operator
 // imports, other content under a kept version is refused, reading and search work in every language, and a proposed
 // correction is announced (CorrectionProposed, ids only) and changes nothing until it is approved into a new release.
@@ -50,13 +51,15 @@ function snapshot() {
 (async () => {
   const { AXIS_IDS, OBJECTIVE_TAXONOMY } = await src('contracts/pedagogy.ts');
   const { releaseProblems, releaseHash, itemSchema } = await src('features/pedagogy/domain/catalog.ts');
+  const { releaseWarnings } = await src('features/pedagogy/domain/release-warnings.ts');
   const { handlePedagogyOperations } = await src('features/pedagogy/application/catalog.ts');
   const { defaultRegistry } = await src('contracts/operations/index.ts');
   const { createOperationBus } = await src('features/platform/application/operation-bus.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
-  const { aclRelease, slug } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
+  const { aclRelease, slug, translate } = await import(path.join(ROOT, 'tools/pedagogy_import/acl.mts'));
+  const { translationsFor } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
   const { SELF_STUDY_POLICY } = await src('features/agents/domain/policy.ts');
   const additions = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pedagogy_import/noema.json'), 'utf8'));
 
@@ -70,7 +73,8 @@ function snapshot() {
   ok(release.version + '.json' === latestFile, 'the file is named by its version');
   const problems = releaseProblems(release);
   ok(problems.length === 0, 'the release is sound: ' + problems.slice(0, 5).join('; '));
-  ok(Buffer.byteLength(JSON.stringify({ release })) < 1 << 20, 'the release fits in one API call (under 1 MB)');
+  const { MAX_RELEASE_BODY } = await src('contracts/pedagogy.ts');
+  ok(Buffer.byteLength(JSON.stringify({ release })) < MAX_RELEASE_BODY, 'the release fits in one call of pedagogy.import_release (docs/adr/029, "Body limits")');
   ok(release.axes.length === 20 && release.axes.every((a, i) => a.id === AXIS_IDS[i]), 'exactly the 20 axes, in order');
   const pm = release.axes.find(a => a.id === 'planning-model');
   ok(pm.subAxes.some(s => s.id === OBJECTIVE_TAXONOMY), 'objective-taxonomy is a sub-axis of planning-model');
@@ -105,6 +109,14 @@ function snapshot() {
   ok(release.bindings.length >= 5 && release.bindings.every(b => byId.has(b.term) && byId.get(b.term).axis !== 'myth'), 'bindings name catalogue terms, never a myth');
   const bloomRules = SELF_STUDY_POLICY.bindings.find(b => b.term === 'retrieval').rules;
   ok(release.bindings.some(b => b.rules.join() === bloomRules.join()), 'a binding carries the run-time policy’s rules');
+  // every reader has a name in their language and a summary (review S2-06): en, el, ru, de and fr for every field, axis,
+  // question, template, term, dimension and value, and an English summary for every term
+  const warnings = releaseWarnings(release);
+  ok(warnings.length === 0, 'the newest release has every name in the five languages and an English summary for every term: ' + warnings.join('; '));
+  const cp = release.dimensions.find(d => d.id === 'cognitive-process');
+  ok(cp && cp.name.el && cp.name.ru && cp.name.de && cp.name.fr && cp.values.every(v => v.name.el && v.name.de), 'dimension and value names are translated (no English inside a Greek check message)');
+  const greekOnly = release.terms.find(t => t.id === 'odd-one-out');
+  ok(greekOnly && greekOnly.summary.el && greekOnly.summary.en && greekOnly.summary.ru && greekOnly.summary.de && greekOnly.summary.fr, 'a term whose source summary is Greek only has it in every language');
   const schema = itemSchema(release, ['revised-bloom-taxonomy', 'predict-observe-explain']);
   ok(schema.conflicts.length === 0 && schema.dimensions.map(d => d.dimension).join() === ['cognitive-process', 'knowledge-type', 'poe-phase'].filter(d => schema.dimensions.some(x => x.dimension === d)).join() && schema.dimensions.length === 3, 'the chosen terms produce the item schema');
 
@@ -128,22 +140,64 @@ function snapshot() {
   ok(!/relations|mergedIds|subcategory|"scope"|"levels"|method-tpr|"note"/.test(leaked), 'none of the source’s shape passes the ACL');
   ok(a1.release.terms.find(t => t.id === 'testing-effect').summary.en === 'Retrieval strengthens memory.', 'a learning unit’s summary comes with its term');
   ok(slug('Bloom’s revised taxonomy') === 'blooms-revised-taxonomy' && slug('Ταξινομία') === 'term', 'ids are slugs of the English name');
+  // translations fill only the languages a text lacks: the source's wording stays; an unknown id is noted
+  const trNotes = [];
+  const tr = translate(a1.release, { from: '0.1.0', terms: { debate: { de: 'Debatte', en: 'NOT USED' }, nope: { de: 'x' } }, summaries: { 'testing-effect': { ru: 'Ру', en: 'NOT USED' } }, dimensions: { 'cognitive-process': { el: 'Γνωστική διεργασία' } } }, trNotes);
+  const deb = tr.terms.find(t => t.id === 'debate');
+  ok(deb.name.de === 'Debatte' && deb.name.en === 'Debate', 'a translation adds a missing language and keeps the source’s own');
+  ok(tr.terms.find(t => t.id === 'testing-effect').summary.en === 'Retrieval strengthens memory.' && tr.terms.find(t => t.id === 'testing-effect').summary.ru === 'Ру', 'a summary’s translation fills only what it lacks');
+  ok(tr.dimensions.find(d => d.id === 'cognitive-process').name.el === 'Γνωστική διεργασία' && trNotes.some(n => n.includes('nope')), 'dimension names are translated; an unknown id is noted');
+  ok(translationsFor('1.0.0', { from: '1.1.0' }) === undefined && translationsFor('1.1.0', { from: '1.1.0' }) !== undefined, 'a release older than the translations is made without them (it stays byte for byte)');
+  { // layers (round 2 S2-R2-08): a later layer corrects an earlier one's text from its release on, older releases keep theirs
+    const file = { layers: [{ from: '1.1.0', terms: { essay: { de: 'Aufsatz', fr: 'Dissertation' } } }, { from: '1.2.0', terms: { essay: { fr: 'Rédaction' } }, summaries: { essay: { el: 'Έκθεση' } } }] };
+    const at11 = translationsFor('1.1.0', file), at12 = translationsFor('1.2.0', file), at13 = translationsFor('1.3.0', file);
+    ok(translationsFor('1.0.0', file) === undefined && at11.terms.essay.fr === 'Dissertation' && at11.summaries === undefined, 'a layer belongs to its release on: 1.1.0 is made without 1.2.0’s');
+    ok(at12.terms.essay.fr === 'Rédaction' && at12.terms.essay.de === 'Aufsatz' && at12.summaries.essay.el === 'Έκθεση' && JSON.stringify(at13) === JSON.stringify(at12), 'a later layer replaces a text in its language and keeps the others');
+  }
   const kept = aclRelease(snapshot(), { ...opts, idmap: { terms: { debate: 'debate-kept' }, templates: {} } });
   ok(kept.release.terms.some(t => t.id === 'debate-kept'), 'an id kept in idmap.json stays');
 
-  // 3. every release records the source commit it was made from; a fresh import from THAT commit gives the committed
-  // bytes (when the source checkout is here: git archive of its history, however far it has moved on)
+  // 3. every release records the source commit it was made from and its sha256. The source is a one-off copy (the owner,
+  // 2026-12-24): tools/pedagogy_import/source-snapshot.json holds what the ACL reads from Little Kenling at that commit, so
+  // CI makes every release again from it and compares the bytes, with no checkout of Little Kenling. Only a local
+  // checkout (local development) adds the fresh import from the commit itself; its absence never fails a run.
   const commits = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/pedagogy_import/sources.json'), 'utf8')).releases;
   ok(files.every(f => /^[0-9a-f]{40}$/.test(commits[f.replace(/\.json$/, '')]?.commit ?? '')), 'every release names the source commit it was made from');
+  for (const f of files) {
+    const v = f.replace(/\.json$/, '');
+    const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    ok(r.version === v && releaseProblems(r).length === 0, `release ${v} is sound and named by its version`);
+    ok(commits[v]?.sha256 === releaseHash(r), `release ${v} has the sha256 sources.json records (${String(commits[v]?.sha256).slice(0, 12)}…)`);
+  }
+  const importer = (...args) =>
+    require('child_process').spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), ...args], {
+      encoding: 'utf8',
+    });
+  const snapshotFile = path.join(ROOT, 'tools/pedagogy_import/source-snapshot.json');
+  const snapshotCommit = fs.existsSync(snapshotFile) ? JSON.parse(fs.readFileSync(snapshotFile, 'utf8')).commit : null;
+  ok(snapshotCommit !== null, 'the committed snapshot of the source is there');
+  // every release made from the snapshot's commit, not only the newest: a new release's inputs (translations.json,
+  // corrections with their `from`) never change an older one
+  const fromSnapshot = files.map(f => f.replace(/\.json$/, '')).filter(v => commits[v]?.commit === snapshotCommit);
+  ok(fromSnapshot.length >= 1, 'at least one release is made from the committed snapshot');
+  for (const version of fromSnapshot) {
+    const r = importer('--version', version, '--check');
+    ok(r.status === 0, `the ACL on the committed snapshot gives the committed release ${version} byte for byte: ` + (r.stderr || r.stdout).trim());
+  }
+  const { correctionsFor } = await import(path.join(ROOT, 'tools/pedagogy_import/import.mts'));
+  {
+    const all = [{ target: 'term', id: 'a', field: 'evidence', value: 'strong' }, { target: 'term', id: 'b', field: 'evidence', value: 'weak', from: '1.2.0' }];
+    ok(correctionsFor('1.1.0', all).length === 1 && correctionsFor('1.2.0', all).length === 2 && correctionsFor('1.10.0', all).length === 2, 'a correction belongs to its release on (by number, not text)');
+  }
   const source = process.env.PEDAGOGY_SOURCE || path.join(ROOT, '..', 'lil_greekling');
   if (fs.existsSync(path.join(source, 'src/domain/ontology/catalog.ts'))) {
-    const r = require('child_process').spawnSync(
-      process.execPath,
-      ['--experimental-strip-types', '--no-warnings', path.join(ROOT, 'tools/pedagogy_import/import.mts'), '--source', source, '--version', release.version, '--check'],
-      { encoding: 'utf8' },
-    );
-    ok(r.status === 0, `a fresh import of the source at ${commits[release.version]?.commit} gives the committed release: ` + (r.stderr || r.stdout).trim());
-  } else console.log('  (no Little Kenling checkout: the fresh import is skipped)');
+    for (const version of files.map(f => f.replace(/\.json$/, ''))) {
+      const r = importer('--source', source, '--version', version, '--check');
+      ok(r.status === 0, `a fresh import of the source at ${commits[version]?.commit} gives the committed release ${version}: ` + (r.stderr || r.stdout).trim());
+    }
+    const snap = importer('--source', source, '--write-snapshot', '--check');
+    ok(snap.status === 0, 'the committed snapshot is what the source gives at its commit: ' + (snap.stderr || snap.stdout).trim());
+  } else console.log('  (no Little Kenling checkout: the fresh import from the source itself is skipped; the committed snapshot was checked)');
 
   // 4. over the operation bus
   let n = 0;
@@ -191,6 +245,21 @@ function snapshot() {
   ok((await search('Таксономия Блума')).includes('revised-bloom-taxonomy'), 'search: Russian');
   ok((await search('conflict', { axis: 'instructional-strategy' }))[0] === 'cognitive-conflict', 'search: on one axis');
   ok((await search('zzzqqq')).length === 0, 'search: nothing for nonsense');
+  // the catalogue's home and the search's filters (UI-3): the axes with their counts, and a search by filters alone
+  const home = await bus.call('pedagogy.list_axes', {}, person('t'));
+  ok(
+    home.ok && home.value.data.axes.length === 20 && home.value.data.axes.reduce((s, a) => s + a.terms, 0) === release.terms.length && home.value.data.fields.length === release.fields.length,
+    'pedagogy.list_axes: the 20 axes, their terms adding up to the release’s, and its fields',
+  );
+  ok(axis.ok && axis.value.data.terms.every(t => typeof t.needs === 'number') && axis.value.data.terms.some(t => t.line?.en && t.line.en.length <= 200), 'pedagogy.get_axis: each term with its line and what it needs from items');
+  const filtered = await bus.call('pedagogy.search_terms', { family: 'teacher', evidence: 'strong', limit: 50 }, person('t'));
+  const famOf = id => release.axes.find(a => a.id === release.terms.find(t => t.id === id)?.axis)?.family;
+  ok(
+    filtered.ok && filtered.value.data.total > 0 && filtered.value.data.hits.every(h => famOf(h.term.id) === 'teacher' && h.term.evidence === 'strong'),
+    `search by filters alone: ${filtered.ok ? filtered.value.data.total : code(filtered)} teacher moves with strong evidence`,
+  );
+  const unrated = await bus.call('pedagogy.search_terms', { q: 'retrieval', evidence: 'unrated' }, person('t'));
+  ok(unrated.ok && unrated.value.data.hits.every(h => h.term.evidence === undefined), 'search: evidence not rated');
 
   // 5. a correction: proposed, announced with ids only, nothing changes until it is approved into a new release
   const before = JSON.stringify((await bus.call('pedagogy.get_term', { term: 'cognitive-conflict' }, person('t'))).value.data.term);

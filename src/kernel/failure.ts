@@ -75,6 +75,14 @@ const RULES: readonly Rule[] = [
   ['tool.credential_missing', f('auth.invalid_token', 'permanent', 401, 'fix_input')],
   ['tool.denied', f('auth.forbidden', 'permanent', 403, 'fix_input')],
   ['tool.unreachable', f('dependency.unavailable', 'transient', 503, 'retry_same_key')],
+  // the server runner (docs/adr/072)
+  ['runner.unavailable', f('dependency.unavailable', 'transient', 503, 'wait_retry')],
+  ['runner.busy', f('dependency.unavailable', 'transient', 503, 'wait_retry')],
+  ['runner.signature', f('auth.invalid_token', 'permanent', 401, 'tell_admin')],
+  ['sandbox.failed', f('dependency.unavailable', 'unknown', 502, 'retry_same_key')],
+  // terminal workspaces (docs/adr/072 "Phase 4b")
+  ['workspace.closed', f('state.not_found', 'permanent', 410, 'stop')],
+  ['workspace.ticket', f('auth.invalid_token', 'permanent', 401, 'reread')],
   // the app's own codes
   ['invariant.failed', f('internal.invariant_violation', 'unknown', 500, 'report')],
   ['internal.unexpected', f('internal.unexpected', 'unknown', 500, 'report')],

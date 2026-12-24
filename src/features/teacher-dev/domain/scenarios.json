@@ -3,7 +3,7 @@
   "scenarios": [
     {
       "id": "wait-time",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "engine": "dialogue@1",
       "minutes": 4,
       "title": {
@@ -193,7 +193,7 @@
                 "de": "Sie sagen „Nein, das ist falsch“ und geben die richtige Antwort.",
                 "fr": "Vous dites « Non, c’est faux » et donnez la bonne réponse."
               },
-              "terms": ["explicit-correction"],
+              "terms": [],
               "effects": {
                 "thinking": -1,
                 "climate": -2
@@ -1099,6 +1099,376 @@
                 "ru": "Одна удивительная демонстрация редко отменяет убеждение, сложившееся за годы.",
                 "de": "Eine überraschende Vorführung erledigt selten eine Vorstellung, die über Jahre gewachsen ist.",
                 "fr": "Une démonstration surprenante règle rarement une croyance bâtie pendant des années."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graded-help",
+      "version": "1.0.0",
+      "engine": "dialogue@1",
+      "minutes": 4,
+      "title": {
+        "en": "Help without taking over",
+        "el": "Βοήθεια χωρίς να πάρετε τη θέση του",
+        "ru": "Помочь, не делая за ученика",
+        "de": "Helfen, ohne abzunehmen",
+        "fr": "Aider sans faire à sa place"
+      },
+      "summary": {
+        "en": "One learner is stuck while the others work. Practise finding where, giving the least help that unblocks them, and taking it away again.",
+        "el": "Ένας μαθητής έχει κολλήσει ενώ οι άλλοι δουλεύουν. Εξασκηθείτε να βρίσκετε πού, να δίνετε τη μικρότερη βοήθεια που τον ξεμπλοκάρει και να την αποσύρετε ξανά.",
+        "ru": "Один ученик застрял, пока остальные работают. Потренируйтесь находить, где именно, давать наименьшую помощь, которая его сдвинет, и снова её убирать.",
+        "de": "Eine Person kommt nicht weiter, während die anderen arbeiten. Üben Sie, herauszufinden, wo es hakt, die kleinste Hilfe zu geben, die weiterhilft, und sie wieder zurückzunehmen.",
+        "fr": "Un apprenant est bloqué pendant que les autres travaillent. Entraînez-vous à trouver où, à donner la plus petite aide qui le débloque, puis à la retirer."
+      },
+      "terms": ["scaffolding", "dynamic-assessment", "worked-example", "think-aloud-modelling", "exit-ticket", "feedback-model"],
+      "criteria": [
+        {
+          "id": "independence",
+          "label": {
+            "en": "The thinking stays theirs",
+            "el": "Η σκέψη μένει δική τους",
+            "ru": "Думает сам ученик",
+            "de": "Das Denken bleibt bei ihnen",
+            "fr": "La réflexion reste la leur"
+          }
+        },
+        {
+          "id": "evidence",
+          "label": {
+            "en": "You see where they are",
+            "el": "Βλέπετε πού βρίσκονται",
+            "ru": "Вы видите, где они",
+            "de": "Sie sehen, wo sie stehen",
+            "fr": "Vous voyez où ils en sont"
+          }
+        }
+      ],
+      "beats": [
+        {
+          "id": "stuck",
+          "variants": [
+            {
+              "id": "equations",
+              "text": {
+                "en": "The class is solving equations on their own. One learner has written nothing on the third one for several minutes.",
+                "el": "Η τάξη λύνει μόνη της εξισώσεις. Ένας μαθητής δεν έχει γράψει τίποτα στην τρίτη εδώ και αρκετά λεπτά.",
+                "ru": "Класс сам решает уравнения. Один ученик уже несколько минут ничего не пишет в третьем.",
+                "de": "Die Klasse löst Gleichungen in Stillarbeit. Eine Person hat seit mehreren Minuten bei der dritten nichts geschrieben.",
+                "fr": "La classe résout seule des équations. Un apprenant n’a rien écrit sur la troisième depuis plusieurs minutes."
+              }
+            },
+            {
+              "id": "paragraph",
+              "text": {
+                "en": "The class is writing a short paragraph. One learner wrote a first sentence and has stopped.",
+                "el": "Η τάξη γράφει μια σύντομη παράγραφο. Ένας μαθητής έγραψε μια πρώτη πρόταση και σταμάτησε.",
+                "ru": "Класс пишет короткий абзац. Один ученик написал первое предложение и остановился.",
+                "de": "Die Klasse schreibt einen kurzen Absatz. Eine Person hat einen ersten Satz geschrieben und hört auf.",
+                "fr": "La classe rédige un court paragraphe. Un apprenant a écrit une première phrase et s’est arrêté."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "do-it",
+              "text": {
+                "en": "Go over and do it for them, explaining each step.",
+                "el": "Πηγαίνετε και το κάνετε εσείς γι’ αυτόν, εξηγώντας κάθε βήμα.",
+                "ru": "Подходите и делаете за него, объясняя каждый шаг.",
+                "de": "Sie gehen hin und machen es vor, Schritt für Schritt erklärt.",
+                "fr": "Vous allez le faire à sa place en expliquant chaque étape."
+              },
+              "terms": [],
+              "effects": {
+                "independence": -2,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "They have the answer but did none of the thinking, and you still do not know where they got stuck.",
+                "el": "Έχει την απάντηση αλλά δεν έκανε καμία σκέψη, κι εσείς ακόμη δεν ξέρετε πού κόλλησε.",
+                "ru": "Ответ у него есть, но думал не он, а вы так и не знаете, где он застрял.",
+                "de": "Die Lösung steht da, aber gedacht hat die Person nicht, und Sie wissen immer noch nicht, wo es hakte.",
+                "fr": "Il a la réponse sans avoir réfléchi, et vous ne savez toujours pas où il a bloqué."
+              }
+            },
+            {
+              "id": "ask",
+              "text": {
+                "en": "Ask them to show you what they have tried and where they stopped.",
+                "el": "Του ζητάτε να σας δείξει τι δοκίμασε και πού σταμάτησε.",
+                "ru": "Просите показать, что он пробовал и где остановился.",
+                "de": "Sie bitten die Person zu zeigen, was sie versucht hat und wo sie aufgehört hat.",
+                "fr": "Vous lui demandez de montrer ce qu’il a essayé et où il s’est arrêté."
+              },
+              "terms": ["dynamic-assessment"],
+              "effects": {
+                "independence": 1,
+                "evidence": 2
+              },
+              "feedback": {
+                "en": "Now you know which step blocks them, so your help can fit that step and nothing more.",
+                "el": "Τώρα ξέρετε ποιο βήμα τον μπλοκάρει, οπότε η βοήθειά σας μπορεί να ταιριάξει σε αυτό το βήμα και σε τίποτα παραπάνω.",
+                "ru": "Теперь вы знаете, какой шаг его останавливает, и помощь может касаться только этого шага.",
+                "de": "Jetzt wissen Sie, welcher Schritt blockiert, und Ihre Hilfe kann genau dort ansetzen.",
+                "fr": "Vous savez maintenant quelle étape le bloque : votre aide peut viser cette étape, et rien de plus."
+              }
+            },
+            {
+              "id": "example",
+              "text": {
+                "en": "Give them a fully worked example of the same kind to copy.",
+                "el": "Του δίνετε ένα πλήρως λυμένο παράδειγμα του ίδιου τύπου για να το αντιγράψει.",
+                "ru": "Даёте полностью решённый пример того же типа, чтобы он по нему сделал.",
+                "de": "Sie geben ein vollständig gelöstes Beispiel derselben Art zum Nachmachen.",
+                "fr": "Vous lui donnez un exemple entièrement résolu du même type à recopier."
+              },
+              "terms": ["worked-example"],
+              "effects": {
+                "independence": 0,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "A worked example helps a beginner, but chosen blind it may miss the step they lack, and copying is not yet doing.",
+                "el": "Ένα λυμένο παράδειγμα βοηθά τον αρχάριο, αλλά διαλεγμένο στα τυφλά μπορεί να μην αγγίζει το βήμα που του λείπει, και η αντιγραφή δεν είναι ακόμη δική του δουλειά.",
+                "ru": "Решённый пример помогает новичку, но выбранный вслепую может не задеть нужный шаг, а списывание — ещё не самостоятельная работа.",
+                "de": "Ein Lösungsbeispiel hilft Anfängern, aber blind gewählt trifft es vielleicht nicht den fehlenden Schritt, und Abschreiben ist noch kein Können.",
+                "fr": "Un exemple résolu aide un débutant, mais choisi à l’aveugle il peut manquer l’étape qui lui fait défaut, et recopier n’est pas encore faire."
+              }
+            },
+            {
+              "id": "wait",
+              "text": {
+                "en": "Leave them alone for now: struggling is how they learn.",
+                "el": "Τον αφήνετε προς το παρόν: μαθαίνει παλεύοντας.",
+                "ru": "Пока оставляете его: пусть помучается, так он учится.",
+                "de": "Sie lassen die Person vorerst allein: Durch Ringen lernt man.",
+                "fr": "Vous le laissez pour l’instant : c’est en cherchant qu’on apprend."
+              },
+              "terms": [],
+              "effects": {
+                "independence": -1,
+                "evidence": -2
+              },
+              "feedback": {
+                "en": "A struggle teaches when there is a way forward; with none they just wait, and you learn nothing about why.",
+                "el": "Η προσπάθεια διδάσκει όταν υπάρχει δρόμος μπροστά· χωρίς αυτόν απλώς περιμένει, κι εσείς δεν μαθαίνετε τίποτα για το γιατί.",
+                "ru": "Трудность учит, когда есть путь вперёд; без него ученик просто ждёт, а вы ничего не узнаёте о причине.",
+                "de": "Ringen lehrt nur, wenn es einen Weg nach vorn gibt; ohne ihn wartet die Person nur, und Sie erfahren nichts über den Grund.",
+                "fr": "La difficulté instruit quand il existe une piste ; sans elle, il attend, et vous n’apprenez rien sur la cause."
+              }
+            }
+          ]
+        },
+        {
+          "id": "hint",
+          "variants": [
+            {
+              "id": "step",
+              "text": {
+                "en": "They show you: everything up to one step is right, and at that step they do not know what to do.",
+                "el": "Σας δείχνει: όλα μέχρι ένα βήμα είναι σωστά, και σε εκείνο το βήμα δεν ξέρει τι να κάνει.",
+                "ru": "Он показывает: всё до одного шага верно, а на этом шаге он не знает, что делать.",
+                "de": "Die Person zeigt es Ihnen: Bis zu einem Schritt ist alles richtig, und dort weiß sie nicht weiter.",
+                "fr": "Il vous montre : tout est juste jusqu’à une étape, et là il ne sait pas quoi faire."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "least",
+              "text": {
+                "en": "Give the smallest hint that could unblock them, a question about that step, and wait.",
+                "el": "Δίνετε τη μικρότερη νύξη που θα μπορούσε να τον ξεμπλοκάρει, μια ερώτηση για εκείνο το βήμα, και περιμένετε.",
+                "ru": "Даёте наименьшую подсказку, которая может помочь, — вопрос об этом шаге — и ждёте.",
+                "de": "Sie geben den kleinsten Hinweis, der weiterhelfen könnte, eine Frage zu genau diesem Schritt, und warten.",
+                "fr": "Vous donnez le plus petit indice qui pourrait le débloquer, une question sur cette étape, et vous attendez."
+              },
+              "terms": ["scaffolding", "wait-time"],
+              "effects": {
+                "independence": 2,
+                "evidence": 1
+              },
+              "feedback": {
+                "en": "Starting from the lightest help and adding more only if needed keeps the thinking theirs and shows how much support they need.",
+                "el": "Όταν ξεκινάτε από την πιο ελαφριά βοήθεια και προσθέτετε μόνο αν χρειαστεί, η σκέψη μένει δική του και βλέπετε πόση στήριξη χρειάζεται.",
+                "ru": "Если начинать с самой лёгкой помощи и добавлять, только когда нужно, думает сам ученик, а вы видите, сколько поддержки ему нужно.",
+                "de": "Mit der leichtesten Hilfe zu beginnen und nur bei Bedarf mehr zu geben, lässt das Denken bei der Person und zeigt, wie viel Unterstützung sie braucht.",
+                "fr": "Commencer par l’aide la plus légère et n’en ajouter que si besoin laisse la réflexion à l’apprenant et montre de combien de soutien il a besoin."
+              }
+            },
+            {
+              "id": "tell",
+              "text": {
+                "en": "Tell them the next step.",
+                "el": "Του λέτε το επόμενο βήμα.",
+                "ru": "Говорите ему следующий шаг.",
+                "de": "Sie sagen den nächsten Schritt an.",
+                "fr": "Vous lui dites l’étape suivante."
+              },
+              "terms": [],
+              "effects": {
+                "independence": -1,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "It unblocks this task, but you did the hard part: the step they lacked is still yours.",
+                "el": "Ξεμπλοκάρει αυτή την άσκηση, αλλά το δύσκολο το κάνατε εσείς: το βήμα που του έλειπε είναι ακόμη δικό σας.",
+                "ru": "Задание сдвинулось, но трудную часть сделали вы: недостающий шаг по-прежнему ваш.",
+                "de": "Die Aufgabe geht weiter, aber das Schwierige haben Sie gemacht: Der fehlende Schritt gehört immer noch Ihnen.",
+                "fr": "La tâche avance, mais vous avez fait le plus dur : l’étape qui lui manquait reste la vôtre."
+              }
+            },
+            {
+              "id": "model",
+              "text": {
+                "en": "Do that step on a similar problem, thinking aloud, then hand their own problem back.",
+                "el": "Κάνετε αυτό το βήμα σε ένα παρόμοιο πρόβλημα σκεπτόμενοι φωναχτά και μετά του επιστρέφετε το δικό του.",
+                "ru": "Делаете этот шаг на похожей задаче, рассуждая вслух, и возвращаете ему его собственную.",
+                "de": "Sie machen diesen Schritt an einer ähnlichen Aufgabe laut denkend vor und geben dann die eigene Aufgabe zurück.",
+                "fr": "Vous faites cette étape sur un problème semblable en pensant à voix haute, puis vous lui rendez le sien."
+              },
+              "terms": ["think-aloud-modelling", "worked-example"],
+              "effects": {
+                "independence": 1,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "A good second level of help when a question was not enough; handing the problem back at once keeps it theirs.",
+                "el": "Καλό δεύτερο επίπεδο βοήθειας όταν μια ερώτηση δεν έφτασε· επιστρέφοντας αμέσως το πρόβλημα, μένει δικό του.",
+                "ru": "Хороший второй уровень помощи, когда вопроса не хватило; если сразу вернуть задачу, она остаётся его.",
+                "de": "Eine gute zweite Hilfestufe, wenn eine Frage nicht gereicht hat; wer die Aufgabe sofort zurückgibt, lässt sie bei der Person.",
+                "fr": "Un bon deuxième niveau d’aide quand une question n’a pas suffi ; rendre aussitôt le problème le lui laisse."
+              }
+            },
+            {
+              "id": "class",
+              "text": {
+                "en": "Stop the class and explain the step to everyone.",
+                "el": "Σταματάτε την τάξη και εξηγείτε το βήμα σε όλους.",
+                "ru": "Останавливаете класс и объясняете шаг всем.",
+                "de": "Sie unterbrechen die Klasse und erklären den Schritt allen.",
+                "fr": "Vous arrêtez la classe et expliquez l’étape à tout le monde."
+              },
+              "terms": [],
+              "effects": {
+                "independence": -1,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "Those who could do it wait, and you do not learn whether the step was hard for them alone.",
+                "el": "Όσοι μπορούσαν να το κάνουν περιμένουν, κι εσείς δεν μαθαίνετε αν το βήμα ήταν δύσκολο μόνο γι’ αυτόν.",
+                "ru": "Те, кто справлялся, ждут, а вы не узнаёте, был ли этот шаг трудным только для него.",
+                "de": "Wer es konnte, wartet, und Sie erfahren nicht, ob der Schritt nur für diese Person schwer war.",
+                "fr": "Ceux qui y arrivaient attendent, et vous ne savez pas si l’étape était difficile pour lui seul."
+              }
+            }
+          ]
+        },
+        {
+          "id": "fade",
+          "variants": [
+            {
+              "id": "next",
+              "text": {
+                "en": "With the help they finish the task. Two more of the same kind are left.",
+                "el": "Με τη βοήθεια τελειώνει την άσκηση. Μένουν άλλες δύο του ίδιου τύπου.",
+                "ru": "С помощью он заканчивает задание. Осталось ещё два такого же типа.",
+                "de": "Mit der Hilfe schafft die Person die Aufgabe. Zwei weitere derselben Art bleiben.",
+                "fr": "Avec l’aide, il termine la tâche. Il en reste deux du même type."
+              }
+            }
+          ],
+          "options": [
+            {
+              "id": "alone",
+              "text": {
+                "en": "Let them do the next one alone, and ask them first to say what they will do at that step.",
+                "el": "Τον αφήνετε να κάνει την επόμενη μόνος του και του ζητάτε πρώτα να πει τι θα κάνει σε εκείνο το βήμα.",
+                "ru": "Даёте сделать следующее самостоятельно и сначала просите сказать, что он сделает на этом шаге.",
+                "de": "Sie lassen die nächste allein lösen und bitten zuerst zu sagen, was an diesem Schritt zu tun ist.",
+                "fr": "Vous le laissez faire la suivante seul, en lui demandant d’abord de dire ce qu’il fera à cette étape."
+              },
+              "terms": ["scaffolding", "concept-checking-questions"],
+              "effects": {
+                "independence": 2,
+                "evidence": 1
+              },
+              "feedback": {
+                "en": "Taking the support away while you check they own the step is the point of scaffolding: support that stays becomes a crutch.",
+                "el": "Η απόσυρση της στήριξης ενώ ελέγχετε ότι το βήμα είναι πια δικό του είναι ο σκοπός της σκαλωσιάς: η στήριξη που μένει γίνεται δεκανίκι.",
+                "ru": "Убрать поддержку, проверив, что шаг теперь его, — в этом смысл скаффолдинга: поддержка, которая остаётся, становится костылём.",
+                "de": "Die Hilfe zurückzunehmen und dabei zu prüfen, dass der Schritt sitzt, ist der Sinn des Scaffoldings: Hilfe, die bleibt, wird zur Krücke.",
+                "fr": "Retirer le soutien en vérifiant que l’étape est acquise, c’est le but de l’étayage : un soutien qui reste devient une béquille."
+              }
+            },
+            {
+              "id": "stay",
+              "text": {
+                "en": "Stay next to them and give the same hint at each step.",
+                "el": "Μένετε δίπλα του και δίνετε την ίδια νύξη σε κάθε βήμα.",
+                "ru": "Остаётесь рядом и даёте ту же подсказку на каждом шаге.",
+                "de": "Sie bleiben daneben und geben bei jedem Schritt denselben Hinweis.",
+                "fr": "Vous restez à côté et donnez le même indice à chaque étape."
+              },
+              "terms": [],
+              "effects": {
+                "independence": -2,
+                "evidence": 0
+              },
+              "feedback": {
+                "en": "Help that never fades keeps them dependent; tomorrow they will stop at the same step.",
+                "el": "Η βοήθεια που δεν αποσύρεται ποτέ τον κρατά εξαρτημένο· αύριο θα σταματήσει στο ίδιο βήμα.",
+                "ru": "Помощь, которая не уходит, держит его в зависимости; завтра он остановится на том же шаге.",
+                "de": "Hilfe, die nie nachlässt, hält abhängig; morgen bleibt die Person am selben Schritt hängen.",
+                "fr": "Une aide qui ne s’efface jamais le rend dépendant ; demain il bloquera à la même étape."
+              }
+            },
+            {
+              "id": "check",
+              "text": {
+                "en": "Move on, and at the end ask everyone one exit-ticket question on that step.",
+                "el": "Προχωράτε, και στο τέλος κάνετε σε όλους μία ερώτηση στην κάρτα εξόδου για εκείνο το βήμα.",
+                "ru": "Идёте дальше, а в конце задаёте всем один вопрос на карточке выхода об этом шаге.",
+                "de": "Sie machen weiter und stellen am Ende allen eine Exit-Ticket-Frage zu diesem Schritt.",
+                "fr": "Vous continuez et, à la fin, posez à tous une question de ticket de sortie sur cette étape."
+              },
+              "terms": ["exit-ticket", "feedback-model"],
+              "effects": {
+                "independence": 1,
+                "evidence": 2
+              },
+              "feedback": {
+                "en": "A short formative check tells you whether they, and anyone else, now do the step alone, and what to plan next.",
+                "el": "Ένας σύντομος διαμορφωτικός έλεγχος σας λέει αν αυτός, και οποιοσδήποτε άλλος, κάνει πια το βήμα μόνος, και τι να σχεδιάσετε μετά.",
+                "ru": "Короткая формирующая проверка покажет, делает ли он — и кто-то ещё — этот шаг сам, и что планировать дальше.",
+                "de": "Ein kurzer formativer Check zeigt, ob die Person, und wer sonst noch, den Schritt jetzt allein kann, und was als Nächstes zu planen ist.",
+                "fr": "Une courte vérification formative vous dit si lui, et d’autres, font désormais l’étape seuls, et quoi prévoir ensuite."
+              }
+            },
+            {
+              "id": "praise",
+              "text": {
+                "en": "Tell them: “Well done, you see, it was easy!”",
+                "el": "Του λέτε: «Μπράβο, βλέπεις; Ήταν εύκολο!»",
+                "ru": "Говорите: «Молодец, видишь, это было легко!»",
+                "de": "Sie sagen: „Gut gemacht, siehst du, das war leicht!“",
+                "fr": "Vous lui dites : « Bravo, tu vois, c’était facile ! »"
+              },
+              "terms": [],
+              "effects": {
+                "independence": 0,
+                "evidence": -1
+              },
+              "feedback": {
+                "en": "Calling it easy after a struggle can make them feel worse, and it tells you nothing about the next one.",
+                "el": "Αν το πείτε εύκολο μετά από τόση προσπάθεια, μπορεί να νιώσει χειρότερα, και δεν σας λέει τίποτα για την επόμενη.",
+                "ru": "Назвать это лёгким после стольких усилий — значит, возможно, расстроить его, и о следующем задании это ничего не скажет.",
+                "de": "Es nach der Mühe leicht zu nennen, kann entmutigen, und es sagt Ihnen nichts über die nächste Aufgabe.",
+                "fr": "Dire que c’était facile après tant d’efforts peut le décourager, et ne vous apprend rien sur la suivante."
               }
             }
           ]

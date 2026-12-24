@@ -6,7 +6,7 @@
  * The learner's settings are the log's (setting.changed): what a person sets here is an event, synced like any other.
  */
 import { documentRecordStore } from '../adapters/local/decision-records.ts';
-import { defaultRegistry } from '../contracts/operations/index.ts';
+import { learnerRegistry } from '../contracts/operations/learner-registry.ts';
 import { handleAgentOperations } from '../features/agents/application/agent-operations.ts';
 import { createDecisionRecords } from '../features/compliance/application/decision-records.ts';
 import type { DecisionRecord } from '../features/compliance/domain/decision-record.ts';
@@ -39,7 +39,7 @@ const SUBJECT = /^[A-Za-z0-9][A-Za-z0-9._@:-]{0,199}$/;
 /** The bus of the learning loop on this device; `pack` reads a subject's pack (the default: the account's stored one). */
 export function learnerLoopBus(d: LearnerLoopDevice, pack: () => PackReader): OperationBus {
   const clock = { now: () => d.clock.now() };
-  const bus = createOperationBus({ registry: defaultRegistry(), clock, newId: d.newId });
+  const bus = createOperationBus({ registry: learnerRegistry(), clock, newId: d.newId });
   const account = (): string => d.log.account ?? '';
   // one read of a subject's content for the calls of one screen (a pack is large): kept a short while, so a pack that
   // arrives or changes is read again on the next visit

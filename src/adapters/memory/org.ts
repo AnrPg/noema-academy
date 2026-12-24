@@ -1,8 +1,8 @@
 /**
- * OrgStore in memory, as cloud/sql/institutions/026_org.sql: the generated row rules (policyOf: every member reads the
- * settings, the tenant's managers save them), the primary key (one row per tenant) and the trigger (a save moves the
- * revision on by one). Its table lives in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's
- * rollback undoes it.
+ * OrgStore in memory, as cloud/sql/institutions/026_org.sql (and 040_org_terms.sql): the generated row rules (policyOf:
+ * every member reads the settings, the tenant's managers save them), the primary key (one row per tenant) and the trigger
+ * (a save moves the revision on by one). Its table lives in the memory tenancy's (src/adapters/memory/tenancy.ts), so a
+ * unit of work's rollback undoes it.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { OrgSettings } from '../../contracts/org.ts';
@@ -40,7 +40,14 @@ export function orgFor(db: { t: OrgTables }, f: RowFacts): OrgStore {
         if (!stored || !rowAllowed(p.update ?? p.insert, row(s.tenantId), f) || stored.revision !== expected) return Promise.resolve(false);
         if (s.revision !== expected + 1) return Promise.reject(new Error('a save moves the revision on by one'));
       }
-      db.t.orgSettings.set(s.tenantId, Object.freeze({ ...s, subjects: Object.freeze([...s.subjects]) }));
+      db.t.orgSettings.set(
+        s.tenantId,
+        Object.freeze({
+          ...s,
+          subjects: Object.freeze([...s.subjects]),
+          terms: Object.freeze(s.terms.map(t => Object.freeze({ term: t.term, locale: t.locale, word: t.word }))),
+        }),
+      );
       return Promise.resolve(true);
     },
     roleCounts(tenantId) {

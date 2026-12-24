@@ -1,3 +1,8 @@
-inst.tdev.criterion.*    # inst.tdev.criterion.<criterion>: the four criteria of diagnostic competence (src/contracts/tdev.ts DIAGNOSTIC_CRITERIA; screens wait for UI-3)
+inst.tdev.criterion.*    # inst.tdev.criterion.<criterion>: the four criteria of diagnostic competence (src/contracts/tdev.ts DIAGNOSTIC_CRITERIA)
 inst.tdev.engine.*       # inst.tdev.engine.<engine id>: the kinds of simulation (src/engines/teaching)
 inst.tdev.suggestion.*   # inst.tdev.suggestion.<code>: the training suggestions (src/features/teacher-dev/domain/suggestions.ts SUGGESTION_CODES)
+inst.tdev.profile.tip.*  # inst.tdev.profile.tip.<criterion>: what a criterion measures and what raises it (the profile's ⓘ)
+inst.tdev.profile.line.* # inst.tdev.profile.line.<criterion>: the line under a criterion's bar
+inst.tdev.rh.status.*    # inst.tdev.rh.status.<open|running|completed>: a rehearsal's simulation
+inst.tdev.sim.tone.*     # inst.tdev.sim.tone.<best|good|weak>: a branch of the simulation's map (dialogue@1 debrief)
+inst.tdev.failure.*      # inst.tdev.failure.<subtype>: the failure subtypes the diagnoses' libraries are tagged with

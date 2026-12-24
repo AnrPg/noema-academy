@@ -148,9 +148,113 @@ Example (service): The platform opens a school for its head teacher
 {"kind":"school","name":"Lyceum","country":"GR","ownerId":"p_head"}
 ```
 
+## `org.get_features`
+
+Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/org/get-features` |
+| MCP | `noema_org_get_features` |
+| Scopes | `org:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "enum": [
+              "tdev",
+              "plan",
+              "pedagogy"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "platform",
+              "tenant"
+            ]
+          },
+          "tenantSwitch": {
+            "type": "boolean"
+          },
+          "setAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]+\\.[a-z_]+$"
+            }
+          }
+        },
+        "required": [
+          "feature",
+          "enabled",
+          "level",
+          "operations"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "features"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Is lesson planning on?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
 ## `org.get_settings`
 
-A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.
+A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).
 
 | | |
 |---|---|
@@ -234,6 +338,56 @@ Output:
       },
       "maxItems": 50
     },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
     "saved": {
       "type": "boolean"
     },
@@ -254,6 +408,7 @@ Output:
     "freeCancelHours",
     "weekStart",
     "subjects",
+    "terms",
     "saved",
     "revision"
   ],
@@ -485,9 +640,96 @@ Example (teacher): Read my practice
 {"id":"tn_abc123"}
 ```
 
+## `org.set_feature`
+
+Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C2 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/org/set-feature` |
+| MCP | — |
+| Scopes | `org:write` |
+| Emits | `SettingChanged` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "feature": {
+      "enum": [
+        "tdev",
+        "plan",
+        "pedagogy"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "feature",
+    "enabled"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "feature": {
+      "enum": [
+        "tdev",
+        "plan",
+        "pedagogy"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "setAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "feature",
+    "enabled",
+    "setAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Lesson planning off for now
+
+```json
+{"tenantId":"tn_abc123","feature":"plan","enabled":false}
+```
+
 ## `org.update_settings`
 
-Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.
+Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.
 
 | | |
 |---|---|
@@ -556,6 +798,56 @@ Input:
         "maxLength": 200
       },
       "maxItems": 50
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
     }
   },
   "required": [
@@ -618,6 +910,56 @@ Output:
       },
       "maxItems": 50
     },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "enum": [
+              "class",
+              "classes",
+              "learner",
+              "learners",
+              "teacher",
+              "teachers",
+              "unit",
+              "units",
+              "period",
+              "periods",
+              "assignment",
+              "assignments",
+              "client",
+              "clients",
+              "lesson",
+              "lessons"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "el",
+              "ru",
+              "de",
+              "fr"
+            ]
+          },
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+          }
+        },
+        "required": [
+          "term",
+          "locale",
+          "word"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
     "saved": {
       "type": "boolean"
     },
@@ -638,6 +980,7 @@ Output:
     "freeCancelHours",
     "weekStart",
     "subjects",
+    "terms",
     "saved",
     "revision"
   ],
@@ -655,6 +998,18 @@ Example (teacher): A time zone that does not exist
 
 ```json
 {"tenantId":"tn_abc123","revision":1,"timeZone":"Mars/Olympus"}
+```
+
+Example (teacher): A centre says “group” for a class in Greek
+
+```json
+{"tenantId":"tn_abc123","revision":1,"terms":[{"term":"class","locale":"el","word":"ομάδα"},{"term":"classes","locale":"el","word":"ομάδες"}]}
+```
+
+Example (teacher): The same term renamed twice in one language
+
+```json
+{"tenantId":"tn_abc123","revision":1,"terms":[{"term":"class","locale":"el","word":"ομάδα"},{"term":"class","locale":"el","word":"τμήμα"}]}
 ```
 
 ## `org.update_tenant`

@@ -12,10 +12,18 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
   'databricks@1': 'Databricks',
   'fabric@1': 'Microsoft Fabric',
   'foundry@1': 'Palantir Foundry',
+  'terminal@1': 'Bash',
 };
 /** the tools a learner may link, in the order Settings lists them */
 export const LINKABLE = ['aws@1', 'databricks@1', 'fabric@1', 'foundry@1'] as const;
-const TILE_CLASS: Readonly<Record<string, string>> = { 'aws@1': 'aws', 'databricks@1': 'dbx', 'fabric@1': 'fab', 'foundry@1': 'fdy' };
+const TILE_CLASS: Readonly<Record<string, string>> = {
+  'aws@1': 'aws',
+  'databricks@1': 'dbx',
+  'fabric@1': 'fab',
+  'foundry@1': 'fdy',
+  'terminal@1': 'term',
+  'desktop@1': 'desk',
+};
 /* i18n-ignore-end */
 
 export const toolName = (tool: string): string => TOOL_NAMES[tool] ?? tool;

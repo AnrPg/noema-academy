@@ -1,0 +1,18 @@
+{
+ "t.title": "Your first commit",
+ "t.goal": "Turn the project folder into a Git repository and record README.md in its first commit.",
+ "s.init": "Make the project folder a Git repository.",
+ "h.init1": "You are already in the folder: one Git command starts a repository here.",
+ "h.init2": "Type git init and press Enter.",
+ "s.commit": "Stage README.md and record it in a commit with a short message.",
+ "h.commit1": "First git add the file, then git commit with a message after -m.",
+ "h.commit2": "git add README.md && git commit -m \"First commit\"",
+ "s.status": "Ask Git how the folder stands now: nothing should be left to commit.",
+ "h.status1": "git status says what is staged, changed or new.",
+ "c.repo": "project is a Git repository",
+ "c.committed": "it has at least one commit",
+ "c.readme": "README.md is in the commit",
+ "c.message": "the commit has a message",
+ "c.clean": "nothing is left to commit",
+ "c.looked": "you ran git status"
+}

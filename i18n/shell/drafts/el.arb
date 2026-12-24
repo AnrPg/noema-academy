@@ -311,5 +311,11 @@
   "sh.mm_display": "Εμφάνιση",
   "sh.mm_inFrame": "Σε πλαίσιο, με τον τίτλο του",
   "sh.mm_inline": "Μέσα στο κείμενο",
-  "sh.mm_add": "Προσθήκη"
+  "sh.mm_add": "Προσθήκη",
+  "sh.myLearning": "Η μάθησή μου",
+  "sh.spaceSwitch": "Αλλαγή χώρου",
+  "sh.moreTabs": "Περισσότερα",
+  "sh.joinInst": "Συμμετοχή σε ίδρυμα",
+  "sh.joinInstSub": "Με κωδικό πρόσκλησης",
+  "sh.tabN": "{label}, {n} νέα"
 }

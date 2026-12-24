@@ -1,0 +1,6 @@
+# the runner's egress to the Kubernetes API with a plain NetworkPolicy (CNIs other than Cilium): the API server's
+# address(es) in an ipBlock. Replace 0.0.0.0/0 with them (kubectl get endpoints kubernetes -n default) in a patch.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - networkpolicy.yaml

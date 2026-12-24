@@ -9,17 +9,20 @@ import type { OversightItem } from '../../contracts/audit.ts';
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Reteach } from '../../contracts/insight.ts';
+import { NoemaError } from '../../kernel/errors.ts';
 import {
+  draftRefOf,
   FRAMEWORK_ID_PATTERN,
   LESSON_PLAN_ID_PATTERN,
   OUTCOME_ID_PATTERN,
   OUTCOME_MAP_ID_PATTERN,
+  PLAN_REVIEW_OPERATIONS,
   type LearningOutcome,
   type LessonPlan,
   type OutcomeFramework,
   type OutcomeMap,
 } from '../../contracts/planning.ts';
-import type { LessonPlanStore } from '../../ports/planning.ts';
+import type { LessonPlanStore, OutcomeKey } from '../../ports/planning.ts';
 
 export interface PlanningTables {
   spaces: Map<string, ClassSpace>;
@@ -40,13 +43,28 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   const pf = policyOf('outcome_frameworks');
   const pm = policyOf('outcome_maps');
   const pp = policyOf('lesson_plans');
-  const orow = (o: LearningOutcome) => ({ tenant_id: o.tenantId, made_by: o.madeBy });
+  const orow = (o: LearningOutcome) => ({ tenant_id: o.tenantId, made_by: o.madeBy, framework_id: o.frameworkId });
   const frow = (x: OutcomeFramework) => ({ tenant_id: x.tenantId, imported_by: x.importedBy });
   const mrow = (m: OutcomeMap) => ({ tenant_id: m.tenantId, made_by: m.madeBy });
   const prow = (p: LessonPlan) => ({ tenant_id: p.tenantId, class_id: p.classId, made_by: p.madeBy, status: p.status });
   const seen = (p: LessonPlan | undefined): p is LessonPlan => !!p && rowAllowed(pp.select, prow(p), f);
   const changeable = (p: LessonPlan | undefined): p is LessonPlan =>
     seen(p) && pp.update !== undefined && rowAllowed(pp.update, prow(p), f) && p.status === 'draft';
+  /** the pending review items its maker's agent calls left under the plan's ref, and only those, settled by the person (033) */
+  const settle = (p: LessonPlan, status: 'approved' | 'rejected', at: number): void => {
+    if (p.aiRef === null) return;
+    for (const [k, i] of db.t.oversight)
+      if (
+        i.tenantId === p.tenantId &&
+        i.kind === 'review' &&
+        PLAN_REVIEW_OPERATIONS.includes(i.operation) &&
+        i.status === 'pending' &&
+        i.resultRef === p.aiRef &&
+        // the item its maker's drafting call left, never one another member wrote naming the ref (S1R2-02)
+        i.requestedBy === p.madeBy
+      )
+        db.t.oversight.set(k, { ...i, status, decidedBy: f.person, decidedAt: at });
+  };
   const outcomeIn = (tenantId: string, id: string): boolean => db.t.learningOutcomes.some(o => o.tenantId === tenantId && o.id === id);
 
   const outcomeProblem = (o: LearningOutcome, among: readonly LearningOutcome[]): string | null => {
@@ -66,8 +84,8 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
   return {
     addOutcome(o) {
       if (!rowAllowed(po.insert, orow(o), f)) return refused('this outcome');
-      if (o.frameworkId !== null && !db.t.outcomeFrameworks.some(x => x.tenantId === o.tenantId && x.id === o.frameworkId))
-        return fails('no such framework');
+      // an outcome of a framework comes only with its import (addFramework; 038, phase-3 review S1-09)
+      if (o.frameworkId !== null) return fails('an outcome of a framework comes with its import');
       const no = outcomeProblem(o, db.t.learningOutcomes);
       if (no) return fails(no);
       db.t.learningOutcomes = [...db.t.learningOutcomes, o];
@@ -82,6 +100,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     outcomes(tenantId, q) {
       const key = (o: LearningOutcome) =>
         `${o.frameworkId ?? ''}\u0000${o.code ?? ''}\u0000${String(o.madeAt).padStart(15, '0')}\u0000${o.id}`;
+      const afterKey = (k: OutcomeKey) => `${k.frameworkId}\u0000${k.code}\u0000${String(k.madeAt).padStart(15, '0')}\u0000${k.id}`;
       return Promise.resolve(
         db.t.learningOutcomes
           .filter(
@@ -92,12 +111,20 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
               rowAllowed(po.select, orow(o), f),
           )
           .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+          .filter(o => q.after === undefined || key(o) > afterKey(q.after))
           .slice(0, q.limit),
       );
     },
     framework(tenantId, name, version) {
       const x = db.t.outcomeFrameworks.find(y => y.tenantId === tenantId && y.name === name && y.version === version);
       return Promise.resolve(x && rowAllowed(pf.select, frow(x), f) ? x : null);
+    },
+    frameworks(tenantId) {
+      return Promise.resolve(
+        db.t.outcomeFrameworks
+          .filter(y => y.tenantId === tenantId && rowAllowed(pf.select, frow(y), f))
+          .sort((a, b) => b.importedAt - a.importedAt || (a.id < b.id ? 1 : -1)),
+      );
     },
     addFramework(x, outcomes) {
       if (!ok(FRAMEWORK_ID_PATTERN, x.id)) return fails(`bad framework id ${x.id}`);
@@ -149,8 +176,10 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     },
     createPlan(p) {
       if (!ok(LESSON_PLAN_ID_PATTERN, p.id)) return fails(`bad plan id ${p.id}`);
-      // made a draft at revision 1, published by no one (the trigger)
-      const made: LessonPlan = { ...p, status: 'draft', revision: 1, publishedBy: null, publishedAt: null };
+      // an AI mark is the plan's own draft ref (038: never another plan's or another item's)
+      if (p.aiRef !== null && p.aiRef !== draftRefOf(p.id)) return fails('an AI mark is the plan’s own draft ref');
+      // made a draft at revision 1, published by no one, not rejected (the trigger)
+      const made: LessonPlan = { ...p, status: 'draft', aiRejected: false, revision: 1, publishedBy: null, publishedAt: null };
       if (!rowAllowed(pp.insert, prow(made), f)) return refused('this plan');
       if (db.t.lessonPlans.has(p.id)) return fails(`plan ${p.id} exists`);
       if (p.classId !== null) {
@@ -176,19 +205,46 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
             p =>
               p.tenantId === tenantId &&
               (q.classId === undefined || p.classId === q.classId) &&
-              (q.status === undefined || p.status === q.status) &&
+              (q.status === undefined ? p.status !== 'discarded' : p.status === q.status) &&
+              (q.after === undefined || p.updatedAt < q.after.updatedAt || (p.updatedAt === q.after.updatedAt && p.id > q.after.id)) &&
               seen(p),
           )
           .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1))
           .slice(0, q.limit),
       );
     },
+    coverage(tenantId, outcomeIds, q) {
+      const wanted = new Set(outcomeIds);
+      const counts = new Map<string, { published: number; drafts: number }>();
+      for (const p of db.t.lessonPlans.values()) {
+        if (p.tenantId !== tenantId || (q.classId !== undefined && p.classId !== q.classId) || p.status === 'discarded' || !seen(p))
+          continue;
+        for (const o of new Set(p.outcomes))
+          if (wanted.has(o)) {
+            const c = counts.get(o) ?? { published: 0, drafts: 0 };
+            counts.set(o, p.status === 'published' ? { ...c, published: c.published + 1 } : { ...c, drafts: c.drafts + 1 });
+          }
+      }
+      return Promise.resolve([...counts].map(([outcomeId, c]) => ({ outcomeId, ...c })));
+    },
+    placed(tenantId, items, q) {
+      const key = (subject: string, item: string) => `${subject}\u0000${item}`;
+      const taught = new Set<string>();
+      for (const p of db.t.lessonPlans.values())
+        if (p.tenantId === tenantId && p.status === 'published' && (q.classId === undefined || p.classId === q.classId) && seen(p))
+          for (const ph of p.phases) for (const i of ph.items) taught.add(key(i.subject, i.item));
+      const out = new Map<string, { subject: string; item: string }>();
+      for (const i of items) if (taught.has(key(i.subject, i.item))) out.set(key(i.subject, i.item), { subject: i.subject, item: i.item });
+      return Promise.resolve([...out.values()]);
+    },
     savePlan(p, expectedRevision) {
       const old = db.t.lessonPlans.get(p.id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
       if (old.aiRef !== null && p.aiRef !== old.aiRef) return fails('what AI wrote into a plan stays named');
+      if (p.aiRef !== null && p.aiRef !== draftRefOf(p.id)) return fails('an AI mark is the plan’s own draft ref');
       db.t.lessonPlans.set(p.id, {
         ...p,
+        aiRejected: old.aiRejected,
         tenantId: old.tenantId,
         classId: old.classId,
         reteachId: old.reteachId,
@@ -204,6 +260,13 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
     publishPlan(id, at, expectedRevision) {
       const old = db.t.lessonPlans.get(id);
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
+      // a manager rejected this AI draft: never published (038_phase3_r1.sql, phase-3 review S1-03)
+      if (old.aiRejected)
+        return Promise.reject(
+          new NoemaError('input.constraint', 'a manager rejected this AI draft: it is not published', {
+            params: { rule: 'ai_draft_rejected' },
+          }),
+        );
       db.t.lessonPlans.set(id, {
         ...old,
         status: 'published',
@@ -213,11 +276,16 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
         revision: old.revision + 1,
       });
       // an AI draft: publishing it is the person's approval, which settles the review item its drafting call left
-      // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/061)
-      if (old.aiRef !== null)
-        for (const [k, i] of db.t.oversight)
-          if (i.tenantId === old.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === old.aiRef)
-            db.t.oversight.set(k, { ...i, status: 'approved', decidedBy: f.person, decidedAt: at });
+      // (the trigger inst.lesson_plan_ai_settle of 038_phase3_r1.sql; docs/adr/061)
+      settle(old, 'approved', at);
+      return Promise.resolve(true);
+    },
+    discardPlan(id, at, expectedRevision) {
+      const old = db.t.lessonPlans.get(id);
+      if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
+      db.t.lessonPlans.set(id, { ...old, status: 'discarded', updatedAt: at, revision: old.revision + 1 });
+      // an AI draft discarded: its review item is settled as rejected by the person (038_phase3_r1.sql)
+      settle(old, 'rejected', at);
       return Promise.resolve(true);
     },
   };

@@ -16,6 +16,8 @@
  * has a graph of relations between terms, and nothing here is a person's.
  */
 
+import { MAX_JSON_BYTES } from '../kernel/bytes.ts';
+
 /** The interface languages of noema-academy; English is always there, the others when the source or a person wrote them. */
 export const PEDAGOGY_LANGS = ['en', 'el', 'ru', 'de', 'fr'] as const;
 export type PedagogyLang = (typeof PEDAGOGY_LANGS)[number];
@@ -76,6 +78,8 @@ export const OBJECTIVE_TAXONOMY = 'objective-taxonomy';
 
 export const EVIDENCE_LEVELS = ['strong', 'moderate', 'weak', 'refuted'] as const;
 export type Evidence = (typeof EVIDENCE_LEVELS)[number];
+/** a search filter's value for a term whose evidence is not rated */
+export const UNRATED = 'unrated';
 
 export const ACTIVITY_KINDS = ['task', 'exercise'] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
@@ -286,6 +290,9 @@ export interface CorrectionDecision {
 }
 /** the most decisions one import carries */
 export const MAX_DECISIONS = 500;
+/** the body pedagogy.import_release takes from the platform's service: the most one JSON text can be (MAX_JSON_BYTES,
+    about 512 MiB), above the service's 500 MiB of every other operation (docs/adr/055, src/interfaces/body.ts) */
+export const MAX_RELEASE_BODY = MAX_JSON_BYTES;
 
 /** the most open proposals one person may have */
 export const MAX_OPEN_CORRECTIONS = 20;

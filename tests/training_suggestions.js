@@ -73,7 +73,25 @@ const ok = (cond, what) => {
     now: clock,
     worker: 'w1',
   });
-  worker.handleJob('audit.request_export', ret.exportJob({ transact: store.transact, now: clock }));
+  // the catalogue's store: the person's own proposals to it are part of their export (phase-3 review S1-16)
+  const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
+  const pedagogy = memoryPedagogyTx(memoryPedagogyCatalog(), outbox);
+  const proposal = (id, by) => ({
+    id,
+    release: '1.0.0',
+    target: 'term',
+    targetId: 'wait-time',
+    field: 'name',
+    proposed: 'Thinking time',
+    reason: 'its usual name',
+    lang: 'en',
+    proposedBy: by,
+    proposedAt: now,
+    status: 'proposed',
+  });
+  await pedagogy(tx => tx.catalog.propose(proposal('pc_tprop001', 't')));
+  await pedagogy(tx => tx.catalog.propose(proposal('pc_uprop001', 'u')));
+  worker.handleJob('audit.request_export', ret.exportJob({ transact: store.transact, now: clock, catalog: pedagogy }));
   const SC = [
     'org:read',
     'org:write',
@@ -192,6 +210,18 @@ const ok = (cond, what) => {
   const el = (await call('tdev.get_training_suggestions', { tenantId, locale: 'ru' }, 't')).value.data;
   ok(el.suggestions[0].scenarios[0].title !== mis.scenarios[0].title, 'the scenarios’ titles in the language asked');
 
+  { // the window: answers older than 8 weeks no longer suggest anything (SUGGESTION_WINDOW_MS, round 2 S2-R2-12)
+    const { SUGGESTION_WINDOW_MS } = await src('features/teacher-dev/application/training.ts');
+    const was = now;
+    now = T + SUGGESTION_WINDOW_MS;
+    const inside = (await sug('t')).value.data.suggestions.map(x => x.code);
+    now = T + 501 + SUGGESTION_WINDOW_MS;
+    const late = (await sug('t')).value.data.suggestions.map(x => x.code);
+    now = was;
+    ok(inside.includes('misconceptions_in_class') && inside.includes('learners_need_help'), `on the window's last day the pattern still suggests (${inside.join(', ')})`);
+    ok(late.join() === 'first_steps', `8 weeks later an old pattern suggests nothing (${late.join(', ')})`);
+  }
+
   // the diagnostic profile feeds them: a weak criterion becomes a suggestion
   const sim = (await call('tdev.start_simulation', { tenantId, scenarioId: 'decimals-larger', seed: 3 }, 't')).value.data;
   const s1 = (await call('tdev.act', { tenantId, simulationId: sim.id, choice: sim.view.bank[0].id }, 't')).value.data;
@@ -252,7 +282,7 @@ const ok = (cond, what) => {
   );
   const rows = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }));
   ok(
-    rows.filter(r => r.action.startsWith('tdev.')).every(r => r.outcome === 'denied' || r.action === 'tdev.set_enabled'),
+    rows.filter(r => r.action.startsWith('tdev.')).every(r => r.outcome === 'denied'),
     'of training, only refusals are',
   );
   const evs = JSON.stringify(outbox.rows().map(r => r.event));
@@ -269,6 +299,10 @@ const ok = (cond, what) => {
   ok(code(exp) === 'ok' && (await worker.runJob()), 't exports their own data');
   const doc = (await call('jobs.get', { id: exp.value.data.id }, 't')).value.data.result;
   ok(doc.parts.tdev_simulations.length === 1 && doc.parts.tdev_simulations[0].id === sim.id, 'with their runs');
+  ok(
+    doc.parts.pedagogy_corrections?.map(c => c.id).join() === 'pc_tprop001',
+    'S1-16: with their own proposals to the pedagogy catalogue, nobody else’s',
+  );
   ok(
     words.every(w => !JSON.stringify(doc).includes(w)),
     'and no suggestion: they are never stored',

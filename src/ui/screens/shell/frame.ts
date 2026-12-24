@@ -8,7 +8,11 @@
  * The parts the older screens fill themselves stay stable nodes the root hands over (`parts`): the page's actions, the
  * share bar, <main id="ns-main">, the effects layer and the overlay layer. What the frame shows is its `model`; what
  * the learner does with it goes out as events (shell-go, shell-back, shell-bell, shell-me, shell-find, shell-fab,
- * shell-report).
+ * shell-report, shell-space, shell-more).
+ *
+ * Spaces (docs/adr/073): with two spaces or more (My learning, a staff workspace, a school space, Family…) the space's
+ * name leads the top bar and opens the switcher (shell-space); on phones it stands where the crumbs stood. On phones a
+ * space with more than five sections shows four and "More" (shell-more), which lists the rest.
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -42,7 +46,11 @@ export interface FrameModel {
   readonly report: boolean;
   readonly fab: boolean;
   readonly reading: boolean;
+  /** the space a page is in, when the person has two or more (docs/adr/073); null: no switcher */
+  readonly space?: { readonly name: string; readonly role: string } | null;
 }
+/** phones: at most this many tabs; more, and the last place is "More" */
+export const PHONE_TABS = 5;
 export interface FrameParts {
   readonly acts: HTMLElement;
   readonly share: HTMLElement;
@@ -65,6 +73,7 @@ export const EMPTY_FRAME: FrameModel = {
   report: false,
   fab: true,
   reading: false,
+  space: null,
 };
 
 /** the width from which the frame is a rail (src/ui/screens/shell/css/frame.css) */
@@ -139,22 +148,34 @@ export class NoemaShellFrame extends ShellElement {
     super.updated(changed);
     document.body.classList.toggle('ns-reading', this.model.reading);
     const tabs = this.querySelector<HTMLElement>('.ns-tabs');
-    tabs?.style.setProperty('--n', String(this.model.tabs.length));
+    const n = this.model.tabs.length;
+    tabs?.style.setProperty('--n', String(n > PHONE_TABS ? PHONE_TABS : n));
   }
 
-  #tab(t: FrameTab): TemplateResult {
+  #tab(t: FrameTab, i: number): TemplateResult {
     const people = t.key === 'people';
     const n = t.badge ?? 0;
     return html`<button
-      class=${'ns-tab' + (people ? ' bell ns-peoplebtn' : '') + (people && n ? ' has' : '') + (this.model.tab === t.key ? ' on' : '')}
+      class=${
+        'ns-tab' +
+        (people ? ' bell ns-peoplebtn' : '') +
+        (people && n ? ' has' : '') +
+        (this.model.tab === t.key ? ' on' : '') +
+        (this.model.tabs.length > PHONE_TABS && i >= PHONE_TABS - 1 ? ' ns-over' : '')
+      }
       id=${people ? 'ns-people' : nothing}
       title=${t.title}
-      aria-label=${people && n ? this.L('peopleN', { n }) : nothing}
+      aria-label=${people && n ? this.L('peopleN', { n }) : n ? this.L('tabN', { label: t.label, n }) : nothing}
       data-tab=${t.key}
+      data-href=${t.href}
       @click=${() => this.emit('shell-go', t.href)}
     >
       <span class="i2">${t.text ? html`<span class="ns-tx">${t.icon}</span>` : this.icon(t.icon)}</span><span class="lb">${t.label}</span>${
-        people ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>` : nothing
+        people
+          ? html`<span class="bellbadge" style=${n ? '' : 'display:none'}>${n || ''}</span>`
+          : n
+            ? html`<span class="bellbadge ns-tabbadge" aria-hidden="true">${n}</span>`
+            : nothing
       }
     </button>`;
   }
@@ -169,6 +190,9 @@ export class NoemaShellFrame extends ShellElement {
       c.href ? html`<button @click=${() => this.emit('shell-go', c.href)}>${c.label}</button>` : html`<b>${c.label}</b>`,
     ]);
     const tutor = this.ctx?.tutorVars().tutor ?? '';
+    const space = m.space;
+    const over = m.tabs.length > PHONE_TABS;
+    const overOn = over && m.tabs.slice(PHONE_TABS - 1).some(t => t.key === m.tab);
     return html`
       <div class="ns-land" aria-hidden="true">${unsafeHTML(art?.land(ch) ?? '')}</div>
       ${p?.preview ?? nothing}
@@ -177,7 +201,26 @@ export class NoemaShellFrame extends ShellElement {
       </button>
       <header class="ns-top" id="ns-top" @click=${this.#guard}>
         <button class=${'ns-back' + (m.back ? ' on' : '')} aria-label=${this.L('back')} @click=${() => this.emit('shell-back')}>←</button>
-        <nav class="ns-crumbs" aria-label=${this.L('where')}>${crumbs}</nav>
+        ${
+          space
+            ? html`<button
+                class="ns-space"
+                id="ns-space"
+                title=${this.L('spaceSwitch')}
+                aria-haspopup="menu"
+                aria-expanded="false"
+                @click=${(e: Event) => {
+                  e.stopPropagation();
+                  this.emit('shell-space', { anchor: e.currentTarget });
+                }}
+              >
+                <b>${space.name}</b>${space.role ? html`<small>${space.role}</small>` : nothing}<span class="ns-spchev" aria-hidden="true"
+                  >▾</span
+                >
+              </button>`
+            : nothing
+        }
+        <nav class=${'ns-crumbs' + (space ? ' ns-inspace' : '')} aria-label=${this.L('where')}>${crumbs}</nav>
         ${p?.acts ?? nothing}
         <button
           class="ns-iconbtn ns-find"
@@ -226,7 +269,26 @@ export class NoemaShellFrame extends ShellElement {
         </button>
       </header>
       ${p?.share ?? nothing}
-      <nav class="ns-tabs" aria-label=${this.L('mainNav')}>${m.tabs.map(t => this.#tab(t))}</nav>
+      <nav class=${'ns-tabs' + (over ? ' ns-many' : '')} aria-label=${this.L('mainNav')}>
+        ${m.tabs.map((t, i) => this.#tab(t, i))}${
+          over
+            ? html`<button
+                class=${'ns-tab ns-moretab' + (overOn ? ' on' : '')}
+                aria-haspopup="menu"
+                aria-expanded="false"
+                title=${this.L('moreTabs')}
+                @click=${(e: Event) => {
+                  e.stopPropagation();
+                  this.emit('shell-more', { anchor: e.currentTarget, keys: m.tabs.slice(PHONE_TABS - 1).map(t => t.key) });
+                }}
+              >
+                <span class="i2">${this.icon('dots')}</span><span class="lb">${this.L('moreTabs')}</span>${
+                  m.tabs.slice(PHONE_TABS - 1).some(t => (t.badge ?? 0) > 0) ? html`<i class="ns-dot" aria-hidden="true"></i>` : nothing
+                }
+              </button>`
+            : nothing
+        }
+      </nav>
       <button
         class=${'ns-railme' + (m.tab === 'me' ? ' on' : '')}
         data-pop="1"

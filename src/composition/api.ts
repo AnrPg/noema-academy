@@ -11,6 +11,7 @@ import { handleRegistryOperations } from '../features/platform/application/regis
 import { handleJobOperations } from '../features/platform/application/jobs.ts';
 import { handleTenancyOperations } from '../features/org/application/tenancy.ts';
 import { handleOrgSettingsOperations } from '../features/org/application/settings.ts';
+import { handleFeatureSwitchOperations } from '../features/org/application/features.ts';
 import { handleAccessOperations } from '../features/identity/application/access.ts';
 import { handleMemberOperations } from '../features/identity/application/members.ts';
 import { handleAuditOperations, handleOversightOperations, oversightGuard } from '../features/compliance/application/audit.ts';
@@ -39,6 +40,16 @@ import { handlePolicyOperations } from '../features/planning/application/policy/
 import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
+import { handleCodeRunOperations } from '../features/code-runner/application/ops.ts';
+import { runnerHttp } from '../adapters/runner-http/runner-http.ts';
+import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
+import type { CodeRunner } from '../ports/code-runner.ts';
+import type { WorkspaceRunner } from '../ports/workspaces.ts';
+import { workspacesHttp } from '../adapters/runner-http/workspaces-http.ts';
+import { handleWorkspaceOperations } from '../features/code-runner/application/workspace-ops.ts';
+import { createTickets, type Tickets } from '../features/code-runner/application/ticket.ts';
+import { turnFrom } from '../adapters/turn/rest.ts';
+import type { TurnCredentials } from '../ports/turn.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
 import { createToolRegistry } from './tool-tasks.ts';
 import { pinnedFetch } from '../adapters/tool-http/pinned-fetch.ts';
@@ -69,6 +80,7 @@ import { otlpSink } from '../adapters/otel/otlp.ts';
 import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
+import { bodyLimitsOf } from '../interfaces/body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
@@ -95,8 +107,16 @@ export interface ApiEnv {
   readonly OTEL_EXPORTER_OTLP_HEADERS?: string;
   /** calls per minute per principal (default 600) */
   readonly NOEMA_RATE_LIMIT?: string;
+  /** the most bytes a body may carry (src/interfaces/body.ts): a caller with no token (default 1 MiB), a person (250 MiB),
+      the platform's service (500 MiB), and "name=bytes,…" for a service-only operation's own limit */
+  readonly NOEMA_MAX_ANONYMOUS_BODY_BYTES?: string;
+  readonly NOEMA_MAX_BODY_BYTES?: string;
+  readonly NOEMA_MAX_SERVICE_BODY_BYTES?: string;
+  readonly NOEMA_OPERATION_BODY_BYTES?: string;
   /** postgres://… the server's database (schema inst, cloud/sql/institutions); none: jobs live in memory */
   readonly NOEMA_DATABASE_URL?: string;
+  /** how many connections the API keeps to it at most (default 5) */
+  readonly NOEMA_DATABASE_POOL_MAX?: string;
   /** the Web Push (VAPID) public key, base64url; unset: comm.get_push_key answers that push is not available */
   readonly NOEMA_VAPID_PUBLIC_KEY?: string;
   /** Supabase Storage as the server reaches it (inside the cluster); unset: no parts can be sent with a submission */
@@ -116,6 +136,30 @@ export interface ApiEnv {
   /** the public bucket of published packs (https://<project>.supabase.co/storage/v1/object/public/noema-public): the server
       grades a published tool task with its pack's checks (docs/adr/057); unset: with the device's list, marked so */
   readonly NOEMA_PACKS_URL?: string;
+  /** the server runner inside the cluster (http://noema-runner:8790): code.run_server runs there (docs/adr/072); unset:
+      code.run_server answers runner.unavailable */
+  readonly NOEMA_RUNNER_URL?: string;
+  /** the key the API signs its calls to the runner with (the runner's NOEMA_RUNNER_SECRET; at least 32 characters) */
+  readonly NOEMA_RUNNER_SECRET?: string;
+  /** the TURN server's static auth secret (coturn use-auth-secret; at least 32 characters): the WebRTC stream of desktops */
+  readonly NOEMA_TURN_SECRET?: string;
+  /** the TURN URLs a browser is given, comma-separated (turn:host:3478?transport=udp,turns:host:443?transport=tcp) */
+  readonly NOEMA_TURN_URLS?: string;
+}
+
+/** the server runner from the environment, or none (both settings, and a secret long enough) */
+export function codeRunnerFrom(env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>, now: () => number): CodeRunner | null {
+  if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
+  return runnerHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
+}
+
+/** the runner's workspaces from the environment, or none (the same two settings as the code runner) */
+export function workspaceRunnerFrom(
+  env: Pick<ApiEnv, 'NOEMA_RUNNER_URL' | 'NOEMA_RUNNER_SECRET'>,
+  now: () => number,
+): WorkspaceRunner | null {
+  if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
+  return workspacesHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
 }
 
 /** The file store from the environment, or none. */
@@ -172,6 +216,8 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
   'tdev:read',
   'tdev:write',
+  // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
+  'code:write',
 ]);
 /** a service_role token: everything */
 export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
@@ -218,10 +264,20 @@ export interface ApiParts {
   readonly toolFetch?: ToolFetch;
   /** the published tool tasks (default: from NOEMA_PACKS_URL, or none) */
   readonly toolTasks?: ToolTaskSource;
+  /** the server runner (default: from NOEMA_RUNNER_URL and NOEMA_RUNNER_SECRET, or none) */
+  readonly codeRunner?: CodeRunner | null;
+  /** the runner's terminal workspaces (default: from the same settings, or none) */
+  readonly workspaceRunner?: WorkspaceRunner | null;
+  /** the terminal tickets' nonces (tests) */
+  readonly ticketNonce?: () => string;
+  /** the TURN credentials of desktops' WebRTC (default: from NOEMA_TURN_SECRET and NOEMA_TURN_URLS, or none) */
+  readonly turn?: TurnCredentials | null;
 }
 
 export interface Api {
   fetch(req: Request): Promise<Response>;
+  /** the terminal tickets (code.open_workspace issues them, the Node server's WebSocket takes them); null without a runner */
+  readonly tickets: Tickets | null;
   /** From now on /readyz answers 503, so the Service sends no new request while the pod drains (SIGTERM, S1-24). */
   drain(): void;
   readonly http: HttpApi;
@@ -245,7 +301,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   const newId = parts.newId ?? ((): string => crypto.randomUUID());
   const registry = parts.registry ?? defaultRegistry();
   const version = env.NOEMA_API_VERSION ?? '0.0.0';
-  const db = !parts.jobs && env.NOEMA_DATABASE_URL ? pgClient(env.NOEMA_DATABASE_URL, { application: 'noema-api' }) : null;
+  const poolMax = Number(env.NOEMA_DATABASE_POOL_MAX);
+  const db =
+    !parts.jobs && env.NOEMA_DATABASE_URL
+      ? pgClient(env.NOEMA_DATABASE_URL, {
+          application: 'noema-api',
+          ...(Number.isInteger(poolMax) && poolMax > 0 ? { max: poolMax } : {}),
+        })
+      : null;
   const jobs = parts.jobs ?? (db ? pgJobStore(db) : memoryJobStore());
   const outbox = parts.outbox ?? (db ? pgOutbox(db) : memoryOutbox(now));
   // ready: not draining, and the database and its queue answer (S1-24; the answer is kept 5 s, so probes cost little)
@@ -277,6 +340,25 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let bus = parts.bus;
   /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
   let packsUnread = false;
+  /** no server runner configured: code.run_server answers runner.unavailable */
+  let runnerUnset = false;
+  // the runner's terminal workspaces and their one-time tickets (docs/adr/072 "Phase 4b"): the same settings as the runs
+  const workspaces = parts.workspaceRunner !== undefined ? parts.workspaceRunner : workspaceRunnerFrom(env, now);
+  const tickets: Tickets | null =
+    workspaces && env.NOEMA_RUNNER_SECRET
+      ? createTickets({
+          secret: env.NOEMA_RUNNER_SECRET,
+          now,
+          nonce: parts.ticketNonce ?? ((): string => crypto.randomUUID().replace(/-/g, '')),
+        })
+      : workspaces
+        ? // a runner given by the caller (tests) without the setting: a key of this process only
+          createTickets({
+            secret: crypto.randomUUID() + crypto.randomUUID(),
+            now,
+            nonce: parts.ticketNonce ?? ((): string => crypto.randomUUID()),
+          })
+        : null;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy =
@@ -291,6 +373,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleTenancyOperations(own, { transact: tenancy, now, newId });
     // a single-level organisation's settings and setup (O1-ORG)
     handleOrgSettingsOperations(own, { transact: tenancy, now, newId });
+    // the tenant's feature switches: teacher development, lesson planning, the pedagogy policy (docs/adr/016)
+    handleFeatureSwitchOperations(own, { transact: tenancy, now, newId });
     // roles, service principals and grants (I1-AUTHZ), in the same units of work
     handleAccessOperations(own, { transact: tenancy, now, newId });
     // members, their roles, relations and names (S1-04, S3-02)
@@ -355,7 +439,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // virtual learners and private training suggestions (docs/adr/062, 063)
     handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
     // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/064)
-    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
+    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId });
     handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
@@ -365,7 +449,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       transact: tenancy,
       now,
       newId,
-      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now }),
+      tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now, workspaces }),
       deadline: () => AbortSignal.timeout(25_000),
       deadlineMs: 25_000,
       // a check fans out to many vendor calls: a rate of its own per person, beside the global one (review T29)
@@ -388,6 +472,29 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
               }),
             }
           : {}),
+    });
+    // the server runner (docs/adr/072): a learner's program in a language the browser cannot run, through the runner
+    // service (signed HTTP); 30 runs in 10 minutes and two at a time per person, beside the global rate
+    runnerUnset = parts.codeRunner === undefined && !codeRunnerFrom(env, now);
+    handleCodeRunOperations(own, {
+      runner: parts.codeRunner !== undefined ? parts.codeRunner : codeRunnerFrom(env, now),
+      transact: tenancy,
+      now,
+      newId,
+      limiter: memoryRateLimiter({ name: 'code_runs', limit: 30, windowSec: 600 }, now),
+      concurrent: 2,
+    });
+    // terminal workspaces (docs/adr/072 "Phase 4b"): 10 new workspaces in 10 minutes and 30 tickets a minute per person
+    handleWorkspaceOperations(own, {
+      runner: workspaces,
+      tickets,
+      transact: tenancy,
+      now,
+      newId,
+      openLimiter: memoryRateLimiter({ name: 'workspace_opens', limit: 10, windowSec: 600 }, now),
+      ticketLimiter: memoryRateLimiter({ name: 'workspace_tickets', limit: 30, windowSec: 60 }, now),
+      // desktops' WebRTC (phase 4c): TURN credentials of the REST scheme, or none (KasmVNC only)
+      turn: parts.turn !== undefined ? parts.turn : turnFrom(env),
     });
     // webhooks (P0-HOOK); the worker sends them
     handleHookOperations(own, { transact: tenancy, now, newId, newSecret: () => newWebhookSecret() });
@@ -425,6 +532,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // said once at start (review U5): without NOEMA_PACKS_URL, a check of a published course's tool task is refused
   // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
   if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
+  if (runnerUnset) tracer.log('info', 'noema.api.code_runner', { 'error.type': 'runner_url_unset' });
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);
@@ -458,12 +566,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
-  const http = createHttpApi(deps, { allowedOrigins, ready });
-  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS });
+  const bodyLimits = bodyLimitsOf(env);
+  const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits });
+  const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits });
   return {
     http,
     mcp,
     tracer,
+    tickets,
     drain: () => {
       draining.on = true;
     },

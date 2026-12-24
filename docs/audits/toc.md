@@ -111,6 +111,7 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/library/philo.md` | 41,174 | 10,293 | when the agent reads it (skill references/, connector guide) | 469 | 124 |  |
 | `docs/library/rhetoric.md` | 40,029 | 10,007 | when the agent reads it (skill references/, connector guide) | 284 | 104 |  |
 | `docs/library/simkit.md` | 39,487 | 9,871 | when the agent reads it (skill references/, connector guide) | 341 | 130 |  |
+| `docs/INTERACTIVE_CODE.md` | 38,368 | 9,592 | when the agent reads it (skill references/, connector guide) | 276 | 173 |  |
 | `docs/library/craft.md` | 35,373 | 8,843 | when the agent reads it (skill references/, connector guide) | 349 | 99 |  |
 | `docs/library/anatomy.md` | 34,088 | 8,522 | when the agent reads it (skill references/, connector guide) | 443 | 123 |  |
 | `docs/INTERACTIVE_ENGINES.md` | 33,914 | 8,478 | when the agent reads it (skill references/, connector guide) | 258 | 95 |  |
@@ -118,7 +119,6 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/PIPELINES.md` | 32,296 | 8,074 | when the agent reads it (skill references/, connector guide) | 193 | 134 | classify (§2), expand (§4), map (§4), blind_solve (§4), review (§4), checks (§4), translate (§4b), bridges (§4b) |
 | `docs/library/seq.md` | 30,297 | 7,574 | when the agent reads it (skill references/, connector guide) | 296 | 103 |  |
 | `docs/library/clinic.md` | 30,230 | 7,557 | when the agent reads it (skill references/, connector guide) | 223 | 90 |  |
-| `docs/INTERACTIVE_CODE.md` | 29,911 | 7,477 | when the agent reads it (skill references/, connector guide) | 215 | 139 |  |
 | `docs/library/ode.md` | 29,737 | 7,434 | when the agent reads it (skill references/, connector guide) | 321 | 96 |  |
 | `docs/INTERACTIVE_CIRCUIT.md` | 28,201 | 7,050 | when the agent reads it (skill references/, connector guide) | 215 | 96 |  |
 | `docs/library/map.md` | 25,463 | 6,365 | when the agent reads it (skill references/, connector guide) | 245 | 61 |  |
@@ -155,13 +155,13 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 81,063 | 20,265 | not shipped to agents (repository docs) | 476 | 215 |  |
-| `docs/i18n.md` | 62,494 | 15,623 | not shipped to agents (repository docs) | 434 | 258 |  |
+| `docs/i18n.md` | 62,945 | 15,736 | not shipped to agents (repository docs) | 438 | 260 |  |
+| `docs/UI_MAP.md` | 46,623 | 11,655 | not shipped to agents (repository docs) | 357 | 148 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
-| `docs/UI_MAP.md` | 38,026 | 9,506 | not shipped to agents (repository docs) | 297 | 117 |  |
-| `docs/TOOL_TASKS.md` | 35,998 | 8,999 | not shipped to agents (repository docs) | 275 | 148 |  |
+| `docs/TOOL_TASKS.md` | 40,916 | 10,229 | not shipped to agents (repository docs) | 300 | 162 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,774 | 8,193 | not shipped to agents (repository docs) | 183 | 94 |  |
-| `docs/TECH_DEBT.md` | 26,984 | 6,746 | not shipped to agents (repository docs) | 153 | 97 |  |
-| `docs/API_SERVER.md` | 23,610 | 5,902 | not shipped to agents (repository docs) | 141 | 79 |  |
+| `docs/TECH_DEBT.md` | 28,559 | 7,139 | not shipped to agents (repository docs) | 161 | 104 |  |
+| `docs/API_SERVER.md` | 25,913 | 6,478 | not shipped to agents (repository docs) | 152 | 88 |  |
 | `docs/TUTOR_MODE.md` | 19,226 | 4,806 | not shipped to agents (repository docs) | 133 | 79 |  |
 | `docs/SYNC.md` | 17,957 | 4,489 | not shipped to agents (repository docs) | 128 | 74 |  |
 | `docs/SEARCH.md` | 12,563 | 3,140 | not shipped to agents (repository docs) | 90 | 37 |  |
@@ -169,10 +169,10 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/RAG.md` | 11,327 | 2,831 | not shipped to agents (repository docs) | 91 | 28 |  |
 | `docs/LESSON_UPDATES.md` | 10,097 | 2,524 | not shipped to agents (repository docs) | 76 | 37 |  |
 | `docs/VAULT.md` | 10,044 | 2,511 | not shipped to agents (repository docs) | 75 | 38 |  |
+| `docs/PEDAGOGY.md` | 9,935 | 2,483 | not shipped to agents (repository docs) | 71 | 46 |  |
 | `docs/language-packs-status.md` | 8,206 | 2,051 | not shipped to agents (repository docs) | 69 | 21 |  |
 | `docs/CONVERSATIONS.md` | 8,087 | 2,021 | not shipped to agents (repository docs) | 79 | 25 |  |
 | `docs/BOOKMARKS.md` | 7,925 | 1,981 | not shipped to agents (repository docs) | 61 | 29 |  |
-| `docs/PEDAGOGY.md` | 7,854 | 1,963 | not shipped to agents (repository docs) | 61 | 34 |  |
 | `docs/SHARING.md` | 7,560 | 1,890 | not shipped to agents (repository docs) | 64 | 27 |  |
 | `docs/SOURCES.md` | 7,215 | 1,803 | not shipped to agents (repository docs) | 63 | 26 |  |
 | `docs/REPORTS.md` | 7,011 | 1,752 | not shipped to agents (repository docs) | 47 | 13 |  |

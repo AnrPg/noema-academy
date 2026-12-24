@@ -97,6 +97,10 @@ export interface ApprovedCorrection {
   readonly value: string | readonly string[];
   /** the proposal it comes from (pedagogy.propose_correction's id), approved when the release is imported */
   readonly proposal?: string;
+  /** the first release it belongs to (corrections.json): an older release is made without it, so it stays byte for byte */
+  readonly from?: string;
+  /** why (not applied) */
+  readonly note?: string;
 }
 
 /** The id tables: the source's term and template ids → noema-academy's (kept between imports: idmap.json). */
@@ -112,6 +116,27 @@ export interface AclOptions {
   readonly policy: readonly PolicyBinding[];
   readonly idmap?: IdMap;
   readonly corrections?: readonly ApprovedCorrection[];
+  /** texts in the languages the source lacks (translations.json), filled in before the corrections */
+  readonly translations?: Translations;
+}
+
+/**
+ * Translations the source lacks (translations.json, review S2-06): by id, the texts in languages a release would not
+ * have otherwise. Only a language a text does not have is filled: the source's own wording always stays.
+ */
+export interface Translations {
+  /** the first release version they belong to: an older release is made without them (import.mts) */
+  readonly from: string;
+  readonly fields?: Readonly<Record<string, Texts>>;
+  readonly axes?: Readonly<Record<string, Texts>>;
+  readonly questions?: Readonly<Record<string, Texts>>;
+  readonly templates?: Readonly<Record<string, Texts>>;
+  readonly terms?: Readonly<Record<string, Texts>>;
+  readonly dimensions?: Readonly<Record<string, Texts>>;
+  /** by "dimension.value" */
+  readonly values?: Readonly<Record<string, Texts>>;
+  /** term summaries */
+  readonly summaries?: Readonly<Record<string, Texts>>;
 }
 
 export interface AclResult {
@@ -364,12 +389,52 @@ export function aclRelease(src: SourceSnapshot, o: AclOptions): AclResult {
     templates,
     bindings,
   };
+  if (o.translations) release = translate(release, o.translations, notes);
   for (const c of o.corrections ?? []) release = applyCorrection(release, c);
   return { release, idmap: { terms: sortKeys(termIds), templates: sortKeys(templateIds) }, notes };
 }
 
 const sortKeys = (o: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
+/** the languages of `add` that `has` lacks, added after the ones it has (the source's wording stays) */
+function fill<T extends Texts>(has: T, add: Texts | undefined): T {
+  if (!add) return has;
+  const out: Record<string, string> = { ...has };
+  for (const [k, v] of Object.entries(add)) if (out[k] === undefined && typeof v === 'string' && v.trim()) out[k] = v.trim();
+  return out as T;
+}
+
+/** Translations filled into a release: by id, only the languages each text lacks; an id the release lacks is noted. */
+export function translate(r: PedagogyRelease, tr: Translations, notes: string[] = []): PedagogyRelease {
+  const used = (kind: string, table: Readonly<Record<string, Texts>> | undefined, ids: Iterable<string>): void => {
+    const have = new Set(ids);
+    for (const k of Object.keys(table ?? {})) if (!have.has(k)) notes.push(`translation of unknown ${kind} ${k}`);
+  };
+  used('field', tr.fields, r.fields.map(f => f.id));
+  used('axis', tr.axes, r.axes.map(a => a.id));
+  used('axis question', tr.questions, r.axes.map(a => a.id));
+  used('template', tr.templates, r.templates.map(t => t.id));
+  used('term', tr.terms, r.terms.map(t => t.id));
+  used('term summary', tr.summaries, r.terms.map(t => t.id));
+  used('dimension', tr.dimensions, r.dimensions.map(d => d.id));
+  used('dimension value', tr.values, r.dimensions.flatMap(d => d.values.map(v => `${d.id}.${v.id}`)));
+  return {
+    ...r,
+    fields: r.fields.map(f => ({ ...f, name: fill(f.name, tr.fields?.[f.id]) })),
+    axes: r.axes.map(a => ({ ...a, name: fill(a.name, tr.axes?.[a.id]), question: fill(a.question, tr.questions?.[a.id]) })),
+    templates: r.templates.map(t => ({ ...t, name: fill(t.name, tr.templates?.[t.id]) })),
+    terms: r.terms.map(t => {
+      const summary = tr.summaries?.[t.id];
+      return { ...t, name: fill(t.name, tr.terms?.[t.id]), ...(summary ? { summary: fill(t.summary ?? {}, summary) } : {}) };
+    }),
+    dimensions: r.dimensions.map(d => ({
+      ...d,
+      name: fill(d.name, tr.dimensions?.[d.id]),
+      values: d.values.map(v => ({ ...v, name: fill(v.name, tr.values?.[`${d.id}.${v.id}`]) })),
+    })),
+  };
+}
 
 /** An approved correction, applied to a release (the result is the next release's content). */
 export function applyCorrection(r: PedagogyRelease, c: ApprovedCorrection): PedagogyRelease {

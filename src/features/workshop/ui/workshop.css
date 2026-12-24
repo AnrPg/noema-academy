@@ -71,6 +71,30 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) {
   padding: 4px 8px;
   max-width: 100%;
 }
+/* beside the language list: the cloud of a language our server runs, and the ⓘ of where the picked language runs (pick 1 A) */
+.ws-langmark {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+.ws-langinfo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink3);
+  cursor: pointer;
+}
+.ws-langinfo:hover {
+  color: var(--ink);
+  background: var(--bg2);
+}
 .ws-sidebtn {
   max-width: 100%;
   min-width: 0;
@@ -448,6 +472,13 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) {
     max-width: 45%;
     margin-inline-end: auto;
   }
+  /* the list's cloud and ⓘ stay beside it; the room after them */
+  .ws-act .ws-lang:has(+ .ws-langmark) {
+    margin-inline-end: 0;
+  }
+  .ws-act .ws-langmark {
+    margin-inline-end: auto;
+  }
   .ws-bar .ws-lbl {
     position: absolute;
     width: 1px;
@@ -567,13 +598,15 @@ body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-fab.full .ns-fabface {
 /* touch screens: the page's controls are at least 44 px (review X12) */
 @media (pointer: coarse) {
   .ws .ws-bar .btn.small,
+  .ws .ws-langinfo,
   .ws .ws-lang,
   .ws .ws-emptynew.btn.small {
     min-height: 44px;
   }
   .ws .ws-bar .btn.small.ws-back,
   .ws .ws-bar .btn.small.ws-debug,
-  .ws .ws-bar .btn.small.ws-stop {
+  .ws .ws-bar .btn.small.ws-stop,
+  .ws .ws-langinfo {
     min-width: 44px;
   }
   .ws .ws-item,

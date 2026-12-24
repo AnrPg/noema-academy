@@ -13,6 +13,13 @@
  *     the key in the Noema-Tool-Credential header, the deployment's NOEMA_CONFIG.apiUrl), naming the published pack the open
  *     course comes from (Noema.subjectMeta's publicFrom and publicId, review T3) and the version of the device's copy (Noema.pack's
  *     "version", review 2 U6).
+ * A terminal task (terminal@1, docs/adr/072 "Phase 4b") gets the device's TerminalGateway (code.open_workspace and the
+ * terminal's WebSocket through our API, src/composition/terminal-gateway.ts) and the terminal on the screen, build/terminal.js
+ * (xterm.js, the file next to this one), run the first time a terminal task opens its terminal.
+ * A desktop task (desktop@1, docs/TOOL_TASKS.md §20) gets the device's StreamGateway (src/composition/stream-gateway.ts) and the
+ * streams' clients: Selkies (WebRTC, src/adapters/stream/selkies.ts) is here; KasmVNC's noVNC is build/vnc.js, an ES module
+ * next to this file loaded with import() the first time it is needed. Settings › Advanced (#/me/advanced) is drawn here too
+ * (src/runtimes/tool-task/stream-settings.ts), with Test my connection.
  * It hands itself over on globalThis.__noemaToolsPiece.
  */
 import css from '../runtimes/tool-task/css/tool-task.css' with { type: 'text' };
@@ -29,6 +36,14 @@ import type { RuntimeHost, RuntimeModule } from '../runtimes/types.ts';
 import { createToolTaskRuntime } from '../runtimes/tool-task/runtime.ts';
 import { mountToolSettings, type ToolSettingsDeps } from '../runtimes/tool-task/settings.ts';
 import { createDeviceTools, type DeviceTools, type PublishedRef } from './tool-tasks-device.ts';
+import { deviceTerminals } from './terminal-gateway.ts';
+import { deviceStreams } from './stream-gateway.ts';
+import { selkiesClient } from '../adapters/stream/selkies.ts';
+import { mountStreamSettings } from '../runtimes/tool-task/stream-settings.ts';
+import { STREAM_MODE_KEY, readStreamMode, type StreamKind } from '../contracts/streams.ts';
+import type { StreamClient, StreamGateway } from '../ports/stream.ts';
+import type { TerminalScreen } from '../runtimes/types.ts';
+import type { TerminalGateway } from '../ports/terminal.ts';
 
 interface PageGlobals {
   NOEMA_CONFIG?: { apiUrl?: unknown };
@@ -64,6 +79,11 @@ export interface ToolsPiece {
   useSettings(s: SettingsAccess): void;
   /** Settings › Accounts: draws into box; → what to call when the page goes */
   settings(box: HTMLElement, d: Omit<ToolSettingsDeps, 'links'>): () => void;
+  /** Settings › Advanced (streamed programs, Test my connection): draws into box; → what to call when the page goes */
+  advanced(
+    box: HTMLElement,
+    d: { readonly t: ToolSettingsDeps['t']; readonly num?: (n: number) => string; readonly settings?: SettingsAccess },
+  ): () => void;
 }
 
 const STYLE_ID = 'noema-tool-task-css';
@@ -147,6 +167,7 @@ function api(): HttpOpsTransport | null {
         baseUrl: url,
         fetch: req => fetch(req),
         token: () => G().NoemaCore?.cloud?.token?.() ?? Promise.resolve(null),
+        // the desktop workspaces' operations until the generated catalogue has them (src/composition/stream-gateway.ts)
         kindOf: op => OPERATION_KINDS[op],
         inBody: op => BODY_QUERIES.has(op),
         newKey: () => crypto.randomUUID(),
@@ -156,6 +177,99 @@ function api(): HttpOpsTransport | null {
     };
   return transport.t;
 }
+
+/** where build/terminal.js is: next to this file (build/tools.js), read while it runs */
+const SELF: string | null = (() => {
+  const s = (globalThis as { document?: Document }).document?.currentScript;
+  return s instanceof HTMLScriptElement && /tools\.js(\?.*)?$/.test(s.src) ? s.src : null;
+})();
+export const TERMINAL_PIECE_KEY = '__noemaTerminalPiece';
+let terminalLoading: Promise<TerminalScreen> | null = null;
+/** runs build/terminal.js once → the terminal on the screen (a failed load may be tried again) */
+function terminalScreen(): Promise<TerminalScreen> {
+  return (terminalLoading ??= new Promise<TerminalScreen>((resolve, reject) => {
+    const left = (): TerminalScreen | undefined =>
+      (globalThis as Record<string, unknown>)[TERMINAL_PIECE_KEY] as TerminalScreen | undefined;
+    const have = left();
+    if (have) {
+      resolve(have);
+      return;
+    }
+    const doc = (globalThis as { document?: Document }).document;
+    const url = SELF ? SELF.replace(/tools\.js(\?.*)?$/, 'terminal.js$1') : null;
+    if (!doc || !url) {
+      reject(new Error('build/terminal.js cannot be located'));
+      return;
+    }
+    const s = doc.createElement('script');
+    s.src = url;
+    s.onload = () => {
+      const m = left();
+      if (m) resolve(m);
+      else reject(new Error('build/terminal.js did not load'));
+    };
+    s.onerror = () => {
+      reject(new Error('build/terminal.js could not be loaded'));
+    };
+    doc.head.append(s);
+  }).catch((e: unknown) => {
+    terminalLoading = null;
+    throw e;
+  }));
+}
+let terminals: TerminalGateway | null = null;
+const terminalGateway = (): TerminalGateway | null => {
+  const url = G().NOEMA_CONFIG?.apiUrl;
+  if (typeof url !== 'string' || !url) return null;
+  terminals ??= deviceTerminals({
+    api: api,
+    apiUrl: () => {
+      const u = G().NOEMA_CONFIG?.apiUrl;
+      return typeof u === 'string' && u ? u : null;
+    },
+  });
+  return terminals;
+};
+
+let streams: StreamGateway | null = null;
+const streamGateway = (): StreamGateway | null => {
+  const url = G().NOEMA_CONFIG?.apiUrl;
+  if (typeof url !== 'string' || !url) return null;
+  streams ??= deviceStreams({
+    api: api,
+    apiUrl: () => {
+      const u = G().NOEMA_CONFIG?.apiUrl;
+      return typeof u === 'string' && u ? u : null;
+    },
+  });
+  return streams;
+};
+export const VNC_PIECE_KEY = '__noemaVncPiece';
+let vncLoading: Promise<StreamClient> | null = null;
+let selkies: StreamClient | null = null;
+/** a stream's client: Selkies is here; KasmVNC's is build/vnc.js (an ES module, imported once; a failed load may be tried again) */
+function streamClient(kind: StreamKind): Promise<StreamClient> {
+  if (kind === 'selkies') return Promise.resolve((selkies ??= selkiesClient()));
+  return (vncLoading ??= (async () => {
+    const have = (globalThis as Record<string, unknown>)[VNC_PIECE_KEY] as { client?: StreamClient } | undefined;
+    if (have?.client) return have.client;
+    const url = SELF ? SELF.replace(/tools\.js(\?.*)?$/, 'vnc.js$1') : null;
+    if (!url) throw new Error('build/vnc.js cannot be located');
+    const m = (await import(/* @vite-ignore */ url)) as { default?: { client?: StreamClient } };
+    const c =
+      m.default?.client ?? ((globalThis as Record<string, unknown>)[VNC_PIECE_KEY] as { client?: StreamClient } | undefined)?.client;
+    if (!c) throw new Error('build/vnc.js did not load');
+    return c;
+  })().catch((e: unknown) => {
+    vncLoading = null;
+    throw e;
+  }));
+}
+
+/** Settings › Advanced (#/me/advanced), from a stream's ⋮ or its overlay */
+const advanced = (): void => {
+  location.hash = '#/me/advanced';
+};
 
 /** Settings › Accounts at one tool's page (#/me/tools/<tool>): the runtime's own option, not the port's (review T15) */
 const manage = (tool: string): void => {
@@ -167,7 +281,18 @@ const piece: ToolsPiece = {
     create: (host: RuntimeHost) => {
       style((globalThis as { document?: Document }).document);
       const { gateway, links } = piece.tools();
-      return createToolTaskRuntime({ ...host, tools: gateway, toolLinks: links }, { manage });
+      return createToolTaskRuntime(
+        {
+          ...host,
+          tools: gateway,
+          toolLinks: links,
+          terminals: host.terminals ?? terminalGateway(),
+          terminalScreen: host.terminalScreen ?? terminalScreen,
+          streams: host.streams ?? streamGateway(),
+          streamClient: host.streamClient ?? streamClient,
+        },
+        { manage, advanced },
+      );
     },
   },
   tools(o = {}) {
@@ -200,6 +325,22 @@ const piece: ToolsPiece = {
   settings(box, d) {
     style(box.ownerDocument);
     return mountToolSettings(box, { ...d, links: piece.tools().links });
+  },
+  advanced(box, d) {
+    style(box.ownerDocument);
+    // the account's settings as the frame gives them (its put keeps the open lesson's copy and the sync in step); else the page's own
+    const s: SettingsAccess | null = d.settings ?? own;
+    return mountStreamSettings(box, {
+      t: d.t,
+      num: d.num ?? (n => String(n)),
+      value: () => readStreamMode(s?.get(STREAM_MODE_KEY)),
+      set: v => {
+        s?.set(STREAM_MODE_KEY, v === 'auto' ? undefined : v);
+      },
+      gateway: streamGateway(),
+      client: streamClient,
+      now: () => Date.now(),
+    });
   },
 };
 export const toolsPiece: ToolsPiece = Object.freeze(piece);

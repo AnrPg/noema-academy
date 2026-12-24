@@ -7938,9 +7938,160 @@
     }
   },
   {
+    "name": "noema_org_get_features",
+    "title": "org.get_features",
+    "description": "Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "feature": {
+                    "enum": [
+                      "tdev",
+                      "plan",
+                      "pedagogy"
+                    ]
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "level": {
+                    "enum": [
+                      "platform",
+                      "tenant"
+                    ]
+                  },
+                  "tenantSwitch": {
+                    "type": "boolean"
+                  },
+                  "setAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "operations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z]+\\.[a-z_]+$"
+                    }
+                  }
+                },
+                "required": [
+                  "feature",
+                  "enabled",
+                  "level",
+                  "operations"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "tenantId",
+            "features"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_org_get_settings",
     "title": "org.get_settings",
-    "description": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.",
+    "description": "A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8014,6 +8165,56 @@
               },
               "maxItems": 50
             },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "enum": [
+                      "class",
+                      "classes",
+                      "learner",
+                      "learners",
+                      "teacher",
+                      "teachers",
+                      "unit",
+                      "units",
+                      "period",
+                      "periods",
+                      "assignment",
+                      "assignments",
+                      "client",
+                      "clients",
+                      "lesson",
+                      "lessons"
+                    ]
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                  }
+                },
+                "required": [
+                  "term",
+                  "locale",
+                  "word"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
             "saved": {
               "type": "boolean"
             },
@@ -8034,6 +8235,7 @@
             "freeCancelHours",
             "weekStart",
             "subjects",
+            "terms",
             "saved",
             "revision"
           ],
@@ -8418,7 +8620,7 @@
   {
     "name": "noema_org_update_settings",
     "title": "org.update_settings",
-    "description": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.",
+    "description": "Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8471,6 +8673,56 @@
             "maxLength": 200
           },
           "maxItems": 50
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "enum": [
+                  "class",
+                  "classes",
+                  "learner",
+                  "learners",
+                  "teacher",
+                  "teachers",
+                  "unit",
+                  "units",
+                  "period",
+                  "periods",
+                  "assignment",
+                  "assignments",
+                  "client",
+                  "clients",
+                  "lesson",
+                  "lessons"
+                ]
+              },
+              "locale": {
+                "enum": [
+                  "en",
+                  "el",
+                  "ru",
+                  "de",
+                  "fr"
+                ]
+              },
+              "word": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+              }
+            },
+            "required": [
+              "term",
+              "locale",
+              "word"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
         }
       },
       "required": [
@@ -8539,6 +8791,56 @@
               },
               "maxItems": 50
             },
+            "terms": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "enum": [
+                      "class",
+                      "classes",
+                      "learner",
+                      "learners",
+                      "teacher",
+                      "teachers",
+                      "unit",
+                      "units",
+                      "period",
+                      "periods",
+                      "assignment",
+                      "assignments",
+                      "client",
+                      "clients",
+                      "lesson",
+                      "lessons"
+                    ]
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+                  }
+                },
+                "required": [
+                  "term",
+                  "locale",
+                  "word"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
             "saved": {
               "type": "boolean"
             },
@@ -8559,6 +8861,7 @@
             "freeCancelHours",
             "weekStart",
             "subjects",
+            "terms",
             "saved",
             "revision"
           ],
@@ -9472,10 +9775,14 @@
                 "status": {
                   "enum": [
                     "draft",
-                    "published"
+                    "published",
+                    "discarded"
                   ]
                 },
                 "aiDrafted": {
+                  "type": "boolean"
+                },
+                "aiRejected": {
                   "type": "boolean"
                 },
                 "madeBy": {
@@ -9801,12 +10108,16 @@
                         "min": {
                           "type": "integer",
                           "minimum": 1
+                        },
+                        "required": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "term",
                         "rule",
-                        "min"
+                        "min",
+                        "required"
                       ],
                       "additionalProperties": false
                     }
@@ -10679,10 +10990,14 @@
             "status": {
               "enum": [
                 "draft",
-                "published"
+                "published",
+                "discarded"
               ]
             },
             "aiDrafted": {
+              "type": "boolean"
+            },
+            "aiRejected": {
               "type": "boolean"
             },
             "madeBy": {
@@ -11264,10 +11579,14 @@
             "status": {
               "enum": [
                 "draft",
-                "published"
+                "published",
+                "discarded"
               ]
             },
             "aiDrafted": {
+              "type": "boolean"
+            },
+            "aiRejected": {
               "type": "boolean"
             },
             "madeBy": {
@@ -12357,10 +12676,14 @@
                 "status": {
                   "enum": [
                     "draft",
-                    "published"
+                    "published",
+                    "discarded"
                   ]
                 },
                 "aiDrafted": {
+                  "type": "boolean"
+                },
+                "aiRejected": {
                   "type": "boolean"
                 },
                 "madeBy": {
@@ -12473,7 +12796,9 @@
                 "status": {
                   "enum": [
                     "awaiting_approval",
-                    "approved"
+                    "approved",
+                    "rejected",
+                    "discarded"
                   ]
                 },
                 "queueItem": {
@@ -13001,10 +13326,14 @@
                 "status": {
                   "enum": [
                     "draft",
-                    "published"
+                    "published",
+                    "discarded"
                   ]
                 },
                 "aiDrafted": {
+                  "type": "boolean"
+                },
+                "aiRejected": {
                   "type": "boolean"
                 },
                 "madeBy": {
@@ -13117,7 +13446,9 @@
                 "status": {
                   "enum": [
                     "awaiting_approval",
-                    "approved"
+                    "approved",
+                    "rejected",
+                    "discarded"
                   ]
                 },
                 "queueItem": {
@@ -13642,10 +13973,14 @@
             "status": {
               "enum": [
                 "draft",
-                "published"
+                "published",
+                "discarded"
               ]
             },
             "aiDrafted": {
+              "type": "boolean"
+            },
+            "aiRejected": {
               "type": "boolean"
             },
             "madeBy": {
@@ -13825,6 +14160,10 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "placed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
                   "aligned": {
                     "type": "array",
                     "items": {
@@ -13842,6 +14181,7 @@
                   "published",
                   "drafts",
                   "items",
+                  "placed",
                   "aligned",
                   "covered"
                 ],
@@ -13932,6 +14272,165 @@
     }
   },
   {
+    "name": "noema_plan_list_frameworks",
+    "title": "plan.list_frameworks",
+    "description": "The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+        }
+      },
+      "required": [
+        "tenantId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "receipt",
+        "reasons",
+        "nextActions",
+        "warnings",
+        "provenance"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "frameworks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^fw_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "outcomes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "importedBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "importedAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "tenantId",
+                  "name",
+                  "version",
+                  "hash",
+                  "outcomes",
+                  "importedBy",
+                  "importedAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "frameworks"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "required": [
+            "operation",
+            "version",
+            "correlationId",
+            "at",
+            "events",
+            "replayed"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "reduced": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reasons": {
+          "type": "array"
+        },
+        "nextActions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array"
+        },
+        "provenance": {
+          "type": "object"
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "noema_plan_list_lesson_plans",
     "title": "plan.list_lesson_plans",
     "description": "The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.",
@@ -13949,8 +14448,14 @@
         "status": {
           "enum": [
             "draft",
-            "published"
+            "published",
+            "discarded"
           ]
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
         },
         "limit": {
           "type": "integer",
@@ -14375,10 +14880,14 @@
                   "status": {
                     "enum": [
                       "draft",
-                      "published"
+                      "published",
+                      "discarded"
                     ]
                   },
                   "aiDrafted": {
+                    "type": "boolean"
+                  },
+                  "aiRejected": {
                     "type": "boolean"
                   },
                   "madeBy": {
@@ -14421,6 +14930,11 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           },
           "required": [
@@ -14510,6 +15024,11 @@
         "subject": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
         },
         "limit": {
           "type": "integer",
@@ -14628,6 +15147,11 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "next": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
             }
           },
           "required": [
@@ -15570,10 +16094,14 @@
             "status": {
               "enum": [
                 "draft",
-                "published"
+                "published",
+                "discarded"
               ]
             },
             "aiDrafted": {
+              "type": "boolean"
+            },
+            "aiRejected": {
               "type": "boolean"
             },
             "madeBy": {
@@ -16225,10 +16753,14 @@
             "status": {
               "enum": [
                 "draft",
-                "published"
+                "published",
+                "discarded"
               ]
             },
             "aiDrafted": {
+              "type": "boolean"
+            },
+            "aiRejected": {
               "type": "boolean"
             },
             "madeBy": {

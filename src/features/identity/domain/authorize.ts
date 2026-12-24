@@ -217,6 +217,9 @@ export const OPERATION_ACTIONS: { readonly [operation: string]: Action } = Objec
   'org.get_settings': 'tenant.read',
   'org.update_settings': 'tenant.update',
   'org.get_setup': 'tenant.update',
+  // the tenant's feature switches (docs/adr/016): any member reads them, a manager sets one
+  'org.get_features': 'tenant.read',
+  'org.set_feature': 'tenant.update',
   'iam.create_service_principal': 'service_principal.manage',
   'iam.disable_service_principal': 'service_principal.manage',
   'iam.issue_grant': 'grant.issue',

@@ -9,7 +9,7 @@ import { instRegistry, HOME_SCREENS, INST_AREAS, InstScreen, type NoemaInstArea 
 import { ERASURE_CONTEXTS, RETENTION_CATEGORIES } from '../contracts/retention.ts';
 import { ROLES, TENANT_KINDS } from '../contracts/tenancy.ts';
 import { CONSENT_PURPOSES } from '../contracts/consent.ts';
-import type { InstPageDeps } from './inst-door.ts';
+import type { InstPageDeps, InstSpaceReport } from './inst-door.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instRoot } from './inst-root.ts';
 import { INST_MODULES } from './inst-screens.ts';
@@ -54,41 +54,57 @@ function page(person: string | null, o: Partial<InstPageDeps> = {}) {
 }
 
 describe('the area', () => {
-  test('a teacher in two tenants: the switcher, the home, the choice remembered', async () => {
-    const p = page(DEMO.teacher);
+  test('a teacher in two tenants: the space remembered, the home, a switch from the frame', async () => {
+    const told: InstSpaceReport[] = [];
+    const p = page(DEMO.teacher, { space: s => told.push(s) });
     const chrome = p.mount('#/inst');
-    assert.deepEqual(chrome.crumbs, [{ label: 'Institutions' }]);
-    // the switcher sits in the title: a ⋮ menu of the person's tenants, the one chosen marked
-    await until(() => p.host.querySelector('.ia-tenant-pick'));
-    const opts = (): HTMLButtonElement[] => [...p.host.querySelectorAll<HTMLButtonElement>('.ia-tenant-pick .ia-tenant-opt')];
-    assert.deepEqual(
-      opts().map(o => o.textContent.trim()),
-      ['Demo School', 'Demo Tutoring'],
-    );
+    // the space's name leads the frame's top bar: the crumbs start at the section
+    assert.deepEqual(chrome.crumbs, [{ label: 'Today' }]);
     const h1 = await until(() => p.host.querySelector('noema-inst-home h1'));
     const first = h1.textContent;
-    assert.equal(
-      opts()
-        .find(o => o.getAttribute('aria-current') === 'true')
-        ?.textContent.trim(),
-      first,
+    await until(() => told.length);
+    assert.deepEqual(
+      told
+        .at(-1)
+        ?.tenants.map(t => t.id)
+        .sort(),
+      [demo.school.id, demo.practice.id].sort(),
     );
-    opts()
-      .find(o => o.textContent.trim() !== first)
-      ?.click();
+    // the switcher (in the frame) remembers the other tenant, then opens #/inst again
+    const other = told.at(-1)?.tenantId === demo.school.id ? demo.practice.id : demo.school.id;
+    p.kept.set(DEMO.teacher, other);
+    p.mount('#/inst');
     await until(() => p.host.querySelector('noema-inst-home h1')?.textContent !== first);
-    const other = p.area().tenant?.id ?? '';
-    assert.equal(p.kept.get(DEMO.teacher), other);
-    assert.notEqual(p.area().tenant?.name, first);
-    // the home lists the role's pills and, with no area screens yet, what each role will find
+    assert.equal(p.area().tenant?.id, other);
+    await until(() => told.at(-1)?.tenantId === other);
+    // the home lists the role's pills
     const pills = [...p.host.querySelectorAll('noema-inst-home .ia-role')].map(x => x.textContent);
     assert.ok(pills.length >= 1);
-    // the title leads to the overview; the nav holds the areas' entries the role sees
-    assert.equal(p.host.querySelector('.ia-title')?.getAttribute('href'), '#/inst');
-    assert.equal(p.host.querySelector('.ia-title')?.getAttribute('aria-current'), 'page');
-    const hrefs = [...p.host.querySelectorAll('nav a')].map(a => a.getAttribute('href') ?? '');
-    assert.ok(!hrefs.includes('#/inst'));
-    assert.ok(hrefs.every(h => h.startsWith('#/inst')));
+    // no bar of the area's own: no title, no tenant menu, no row of sections
+    assert.equal(p.host.querySelector('.ia-title, .ia-tenant-pick, nav.ia-top'), null);
+  });
+
+  test('the spaces of a person, each with its kind and sections, for the frame before an area opens', async () => {
+    const piece = instRoot({ services: instServices(), transport: () => fake.transport(DEMO.teacher), loadArea: loadInstArea });
+    const deps: InstPageDeps = {
+      apiUrl: 'https://api.inst.test',
+      token: () => Promise.resolve('fake:' + DEMO.teacher),
+      person: () => DEMO.teacher,
+      recall: () => null,
+      remember: () => undefined,
+      go: () => undefined,
+      toast: () => undefined,
+      signIn: () => undefined,
+      locale: () => 'en',
+      loadArea: () => Promise.reject(new Error('unused')),
+    };
+    const list = await piece.spaces(deps);
+    assert.deepEqual(list.map(s => [s.name, s.kind]).sort(), [
+      ['Demo School', 'work'],
+      ['Demo Tutoring', 'tutor'],
+    ]);
+    assert.equal(list.find(s => s.kind === 'work')?.tabs[0]?.href, '#/inst');
+    assert.deepEqual(await piece.spaces({ ...deps, person: () => null }), []);
   });
 
   test('a learner sees only their school; an address that is no screen says so', async () => {
@@ -154,30 +170,26 @@ describe('the frame (phase-2 review S3)', () => {
     assert.equal(p.host.querySelector('noema-inst-class-join [role="status"]'), null);
   });
 
-  test('S3-03, S3-07, S3-08: one nav entry per area, no tutoring in a school, the entry stays current on a deep screen', async () => {
-    const p = page(DEMO.teacher);
+  test('S3-03, S3-07, S3-08: sections per space, no tutoring in a school, the section stays current on a deep screen', async () => {
+    const told: InstSpaceReport[] = [];
+    const p = page(DEMO.teacher, { space: s => told.push(s) });
     p.kept.set(DEMO.teacher, demo.school.id);
     p.mount('#/inst');
-    await until(() => p.host.querySelector('nav.ia-top a'));
-    const areas = [...p.host.querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['class', 'assign', 'grades', 'admin', 'notify']);
-    // a phone's bottom bar: three sections and More, which holds the rest
-    const tabs = [...p.host.querySelectorAll('nav.ia-top .ia-tabs a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(tabs, ['class', 'assign', 'grades']);
-    assert.ok(p.host.querySelector('nav.ia-top .ia-tabs button.ia-menu'));
-    const more = [...p.host.querySelectorAll('nav.ia-top .ia-more a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(more, ['admin', 'notify']);
+    await until(() => told.length);
+    const keys = (): string[] => (told.at(-1)?.tabs ?? []).map(t => t.key);
+    // Teaching is a main section of the workspace (docs/adr/073)
+    assert.deepEqual(keys(), ['inst:today', 'inst:classes', 'inst:work', 'inst:grades', 'inst:teaching', 'inst:messages']);
     p.mount(`#/inst/assign/c/${demo.classId}/${demo.assignmentId}/work`);
-    await until(() => p.host.querySelector('nav.ia-top a[data-area="assign"]:is([aria-current="page"], .ia-here)'));
+    await until(() => told.at(-1)?.tab === 'inst:work');
     p.mount(`#/inst/grades/class/${demo.classId}/record`);
+    await until(() => told.at(-1)?.tab === 'inst:grades');
     await until(() => p.host.querySelector('nav.ia-sub a[aria-current="page"][data-screen="grades.dashboard"]'));
-    // the practice shows its tutoring entry
-    p.kept.set(DEMO.teacher, demo.practice.id);
-    const q = page(DEMO.teacher);
-    q.kept.set(DEMO.teacher, demo.practice.id);
-    q.mount('#/inst');
-    await until(() => q.host.querySelector('nav.ia-top a'));
-    assert.ok([...q.host.querySelectorAll('nav.ia-top a')].some(a => a.getAttribute('data-area') === 'tutor'));
+    // the practice has its clients
+    const q: InstSpaceReport[] = [];
+    const r = page(DEMO.teacher, { space: s => q.push(s) });
+    r.kept.set(DEMO.teacher, demo.practice.id);
+    r.mount('#/inst');
+    await until(() => q.at(-1)?.tabs.some(t => t.key === 'inst:clients'));
   });
 
   test('S3-09: the title names the screen, and the focus moves to its heading after a move', async () => {
@@ -241,8 +253,8 @@ describe('the registry', () => {
     assert.throws(() => instRegistry([[{ ...def, id: 'class.x' }]]), /must start with its area/);
     assert.throws(() => instRegistry([[{ ...def, tag: 'x-y' }]]), /noema-inst-/);
   });
-  test('the home and the six areas are listed, and their screens are valid together', () => {
-    assert.equal(INST_MODULES.length, 7);
+  test('the home and the nine areas are listed, and their screens are valid together', () => {
+    assert.equal(INST_MODULES.length, 10);
     assert.doesNotThrow(() => instRegistry(INST_MODULES));
   });
 });

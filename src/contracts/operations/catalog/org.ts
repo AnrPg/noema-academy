@@ -6,9 +6,11 @@ import { command, query } from '../define.ts';
 import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import { MEMBERSHIP_STATUSES, ROLES, TENANT_KINDS } from '../../tenancy.ts';
-import { ORG_LIMITS, ORG_LOCALES, SETUP_STEPS } from '../../org.ts';
+import { ORG_LIMITS, ORG_LOCALES, ORG_TERMS, SETUP_STEPS } from '../../org.ts';
+import { FEATURES } from '../../features.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
+const WHEN = str({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$' });
 const COUNTRY = str({ pattern: '^[A-Za-z]{2}$' });
 // at least one character that is not white space (names are trimmed)
 const NAME = str({ minLength: 1, maxLength: 120, pattern: '\\S' });
@@ -49,6 +51,23 @@ const settingsFields = {
   freeCancelHours: int({ minimum: 0, maximum: ORG_LIMITS.maxCancelHours }),
   weekStart: oneOf([1, 7]),
   subjects: arr(str({ maxLength: 200 }), { maxItems: 50 }),
+  // the words the tenant renamed for itself ("Edit Ontology terms"): at most one per term and language
+  terms: arr(
+    obj(
+      {
+        term: oneOf([...ORG_TERMS]),
+        locale: oneOf([...ORG_LOCALES]),
+        // at least one character that is not white space, no control characters (the word is trimmed)
+        word: str({
+          minLength: 1,
+          maxLength: ORG_LIMITS.maxTermLength,
+          pattern: '^[^\\u0000-\\u001f\\u007f-\\u009f]*\\S[^\\u0000-\\u001f\\u007f-\\u009f]*$',
+        }),
+      },
+      ['term', 'locale', 'word'],
+    ),
+    { maxItems: ORG_LIMITS.maxTerms },
+  ),
 };
 const settings = obj(
   {
@@ -58,7 +77,7 @@ const settings = obj(
     revision: int({ minimum: 0 }),
     updatedAt: str(),
   },
-  ['tenantId', 'timeZone', 'locale', 'currency', 'lessonMinutes', 'freeCancelHours', 'weekStart', 'subjects', 'saved', 'revision'],
+  ['tenantId', 'timeZone', 'locale', 'currency', 'lessonMinutes', 'freeCancelHours', 'weekStart', 'subjects', 'terms', 'saved', 'revision'],
 );
 const setup = obj(
   {
@@ -176,7 +195,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.get_settings',
     context: 'C2',
     summary:
-      'A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them.',
+      'A tenant’s settings: its time zone, the language its messages default to, its currency, its usual lesson, its free-cancellation notice, the day its week starts and what it teaches. Until a manager saves them, they are the country’s defaults (saved: false, revision 0). Any member reads them. The words it renamed for itself come as terms (each a term of the app, a language and its word; empty: the words of its kind).',
     audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
     input: obj({ tenantId: TENANT_ID }, ['tenantId']),
     output: settings,
@@ -190,7 +209,7 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'org.update_settings',
     context: 'C2',
     summary:
-      'Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects.',
+      'Change a tenant’s settings; every field left out keeps its value (the first save starts from the country’s defaults, at revision 0). Only its owner or an admin. Refused when the revision moved on, for a time zone or currency the platform does not know, or for more than 20 subjects. The renamed words (terms, at most 200) replace the whole list, an empty list gives back the words of the tenant’s kind, and a term renamed twice in one language is refused.',
     audiences: ['teacher', 'admin', 'service'],
     input: obj({ tenantId: TENANT_ID, revision: int({ minimum: 0 }), ...settingsFields }, ['tenantId', 'revision']),
     output: settings,
@@ -207,6 +226,31 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
         title: 'A time zone that does not exist',
         audience: 'teacher',
         input: { tenantId: 'tn_abc123', revision: 1, timeZone: 'Mars/Olympus' },
+        error: 'input.constraint',
+      },
+      {
+        title: 'A centre says “group” for a class in Greek',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          revision: 1,
+          terms: [
+            { term: 'class', locale: 'el', word: 'ομάδα' },
+            { term: 'classes', locale: 'el', word: 'ομάδες' },
+          ],
+        },
+      },
+      {
+        title: 'The same term renamed twice in one language',
+        audience: 'teacher',
+        input: {
+          tenantId: 'tn_abc123',
+          revision: 1,
+          terms: [
+            { term: 'class', locale: 'el', word: 'ομάδα' },
+            { term: 'class', locale: 'el', word: 'τμήμα' },
+          ],
+        },
         error: 'input.constraint',
       },
     ],
@@ -227,5 +271,57 @@ export const ORG_OPERATIONS: readonly OperationDescriptor[] = [
     nextActions: ['org.update_settings', 'audit.sign_dpa', 'enrol.create_invitation'],
     runs: 'server',
     mcp: true,
+  }),
+  query({
+    name: 'org.get_features',
+    context: 'C2',
+    summary:
+      'Which of the tenant’s features are on — teacher development (tdev), lesson planning (plan) and the pedagogy policy at run time (pedagogy) — each the setting <feature>.enabled: off when the platform’s operator switched it off for every tenant (level platform; it wins over the tenant’s switch), else the tenant’s switch when a manager set one (level tenant; tenantSwitch), else the platform’s level (the operator’s, or the default). Each names the operations its switch governs. Any member reads them.',
+    audiences: ['learner', 'teacher', 'admin', 'guardian', 'agent', 'service'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj(
+      {
+        tenantId: TENANT_ID,
+        features: arr(
+          obj(
+            {
+              feature: oneOf([...FEATURES]),
+              enabled: bool(),
+              level: oneOf(['platform', 'tenant']),
+              tenantSwitch: bool(),
+              setAt: WHEN,
+              operations: arr(str({ pattern: '^[a-z]+\\.[a-z_]+$' })),
+            },
+            ['feature', 'enabled', 'level', 'operations'],
+          ),
+        ),
+      },
+      ['tenantId', 'features'],
+    ),
+    errors: ['state.not_found'],
+    examples: [{ title: 'Is lesson planning on?', audience: 'teacher', input: { tenantId: 'tn_abc123' } }],
+    nextActions: ['org.set_feature'],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'org.set_feature',
+    context: 'C2',
+    summary:
+      'Switch one of the tenant’s features on or off (the setting <feature>.enabled at the tenant’s level): tdev, plan or pedagogy. Off hides the feature from everyone — its operations are refused with the reason switched_off — and keeps every row of it; on again, it is all there. A tenant’s on does not override the platform’s off (org.get_features says which level decides). Set to the value it has, nothing changes (reason noop, no event). For the tenant’s owner and admins.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool() }, ['tenantId', 'feature', 'enabled']),
+    output: obj({ tenantId: TENANT_ID, feature: oneOf([...FEATURES]), enabled: bool(), setAt: WHEN }, [
+      'tenantId',
+      'feature',
+      'enabled',
+      'setAt',
+    ]),
+    emits: ['SettingChanged'],
+    errors: ['state.not_found', 'auth.forbidden', 'input.constraint'],
+    examples: [
+      { title: 'Lesson planning off for now', audience: 'admin', input: { tenantId: 'tn_abc123', feature: 'plan', enabled: false } },
+    ],
+    runs: 'server',
   }),
 ];

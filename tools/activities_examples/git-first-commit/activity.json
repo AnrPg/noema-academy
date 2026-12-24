@@ -1,0 +1,14 @@
+{
+ "id": "git-first-commit",
+ "runtime": "tool-task@1",
+ "entry": "activities/git-first-commit/task.json",
+ "stateVersion": 1,
+ "capabilities": ["state", "events", "result"],
+ "fallback": {
+  "media": "git-first-commit-still",
+  "text": "In a terminal, a folder becomes a Git repository with git init; git add stages a file and git commit records it as the first commit, which git status then reports as a clean working tree."
+ },
+ "origin": "own",
+ "credit": "noema-academy reference activity",
+ "license": "own"
+}

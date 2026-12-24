@@ -62,9 +62,17 @@ import { pendingFor } from './pending.ts';
 import type { GradeEntry, Gradebook, Scale } from '../../contracts/gradebook.ts';
 import { insightFor } from './insight.ts';
 import { planningFor } from './planning.ts';
-import type { LearningOutcome, LessonPlan, OutcomeFramework, OutcomeMap } from '../../contracts/planning.ts';
+import {
+  PLAN_REVIEW_OPERATIONS,
+  type LearningOutcome,
+  type LessonPlan,
+  type OutcomeFramework,
+  type OutcomeMap,
+} from '../../contracts/planning.ts';
 import { trainingFor } from './tdev.ts';
-import type { Rehearsal, Simulation, TdevSwitch } from '../../contracts/tdev.ts';
+import type { Rehearsal, Simulation } from '../../contracts/tdev.ts';
+import type { FeatureSwitch } from '../../contracts/features.ts';
+import { featureKey, featuresFor } from './features.ts';
 import type { Reteach } from '../../contracts/insight.ts';
 import { itemStatsFor, itemStatsWorkOver, type StoredItemStat } from './quality.ts';
 import type { ItemStatsScope } from '../../contracts/quality.ts';
@@ -159,8 +167,11 @@ interface Tables {
   learningOutcomes: LearningOutcome[];
   outcomeMaps: OutcomeMap[];
   lessonPlans: Map<string, LessonPlan>;
+  /** the tenant's feature switches (039_feature_switches.sql), key tenant \u0000 feature */
+  featureSwitches: Map<string, FeatureSwitch>;
+  /** the operator's platform-level settings (039_feature_switches.sql's inst.platform_settings) */
+  platformSettings: Map<string, unknown>;
   /** teacher development (034_teacher_dev.sql) */
-  tdevSwitches: Map<string, TdevSwitch>;
   tdevRehearsals: Rehearsal[];
   tdevSimulations: Simulation[];
   orgSettings: Map<string, OrgSettings>;
@@ -235,7 +246,8 @@ const copy = (t: Tables): Tables => ({
   learningOutcomes: [...t.learningOutcomes],
   outcomeMaps: [...t.outcomeMaps],
   lessonPlans: new Map(t.lessonPlans),
-  tdevSwitches: new Map(t.tdevSwitches),
+  featureSwitches: new Map(t.featureSwitches),
+  platformSettings: new Map(t.platformSettings),
   tdevRehearsals: [...t.tdevRehearsals],
   tdevSimulations: [...t.tdevSimulations],
   orgSettings: new Map(t.orgSettings),
@@ -690,10 +702,28 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     decided_at: i.decidedAt,
   });
   const sees = (i: OversightItem): boolean => rowAllowed(p.select, row(i), f);
+  /** as inst.ai_draft_made_by (038): an AI draft's review item names a draft of the person who queues it */
+  const aiDraftMadeBy = (i: OversightItem): boolean => {
+    if (PLAN_REVIEW_OPERATIONS.includes(i.operation) && i.resultRef?.startsWith('plan:') === true)
+      return (
+        i.requestedBy === person &&
+        [...db.t.lessonPlans.values()].some(pl => pl.tenantId === i.tenantId && i.resultRef === `plan:${pl.id}` && pl.madeBy === person)
+      );
+    if (i.operation === 'assign.draft_from_lesson')
+      return (
+        i.requestedBy === person &&
+        [...db.t.assignments.values()].some(
+          a => a.tenantId === i.tenantId && i.resultRef === `assignment:${a.id}` && a.createdBy === person,
+        )
+      );
+    return true;
+  };
   return {
     enqueue(item) {
       if (db.t.oversight.has(item.id)) return Promise.reject(new Error(`oversight item ${item.id} exists`));
       if (!rowAllowed(p.insert, row(item), f)) return refused('this oversight item');
+      // a review item of an AI draft names a draft its requester made (inst.oversight_item_insert of 038, S1R2-02)
+      if (item.kind === 'review' && !aiDraftMadeBy(item)) return refused('this review item');
       db.t.oversight.set(item.id, item);
       return Promise.resolve();
     },
@@ -749,6 +779,12 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
       const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at };
       if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
       db.t.oversight.set(id, next);
+      // a manager's rejection of an AI lesson plan's review: the draft is never published (inst.oversight_rejects_plan of
+      // 038_phase3_r1.sql, phase-3 review S1-03)
+      if (status === 'rejected' && i.kind === 'review' && PLAN_REVIEW_OPERATIONS.includes(i.operation))
+        for (const [k, pl] of db.t.lessonPlans)
+          if (pl.tenantId === i.tenantId && pl.aiRef === i.resultRef && pl.madeBy === i.requestedBy && pl.status === 'draft')
+            db.t.lessonPlans.set(k, { ...pl, aiRejected: true });
       return Promise.resolve(true);
     },
     pending(tenantId) {
@@ -1185,18 +1221,16 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           outcome_frameworks_imported_by: tally.frameworks,
           outcome_maps_made_by: tally.maps,
         });
-        // teacher development: the person's own rehearsals and runs go; a switch they set stays, anonymised (as 006)
-        const runs = db.t.tdevSimulations.length;
-        db.t.tdevSimulations = db.t.tdevSimulations.filter(x => !(x.tenantId === t && x.personId === who));
-        if (runs > db.t.tdevSimulations.length) erased['tdev_simulations'] = runs - db.t.tdevSimulations.length;
-        const rehearsed = db.t.tdevRehearsals.length;
-        db.t.tdevRehearsals = db.t.tdevRehearsals.filter(x => !(x.tenantId === t && x.personId === who));
-        if (rehearsed > db.t.tdevRehearsals.length) erased['tdev_rehearsals'] = rehearsed - db.t.tdevRehearsals.length;
-        const sw = db.t.tdevSwitches.get(t);
-        if (sw && sw.setBy === who) {
-          db.t.tdevSwitches.set(t, { ...sw, setBy: anon });
-          anonymised['tdev_switches_set_by'] = 1;
-        }
+        // teacher development: the person's own rehearsals and runs go (every count reported, zeros too, like the plans'
+        // and the predictions': phase-3 review S1-23); a feature switch they set stays, anonymised (as 006)
+        [db.t.tdevSimulations, erased['tdev_simulations']] = count(db.t.tdevSimulations, x => x.tenantId === t && x.personId === who);
+        [db.t.tdevRehearsals, erased['tdev_rehearsals']] = count(db.t.tdevRehearsals, x => x.tenantId === t && x.personId === who);
+        anonymised['feature_switches_set_by'] = 0;
+        for (const sw of [...db.t.featureSwitches.values()])
+          if (sw.tenantId === t && sw.setBy === who) {
+            db.t.featureSwitches.set(featureKey(t, sw.feature), { ...sw, setBy: anon });
+            anonymised['feature_switches_set_by'] += 1;
+          }
         // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
         // policies they published stay for the tenant, anonymised
         [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
@@ -2408,6 +2442,8 @@ export interface MemoryTenancyOptions {
   readonly via?: () => 'person' | 'agent' | 'service';
   /** the erasure's platform step: drop a person's jobs in a tenant (memoryJobStore().forget) */
   readonly forgetJobs?: ((tenant: string, subject: string, apply: boolean) => number) | undefined;
+  /** the operator's platform-level settings, as inst.platform_settings holds them (key → value; e.g. `plan.enabled`) */
+  readonly platformSettings?: Readonly<Record<string, unknown>>;
 }
 
 export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions = {}): MemoryTenancy {
@@ -2466,7 +2502,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     learningOutcomes: [],
     outcomeMaps: [],
     lessonPlans: new Map(),
-    tdevSwitches: new Map(),
+    featureSwitches: new Map(),
+    platformSettings: new Map(Object.entries(opts.platformSettings ?? {})),
     tdevRehearsals: [],
     tdevSimulations: [],
     orgSettings: new Map(),
@@ -2528,6 +2565,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            features: featuresFor(db, factsFor(db, person)),
             policy: policyStoreFor(db, factsFor(db, person)),
             predictions: predictionStoreFor(db, factsFor(db, person)),
             outbox: buffered,

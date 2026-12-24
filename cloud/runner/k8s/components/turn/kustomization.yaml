@@ -1,0 +1,21 @@
+# The TURN server of desktops' WebRTC streams (docs/adr/072 "Phase 4c", cloud/runner/README.md "Streamed programs"):
+# coturn with the TURN REST scheme (use-auth-secret: the API mints credentials good 10 minutes per browser), the
+# NetworkPolicies that let it and the desktops reach each other on their few UDP ports and nothing else. Needs the Secret
+# noema-turn (key static-auth-secret, the API's NOEMA_TURN_SECRET too: see secret.example.yaml, not applied) and, for
+# TURN over TLS, the Secret noema-turn-tls (tls.crt, tls.key). The runner then gets NOEMA_RUNNER_DESKTOP_WEBRTC=1.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy-turn.yaml
+  - networkpolicy-desktop-stream.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: noema-runner
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: NOEMA_RUNNER_DESKTOP_WEBRTC, value: "1" }

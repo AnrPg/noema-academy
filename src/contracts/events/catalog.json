@@ -460,6 +460,102 @@
       }
     },
     {
+      "name": "CodeRanOnServer",
+      "type": "noema.code.CodeRanOnServer.v1",
+      "context": "C13",
+      "from": ["code.run_server"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["language", "phase", "exitCode", "timedOut", "oom", "wallMs", "bytes"],
+        "properties": {
+          "language": { "type": "string" },
+          "activityId": { "type": "string" },
+          "phase": { "enum": ["compile", "run"] },
+          "exitCode": { "type": ["integer", "null"] },
+          "timedOut": { "type": "boolean" },
+          "oom": { "type": "boolean" },
+          "wallMs": { "type": "integer" },
+          "bytes": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WorkspaceOpened",
+      "type": "noema.code.WorkspaceOpened.v1",
+      "context": "C13",
+      "from": ["code.open_workspace", "code.stream_test"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId", "activityId", "image", "reused"],
+        "properties": {
+          "workspaceId": { "type": "string" },
+          "activityId": { "type": "string" },
+          "image": { "type": "string" },
+          "reused": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "StreamTicketIssued",
+      "type": "noema.code.StreamTicketIssued.v1",
+      "context": "C13",
+      "from": ["code.stream_ticket", "code.stream_test"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId", "purpose"],
+        "properties": {
+          "workspaceId": { "type": "string" },
+          "purpose": { "type": "string", "enum": ["selkies", "kasmvnc"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "TurnCredentialsIssued",
+      "type": "noema.code.TurnCredentialsIssued.v1",
+      "context": "C13",
+      "from": ["code.stream_ice"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["expiresAt"],
+        "properties": {
+          "expiresAt": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "WorkspaceClosed",
+      "type": "noema.code.WorkspaceClosed.v1",
+      "context": "C13",
+      "from": ["code.close_workspace"],
+      "process": false,
+      "codes": ["ADR 072"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["workspaceId"],
+        "properties": {
+          "workspaceId": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "ConsentRecorded",
       "type": "noema.iam.ConsentRecorded.v1",
       "context": "C1",
@@ -1408,6 +1504,18 @@
       "type": "noema.plan.LessonPlanCreated.v1",
       "context": "C5",
       "from": ["plan.create_lesson_plan"],
+      "process": false,
+      "codes": ["Δ3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "LessonPlanDiscarded",
+      "type": "noema.plan.LessonPlanDiscarded.v1",
+      "context": "C5",
+      "from": ["plan.discard_draft"],
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
@@ -2371,6 +2479,7 @@
         "properties": {
           "tenantId": { "type": "string" },
           "rehearsalId": { "type": "string" },
+          "planId": { "type": "string" },
           "scenarios": { "type": "array", "items": { "type": "string" } }
         },
         "additionalProperties": false
@@ -2681,7 +2790,7 @@
       "name": "SettingChanged",
       "type": "noema.platform.SettingChanged.v1",
       "context": "C22",
-      "from": ["platform.set_setting", "audit.set_retention", "tdev.set_enabled"],
+      "from": ["platform.set_setting", "audit.set_retention", "org.set_feature", "pedagogy.publish_policy"],
       "process": false,
       "codes": ["Ρυθμίσεις"],
       "privacy": "ids_only",

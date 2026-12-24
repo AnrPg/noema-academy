@@ -17,35 +17,46 @@ can point the teacher to training, but nobody else may learn from it what a teac
   misconception library in the chapter shape of ADR 026 (misconceptions with concept, wrong and right ideas, rivals and
   remediation; multiple-choice exercises whose wrong options are tagged with a misconception and a failure subtype of
   the error ontology). The feature compiles what each misconception predicts (`compileLibrary`, via
-  `misconceptionLibrary`). The seed picks the hidden misconception, the exercises kept back for the reconstruction, the
-  order of the bank and the judgements. The teacher asks up to four probes from the bank (never a kept-back one, each
+  `misconceptionLibrary`). The seed picks the hidden model — one of the library's misconceptions **or the right idea**,
+  all alike (1 in n + 1; changed 2026-12-24, review S2-07: with a misconception always hidden, "none" was never right,
+  which removed a hypothesis for free and trained over-diagnosis, where diagnostic competence is telling a
+  misconception from a learner who has the idea) — the exercises kept back for the reconstruction, the order of the
+  bank and the judgements. The virtual learner is consistent: every answer follows their model, with no slips in this
+  version, so one discriminating probe decides; slips per scenario would be a later engine version. The teacher asks up to four probes from the bank (never a kept-back one, each
   once) and sees the learner's answers; then submits with `tdev.submit_diagnosis`: a hypothesis (a misconception of
   the library, or `none`), the predicted answers on the kept-back exercises with optionally the failure subtype, and a
   yes or no for each judgement ("does this exercise tell these two hypotheses apart?").
 - **Four criteria**, each 0 … 10 000, graded by a rubric of what the probes discriminate:
-  - *accuracy*: the hypothesis is the hidden misconception;
+  - *accuracy*: the hypothesis is the hidden model (`none` for the right idea);
   - *probing*: the share of the rival hypotheses (the other misconceptions and the right model) that some asked probe
     tells apart from the hidden one, less 2 500 for each probe that tells no two hypotheses apart. Any probe that
     discriminates earns the credit, so two different good probes both earn full credit (`tests/diagnostic_competence.js`);
   - *reconstruction of the error*: three quarters for the kept-back answers predicted right, one quarter for a failure
-    subtype the hidden misconception's options are tagged with (without tags, the predictions alone);
+    subtype the hidden misconception's options are tagged with (without tags, or for the right idea, the predictions
+    alone);
   - *assessment of assessment*: the share of judgements right; the judgements mix pairs an exercise tells apart and
     pairs it does not.
-  The debrief names the hidden misconception, its wrong and right ideas, its remediation and what each probe told
+  The debrief names the hidden model (for the right idea: `none`, no wrong idea, the right one), its wrong and right ideas, its remediation and what each probe told
   apart. A diagnosis ends only by submission (`tdev.complete_episode` refuses it, `use_submit_diagnosis`); a failure
   subtype outside the error ontology is refused (`failure`). Event `DiagnosisSubmitted`, ids only.
 - **Scenario libraries are checked**: `checkErrorTags` must find no error and no warning (every pair of rivals has an
   exercise that tells them apart), and every two hypotheses must be told apart by the bank whatever exercises are kept
   back. Two libraries: decimals (longer-is-larger, shorter-is-larger) and fractions (bigger-denominator-bigger,
   add-across), from the research named in each misconception's `source`.
-- **The diagnostic profile** (`tdev.get_diagnostic_profile`): over the teacher's completed diagnoses, per criterion the
-  mean, the mean of the last three and the latest, and the weakest criterion. The teacher's own only.
+- **The diagnostic profile** (`tdev.get_diagnostic_profile`): over the teacher's completed diagnoses, each scenario and
+  seed counted once by its first completion (ADR 062, review S2-08), per criterion the mean, the mean of the last three
+  and the latest, and the weakest criterion; `last` is the run `latest` is taken from (review S2-19). The teacher's own
+  only.
 - **Training suggestions** (`tdev.get_training_suggestions`): worked out when asked and **never stored**. For each class
-  the caller teaches (the classroom's standings), the class picture of ADR 047 is built as it is for them (cells under
+  the caller teaches (the classroom's standings), the class picture of ADR 047 over the last eight weeks
+  (`SUGGESTION_WINDOW_MS`; review S2-09: all time made every open read each class's whole history) is built as it is
+  for them (cells under
   five learners held back, voided exercises left out), and only its counts are kept: items where the class gets stuck,
   with a common wrong answer, to teach again, learners who need help. Patterns become suggestion codes —
   `misconceptions_in_class` (a recurring wrong answer: practise diagnosis), `stuck_items` (two or more stuck items:
-  practise retrieval and feedback), `learners_need_help` (wait time, open questions) — with how many classes and cells,
+  practise retrieval and feedback), `learners_need_help` (scaffolding, feedback, an exit ticket: learners who struggle
+  call for support and formative checks rather than whole-class questioning techniques; review S2-17; it sends the
+  teacher to the scenarios that train scaffolding, `graded-help`, round 2 S2-R2-05) — with how many classes and cells,
   the scenarios that practise them (those not yet done first) and the catalogue terms; the profile adds
   `diagnostic_<criterion>` for a criterion whose mean is under 7 000; a teacher who has not trained gets `first_steps`.
   A suggestion names no learner, no exercise, no subject and no class.
@@ -56,11 +67,44 @@ can point the teacher to training, but nobody else may learn from it what a teac
 - **AI Act**: the virtual learners are rules over a library, not AI; nothing here reaches a learner; no emotion is
   inferred; the suggestions inform the teacher only and decide nothing about anyone.
 
+### The screens (UI-3, the owner's phase 3 choices, 2026-12-24)
+
+- A diagnosis is the learner's sheet: the bank's questions in one fixed order, "See the answer" asks one as a probe while
+  probes are left, then the diagnosis in three parts (the idea behind the errors; how the error arises — the answers on
+  the questions kept back and, optionally, the kind of failure; which questions tell two ideas apart) and Submit; the
+  result shows the four criteria as bars and what each answer told apart. The learner may have the right idea (review
+  S2-07): "No misconception: the learner has the right idea" is one of the ideas to choose, and the result names it in
+  those words when it was the hidden one. The view of `diagnosis@1` names the failure
+  subtypes the whole library is tagged with (`failures`, never only the hidden misconception's), each with its words
+  (`inst.tdev.failure.<subtype>`).
+- The profile is four bars, one per criterion, with a short line and an ⓘ (what it measures, what raises it, the last
+  three and the latest); the weakest is named.
+- Suggestions are cards: the pattern, led in by "What we noticed" (a lead-in, never a pill that reads as a read status;
+  review S3-12), one training to try (Start runs its first scenario) and Not now. **Not now is
+  the device's**: the suggestion's code and a date two weeks on, kept in this browser under the person and the tenant
+  (`noema-inst:tdev-later:<person>:<tenant>`); nothing about it is sent, and the server still never stores a suggestion.
+
 ## Consequences
 
 - A new diagnosis is data: a library in the chapter shape and the scenario's numbers (kept back, judgements, probes).
 - The suggestions follow the class picture: a change of its thresholds changes them, and they never show more than it.
-- The rubric is fixed per engine version; a change of the rubric is a new engine version (`diagnosis@2`).
+- The rubric is fixed per engine version; a change of the rubric is a new engine version (`diagnosis@2`). The change
+  of review S2-07 (the right idea may be hidden) came before the first release, with no run stored anywhere to replay,
+  so it was made in `diagnosis@1` itself; from the first release on, such a change is `diagnosis@2`.
+- **What a deployment must confirm before the first tag (phase-3 review round 2, S2-R2-11).** Three things changed in
+  place on code that is on `main` (PR #213): `diagnosis@1` draws the hidden model among n + 1 models (the same seed now
+  hides another model), `dialogue@1`'s `total` leaves out a criterion its path never measured, and `tdev.set_enabled`
+  is gone (replaced by `org.set_feature`, ADR 016). They stay in place, with no engine version bump, only while all of
+  the following hold; whoever tags the first release confirms them and writes the answer in the release's notes:
+  1. no environment that ran `main` (staging, a demo, a tester's tenant, a developer's database that is kept) holds a
+     teacher-development simulation: `select count(*) from inst.tdev_simulations` is 0 there, or the environment is reset before
+     the tag (the demo seeds store no run: they import the catalogue and seed plans only);
+  2. no client calls `tdev.set_enabled` (the app's screens never did; an operator's script would get `ops.unknown`);
+  3. no exported or archived run is kept outside the database for `tdev.replay` (an export of a tenant's data).
+  If any of them fails, the change becomes `diagnosis@2` and `dialogue@2` (the @1 engines kept for replay, a run
+  replayed by the engine it names) and `tdev.set_enabled` stays one release as a deprecated alias of `org.set_feature`
+  (Deprecation and Sunset headers, ADR 029). No stored run exists in the repository (fixtures, seeds or golden files),
+  so nothing is bumped now.
 
 ## Alternatives considered
 

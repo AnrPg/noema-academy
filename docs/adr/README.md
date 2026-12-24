@@ -75,3 +75,5 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [069](069-open-subject-page.md) | The open subject's page in TypeScript, reached through the study bridge | accepted |
 | [070](070-activity-core-in-src.md) | The activity core in src: a feature with ports, the page's names kept through the bridge, its sheets at their old place | accepted |
 | [071](071-subject-engine-and-account-pages.md) | The open subject's engine in TypeScript, held by the study bridge, and the account pages as a lazy piece | accepted |
+| [072](072-server-runner.md) | The server runner: languages the browser cannot run, one sealed container per run | proposed |
+| [073](073-spaces-staff-workspace.md) | Spaces: My learning, a workspace for an institution's staff, a school space for its learners, a Family space | accepted |

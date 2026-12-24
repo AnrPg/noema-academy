@@ -2,9 +2,17 @@
  * Templates of a lesson's pedagogy (plan PD2-PLAN, docs/adr/060; Template method): a rule per axis — `locked` (these
  * terms, filled in), `restricted` (chosen among these) — and every other axis open. The catalogue's templates come from
  * its release (docs/adr/055); Noema Academy's own, «Αυτομελέτη noema», is the self-study policy of the run time (LX-PED0,
- * docs/adr/027) read as a template: the catalogue terms bound to the rules the policy follows are locked on their axes,
- * and the terms the tutor questionnaire may add are restricted. It is built from the release and the policy every time,
- * so it never drifts from either. Pure.
+ * docs/adr/027) read as a template, by one rule (docs/adr/060):
+ *  · a catalogue term is the policy's when its binding's rules are all rules of the policy; it is unconditional when
+ *    they act on every lesson, conditional when they wait for the learner's state (a misconception, confusables, a need
+ *    for support: the policy's `when`), optional when only the questionnaire's answers add them;
+ *  · an axis whose policy terms are all unconditional is locked to them (metacognition, assessment for learning,
+ *    self-explanation);
+ *  · an axis with an unconditional term and conditional or optional ones is restricted to all of them: the teacher picks,
+ *    nothing conditional is imposed (instructional strategy: retrieval, spacing, interleaving, cognitive conflict);
+ *  · an axis with no unconditional term stays open (a lock or a one-term restriction there would impose a conditional
+ *    strategy, or leave no choice: learning theory, technique).
+ * It is built from the release and the policy every time, so it never drifts from either. Pure.
  */
 import { AXIS_IDS, type AxisId, type AxisRule, type PedagogyRelease } from '../../../../contracts/pedagogy.ts';
 import { SELF_STUDY_TEMPLATE, type PedagogyVariant, type PlanPedagogy, type PlanTemplate } from '../../../../contracts/planning.ts';
@@ -22,6 +30,8 @@ export const setAxis = (terms: AxisTerms, axis: AxisId, list: readonly string[])
 /** «Αυτομελέτη noema»: the self-study policy as a template over the release's bindings. */
 export function selfStudyTemplate(release: PedagogyRelease, policy: PedagogyPolicy = SELF_STUDY_POLICY): PlanTemplate {
   const base = rulesOf(policy);
+  // the rules that wait for the learner's state
+  const conditional = new Set(policy.bindings.filter(b => b.when !== undefined).flatMap(b => b.rules));
   // the rules the questionnaire's answers may add (Socratic or direct, depth or breadth)
   const optional = new Set(
     [policyFor({ style: 'socratic', order: 'depth' }, policy), policyFor({ style: 'direct', order: 'breadth' }, policy)]
@@ -29,20 +39,21 @@ export function selfStudyTemplate(release: PedagogyRelease, policy: PedagogyPoli
       .filter(r => !base.has(r)),
   );
   const axisOf = new Map(release.terms.map(t => [t.id, t.axis]));
-  const locked = new Map<AxisId, string[]>();
-  const restricted = new Map<AxisId, string[]>();
+  const always = new Map<AxisId, string[]>();
+  const other = new Map<AxisId, string[]>();
   for (const b of release.bindings) {
     const axis = axisOf.get(b.term);
-    if (!axis || axis === 'myth' || !b.rules.length) continue;
-    const into = b.rules.every(r => base.has(r)) ? locked : b.rules.every(r => optional.has(r)) ? restricted : null;
-    if (into) into.set(axis, [...(into.get(axis) ?? []), b.term].sort());
+    if (!axis || axis === 'myth' || !b.rules.length || !b.rules.every(r => base.has(r) || optional.has(r))) continue;
+    const into = b.rules.every(r => base.has(r) && !conditional.has(r)) ? always : other;
+    into.set(axis, [...(into.get(axis) ?? []), b.term].sort());
   }
   const rules: AxisRule[] = [];
   for (const axis of AXIS_IDS) {
-    const l = locked.get(axis);
-    const r = restricted.get(axis);
-    if (l) rules.push({ axis, mode: 'locked', terms: l });
-    else if (r) rules.push({ axis, mode: 'restricted', terms: r });
+    const a = always.get(axis);
+    const o = other.get(axis);
+    if (!a) continue; // nothing on this axis holds on every lesson: open
+    if (!o) rules.push({ axis, mode: 'locked', terms: a });
+    else rules.push({ axis, mode: 'restricted', terms: [...a, ...o].sort() });
   }
   return {
     id: SELF_STUDY_TEMPLATE,

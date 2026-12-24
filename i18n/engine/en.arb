@@ -14600,5 +14600,585 @@
   "engine.act.tool.publishedNoSource": "This Noema server cannot read published courses, so it cannot check this course’s tasks. Tell the people who run it.",
   "@engine.act.tool.publishedNoSource": {
     "description": "Error of a tool task from a published course: this deployment reads no published packs. Not a 'try again'."
+  },
+  "engine.act.tool.chip.workspace": "Workspace on our server",
+  "@engine.act.tool.chip.workspace": {
+    "description": "Chip of a terminal task (terminal@1): the learner works in a workspace on Noema's server."
+  },
+  "engine.act.tool.chip.workspaceTip": "A small Linux machine on our server, only for you and this task, with no internet. Nothing here costs money.",
+  "@engine.act.tool.chip.workspaceTip": {
+    "description": "Tooltip of the workspace chip of a terminal task."
+  },
+  "engine.act.tool.term.starting": "Starting workspace…",
+  "@engine.act.tool.term.starting": {
+    "description": "State chip and overlay of a terminal task while its workspace starts on the server."
+  },
+  "engine.act.tool.term.startingTip": "Noema is starting a small Linux machine for this task on our server. It takes a few seconds.",
+  "@engine.act.tool.term.startingTip": {
+    "description": "Line under 'Starting workspace…' in a terminal task."
+  },
+  "engine.act.tool.term.connected": "Connected",
+  "@engine.act.tool.term.connected": {
+    "description": "State chip of a terminal task: the terminal is connected."
+  },
+  "engine.act.tool.term.connectedTip": "Your workspace on our server. It closes after 15 min without typing, and after 2 hours at most.",
+  "@engine.act.tool.term.connectedTip": {
+    "description": "Tooltip of the 'Connected' chip of a terminal task."
+  },
+  "engine.act.tool.term.closesIn": "Closes in {n} min",
+  "@engine.act.tool.term.closesIn": {
+    "description": "State chip of a terminal task when nobody typed for a while: it closes in {n} minutes unless the learner types or presses Stay."
+  },
+  "engine.act.tool.term.idleBanner": "No typing for {idle} min: this workspace closes in {left} min.",
+  "@engine.act.tool.term.idleBanner": {
+    "description": "Banner above the terminal of a terminal task: no typing for {idle} minutes, the workspace closes in {left} minutes (a Stay button follows)."
+  },
+  "engine.act.tool.term.stay": "Stay",
+  "@engine.act.tool.term.stay": {
+    "description": "Button of the idle banner of a terminal task: keep the workspace open."
+  },
+  "engine.act.tool.term.disconnected": "Disconnected",
+  "@engine.act.tool.term.disconnected": {
+    "description": "State chip of a terminal task: the connection to the terminal was lost."
+  },
+  "engine.act.tool.term.closed": "Closed",
+  "@engine.act.tool.term.closed": {
+    "description": "State chip of a terminal task: its workspace has closed."
+  },
+  "engine.act.tool.term.notStarted": "Not started",
+  "@engine.act.tool.term.notStarted": {
+    "description": "State chip of a terminal task whose workspace could not start."
+  },
+  "engine.act.tool.term.lostTitle": "Connection lost",
+  "@engine.act.tool.term.lostTitle": {
+    "description": "Overlay title over the terminal when the connection was lost."
+  },
+  "engine.act.tool.term.lostText": "Your workspace and its files wait 15 min for you.",
+  "@engine.act.tool.term.lostText": {
+    "description": "Overlay text when the terminal's connection was lost (a Reconnect button follows)."
+  },
+  "engine.act.tool.term.reconnect": "Reconnect",
+  "@engine.act.tool.term.reconnect": {
+    "description": "Button: connect the terminal again to the same workspace."
+  },
+  "engine.act.tool.term.elsewhereTitle": "Open in another window",
+  "@engine.act.tool.term.elsewhereTitle": {
+    "description": "Overlay title: the same terminal was opened in another window or tab, which took it over."
+  },
+  "engine.act.tool.term.elsewhereText": "This task’s terminal is open in another window or tab. Its workspace and files are the same.",
+  "@engine.act.tool.term.elsewhereText": {
+    "description": "Overlay text when another window or tab took over the terminal."
+  },
+  "engine.act.tool.term.useHere": "Use it here",
+  "@engine.act.tool.term.useHere": {
+    "description": "Button: take the terminal back into this window."
+  },
+  "engine.act.tool.term.closedTitle": "This workspace closed",
+  "@engine.act.tool.term.closedTitle": {
+    "description": "Overlay title when the workspace of a terminal task has closed."
+  },
+  "engine.act.tool.term.closedIdle": "It closed after 15 min without use, and its files are gone. Your ticked steps and score stay.",
+  "@engine.act.tool.term.closedIdle": {
+    "description": "Overlay text: the workspace closed after 15 minutes without use."
+  },
+  "engine.act.tool.term.closedCap": "It closed after 2 hours, the longest a workspace stays open, and its files are gone. Your ticked steps and score stay.",
+  "@engine.act.tool.term.closedCap": {
+    "description": "Overlay text: the workspace closed after 2 hours, the longest a workspace stays open."
+  },
+  "engine.act.tool.term.closedOther": "It closed, and its files are gone. Your ticked steps and score stay.",
+  "@engine.act.tool.term.closedOther": {
+    "description": "Overlay text: the workspace closed (another task opened one, or it was closed)."
+  },
+  "engine.act.tool.term.newWorkspace": "Start a new workspace",
+  "@engine.act.tool.term.newWorkspace": {
+    "description": "Button over a closed terminal: start a new workspace from the task's files."
+  },
+  "engine.act.tool.term.tryAgain": "Try again",
+  "@engine.act.tool.term.tryAgain": {
+    "description": "Button over a terminal whose workspace could not start."
+  },
+  "engine.act.tool.term.cannotOpen": "The workspace could not start. Try again in a moment.",
+  "@engine.act.tool.term.cannotOpen": {
+    "description": "A terminal task's workspace could not start (an unexpected error)."
+  },
+  "engine.act.tool.term.noServer": "Terminal tasks run on our server, which cannot be reached right now. Try again in a moment.",
+  "@engine.act.tool.term.noServer": {
+    "description": "A terminal task needs Noema's server, which cannot be reached (none in this app, or it does not answer)."
+  },
+  "engine.act.tool.term.busy": "Every workspace on our server is taken right now. Try again in a few minutes.",
+  "@engine.act.tool.term.busy": {
+    "description": "Every workspace of Noema's server is taken."
+  },
+  "engine.act.tool.term.rateLimited": "Too many new workspaces in a short time. Try again in a few minutes.",
+  "@engine.act.tool.term.rateLimited": {
+    "description": "Too many new workspaces (or checks) in a short time."
+  },
+  "engine.act.tool.term.signIn": "Sign in to Noema to open a workspace on our server.",
+  "@engine.act.tool.term.signIn": {
+    "description": "A terminal task needs the learner to be signed in to Noema."
+  },
+  "engine.act.tool.term.noTerminal": "The terminal could not be loaded. Reload the page and try again.",
+  "@engine.act.tool.term.noTerminal": {
+    "description": "The terminal itself (its code) could not be loaded on this page."
+  },
+  "engine.act.tool.term.label": "Terminal. Tab completes a name; Shift+Tab leaves the terminal.",
+  "@engine.act.tool.term.label": {
+    "description": "The accessible name of the terminal itself; it says how the keyboard leaves it."
+  },
+  "engine.act.tool.term.show": "Show",
+  "@engine.act.tool.term.show": {
+    "description": "Button of the folded step above the terminal: show the whole step, its hints and its command."
+  },
+  "engine.act.tool.term.hide": "Hide",
+  "@engine.act.tool.term.hide": {
+    "description": "Button of the unfolded step above the terminal: fold it back into one line."
+  },
+  "engine.act.tool.term.paste": "Paste",
+  "@engine.act.tool.term.paste": {
+    "description": "Button beside a step's command: put the command at the terminal's prompt."
+  },
+  "engine.act.tool.term.pasteTip": "Puts the command at the prompt; press Enter to run it.",
+  "@engine.act.tool.term.pasteTip": {
+    "description": "Tooltip of Paste: the command is put at the prompt, and the learner runs it with Enter."
+  },
+  "engine.act.tool.term.check": "Check my work",
+  "@engine.act.tool.term.check": {
+    "description": "Button of a terminal task: check the work in the workspace."
+  },
+  "engine.act.tool.term.checkIntro": "Noema looks at your workspace: its files, the commands you ran with their exit codes, and Git. Exact checks, no AI.",
+  "@engine.act.tool.term.checkIntro": {
+    "description": "Line under the Check heading of a terminal task: what Noema looks at."
+  },
+  "engine.act.tool.term.checkNoWorkspace": "Connect to your workspace first: Noema checks the workspace that is open.",
+  "@engine.act.tool.term.checkNoWorkspace": {
+    "description": "Check of a terminal task asked while its workspace is not connected."
+  },
+  "engine.act.tool.term.checkClosed": "This workspace has closed, so there is nothing to check. Start a new workspace and do the steps again.",
+  "@engine.act.tool.term.checkClosed": {
+    "description": "Check of a terminal task whose workspace has closed."
+  },
+  "engine.act.tool.term.where": "your workspace",
+  "@engine.act.tool.term.where": {
+    "description": "Where a terminal task was checked, in the result's 'Checked … in …' line."
+  },
+  "engine.act.tool.term.toTerminal": "Back to the terminal",
+  "@engine.act.tool.term.toTerminal": {
+    "description": "Button of the Check view of a terminal task: back to the terminal."
+  },
+  "engine.act.tool.term.restart": "Restart workspace…",
+  "@engine.act.tool.term.restart": {
+    "description": "Item of the ⋮ menu of a terminal task (it asks first)."
+  },
+  "engine.act.tool.term.restartQ": "Restart the workspace?",
+  "@engine.act.tool.term.restartQ": {
+    "description": "Question before a terminal task's workspace is restarted."
+  },
+  "engine.act.tool.term.restartText": "It starts again from the task’s files. Everything you made in it is deleted. Your ticked steps and score stay.",
+  "@engine.act.tool.term.restartText": {
+    "description": "What restarting a terminal task's workspace does."
+  },
+  "engine.act.tool.term.restartGo": "Restart",
+  "@engine.act.tool.term.restartGo": {
+    "description": "Button that confirms restarting the workspace."
+  },
+  "engine.act.tool.term.cancel": "Cancel",
+  "@engine.act.tool.term.cancel": {
+    "description": "Button that keeps the workspace as it is (no restart)."
+  },
+  "engine.act.tool.term.foot": "Tool task · in a workspace on our server",
+  "@engine.act.tool.term.foot": {
+    "description": "Footer line of a terminal task."
+  },
+  "engine.act.code.srv.groupBrowser": "In your browser",
+  "@engine.act.code.srv.groupBrowser": {
+    "description": "Code workshop: the heading of the group of languages that run in the browser, in the language list."
+  },
+  "engine.act.code.srv.groupServer": "On our server",
+  "@engine.act.code.srv.groupServer": {
+    "description": "Code workshop: the heading of the group of languages that run on the app's server, in the language list (a cloud mark goes before it)."
+  },
+  "engine.act.code.srv.browserTip": "Runs on this device, offline too.",
+  "@engine.act.code.srv.browserTip": {
+    "description": "Code workshop: tooltip of the ⓘ beside the language list when the picked language runs in the browser."
+  },
+  "engine.act.code.srv.serverTip": "Compiled and run on our server in a sealed container of its own: no internet, up to {run} s (compiling {compile} s), {mb} MB, {kb} KB of output. Needs a connection.",
+  "@engine.act.code.srv.serverTip": {
+    "description": "Tooltip of the ⓘ of a language that runs on the app's server: its limits. {run} and {compile} = seconds (10, 30), {mb} = megabytes (256), {kb} = kilobytes (64)."
+  },
+  "engine.act.code.srv.serverTipNoCompile": "Run on our server in a sealed container of its own: no internet, up to {run} s, {mb} MB, {kb} KB of output. Needs a connection.",
+  "@engine.act.code.srv.serverTipNoCompile": {
+    "description": "As serverTip, for a language with no compile step (Ruby, PHP, R, Bash). {run} = seconds, {mb} = megabytes, {kb} = kilobytes."
+  },
+  "engine.act.code.srv.onServer": "Runs on our server",
+  "@engine.act.code.srv.onServer": {
+    "description": "Tooltip and screen-reader text of the cloud mark beside a language that runs on the app's server."
+  },
+  "engine.act.code.srv.where": "{language} runs on our server.",
+  "@engine.act.code.srv.where": {
+    "description": "Coding activity: a line above Run when the activity's language runs on the app's server. {language} = Go, Rust, Java …"
+  },
+  "engine.act.code.srv.running": "Running on our server…",
+  "@engine.act.code.srv.running": {
+    "description": "The console's status line while a program runs on the app's server (it is queued, compiled and run there)."
+  },
+  "engine.act.code.srv.done": "Done",
+  "@engine.act.code.srv.done": {
+    "description": "The console's status line: the program on the server ended normally."
+  },
+  "engine.act.code.srv.doneDetail": "exit {code} · run {s} s",
+  "@engine.act.code.srv.doneDetail": {
+    "description": "Muted detail after \"Done\": the exit code and how long the program ran. {code} = 0, {s} = seconds (0.04)."
+  },
+  "engine.act.code.srv.runDetail": "run {s} s",
+  "@engine.act.code.srv.runDetail": {
+    "description": "Muted detail: how long the program ran. {s} = seconds."
+  },
+  "engine.act.code.srv.doneTip": "Queued {q} s · compiled in {c} s · ran in {r} s on our server.",
+  "@engine.act.code.srv.doneTip": {
+    "description": "Tooltip of the status line: the time of each phase on the server. {q}, {c}, {r} = seconds."
+  },
+  "engine.act.code.srv.doneTipNoCompile": "Queued {q} s · ran in {r} s on our server.",
+  "@engine.act.code.srv.doneTipNoCompile": {
+    "description": "As doneTip, for a language with no compile step. {q}, {r} = seconds."
+  },
+  "engine.act.code.srv.exited": "Ended with exit code {code}",
+  "@engine.act.code.srv.exited": {
+    "description": "The console's status line: the program ended with a non-zero exit code. {code} = 1, 2 …"
+  },
+  "engine.act.code.srv.killed": "Stopped: the program was ended ({signal})",
+  "@engine.act.code.srv.killed": {
+    "description": "The console's status line: the system ended the program. {signal} = SIGKILL (keep as is)."
+  },
+  "engine.act.code.srv.compile": "Compile error · line {line}",
+  "@engine.act.code.srv.compile": {
+    "description": "The console's status line: the compiler refused the program; {line} = the line it names."
+  },
+  "engine.act.code.srv.compileNoLine": "Compile error",
+  "@engine.act.code.srv.compileNoLine": {
+    "description": "The console's status line: the compiler refused the program (no line given)."
+  },
+  "engine.act.code.srv.nothingRan": "nothing ran",
+  "@engine.act.code.srv.nothingRan": {
+    "description": "Muted detail after a compile error: the program did not run."
+  },
+  "engine.act.code.srv.compileTip": "The compiler stopped before running anything. Line {line} is marked in the editor.",
+  "@engine.act.code.srv.compileTip": {
+    "description": "Tooltip of a compile error. {line} = a line number."
+  },
+  "engine.act.code.srv.compileTipNoLine": "The compiler stopped before running anything; its message is below.",
+  "@engine.act.code.srv.compileTipNoLine": {
+    "description": "Tooltip of a compile error whose message gives no line."
+  },
+  "engine.act.code.srv.goto": "Go to line {line}",
+  "@engine.act.code.srv.goto": {
+    "description": "Link in the console after a compile error: opens the file at that line. {line} = a line number."
+  },
+  "engine.act.code.srv.compileTime": "Stopped at the {s} s compile limit",
+  "@engine.act.code.srv.compileTime": {
+    "description": "The console's status line: compiling took longer than the server allows. {s} = seconds (30)."
+  },
+  "engine.act.code.srv.compileTimeTip": "Compiling may take {s} s on our server.",
+  "@engine.act.code.srv.compileTimeTip": {
+    "description": "Tooltip of the compile time limit. {s} = seconds."
+  },
+  "engine.act.code.srv.time": "Stopped at the {s} s limit",
+  "@engine.act.code.srv.time": {
+    "description": "The console's status line: the program ran longer than the server allows. {s} = seconds (10)."
+  },
+  "engine.act.code.srv.timeDetail": "the program ran too long",
+  "@engine.act.code.srv.timeDetail": {
+    "description": "Muted detail after the time limit."
+  },
+  "engine.act.code.srv.timeTip": "A program may run {run} s on our server (compiling may take {compile} s). Look for a loop that never ends.",
+  "@engine.act.code.srv.timeTip": {
+    "description": "Tooltip of the time limit. {run}, {compile} = seconds."
+  },
+  "engine.act.code.srv.timeTipNoCompile": "A program may run {run} s on our server. Look for a loop that never ends.",
+  "@engine.act.code.srv.timeTipNoCompile": {
+    "description": "As timeTip, for a language with no compile step. {run} = seconds."
+  },
+  "engine.act.code.srv.memory": "Stopped · memory limit {mb} MB",
+  "@engine.act.code.srv.memory": {
+    "description": "The console's status line: the program used more memory than the server allows. {mb} = megabytes (256)."
+  },
+  "engine.act.code.srv.memoryDetail": "the program used too much memory",
+  "@engine.act.code.srv.memoryDetail": {
+    "description": "Muted detail after the memory limit."
+  },
+  "engine.act.code.srv.memoryTip": "A program in {language} may use {mb} MB on our server.",
+  "@engine.act.code.srv.memoryTip": {
+    "description": "Tooltip of the memory limit. {language} = Go, Java …; {mb} = megabytes."
+  },
+  "engine.act.code.srv.cut": "Done · output cut at {kb} KB",
+  "@engine.act.code.srv.cut": {
+    "description": "The console's status line: the program ended but printed more than is kept. {kb} = kilobytes (64)."
+  },
+  "engine.act.code.srv.cutTip": "The program printed more than {kb} KB; the first {kb} KB are shown. It ran to the end.",
+  "@engine.act.code.srv.cutTip": {
+    "description": "Tooltip of the cut output. {kb} = kilobytes."
+  },
+  "engine.act.code.srv.cutMark": "— output cut at {kb} KB —",
+  "@engine.act.code.srv.cutMark": {
+    "description": "A line at the end of output that was cut. {kb} = kilobytes."
+  },
+  "engine.act.code.srv.offline": "{language} runs on our server: connect to run it.",
+  "@engine.act.code.srv.offline": {
+    "description": "The console when there is no connection and the language runs on the app's server. {language} = Go, Rust …"
+  },
+  "engine.act.code.srv.offlineTip": "{list} run in your browser, offline too.",
+  "@engine.act.code.srv.offlineTip": {
+    "description": "Tooltip with the offline message. {list} = \"Python, JavaScript, TypeScript and SQL\" (made by the app)."
+  },
+  "engine.act.code.srv.unavailable": "{language} runs on our server, which cannot be reached right now. Try again in a moment.",
+  "@engine.act.code.srv.unavailable": {
+    "description": "The console when the app's code server does not answer. {language} = Go, Rust …"
+  },
+  "engine.act.code.srv.signin": "{language} runs on our server: sign in to run it.",
+  "@engine.act.code.srv.signin": {
+    "description": "The console when the learner is not signed in and the language runs on the app's server. {language} = Go …"
+  },
+  "engine.act.code.srv.rate": "Too many runs: wait {n} min",
+  "@engine.act.code.srv.rate": {
+    "description": "The console when the learner ran too many programs on the server. {n} = minutes (2)."
+  },
+  "engine.act.code.srv.rateBusy": "Your other runs are still going: wait for them to end.",
+  "@engine.act.code.srv.rateBusy": {
+    "description": "The console when the learner already has two programs running on the server."
+  },
+  "engine.act.code.srv.rateTip": "Up to 30 runs on our server in 10 minutes and 2 at once, for each learner. Runs in your browser have no limit.",
+  "@engine.act.code.srv.rateTip": {
+    "description": "Tooltip of the \"too many runs\" message."
+  },
+  "engine.act.tool.desk.opening": "Opening the program on our server…",
+  "@engine.act.tool.desk.opening": {
+    "description": "Overlay of a streamed-program task (desktop@1) while its workspace and stream start."
+  },
+  "engine.act.tool.desk.connecting": "Connecting…",
+  "@engine.act.tool.desk.connecting": {
+    "description": "Pill of a streamed program while the stream connects."
+  },
+  "engine.act.tool.desk.trying": "Trying a compatible stream…",
+  "@engine.act.tool.desk.trying": {
+    "description": "Pill of a streamed program: the fast stream (Selkies) failed, the compatible one (KasmVNC) is tried."
+  },
+  "engine.act.tool.desk.tryingText": "The fast stream did not connect. Trying a compatible stream…",
+  "@engine.act.tool.desk.tryingText": {
+    "description": "Overlay over the picture while the compatible stream is tried."
+  },
+  "engine.act.tool.desk.connected": "Connected",
+  "@engine.act.tool.desk.connected": {
+    "description": "Pill and announcement: the program's picture is streaming."
+  },
+  "engine.act.tool.desk.slow": "Slow connection",
+  "@engine.act.tool.desk.slow": {
+    "description": "Pill of a streamed program when the delay is long."
+  },
+  "engine.act.tool.desk.slowTip": "The picture may lag; a wired network or a closer Wi-Fi helps.",
+  "@engine.act.tool.desk.slowTip": {
+    "description": "Part of the pill's tooltip on a slow connection."
+  },
+  "engine.act.tool.desk.lost": "Connection lost",
+  "@engine.act.tool.desk.lost": {
+    "description": "Overlay title and pill state: the program's picture stopped."
+  },
+  "engine.act.tool.desk.lostText": "Reconnecting in a few seconds. The program keeps running for 15 min.",
+  "@engine.act.tool.desk.lostText": {
+    "description": "Overlay text when the stream was lost."
+  },
+  "engine.act.tool.desk.reconnectNow": "Reconnect now",
+  "@engine.act.tool.desk.reconnectNow": {
+    "description": "Button on the 'Connection lost' overlay."
+  },
+  "engine.act.tool.desk.switched": "Switched to a compatible stream",
+  "@engine.act.tool.desk.switched": {
+    "description": "Toast: Selkies (WebRTC) failed and KasmVNC took over."
+  },
+  "engine.act.tool.desk.switchedTip": "The fast stream (Selkies, WebRTC) could not get through this network, so the program now streams with KasmVNC. It is a little less smooth. Settings › Advanced can fix the choice.",
+  "@engine.act.tool.desk.switchedTip": {
+    "description": "Tooltip (ⓘ) of the toast 'Switched to a compatible stream'. Selkies, WebRTC and KasmVNC are names: keep them."
+  },
+  "engine.act.tool.desk.dismiss": "Dismiss",
+  "@engine.act.tool.desk.dismiss": {
+    "description": "Icon button that closes the toast."
+  },
+  "engine.act.tool.desk.full": "Full screen",
+  "@engine.act.tool.desk.full": {
+    "description": "Icon button of the pill: show the program's picture full screen."
+  },
+  "engine.act.tool.desk.exitFull": "Exit full screen",
+  "@engine.act.tool.desk.exitFull": {
+    "description": "Button that leaves full screen."
+  },
+  "engine.act.tool.desk.pill": "Stream",
+  "@engine.act.tool.desk.pill": {
+    "description": "Accessible name of the pill over the picture (followed by its state)."
+  },
+  "engine.act.tool.desk.ms": "{ms} ms",
+  "@engine.act.tool.desk.ms": {
+    "description": "The delay in the pill, in milliseconds; {ms} is a number."
+  },
+  "engine.act.tool.desk.delay": "{ms} ms delay",
+  "@engine.act.tool.desk.delay": {
+    "description": "Part of the pill's tooltip: the round-trip delay in milliseconds."
+  },
+  "engine.act.tool.desk.noDelay": "delay not measured",
+  "@engine.act.tool.desk.noDelay": {
+    "description": "Part of the pill's tooltip when the stream kind cannot measure its delay (KasmVNC)."
+  },
+  "engine.act.tool.desk.fps": "{n} frames a second",
+  "@engine.act.tool.desk.fps": {
+    "description": "Part of the pill's tooltip: frames per second."
+  },
+  "engine.act.tool.desk.kindSelkies": "{name} (fast stream, WebRTC)",
+  "@engine.act.tool.desk.kindSelkies": {
+    "description": "Part of the pill's tooltip: {name} is Selkies."
+  },
+  "engine.act.tool.desk.kindKasm": "{name} (compatible stream, VNC over a web connection)",
+  "@engine.act.tool.desk.kindKasm": {
+    "description": "Part of the pill's tooltip: {name} is KasmVNC."
+  },
+  "engine.act.tool.desk.streamSettings": "Stream settings",
+  "@engine.act.tool.desk.streamSettings": {
+    "description": "Menu item and button: opens Settings › Advanced."
+  },
+  "engine.act.tool.desk.noStream": "Neither stream got through this network. Try again, or try another network.",
+  "@engine.act.tool.desk.noStream": {
+    "description": "Overlay when neither Selkies nor KasmVNC connected (setting Auto)."
+  },
+  "engine.act.tool.desk.forcedFailed": "{name} could not connect on this network. Settings › Advanced can switch to Auto.",
+  "@engine.act.tool.desk.forcedFailed": {
+    "description": "Overlay when the stream chosen in Settings › Advanced ({name}: Selkies or KasmVNC) did not connect."
+  },
+  "engine.act.tool.desk.noClient": "The stream could not be loaded. Reload the page and try again.",
+  "@engine.act.tool.desk.noClient": {
+    "description": "Overlay when the stream's code could not be loaded."
+  },
+  "engine.act.tool.desk.noServer": "Programs run on our server, which cannot be reached right now. Try again in a moment.",
+  "@engine.act.tool.desk.noServer": {
+    "description": "Error of a streamed-program task: the server is unreachable."
+  },
+  "engine.act.tool.desk.cannotOpen": "The program could not start. Try again in a moment.",
+  "@engine.act.tool.desk.cannotOpen": {
+    "description": "Error of a streamed-program task: the workspace did not start."
+  },
+  "engine.act.tool.desk.phoneBanner": "View only on a phone. Open the task on a larger screen to work in it.",
+  "@engine.act.tool.desk.phoneBanner": {
+    "description": "Banner above the picture on a phone (narrow screen): no input reaches the program."
+  },
+  "engine.act.tool.desk.viewOnly": "View only",
+  "@engine.act.tool.desk.viewOnly": {
+    "description": "Chip over the picture on a phone."
+  },
+  "engine.act.tool.desk.viewOnlyTip": "On a phone you can watch but not work in the program.",
+  "@engine.act.tool.desk.viewOnlyTip": {
+    "description": "Tooltip of the 'View only' chip."
+  },
+  "engine.act.tool.desk.label": "{title}: the program on our server",
+  "@engine.act.tool.desk.label": {
+    "description": "Accessible name of the streamed picture; {title} is the task's title."
+  },
+  "engine.act.tool.desk.checkIntro": "Noema looks at the files you saved in your workspace. Exact checks, no AI.",
+  "@engine.act.tool.desk.checkIntro": {
+    "description": "Intro of the Check view of a streamed-program task."
+  },
+  "engine.act.tool.desk.toProgram": "Back to the program",
+  "@engine.act.tool.desk.toProgram": {
+    "description": "Button of the Check view: back to the streamed program."
+  },
+  "engine.act.tool.desk.foot": "Tool task · a program on our server",
+  "@engine.act.tool.desk.foot": {
+    "description": "Foot line of a streamed-program task."
+  },
+  "engine.act.tool.adv.title": "Advanced",
+  "@engine.act.tool.adv.title": {
+    "description": "Title of Settings › Advanced and of its Settings item."
+  },
+  "engine.act.tool.adv.itemSub": "Streamed programs",
+  "@engine.act.tool.adv.itemSub": {
+    "description": "Line under the Advanced item in Settings."
+  },
+  "engine.act.tool.adv.streams": "Streamed programs",
+  "@engine.act.tool.adv.streams": {
+    "description": "Heading of the group in Settings › Advanced."
+  },
+  "engine.act.tool.adv.streamsSub": "How programs such as Blender reach your screen in tool tasks.",
+  "@engine.act.tool.adv.streamsSub": {
+    "description": "Line under 'Streamed programs'. Blender is a name."
+  },
+  "engine.act.tool.adv.auto": "Auto",
+  "@engine.act.tool.adv.auto": {
+    "description": "Choice of the stream: automatic (Selkies first, then KasmVNC)."
+  },
+  "engine.act.tool.adv.recommended": "Recommended",
+  "@engine.act.tool.adv.recommended": {
+    "description": "Badge on the Auto choice."
+  },
+  "engine.act.tool.adv.autoLine": "Tries Selkies first, then KasmVNC.",
+  "@engine.act.tool.adv.autoLine": {
+    "description": "Short line of the Auto choice. Selkies and KasmVNC are names."
+  },
+  "engine.act.tool.adv.autoTip": "Tries the fast stream (Selkies) first and switches to the compatible one (KasmVNC) by itself if it cannot connect. Right for almost everyone.",
+  "@engine.act.tool.adv.autoTip": {
+    "description": "Tooltip (ⓘ) of the Auto choice."
+  },
+  "engine.act.tool.adv.selkiesLine": "Fast and smooth. Some networks block it.",
+  "@engine.act.tool.adv.selkiesLine": {
+    "description": "Short line of the Selkies choice."
+  },
+  "engine.act.tool.adv.selkiesTip": "Streams over WebRTC: smooth video, little delay. Some school, office or hotel networks block it; then programs do not open.",
+  "@engine.act.tool.adv.selkiesTip": {
+    "description": "Tooltip (ⓘ) of the Selkies choice."
+  },
+  "engine.act.tool.adv.kasmvncLine": "Works on strict networks. A little slower.",
+  "@engine.act.tool.adv.kasmvncLine": {
+    "description": "Short line of the KasmVNC choice."
+  },
+  "engine.act.tool.adv.kasmvncTip": "Streams over an ordinary web connection, so it gets through proxies and strict firewalls. A little less smooth than Selkies.",
+  "@engine.act.tool.adv.kasmvncTip": {
+    "description": "Tooltip (ⓘ) of the KasmVNC choice."
+  },
+  "engine.act.tool.adv.saved": "Saved",
+  "@engine.act.tool.adv.saved": {
+    "description": "Shown after a choice is picked (it is saved at once)."
+  },
+  "engine.act.tool.adv.test": "Test my connection",
+  "@engine.act.tool.adv.test": {
+    "description": "Button in Settings › Advanced: tests both streams from this device."
+  },
+  "engine.act.tool.adv.testTip": "Opens a short test stream of each kind from our server; nothing is installed.",
+  "@engine.act.tool.adv.testTip": {
+    "description": "Tooltip of 'Test my connection'."
+  },
+  "engine.act.tool.adv.testing": "Testing…",
+  "@engine.act.tool.adv.testing": {
+    "description": "The test button while the test runs."
+  },
+  "engine.act.tool.adv.works": "{name}: works · {ms} ms",
+  "@engine.act.tool.adv.works": {
+    "description": "Test result line: the stream {name} works, with its delay {ms} in milliseconds."
+  },
+  "engine.act.tool.adv.worksNoDelay": "{name}: works",
+  "@engine.act.tool.adv.worksNoDelay": {
+    "description": "Test result line: the stream {name} works (no delay measured)."
+  },
+  "engine.act.tool.adv.blocked": "{name}: blocked on this network",
+  "@engine.act.tool.adv.blocked": {
+    "description": "Test result line: the stream {name} did not connect."
+  },
+  "engine.act.tool.adv.autoUses": "Auto will use {name} on this network.",
+  "@engine.act.tool.adv.autoUses": {
+    "description": "Test verdict: what the Auto setting will use here."
+  },
+  "engine.act.tool.adv.forcedBlocked": "Programs will not open with {name} here. Pick Auto or the other stream.",
+  "@engine.act.tool.adv.forcedBlocked": {
+    "description": "Test verdict when the chosen stream {name} is blocked."
+  },
+  "engine.act.tool.adv.none": "Neither stream gets through this network right now. Try another network, or try again later.",
+  "@engine.act.tool.adv.none": {
+    "description": "Test verdict when both streams failed."
+  },
+  "engine.act.tool.adv.noServer": "The test needs our server, which cannot be reached from here.",
+  "@engine.act.tool.adv.noServer": {
+    "description": "Test error: no server."
   }
 }

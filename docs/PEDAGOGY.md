@@ -34,22 +34,37 @@ There are no relations between terms (no knowledge graph) and no ready-made bund
 ## Making a release
 
 ```sh
-node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.1.0
+node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.2.0
+node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.0.0 --check
 node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.0.0 --check
 ```
 
+- The catalogue is a one-off copy of Little Kenling's pedagogy (the owner, 2026-12-24): `source-snapshot.json` holds what
+  `read_source.mts` read from Little Kenling at one commit, and every release is made and checked from it, without a
+  checkout. CI has no checkout of Little Kenling and needs no token for it.
 - `read_source.mts` reads a checkout of Little Kenling (read-only): its ontology code and its learning units' summaries.
+  Only `--write-snapshot` (and a local `--source` check) uses it.
 - `acl.mts` maps it to a release; only it knows the source's shapes. noema-academy's ids are slugs of the English names,
   kept for good in `idmap.json`.
 - `noema.json` is noema-academy's own part: the sub-axis, the added terms, the dimensions, which term needs which
   dimension, and which catalogue term each policy term binds.
-- `corrections.json` lists approved corrections, applied after the ACL.
+- `corrections.json` lists approved corrections, applied after the ACL; each names the first release it belongs to
+  (`from`), so an older release is made without it.
+- `translations.json` holds the texts the source lacks, in layers, each from the release it first belongs to: 1.1.0 the
+  de and fr names and the summaries of the Greek-only terms, 1.2.0 the el, ru, de and fr summaries of the 397 terms whose
+  summary was English only, and corrections of earlier wording (phase-3 review round 2, S2-R2-03, -08, -09).
 - The release goes to `library/pedagogy/<version>.json`. A version is never rewritten: a change is a new version.
-- A release is made from a clean checkout, and the commit it was read from is recorded in `sources.json` (version →
-  commit). `--check` imports afresh from that commit (a `git archive` of the checkout's history into a temporary
-  folder) and compares the bytes, so the check holds however far Little Kenling has moved on; a checkout that lacks
-  the commit is fetched first (`git -C ../lil_greekling fetch`). Release 1.0.0 was made before commits were recorded:
+- `sources.json` records, for each version, the commit its source was read at and the release's sha256. `--check`
+  makes the release again from the committed snapshot and compares the bytes and the hash; the gate
+  (`tests/pedagogy_import.js`) does it for every release in CI. With a local checkout (`--source`, or the gate finding
+  `../lil_greekling` or `PEDAGOGY_SOURCE`), `--check` imports afresh from the recorded commit (a `git archive` of the
+  checkout's history into a temporary folder), so the check holds however far Little Kenling has moved on; a checkout
+  that lacks the commit is fetched first (`git -C ../lil_greekling fetch`). Without a checkout that part is skipped and
+  never fails a run. Release 1.0.0 was made before commits were recorded:
   its commit is the newest one of Little Kenling's main whose fresh import gives it byte for byte.
+- A release from a newer Little Kenling commit is made from a clean checkout (`--source ../lil_greekling --version
+  <new>`), then `--source ../lil_greekling --write-snapshot` writes the snapshot of that commit (the newest recorded); the
+  gate then makes again from the snapshot only the releases of its commit, and checks the others by their hash.
   The platform operator then imports it on the server (`pedagogy.import_release`, docs/API_SERVER.md); importing the
   same release again changes nothing and announces nothing.
 
@@ -73,12 +88,18 @@ A review screen for operators is still open.
 
 | Operation | Who | What |
 | --- | --- | --- |
+| `pedagogy.list_axes` | signed in | the release, its counts, the 20 axes with how many terms each, the fields of teaching |
 | `pedagogy.get_axis` | signed in | an axis, its sub-axes and its terms (optionally one sub-axis) |
 | `pedagogy.get_term` | signed in | a term, the dimensions it needs, its binding, the templates that use it |
 | `pedagogy.search_terms` | signed in | terms by name or alias in any language; by axis or field |
 | `pedagogy.propose_correction` | signed in | a proposal; emits `CorrectionProposed` (ids only) |
 | `pedagogy.list_my_corrections` | signed in | the person's own proposals, newest first, with where each stands |
 | `pedagogy.import_release` | platform operator | a release; emits `PedagogyCatalogReleased` once |
+
+`pedagogy.search_terms` also filters by family of axes and by evidence (`unrated`: none rated), answers how many terms
+matched in all (`total`), and without `q` lists every term the filters let through, in the axes' order; `pedagogy.get_axis`
+gives each term the first sentence of its summary (`line`) and how many item dimensions it needs (`needs`), for the
+catalogue's screens (docs/adr/055, UI-3).
 
 The gate is `tests/pedagogy_import.js`.
 

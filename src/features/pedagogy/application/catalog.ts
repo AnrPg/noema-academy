@@ -1,5 +1,5 @@
 /**
- * The pedagogy catalogue on the operation bus (plan PD1-CAT, docs/adr/055): pedagogy.get_axis, pedagogy.get_term,
+ * The pedagogy catalogue on the operation bus (plan PD1-CAT, docs/adr/055): pedagogy.list_axes, pedagogy.get_axis, pedagogy.get_term,
  * pedagogy.search_terms, pedagogy.import_release, pedagogy.propose_correction and pedagogy.list_my_corrections.
  *
  *  · A registry of immutable releases: importing checks a release (src/features/pedagogy/domain/catalog.ts), keeps it
@@ -14,6 +14,7 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
+import type { UNRATED } from '../../../contracts/pedagogy.ts';
 import {
   CORRECTION_FIELDS_OF,
   MAX_OPEN_CORRECTIONS,
@@ -22,13 +23,23 @@ import {
   type CorrectionField,
   type CorrectionStatus,
   type CorrectionTarget,
+  type AxisFamily,
+  type Evidence,
   type PedagogyLang,
   type PedagogyRelease,
   type Term,
 } from '../../../contracts/pedagogy.ts';
 import type { PedagogyTx, PedagogyUnitOfWork } from '../../../ports/pedagogy.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
-import { compareVersions, indexRelease, releaseCounts, releaseHash, releaseProblems, type CatalogIndex } from '../domain/catalog.ts';
+import {
+  compareVersions,
+  firstLine,
+  indexRelease,
+  releaseCounts,
+  releaseHash,
+  releaseProblems,
+  type CatalogIndex,
+} from '../domain/catalog.ts';
 
 export interface PedagogyDeps {
   readonly transact: PedagogyUnitOfWork;
@@ -50,6 +61,16 @@ export const termBrief = (t: Term): Record<string, unknown> => ({
   ...(t.evidence !== undefined ? { evidence: t.evidence } : {}),
   ...(t.activityKind !== undefined ? { activityKind: t.activityKind } : {}),
 });
+
+/** a term on its axis's page: its brief, the first sentence of its summary per language, how many item dimensions it needs */
+export const axisTerm = (t: Term): Record<string, unknown> => {
+  const line = Object.fromEntries(
+    Object.entries(t.summary ?? {})
+      .filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1].trim())
+      .map(([l, text]) => [l, firstLine(text, undefined, l)]),
+  );
+  return { ...termBrief(t), ...(Object.keys(line).length ? { line } : {}), needs: t.itemDimensions.length };
+};
 
 /** the most proposals one list returns */
 const MAX_LISTED_CORRECTIONS = 100;
@@ -102,6 +123,25 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps, rea
   const open = (tx: PedagogyTx, version: string | undefined): Promise<CatalogIndex | NoemaError> => reader.open(tx, version);
   const ref = (i: CatalogIndex) => ({ version: i.release.version, hash: i.hash });
 
+  bus.handle('pedagogy.list_axes', async (input: { release?: string }) =>
+    d.transact(async tx => {
+      const i = await open(tx, input.release);
+      if (i instanceof NoemaError) return err(i);
+      const r = i.release;
+      const axes = r.axes.map(a => ({
+        id: a.id,
+        number: a.number,
+        family: a.family,
+        selection: a.selection,
+        name: a.name,
+        question: a.question,
+        subAxes: a.subAxes,
+        terms: i.termsOn(a.id).length,
+      }));
+      return ok({ data: { release: ref(i), counts: releaseCounts(r), axes, fields: r.fields } });
+    }),
+  );
+
   bus.handle('pedagogy.get_axis', async (input: { axis: string; subAxis?: string; release?: string }) =>
     d.transact(async tx => {
       const i = await open(tx, input.release);
@@ -111,7 +151,7 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps, rea
       if (input.subAxis !== undefined && !axis.subAxes.some(s => s.id === input.subAxis))
         return err(notFound('pedagogy_sub_axis', `no sub-axis ${input.subAxis} on ${axis.id}`));
       const terms = i.termsOn(axis.id).filter(t => input.subAxis === undefined || t.subAxis === input.subAxis);
-      return ok({ data: { release: ref(i), axis, terms: terms.map(termBrief) } });
+      return ok({ data: { release: ref(i), axis, terms: terms.map(axisTerm) } });
     }),
   );
 
@@ -135,17 +175,31 @@ export function handlePedagogyOperations(bus: OperationBus, d: PedagogyDeps, rea
     }),
   );
 
-  bus.handle('pedagogy.search_terms', async (input: { q: string; axis?: string; field?: string; limit?: number; release?: string }) =>
-    d.transact(async tx => {
-      const i = await open(tx, input.release);
-      if (i instanceof NoemaError) return err(i);
-      const hits = i.search(input.q, {
-        ...(input.axis !== undefined ? { axis: input.axis } : {}),
-        ...(input.field !== undefined ? { field: input.field } : {}),
-        ...(input.limit !== undefined ? { limit: input.limit } : {}),
-      });
-      return ok({ data: { release: ref(i), hits: hits.map(h => ({ term: termBrief(h.term), score: h.score })) } });
-    }),
+  bus.handle(
+    'pedagogy.search_terms',
+    async (input: {
+      q?: string;
+      axis?: string;
+      family?: AxisFamily;
+      evidence?: Evidence | typeof UNRATED;
+      field?: string;
+      limit?: number;
+      release?: string;
+    }) =>
+      d.transact(async tx => {
+        const i = await open(tx, input.release);
+        if (i instanceof NoemaError) return err(i);
+        const found = i.search(input.q, {
+          ...(input.axis !== undefined ? { axis: input.axis } : {}),
+          ...(input.family !== undefined ? { family: input.family } : {}),
+          ...(input.evidence !== undefined ? { evidence: input.evidence } : {}),
+          ...(input.field !== undefined ? { field: input.field } : {}),
+          ...(input.limit !== undefined ? { limit: input.limit } : {}),
+        });
+        return ok({
+          data: { release: ref(i), hits: found.hits.map(h => ({ term: termBrief(h.term), score: h.score })), total: found.total },
+        });
+      }),
   );
 
   bus.handle('pedagogy.import_release', async (input: { release: PedagogyRelease; decisions?: readonly CorrectionDecision[] }, ctx) => {

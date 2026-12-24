@@ -23,6 +23,7 @@ import {
 } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
+import { SERVER_LANGUAGES_READY } from '../../contracts/code-runner.ts';
 import type { CodeEditor, EditorCaret, EditorOptions } from './editor-door.ts';
 
 const LANGS: Readonly<Record<string, () => Extension>> = {
@@ -32,6 +33,8 @@ const LANGS: Readonly<Record<string, () => Extension>> = {
   sql: () => sql({ dialect: SQLite, upperCaseKeywords: true }),
 };
 const UNIT: Readonly<Record<string, string>> = { python: '    ' };
+/** the languages our server runs (src/contracts/code-runner.ts SERVER_LANGUAGES_READY): no grammar here, so no Python colours */
+const PLAIN: ReadonlySet<string> = new Set(SERVER_LANGUAGES_READY);
 
 const setMark = StateEffect.define<{ line: number; kind: string } | null>();
 const markField = StateField.define<DecorationSet>({
@@ -88,7 +91,8 @@ export function createCmEditor(parent: HTMLElement, o: EditorOptions): CodeEdito
         highlightSelectionMatches(),
         syntaxHighlighting(classHighlighter),
         markField,
-        (LANGS[o.lang] ?? LANGS.python ?? ((): Extension => []))(),
+        // a language our server runs has no grammar in this piece: plain text (line numbers, brackets, the marked line)
+        (LANGS[o.lang] ?? (PLAIN.has(o.lang) ? null : LANGS.python) ?? ((): Extension => []))(),
         run,
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
         ro.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),

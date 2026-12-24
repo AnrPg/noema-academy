@@ -1,0 +1,19 @@
+# a container that names no resources gets these; none may ask for more than max (python-heavy needs 2 GB and 2 CPUs)
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: noema
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: 500m
+        memory: 256Mi
+        ephemeral-storage: 256Mi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+        ephemeral-storage: 64Mi
+      max:
+        cpu: "2"
+        memory: 4Gi

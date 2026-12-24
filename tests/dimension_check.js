@@ -36,6 +36,7 @@ const ok = (cond, what) => {
   const { handleShareOperations } = await src('features/enrolment/application/share.ts');
   const { handlePedagogyOperations, catalogReader } = await src('features/pedagogy/application/catalog.ts');
   const { handleLessonPlanOperations } = await src('features/planning/application/lesson.ts');
+  const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
   const { memoryPedagogyCatalog, memoryPedagogyTx } = await src('adapters/memory/pedagogy.ts');
@@ -61,7 +62,20 @@ const ok = (cond, what) => {
   const pedagogy = memoryPedagogyTx(memoryPedagogyCatalog(), outbox);
   const reader = catalogReader();
   handlePedagogyOperations(bus, { transact: pedagogy, now: clock, newId }, reader);
-  handleLessonPlanOperations(bus, { transact: store.transact, catalog: pedagogy, reader, now: clock, newId });
+  // S1-01: the catalogue is never read inside a tenancy unit of work (each would hold a connection of the pool while
+  // waiting for another, and a few calls at a time would starve it)
+  let inside = 0;
+  let nested = 0;
+  const tracked = (person, work) => {
+    inside++;
+    return store.transact(person, work).finally(() => inside--);
+  };
+  const outside = uow => work => {
+    if (inside > 0) nested++;
+    return uow(work);
+  };
+  handleLessonPlanOperations(bus, { transact: tracked, catalog: outside(pedagogy), reader, now: clock, newId });
+  handleFeatureSwitchOperations(bus, deps);
 
   const who = (id, kind = 'learner') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const call = (op, input, asker, kind) => bus.call(op, input, who(asker, kind));
@@ -171,31 +185,48 @@ const ok = (cond, what) => {
   const tpl = await call('plan.list_templates', {}, 't');
   const self = tpl.value?.data.templates.find(t => t.id === 'noema-self-study');
   ok(self?.origin === 'noema' && self.name.el === 'Αυτομελέτη noema' && tpl.value.data.templates.length === release.templates.length + 1, 'the templates: «Αυτομελέτη noema» and the catalogue’s');
-  const locked = self.rules.find(r => r.mode === 'locked' && r.axis === 'instructional-strategy');
-  ok(locked?.terms.includes('retrieval-based-learning') && locked.terms.includes('spaced-repetition'), 'it locks the strategies the self-study policy follows');
+  // the template locks only what holds on every lesson; a conditional strategy (cognitive conflict needs a known
+  // misconception) is allowed on its axis, never imposed (review S2-02, docs/adr/060)
+  const ruleOf = axis => self.rules.find(r => r.axis === axis);
+  ok(ruleOf('principle')?.mode === 'locked' && ruleOf('principle').terms.join() === 'metacognition', 'it locks metacognition, which holds on every lesson');
+  const strat = ruleOf('instructional-strategy');
+  ok(strat?.mode === 'restricted' && ['retrieval-based-learning', 'spaced-repetition', 'cognitive-conflict', 'interleaved-practice'].every(x => strat.terms.includes(x)), 'the self-study strategies are allowed, none imposed');
+  ok(!self.rules.some(r => r.mode === 'locked' && r.terms.includes('cognitive-conflict')), 'cognitive conflict is never locked on every plan');
+  ok(!ruleOf('technique') && !ruleOf('learning-theory'), 'technique and learning theory stay open (no one-term restriction)');
   const applied = await call('plan.apply_template', { tenantId, planId, revision: rev, templateId: 'noema-self-study' }, 't');
-  ok(code(applied) === 'ok' && applied.value.data.set.includes('instructional-strategy') && (await events('PedagogyTemplateApplied')).length === 1, 'the template is applied (PedagogyTemplateApplied)');
+  ok(code(applied) === 'ok' && applied.value.data.set.includes('principle') && (await events('PedagogyTemplateApplied')).length === 1, 'the template is applied (PedagogyTemplateApplied)');
   rev = applied.value.data.plan.revision;
   ok(applied.value.data.plan.pedagogy.terms['planning-model']?.[0] === 'revised-bloom-taxonomy', 'an open axis keeps the teacher’s choice');
-  const lockedSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['guided-discovery'] }, 't');
+  const onTemplate = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
+  ok(onTemplate.publishable && !onTemplate.findings.some(f => f.params?.dimension === 'conflict-step'), 'on the default template, untagged items are publishable: no conflict step asked for ' + JSON.stringify(onTemplate.findings.filter(f => f.severity === 'error').map(f => f.code)));
+  const lockedSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'principle', terms: ['chunking'] }, 't');
   ok(why(lockedSet) === 'template_locked', 'a locked axis is not chosen over the template');
-  ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'] }, 't')) === 'template_restricted', 'on a restricted axis, only its terms');
+  ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['guided-discovery'] }, 't')) === 'template_restricted', 'on a restricted axis, only its terms');
   const myth = release.terms.find(t => t.axis === 'myth');
   ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'myth', terms: [myth.id] }, 't')) === 'term_myth', 'a myth is never chosen');
   ok(why(await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['spaced-repetition'] }, 't')) === 'term_wrong_axis', 'a term on its own axis only');
   ok(why(await call('plan.declare_variant', { tenantId, planId, revision: rev, axis: 'delivery-mode', terms: [], reason: 'x' }, 't')) === 'axis_open', 'a variant departs from a rule the template has');
+  // the teacher picks cognitive conflict for a lesson on a known misconception: now its three steps are asked for
+  const conflict = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'instructional-strategy', terms: ['cognitive-conflict', 'retrieval-based-learning'] }, 't');
+  ok(code(conflict) === 'ok', 'a conditional strategy is chosen on its axis, as the template allows');
+  rev = conflict.value.data.revision;
+  const conflictCheck = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
+  ok(conflictCheck.findings.filter(f => f.code === 'dimension_value_uncovered' && f.params.term === 'cognitive-conflict').length === 3 && !conflictCheck.publishable, 'chosen, cognitive conflict asks for its three steps from the items');
   const variant = await call(
     'plan.declare_variant',
-    { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'], reason: 'The class predicts before it watches' },
+    { tenantId, planId, revision: rev, axis: 'principle', terms: ['metacognition', 'desirable-difficulties'], reason: 'The class works through a planned desirable difficulty' },
     't',
   );
   ok(code(variant) === 'ok' && (await events('PedagogyVariantDeclared')).length === 1, 'a variant with its reason (PedagogyVariantDeclared)');
   rev = variant.value.data.revision;
+  const poeSet = await call('plan.set_pedagogy', { tenantId, planId, revision: rev, axis: 'technique', terms: ['predict-observe-explain'] }, 't');
+  ok(code(poeSet) === 'ok', 'an open axis: predict–observe–explain needs no variant');
+  rev = poeSet.value.data.revision;
   const afterVariant = (await call('plan.check_lesson_plan', { tenantId, planId }, 't')).value.data;
   ok(afterVariant.findings.some(f => f.code === 'template_variant' && f.severity === 'info' && f.params.reason.startsWith('The class')), 'the check names the variant, not a fault');
   const poeGap = afterVariant.findings.find(f => f.code === 'dimension_value_uncovered' && f.params.term === 'predict-observe-explain');
   ok(poeGap?.severity === 'error' && !afterVariant.publishable, 'and the new term brings what it needs from the items (its phases)');
-  // the template's cognitive conflict needs its steps too: one item each, like the three phases
+  // the items tagged with the three phases and the three conflict steps, one each
   let nth = 0;
   const poe = covered.map(ph => ({
     ...ph,
@@ -258,6 +289,8 @@ const ok = (cond, what) => {
   ok(why(await call('plan.import_framework', { ...fw, version: '2025', outcomes: [fw.outcomes[0], fw.outcomes[0]] }, 'o')) === 'code_twice', 'a code once in a framework');
   const listed = (await call('plan.list_outcomes', { tenantId, frameworkId: imp.value.data.framework.id }, 'a')).value.data.outcomes;
   ok(listed.map(o => o.code).join() === 'P.1,P.2', 'any member reads the framework’s outcomes, by code');
+  const fws = (await call('plan.list_frameworks', { tenantId }, 'a')).value?.data.frameworks ?? [];
+  ok(fws.length === 1 && fws[0].id === imp.value.data.framework.id && fws[0].outcomes === 2, 'any member lists the frameworks (plan.list_frameworks)');
   const p2 = listed[1].id;
   const mapped = await call('plan.map_outcome', { tenantId, outcomeId: p2, subject: 'phys', item: 'q3' }, 't');
   ok(code(mapped) === 'ok' && (await events('OutcomeMapped')).length === 1, 'an outcome mapped to an item (OutcomeMapped)');
@@ -300,6 +333,8 @@ const ok = (cond, what) => {
   const untouched = (await call('plan.get_lesson_plan', { tenantId, planId: third.id }, 't')).value.data;
   ok(Object.keys(untouched.pedagogy.terms).length === 0 && untouched.revision === third.revision, 'the plan is as it was');
   ok(why(await call('pedagogy.suggest_from_class_data', { tenantId, classId }, 'a')) === 'not_allowed', 'a learner reads no suggestion from the class');
+  const own = (await call('plan.create_lesson_plan', { tenantId, title: 'Mine', minutes: 30 }, 't')).value.data;
+  ok(why(await call('pedagogy.suggest_from_class_data', { tenantId, classId, planId: own.id }, 't')) === 'other_class', 'S1-20: the class’s picture shapes a plan of that class only');
   ok(why(await call('pedagogy.suggest_from_class_data', { tenantId, classId }, 'u')) === 'state.not_found', 'nor another class’s teacher (the class is not theirs to see)');
 
   /* 6 · the switch per tenant: off, nothing is planned; its managers still read; the data stays */
@@ -308,11 +343,43 @@ const ok = (cond, what) => {
     await tx.tenancy.saveTenant({ ...t, enabled: false, updatedAt: now, revision: t.revision + 1 }, t.revision);
   });
   ok(why(await call('plan.create_lesson_plan', { tenantId, title: 'Off', minutes: 10 }, 't')) === 'tenant_suspended', 'switched off: no plan is made');
-  ok(code(await call('plan.list_lesson_plans', { tenantId }, 'o')) === 'ok' && (await call('plan.list_lesson_plans', { tenantId }, 'o')).value.data.plans.length === 3, 'its managers still read the plans');
+  ok(code(await call('plan.list_lesson_plans', { tenantId }, 'o')) === 'ok' && (await call('plan.list_lesson_plans', { tenantId }, 'o')).value.data.plans.length === 4, 'its managers still read the plans (with t’s own plan of no class)');
+  // S1-06: a page at a time
+  const pg1 = (await call('plan.list_lesson_plans', { tenantId, limit: 3 }, 'o')).value.data;
+  const pg2 = (await call('plan.list_lesson_plans', { tenantId, limit: 3, cursor: pg1.next }, 'o')).value.data;
+  ok(pg1.plans.length === 3 && typeof pg1.next === 'string' && pg2.plans.length === 1 && pg2.next === undefined, 'S1-06: the plans a page at a time (next: the cursor)');
+  ok(new Set([...pg1.plans, ...pg2.plans].map(p => p.id)).size === 4, 'S1-06: each plan once over the pages');
+  ok(code(await call('plan.list_lesson_plans', { tenantId, cursor: 'nonsense' }, 'o')) === 'input.invalid', 'S1-06: a cursor not of the list is refused');
+  const o1 = (await call('plan.list_outcomes', { tenantId, limit: 1 }, 'o')).value.data;
+  const o2 = (await call('plan.list_outcomes', { tenantId, limit: 200, cursor: o1.next }, 'o')).value.data;
+  const oall = (await call('plan.list_outcomes', { tenantId, limit: 200 }, 'o')).value.data;
+  ok(o1.outcomes.length === 1 && [...o1.outcomes, ...o2.outcomes].map(o => o.id).join() === oall.outcomes.map(o => o.id).join(), 'S1-06: the outcomes a page at a time');
+
+  /* 7 · lesson planning's own switch (plan.enabled, review S2-10): off, it is hidden from everyone — managers too —
+     and nothing is planned; the data stays and is all there when it is on again */
+  await store.transact('o', async tx => {
+    const t = await tx.tenancy.getTenant(tenantId);
+    await tx.tenancy.saveTenant({ ...t, enabled: true, updatedAt: now, revision: t.revision + 1 }, t.revision);
+  });
+  ok(why(await call('org.set_feature', { tenantId, feature: 'plan', enabled: false }, 't')) === 'auth.forbidden', 'a teacher does not switch lesson planning');
+  const planOff = await call('org.set_feature', { tenantId, feature: 'plan', enabled: false }, 'o');
+  ok(code(planOff) === 'ok' && planOff.value.receipt.events.length === 1, 'the owner switches lesson planning off (SettingChanged)');
+  const settingEv = (await outbox.pending(5000)).map(r => r.event).find(e => e.id === planOff.value.receipt.events[0]);
+  ok(settingEv?.data.key === 'plan.enabled' && settingEv.data.value === false && settingEv.data.level === 'tenant', 'its event names the setting plan.enabled');
+  ok(why(await call('plan.create_lesson_plan', { tenantId, title: 'Hidden', minutes: 10 }, 't')) === 'switched_off', 'off: no plan is made (switched_off)');
+  ok(why(await call('plan.list_lesson_plans', { tenantId }, 'o')) === 'switched_off', 'off: a manager does not read the plans either');
+  ok(why(await call('plan.get_outcome_coverage', { tenantId }, 't')) === 'switched_off', 'off: nor the coverage');
+  ok(why(await call('plan.define_outcome', { tenantId, text: 'Hidden' }, 't')) === 'switched_off', 'off: no outcome is defined');
+  ok(why(await call('pedagogy.suggest_from_class_data', { tenantId, classId }, 't')) === 'switched_off', 'off: no suggestion from class data');
+  ok(code(await call('plan.list_lesson_plans', { tenantId }, 'zz')) === 'state.not_found', 'off: an outsider still finds no tenant');
+  ok((await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }))).some(r => r.action === 'plan.create_lesson_plan' && r.outcome === 'denied' && r.reasons.join() === 'switched_off'), 'a refusal while off is audited');
+  ok(code(await call('org.set_feature', { tenantId, feature: 'plan', enabled: true }, 'o')) === 'ok', 'on again');
+  ok((await call('plan.list_lesson_plans', { tenantId }, 'o')).value?.data.plans.length === 4, 'on again: every plan is there');
 
   const audit = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 1000 }));
   ok(audit.some(r => r.action === 'plan.publish_lesson_plan' && r.outcome === 'denied' && r.reasons.join() === 'person_publishes'), 'the refused publish is audited');
 
+  ok(nested === 0, `no catalogue unit of work opens inside a tenancy one (S1-01): ${nested}`);
   console.log(`dimension_check: ${passes} passed, ${fails} failed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => {

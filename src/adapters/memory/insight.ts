@@ -37,6 +37,7 @@ export function insightFor(db: { t: InsightTables }, f: RowFacts): ClassInsightS
               (e.subject !== null &&
                 (e.subject === q.subject || e.subject.startsWith(`${q.subject}-`) || e.subject.startsWith(`${q.subject}:`)))) &&
             (q.from === null || e.hlc >= padded(q.from)) &&
+            (q.to === undefined || q.to === null || e.hlc < padded(q.to)) &&
             rowAllowed(pe.select, erow(e), f),
         )
         .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));

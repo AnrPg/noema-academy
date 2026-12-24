@@ -1,0 +1,18 @@
+# what the runner may do, in its own namespace only: start a run (a ConfigMap with the files, a pod), read its log, attach
+# or exec into it (workspaces, phase 4b), watch it end, delete both; list is for the sweeper of leftovers. patch only on
+# ConfigMaps (the adapters make each one owned by its pod: ownerReferences); never on pods (tools/runner_k3d.sh checks)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: noema-runner
+  labels:
+    app: noema-runner
+    app.kubernetes.io/name: noema-runner
+    app.kubernetes.io/component: runner
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, pods/exec, pods/attach]
+    verbs: [create, get, list, watch, delete]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [create, get, list, watch, patch, delete]

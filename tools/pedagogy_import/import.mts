@@ -1,14 +1,22 @@
 /**
  * The pedagogy catalogue's importer (plan PD1-CAT, docs/adr/055, docs/PEDAGOGY.md): Little Kenling's ontology → through
  * the ACL (acl.mts) → library/pedagogy/<version>.json, a release noema-api imports with pedagogy.import_release.
- * Deterministic: the same source, additions (noema.json), id table (idmap.json) and approved corrections (corrections.json)
- * give the same bytes. A release never changes: a version already written with other content is refused.
- * Each release records the source commit it was made from (sources.json): a release is made only from a clean checkout,
- * and --check imports afresh from THAT commit (git archive of the checkout into a temporary folder), so the check holds
- * however far the source has moved on since.
+ * Deterministic: the same source, additions (noema.json), id table (idmap.json), translations (translations.json, from the
+ * release it names on) and approved corrections (corrections.json, from the release each names on) give the same bytes.
+ * A release never changes: a version already written with other content is refused.
  *
- *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.0.0
- *     [--out <file>] [--check]   (--check: only compare with the file already written, imported from its recorded commit)
+ * The source is a one-off copy (the owner, 2026-12-24): tools/pedagogy_import/source-snapshot.json holds what the ACL
+ * reads from Little Kenling at the commit every release was made from, so a release is made and checked from it, with no
+ * checkout of Little Kenling (CI has none). With a checkout (--source, local only), --check also imports afresh from the
+ * commit each release records (git archive into a temporary folder), and --write-snapshot writes the snapshot again.
+ * sources.json records each release's source commit and its sha256.
+ *
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --version 1.2.0 [--out <file>] [--check]
+ *     from the committed snapshot (--check: only compare with the file already written)
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --version 1.2.0 --check
+ *     a fresh import from the checkout at the commit the release records
+ *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --source ../lil_greekling --write-snapshot [--check]
+ *     the snapshot of the checkout at the newest recorded commit (--check: only compare with the committed one)
  *   node --experimental-strip-types --no-warnings tools/pedagogy_import/import.mts --decisions
  *     prints the decisions pedagogy.import_release carries with the release: the proposals its corrections came from
  *     (approved) and those listed under "rejected" in corrections.json.
@@ -19,8 +27,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { policyFor, type Binding } from '../../src/features/agents/domain/policy.ts';
-import { releaseHash, releaseProblems } from '../../src/features/pedagogy/domain/catalog.ts';
-import { aclRelease, type ApprovedCorrection, type IdMap, type NoemaAdditions } from './acl.mts';
+import { compareVersions, releaseHash, releaseProblems } from '../../src/features/pedagogy/domain/catalog.ts';
+import { releaseWarnings } from '../../src/features/pedagogy/domain/release-warnings.ts';
+import { aclRelease, type ApprovedCorrection, type IdMap, type NoemaAdditions, type SourceSnapshot, type Translations } from './acl.mts';
 import { readSource } from './read_source.mts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -34,17 +43,41 @@ const readJson = <T,>(f: string): T => JSON.parse(fs.readFileSync(f, 'utf8')) as
 /** what a release is read from in the source: its code (the ontology and the modules it imports) and the learning units (read_source.mts) */
 export const SOURCE_PATHS = ['src', 'content/learning'] as const;
 /** the source commit each release was made from: version → { commit } (sources.json) */
-export type SourceCommits = Readonly<Record<string, { readonly commit: string; readonly note?: string }>>;
+export type SourceCommits = Readonly<Record<string, { readonly commit: string; readonly sha256?: string; readonly note?: string }>>;
 export const SOURCES_FILE = path.join(HERE, 'sources.json');
 export const sourceCommits = (): SourceCommits => (fs.existsSync(SOURCES_FILE) ? readJson<{ releases: SourceCommits }>(SOURCES_FILE).releases : {});
 
+/** what the ACL read from Little Kenling, once, at one commit (read_source.mts): the source of every release */
+export const SNAPSHOT_FILE = path.join(HERE, 'source-snapshot.json');
+export interface CommittedSnapshot {
+  readonly $comment?: string;
+  readonly commit: string;
+  readonly snapshot: SourceSnapshot;
+}
+export const snapshotText = (commit: string, snapshot: SourceSnapshot): string =>
+  `${JSON.stringify(
+    {
+      $comment:
+        'What tools/pedagogy_import/read_source.mts reads from Little Kenling (lil_greekling) at this commit: a one-off copy (the owner, 2026-12-24), the source every release of library/pedagogy is made and checked from (docs/adr/055). Written by import.mts --write-snapshot; never edited by hand.',
+      commit,
+      snapshot,
+    },
+    null,
+    1,
+  )}\n`;
+
 const git = (root: string, ...args: string[]): string => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** The checkout's commit, refused when what the importer reads has changes not committed (a release must be reproducible). */
+/**
+ * The checkout's commit, refused when what the importer reads has changes not committed, or when the commit is on no
+ * remote branch (a release must be reproducible: `--check` elsewhere fetches the commit it records; phase-3 review S1-15).
+ */
 const cleanCommit = (root: string): string => {
   const commit = git(root, 'rev-parse', 'HEAD');
   if (git(root, 'status', '--porcelain', '--', ...SOURCE_PATHS))
     throw new Error(`${root}: ${SOURCE_PATHS.join(', ')} have changes not committed; a release is made from a commit`);
+  if (!git(root, 'branch', '--remotes', '--contains', commit))
+    throw new Error(`${root}: ${commit} is on no remote branch; push it first, so that a check elsewhere can fetch it`);
   return commit;
 };
 
@@ -57,9 +90,15 @@ const sourceAt = (root: string, commit: string): string => {
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pedagogy-source-'));
   const tar = path.join(dir, 'source.tar');
-  execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
-  execFileSync('tar', ['-xf', tar, '-C', dir]);
-  fs.rmSync(tar);
+  try {
+    execFileSync('git', ['-C', root, 'archive', '--format=tar', '-o', tar, commit, '--', ...SOURCE_PATHS]);
+    execFileSync('tar', ['-xf', tar, '-C', dir]);
+    fs.rmSync(tar);
+  } catch (thrown) {
+    // nothing is left behind when the archive or its extraction fails
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw thrown;
+  }
   return dir;
 };
 
@@ -87,27 +126,85 @@ export const decisionsOf = (file: {
   ...[...new Set(file.rejected ?? [])].map(id => ({ id, status: 'rejected' as const })),
 ];
 
+/** The corrections a version is made with: those from a release up to it (one without `from` belongs to every release). */
+export const correctionsFor = (version: string, all: readonly ApprovedCorrection[]): ApprovedCorrection[] =>
+  all.filter(c => c.from === undefined || compareVersions(version, c.from) >= 0);
+
+export const TRANSLATIONS_FILE = path.join(HERE, 'translations.json');
+/** translations.json: layers, each from the release it first belongs to (or, older, one layer alone) */
+export type TranslationsFile = Translations | { readonly $comment?: string; readonly layers: readonly Translations[] };
+const KINDS = ['fields', 'axes', 'questions', 'templates', 'terms', 'dimensions', 'values', 'summaries'] as const;
+/**
+ * The translations a version is made with: the layers from a release up to it, a later layer's text replacing an
+ * earlier one's in the same language (round 2 S2-R2-08: a wrong translation of ours is corrected from a new release on);
+ * none before the first layer. An older release is made without the newer layers, so it stays byte for byte.
+ */
+export const translationsFor = (version: string, tr: TranslationsFile | undefined): Translations | undefined => {
+  const layers = tr === undefined ? [] : 'layers' in tr ? tr.layers : [tr];
+  const on = layers.filter(l => compareVersions(version, l.from) >= 0).sort((a, b) => compareVersions(a.from, b.from));
+  const first = on[0];
+  if (!first) return undefined;
+  if (on.length === 1) return first;
+  const merged: Record<string, Record<string, Record<string, string>>> = {};
+  for (const l of on)
+    for (const k of KINDS)
+      for (const [id, texts] of Object.entries(l[k] ?? {})) {
+        const table = (merged[k] ??= {});
+        table[id] = { ...(table[id] ?? {}), ...(texts as Record<string, string>) };
+      }
+  return { from: first.from, ...merged } as Translations;
+};
+
 const main = async (): Promise<void> => {
   if (process.argv.includes('--decisions')) {
     const file = readJson<{ corrections: ApprovedCorrection[]; rejected?: string[] }>(path.join(HERE, 'corrections.json'));
     console.log(JSON.stringify({ decisions: decisionsOf(file) }, null, 1));
     return;
   }
-  const sourceRoot = path.resolve(arg('source') ?? path.join(ROOT, '..', 'lil_greekling'));
+  const sourceArg = arg('source');
+  const sourceRoot = sourceArg ? path.resolve(sourceArg) : null;
+  const check = process.argv.includes('--check');
+  if (process.argv.includes('--write-snapshot')) {
+    if (!sourceRoot) throw new Error('--write-snapshot reads a checkout of Little Kenling: name it with --source');
+    const newest = Object.values(sourceCommits()).at(-1)?.commit ?? cleanCommit(sourceRoot);
+    const from = sourceAt(sourceRoot, newest);
+    const { snapshot } = await readSource(from).finally(() => fs.rmSync(from, { recursive: true, force: true }));
+    const text = snapshotText(newest, snapshot);
+    const had = fs.existsSync(SNAPSHOT_FILE) ? fs.readFileSync(SNAPSHOT_FILE, 'utf8') : null;
+    if (check) {
+      if (had !== text) throw new Error(`${path.relative(ROOT, SNAPSHOT_FILE)} differs from what ${sourceRoot} gives at ${newest}`);
+      console.log(`pedagogy_import: ${path.relative(ROOT, SNAPSHOT_FILE)} is what the source gives at ${newest}`);
+    } else {
+      fs.writeFileSync(SNAPSHOT_FILE, text);
+      console.log(`pedagogy_import: wrote ${path.relative(ROOT, SNAPSHOT_FILE)} (${String(Buffer.byteLength(text))} bytes) at ${newest}`);
+    }
+    return;
+  }
   const version = arg('version') ?? '1.0.0';
   const out = path.resolve(arg('out') ?? path.join(ROOT, 'library/pedagogy', `${version}.json`));
   const idmapFile = path.join(HERE, 'idmap.json');
-  const check = process.argv.includes('--check');
   const recorded = sourceCommits()[version]?.commit;
   if (check && !recorded) throw new Error(`no source commit is recorded for ${version} in ${path.relative(ROOT, SOURCES_FILE)}`);
-  const revision = check && recorded ? recorded : cleanCommit(sourceRoot);
-  const readFrom = check ? sourceAt(sourceRoot, revision) : sourceRoot;
-  const { snapshot } = await readSource(readFrom).finally(() => {
-    if (readFrom !== sourceRoot) fs.rmSync(readFrom, { recursive: true, force: true });
-  });
+  let revision: string;
+  let snapshot: SourceSnapshot;
+  if (sourceRoot) {
+    revision = check && recorded ? recorded : cleanCommit(sourceRoot);
+    const readFrom = check ? sourceAt(sourceRoot, revision) : sourceRoot;
+    ({ snapshot } = await readSource(readFrom).finally(() => {
+      if (readFrom !== sourceRoot) fs.rmSync(readFrom, { recursive: true, force: true });
+    }));
+  } else {
+    if (!fs.existsSync(SNAPSHOT_FILE)) throw new Error(`no ${path.relative(ROOT, SNAPSHOT_FILE)}: name a checkout with --source`);
+    const committed = readJson<CommittedSnapshot>(SNAPSHOT_FILE);
+    revision = committed.commit;
+    snapshot = committed.snapshot;
+    if (check && recorded !== revision)
+      throw new Error(`${version} was made from ${String(recorded)}, the committed snapshot is of ${revision}: check it with --source`);
+  }
   const additions = readJson<NoemaAdditions>(path.join(HERE, 'noema.json'));
-  const corrections = readJson<{ corrections: ApprovedCorrection[] }>(path.join(HERE, 'corrections.json')).corrections;
+  const corrections = correctionsFor(version, readJson<{ corrections: ApprovedCorrection[] }>(path.join(HERE, 'corrections.json')).corrections);
   const idmap = fs.existsSync(idmapFile) ? readJson<IdMap>(idmapFile) : undefined;
+  const translations = translationsFor(version, fs.existsSync(TRANSLATIONS_FILE) ? readJson<TranslationsFile>(TRANSLATIONS_FILE) : undefined);
   const {
     release,
     idmap: ids,
@@ -118,6 +215,7 @@ const main = async (): Promise<void> => {
     additions,
     policy: POLICY,
     ...(idmap ? { idmap } : {}),
+    ...(translations ? { translations } : {}),
     corrections,
   });
   const problems = releaseProblems(release);
@@ -126,8 +224,11 @@ const main = async (): Promise<void> => {
   const hash = releaseHash(release);
   const had = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
   if (check) {
-    if (had !== text) throw new Error(`${path.relative(ROOT, out)} differs from a fresh import of ${sourceRoot} at ${revision}`);
-    console.log(`pedagogy_import: ${path.relative(ROOT, out)} is what the source gives at ${revision} (${hash})`);
+    const from = sourceRoot ?? path.relative(ROOT, SNAPSHOT_FILE);
+    if (had !== text) throw new Error(`${path.relative(ROOT, out)} differs from a fresh import of ${from} at ${revision}`);
+    const kept = sourceCommits()[version]?.sha256;
+    if (kept !== undefined && kept !== hash) throw new Error(`${version}'s sha256 is ${hash}, sources.json records ${kept}`);
+    console.log(`pedagogy_import: ${path.relative(ROOT, out)} is what ${from} gives at ${revision} (${hash})`);
     return;
   }
   if (had !== null && had !== text)
@@ -137,10 +238,10 @@ const main = async (): Promise<void> => {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);
   fs.writeFileSync(idmapFile, `${JSON.stringify(ids, null, 1)}\n`);
-  const releases = { ...sourceCommits(), [version]: { commit: revision } };
+  const releases = { ...sourceCommits(), [version]: { ...sourceCommits()[version], commit: revision, sha256: hash } };
   const sorted = Object.fromEntries(Object.entries(releases).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   fs.writeFileSync(SOURCES_FILE, `${JSON.stringify({ releases: sorted }, null, 1)}\n`);
-  for (const n of notes) console.log(`  note: ${n}`);
+  for (const n of [...notes, ...releaseWarnings(release)]) console.log(`  note: ${n}`);
   console.log(
     `pedagogy_import: ${path.relative(ROOT, out)} — ${String(release.axes.length)} axes, ${String(release.terms.length)} terms, ` +
       `${String(release.templates.length)} templates, ${String(release.dimensions.length)} dimensions, ${String(release.bindings.length)} bindings; ` +

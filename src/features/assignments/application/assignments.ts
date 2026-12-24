@@ -13,7 +13,14 @@
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
-import { DAY_MS, type Assignment, type AssignmentVariant, type Extension, type LatePolicy } from '../../../contracts/assignments.ts';
+import {
+  DAY_MS,
+  draftRefOfAssignment,
+  type Assignment,
+  type AssignmentVariant,
+  type Extension,
+  type LatePolicy,
+} from '../../../contracts/assignments.ts';
 import { PENDING_WINDOW_DAYS } from '../../../contracts/pending.ts';
 import { holds, MANAGERS } from '../../../contracts/tenancy.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
@@ -177,8 +184,10 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
     const person = ctx.principal.id;
     const now = d.now();
     const action = ACTIONS[kind];
-    // an agent's draft names the call it came from: its oversight review item names the same (docs/adr/041)
-    const aiDraftRef = kind === 'lesson' && automated(ctx) ? (ctx.correlationId ?? `draft_${d.newId()}`) : undefined;
+    // an agent's draft carries a ref the server makes from its id, and its oversight review item names the same
+    // (docs/adr/041); never the call's correlation id, which the client chooses (phase-3 review S1-02)
+    const id = safeId('as_', d.newId());
+    const aiDraftRef = kind === 'lesson' && automated(ctx) ? draftRefOfAssignment(id) : undefined;
     return d.transact(person, async tx => {
       const run = await running(tx, ctx, now, action, input.tenantId, input.classId);
       if ('error' in run) return err(run.error);
@@ -189,7 +198,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         if (!input.learners.every(l => inClass.has(l))) return err(rule('not_in_class', 'every learner named must be in the class'));
       }
       const draft: Draft = {
-        id: safeId('as_', d.newId()),
+        id,
         tenantId: input.tenantId,
         classId: input.classId,
         title: input.title,
@@ -237,7 +246,7 @@ export function handleAssignmentOperations(bus: OperationBus, d: AssignmentDeps)
         },
       );
       await tx.outbox.append([e]);
-      return ok({ data: teacherView(a), events: [e.id] });
+      return ok({ data: teacherView(a), events: [e.id], ...(aiDraftRef !== undefined ? { oversightRef: aiDraftRef } : {}) });
     });
   };
   bus.handle('assign.create_from_pack', create('pack'));

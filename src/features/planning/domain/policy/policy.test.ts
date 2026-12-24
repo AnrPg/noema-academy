@@ -201,6 +201,156 @@ test('open axes: suggestions and preferences fill them; moves that exclude each 
   assert.deepEqual(selectPlan(input, POLICY, c), d, 'deterministic');
 });
 
+test('an open-axis pick of the teacher outranks every suggestion: its move stays, the clash is shown as teacher_choice', () => {
+  // the teacher picks direct instruction (explanation_first, priority 22) on an open axis; the class's data suggests
+  // retrieval (question_before_reveal, priority 10), which excludes explanation_first
+  const input: PlanInput = {
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }],
+    suggestions: [{ term: 'retrieval-based-learning', source: 'class_data' }],
+  };
+  const d = selectPlan(input, POLICY, c);
+  assert.deepEqual(
+    d.terms.map(t => [t.term, t.by, t.level]),
+    [
+      ['retrieval-based-learning', 'selector', 'policy'],
+      ['direct-instruction', 'teacher', 'restricted'],
+    ],
+  );
+  assert.ok(d.moves.some(m => m.rule === 'explanation_first' && m.term === 'direct-instruction'));
+  const lost = d.rejected.find(r => r.rule === 'question_before_reveal');
+  assert.deepEqual([lost?.code, lost?.by, lost?.teacher], ['teacher_choice', 'restricted', false]);
+  assert.ok(keepsTeacherChoices(input, d, c));
+  assert.equal(explain(d, { term: 'direct-instruction' }).decision, 'applied');
+  assert.equal(explain(d, { term: 'retrieval-based-learning' }).decision, 'partly', 'kept warm_up_with_recall, lost one move');
+});
+
+test('keepsTeacherChoices is truthful: a teacher’s move removed by the selector’s own level breaks the promise', () => {
+  const input: PlanInput = { choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }] };
+  const d = selectPlan(input, POLICY, c);
+  const broken = {
+    ...d,
+    moves: [],
+    rejected: [
+      {
+        what: 'move' as const,
+        rule: 'explanation_first',
+        term: 'direct-instruction',
+        from: 'restricted' as const,
+        by: 'policy' as const,
+        code: 'lower_priority' as const,
+        teacher: true,
+      },
+    ],
+  };
+  assert.equal(keepsTeacherChoices(input, broken, c), false);
+  assert.equal(explain(broken, { term: 'direct-instruction' }).decision, 'kept_without_moves', 'chosen, but every move rejected');
+  // a higher level (an accommodation) may remove it: shown to the teacher, not a silent change
+  const acc = selectPlan({ ...input, constraints: [{ level: 'accommodation', forbid: ['explanation_first'] }] }, POLICY, c);
+  assert.ok(acc.rejected.some(r => r.rule === 'explanation_first' && r.teacher && r.code === 'accommodation'));
+  assert.ok(keepsTeacherChoices(input, acc, c));
+  assert.equal(explain(acc, { term: 'direct-instruction' }).decision, 'kept_without_moves', 'still in the plan, as a label');
+});
+
+test('exclusions are resolved in order of strength: a move whose only rival was removed is given back (round 2 S2-R2-04)', () => {
+  // A questions_before_explanations (30) ⟂ B explanation_first (20) ⟂ C question_before_reveal (5): C removes B, and with
+  // B gone nothing excludes A (pair by pair, A was lost to B before B was lost to C)
+  const chain = [
+    B('socratic-questioning', 30, ['questions_before_explanations']),
+    B('direct-instruction', 20, ['explanation_first']),
+    B('retrieval-based-learning', 5, ['question_before_reveal']),
+  ];
+  const input: PlanInput = {
+    choices: [],
+    suggestions: [{ term: 'socratic-questioning' }, { term: 'direct-instruction' }, { term: 'retrieval-based-learning' }],
+  };
+  const d = selectPlan(input, chain, c);
+  assert.deepEqual(d.moves.map(m => m.rule).sort(), ['question_before_reveal', 'questions_before_explanations']);
+  assert.deepEqual(
+    d.rejected.filter(r => r.what === 'move').map(r => [r.rule, r.term, r.code]),
+    [['explanation_first', 'direct-instruction', 'lower_priority']],
+  );
+  assert.equal(explain(d, { term: 'socratic-questioning' }).decision, 'applied');
+  assert.equal(explain(d, { term: 'direct-instruction' }).decision, 'kept_without_moves');
+});
+
+test('explain: a move a term asked for too (alsoFrom) and lost counts against that term (round 2 S2-R2-15)', () => {
+  // both retrieval and think-pair-share ask for question_before_reveal; the teacher's direct instruction removes it
+  const both = [
+    B('retrieval-based-learning', 10, ['question_before_reveal', 'warm_up_with_recall']),
+    B('think-pair-share', 21, ['question_before_reveal']),
+    B('direct-instruction', 22, ['explanation_first']),
+  ];
+  const input: PlanInput = {
+    choices: [{ axis: 'technique', mode: 'open', terms: [], chosen: ['direct-instruction'] }],
+    suggestions: [{ term: 'retrieval-based-learning' }, { term: 'think-pair-share' }],
+  };
+  const d = selectPlan(input, both, c);
+  const lost = d.rejected.find(r => r.rule === 'question_before_reveal');
+  assert.deepEqual([lost?.term, lost?.alsoFrom], ['retrieval-based-learning', ['think-pair-share']]);
+  const e = explain(d, { term: 'think-pair-share' });
+  assert.ok(
+    e.rejected.some(r => r.rule === 'question_before_reveal'),
+    'the rejection it asked for is in its explanation',
+  );
+  assert.equal(e.decision, 'kept_without_moves', 'its only move is gone (it was applied before)');
+});
+
+test('the selector’s promise holds as a property: random choices, suggestions and policies (round 2 S2-R2-12)', () => {
+  const ids = Object.keys(TERMS);
+  const rules = [
+    'question_before_reveal',
+    'questions_before_explanations',
+    'explanation_first',
+    'warm_up_with_recall',
+    'timed_challenge',
+    'fsrs_schedule',
+  ];
+  let seed = 7;
+  const rnd = (): number => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)] as T;
+  const some = <T>(xs: readonly T[], p: number): T[] => xs.filter(() => rnd() < p);
+  for (let run = 0; run < 2000; run++) {
+    const policy = ids
+      .filter(t => TERMS[t] !== 'myth')
+      .map(t =>
+        B(
+          t,
+          1 + Math.floor(rnd() * 50),
+          some(rules, 0.3),
+          pick(['executable', 'executable', 'constraint', 'rationale', 'pending'] as const),
+        ),
+      );
+    const axes = [...new Set(Object.values(TERMS))].filter(a => a !== 'myth');
+    const choices = some(axes, 0.5).map(axis => {
+      const on = ids.filter(t => TERMS[t] === axis);
+      const mode = pick(['open', 'restricted', 'locked'] as const);
+      return mode === 'locked'
+        ? { axis, mode, terms: [pick(on)] }
+        : { axis, mode, terms: mode === 'restricted' ? some(on, 0.6) : [], chosen: some(on, 0.4) };
+    });
+    const input: PlanInput = {
+      choices,
+      suggestions: some(ids, 0.3).map(term => ({ term })),
+      preferences: some(ids, 0.2).map(term => ({ term })),
+      ...(rnd() < 0.3 ? { constraints: [{ level: pick(['accommodation', 'assessment'] as const), forbid: some(rules, 0.3) }] } : {}),
+    };
+    const d = selectPlan(input, policy, c);
+    assert.ok(keepsTeacherChoices(input, d, c), `run ${run}: the promise`);
+    // no two kept moves exclude each other, and every move removed for a rival names a rival that is kept
+    const kept = new Set(d.moves.map(m => m.rule));
+    for (const [a, b] of [
+      ['questions_before_explanations', 'explanation_first'],
+      ['question_before_reveal', 'explanation_first'],
+    ] as const)
+      assert.ok(!(kept.has(a) && kept.has(b)), `run ${run}: ${a} and ${b} both kept`);
+    for (const r of d.rejected.filter(x => x.what === 'move' && ['lower_priority', 'teacher_choice', 'teacher_locked'].includes(x.code)))
+      if (r.rule === 'explanation_first')
+        assert.ok(kept.has('questions_before_explanations') || kept.has('question_before_reveal'), `run ${run}: lost to nothing`);
+      else if (r.rule === 'questions_before_explanations' || r.rule === 'question_before_reveal')
+        assert.ok(kept.has('explanation_first'), `run ${run}: lost to nothing`);
+  }
+});
+
 test('a myth or an unknown term in the teacher’s own choice is taken out with its code', () => {
   const input: PlanInput = { choices: [{ axis: 'technique', mode: 'locked', terms: ['learning-styles', 'socratic-questioning', 'nope'] }] };
   const d = selectPlan(input, POLICY, c);
@@ -242,6 +392,7 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
     item: 'q1',
     predictedBp: 8000,
     from: 1000,
+    to: 100_000,
     recordedAt: 900,
   };
   const L = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -249,6 +400,7 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
     answer('a', 'q1', true, 500, 1), // before the lesson: not counted
     ...L.map((l, i) => answer(l, 'q1', i < 3, 2000 + i, 10 + i)),
     answer('a', 'q1', false, 3000, 30), // a's last answer is wrong
+    answer('b', 'q1', false, 100_000, 31), // after the window: not counted (S2-R2-01)
   ];
   const o = compare(p, ev, L);
   assert.equal(o.status, 'compared');
@@ -259,4 +411,41 @@ test('predictions: compared with the last answers since the lesson; under 5 lear
   assert.equal(compare(p, ev, ['a', 'b', 'c', 'd']).status, 'waiting', 'four learners: held back');
   assert.deepEqual(calibration([o, { status: 'waiting', learners: 0 }]), { compared: 1, meanGapBp: 4667, biasBp: 4667, close: 0 });
   assert.equal(calibration([]), null);
+});
+
+test('a subject prediction counts learners who get it, over the subject or its prefix, with a range over learners', () => {
+  const p: ClassPrediction = {
+    id: 'pr_bbbbbb',
+    tenantId: 'tn_x',
+    classId: 'cl_x',
+    madeBy: 't',
+    lessonRef: null,
+    subject: 'phys',
+    item: null,
+    predictedBp: 2000,
+    from: 1000,
+    to: 100_000,
+    recordedAt: 900,
+  };
+  const L = ['a', 'b', 'c', 'd', 'e'];
+  // a: 20 right; b–e: two wrong each — 20 of 28 answers right, 1 learner of 5 gets it
+  const ev = [
+    ...Array.from({ length: 20 }, (_, i) => answer('a', 'w' + String(i), true, 2000 + i, i + 1)),
+    ...L.slice(1).flatMap((l, i) => [answer(l, 'w0', false, 3000 + i, 100 + i), answer(l, 'w1', false, 3100 + i, 200 + i)]),
+  ];
+  const o = compare(p, ev, L);
+  assert.equal(o.status, 'compared');
+  assert.equal(o.learners, 5);
+  assert.equal(o.actualBp, 2000);
+  assert.deepEqual(compare({ ...p, subject: 'phys-s01' }, ev, L), o, 'the exact subject: the same');
+  assert.ok(o.range[1] - o.range[0] > 4000, 'five learners: a wide range');
+  assert.equal(compare({ ...p, subject: 'chem' }, ev, L).status, 'waiting');
+  // S2-R2-14: one answer is not evidence enough: a sixth learner with one right answer is not counted
+  const one = compare(p, [...ev, answer('f', 'w0', true, 4000, 300)], [...L, 'f']);
+  assert.equal(one.status === 'compared' && one.learners, 5, 'a single answer counts no learner');
+  const two = compare(p, [...ev, answer('f', 'w0', true, 4000, 300), answer('f', 'w1', true, 4001, 301)], [...L, 'f']);
+  assert.equal(two.status === 'compared' && two.actualBp, 3333, 'two right answers do: 2 of 6 get it');
+  // S2-R2-01: answers after the window's end change nothing
+  const later = Array.from({ length: 40 }, (_, i) => answer(L[i % 5] ?? 'a', 'x' + String(i), true, 200_000 + i, 400 + i));
+  assert.deepEqual(compare(p, [...ev, ...later], L), o, 'weeks of later practice do not move it');
 });

@@ -311,5 +311,11 @@
   "sh.mm_display": "Affichage",
   "sh.mm_inFrame": "Dans un cadre, avec son titre",
   "sh.mm_inline": "Dans le texte",
-  "sh.mm_add": "Ajouter"
+  "sh.mm_add": "Ajouter",
+  "sh.myLearning": "Mon apprentissage",
+  "sh.spaceSwitch": "Changer d’espace",
+  "sh.moreTabs": "Plus",
+  "sh.joinInst": "Rejoindre un établissement",
+  "sh.joinInstSub": "Avec un code d’invitation",
+  "sh.tabN": "{label}, {n} nouveaux"
 }

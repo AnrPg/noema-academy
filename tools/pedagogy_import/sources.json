@@ -2,7 +2,16 @@
  "releases": {
   "1.0.0": {
    "commit": "f4a286df773e8c98026dc9fa65269a22fa175217",
+   "sha256": "81693779f96d0f3ca3f883c335e8b15202418444fa526968996837d45bf2b8db",
    "note": "not recorded when 1.0.0 was made (PD1-CAT); found afterwards as the newest commit of Little Kenling's main (2026-12-22, 'Merge GitHub main (PRs 123, 124 …)') whose fresh import gives 1.0.0 byte for byte"
+  },
+  "1.1.0": {
+   "commit": "f4a286df773e8c98026dc9fa65269a22fa175217",
+   "sha256": "e0c6972ce4ff9f3f2236d7ea8fd42d56a6dbf7f38c75b5ed618a45e225a7445f"
+  },
+  "1.2.0": {
+   "commit": "f4a286df773e8c98026dc9fa65269a22fa175217",
+   "sha256": "cc69b76ebeaa8524cf0a7c34895ad8a51a0c2b4730887012f78f345c7ef48f34"
   }
  }
 }

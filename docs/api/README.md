@@ -8,6 +8,7 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [assign](assign.md) | 26 |
 | [audit](audit.md) | 12 |
 | [class](class.md) | 6 |
+| [code](code.md) | 6 |
 | [comm](comm.md) | 8 |
 | [enrol](enrol.md) | 6 |
 | [grade](grade.md) | 6 |
@@ -17,10 +18,10 @@ Generated from the operation registry (`src/contracts/operations/`) by `tools/ge
 | [Learning](learn.md) | 28 |
 | [Content library](library.md) | 2 |
 | [Operation registry](ops.md) | 2 |
-| [Organisations](org.md) | 6 |
-| [pedagogy](pedagogy.md) | 13 |
-| [plan](plan.md) | 21 |
+| [Organisations](org.md) | 8 |
+| [pedagogy](pedagogy.md) | 14 |
+| [plan](plan.md) | 23 |
 | [Platform](platform.md) | 5 |
 | [report](report.md) | 5 |
-| [tdev](tdev.md) | 11 |
+| [tdev](tdev.md) | 10 |
 | [tutor](tutor.md) | 19 |

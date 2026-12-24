@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Simulation } from '../../../contracts/tdev.ts';
+import type { DialogueScenario, Simulation } from '../../../contracts/tdev.ts';
 import { chooseScenarios, compileLibrary, scenarioOf, scenarioProblems, SCENARIO_FILE, SCENARIOS } from './scenarios.ts';
 import { diagnosticProfileOf, progressOf } from './profile.ts';
 import { trainingSuggestions } from './suggestions.ts';
@@ -25,6 +25,17 @@ test('a broken scenario is caught', () => {
   const p = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [broken] }, new Set(release.terms.map(t => t.id)));
   assert.ok(p.some(x => x.includes('no-such-term')));
   assert.ok(p.some(x => x.includes('no de text')));
+});
+
+test('a criterion that no beat tells apart is caught (review S2-16)', () => {
+  const s = SCENARIOS.find((x): x is DialogueScenario => x.engine === 'dialogue@1');
+  assert.ok(s);
+  const flat = { ...s, criteria: [...s.criteria, { id: 'flat', label: s.criteria[0]?.label ?? s.title }] };
+  const p = scenarioProblems({ format: SCENARIO_FILE.format, scenarios: [flat] }, new Set(release.terms.map(t => t.id)));
+  assert.ok(
+    p.some(x => x.includes('criteria.flat: no beat tells its moves apart')),
+    p.join('; '),
+  );
 });
 
 test('the library compiles to what each misconception predicts (from the tagged options)', () => {
@@ -55,7 +66,7 @@ const run = (id: string, scenarioId: string, total: number | null, at: number, c
   scenarioId,
   scenarioVersion: '1.0.0',
   engine: scenarioOf(scenarioId)?.engine ?? 'dialogue@1',
-  seed: 1,
+  seed: at,
   actions: [],
   status: total === null ? 'running' : 'completed',
   result: total === null ? null : { criteria, total },
@@ -81,6 +92,30 @@ test('progress and the diagnostic profile come from the teacher’s own runs', (
   assert.equal(d.weakest, 'reconstruction');
   const sug = trainingSuggestions([], p, d, SCENARIOS).map(s => s.code);
   assert.deepEqual(sug, ['diagnostic_probing', 'diagnostic_reconstruction', 'diagnostic_assessment']);
+});
+
+test('a scenario and a seed count once, by their first completion: replays and repeats are practice (review S2-08, S2-19)', () => {
+  const crit = (a: number) => ({ accuracy: a, probing: a, reconstruction: a, assessment: a });
+  const same = (id: string, total: number, at: number, seed: number, criteria: Record<string, number> = {}) => ({
+    ...run(id, 'decimals-larger', total, at, criteria),
+    seed,
+  });
+  const sims = [
+    same('sim_b00001', 4000, 10, 7, crit(4000)),
+    // the same seed again, after its debrief showed the hidden model: not counted
+    same('sim_b00002', 10_000, 20, 7, crit(10_000)),
+    same('sim_b00003', 6000, 30, 8, crit(6000)),
+    // started before, completed last: `latest` and `last` are this one
+    { ...same('sim_b00004', 8000, 40, 9, crit(8000)), startedAt: 5 },
+  ];
+  const p = progressOf(sims, SCENARIOS);
+  const dec = p.scenarios.find(s => s.scenarioId === 'decimals-larger');
+  assert.deepEqual([p.completed, dec?.runs, dec?.completed, dec?.best], [3, 4, 3, 8000]);
+  const d = diagnosticProfileOf(sims);
+  assert.equal(d.diagnoses, 3);
+  assert.equal(d.criteria.find(c => c.criterion === 'accuracy')?.mean, 6000);
+  assert.equal(d.criteria.find(c => c.criterion === 'accuracy')?.latest, 8000);
+  assert.equal(d.last?.id, 'sim_b00004', 'last is the run latest names');
 });
 
 test('suggestions from class patterns count classes and cells, never name anyone', () => {
@@ -138,4 +173,17 @@ test('who trains: an active owner, admin or teacher; the switch off refuses', ()
   assert.equal(mayTrain('t', { ...tenant, status: 'suspended' }, m(['teacher']), true, true), 'tenant_suspended');
   assert.equal(mayTrain('t', { ...tenant, status: 'suspended' }, m(['teacher']), true, false), null);
   assert.equal(mayTrain('x', tenant, m(['teacher']), true, false), 'not_member');
+});
+
+test('“learners need help” sends the teacher to a scenario that trains scaffolding (round 2 S2-R2-05)', () => {
+  const out = trainingSuggestions(
+    [{ stuck: 0, commonWrong: 0, reteach: 0, needHelp: 1 }],
+    progressOf([], SCENARIOS),
+    diagnosticProfileOf([]),
+    SCENARIOS,
+  );
+  const help = out.find(s => s.code === 'learners_need_help');
+  assert.ok(help && help.scenarios.length > 0);
+  for (const id of help.scenarios) assert.ok(SCENARIOS.find(s => s.id === id)?.terms.includes('scaffolding'), id);
+  assert.deepEqual(help.scenarios, ['graded-help']);
 });

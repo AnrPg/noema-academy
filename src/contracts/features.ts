@@ -1,0 +1,103 @@
+/**
+ * A tenant's feature switches (docs/adr/016, "Per-tenant feature switches"): one switch per feature of the institutions'
+ * area that the plan's rollback asks to switch off per tenant ("feature flag per tenant off: the data stays, the feature
+ * is hidden") — teacher development (`tdev`, docs/adr/062), lesson planning with its outcomes and AI drafts (`plan`,
+ * docs/adr/060, 061) and the pedagogy policy at run time with the teachers' predictions (`pedagogy`, docs/adr/064).
+ * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
+ * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
+ * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
+ * `inst.feature_switches` (FeatureSwitchStore, src/ports/features.ts). The platform's off wins over a tenant's on: a
+ * feature withdrawn for every tenant (for a legal reason, an incident) stays withdrawn whatever a tenant set (phase-3
+ * review S1R2-05).
+ */
+import { SETTINGS } from './settings/catalog.ts';
+
+export const FEATURES = ['tdev', 'plan', 'pedagogy'] as const;
+export type FeatureId = (typeof FEATURES)[number];
+
+/**
+ * The operations each switch governs: off, each is refused with the reason `switched_off` (phase-3 review S2-R2-13).
+ * They follow the plan's features, not the names' prefixes: suggestions from class data are lesson planning's (PD2-PLAN),
+ * the teachers' predictions the pedagogy policy's (LX-PED). Not governed: `plan.list_templates` and `plan.check_dimensions`
+ * by terms (no tenant), the catalogue itself (`pedagogy.list_axes`, `get_axis`, `get_term`, `search_terms`,
+ * corrections) and `plan.add_reteach` (the class picture's). `plan.check_dimensions` by plan is governed by `plan`.
+ */
+export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> = {
+  tdev: [
+    'tdev.start_rehearsal',
+    'tdev.get_rehearsal',
+    'tdev.start_simulation',
+    'tdev.act',
+    'tdev.get_simulation_view',
+    'tdev.complete_episode',
+    'tdev.submit_diagnosis',
+    'tdev.replay',
+    'tdev.get_diagnostic_profile',
+    'tdev.get_training_suggestions',
+  ],
+  plan: [
+    'plan.define_outcome',
+    'plan.import_framework',
+    'plan.map_outcome',
+    'plan.list_outcomes',
+    'plan.list_frameworks',
+    'plan.get_outcome_coverage',
+    'plan.create_lesson_plan',
+    'plan.update_lesson_plan',
+    'plan.get_lesson_plan',
+    'plan.list_lesson_plans',
+    'plan.set_pedagogy',
+    'plan.apply_template',
+    'plan.declare_variant',
+    'plan.check_dimensions',
+    'plan.check_lesson_plan',
+    'plan.publish_lesson_plan',
+    'plan.discard_draft',
+    'plan.draft_with_ai',
+    'plan.get_draft',
+    'pedagogy.suggest_from_class_data',
+  ],
+  pedagogy: [
+    'pedagogy.list_bindings',
+    'pedagogy.get_coverage',
+    'pedagogy.save_binding',
+    'pedagogy.publish_policy',
+    'pedagogy.preview_plan',
+    'pedagogy.explain_decision',
+    'plan.record_class_prediction',
+    'plan.list_class_predictions',
+  ],
+};
+
+/** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */
+export const featureSetting = (f: FeatureId): `${FeatureId}.enabled` => `${f}.enabled`;
+
+/** A tenant's switch for one feature: off hides the feature from everyone, its data stays. */
+export interface FeatureSwitch {
+  readonly tenantId: string;
+  readonly feature: FeatureId;
+  readonly enabled: boolean;
+  readonly setBy: string;
+  readonly setAt: number;
+}
+
+export interface EffectiveFeature {
+  readonly enabled: boolean;
+  readonly level: 'platform' | 'tenant';
+}
+
+/**
+ * Whether a feature is on for a tenant (its setting `<feature>.enabled`): off when the platform's level is off (the
+ * operator's assignment wins: the setting is `off_only` from the tenant down); else the tenant's switch when a manager
+ * set it; else the platform's level — the operator's assignment, or the registry's default for this app version
+ * (phase-3 review S1-12, S1R2-05).
+ */
+export function featureEnabled(
+  feature: FeatureId,
+  sw: Pick<FeatureSwitch, 'enabled'> | null,
+  platform: boolean | null = null,
+): EffectiveFeature {
+  if (platform === false) return { enabled: false, level: 'platform' };
+  if (sw) return { enabled: sw.enabled, level: 'tenant' };
+  return { enabled: platform ?? SETTINGS.find(s => s.key === featureSetting(feature))?.default !== false, level: 'platform' };
+}

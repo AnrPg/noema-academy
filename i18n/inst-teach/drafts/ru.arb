@@ -1,0 +1,11 @@
+{
+  "@@locale": "ru",
+  "inst.teach.title": "Преподавание",
+  "inst.teach.nav": "Преподавание",
+  "inst.teach.navSub": "Планы уроков, каталог, тренировка",
+  "inst.teach.lead": "Что ждёт в преподавании",
+  "inst.teach.empty": "Для твоей роли здесь ничего нет.",
+  "inst.teach.tile.plans": "{n, plural, =0 {Планы уроков} one {Планы уроков · # черновик} few {Планы уроков · # черновика} many {Планы уроков · # черновиков} other {Планы уроков · # черновика}}",
+  "inst.teach.tile.review": "{n, plural, one {# черновик Claude на проверку} few {# черновика Claude на проверку} many {# черновиков Claude на проверку} other {# черновика Claude на проверку}}",
+  "inst.teach.tile.outcomes": "{n, plural, one {# цель обучения не охвачена} few {# цели обучения не охвачены} many {# целей обучения не охвачено} other {# цели обучения не охвачено}}"
+}

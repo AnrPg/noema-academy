@@ -1,2 +1,8 @@
 inst.plan.check.*   # inst.plan.check.<code>: a finding of the lesson plan check (src/contracts/planning.ts CHECK_CODES; the screens of UI-3)
 inst.plan.suggest.*   # inst.plan.suggest.<reason>: why a term is suggested (src/features/planning/domain/lesson/suggest.ts)
+inst.plan.status.*   # inst.plan.status.<draft|ai|published>: a plan's kind (src/features/planning/ui/inst-plan-kit.ts kindOf)
+inst.plan.tab.*   # inst.plan.tab.<tab>: the tabs of the plan editor (inst-plan.ts TABS)
+inst.plan.list.show.*   # inst.plan.list.show.<filter>: the filters of the list of plans (inst-plans.ts SHOWS)
+inst.plan.ped.family.*   # inst.plan.ped.family.<family>: a template's family (src/contracts planning templates)
+inst.plan.ped.mode.*   # inst.plan.ped.mode.<locked|restricted>: how a template fixes an axis
+inst.plan.ped.step.*   # inst.plan.ped.step.<step>: the three steps of choosing the pedagogy (inst-pedagogy.ts STEPS)

@@ -24,6 +24,8 @@ import { PEDAGOGY_OPERATIONS } from './pedagogy.ts';
 import { PEDAGOGY_RUNTIME_OPERATIONS } from './pedagogy-runtime.ts';
 import { TOOL_OPERATIONS } from './tools.ts';
 import { TDEV_OPERATIONS } from './tdev.ts';
+import { CODE_OPERATIONS } from './code.ts';
+import { WORKSPACE_OPERATIONS } from './workspace.ts';
 
 export const OPERATIONS: readonly OperationDescriptor[] = [
   ...FOUNDATION_OPERATIONS,
@@ -51,4 +53,6 @@ export const OPERATIONS: readonly OperationDescriptor[] = [
   ...PEDAGOGY_RUNTIME_OPERATIONS,
   ...TOOL_OPERATIONS,
   ...TDEV_OPERATIONS,
+  ...CODE_OPERATIONS,
+  ...WORKSPACE_OPERATIONS,
 ];

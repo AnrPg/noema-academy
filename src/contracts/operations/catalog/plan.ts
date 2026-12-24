@@ -31,6 +31,7 @@ import {
   MAX_FRAMEWORK_OUTCOMES,
   MAX_ITEM_VALUES,
   MAX_OUTCOME_TEXT,
+  MAX_ITEM_TITLE,
   MAX_PHASE_ITEMS,
   MAX_PHASES,
   MAX_PLAN_MINUTES,
@@ -44,6 +45,7 @@ import {
   OUTCOME_ID_PATTERN,
   OUTCOME_MAP_ID_PATTERN,
   PLAN_STATUSES,
+  REVIEW_STATUSES,
 } from '../../planning.ts';
 
 const TENANT_ID = str({ pattern: '^tn_[A-Za-z0-9_-]{6,64}$' });
@@ -59,6 +61,8 @@ const OUTCOME_ID = str({ pattern: OUTCOME_ID_PATTERN });
 const FRAMEWORK_ID = str({ pattern: FRAMEWORK_ID_PATTERN });
 const REVISION = int({ minimum: 1 });
 const LIMIT = int({ minimum: 1, maximum: 200 });
+/** a page's cursor (plan.list_outcomes, plan.list_lesson_plans): where the page's last row stands in the order */
+const CURSOR = str({ minLength: 1, maxLength: 300 });
 const COUNT = int({ minimum: 0 });
 const text = (max: number): JsonSchema => str({ minLength: 1, maxLength: max });
 const LANG = oneOf([...PEDAGOGY_LANGS]);
@@ -119,7 +123,11 @@ const outcomeMap = obj(
 
 /* ---------- plans ---------- */
 const dimValues = obj({ dimension: ID, values: arr(ID, { minItems: 1, maxItems: MAX_ITEM_VALUES }) }, ['dimension', 'values']);
-const planItem = obj({ subject: KEY, item: KEY, dims: arr(dimValues, { maxItems: 30 }) }, ['subject', 'item', 'dims']);
+const planItem = obj({ subject: KEY, item: KEY, title: text(MAX_ITEM_TITLE), dims: arr(dimValues, { maxItems: 30 }) }, [
+  'subject',
+  'item',
+  'dims',
+]);
 const phase = obj(
   {
     title: text(MAX_PLAN_TITLE),
@@ -150,6 +158,7 @@ const plan = obj(
     pedagogy,
     status: oneOf([...PLAN_STATUSES]),
     aiDrafted: bool(),
+    aiRejected: bool(),
     madeBy: PERSON,
     madeAt: WHEN,
     updatedAt: WHEN,
@@ -188,7 +197,7 @@ const draft = obj(
     review: obj(
       {
         ref: str({ minLength: 1, maxLength: 200 }),
-        status: oneOf(['awaiting_approval', 'approved']),
+        status: oneOf([...REVIEW_STATUSES]),
         queueItem: str({ minLength: 1, maxLength: 80 }),
         approvedBy: PERSON,
         approvedAt: WHEN,
@@ -305,11 +314,28 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'plan.list_outcomes',
     context: 'C5',
     summary: 'The tenant’s learning outcomes, by framework and code; optionally one framework’s or one subject’s. Any member reads them.',
+    description: 'A page at a time (next: the cursor of the next page; a framework holds up to 2000 outcomes).',
+    version: '1.1.0',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
-    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, limit: LIMIT }, ['tenantId']),
-    output: obj({ outcomes: arr(outcome) }, ['outcomes']),
-    errors: ['state.not_found'],
+    input: obj({ tenantId: TENANT_ID, frameworkId: FRAMEWORK_ID, subject: KEY, cursor: CURSOR, limit: LIMIT }, ['tenantId']),
+    output: obj({ outcomes: arr(outcome), next: CURSOR }, ['outcomes']),
+    errors: ['state.not_found', 'input.invalid'],
+    pagination: 'cursor',
     examples: example('A framework’s outcomes', { tenantId: 'tn_abc123', frameworkId: 'fw_abc123' }),
+    runs: 'server',
+    mcp: true,
+  }),
+  query({
+    name: 'plan.list_frameworks',
+    context: 'C5',
+    summary:
+      'The frameworks of learning outcomes the tenant imported (name, version, how many outcomes), the newest import first. Any member reads them.',
+    audiences: ['teacher', 'admin', 'learner', 'agent'],
+    input: obj({ tenantId: TENANT_ID }, ['tenantId']),
+    output: obj({ frameworks: arr(framework) }, ['frameworks']),
+    errors: ['state.not_found'],
+    nextActions: ['plan.get_outcome_coverage', 'plan.list_outcomes'],
+    examples: example('The tenant’s frameworks', { tenantId: 'tn_abc123' }),
     runs: 'server',
     mcp: true,
   }),
@@ -331,10 +357,11 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
               published: COUNT,
               drafts: COUNT,
               items: COUNT,
+              placed: COUNT,
               aligned: arr(OUTCOME_ID),
               covered: bool(),
             },
-            ['outcome', 'text', 'published', 'drafts', 'items', 'aligned', 'covered'],
+            ['outcome', 'text', 'published', 'drafts', 'items', 'placed', 'aligned', 'covered'],
           ),
         ),
         covered: COUNT,
@@ -380,6 +407,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       minutes: 45,
       phases: SAMPLE_PHASES,
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
   }),
@@ -404,12 +433,16 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...PLAN_ERRORS],
     emits: ['LessonPlanUpdated'],
     examples: example('Ten more minutes', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2, minutes: 55 }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
   }),
   query({
     name: 'plan.get_lesson_plan',
+    // 1.1.0: a plan may be discarded, and an AI draft rejected (aiRejected), phase-3 review S1-03, S1-11
+    version: '1.1.0',
     context: 'C5',
     summary:
       'A lesson plan: its author, the teachers of its class and the managers read it; the class’s learners read it once it is published.',
@@ -426,10 +459,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     context: 'C5',
     summary:
       'The lesson plans the caller may read in the tenant, the newest change first; optionally one class’s, drafts or published only.',
+    description: 'A page at a time (next: the cursor of the next page). Discarded drafts only with status discarded.',
+    version: '1.1.0',
     audiences: ['teacher', 'admin', 'learner', 'agent'],
-    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), limit: LIMIT }, ['tenantId']),
-    output: obj({ plans: arr(plan) }, ['plans']),
-    errors: ['state.not_found'],
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, status: oneOf([...PLAN_STATUSES]), cursor: CURSOR, limit: LIMIT }, ['tenantId']),
+    output: obj({ plans: arr(plan), next: CURSOR }, ['plans']),
+    errors: ['state.not_found', 'input.invalid'],
+    pagination: 'cursor',
     examples: example('A class’s plans', { tenantId: 'tn_abc123', classId: 'cl_abc123' }),
     runs: 'server',
     mcp: true,
@@ -465,6 +501,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       axis: 'technique',
       terms: ['predict-observe-explain'],
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -480,6 +518,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     errors: [...PLAN_ERRORS],
     emits: ['PedagogyTemplateApplied'],
     examples: example('noema self-study', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 1, templateId: 'noema-self-study' }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -509,6 +549,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       terms: ['pair-work'],
       reason: 'The class is small and works in pairs well',
     }),
+    // an agent's change marks the plan as AI-written and waits for a person's review (phase-3 review S1R2-08)
+    risk: { aiActHighRisk: false, humanOversight: 'review' },
     runs: 'server',
     mcp: true,
     expectedRevision: true,
@@ -539,7 +581,12 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
               values: arr(ID),
               required: bool(),
               coverage: arr(
-                obj({ term: ID, rule: oneOf(['every_item', 'each_value', 'any_item']), min: int({ minimum: 1 }) }, ['term', 'rule', 'min']),
+                obj({ term: ID, rule: oneOf(['every_item', 'each_value', 'any_item']), min: int({ minimum: 1 }), required: bool() }, [
+                  'term',
+                  'rule',
+                  'min',
+                  'required',
+                ]),
               ),
             },
             ['dimension', 'values', 'required', 'coverage'],
@@ -570,9 +617,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   command({
     name: 'plan.publish_lesson_plan',
+    // 1.1.0: an AI draft whose review a manager rejected is refused (ai_draft_rejected), phase-3 review S1-03
+    version: '1.1.0',
     context: 'C5',
     summary:
       'Publish a draft lesson plan from the revision read, once it passes the lesson plan check: the class’s learners read it from then on, and it never changes. A person’s decision: an agent’s or a service’s call is refused.',
+    description:
+      'A plan for a class is published by a teacher of the class or a manager (its author too only while they teach it). An AI draft whose review item a manager rejected in the oversight queue is never published (rule ai_draft_rejected): discard it with plan.discard_draft.',
     audiences: ['teacher', 'admin'],
     input: obj(changeRef, ['tenantId', 'planId', 'revision']),
     output: obj({ plan, already: bool() }, ['plan', 'already']),
@@ -580,6 +631,24 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     emits: ['LessonPlanPublished'],
     examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
     runs: 'server',
+    expectedRevision: true,
+  }),
+  command({
+    name: 'plan.discard_draft',
+    // 1.1.0: output { plan, already }; a retry from the revision read answers the first discard (round 2 S1R2-11)
+    version: '1.1.0',
+    context: 'C5',
+    summary:
+      'Discard a draft lesson plan from the revision read: it is never published and leaves the lists of plans (it stays as a record). An AI draft’s pending review item is settled as rejected by the person who discards it. Its author or a manager; a person’s decision: an agent’s or a service’s call is refused. Sent again from the same revision, it answers the first discard (already: true).',
+    audiences: ['teacher', 'admin'],
+    input: obj(changeRef, ['tenantId', 'planId', 'revision']),
+    output: obj({ plan, already: bool() }, ['plan', 'already']),
+    errors: [...PLAN_ERRORS],
+    emits: ['LessonPlanDiscarded'],
+    examples: example('An abandoned draft', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 2 }),
+    runs: 'server',
+    // not on MCP (phase-3 review round 2 S1R2-09): every MCP call is an agent's, and discarding is a person's decision
+    expectedRevision: true,
   }),
   /* ---------- an AI draft for review (PD2-AI, docs/adr/061) ---------- */
   command({
@@ -630,6 +699,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   query({
     name: 'plan.get_draft',
+    // 1.1.0: the review may be rejected (by a manager) or discarded, phase-3 review S1-03, S1-11
+    version: '1.1.0',
     context: 'C5',
     summary:
       'A lesson plan Claude drafted, for its review: the plan, its lesson plan check, and whether a person has approved it (by publishing it) or it still waits. Its author, the teachers of its class and the managers; never a learner.',
@@ -637,7 +708,7 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     input: obj(planRef, ['tenantId', 'planId']),
     output: draft,
     errors: ['state.not_found'],
-    nextActions: ['plan.update_lesson_plan', 'plan.publish_lesson_plan'],
+    nextActions: ['plan.update_lesson_plan', 'plan.publish_lesson_plan', 'plan.discard_draft'],
     examples: example('Claude’s draft', { tenantId: 'tn_abc123', planId: 'lp_abc123' }),
     runs: 'server',
     mcp: true,
@@ -671,7 +742,8 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
       },
       ['release', 'suggestions', 'applied', 'basis'],
     ),
-    errors: ['state.not_found'],
+    errors: ['state.not_found', 'input.constraint'],
+    version: '1.1.0',
     nextActions: ['plan.set_pedagogy'],
     examples: example('What the picture suggests', { tenantId: 'tn_abc123', classId: 'cl_abc123', subject: 'phys' }),
     runs: 'server',

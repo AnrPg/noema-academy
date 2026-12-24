@@ -465,5 +465,11 @@
   "sh.lb_close": "Schließen",
   "sh.lb_hint": "Tippe auf einen Teil der Lektion, um ihn zu merken oder um Hilfe zu bitten.",
   "sh.lb_gotIt": "Verstanden",
-  "sh.lessonButtons": "Lesezeichen- und Erklären-Schaltflächen immer an jedem Teil einer Lektion zeigen"
+  "sh.lessonButtons": "Lesezeichen- und Erklären-Schaltflächen immer an jedem Teil einer Lektion zeigen",
+  "sh.myLearning": "Mein Lernen",
+  "sh.spaceSwitch": "Bereich wechseln",
+  "sh.moreTabs": "Mehr",
+  "sh.joinInst": "Einer Einrichtung beitreten",
+  "sh.joinInstSub": "Mit einem Einladungscode",
+  "sh.tabN": "{label}, {n} neu"
 }

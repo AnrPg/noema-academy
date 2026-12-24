@@ -1,13 +1,14 @@
 /* Gate of UI-2's foundation (docs/adr/054): the institutions area of the app, in a real browser, over noema-api in memory
    (tests/inst_harness.js: the demo school of src/composition/inst-fake.ts).
      1 · the flag off (the default): no tab, #/inst opens Today, build/inst.js is never loaded — no trace of the area;
-     2 · the flag on, a teacher in two tenants, at 320 px: the tab, the area's frame and home, nothing scrolls sideways,
-         axe finds no serious or critical violation (WCAG 2.2 AA), the tenant switch shows the other tenant and is
-         remembered after a reload; the same at desktop width;
+     2 · the flag on, a teacher in two tenants, at 320 px: the spaces (docs/adr/073) — the switcher on the space's name,
+         the space's sections as the frame's tabs (at most five on a phone, the rest under More), the home, nothing
+         scrolls sideways, axe finds no serious or critical violation (WCAG 2.2 AA), the switch shows the other tenant and
+         is remembered after a reload; the same at desktop width;
      3 · signed out: the area says to sign in;
-     4 · every nav label, the tab and the switcher's label in en, el, ru, de, fr: translated (no key, not the English);
+     4 · every section's tab and the switcher's words in en, el, ru, de, fr: translated (no key, not the English);
      5 · people by name (phase-2 review S3-30, R2-S3-15): the owner, the teacher (school and practice), the learner (school
-         and practice), a learner with no name and the guardian walk every entry of the nav and its sub-nav by keyboard,
+         and practice), a learner with no name and the guardian walk every section (the frame's tabs) and its sub-tabs by keyboard,
          then the demo's deep screens — no screen shows a raw id, an i18n key or "A class", every move sets the title and
          focuses the heading, nothing scrolls sideways at 320 px; a newcomer with no membership joins with a code and
          their name, and lands in the institution.
@@ -44,7 +45,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     await routeInst(ctx, { fake, on: false });
     const page = await ctx.newPage();
     await bootApp(page, url);
-    ok(!(await page.$('.ns-tab[data-tab="inst"]')), 'no tab');
+    ok(!(await page.$('.ns-tab[data-tab^="inst"], #ns-space')), 'no tab, no switcher');
     await page.evaluate(() => { location.hash = '#/inst'; });
     await wait(800);
     ok(!(await page.$('noema-inst-area')), '#/inst draws no area');
@@ -56,32 +57,39 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     console.log(`— 2 · the flag on, a teacher in two tenants, ${vp.label}`);
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: demo.people.teacher });
-    ok(!!(await page.$('.ns-tab[data-tab="inst"]')), 'the tab is there');
     const h1 = await page.waitForSelector('noema-inst-home h1', { timeout: 20000 }).then(e => e.textContent(), () => null);
     ok(!!h1, `the home shows a tenant (${h1})`);
+    ok(!!(await page.waitForSelector('#ns-space', { timeout: 10000 }).catch(() => null)), "the space's name leads the top bar (the switcher)");
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, `the area's home, ${vp.label}`);
     await shot(page, `inst-home-${vp.width}`);
-    // the frame of the owner's choice C: the switcher in the title, the sections as four slots at the foot (phone) or one row of tabs (desktop)
+    // the space's sections are the frame's tabs: on a phone at most five places (four and More past five), on a desktop all
+    await page.waitForSelector('.ns-tab[data-tab^="inst:"]', { timeout: 10000 }).catch(() => null);
     const frame = await page.evaluate(() => {
-      const nav = document.querySelector('noema-inst-area nav.ia-top');
-      const r = nav?.getBoundingClientRect();
-      const more = document.querySelector('noema-inst-area nav.ia-top .ia-menu');
-      return { fixed: nav ? getComputedStyle(nav).position === 'fixed' : false, bottom: r ? innerHeight - r.bottom : -1, slots: document.querySelectorAll('noema-inst-area nav.ia-top .ia-tabs > li').length, moreShown: !!more && getComputedStyle(more.closest('li')).display !== 'none', title: document.querySelector('noema-inst-area .ia-title')?.getAttribute('href') };
+      const shown = el => !!el && getComputedStyle(el).display !== 'none';
+      const tabs = [...document.querySelectorAll('.ns-tabs .ns-tab')];
+      return {
+        all: tabs.filter(t => t.dataset.tab?.startsWith('inst:')).length,
+        shown: tabs.filter(shown).length,
+        more: shown(document.querySelector('.ns-moretab')),
+        own: !!document.querySelector('noema-inst-area .ia-title, noema-inst-area nav.ia-top, noema-inst-area .ia-tenant-pick'),
+        current: document.querySelector('.ns-tab.on')?.dataset.tab ?? '',
+      };
     });
-    ok(frame.title === '#/inst', 'the title leads to the overview');
+    ok(frame.all >= 4 && !frame.own, `the sections are the frame's tabs and the area draws no bar of its own (${frame.all} sections)`);
+    ok(frame.current === 'inst:today', `Today is the section shown (${frame.current})`);
     if (vp.width < 760) {
-      ok(frame.fixed && frame.bottom >= 0 && frame.bottom < 120 && frame.slots <= 4, `the sections are a bar of at most four slots at the foot (${frame.slots} slots, ${Math.round(frame.bottom)} px from the bottom)`);
-      if (frame.moreShown) {
-        await page.click('noema-inst-area nav.ia-top .ia-menu');
-        const opened = await page.waitForSelector('noema-inst-area nav.ia-top.ia-open .ia-more a', { state: 'visible', timeout: 5000 }).then(() => true, () => false);
+      ok(frame.shown <= 5, `a phone shows at most five places (${frame.shown})`);
+      if (frame.more) {
+        await page.click('.ns-moretab');
+        const opened = await page.waitForSelector('.ns-pop.ns-fixpop a, .ns-pop.ns-fixpop button', { state: 'visible', timeout: 5000 }).then(() => true, () => false);
         ok(opened, 'More opens the other sections');
         ok(await noSideways(page), 'nothing scrolls sideways with More open');
         await shot(page, `inst-more-${vp.width}`);
         await page.keyboard.press('Escape');
-        ok(await page.evaluate(() => document.activeElement?.classList.contains('ia-menu') && !document.querySelector('noema-inst-area nav.ia-top.ia-open')), 'Escape closes More and gives the focus back to it');
+        ok(await page.evaluate(() => !document.querySelector('.ns-pop.ns-fixpop')), 'Escape closes More');
       }
-    } else ok(!frame.fixed && !frame.moreShown, 'a desktop shows every section as a tab in one row, no More');
+    } else ok(frame.shown >= frame.all && !frame.more, 'a desktop shows every section on the rail, no More');
     const options = await tenantOptions(page);
     ok(options.length === 2 && options.filter(o => o.current).length === 1, `the switcher offers both tenants, the chosen one marked (${options.map(o => o.name).join(', ')})`);
     const other = options.find(o => o.name !== h1);
@@ -123,19 +131,21 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: demo.people.teacher, lang });
-    await page.waitForSelector('noema-inst-area nav a', { timeout: 20000 }).catch(() => null);
+    await page.waitForSelector('.ns-tab[data-tab^="inst:"]', { timeout: 20000 }).catch(() => null);
     const words = await page.evaluate(() => ({
-      tab: document.querySelector('.ns-tab[data-tab="inst"] .lb')?.textContent?.trim() ?? '',
-      nav: [...document.querySelectorAll('noema-inst-area nav a')].map(a => a.textContent.trim()),
-      navLabel: document.querySelector('noema-inst-area nav')?.getAttribute('aria-label') ?? '',
-      tenant: document.querySelector('noema-inst-area .ia-tenant-pick > button')?.getAttribute('aria-label') ?? '',
+      tab: document.querySelector('#ns-space')?.getAttribute('title') ?? '',
+      nav: [...document.querySelectorAll('.ns-tab[data-tab^="inst:"] .lb')].map(a => a.textContent.trim()),
+      navLabel: document.querySelector('.ns-tabs')?.getAttribute('aria-label') ?? '',
+      tenant: document.querySelector('#ns-space small')?.textContent?.trim() ?? '',
       lang: document.documentElement.lang,
     }));
     const all = [words.tab, words.navLabel, words.tenant, ...words.nav];
     const keyLike = all.filter(w => !w || /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z]+)+$/.test(w));
     if (lang === 'en') Object.assign(english, words);
-    const same = lang === 'en' ? [] : all.filter((w, i) => w === [english.tab, english.navLabel, english.tenant, ...(english.nav || [])][i]);
-    ok(!keyLike.length && !same.length && words.nav.length > 0, `${lang}: the tab, the nav and the switcher are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+    // words the same in English and this language (French "Classes", "Messages") are translated all the same
+    const SAME = { fr: ['Classes', 'Messages'], de: [], el: [], ru: [] };
+    const same = lang === 'en' ? [] : all.filter((w, i) => w === [english.tab, english.navLabel, english.tenant, ...(english.nav || [])][i] && !SAME[lang].includes(w));
+    ok(!keyLike.length && !same.length && words.nav.length > 0, `${lang}: the sections, the tabs' label and the switcher are translated (${all.join(' · ')})${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
     await ctx.close();
   }
 
@@ -188,8 +198,10 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     };
     const seen = new Set();
     // the nav and its sub-entries, by keyboard
-    const links = sel => page.$$eval(sel, as => [...new Set(as.map(a => a.getAttribute('href')).filter(Boolean))]);
-    const tops = await links('noema-inst-area nav.ia-top a');
+    const links = sel => page.$$eval(sel, as => [...new Set(as.map(a => a.getAttribute('href') ?? a.getAttribute('data-href')).filter(Boolean))]);
+    await page.waitForSelector('.ns-tab[data-tab^="inst:"]', { timeout: 10000 }).catch(() => null);
+    const TOP = '.ns-tabs .ns-tab[data-tab^="inst:"]';
+    const tops = await links(TOP);
     const enter = async (sel, h) => {
       const a = await page.$(sel);
       // a link to the screen already shown moves nowhere (and the area's first screen keeps the focus where it was)
@@ -201,12 +213,12 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
       return true;
     };
     for (const top of tops) {
-      await enter(`noema-inst-area nav.ia-top a[href="${top}"]`, top);
+      await enter(`${TOP}[data-href="${top}"]`, top);
       for (const h of (await links('noema-inst-area nav.ia-sub a')).filter(x => !seen.has(x))) {
         await enter(`noema-inst-area nav.ia-sub a[href="${h}"]`, h);
       }
     }
-    for (const top of tops.filter(x => !seen.has(x))) await enter(`noema-inst-area nav.ia-top a[href="${top}"]`, top);
+    for (const top of tops.filter(x => !seen.has(x))) await enter(`${TOP}[data-href="${top}"]`, top);
     // the deep screens of the demo, by address
     for (const h of deep) {
       await page.evaluate(x => { location.hash = x; }, h);

@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import { compilePattern, PATTERN_LIM } from './tool-pattern.ts';
 import { assertionListProblem, evaluate, evaluateOne, matchBudget, patternProblem, TOOL_LIM } from './tool-task.ts';
 
+/** the wall-clock bounds below hold on a quiet machine; on a busy CI runner only the step counts are checked (NOEMA_PERF=1 checks both) */
+const PERF = process.env.NOEMA_PERF === '1';
+
 const yes = (p: string, v: string): boolean | null => {
   const c = compilePattern(p);
   assert.ok(c.ok, `${p}: ${c.ok ? '' : c.why}`);
@@ -128,7 +131,13 @@ test('the review’s probes (T1) run in linear time: a few milliseconds on the l
     const t0 = performance.now();
     assert.equal(yes(p, long), false, p);
     const ms = performance.now() - t0;
-    assert.ok(ms < 250, `${p}: ${ms.toFixed(1)} ms`);
+    // linear, counted in steps (deterministic on any runner): well under the budget of one match
+    const c = compilePattern(p);
+    assert.ok(c.ok);
+    const b = { left: PATTERN_LIM.steps };
+    assert.equal(c.pattern.test(long, b), false, p);
+    assert.ok(PATTERN_LIM.steps - b.left < 64 * long.length, `${p}: ${String(PATTERN_LIM.steps - b.left)} steps`);
+    assert.ok(!PERF || ms < 250, `${p}: ${ms.toFixed(1)} ms`);
   }
   // through the engine, on many long values (the API's event loop): bounded by the shared step budget
   const many = { s3: { buckets: Array.from({ length: 200 }, () => ({ name: long })) } };
@@ -138,7 +147,7 @@ test('the review’s probes (T1) run in linear time: a few milliseconds on the l
   });
   const ms = performance.now() - t0;
   assert.equal(r.passed, false);
-  assert.ok(ms < 100, `200 values: ${ms.toFixed(1)} ms`);
+  assert.ok(!PERF || ms < 100, `200 values: ${ms.toFixed(1)} ms`);
 });
 
 test('review U2: the matches of one check share ONE budget, so 40 worst-case patterns take milliseconds, not seconds', () => {
@@ -158,7 +167,7 @@ test('review U2: the matches of one check share ONE budget, so 40 worst-case pat
     const r = evaluate(as, { data }, opts);
     const ms = performance.now() - t0;
     assert.equal(r.passed, false);
-    assert.ok(ms < 100, `40 patterns × 200 values: ${ms.toFixed(1)} ms`);
+    assert.ok(!PERF || ms < 100, `40 patterns × 200 values: ${ms.toFixed(1)} ms`);
   }
   // deterministic: what one match spends is gone for the next one
   const b = matchBudget();

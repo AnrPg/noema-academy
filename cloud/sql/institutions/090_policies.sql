@@ -265,7 +265,7 @@ drop policy if exists learning_outcomes_change on inst.learning_outcomes;
 drop policy if exists learning_outcomes_remove on inst.learning_outcomes;
 drop policy if exists learning_outcomes_own on inst.learning_outcomes;
 create policy learning_outcomes_read on inst.learning_outcomes for select using (inst.person_holds(tenant_id));
-create policy learning_outcomes_create on inst.learning_outcomes for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']));
+create policy learning_outcomes_create on inst.learning_outcomes for insert with check (made_by = inst.current_person() and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (framework_id is null or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
 -- outcome_frameworks
 alter table inst.outcome_frameworks enable row level security;
@@ -296,7 +296,7 @@ drop policy if exists lesson_plans_remove on inst.lesson_plans;
 drop policy if exists lesson_plans_own on inst.lesson_plans;
 create policy lesson_plans_read on inst.lesson_plans for select using (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']) or (inst.person_in_class(tenant_id, class_id, false) and status = 'published'));
 create policy lesson_plans_create on inst.lesson_plans for insert with check (made_by = inst.current_person() and status = 'draft' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (class_id is null or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
-create policy lesson_plans_change on inst.lesson_plans for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
+create policy lesson_plans_change on inst.lesson_plans for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and ((made_by = inst.current_person() and class_id is null) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and ((made_by = inst.current_person() and class_id is null) or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
 -- pedagogy_bindings
 alter table inst.pedagogy_bindings enable row level security;
@@ -646,16 +646,16 @@ drop policy if exists webhook_deliveries_own on inst.webhook_deliveries;
 create policy webhook_deliveries_read on inst.webhook_deliveries for select using (inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy webhook_deliveries_create on inst.webhook_deliveries for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending' and replay = 'true');
 
--- tdev_switches
-alter table inst.tdev_switches enable row level security;
-drop policy if exists tdev_switches_read on inst.tdev_switches;
-drop policy if exists tdev_switches_create on inst.tdev_switches;
-drop policy if exists tdev_switches_change on inst.tdev_switches;
-drop policy if exists tdev_switches_remove on inst.tdev_switches;
-drop policy if exists tdev_switches_own on inst.tdev_switches;
-create policy tdev_switches_read on inst.tdev_switches for select using (inst.person_holds(tenant_id));
-create policy tdev_switches_create on inst.tdev_switches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
-create policy tdev_switches_change on inst.tdev_switches for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+-- feature_switches
+alter table inst.feature_switches enable row level security;
+drop policy if exists feature_switches_read on inst.feature_switches;
+drop policy if exists feature_switches_create on inst.feature_switches;
+drop policy if exists feature_switches_change on inst.feature_switches;
+drop policy if exists feature_switches_remove on inst.feature_switches;
+drop policy if exists feature_switches_own on inst.feature_switches;
+create policy feature_switches_read on inst.feature_switches for select using (inst.person_holds(tenant_id));
+create policy feature_switches_create on inst.feature_switches for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
+create policy feature_switches_change on inst.feature_switches for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and set_by = inst.current_person());
 
 -- tdev_rehearsals
 alter table inst.tdev_rehearsals enable row level security;

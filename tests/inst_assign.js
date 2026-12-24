@@ -69,7 +69,7 @@ const look = async (page, what, name) => {
     ok(rowsAll.length === 2 && rowsAll.some(r => /Fractions/.test(r) && /Maths B/.test(r)) && rowsAll.some(r => /Worksheet 4/.test(r) && /Physics A/.test(r)), 'all classes together, each assignment with its class');
     ok(rowsAll.some(r => /Fractions/.test(r) && /2 \/ 6/.test(r)) && rowsAll.some(r => /Worksheet 4/.test(r) && /—/.test(r)), 'hand-in progress: 2 / 6 for the published one, a dash for the draft');
     ok((await page.$$('noema-inst-assign-classes .asg-meter i')).length === 1, 'a progress bar for the published assignment');
-    ok(await page.$$eval('noema-inst-area nav a', as => as.some(a => a.getAttribute('href') === '#/inst/assign')), 'the nav has Assignments');
+    ok(await page.$$eval('.ns-tabs .ns-tab', ts => ts.some(t => t.getAttribute('data-href') === '#/inst/assign')), 'the space has its Work section (docs/adr/073)');
     await look(page, `every class’s assignments, ${vp.label}`, `assign-list-${vp.width}`);
     await page.click('noema-inst-assign-classes .asg-menu summary');
     ok(await page.$$eval('noema-inst-assign-classes .asg-pop a', as => as.length === 2 && as.every(a => /#\/inst\/assign\/new\//.test(a.getAttribute('href')))), 'New with all classes asks which class');

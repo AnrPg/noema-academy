@@ -1,0 +1,63 @@
+# coturn 4.19.2 (BSD-3-Clause), pinned by digest; non-root, read-only root, every capability dropped but NET_BIND_SERVICE:
+# the image's turnserver binary carries it as a file capability, and without it in the bounding set exec fails with
+# "Operation not permitted" (it binds no port below 1024: a 443 for TURN over TLS is the Service's port, mapped to 5349). The relay ports 49152-49407 serve the desktops only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noema-turn
+  labels:
+    app: noema-turn
+    app.kubernetes.io/name: noema-turn
+    app.kubernetes.io/part-of: noema-stream
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: noema-turn
+  template:
+    metadata:
+      labels:
+        app: noema-turn
+        app.kubernetes.io/name: noema-turn
+        app.kubernetes.io/part-of: noema-stream
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: coturn
+          image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
+          # the secret as an argument ($(VAR) is expanded by Kubernetes): coturn takes it from no file or variable
+          args: ["-c", "/etc/coturn/turnserver.conf", "--static-auth-secret=$(TURN_SECRET)"]
+          env:
+            - name: TURN_SECRET
+              valueFrom: { secretKeyRef: { name: noema-turn, key: static-auth-secret } }
+          ports:
+            - { name: turn-udp, containerPort: 3478, protocol: UDP }
+            - { name: turn-tcp, containerPort: 3478, protocol: TCP }
+            - { name: turns, containerPort: 5349, protocol: TCP }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL], add: [NET_BIND_SERVICE] }
+          readinessProbe:
+            tcpSocket: { port: 3478 }
+            periodSeconds: 10
+          volumeMounts:
+            - { name: conf, mountPath: /etc/coturn/turnserver.conf, subPath: turnserver.conf, readOnly: true }
+            - { name: tls, mountPath: /etc/coturn/tls, readOnly: true }
+            - { name: tmp, mountPath: /var/tmp }
+      volumes:
+        - name: conf
+          configMap: { name: noema-turn }
+        - name: tls
+          secret: { secretName: noema-turn-tls, optional: true }
+        - name: tmp
+          emptyDir: { sizeLimit: 16Mi }

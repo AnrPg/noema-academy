@@ -25,6 +25,7 @@ EXPLAINED = {
     ('submission_grades', 'members'): 'the format() loop over the group tables removes the person',
     ('submission_comments', 'members'): 'the format() loop over the group tables removes the person',
     ('pedagogy_releases', 'imported_by'): 'a platform operator (a service), never a member',
+    ('platform_settings', 'set_by'): 'a platform operator (the database owner), never a member',
     ('pedagogy_corrections', 'decided_by'): 'the import that carries the decision, run by a platform operator (a service), never a member',
 }
 fails = 0
@@ -89,12 +90,13 @@ NOT_EXPORTED = {
     'grade_scales': "created as staff",
     'tutor_availability': "a tutor's own calendar, as staff",
     'pedagogy_releases': "imported by a platform operator",
-    'pedagogy_corrections': "proposals about the catalogue, not about a person",
+    'pedagogy_corrections': "platform-wide, not the tenant's: the export job adds the subject's own proposals from the catalogue store (part pedagogy_corrections, phase-3 review S1-16)",
     'learning_outcomes': "written as staff (the tenant's teaching material, docs/adr/060)",
     'outcome_frameworks': "imported as staff",
     'outcome_maps': "made as staff",
     'lesson_plans': "made and published as staff; a plan names items and outcomes, never learners",
-    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/062)",
+    'feature_switches': "a manager's setting (the tenant's feature switches, docs/adr/016)",
+    'platform_settings': "set by a platform operator, for every tenant",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
 }

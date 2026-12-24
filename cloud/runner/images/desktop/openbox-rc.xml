@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- noema-run-desktop: openbox for one program at a time, maximized, no desktop menu (docs/adr/072 "Phase 4c") -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <focus><focusNew>yes</focusNew><followMouse>no</followMouse></focus>
+  <placement><policy>Smart</policy></placement>
+  <theme><name>Clearlooks</name><titleLayout>NLIMC</titleLayout><keepBorder>yes</keepBorder></theme>
+  <desktops><number>1</number></desktops>
+  <keyboard/>
+  <mouse/>
+  <menu/>
+  <applications>
+    <application class="*"><maximized>true</maximized><decor>yes</decor></application>
+  </applications>
+</openbox_config>
