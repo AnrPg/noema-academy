@@ -6,11 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AXIS_IDS, type AxisId, type PedagogyRelease } from '../../../../contracts/pedagogy.ts';
-import { CHECK_CODES, SELF_STUDY_TEMPLATE, type LessonPlan, type PlanItem } from '../../../../contracts/planning.ts';
+import { CHECK_CODES, SELF_STUDY_TEMPLATE, draftRefOf, type LessonPlan, type PlanItem } from '../../../../contracts/planning.ts';
+import type { Membership, Role } from '../../../../contracts/tenancy.ts';
 import { levelProblems, objectiveTaxonomies } from '../../../pedagogy/domain/taxonomy.ts';
 import { checkDimensions } from './dimensions.ts';
 import { frameworkHash, outcomeCoverage } from './outcomes.ts';
-import { checkLessonPlan, hasErrors, pedagogyProblems } from './plan.ts';
+import { checkLessonPlan, hasErrors, mayEditPlan, mayPublishPlan, pedagogyProblems } from './plan.ts';
 import { suggestFromInsight } from './suggest.ts';
 import { applyTemplate, selfStudyTemplate, templateOf, templatesOf } from './templates.ts';
 
@@ -356,4 +357,37 @@ test('suggestions from the class picture: fixed rules over what it shows, never 
   );
   assert.equal(s[0]?.key, 'inst.plan.suggest.common_wrong_answer');
   assert.deepEqual(suggestFromInsight(release, { ...picture, stuck: [], reteach: [] }), []);
+});
+
+test('Claude’s draft is published by its author or a teacher of its class, never by any manager (ADR 061, S3-08)', () => {
+  const as = (personId: string, ...roles: Role[]): Membership => ({
+    tenantId: 'tn_test0001',
+    personId,
+    roles,
+    status: 'active',
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const owner = as('o', 'owner');
+  const admin = as('d', 'admin');
+  const teacher = as('t', 'teacher');
+  const other = as('u', 'teacher');
+  const ai = (over: Partial<LessonPlan> = {}) => plan({ aiRef: draftRefOf('lp_test0001'), madeBy: 't', ...over });
+  // a person's own plan: whoever may change it publishes it, managers included
+  assert.equal(mayPublishPlan('o', owner, plan(), false), true);
+  assert.equal(mayPublishPlan('o', owner, plan({ classId: 'cl_1' }), false), true);
+  // another teacher's AI draft: a manager reads and changes it, does not publish it
+  assert.equal(mayEditPlan('o', owner, ai(), false), true);
+  assert.equal(mayPublishPlan('o', owner, ai(), false), false);
+  assert.equal(mayPublishPlan('d', admin, ai({ classId: 'cl_1' }), false), false);
+  // its author publishes it; so does a teacher of its class now (a manager who teaches the class too)
+  assert.equal(mayPublishPlan('t', teacher, ai(), false), true);
+  assert.equal(mayPublishPlan('t', teacher, ai({ classId: 'cl_1' }), true), true);
+  assert.equal(mayPublishPlan('u', other, ai({ classId: 'cl_1' }), true), true);
+  assert.equal(mayPublishPlan('o', owner, ai({ classId: 'cl_1' }), true), true);
+  // the author who no longer teaches the class, and a teacher of another class, do not (S1-10)
+  assert.equal(mayPublishPlan('t', teacher, ai({ classId: 'cl_1' }), false), false);
+  assert.equal(mayPublishPlan('u', other, ai(), false), false);
+  // a manager's own AI draft is theirs to approve
+  assert.equal(mayPublishPlan('o', owner, ai({ madeBy: 'o', classId: 'cl_1' }), false), true);
 });

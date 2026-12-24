@@ -6754,7 +6754,7 @@ Publish a draft lesson plan from the revision read, once it passes the lesson pl
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | HTTP | `POST /v1/plan/publish-lesson-plan` |
 | MCP | — |
 | Scopes | `plan:write` |

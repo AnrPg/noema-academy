@@ -169,6 +169,9 @@ const ok = (cond, what) => {
   rev = fixed.value.data.revision;
   ok((await call('plan.get_draft', { tenantId, planId }, 't')).value.data.findings.every(f => f.severity !== 'error'), 'now its check passes');
   now += 60_000;
+  // a manager who neither wrote it nor teaches the class does not approve it for learners (ADR 061, phase-3 review S3-08)
+  const byManager = await call('plan.publish_lesson_plan', { tenantId, planId, revision: rev }, 'o');
+  ok(code(byManager) === 'auth.forbidden' && why(byManager) === 'ai_draft_author', 'the manager cannot publish t’s AI draft (ai_draft_author)');
   const pub = await call('plan.publish_lesson_plan', { tenantId, planId, revision: rev }, 't');
   ok(code(pub) === 'ok' && pub.value.data.plan.status === 'published' && pub.value.data.plan.publishedBy === 't', 't publishes it');
   const after = (await call('plan.get_draft', { tenantId, planId }, 't')).value.data;
@@ -180,6 +183,7 @@ const ok = (cond, what) => {
   const log = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
   ok(log.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome !== 'denied' && e.actorId === 't' && e.reasons.includes('ai_draft_approved')), 'the audit log says t approved the AI draft');
   ok(log.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome === 'denied' && e.reasons.includes('person_publishes')), 'and records Claude’s refused publish');
+  ok(log.some(e => e.action === 'plan.publish_lesson_plan' && e.outcome === 'denied' && e.actorId === 'o' && e.reasons.includes('ai_draft_author')), 'and the manager’s refused publish');
 
   /* 5 · under a template: the locked axes are the template's; Claude may not depart from them by itself */
   const tpl = { ...draftInput, template: 'noema-self-study', pedagogy: {} };

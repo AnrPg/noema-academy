@@ -51,6 +51,7 @@ import {
   hasErrors,
   mayDiscardPlan,
   mayEditPlan,
+  mayPublishPlan,
   mayImportFramework,
   mayPlan,
   mayReadPlans,
@@ -1040,6 +1041,15 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
       const run = await editable(tx, ctx, now, 'plan.publish_lesson_plan', input);
       if ('error' in run) return err(run.error);
       const p = run.plan;
+      // Claude's draft is approved for learners by its author or a teacher of its class, not by any manager (S3-08)
+      if (!mayPublishPlan(ctx.principal.id, run.m, p, await teaches(tx, p.tenantId, p.classId))) {
+        await denied(tx, ctx, now, input.tenantId, 'plan.publish_lesson_plan', p.id, 'ai_draft_author');
+        return err(
+          new NoemaError('auth.forbidden', 'only its author or a teacher of its class publishes an AI draft', {
+            params: { action: 'plan.publish_lesson_plan', reason: 'ai_draft_author' },
+          }),
+        );
+      }
       // a manager rejected this AI draft in the oversight queue: it never reaches learners (phase-3 review S1-03)
       if (p.aiRejected) {
         await denied(tx, ctx, now, input.tenantId, 'plan.publish_lesson_plan', p.id, 'ai_draft_rejected');

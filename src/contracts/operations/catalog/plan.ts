@@ -618,12 +618,13 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
   command({
     name: 'plan.publish_lesson_plan',
     // 1.1.0: an AI draft whose review a manager rejected is refused (ai_draft_rejected), phase-3 review S1-03
-    version: '1.1.0',
+    // 1.2.0: an AI draft is published by its author or a teacher of its class only (ai_draft_author), phase-3 review S3-08
+    version: '1.2.0',
     context: 'C5',
     summary:
       'Publish a draft lesson plan from the revision read, once it passes the lesson plan check: the class’s learners read it from then on, and it never changes. A person’s decision: an agent’s or a service’s call is refused.',
     description:
-      'A plan for a class is published by a teacher of the class or a manager (its author too only while they teach it). An AI draft whose review item a manager rejected in the oversight queue is never published (rule ai_draft_rejected): discard it with plan.discard_draft.',
+      'A plan for a class is published by a teacher of the class or a manager (its author too only while they teach it). An AI draft whose review item a manager rejected in the oversight queue is never published (rule ai_draft_rejected): discard it with plan.discard_draft. An AI draft is published only by its author or a teacher of its class now, not by a manager who is neither (reason ai_draft_author).',
     audiences: ['teacher', 'admin'],
     input: obj(changeRef, ['tenantId', 'planId', 'revision']),
     output: obj({ plan, already: bool() }, ['plan', 'already']),
