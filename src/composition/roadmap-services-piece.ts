@@ -8,7 +8,8 @@
 import { createImport } from '../features/roadmaps/application/import.ts';
 import { createSourcePlan } from '../features/roadmaps/application/source-plan.ts';
 import { shareOwnerOps } from '../features/roadmaps/application/share-owner.ts';
-import { ROADMAP_SERVICES_PIECE_KEY, type RoadmapServicesPiece } from './roadmap-services-door.ts';
+import type { RoadmapServicesPiece } from './roadmap-services-door.ts';
+import { ROADMAP_SERVICES_PIECE_KEY } from './roadmap-services-key.ts';
 
 const piece: RoadmapServicesPiece = { createImport, createSourcePlan, shareOwnerOps };
 (globalThis as Record<string, unknown>)[ROADMAP_SERVICES_PIECE_KEY] = piece;

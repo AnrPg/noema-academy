@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CurApiOptions, JsonObject, RoadmapCloud, RoadmapWorld } from '../../../ports/roadmap-world.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
+import { NoemaError } from '../../../kernel/errors.ts';
+import { err, ok, OK_VOID } from '../../../kernel/result.ts';
 import { packId } from '../domain/graph.ts';
 import type { Roadmap, SharedInfo } from '../domain/model.ts';
 import { TABLES as T } from '../domain/share.ts';
@@ -90,18 +92,24 @@ function setup(
     user: () => ({ id: 'u1', email: 'me@example.com' }),
     api: (path, opts) => {
       calls.push(`${opts?.method ?? 'GET'} ${path}`);
-      return Promise.resolve(route(path, opts));
+      try {
+        return Promise.resolve(ok(route(path, opts)));
+      } catch (e) {
+        return Promise.resolve(err(NoemaError.from(e))); // a refused call, as the adapter gives it
+      }
     },
-    kvRows: () => Promise.resolve([]),
-    kvDelete: () => Promise.resolve(),
-    pull: () => Promise.resolve(),
-    push: () => Promise.resolve(),
-    putFile: () => Promise.resolve({ chunks: 0 }),
+    kvRows: () => Promise.resolve(ok([])),
+    kvDelete: () => Promise.resolve(OK_VOID),
+    pull: () => Promise.resolve(OK_VOID),
+    push: () => Promise.resolve(OK_VOID),
+    putFile: () => Promise.resolve(ok({ chunks: 0 })),
     getFile: () =>
-      Promise.resolve(new Blob([JSON.stringify({ subject: { id: 'x' }, chapters: [{ sections: [{ id: 's1' }], exercises: [1, 2] }] })])),
+      Promise.resolve(
+        ok(new Blob([JSON.stringify({ subject: { id: 'x' }, chapters: [{ sections: [{ id: 's1' }], exercises: [1, 2] }] })])),
+      ),
     partPaths: p => [p],
-    deleteObjects: () => Promise.resolve(),
-    uploadShareFiles: () => Promise.resolve({ map: {}, paths: [] }),
+    deleteObjects: () => Promise.resolve(OK_VOID),
+    uploadShareFiles: () => Promise.resolve(ok({ map: {}, paths: [] })),
   };
   const none = (): never => {
     throw new Error('not in this test');
@@ -111,11 +119,11 @@ function setup(
     cloud: () => cloud,
     sourceFiles: () => null,
     library: () => ({
-      getPackById: (_acc: string, id: string) => Promise.resolve(o.packs?.[id] ?? null),
-      inlineTranslations: (_acc: string, p: JsonObject) => Promise.resolve(p),
+      getPackById: (_acc: string, id: string) => Promise.resolve(ok(o.packs?.[id] ?? null)),
+      inlineTranslations: (_acc: string, p: JsonObject) => Promise.resolve(ok(p)),
       importPack: (_acc: string, p: JsonObject) => {
         imported.push(String((p['subject'] as JsonObject)['id']));
-        return Promise.resolve(null);
+        return Promise.resolve(ok(null));
       },
       subjects: none,
       deleteSubject: none,
@@ -130,8 +138,8 @@ function setup(
     learning: none,
     page: () => ({
       build: () => ({ commit: null, http: false, siteUrl: '' }),
-      fetchJson: () => Promise.resolve(null),
-      fetchBlob: () => Promise.resolve(null),
+      fetchJson: () => Promise.resolve(ok(null)),
+      fetchBlob: () => Promise.resolve(ok(null)),
       visible: () => true,
       onVisible: f => {
         visible = f;
@@ -141,7 +149,7 @@ function setup(
       },
       onFocus: () => () => undefined,
       reload: () => undefined,
-      download: () => undefined,
+      download: () => OK_VOID,
       file: (blob, name) => Object.assign(blob, { name }),
     }),
     warn: () => undefined,

@@ -75,7 +75,7 @@ import {
 } from '../domain/work.ts';
 import type { RoadmapEventLog, RoadmapPacks } from './ports.ts';
 import { applyProposal, declineProposal } from './restructure.ts';
-import { plainErr, refusal, type ServiceDeps } from './services.ts';
+import { must, plainErr, refusal, logged, type ServiceDeps } from './services.ts';
 
 export interface JobsDeps extends ServiceDeps {
   /** the learning log's Roadmap events (a restructuring the learner approves is one); absent: no decisions here (the connector) */
@@ -113,7 +113,7 @@ export function createJobs(deps: JobsDeps) {
   const errW = (e: unknown): string => deps.texts?.()?.err(e) ?? plainErr(e);
   const refuse = refusal(rt);
   const now = () => deps.clock.now();
-  const schemaCheck = (schema: unknown, data: unknown): string[] => W.llm().check(schema, data);
+  const schemaCheck = (schema: unknown, data: unknown): string[] => must(W.llm().check(schema, data));
   const locales: LocalesOf = (lang, scope) => W.content()?.requiredLocales(lang, scope) ?? null;
   const check = (c: Roadmap, t: AnswerTask, data: unknown): string[] => checkAnswer(c, t, data, schemaCheck);
 
@@ -226,7 +226,7 @@ export function createJobs(deps: JobsDeps) {
     if (!n) return false;
     if (n.pack?.assigned) return false; // 📦 the learner attached their own subject to this step since — it is not replaced
     if (n.pack?.status === 'ready' && n.pack.id === e.packId && (!e.version || n.pack.version === e.version)) return false;
-    const pack = await W.library().getPackById(acc, e.packId);
+    const pack = must(await W.library().getPackById(acc, e.packId));
     if (!isSubjectPack(pack)) throw refuse('input.invalid', 'roadmap.jobs.notPack');
     await C().Gen.finish(c, e.nid, pack, { stored: true, via: 'claude-app' });
     notice('🧭 ' + rt('roadmap.jobs.stepReady', { title: n.title }), 4000);
@@ -242,13 +242,13 @@ export function createJobs(deps: JobsDeps) {
     if (S.staleSeen) return true;
     if (S.buildAt && now() - S.buildAt < 60000) return false;
     S.buildAt = now();
-    try {
-      const live = (await P.fetchJson('build.json')) as { commit?: string } | null;
-      if (!live?.commit || live.commit === b.commit) return false;
-    } catch (e) {
-      W.warn('roadmap.jobs.stale', e); // offline: this tab is taken as current
+    const got = await P.fetchJson('build.json');
+    if (!got.ok) {
+      W.warn('roadmap.jobs.stale', got.error); // offline: this tab is taken as current
       return false;
     }
+    const live = got.value as { commit?: string } | null;
+    if (!live?.commit || live.commit === b.commit) return false;
     S.staleSeen = true;
     toast('🔄 ' + rt('roadmap.jobs.newVersion'), 8000);
     P.onVisible(() => {
@@ -264,16 +264,15 @@ export function createJobs(deps: JobsDeps) {
     S.busy = true;
     let n = 0;
     try {
-      const rows = (await CL.kvRows(IN)).sort((a, b) => a.key.localeCompare(b.key));
+      const rows = must(await CL.kvRows(IN)).sort((a, b) => a.key.localeCompare(b.key));
       S.last = now();
       S.error = null;
       if (rows.length && (await stale())) return 0; // 🛡 an old tab: the inbox waits for the new build
       if (rows.length) {
         // apply the answers to the newest copy of each curriculum, not to an older one on this device; no sync → they wait in the inbox for the next poll
-        try {
-          await CL.pull(acc);
-        } catch (x) {
-          S.error = errW(x);
+        const pulled = await CL.pull(acc);
+        if (!pulled.ok) {
+          S.error = errW(pulled.error);
           return 0;
         }
       }
@@ -449,9 +448,9 @@ export function createJobs(deps: JobsDeps) {
           }
         }
       // the changed curricula reach the cloud BEFORE their answers leave the inbox: the connector always sees one or the other
-      if (n) await CL.push(acc);
-      for (const k of done) await CL.kvDelete(k).catch(warn('roadmap.jobs.inbox'));
-      if (steps) await CL.pull(acc).catch(warn('roadmap.jobs.pull')); // what the connector wrote with a step: its source-file index (👁), its subject's card
+      if (n) must(await CL.push(acc));
+      for (const k of done) logged(await CL.kvDelete(k), warn('roadmap.jobs.inbox'));
+      if (steps) logged(await CL.pull(acc), warn('roadmap.jobs.pull')); // what the connector wrote with a step: its source-file index (👁), its subject's card
     } catch (x) {
       S.error = errW(x);
     } finally {
@@ -511,8 +510,11 @@ export function createJobs(deps: JobsDeps) {
       try {
         const L = W.library();
         const got = await L.getPackById(acc, id);
-        if (!got) return fail(new NoemaError('state.not_found', id));
-        const pack = await L.inlineTranslations(acc, JSON.parse(JSON.stringify(got)) as JsonObject);
+        if (!got.ok) return got;
+        if (!got.value) return fail(new NoemaError('state.not_found', id));
+        const inlined = await L.inlineTranslations(acc, JSON.parse(JSON.stringify(got.value)) as JsonObject);
+        if (!inlined.ok) return inlined;
+        const pack = inlined.value;
         const translations: Record<string, TranslationLike> = {};
         for (const [loc, t] of Object.entries((pack['translations'] ?? {}) as Record<string, JsonObject | null>))
           if (t && Array.isArray(t['chapters']))
@@ -535,7 +537,7 @@ export function createJobs(deps: JobsDeps) {
           for (const src of srcs)
             for (const [nat, m] of Object.entries(B.available(acc, id, { language: own }, src === own ? null : src, own) ?? {})) {
               if (!m.own) continue; // a library bridge belongs to the library's pack, not to the learner's copy
-              const b = await B.load(acc, id, nat, src === own ? null : src, own).catch(warn('roadmap.jobs.bridge'));
+              const b = logged(await B.load(acc, id, nat, src === own ? null : src, own), warn('roadmap.jobs.bridge'));
               if (b) bridges.push(JSON.parse(JSON.stringify(b)) as BridgeLike);
             }
         }
@@ -547,9 +549,19 @@ export function createJobs(deps: JobsDeps) {
     async save(acc, b: PackBundle, step) {
       try {
         const p = { ...b.pack, translations: b.translations };
-        await W.library().importPack(acc, p, { curriculum: step.roadmap, node: step.node, curTitle: step.title, via: 'restructure' });
+        const saved = await W.library().importPack(acc, p, {
+          curriculum: step.roadmap,
+          node: step.node,
+          curTitle: step.title,
+          via: 'restructure',
+        });
+        if (!saved.ok) return saved;
         const B = W.bridges();
-        for (const x of b.bridges) await B?.attach(acc, x);
+        if (B)
+          for (const x of b.bridges) {
+            const r = await B.attach(acc, x);
+            if (!r.ok) return r;
+          }
         return ok(undefined);
       } catch (e) {
         return fail(e);
@@ -558,9 +570,10 @@ export function createJobs(deps: JobsDeps) {
     async remove(acc, id) {
       try {
         const L = W.library();
-        const s = (await L.subjects(acc)).find(x => x['id'] === id);
-        if (s) await L.deleteSubject(s);
-        return ok(undefined);
+        const all = await L.subjects(acc);
+        if (!all.ok) return all;
+        const s = all.value.find(x => x['id'] === id);
+        return s ? await L.deleteSubject(s) : ok(undefined);
       } catch (e) {
         return fail(e);
       }
@@ -572,10 +585,9 @@ export function createJobs(deps: JobsDeps) {
     },
     async setState(acc, id, st) {
       try {
-        await W.learning().adoptProgress(acc, id, st);
-        return ok(undefined);
+        return await W.learning().adoptProgress(acc, id, st);
       } catch (e) {
-        return fail(e);
+        return fail(e); // no learning log in this runtime
       }
     },
   };
@@ -637,12 +649,9 @@ export function createJobs(deps: JobsDeps) {
       if (!c) return { errors: [rt('roadmap.jobs.notHere')] };
       const t = byId(c, taskId);
       if (!t) return { errors: [rt('roadmap.jobs.taskDone')] };
-      let data: unknown;
-      try {
-        data = W.llm().parseJSON(text);
-      } catch {
-        return { errors: [rt('roadmap.jobs.notJson')] };
-      }
+      const parsed = W.llm().parseJSON(text);
+      if (!parsed.ok) return { errors: [rt('roadmap.jobs.notJson')] };
+      const data = parsed.value;
       const errs = check(c, t, data);
       if (errs.length) return { errors: errs }; // the checks' words are for Claude (the learner copies them into the chat): English
       const line = apply(c, t, data);
@@ -669,13 +678,14 @@ export function createJobs(deps: JobsDeps) {
       const c = C().get(acc, cid);
       const t: StepTask | null = c ? stepSpec(c, nid) : null;
       if (!c || !t) throw refuse('state.not_found', 'roadmap.stepNotFound');
-      const z = await W.viewer()?.newZip();
+      const V = W.viewer();
+      const z = V ? must(await V.newZip()) : null;
       if (!z) throw refuse('files.no_writer', 'roadmap.jobs.noZip');
       const lines: string[] = [],
         missing: string[] = [];
       const SF = W.sourceFiles();
       for (const d of t.downloads) {
-        const rec = SF ? await SF.get(acc, d.store, d.src).catch(warn('roadmap.jobs.bundle')) : null;
+        const rec = SF ? logged(await SF.get(acc, d.store, d.src), warn('roadmap.jobs.bundle')) : null;
         /* i18n-ignore-start — TASK.md is for Claude */
         if (rec?.blob) {
           z.file('files/' + d.name, rec.blob);
@@ -687,7 +697,8 @@ export function createJobs(deps: JobsDeps) {
         /* i18n-ignore-end */
       }
       const P = W.page();
-      const kit = await P.fetchBlob(P.build().siteUrl.replace(/\/$/, '') + '/downloads/noema-pack-builder.zip').catch(
+      const kit = logged(
+        await P.fetchBlob(P.build().siteUrl.replace(/\/$/, '') + '/downloads/noema-pack-builder.zip'),
         warn('roadmap.jobs.toolkit'),
       );
       if (kit) z.file('noema-pack-builder.zip', kit);
@@ -696,9 +707,9 @@ export function createJobs(deps: JobsDeps) {
         stepText(c, t, { mode: 'bundle', fileLines: lines }, locales) +
           `\n\n## The toolkit\nnoema-pack-builder.zip in this bundle is the noema-pack-builder skill: unzip it in your sandbox and follow its SKILL.md (scripts/ has start_subject.py, make_pack.py…). If you have the skill installed already, use that.`,
       ); // i18n-ignore (for Claude)
-      const blob = await z.generate();
+      const blob = must(await z.generate());
       const name = `${t.packId}-for-claude.zip`;
-      P.download(blob, name);
+      must(P.download(blob, name));
       return { missing, name };
     },
     /** 📥 The package Claude made for a step (.noema.zip or .json) → the step's subject. */
@@ -706,8 +717,8 @@ export function createJobs(deps: JobsDeps) {
       const SF = W.sourceFiles();
       let pack: unknown,
         files: Readonly<Record<string, Blob>> | null = null;
-      if (SF && (await SF.isZip(file)))
-        ({ pack, files } = await SF.readPackage(file)); // its source files and its H5P activities' files
+      if (SF && must(await SF.isZip(file)))
+        ({ pack, files } = must(await SF.readPackage(file))); // its source files and its H5P activities' files
       else
         try {
           pack = JSON.parse(await file.text());
@@ -716,7 +727,8 @@ export function createJobs(deps: JobsDeps) {
         }
       const p = (pack && typeof pack === 'object' ? pack : {}) as JsonObject;
       if (!isSubjectPack(p)) throw refuse('input.invalid', 'roadmap.jobs.notPack'); // a pack is an object with a list of chapters
-      const res = await W.content()?.checkPack(p); // the engines its activities name check their models
+      const K = W.content();
+      const res = K ? must(await K.checkPack(p)) : null; // the engines its activities name check their models
       if (res?.errors.length)
         throw refuse('input.invalid', 'roadmap.jobs.packErrors', { n: res.errors.length, list: res.errors.slice(0, 3).join('; ') }); // the errors themselves: English diagnostics (src/features/content)
       const c = C().get(acc, cid),

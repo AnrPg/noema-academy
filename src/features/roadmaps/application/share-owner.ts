@@ -3,12 +3,12 @@
    joins or declines. createShare (share.ts) hands them its kit — the same helpers as its own operations — so the app can
    load them with build/roadmap-services.js, off the start path (review L-2); the connector's and the node suites' services
    have them at once. Errors are thrown, with readable text (window.NoemaCurShare's API). */
-import type { CurApi, JsonObject } from '../../../ports/roadmap-world.ts';
+import type { JsonObject } from '../../../ports/roadmap-world.ts';
 import type { Roadmap, SharedFile } from '../domain/model.ts';
 import { BUCKET, TABLES as T, duplicate, isMember, type MapRecord, type StepRow } from '../domain/share.ts';
 import type { Translate, TextParams } from '../domain/texts.ts';
 import type { ErrorCode, NoemaError } from '../../../kernel/errors.ts';
-import { plainErr } from './services.ts';
+import { logged, plainErr, type RestCall } from './services.ts';
 import type { ShareCore } from './share.ts';
 import { asRec, asRoadmap, enc, one, rowsOf, sharedOf, type MemberRow, type SharedRow } from './share-rows.ts';
 import type { RoadmapWorld } from '../../../ports/roadmap-world.ts';
@@ -20,7 +20,7 @@ export interface ShareKit {
   C: () => CurriculumApi;
   W: RoadmapWorld;
   CL: () => NonNullable<ReturnType<RoadmapWorld['cloud']>>;
-  api: CurApi;
+  api: RestCall;
   rt: Translate;
   refuse: (code: ErrorCode, key: string, params?: TextParams) => NoemaError;
   errW: (e: unknown) => string;
@@ -146,9 +146,7 @@ export function shareOwnerOps(k: ShareKit) {
       }
       for (const f of Object.values(row?.meta?.files ?? {})) paths.push(...CL().partPaths(f.path, f.chunks || 0));
       for (let i = 0; i < paths.length; i += 100)
-        await CL()
-          .deleteObjects(BUCKET, paths.slice(i, i + 100))
-          .catch(quiet('roadmap.share.unpublish'));
+        logged(await CL().deleteObjects(BUCKET, paths.slice(i, i + 100)), quiet('roadmap.share.unpublish'));
       await api(`${T.cur}?id=eq.${enc(cid)}`, { method: 'DELETE' }); // i18n-ignore (REST queries)
       const c = C().get(acc, cid);
       if (c) {
@@ -198,7 +196,7 @@ export function shareOwnerOps(k: ShareKit) {
         ...(r.path ? CL().partPaths(r.path, Number(m['chunks']) || 0) : []),
         ...((m['filePaths'] as string[] | undefined) ?? []),
       ];
-      if (paths.length) await CL().deleteObjects(BUCKET, paths).catch(quiet('roadmap.share.removeStep'));
+      if (paths.length) logged(await CL().deleteObjects(BUCKET, paths), quiet('roadmap.share.removeStep'));
       await api(one(cid, nid), { method: 'DELETE' });
       await k.refresh(acc, cid);
     },

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CloudKvRow, JsonObject, RoadmapCloud, RoadmapWorld } from '../../../ports/roadmap-world.ts';
 import type { TimerHandle } from '../../../ports/clock.ts';
+import { ok, OK_VOID } from '../../../kernel/result.ts';
 import { packId } from '../domain/graph.ts';
 import type { Roadmap } from '../domain/model.ts';
 import type { CurriculumApi } from './curriculum-api.ts';
@@ -90,25 +91,25 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
   let reloads = 0;
   const cloud: RoadmapCloud = {
     user: () => ({ id: 'u1', email: 'me@example.com' }),
-    api: () => Promise.resolve([]),
-    kvRows: () => Promise.resolve(rows),
+    api: () => Promise.resolve(ok([])),
+    kvRows: () => Promise.resolve(ok(rows)),
     kvDelete: k => {
       calls.push('delete ' + k);
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     pull: () => {
       calls.push('pull');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
     push: () => {
       calls.push('push');
-      return Promise.resolve();
+      return Promise.resolve(OK_VOID);
     },
-    putFile: () => Promise.resolve({}),
-    getFile: () => Promise.resolve(new Blob([])),
+    putFile: () => Promise.resolve(ok({})),
+    getFile: () => Promise.resolve(ok(new Blob([]))),
     partPaths: p => [p],
-    deleteObjects: () => Promise.resolve(),
-    uploadShareFiles: () => Promise.resolve({ map: {}, paths: [] }),
+    deleteObjects: () => Promise.resolve(OK_VOID),
+    uploadShareFiles: () => Promise.resolve(ok({ map: {}, paths: [] })),
   };
   const none = (): never => {
     throw new Error('not in this test');
@@ -117,7 +118,7 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
     cloud: () => cloud,
     sourceFiles: () => null,
     library: () => ({
-      getPackById: (_acc: string, id: string) => Promise.resolve(o.packs?.[id] ?? null),
+      getPackById: (_acc: string, id: string) => Promise.resolve(ok(o.packs?.[id] ?? null)),
       inlineTranslations: none,
       importPack: none,
       subjects: none,
@@ -133,8 +134,8 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
     learning: none,
     page: () => ({
       build: () => ({ commit: o.build?.commit ?? null, http: !!o.build, siteUrl: '' }),
-      fetchJson: () => Promise.resolve(o.build?.live ? { commit: o.build.live } : null),
-      fetchBlob: () => Promise.resolve(null),
+      fetchJson: () => Promise.resolve(ok(o.build?.live ? { commit: o.build.live } : null)),
+      fetchBlob: () => Promise.resolve(ok(null)),
       visible: () => true,
       onVisible: () => {
         reloads++;
@@ -142,7 +143,7 @@ function fakeWorld(rows: CloudKvRow[], o: { packs?: Record<string, JsonObject>; 
       },
       onFocus: () => () => undefined,
       reload: () => undefined,
-      download: () => undefined,
+      download: () => OK_VOID,
       file: (blob, name) => Object.assign(blob, { name }),
     }),
     warn: (where: string) => warned.push(where),
@@ -429,7 +430,10 @@ test('importPackage: not JSON, not a pack, a pack the checks refuse, a step not 
   const f = fakeCurriculum(roadmap());
   const W = fakeWorld([]);
   let errors: string[] = [];
-  const world: RoadmapWorld = { ...W.world, content: () => ({ checkPack: () => Promise.resolve({ errors }) }) as never };
+  const world: RoadmapWorld = {
+    ...W.world,
+    content: () => ({ checkPack: () => Promise.resolve(ok({ errors })), requiredLocales: () => null }),
+  };
   const J = createJobs({ curriculum: () => f.api, world, clock });
   const file = (x: unknown): Blob => new Blob([typeof x === 'string' ? x : JSON.stringify(x)]);
   await assert.rejects(
@@ -478,7 +482,15 @@ function startRig() {
   if (!cloud) throw new Error('the fake has a cloud');
   const world: RoadmapWorld = {
     ...W.world,
-    cloud: () => ({ ...cloud, kvRows: () => new Promise<CloudKvRow[]>(r => reads.push(r)) }),
+    cloud: () => ({
+      ...cloud,
+      kvRows: () =>
+        new Promise(r => {
+          reads.push(rows => {
+            r(ok(rows));
+          });
+        }),
+    }),
     page: () => ({
       ...W.world.page(),
       onVisible: f => {
