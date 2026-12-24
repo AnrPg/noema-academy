@@ -26,7 +26,10 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   once — the same content again answers `unchanged`, another content under a taken version is refused (`version_taken`),
   a code twice is refused (`code_twice`); its hash is the SHA-256 of its canonical JSON. `plan.map_outcome` maps an outcome
   to an item (subject, item) or to another outcome; `plan.get_outcome_coverage` counts per outcome the published plans and
-  drafts that serve it, the items mapped to it and those placed in a plan.
+  drafts that serve it, the items mapped to it and those placed in a plan (`placed`: mapped items a published plan's
+  phases use). An outcome is covered by a published plan that serves it or by a placed item; an item mapped but placed
+  in no published plan is "mapped, not yet taught" (`items` − `placed`) and covers nothing (review S2-13). The count runs
+  over the first 2 000 outcomes and plans and says `cut` beyond.
 - **LessonPlan:** a title, the release it is planned against, its minutes, its outcomes, its phases (title, minutes,
   text, outcomes, items with their dimension values `dims: [{dimension, values}]`) and its pedagogy (terms per axis, the
   template applied, the variants declared). Records are arrays, not maps, since the schema subset of the registry knows
@@ -56,8 +59,11 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   catalogue's `itemSchema(release, terms)`: per term and dimension, no item (`dimension_no_items`), items without it
   (`dimension_missing`), a value never covered when each value is asked for (`dimension_value_uncovered`), fewer items
   than the minimum (`dimension_too_few`), a value the dimension does not allow (`dimension_value_not_allowed`), a
-  dimension no chosen term asks for (`dimension_unknown`) and two terms that ask for one dimension differently
-  (`dimension_conflict`). A required dimension gives an error, an optional one a warning. The plan check adds the
+  dimension no chosen term asks for (`dimension_unknown`: one the release does not know, or one it knows that no chosen
+  term asks for, so the tag means nothing in this plan — review S2-12) and two terms that ask for one dimension
+  differently (`dimension_conflict`). A coverage finding takes its severity from the term whose rule it checks: an error
+  when that term requires the dimension, a warning when it only asks for it, so a term that only asks never blocks
+  publishing because another requires the same dimension (review S2-11; the schema's coverage entries carry `required`). The plan check adds the
   pedagogy (unknown term, term on the wrong axis, a myth, template rules), the time (phases over or under the plan's
   minutes), the outcomes (unknown, served by no phase, a taxonomy not chosen) and an older release. Every finding has a
   stable code, a severity, an i18n key `inst.plan.check.<code>` with its parameters and the path it concerns; the

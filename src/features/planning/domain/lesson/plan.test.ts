@@ -91,6 +91,48 @@ test('the dimension check: a term that requires a dimension without coverage giv
   for (const f of [...gaps, ...poe, ...bad]) assert.ok((CHECK_CODES as readonly string[]).includes(f.code));
 });
 
+test('the dimension check: severity per term’s rule; a known dimension no chosen term asks for is named (S2-11, S2-12)', () => {
+  // two terms share a dimension: one requires it on every item, the other only asks for it on some
+  const shared: PedagogyRelease = {
+    ...release,
+    terms: [
+      ...release.terms,
+      {
+        id: 'x-requires',
+        axis: 'technique',
+        name: { en: 'Requires' },
+        aliases: [],
+        field: 'general',
+        itemDimensions: [{ dimension: 'conflict-step', required: true, coverage: { rule: 'any_item', min: 1 } }],
+      },
+      {
+        id: 'x-asks',
+        axis: 'technique',
+        name: { en: 'Asks' },
+        aliases: [],
+        field: 'general',
+        itemDimensions: [{ dimension: 'conflict-step', required: false, coverage: { rule: 'any_item', min: 3 } }],
+      },
+    ],
+  };
+  const f = checkDimensions(shared, ['x-requires', 'x-asks'], at([item('q1', { 'conflict-step': ['elicit'] })]));
+  assert.deepEqual(
+    f.map(x => [x.code, x.params['term'], x.severity]),
+    [['dimension_too_few', 'x-asks', 'warning']],
+    'the term that only asks gives a warning, never an error, though the dimension is required by the other',
+  );
+  // an item tagged with a dimension the release knows but no chosen term asks for: its tag means nothing here
+  const solo = checkDimensions(
+    release,
+    ['revised-bloom-taxonomy'],
+    at([item('q1', { 'cognitive-process': ['apply'], 'knowledge-type': ['factual'], 'solo-level': ['relational'] })]),
+  );
+  assert.deepEqual(
+    solo.map(x => [x.code, x.params['dimension'], x.severity]),
+    [['dimension_unknown', 'solo-level', 'warning']],
+  );
+});
+
 test('«Αυτομελέτη noema»: locked only where every rule holds on every lesson; conditional strategies allowed, never imposed', () => {
   const t = selfStudyTemplate(release);
   assert.equal(t.id, SELF_STUDY_TEMPLATE);
@@ -258,20 +300,33 @@ test('a framework’s hash does not depend on the outcomes’ order; coverage co
     madeBy: 'x',
     madeAt: 0,
   });
+  const phase = (items: [string, string][]) => [
+    { title: 'P', minutes: 5, text: '', outcomes: [], items: items.map(([subject, item]) => ({ subject, item, dims: [] })) },
+  ];
+  const m = (id: string, outcomeId: string, item: string) =>
+    ({ id, tenantId: 't', outcomeId, kind: 'item', subject: 'phys', item, target: null, madeBy: 'x', madeAt: 0 }) as const;
   const rows = outcomeCoverage(
-    [o('lo_1'), o('lo_2'), o('lo_3')],
+    [o('lo_1'), o('lo_2'), o('lo_3'), o('lo_4'), o('lo_5')],
     [
-      { outcomes: ['lo_1'], status: 'published' },
-      { outcomes: ['lo_2'], status: 'draft' },
+      { outcomes: ['lo_1'], status: 'published', phases: phase([['phys', 'q1']]) },
+      { outcomes: ['lo_2'], status: 'draft', phases: phase([['phys', 'q9']]) },
     ],
-    [{ id: 'om_1', tenantId: 't', outcomeId: 'lo_3', kind: 'outcome', subject: null, item: null, target: 'lo_2', madeBy: 'x', madeAt: 0 }],
+    [
+      { id: 'om_1', tenantId: 't', outcomeId: 'lo_3', kind: 'outcome', subject: null, item: null, target: 'lo_2', madeBy: 'x', madeAt: 0 },
+      // mapped and placed in a published plan: taught
+      m('om_2', 'lo_4', 'q1'),
+      // mapped, but placed only in a draft: mapped, not yet taught (review S2-13)
+      m('om_3', 'lo_5', 'q9'),
+    ],
   );
   assert.deepEqual(
-    rows.map(r => [r.outcome, r.covered, r.published, r.drafts, r.aligned.join()]),
+    rows.map(r => [r.outcome, r.covered, r.published, r.drafts, r.items, r.placed, r.aligned.join()]),
     [
-      ['lo_1', true, 1, 0, ''],
-      ['lo_2', false, 0, 1, 'lo_3'],
-      ['lo_3', false, 0, 0, 'lo_2'],
+      ['lo_1', true, 1, 0, 0, 0, ''],
+      ['lo_2', false, 0, 1, 0, 0, 'lo_3'],
+      ['lo_3', false, 0, 0, 0, 0, 'lo_2'],
+      ['lo_4', true, 0, 0, 1, 1, ''],
+      ['lo_5', false, 0, 0, 1, 0, ''],
     ],
   );
 });

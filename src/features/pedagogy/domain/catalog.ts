@@ -359,8 +359,8 @@ export interface SchemaDimension {
   readonly values: readonly string[];
   /** required when any chosen term requires it */
   readonly required: boolean;
-  /** every term's coverage rule, each checked on its own */
-  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number }[];
+  /** every term's coverage rule, each checked on its own, with whether that term requires the dimension */
+  readonly coverage: readonly { readonly term: string; readonly rule: CoverageRule; readonly min: number; readonly required: boolean }[];
 }
 
 export interface ItemSchema {
@@ -373,7 +373,10 @@ export interface ItemSchema {
 export function itemSchema(release: PedagogyRelease, termIds: readonly string[]): ItemSchema {
   const terms = new Map(release.terms.map(t => [t.id, t]));
   const dims = new Map(release.dimensions.map(d => [d.id, d]));
-  const acc = new Map<string, { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number }[] }>();
+  const acc = new Map<
+    string,
+    { values: Set<string>; required: boolean; coverage: { term: string; rule: CoverageRule; min: number; required: boolean }[] }
+  >();
   const conflicts: string[] = [];
   for (const id of [...new Set(termIds)].sort()) {
     const t = terms.get(id);
@@ -390,12 +393,12 @@ export function itemSchema(release: PedagogyRelease, termIds: readonly string[])
         acc.set(u.dimension, {
           values: allowed,
           required: u.required,
-          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 }],
+          coverage: [{ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required }],
         });
       else {
         cur.values = new Set([...cur.values].filter(v => allowed.has(v)));
         cur.required ||= u.required;
-        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1 });
+        cur.coverage.push({ term: id, rule: u.coverage.rule, min: u.coverage.min ?? 1, required: u.required });
       }
     }
   }

@@ -50,22 +50,31 @@ export interface OutcomeCoverage {
   readonly drafts: number;
   /** items mapped to it */
   readonly items: number;
+  /** of those, the items a published plan's phases place: taught, not only mapped */
+  readonly placed: number;
   /** outcomes it is aligned to, both ways */
   readonly aligned: readonly string[];
-  /** a published plan or a mapped item serves it */
+  /** a published plan serves it, or an item mapped to it is placed in a published plan (an item mapped but placed in no
+   *  published plan is "mapped, not yet taught": items − placed) */
   readonly covered: boolean;
 }
 
 /** The coverage of `outcomes` by the plans and the maps given. */
 export function outcomeCoverage(
   outcomes: readonly LearningOutcome[],
-  plans: readonly Pick<LessonPlan, 'outcomes' | 'status'>[],
+  plans: readonly Pick<LessonPlan, 'outcomes' | 'status' | 'phases'>[],
   maps: readonly OutcomeMap[],
 ): OutcomeCoverage[] {
+  const key = (subject: string | null, item: string | null): string => `${subject ?? ''}\u0000${item ?? ''}`;
+  const taught = new Set(
+    plans.filter(p => p.status === 'published').flatMap(p => p.phases.flatMap(ph => ph.items.map(i => key(i.subject, i.item)))),
+  );
   return outcomes.map(o => {
     const serving = plans.filter(p => p.outcomes.includes(o.id));
     const published = serving.filter(p => p.status === 'published').length;
-    const items = maps.filter(m => m.kind === 'item' && m.outcomeId === o.id).length;
+    const mapped = maps.filter(m => m.kind === 'item' && m.outcomeId === o.id);
+    const items = mapped.length;
+    const placed = mapped.filter(m => taught.has(key(m.subject, m.item))).length;
     const aligned = [
       ...new Set(
         maps
@@ -81,8 +90,9 @@ export function outcomeCoverage(
       published,
       drafts: serving.length - published,
       items,
+      placed,
       aligned,
-      covered: published > 0 || items > 0,
+      covered: published > 0 || placed > 0,
     };
   });
 }
