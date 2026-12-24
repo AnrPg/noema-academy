@@ -12,10 +12,10 @@
  *   boot()                 the drawer, the theme, and the engine attached to the frame (#/engines; the account pages)
  *   route()                draws the page again (the frame's router)
  *   saveBlob(name, blob)   a file to download
- *   openAccountMenu(tab), accountSettings(), putAccountSettings(patch)   the account's pages and settings
+ *   openAccountMenu(tab)   the account's pages
  *
- * The names the older scripts still call are on the page too (NAMES below); a name goes when no caller is left (grep engine/
- * src/ tests/).
+ * Nothing of it is on the page by name: the subject's start (src/composition/study-ui.ts) holds it, and the browser suites
+ * read it through `NoemaCore.studyUi.engine()`.
  */
 import type { I18n } from '../ports/i18n.ts';
 import {
@@ -82,7 +82,7 @@ interface Page {
 }
 const W = (): Page & typeof globalThis => globalThis;
 
-/** the engine's scope (engine.js has run) */
+/** the open subject's scope (its page is open) */
 function E(): EngineScope {
   const s = engineScope();
   if (!s) throw new Error('the subject engine is not on the page'); // i18n-ignore (a programming error)
@@ -106,8 +106,6 @@ export interface SubjectEngine {
   route(): void;
   saveBlob(name: string, blob: Blob): void;
   openAccountMenu(tab?: string): void;
-  accountSettings(): Record<string, unknown>;
-  putAccountSettings(patch: Record<string, unknown>): void;
 }
 
 /** the account's pages: the frame's (Me ›, Help) */
@@ -178,23 +176,6 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
     });
     location.hash = '#/' + (ME_PAGE[tab] ?? 'me');
   }
-  function accountSettings(): Record<string, unknown> {
-    const kv = N().kv;
-    try {
-      const v: unknown = JSON.parse(kv.get(kv.accountKey('settings')) ?? '{}');
-      return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-    } catch {
-      return {}; // unreadable settings: none
-    }
-  }
-  function putAccountSettings(patch: Record<string, unknown>): void {
-    const s = E(),
-      kv = N().kv;
-    s.flushSave();
-    kv.set(kv.accountKey('settings'), JSON.stringify({ ...accountSettings(), ...patch }));
-    Object.assign(s.settings(), patch);
-    s.seeSettings();
-  }
 
   /* ---------- the tutor's host (src/composition/tutor.ts TutorPageHost) ---------- */
   function tutorHost(): TutorPageHost {
@@ -215,11 +196,8 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
             : kind === 'exercise'
               ? findFull('exercise', id)
               : null;
-    const learner = learnerProfile(
-      typeof accountSettings()['learner'] === 'string' ? (accountSettings()['learner'] as string) : '',
-      A.learner ?? '',
-      A.name,
-    );
+    const stored = s.accountSettings()['learner'];
+    const learner = learnerProfile(typeof stored === 'string' ? stored : '', A.learner ?? '', A.name);
     const studyOf = (): StudyMounted => {
       if (!study) throw new Error('the study area is not mounted yet'); // i18n-ignore (a programming error)
       return study;
@@ -464,29 +442,5 @@ export function createSubjectEngine(i18n: I18n): SubjectEngine {
       E().toast('⬇️ ' + name, 3000); // i18n-ignore (a file name)
     },
     openAccountMenu,
-    accountSettings,
-    putAccountSettings,
   };
-}
-
-/** the names the suites still call (tests/*.js); the subject's start (src/composition/study-ui.ts start()), its page's hooks
-    and the study area (src/composition/engine-scope.ts studyAreaScope) use the object itself */
-const NAMES = ['MEDIA', 'route', 'openAccountMenu'] as const;
-
-/** Puts the subject engine's names on the page (once): the older scripts call them by name. */
-export function installSubjectEngine(i18n: I18n, page: object = globalThis): SubjectEngine {
-  const held = (page as { __noemaSubjectEngine?: SubjectEngine }).__noemaSubjectEngine;
-  if (held) return held;
-  const se = createSubjectEngine(i18n);
-  for (const n of NAMES)
-    Object.defineProperty(page, n, {
-      configurable: true,
-      enumerable: false,
-      get: (): unknown => Reflect.get(se, n),
-      set: (v: unknown) => {
-        (se as unknown as Record<string, unknown>)[n] = v;
-      },
-    });
-  Object.defineProperty(page, '__noemaSubjectEngine', { value: se, configurable: true });
-  return se;
 }

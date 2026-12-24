@@ -30,15 +30,15 @@ async function signUp(browser, email, name) {
   console.log('— Anna shares');
   const A = await signUp(browser, 'anna@example.com', 'Anna');
   await A.p.click('.noema-chip:has-text("Databricks")'); await wait(1500);
-  await A.p.evaluate(async ps => { for (const p of ps) await Noema.importPack(ACCOUNT.id, p); }, [mk('heart-test', 'Heart test', true), mk('lungs-test', 'Lungs test')]);
+  await A.p.evaluate(async ps => { const { ACCOUNT } = NoemaCore.studyUi.subject(); for (const p of ps) await Noema.importPack(ACCOUNT.id, p); }, [mk('heart-test', 'Heart test', true), mk('lungs-test', 'Lungs test')]);
   // Heart test has two source files: a small PDF and a big one (700 KB > the 300 KB object limit → stored in 4 parts)
-  await A.p.evaluate(async BIG => { const mk = (n, k) => { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i * k + (i >> 8)) % 251; return b; };
+  await A.p.evaluate(async BIG => { const { ACCOUNT } = NoemaCore.studyUi.subject(); const mk = (n, k) => { const b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = (i * k + (i >> 8)) % 251; return b; };
     await NoemaCore.sourceFiles.put(ACCOUNT.id, 'heart-test', 'notes', new File([mk(5000, 3)], 'Σημειώσεις καρδιάς.pdf', { type: 'application/pdf' }));
     await NoemaCore.sourceFiles.put(ACCOUNT.id, 'heart-test', 'atlas', new File([mk(BIG, 7)], 'heart-atlas.pdf', { type: 'application/pdf' })); }, BIG);
   const anna = Object.values(srv.state.users).find(u => u.email === 'anna@example.com').id;
   const parts = Object.keys(srv.state.files).filter(k => k.startsWith(`${anna}/sources/heart-test/atlas/file.pdf.p`)).sort();
   ok(parts.length === 4 && Buffer.concat(parts.map(k => Buffer.from(srv.state.files[k].data))).equals(bytes(BIG, 7)), 'a big source file is stored in parts under the storage limit (no 50 MB limit any more): ' + parts.length + ' parts');
-  ok(await A.p.evaluate(async () => (await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas')).blob.size) === BIG, '…and is whole again on this device');
+  ok(await A.p.evaluate(async () => { const { ACCOUNT } = NoemaCore.studyUi.subject(); return (await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas')).blob.size; }) === BIG, '…and is whole again on this device');
   await A.p.evaluate(() => { Noema.openSubjectPicker(); }); await wait(500);
   const sb = A.p.locator('.noema-chipwrap:has-text("Heart test") .noema-sharebtn');
   ok(await sb.count() === 1 && await A.p.locator('.noema-chipwrap:has-text("Databricks") .noema-sharebtn').count() === 0, 'personal subjects carry a subtle 🔗 share button (library ones don’t)');
@@ -92,7 +92,7 @@ async function signUp(browser, email, name) {
   await B.p.evaluate(() => { Noema.openSubjectPicker(); }); await until(() => B.p.locator('.noema-chip:has-text("Heart test")').count());   // the picker lists the subjects once they are read
   ok(await B.p.locator('.noema-chip:has-text("Heart test")').count() === 1 && await B.p.locator('.noema-chip:has-text("Heart test") .o[title="shared by Anna"]').count() === 1, 'the accepted subject is in Bob’s picker (🤝 shared: the mark, plain in the frame, says by whom)');
   await B.p.click('.noema-chip:has-text("Heart test")'); await wait(1600);
-  ok(await until(() => B.p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.title === 'Heart test')), 'and it opens');
+  ok(await until(() => B.p.evaluate(() => NoemaCore.studyUi.subject()?.SUBJ.title === 'Heart test')), 'and it opens');
 
   console.log('— 🌍 Explore');
   await B.p.evaluate(() => { document.querySelectorAll('.noema-overlay').forEach(o => o.remove()); Noema.explore(); }); await B.p.waitForSelector('noema-explore-page .ex-dom', { timeout: 10000 }).catch(() => { });   // Explore is the frame's page #/explore/subjects (a subject is open: the frame is up)
@@ -111,7 +111,7 @@ async function signUp(browser, email, name) {
   await B.p.screenshot({ path: SHOTS + '/x4_info.png' });
   await B.p.click('noema-dialog.ex-info .ctl.x'); await wait(300);
   await B.p.click('noema-explore-page .ex-doms .ex-item:has-text("Heart test")'); await wait(1800);
-  ok(await B.p.locator('.nx-menu').count() === 0 && await B.p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.title === 'Heart test'), 'click → selects the subject straight away (no extra menu)');
+  ok(await B.p.locator('.nx-menu').count() === 0 && await B.p.evaluate(() => NoemaCore.studyUi.subject()?.SUBJ.title === 'Heart test'), 'click → selects the subject straight away (no extra menu)');
 
   console.log('— 🌍 Explore on a phone');
   const phc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await B.ctx.storageState() }); const ph = await phc.newPage();
@@ -133,10 +133,10 @@ async function signUp(browser, email, name) {
   await Cc.p.click('.noema-ovfoot button:has-text("Explore")'); await wait(700);
   await Cc.p.fill('noema-explore-page .ex-q', 'Heart'); await wait(200); await Cc.p.click('noema-explore-page .ex-results .ex-item:has-text("Heart test")'); await wait(2200);
   await Cc.p.screenshot({ path: SHOTS + '/x6_carl.png' });
-  ok(await Cc.p.evaluate(() => typeof SUBJ !== 'undefined' && SUBJ.title === 'Heart test'), 'Choose → downloaded from the public bucket, added to Carl’s subjects and opened');
-  ok(await Cc.p.evaluate(async () => { const r = await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas'); return r?.blob.size; }) === BIG, 'the public subject comes with its source files (the big one joined again)');
+  ok(await Cc.p.evaluate(() => NoemaCore.studyUi.subject()?.SUBJ.title === 'Heart test'), 'Choose → downloaded from the public bucket, added to Carl’s subjects and opened');
+  ok(await Cc.p.evaluate(async () => { const { ACCOUNT } = NoemaCore.studyUi.subject(); const r = await NoemaCore.sourceFiles.get(ACCOUNT.id, 'heart-test', 'atlas'); return r?.blob.size; }) === BIG, 'the public subject comes with its source files (the big one joined again)');
   // 🔔 a new version of the public subject waits for Carl: Keep mine, then Update
-  const republish = v => A.p.evaluate(async v => { const p = await Noema.loadSubject(ACCOUNT.id, 'heart-test'); p.version = v; await Noema.importPack(ACCOUNT.id, JSON.parse(JSON.stringify(p))); document.querySelectorAll('.noema-overlay, noema-dialog.nx-share').forEach(o => o.remove()); Noema.share({ id: 'heart-test', title: 'Heart test', origin: 'imported' }); }, v);
+  const republish = v => A.p.evaluate(async v => { const { ACCOUNT } = NoemaCore.studyUi.subject(); const p = await Noema.loadSubject(ACCOUNT.id, 'heart-test'); p.version = v; await Noema.importPack(ACCOUNT.id, JSON.parse(JSON.stringify(p))); document.querySelectorAll('.noema-overlay, noema-dialog.nx-share').forEach(o => o.remove()); Noema.share({ id: 'heart-test', title: 'Heart test', origin: 'imported' }); }, v);
   await republish('heart-test-v2'); await wait(700);
   await A.p.check('.nx-warn input').catch(() => { }); await A.p.click('.nx-share .nx-republish'); await wait(900);
   ok(srv.state.pubPacks.find(r => r.subject_id === 'heart-test')?.meta?.version === 'heart-test-v2', 'Anna publishes a new version of “Heart test”');
@@ -144,12 +144,12 @@ async function signUp(browser, email, name) {
   ok(up.join() === 'heart-test' && /published a new version of/.test(await Cc.p.locator('.sharebar').innerText()), '🔔 Carl is told (bell + banner): Update or Keep mine');
   await Cc.p.click('.sharebar .nx-keep'); await wait(500);
   up = await Cc.p.evaluate(() => Noema.notes.refresh().then(l => l.filter(x => x.kind === 'subjupdate').length));
-  ok(up === 0 && await Cc.p.evaluate(() => JSON.parse(NoemaCore.storage.kv.get(`noema1:${ACCOUNT.id}:a:packmeta:heart-test`)).version) === 'heart-test-v1', '“Keep mine”: he keeps v1 and is not asked again about v2');
+  ok(up === 0 && await Cc.p.evaluate(() => { const { ACCOUNT } = NoemaCore.studyUi.subject(); return JSON.parse(NoemaCore.storage.kv.get(`noema1:${ACCOUNT.id}:a:packmeta:heart-test`)).version; }) === 'heart-test-v1', '“Keep mine”: he keeps v1 and is not asked again about v2');
   await republish('heart-test-v3'); await wait(700);
   await A.p.check('.nx-warn input').catch(() => { }); await A.p.click('.nx-share .nx-republish'); await wait(900);
   await Cc.p.evaluate(() => Noema.notes.refresh()); await wait(300);
   await Cc.p.click('.sharebar .nx-take'); await wait(2000);
-  const cm = await Cc.p.evaluate(async () => ({ meta: JSON.parse(NoemaCore.storage.kv.get(`noema1:${ACCOUNT.id}:a:packmeta:heart-test`)), pack: (await Noema.loadSubject(ACCOUNT.id, 'heart-test')).version }));
+  const cm = await Cc.p.evaluate(async () => { const { ACCOUNT } = NoemaCore.studyUi.subject(); return ({ meta: JSON.parse(NoemaCore.storage.kv.get(`noema1:${ACCOUNT.id}:a:packmeta:heart-test`)), pack: (await Noema.loadSubject(ACCOUNT.id, 'heart-test')).version }); });
   ok(cm.meta.version === 'heart-test-v3' && cm.pack === 'heart-test-v3' && cm.meta.publicFrom === anna && !(await Cc.p.evaluate(() => Noema.notes.pending.some(x => x.kind === 'subjupdate'))), '⬆️ Update: he has v3 — the same subject (his progress stays), still from Anna');
   await A.p.click('.nx-share .ctl.x').catch(() => { });
   // withdrawing removes the shared copies of the files
@@ -172,7 +172,7 @@ async function signUp(browser, email, name) {
     ok(await B.p.evaluate(id => NoemaCloud.publicPage(id), anna2) === null, 'made private again: gone for Bob'); }
 
   console.log('— 🩺 self-test');
-  await B.p.evaluate(() => openAccountMenu('cloud')); await wait(600);
+  await B.p.evaluate(() => { const { openAccountMenu } = NoemaCore.studyUi.engine(); return openAccountMenu('cloud'); }); await wait(600);
   await B.p.click('summary:has-text("Check the cloud connection")'); await B.p.click('button:has-text("Run the check")'); await wait(2500);
   const st = await B.p.locator('.selftest').innerText();
   ok(/Everything works with the real cloud/.test(st) && (st.match(/✅/g) || []).length >= 10, 'all 10 checks pass and clean up: ' + st.replace(/\s+/g, ' '));

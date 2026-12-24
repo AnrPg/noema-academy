@@ -1,4 +1,4 @@
-# ADR 071 · The open subject's engine names from TypeScript, and the account pages as a lazy piece
+# ADR 071 · The open subject's engine in TypeScript, held by the study bridge, and the account pages as a lazy piece
 
 * **Status:** accepted (2026-12-24); phase P4 of the redesign's finish (the port of the rest of the old engine).
 * **See:** ADR 002 (hexagonal), 003 (served over http), 004 (Result and NoemaError); docs/TECH_DEBT.md TD-12, TD-13.
@@ -14,15 +14,16 @@ time: those files, `engine/app/study.js` and the browser suites still call `STUD
 
 ## Decision
 
-- **One module names the engine's scope:** `src/composition/engine-scope.ts` (`engineScope()`, `engineSettings()`) declares
-  the engine's top-level names and hands them out as a typed interface (`EngineScope`). No other TypeScript module uses a
-  bare engine name. It goes when the engine's last files are ported. The study area of the frame (P3's
-  `src/composition/study-area.ts`, which replaced `engine/app/study.js`) reads its names through `studyAreaScope()` there
-  too: the subject's page (the names of `ENGINE_SCOPE`), the subject engine and the activity core.
-- **The subject engine's names are installed by the study piece** (`src/composition/subject-engine.ts`,
-  `installSubjectEngine`), when `NoemaCore.studyUi.ready()` loads `build/study.js` — always before engine.js runs. They are
-  accessors on the page object backed by TypeScript; each name goes when grep finds no caller (after the P3 port only
-  `MEDIA`, `MULTIMEDIA`, `route` and `openAccountMenu` are left, for the suites).
+- **The study bridge holds the open subject, typed** (`src/composition/study-ui.ts`, `NoemaCore.studyUi`): when
+  `ready()` loads `build/study.js` it makes the subject engine (`src/composition/subject-engine.ts` `createSubjectEngine`)
+  and the activities (`src/composition/activities.ts` `installActivities`); `openSubject()` opens the page (ADR 069) and
+  builds the study area's `StudyAreaScope` from the three objects it holds. It hands them out as `subject()`, `engine()`,
+  `act()` (the activity core with `mount`) and `area()`; nothing of them is on the page by name (no `ACT`, `MEDIA`, `route`,
+  `openAccountMenu`, `interactiveBlock`… on window, no `__noemaSubjectEngine`; P4 review 1 R2, R6).
+- **One module reads the bridge for the TypeScript code:** `src/composition/engine-scope.ts` (`engineScope()`,
+  `engineSettings()`, `openSubject()`, `activityCore()`, `studyAreaScope()`), typed by the bridge's own interface
+  (`StudyUiBridge`). The study area of the frame (`src/composition/study-area.ts`) reads `studyAreaScope()`, the account pages
+  and the subject engine `engineScope()`. The browser suites read `NoemaCore.studyUi.subject()`, `.engine()` and `.act()`.
 - **The account pages are a feature** (`src/features/account`): the use cases (`application/account-data.ts`) over the
   ports of `src/ports/account-data.ts` (backups, the folder backup, the cloud, the profiles; the browser adapter
   `src/adapters/browser/account-data.ts` over `window.Noema` and `NoemaCloud`), pure naming rules (`domain/`), and Lit
@@ -40,5 +41,7 @@ time: those files, `engine/app/study.js` and the browser suites still call `STUD
 
 - The Me pages still need the subject engine on the page (as before: the frame loads one in the background); once the
   engine's settings and guides are TypeScript, `AccountEnv` is filled without it and that wait goes.
+- The account pages write the account's settings through the open page's `putAccountSettings` (`EngineScope`), the one
+  copy of that read and write (ADR 069).
 - The frame's Me › Language & appearance now writes through the open engine's copy of the settings (`engineSettings()`):
   before, it looked for `window.S`, which never existed, so the engine could write an older choice back.

@@ -5,27 +5,31 @@
  */
 import { createStudyUi } from '../features/study/ui/root.ts';
 import { openSubjectPage } from './subject-page.ts';
-import { installSubjectEngine } from './subject-engine.ts';
+import { createSubjectEngine } from './subject-engine.ts';
 import { mountTutor } from './tutor.ts';
-import { installActivityGlobals } from './activities.ts';
+import { installActivities } from './activities.ts';
+import { gradeAnswer } from './study-grade.ts';
 
 /** what build/study.js hands the page */
 export interface StudyPiece {
   readonly createStudyUi: typeof createStudyUi;
   /** the tutor of the open subject (src/composition/tutor.ts): only ever used with a subject open, so it comes with its pages */
   readonly mountTutor: typeof mountTutor;
-  /** the open subject's page (src/composition/subject-page.ts): engine/engine.js opens it first thing */
+  /** the open subject's page (src/composition/subject-page.ts): the loader opens it (NoemaCore.studyUi.openSubject()) */
   readonly openSubjectPage: typeof openSubjectPage;
   /** the activities of the open pack (src/composition/activities.ts): installed once, before the subject's engine starts */
-  readonly installActivityGlobals: typeof installActivityGlobals;
-  /** the open subject's engine names the older scripts call (src/composition/subject-engine.ts), put on the page once */
-  readonly installSubjectEngine: typeof installSubjectEngine;
+  readonly installActivities: typeof installActivities;
+  /** the open subject's engine (src/composition/subject-engine.ts), made once */
+  readonly createSubjectEngine: typeof createSubjectEngine;
+  /** an answer graded by the study domain (the activities' sim exercises: src/composition/study-grade.ts) */
+  readonly gradeAnswer: typeof gradeAnswer;
 }
 
 (globalThis as { __noemaStudyPiece?: StudyPiece }).__noemaStudyPiece = {
   createStudyUi,
   mountTutor,
   openSubjectPage,
-  installActivityGlobals,
-  installSubjectEngine,
+  installActivities,
+  createSubjectEngine,
+  gradeAnswer,
 };

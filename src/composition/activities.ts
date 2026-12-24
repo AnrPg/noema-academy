@@ -4,11 +4,11 @@
  * in the study piece (build/study.js); the study bridge (src/composition/study-ui.ts) installs it once that piece is in, before the
  * subject's engine starts.
  *
- * What the older scripts still read by name keeps its name on the page, backed by this code (the phase bridge): ACT (the core,
- * with mount(el, id, ctx)), interactiveBlock, interactiveAsText, simWidget (engine/app/study.js), checkRequires (the suites),
- * ACT.enabled / runtime / hasRuntime / engines (the subject engine, the account pages, the activity author). The subject's start
- * (src/composition/study-ui.ts start()) runs dropUnrunnable and checkRequires. A core lives as long as its pack: a new pack
- * (Noema.pack) gets a new one.
+ * Nothing of it is on the page by name: the study bridge holds what installActivities returns and hands it on, typed —
+ * the core with mount(el, id, ctx) (`act()`: the subject engine, the account pages, the activity author, the suites through
+ * `NoemaCore.studyUi.act()`), the study area's blocks and sim exercises (`block`, `asText`, `exercise`: its StudyAreaScope).
+ * The subject's start (src/composition/study-ui.ts start()) runs dropUnrunnable and checkRequires. A core lives as long as
+ * its pack: a new pack (Noema.pack) gets a new one.
  *
  * What this code needs from the open subject is ONE small interface, ActivitiesScope (src/composition/engine-scope.ts).
  */
@@ -55,7 +55,7 @@ export interface ActivitiesEnv {
     readonly att?: Readonly<Record<string, { id?: string; t0?: number }>>;
   };
   record(draft: { type: string; subject: string; item: string; data: Readonly<Record<string, unknown>> }): void;
-  /** the study domain's grade of an answer (NoemaCore.study.grade) */
+  /** the study domain's grade of an answer (src/composition/study-grade.ts) */
   grade(ex: Readonly<Record<string, unknown>>, answer: { readonly ok: boolean; readonly score?: number }): { readonly ok: boolean | null };
   /** the study area's figure of a picture (NoemaCore.studyUi.current().figure), or null before it is mounted */
   figure(media: string): HTMLElement | null;
@@ -162,11 +162,21 @@ export function createActivities(env: ActivitiesEnv): Activities {
   return { core, ui };
 }
 
-/** the names the older engine calls, on the page (globalThis), backed by the activities of the pack open now */
-/** what the subject's start runs (src/composition/study-ui.ts) */
+/** the activity core of the open pack with mount(el, id, ctx) of the page */
+export type PageActivities = ActivityCore<HTMLElement> & { readonly mount: ActivitiesUi['mount'] };
+
+/** the activities of the open pack as the study bridge holds them (src/composition/study-ui.ts) */
 export interface InstalledActivities {
   /** the activities of the pack open now */
   readonly current: () => Activities;
+  /** the core of the pack open now, with mount (it was the page's ACT) */
+  readonly act: () => PageActivities;
+  /** { t: 'interactive', activity, … } of a section (its id in _sec): the study area's block */
+  readonly block: (b: Readonly<Record<string, unknown>>) => HTMLElement;
+  /** the block as text (the tutor, a print) */
+  readonly asText: (b: Readonly<Record<string, unknown>>) => string;
+  /** a sim exercise's widget */
+  readonly exercise: ActivitiesUi['exercise'];
   /** the exercises already indexed (the subject's COURSE, EX, ALL_EX) that this app cannot run leave the indexes; the pack is unchanged */
   dropUnrunnable(): void;
   /** A pack that needs what this app lacks (pack.requires): a newer build of the website may have it — the open tab reloads when
@@ -174,12 +184,13 @@ export interface InstalledActivities {
   checkRequires(): readonly string[];
 }
 
-export function installActivityGlobals(env: ActivitiesEnv): InstalledActivities {
-  let made: { pack: unknown; a: Activities; act: object } | null = null;
+export function installActivities(env: ActivitiesEnv): InstalledActivities {
+  let made: { pack: unknown; a: Activities; act: PageActivities } | null = null;
   const fresh = (pack: unknown): NonNullable<typeof made> => {
     const a = createActivities(env);
-    // ACT: the core with mount(el, id, ctx) of the page (src/composition/subject-engine.ts, src/features/account, the author, the suites)
-    return { pack, a, act: Object.freeze(Object.assign(Object.create(a.core) as object, { mount: a.ui.mount })) };
+    // the core with mount(el, id, ctx) of the page (src/composition/subject-engine.ts, src/features/account, the author, the suites)
+    const act = Object.freeze(Object.assign(Object.create(a.core) as ActivityCore<HTMLElement>, { mount: a.ui.mount }));
+    return { pack, a, act };
   };
   const now = (): NonNullable<typeof made> => {
     const pack = W().Noema?.pack ?? null;
@@ -206,20 +217,6 @@ export function installActivityGlobals(env: ActivitiesEnv): InstalledActivities 
     }
     return lack;
   };
-  const g = globalThis as Record<string, unknown>;
-  const define = (name: string, get: () => unknown): void => {
-    Object.defineProperty(g, name, { get, configurable: true, enumerable: false });
-  };
-  define('ACT', () => now().act);
-  const fns: Record<string, (...a: never[]) => unknown> = {
-    /** { t: 'interactive', activity, … } with its section in _sec (engine/app/study.js) */
-    interactiveBlock: (b: Readonly<Record<string, unknown>>) => current().ui.block(b, typeof b['_sec'] === 'string' ? b['_sec'] : ''),
-    interactiveAsText: (b: Readonly<Record<string, unknown>>) => current().ui.asText(b),
-    simWidget: (ex: Parameters<ActivitiesUi['exercise']>[0], api: Parameters<ActivitiesUi['exercise']>[1]) =>
-      current().ui.exercise(ex, api),
-    checkRequires: () => checkRequires(),
-  };
-  for (const [k, f] of Object.entries(fns)) define(k, () => f);
   // leaving a page: every activity whose element left it is destroyed; a new system theme reaches the running ones
   addEventListener('hashchange', () =>
     setTimeout(() => {
@@ -231,6 +228,14 @@ export function installActivityGlobals(env: ActivitiesEnv): InstalledActivities 
       made?.a.core.retheme();
     }, 50),
   );
-  return { current, dropUnrunnable, checkRequires };
+  return {
+    current,
+    act: () => now().act,
+    block: b => current().ui.block(b, typeof b['_sec'] === 'string' ? b['_sec'] : ''),
+    asText: b => current().ui.asText(b),
+    exercise: (ex, api) => current().ui.exercise(ex, api),
+    dropUnrunnable,
+    checkRequires,
+  };
 }
 /* i18n-ignore-end */

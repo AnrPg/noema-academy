@@ -207,10 +207,10 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   console.log('— study a step, master it');
   const target = ready[0];
   await p.click(`.cm-node[data-id="${target.id}"]`); await p.click('.cm-panel noema-button:has-text("Study this step")'); await wait(2500);
-  ok(await p.evaluate(t => typeof SUBJ !== 'undefined' && SUBJ.id === t, target.pack.id), 'the step opens as a full subject in the engine (theory, exercises, tutor…)');
+  ok(await p.evaluate(t => NoemaCore.studyUi.subject()?.SUBJ.id === t, target.pack.id), 'the step opens as a full subject in the engine (theory, exercises, tutor…)');
   ok(await until(() => p.$('.subjhead.station')) && await p.locator('.subjhead.station').count() === 1 && await p.locator('.subjhead .subjbar .bar').count() === 1 && await p.locator('.subjhead .subjkicker[title="Open the Roadmap"]').count() === 1, 'the subject shows its place in the curriculum, its mastery and a 🧭 Map button');
   await p.screenshot({ path: SHOTS + '/k5_node_subject.png' });
-  await p.evaluate(() => { COURSE.forEach(ch => { ch.sections.forEach(s => learnt('section.read', s.id)); ch.exercises.forEach(e => NoemaCore.studyUi.current().app.record(e, true)); }); flushSave(); });
+  await p.evaluate(() => { const { learnt, flushSave } = NoemaCore.studyUi.subject(); COURSE.forEach(ch => { ch.sections.forEach(s => learnt('section.read', s.id)); ch.exercises.forEach(e => NoemaCore.studyUi.current().app.record(e, true)); }); flushSave(); });
   await p.click('.subjhead .subjkicker'); await until(() => p.$('noema-roadmap-map'), 8000); await wait(800);
   ok(await p.evaluate(t => document.querySelector('noema-roadmap-map').shadowRoot.querySelector(`.cm-node[data-id="${t}"]`).classList.contains('cm-mastered'), target.id), 'all sections read + exercises solved → the step is ✅ mastered (automatically)');
 
@@ -269,8 +269,8 @@ const cur = p => p.evaluate(() => NoemaCurriculum.list(Noema.account?.id || Noem
   ok(A.gem.filter(g => g.chapter === 1 && g.n > 1).length >= 1, 'an incomplete chapter is sent back for repair');
   const gc = await cur(q); const gn = Object.values(gc.nodes).find(n => n.pack?.status === 'ready');
   await q.click(`.cm-node[data-id="${gn.id}"]`); await q.click('.cm-panel noema-button:has-text("Study this step")'); await wait(2500);
-  ok(await q.evaluate(() => typeof SUBJ !== 'undefined' && COURSE.length === 4 && ALL_EX.length >= 60), 'the generated subject opens: 4 chapters (one per planned chapter), all exercise types');
-  ok(await q.evaluate(() => Object.values(MEDIA).some(m => /^data:image\/svg\+xml/.test(m.data) && m.regions.length === 3)), 'diagrams are drawn with clickable regions (picture exercises work)');
+  ok(await q.evaluate(() => !!NoemaCore.studyUi.subject() && COURSE.length === 4 && NoemaCore.studyUi.subject().ALL_EX.length >= 60), 'the generated subject opens: 4 chapters (one per planned chapter), all exercise types');
+  ok(await q.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); return Object.values(MEDIA).some(m => /^data:image\/svg\+xml/.test(m.data) && m.regions.length === 3); }), 'diagrams are drawn with clickable regions (picture exercises work)');
   ok(await q.evaluate(() => (Array.isArray(SOURCES) ? SOURCES : SOURCES.sources || []).some(s => /example\.org/.test(s.url || ''))), 'the sources found by Google Search are listed');
   await q.screenshot({ path: SHOTS + '/k8_gemini_subject.png' });
 

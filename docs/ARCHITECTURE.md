@@ -317,11 +317,19 @@ screens: about 240 KB). Pieces of kind `lazy` stay out of it:
 | `build/learner.js` | `src/composition/learner-piece.ts` | the learning loop and the learning helpers' operations (`src/composition/learner-loop.ts`: `learn.*`, `agents.*` over the log, the decision records and the packs; about 205 KB) | the first time Today or Progress asks (`NoemaCore.learner.call`, `src/composition/learner-door.ts`) |
 | `build/roadmap-services.js` | `src/composition/roadmap-services-piece.ts` | 📥 importing a map, 📚 From your sources and 👥 the owner's and the invitations' side of sharing (`src/features/roadmaps/application` `import.ts`, `source-plan.ts`, `share-owner.ts` and their domain; about 70 KB) | the first time one of them is used: an operation of `NoemaCore.roadmaps.import`, `.sourcePlan` or `.share` that returns a promise loads it, the others answer after `NoemaCore.roadmaps.ready()` (`src/composition/roadmap-services-door.ts`; the Roadmap dialogs' door awaits it) |
 | `build/pack-builder.js` | `src/composition/pack-builder.ts` | "Create with Claude" (`src/features/pack-builder`: the prompts, the job loop; the Claude code agent `src/adapters/claude/agent.ts`, the web pictures `src/adapters/browser/web-pictures.ts`, the jobs' IndexedDB store `src/adapters/browser/job-store.ts`; about 38 KB) | the first time a job is made, run or listed (`NoemaCore.ai.claude`, `src/composition/ai.ts`) |
+| `build/ai.js` | `src/composition/ai-piece.ts` | the AI providers' adapters (`src/adapters/claude`, `src/adapters/gemini`: chat and models over HTTP; about 15 KB) | the first time an AI is asked something: the app's AI port hands out an AI at once and loads the piece on its first call (`src/composition/ai-door.ts`) |
 | `build/packgen.js` | `src/composition/packgen-piece.ts` | the generator of browser-made packs with Gemini (`src/features/packgen`: the diagram kit, the prompts, the quantity rules, the run kept in IndexedDB `noema-packgen`; about 36 KB) | the first time a Roadmap step is built without a Claude key (`NoemaCore.packgen`, `src/composition/packgen-door.ts`) |
 | `build/viewer.js` | `src/composition/viewer.ts` | 👁 the file viewer (`src/features/viewer`: the readers, the vendor libraries' loader `src/adapters/browser/viewer-libs.ts`, the screen) on `build/ui.js`'s Lit (about 38 KB) | the first time a file is opened or read (`NoemaCore.viewer.open` / `extract`) |
 | `build/art.js` | `src/composition/art.ts` | the characters' pictures (`src/ui/art`: mascots, landscapes, glyphs, collections, line icons; about 175 KB), ADR 067 | while the page loads: `build/ui.js` starts it and `start()` awaits it before the first face (`src/composition/art-door.ts`; `window.NoemaArt` for the older screens) |
 | `build/images.js` | `src/composition/images-piece.ts` | the picture finder (`src/features/images` on the Web port, `src/composition/images.ts`; about 19 KB), ADR 067 | the first picture search in the browser (`window.NoemaImgLib.searchImages`, `src/composition/images-door.ts`) |
 | `build/xapi.js` | `src/composition/xapi-piece.ts` | the learning record as xAPI 1.0.3 statements and the course as a cmi5 package (`src/adapters/xapi`, the use case `src/features/study/application/learning-record.ts`, the archive writer over JSZip `src/adapters/browser/jszip-archive.ts`; about 27 KB) | the first time `NoemaCore.xapi.record` / `course` asks (a subject's ⋮) |
+
+**One copy of the shared code.** `build/app.js` runs first, and its start puts a table of the modules it holds whole on
+`globalThis.__noemaAppShared` (`src/composition/app-shared.ts`: the kernel with `NoemaError`, the adapters and domains other
+bundles use too). `build/ui.js` (`shared: 'app'`) and every lazy piece built with `shared: 'app'`, `'ui'` or `'inst'` read
+those modules from there instead of bundling them again (the esbuild plugin `uiShared`), so an error made in a piece is
+`instanceof` the app's `NoemaError` and keeps its `retryable`; a `shared: 'ui'` piece (the study pages, the account pages, the
+screens' pieces) also reads Lit and the kit from `build/ui.js` (§6.5). A piece with its own Lit (`build/community.js`) keeps it.
 
 The learning log checks every event it reads or makes, and it opens before the first screen: its contract
 (`noema.events.v1#event`, `tools/contracts.mjs` `START_CONTRACTS`) is compiled a second time into
@@ -347,8 +355,8 @@ connector, whose root imports `src/engines/node.ts` (`tools/connector_bundle.mjs
 as `engine/tokens.css` (`tools/tokens.mjs`; generated, never committed), which `index.html` links after `engine/engine.css`.
 The page-wide sheets read them too: `src/ui/styles/base.css` (the elements, the classic screens' classes, the drawer, windows,
 toasts), `rtl.css` (what logical properties cannot say in a right-to-left interface) and `fit.css` (every screen fits down to
-320 px). `tools/build.py` writes them into `engine/engine.css` at the places of the `engine/src` files they replaced
-(`ENGINE_CSS_AT`: first, and after the shell's sheets), so the cascade is unchanged. A value becomes a token only where the token
+320 px). `tools/build.py` writes them into `engine/engine.css` in the order of its list `ENGINE_CSS` (first, and after the
+shell's sheets: the places of the `engine/src` files they replaced), so the cascade is unchanged. A value becomes a token only where the token
 never changes with a character (spacing, motion, z-index, `--grad-ai`, `--streak`): radii, colours and shadows that a character
 redraws stay as they were written.
 
@@ -456,19 +464,20 @@ hands them over), never by importing those layers; `host.check` is the protocol'
 and the parts orchestrator; the core preloads it for an item that draws with its view), `html-app@1` (`html-app/`: the bootstrap,
 the document with its policy and wrapper frame, the engine bridge; the loop guard is `loop-guard.ts`) and `h5p@1` (`h5p/`: the package
 rules of `tools/h5p_allow.json` in `RUNTIME_CHECKS.h5p`, the frame's bootstrap, the document in html-app@1's frames, the reader and
-the mount; the player is the app's own file, loaded through `host.asset`, which the core answers with the folder `engine.js` came
-from). No runtime is a script of `engine/src` any more.
+the mount; the player is the app's own file, loaded through `host.asset`, which the core answers with the app's `engine/` folder
+(or `NOEMA_ENGINE_BASE`)). No runtime is a script of `engine/src` any more.
 
 The activity core itself left `engine/src/32_activities.js` in P4 (2026-12-24, ADR 070): it is the feature
 `src/features/activities` — `domain/` (the protocol's checks `protocol.ts`, an item's words, state and box `activity.ts`, the
 graders `grading.ts`), `application/core.ts` (the registries, the sessions, the live slots and the watchdog over the ports of
 `application/ports.ts`) and `ui/` (Lit in the light DOM: `noema-activity`, the sim exercise `noema-sim-exercise`, the block and its
-text). `src/composition/activities.ts` wires it in the lazy piece `build/study.js`; the study bridge installs it before a subject's
-engine starts and keeps the page names the older engine calls (`ACT`, `interactiveBlock`, `interactiveAsText`, `simWidget`,
-`dropUnrunnable`, `checkRequires`). What it still reads of the engine's own scope is one interface, `EngineScope`
-(`src/composition/engine-scope.ts`, the one module of src that reads the engine's scope; ADR 071). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
+text). `src/composition/activities.ts` wires it in the lazy piece `build/study.js`; the study bridge
+(`src/composition/study-ui.ts`) installs it before a subject's engine starts and holds what it returns, typed: the core with
+`mount` (`NoemaCore.studyUi.act()`), the study area's blocks and sim exercises, `dropUnrunnable` and `checkRequires`; nothing of
+it is on the page by name. What it reads of the open subject is one interface, `ActivitiesScope`
+(`src/composition/engine-scope.ts`, the one module of src that reads the open subject; ADR 071). Its sheet `src/features/activities/ui/activities.css`, and the study pages' sheets
 `src/features/study/ui/css/visual.css` and `media.css`, are written into `engine/engine.css` at the place of the files they
-replaced (`tools/build.py` `ENGINE_CSS_AT`), so the cascade is the same. The frame's two former sheets
+replaced (`tools/build.py` `ENGINE_CSS`), so the cascade is the same. The frame's two former sheets
 (`engine/src/30_shell.css`, `95_shell.css`) are 31 sheets beside what they style — `src/ui/screens/shell/css/*.css` (the frame,
 Today, Progress, Me, the gallery, a subject's pages), `src/ui/styles/*.css` (shared: the calm `.btn`, ⋮ menus, help, sharing),
 `src/features/{tutor,roadmaps,viewer,shell,study}/ui/…css` — at the same two places, in the old order; their values that are the
@@ -534,7 +543,8 @@ to merge into the app's.
   the existing CSS and suites know, and drawn at once (`redraw()` renders synchronously: the keys, the suites and the unit
   tests read the page in the same task). An exercise type is an `ExerciseWidget` (`ui/exercise/widget.ts`), a picture type
   a `PictureWidget` (`ui/exercise/picture/`); grading stays the domain's `verdictOf`. Each tag is named once (`tag()`
-  refuses a second). `build/study.js` carries its own copy of Lit. The frame draws the crumbs and ⋮.
+  refuses a second). `build/study.js` reads Lit and the kit from `build/ui.js`, and the kernel, the AI's domain and the study
+  domain from `build/app.js` (`shared: 'ui'`, below §6.1). The frame draws the crumbs and ⋮.
 - **Tests.** `src/composition/study-ui.test.ts` (the pages over a fake host in happy-dom), the domain's tests, and the
   browser suites (`e2e`, `socratic`, `visual`, `visual_pack`, `thinking_types`, `sources`, `bridge`, `shell`), which look
   in through `NoemaCore.studyUi.current()` (`app`, `exerciseCard`, `inspect`).
@@ -560,7 +570,7 @@ The mascot's help in lessons and exercises is `src/features/tutor` (formerly `en
 - **Screens** (Lit, light DOM, the classes the CSS and suites know): `ui/panel.ts` (the drawer, its thread tracker and
   history), `ui/conversations.ts` (Me › Conversations, the frame's window), `ui/explain.ts` (💡).
 - **Composition**: the drawer is used only with a subject open, so it is part of the lazy study piece
-  (`build/study.js`, which carries its own copy of Lit for it; the study pages stay typed DOM):
+  (`build/study.js`, on `build/ui.js`'s Lit; the study pages stay typed DOM):
   `NoemaCore.studyUi.tutor(host)` (`src/composition/tutor.ts`), mounted with `src/composition/subject-engine.ts` `tutorHost()`
   before the study area, which gets its `TutorPort` and `AiPort` from it. Me › Conversations is in `build/ui.js`
   (`src/composition/conversations-window.ts`: `NoemaShell.convos` / `goConvo`). `window.NoemaTutor` gives the mounted
@@ -597,20 +607,22 @@ What every older screen of an open subject shared (formerly `engine/src/05_i18n.
 - **Screens and adapters**: `ui/dom.ts` (`h`, `$`, `$$`), `ui/feedback.ts` (the modal box, yes/no, confetti, the theme),
   `ui/help.ts` (ⓘ tips, guides, the setup banner); `src/adapters/browser/tones.ts` (Web Audio) and `math-typeset.ts`
   (KaTeX's auto-render).
-- **Composition**: `src/composition/subject-page.ts`, in the lazy piece `build/study.js`. engine/engine.js opens it first
-  (`NoemaCore.studyUi.openSubject()`, which builds its hooks from the subject engine, ADR 071) and declares every name of
-  `ENGINE_SCOPE`, a line tools/build.py writes from that list; the boot that ran in `90_boot.js` is one call,
-  `NoemaCore.studyUi.start()` (`ENGINE_BOOT` in tools/build.py).
+- **Composition**: `src/composition/subject-page.ts`, in the lazy piece `build/study.js`. The loader
+  (`src/composition/library-area.ts`) opens it (`NoemaCore.studyUi.openSubject()`, which builds its hooks from the subject
+  engine, ADR 071) and then starts the subject with one call, `NoemaCore.studyUi.start()` (the boot that ran in `90_boot.js`).
+  There is no `engine/engine.js` any more: nothing of the open subject is on the page by name.
 
-**What it publishes, until no caller is left** (`src/composition/study-area.ts` and the browser suites read
-them by name): `t`, `tE`, `uiLang`, `errText`, `nf`, `COURSE`, `SUBJ`, `ACCOUNT`, `TUTOR`, `APP_TITLE`, `CH`, `SEC`, `EX`,
-`PB`, `ALL_EX`, `$`, `$$`, `h`, `fmt`, `LOG`, `S`, `learnt`, `save`, `flushSave`, `seeSettings`, `touchStreak`, `toast`,
-`modal`, `confirmBox`, `beep`, `confetti`, `applyTheme`, `sectionText`, `chapterOutline`, `locateItem`, `tip`, `GUIDES`,
-`guideBody`, `openGuide`, `guideBtn`, `setupStatus`, `setupBanner`, `checkInbox`. A TypeScript module never reads them as
-globals: a composition module asks the bridge, `NoemaCore.studyUi.subject()` → the `SubjectScope` of
-`src/composition/subject-page.ts` (null while no subject is open), and hands what it needs to its feature through a port;
-a feature imports the pure parts directly (`src/features/subject/domain/*`). A name leaves `ENGINE_SCOPE` when grep finds no
-caller in engine/ and tests/.
+**What it publishes**: the `SubjectScope` of `src/composition/subject-page.ts` (the words `tE`, `uiLang`, `errText`; the course
+`COURSE`, `SUBJ`, `ACCOUNT`, `TUTOR`, `APP_TITLE`, `CH`, `SEC`, `EX`, `PB`, `ALL_EX`; `$`, `$$`; the state `LOG`, `S`, `learnt`,
+`save`, `flushSave`, `seeSettings`, the account's settings `accountSettings` and `putAccountSettings` (the one read and write
+of `a:settings` outside the diff-save); the toolkit `toast`, `modal`, `confirmBox`, `beep`, `confetti`, `applyTheme`; the
+help `tip`, `GUIDES`, `guideBody`, `openGuide`, `guideBtn`, `setupBanner`; `sectionText`, `chapterOutline`, `locateItem`,
+`checkInbox`), held by the study bridge and reached only through it: a composition module asks
+`src/composition/engine-scope.ts` (`openSubject()`, `engineScope()`, null while no subject is open) and hands what it needs
+to its feature through a port; the study area of the frame gets `StudyAreaScope`, which the bridge builds from the page, the
+subject engine and the activities it holds (`NoemaCore.studyUi.area()`); the browser suites read
+`NoemaCore.studyUi.subject()`, `.engine()` and `.act()`. A feature imports the pure parts directly
+(`src/features/subject/domain/*`).
 
 ## 7. Patterns
 

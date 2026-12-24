@@ -409,6 +409,20 @@
   "i18n:0e05a93c": "owner OK 2026-12-24 07:24 UTC (P4 thread): names the file that replaced a deleted engine file",
   "i18n:bdb7e045": "owner OK 2026-12-24 07:24 UTC (P4 thread): names the file that replaced a deleted engine file",
   "i18n:bd99d695": "owner OK 2026-12-24 07:24 UTC (P4 thread): names the file that replaced a deleted engine file",
-  "i18n:8cd4fbd1": "owner OK 2026-12-24 07:24 UTC (P4 thread): names the file that replaced a deleted engine file"
+  "i18n:8cd4fbd1": "owner OK 2026-12-24 07:24 UTC (P4 thread): names the file that replaced a deleted engine file",
+  "ARCHITECTURE:82bd38d6": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:991de363": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:428060ba": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:72617838": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:95202c8a": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:0502d0e6": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:9f3aaf0e": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:e7e21c92": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:3177e0fc": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "ARCHITECTURE:96ea6867": "P4 review 1 R5 (owner rule: replace and delete old code, 2026-11-07): build/study.js reads Lit from build/ui.js now",
+  "ARCHITECTURE:312867ee": "P4 review 1 R5 (owner rule: replace and delete old code, 2026-11-07): build/study.js reads Lit from build/ui.js now",
+  "TECH_DEBT:1eb544b5": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "TECH_DEBT:4c0982de": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "INTERACTIVE_H5P:6efdc6cf": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)"
  }
 }

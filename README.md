@@ -21,7 +21,7 @@ manifest.webmanifest, icons/   the installable app (the service worker is src/co
 config.js                  public settings (Supabase URL + publishable key go here); config.local.js = private, git-ignored
 engine/
   loader.js                profiles, subject picker, pack loading, namespaced storage, backups, restore points
-  src/*.js, src/*.css      the study engine source  →  engine.js / engine.css (GENERATED, like engine/i18n/ and langui.*)
+  engine.css               the page's sheets (GENERATED from the sheets of ../src: tools/build.py ENGINE_CSS; like engine/i18n/ and langui.*)
   tokens.css               the design tokens: the base set and every character's (GENERATED from ../src/ui/tokens by npm run build)
   vendor/                  marked, DOMPurify, KaTeX
 library/

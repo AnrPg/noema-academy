@@ -11,7 +11,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const want = require('./golden.cjs')('lib_des');   // the golden outputs of the former Python twin (tests/golden.cjs)
-const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'engine', 'src');
+const ROOT = path.join(__dirname, '..');
 globalThis.window = globalThis;
 const ENGINES = require('./engines.cjs'); ENGINES.core();   // the engine library (src/engines), every engine loaded (globalThis.NoemaCore.engines)
 const NoemaLibCore = ENGINES.kernel('core'), NoemaLibDES = ENGINES.mod('des@1');

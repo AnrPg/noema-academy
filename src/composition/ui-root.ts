@@ -53,7 +53,7 @@ import type { ShellArt } from '../ui/screens/shell/base.ts';
 import { createReactions, type Reactions } from '../features/shell/ui/reactions.ts';
 import type { Art } from '../ui/art/types.ts';
 import { engineSettings } from './engine-scope.ts';
-import { runtimeLocales, type I18nRuntimeLocales } from './ui-kit-root.ts';
+import { runtimeLocales, type I18nRuntimeLocales } from './ui-locales.ts';
 import { defineLibraryUi, installLibrary, type LibraryNoema } from './library-area.ts';
 import { defineCommunityArea, installCommunity } from './community-area.ts';
 import { defineStudyArea, installStudy } from './study-area.ts';

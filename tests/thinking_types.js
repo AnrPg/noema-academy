@@ -40,8 +40,8 @@ ok(['flaw', 'case', 'predict', 'tree', 'inquiry', 'debate'].every(t => P.TYPES.h
   p.on('pageerror', e => E.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) E.push(m.text()); });
   await p.goto(await appUrl(ROOT)); await p.evaluate(() => localStorage.clear()); await p.reload(); await wait(700);
   await p.click('.noema-chip:has-text("Demo Physics")'); await wait(1300);
-  await p.evaluate(fx => { for (const e of fx) { e._ch = COURSE[0]; EX[e.id] = e; } }, FIX);
-  const card = async id => { await p.evaluate(id => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); }, id); await wait(200); };
+  await p.evaluate(fx => { const { EX } = NoemaCore.studyUi.subject(); for (const e of fx) { e._ch = COURSE[0]; EX[e.id] = e; } }, FIX);
+  const card = async id => { await p.evaluate(id => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); }, id); await wait(200); };
   const result = () => p.evaluate(() => { const c = document.getElementById('T'); return c._locked() ? (c.querySelector('.explain.ok') ? 'ok' : 'bad') : 'open'; });
   const check = async () => { await p.click('#T .actions button:has-text("Check")'); await wait(150); };
   const opt = (text, scope = '#T') => p.click(`${scope} .opt:has-text(${JSON.stringify(text)})`);
@@ -96,14 +96,14 @@ ok(['flaw', 'case', 'predict', 'tree', 'inquiry', 'debate'].every(t => P.TYPES.h
   console.log('— how sure, ⚑, source chip');
   await card('ch01-e903');
   await p.click('#T .confchip:has-text("Sure")'); await opt('The light ball');
-  ok(await p.evaluate(() => S.res['ch01-e903'].conf === 'sure' && S.res['ch01-e903'].last === false), 'how sure: kept with the answer');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.res['ch01-e903'].conf === 'sure' && S.res['ch01-e903'].last === false; }), 'how sure: kept with the answer');
   ok(await p.locator('#T .confnote').count() === 1, 'how sure: a confident mistake is pointed out');
   await p.click('#T .exflag'); await wait(150);
   await p.click('.modal .opt:has-text("Unclear")'); await p.fill('.modal textarea', 'two balls of the same size?'); await p.click('.modal .btn.primary'); await wait(150);
-  ok(await p.evaluate(() => S.flags?.['ch01-e903']?.why === 'unclear' && /same size/.test(S.flags['ch01-e903'].note)), '⚑: the report is kept in the subject state');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.flags?.['ch01-e903']?.why === 'unclear' && /same size/.test(S.flags['ch01-e903'].note); }), '⚑: the report is kept in the subject state');
   ok(await p.locator('#T .exflag.on').count() === 1, '⚑: the button shows it was reported');
   const src = await p.evaluate(() => NoemaCore.studyUi.current().app.course.sources[0]?.id);
-  await p.evaluate(src => { EX['ch01-e903'].cite = { src, loc: 'p. 3' }; }, src); await card('ch01-e903');
+  await p.evaluate(src => { const { EX } = NoemaCore.studyUi.subject(); EX['ch01-e903'].cite = { src, loc: 'p. 3' }; }, src); await card('ch01-e903');
   ok(await p.locator('#T .excite').count() === 0, 'source chip: never before the answer');
   await opt('Both at the same moment');
   ok(await p.locator('#T .explain .excite .srcref:has-text("p. 3")').count() === 1, 'source chip: shown after the answer, with the place');
@@ -111,11 +111,11 @@ ok(['flaw', 'case', 'predict', 'tree', 'inquiry', 'debate'].every(t => P.TYPES.h
   console.log('— facades of one learnable in a round');
   const order = await p.evaluate(() => NoemaCore.study.practice.spread([{ id: 1, lr: 'a' }, { id: 2, lr: 'a' }, { id: 3, lr: 'b' }, { id: 4, lr: 'a' }, { id: 5, lr: 'c' }]).map(e => e.lr).join(''));
   ok(!/(.)\1/.test(order.slice(0, 4)), `facades are spread out (${order})`);
-  await p.evaluate(() => { const a = EX['ch01-e901'], b = { ...EX['ch01-e903'], id: 'ch01-e907', lr: a.lr }; EX[b.id] = b; ALL_EX.push(a, b); });
-  ok(await p.evaluate(() => NoemaCore.study.practice.sibling(EX['ch01-e901'], [EX['ch01-e901']], ALL_EX, e => e._ch)?.id === 'ch01-e907'), 'after a mistake: a sibling in another type is found for the round');
+  await p.evaluate(() => { const { EX, ALL_EX } = NoemaCore.studyUi.subject(); const a = EX['ch01-e901'], b = { ...EX['ch01-e903'], id: 'ch01-e907', lr: a.lr }; EX[b.id] = b; ALL_EX.push(a, b); });
+  ok(await p.evaluate(() => { const { EX, ALL_EX } = NoemaCore.studyUi.subject(); return NoemaCore.study.practice.sibling(EX['ch01-e901'], [EX['ch01-e901']], ALL_EX, e => e._ch)?.id === 'ch01-e907'; }), 'after a mistake: a sibling in another type is found for the round');
 
   console.log('— knowledge map, Mistakes gym by trap, reported exercises');
-  await p.evaluate(() => {   // the pack's first chapter gets a map and the two exercises; the study area rebuilds its course from the pack
+  await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject();   // the pack's first chapter gets a map and the two exercises; the study area rebuilds its course from the pack
     const A = NoemaCore.studyUi.current().app, c0 = A.full[0];
     c0.map = { format: 'noema.map/v1', chapter: 'ch01',
       points: [{ id: 'ch01-k01', text: 'Kinetic energy grows with the square of speed', level: 'foundation', cats: ['formula'] },
@@ -130,7 +130,7 @@ ok(['flaw', 'case', 'predict', 'tree', 'inquiry', 'debate'].every(t => P.TYPES.h
   ok(await p.locator('.kmapbox .kmaplr:has-text("Predict free fall") .pill:has-text("Easily confused")').count() === 1, 'knowledge map: the categories of a learnable are shown');
   await p.click('.kmapbox .kmaplr:has-text("Predict free fall") button'); await wait(300);
   ok(await p.evaluate(() => { const r = NoemaCore.studyUi.current().app.round?.actor.snapshot.context; return !!r && r.list.length === 1 && r.list[0].id === 'ch01-e903'; }), 'knowledge map: ▶ practises that learnable');
-  await p.evaluate(() => { NoemaCore.studyUi.current().app.record(EX['ch01-e903'], false); location.hash = '#/mistakes'; }); await wait(400);
+  await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); NoemaCore.studyUi.current().app.record(EX['ch01-e903'], false); location.hash = '#/mistakes'; }); await wait(400);
   ok(await p.locator('.gymcats .fchip:has-text("Easily confused")').count() === 1 && await p.locator('.gymcats .fchip:has-text("Traps")').count() === 1, 'Mistakes gym: chips by kind of trap');
   await p.evaluate(() => NoemaCore.studyUi.current().inspect.reported()); await wait(200);
   ok(await p.locator('.modal .flaglist li').count() === 1, 'reported exercises: listed');

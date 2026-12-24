@@ -75,7 +75,7 @@ The last 3 packages are cached in memory by sha256, so Restart is quick.
 only its `frame.bundle.js` (jQuery 3 + the H5P core) and `styles/h5p.css` with the two icon fonts. Its loader is not used (it
 fetches by URL); the runtime does the loader's work in the host. `player.js` (generated) defines
 `window.NoemaH5PPlayer = {version, js, css}`; the runtime loads it with a `<script>` tag from `host.asset('vendor/h5p/3.8.2/player.js')` (the activity core answers with the
-engine folder the page loaded `engine.js` from, or `NOEMA_ENGINE_BASE`; `NOEMA_CONFIG.h5pPlayer` sets another URL; the activity harness
+app's `engine/` folder, or `NOEMA_ENGINE_BASE`; `NOEMA_CONFIG.h5pPlayer` sets another URL; the activity harness
 defines it inline).
 
 **On by default.** Its manifest (`src/runtimes/manifests.ts`, switch `on`) is known at start, so `ACT.caps()` names `runtime:h5p@1` before its code is loaded (when an item starts), and a pack

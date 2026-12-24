@@ -2,12 +2,13 @@
  * The open subject's page (src/features/subject) composed over the page's globals: the loaded pack (window.COURSE,
  * Noema.subject, Noema.account), the shell's key-value store and Gemini key (window.Noema), the catalogs' runtime
  * (NoemaCore.i18nRuntime), the character (window.NoemaThemes) and the cloud's results inbox (NoemaCore.cloud). It runs in the
- * lazy piece build/study.js, which the page loads before it opens a subject; engine/engine.js asks for it first thing
- * (`NoemaCore.studyUi.openSubject()`, src/composition/study-ui.ts, which hands it the subject engine's hooks) and reads every name of ENGINE_SCOPE by name
- * (tools/build.py writes that line at the head of engine.js from the list below).
+ * lazy piece build/study.js, which the page loads before it opens a subject; the loader opens it
+ * (`NoemaCore.studyUi.openSubject()`, src/composition/study-ui.ts, which hands it the subject engine's hooks), then starts the
+ * subject (`NoemaCore.studyUi.start()`, src/composition/library-area.ts).
  *
  * What a TypeScript module needs of the open subject it asks src/composition/engine-scope.ts for (the one module that reads
- * `NoemaCore.studyUi.subject()` → the SubjectScope below, null while no subject is open), e.g. `openSubject()?.flushSave()`.
+ * `NoemaCore.studyUi.subject()` → the SubjectScope below, null while no subject is open), e.g. `openSubject()?.flushSave()`;
+ * the browser suites read the same scope (`NoemaCore.studyUi.subject()`).
  */
 import { dayOf } from '../kernel/day.ts';
 import type { Clock } from '../ports/clock.ts';
@@ -29,32 +30,7 @@ import { createHelp, type Help } from '../features/subject/ui/help.ts';
 import { mathTypesetter } from '../adapters/browser/math-typeset.ts';
 import { browserTones } from '../adapters/browser/tones.ts';
 
-/** The names of the open subject's page the browser suites (tests/*.js) still read by name in the page, in the order
-    engine.js declares them (the rest of the page is the SubjectScope below, which the TypeScript code reads through
-    src/composition/engine-scope.ts). tools/build.py reads this list; subject-page.test.ts checks the scope has them all. */
-export const ENGINE_SCOPE = [
-  'tE',
-  'COURSE',
-  'SUBJ',
-  'ACCOUNT',
-  'TUTOR',
-  'CH',
-  'SEC',
-  'EX',
-  'PB',
-  'ALL_EX',
-  '$',
-  '$$',
-  'LOG',
-  'S',
-  'learnt',
-  'save',
-  'flushSave',
-  'openGuide',
-  'checkInbox',
-] as const;
-
-/** What the rest of engine/src provides the page (engine.js hands these closures over: they read its names when called). */
+/** What the subject engine (src/composition/subject-engine.ts) provides the page: closures that read it when called. */
 export interface EngineHooks {
   /** draws the page again (the frame's router) */
   readonly route: () => void;
@@ -62,8 +38,6 @@ export interface EngineHooks {
   readonly fullCourse: () => readonly unknown[];
   /** the study area mounted on the page (null before boot) */
   readonly study: () => { sectionText(s: unknown): string; chapterOutline(c: unknown): string } | null;
-  readonly accountSettings: () => Readonly<Record<string, unknown>>;
-  readonly putAccountSettings: (patch: Readonly<Record<string, unknown>>) => void;
   readonly openAccountMenu: (tab: string) => void;
 }
 
@@ -78,7 +52,7 @@ export interface SubjectPorts {
 type Vars = Readonly<Record<string, unknown>> | null | undefined;
 type Rec = Readonly<Record<string, unknown>>;
 
-/** the open subject's page: what engine.js declares by name, and the page's own start */
+/** the open subject's page: its course and indexes, state, settings, toolkit and help, and the page's own start */
 export interface SubjectScope extends CourseIndex {
   readonly tE: (key: string, vars?: Vars) => string;
   readonly uiLang: () => string;
@@ -96,6 +70,10 @@ export interface SubjectScope extends CourseIndex {
   readonly save: () => void;
   readonly flushSave: () => void;
   readonly seeSettings: () => void;
+  /** the account's stored settings (a:settings, as this device reads them: never the Gemini key), {} when unreadable */
+  readonly accountSettings: () => Record<string, unknown>;
+  /** writes a patch of the account's settings now (what the page holds is saved first), and the page's copy follows it */
+  readonly putAccountSettings: (patch: Readonly<Record<string, unknown>>) => void;
   readonly touchStreak: () => void;
   readonly toast: (msg: string, ms?: number) => void;
   readonly modal: (build: (box: HTMLElement, close: () => void) => void) => () => void;
@@ -227,6 +205,19 @@ export function openSubjectPage(hooks: EngineHooks, ports: SubjectPorts): Subjec
     redraw: hooks.route,
   });
   const { S } = state;
+  /* the account's settings as stored (the one read and write of a:settings outside the page's diff-save: Me › AI, the
+     setup guides, the account pages) */
+  const accountSettings = (): Record<string, unknown> => {
+    const r = readSettings(N.kv.get(settingsKey));
+    if (!r.ok) errors.report(r.error, { where: 'engine.settings.read', severity: 'debug' }); // unreadable (hand-edited): none
+    return r.ok ? { ...r.value } : {};
+  };
+  const putAccountSettings = (patch: Readonly<Record<string, unknown>>): void => {
+    state.flushSave();
+    N.kv.set(settingsKey, JSON.stringify({ ...accountSettings(), ...patch }));
+    Object.assign(S.settings, patch);
+    state.seeSettings();
+  };
 
   /* feedback and help */
   const toast = (msg: string, ms = 2200): void => {
@@ -240,7 +231,7 @@ export function openSubjectPage(hooks: EngineHooks, ports: SubjectPorts): Subjec
       cloud: ACCOUNT.kind === 'cloud',
       lastFolderBackup: N.jget(`noema1:${ACCOUNT.id}:meta:lastFolderBackup`, 0),
       lastDownloadBackup: N.jget(`noema1:${ACCOUNT.id}:meta:lastDownloadBackup`, 0),
-      dismissedSetup: hooks.accountSettings().dismissedSetup,
+      dismissedSetup: accountSettings()['dismissedSetup'],
       now: clock.now(),
     });
   const help = createHelp({
@@ -250,7 +241,7 @@ export function openSubjectPage(hooks: EngineHooks, ports: SubjectPorts): Subjec
     account: ACCOUNT.id,
     status,
     sessions: () => N.jget(`noema1:${ACCOUNT.id}:meta:sessions`, 0),
-    putAccountSettings: hooks.putAccountSettings,
+    putAccountSettings,
     openAccountMenu: hooks.openAccountMenu,
     redraw: hooks.route,
     now: () => clock.now(),
@@ -322,6 +313,8 @@ export function openSubjectPage(hooks: EngineHooks, ports: SubjectPorts): Subjec
     save: state.save,
     flushSave: state.flushSave,
     seeSettings: state.seeSettings,
+    accountSettings,
+    putAccountSettings,
     touchStreak: () => {
       N.stats.touchStreak();
     },

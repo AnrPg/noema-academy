@@ -26,16 +26,14 @@ import { inlineCompute } from '../adapters/local/jobs.ts';
 import { STUDY_BRIDGE, STUDY_REGISTRATIONS } from './study.ts';
 import { STUDY_PIECE, studyUiBridge } from './study-ui.ts';
 import type { StudyPiece } from './study-pages.ts';
-import { claudeAI } from '../adapters/claude/index.ts';
-import { geminiAI } from '../adapters/gemini/index.ts';
 import { createSupabase } from '../adapters/supabase/index.ts';
 import { lazyContracts, type LazyContracts } from '../contracts/lazy.ts';
 import { provideContracts } from '../contracts/page.ts';
 import { createLazyEngines, type EnginesPiece } from '../engines/lazy.ts';
 import { createRuntimeLibrary, lazyRuntimePlugins, type RuntimesPiece } from '../runtimes/library.ts';
 import { NoemaError } from '../kernel/errors.ts';
-import type { AiFactory } from '../ports/ai.ts';
 import { PACK_BUILDER_PIECE_KEY, pieceLoader } from './pieces.ts';
+import { AI_PIECE, AI_PIECE_KEY, lazyAiFactory, type AiPiece } from './ai-door.ts';
 import { buildBridge, type BridgeExtension, type NoemaCoreBridge } from './bridge.ts';
 import { Container, token, type Registration } from './container.ts';
 import { lazyContentChecks, type LazyContentChecks } from '../features/content/application/lazy.ts';
@@ -330,13 +328,7 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
   c.register(LEARNER_PIECE, () => pieceLoader<LearnerPiece>(script, 'learner', LEARNER_PIECE_KEY));
   // 📥 importing a map and 📚 From your sources: build/roadmap-services.js, loaded the first time one is used (NoemaCore.roadmaps)
   // (built on build/app.js's kernel and Roadmaps domain, src/composition/app-shared.ts: one NoemaError class, review L2-8)
-  c.register(ROADMAP_SERVICES_PIECE, () => {
-    const load = pieceLoader<RoadmapServicesPiece>(script, 'roadmap-services', ROADMAP_SERVICES_PIECE_KEY);
-    return () => {
-      (globalThis as Record<string, unknown>)[APP_SHARED_KEY] ??= APP_SHARED;
-      return load();
-    };
-  });
+  c.register(ROADMAP_SERVICES_PIECE, () => pieceLoader<RoadmapServicesPiece>(script, 'roadmap-services', ROADMAP_SERVICES_PIECE_KEY));
   // the language courses' runtime (src/features/languages/domain): build/langcore.js, loaded the first time a course opens
   c.register(LANG_RUNTIME, () => pieceLoader<NoemaLang>(script, 'langcore', LANG_RUNTIME_KEY));
   c.register(CONTRACTS, r => {
@@ -405,14 +397,14 @@ export function registerBrowser(c: Container, page: PageLike, scriptUrl: string 
       },
     });
   });
+  // the AI providers' adapters: build/ai.js, loaded the first time an AI is asked something (src/composition/ai-door.ts)
+  c.register(AI_PIECE, () => pieceLoader<AiPiece>(script, 'ai', AI_PIECE_KEY));
   c.register(AI, r => {
     const cfg = r.get(CONFIG);
-    const make: AiFactory = (provider, apiKey) => {
-      const base = provider === 'claude' ? cfg.anthropicBase : cfg.geminiBase;
-      const o = { apiKey, fetch: fetchOf(), ...(base ? { baseUrl: base } : {}) };
-      return provider === 'claude' ? claudeAI(o) : geminiAI(o);
-    };
-    return make;
+    return lazyAiFactory(r.get(AI_PIECE), {
+      fetch: fetchOf,
+      baseUrl: provider => (provider === 'claude' ? cfg.anthropicBase : cfg.geminiBase),
+    });
   });
   c.register(CLOUD, r => {
     const cfg = r.get(CONFIG);
@@ -459,6 +451,8 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   const existing = (page as { NoemaCore?: NoemaCoreBridge }).NoemaCore;
   if (existing) return existing;
   const script = page.document?.currentScript?.src;
+  // the modules build/app.js shares with build/ui.js and the lazy pieces (src/composition/app-shared.ts): there before they run
+  if (!(APP_SHARED_KEY in page)) Object.defineProperty(page, APP_SHARED_KEY, { value: APP_SHARED, enumerable: false });
   const container = createAppContainer(page, workerUrlNextTo(script), [], script);
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });

@@ -77,14 +77,6 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
       noema().kv.del(noema().kv.accountKey(k));
     },
   };
-  const accountSettings = (): Record<string, unknown> => {
-    try {
-      const v: unknown = JSON.parse(kv.get('settings') ?? '{}');
-      return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-    } catch {
-      return {}; // unreadable settings: none
-    }
-  };
   return {
     data,
     account: () => s.ACCOUNT,
@@ -96,12 +88,10 @@ export function accountEnv(s: EngineScope, page: AccountPage): AccountEnv {
     flushSave: () => {
       s.flushSave();
     },
-    accountSettings,
+    // the one read and write of a:settings, the open subject's page's (src/composition/subject-page.ts)
+    accountSettings: () => s.accountSettings(),
     putAccountSettings: patch => {
-      s.flushSave();
-      kv.set('settings', JSON.stringify({ ...accountSettings(), ...patch }));
-      Object.assign(s.settings(), patch);
-      s.seeSettings();
+      s.putAccountSettings(patch);
     },
     kv,
     askSubjectOnStartDefault: () => !!noema().config.askSubjectOnStart,

@@ -3,8 +3,8 @@
  * (NoemaShell.registerPage(…, { subject: true }): the frame draws them once the subject's engine is there, under its top
  * bar) and draws them with the study area's pages (src/features/study/ui, build/study.js; the library waits for
  * NoemaCore.studyUi.ready() before it opens a subject). Their host (src/features/study/ui/host.ts) is the frame's part
- * (NoemaShell.studyFrame) and this adapter over the subject's engine (engine/engine.js: S, the learning log, the tutor, the
- * activities), whose names it reads when the subject opens (Noema.app.study.mount, NoemaCore.studyUi.start()). What the other
+ * (NoemaShell.studyFrame) and this adapter over the open subject (its page, the learning log, the tutor, the activities:
+ * the study bridge's StudyAreaScope), read when the subject opens (Noema.app.study.mount, NoemaCore.studyUi.start()). What the other
  * areas need of it goes through Noema.app.study.
  *
  * The open subject's names (its page, the subject engine, the activity core) come from src/composition/engine-scope.ts

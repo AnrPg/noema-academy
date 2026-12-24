@@ -17,7 +17,7 @@ import { ActivityElement, type ActivityViewDeps } from './activity.ts';
 /** what the study pages' activities need from the page */
 export interface ActivitiesUiDeps extends ActivityViewDeps {
   t(key: string, vars?: Readonly<Record<string, string | number>>): string;
-  /** the study domain's grade of an answer (NoemaCore.study.grade) → its verdict */
+  /** the study domain's grade of an answer (src/composition/study-grade.ts) → its verdict */
   grade(ex: Readonly<Record<string, unknown>>, answer: { readonly ok: boolean; readonly score?: number }): { readonly ok: boolean | null };
 }
 

@@ -24,7 +24,7 @@ const until = async (fn, ms = 10000) => { const t = Date.now(); while (Date.now(
 const startIfParked = async (p, sel) => { if (await until(() => p.evaluate(s => !!document.querySelector(s + ' .sim'), sel), 1500)) return; const b = p.locator(sel + ' .act-bar button'); if (await b.count()) await b.first().click({ timeout: 5000 }).catch(() => {}); };   // (it may start by itself meanwhile: the button is gone)
 // the exercise card #T has computed its latest inputs: its session's values() (what the checks grader reads; null while a run is pending,
 // and Check then only asks to finish first)
-const computed = p => until(() => p.evaluate(() => !!ACT.LIVE.find(s => s.root.closest('#T'))?.values?.()));
+const computed = p => until(() => p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return !!ACT.LIVE.find(s => s.root.closest('#T'))?.values?.(); }));
 const actFrame = (p, sel) => p.frames().find(f => f.parentFrame() && f.parentFrame().parentFrame() === p.mainFrame() && sel(f));   // the mini-app: inside the wrapper frame
 
 const http = require('http'); const hits = []; let BEACON = '';
@@ -95,8 +95,8 @@ async function run(name) {
     ok(JSON.stringify(r.share) === JSON.stringify([['act:planets-quiz', W, true]]) && r.recv.res.attached === 1 && !r.recv.res.failed.length && r.recv.size === W, `shared: the .h5p goes with the subject and the recipient keeps it ${JSON.stringify({ share: r.share, recv: r.recv })}`);
   }
   await p.goto((await appUrl(ROOT)) + '?subject=demo-activities'); await wait(1500);
-  ok(await p.evaluate(() => SUBJ.id === 'demo-activities' && !!ACT.ITEMS['alias-lab']), 'the pack opens with its activity');
-  ok(await p.evaluate(() => JSON.stringify(checkRequires()) === '["runtime:py-module@1"]'), 'pack.requires: with Python switched off, this app has everything the pack needs but Python');
+  ok(await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); const ACT = NoemaCore.studyUi.act(); return SUBJ.id === 'demo-activities' && !!ACT.ITEMS['alias-lab']; }), 'the pack opens with its activity');
+  ok(await p.evaluate(() => JSON.stringify(NoemaCore.studyUi.act().lacks(Noema.pack.requires)) === '["runtime:py-module@1"]'), 'pack.requires: with Python switched off, this app has everything the pack needs but Python');
 
   console.log('— the theory block');
   await p.evaluate(() => { location.hash = '#/s/ch01-s01'; }); await wait(600);
@@ -119,7 +119,7 @@ async function run(name) {
   const h0 = await p.$eval('main .act-blk .act-box', b => b.getBoundingClientRect().height);
   ok(h0 > 250, `the frame grew to its content (resize): ${Math.round(h0)} px`);
   await f.evaluate(() => { const r = document.getElementById('fs'); r.value = '10'; r.dispatchEvent(new Event('input', { bubbles: true })); });
-  ok(await until(() => p.evaluate(() => S.act?.['blk:ch01-s01:alias-lab']?.data?.fs === 10)), 'the state is saved (S.act) through noema.saveState');
+  ok(await until(() => p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.act?.['blk:ch01-s01:alias-lab']?.data?.fs === 10; })), 'the state is saved (S.act) through noema.saveState');
   ok(/3 Hz/.test(await f.evaluate(() => document.getElementById('out').textContent)), 'the activity computes the alias (7 Hz at 10 Hz → 3 Hz)');
   await p.evaluate(() => { location.hash = '#/'; }); await wait(300); await p.evaluate(() => { location.hash = '#/s/ch01-s01'; }); await wait(600);
   const sa2 = await p.$('button:has-text("show all")'); if (sa2) { await sa2.click(); await wait(200); }
@@ -127,7 +127,7 @@ async function run(name) {
   ok(await until(async () => { const g = actFrame(p, () => true); return g && (await g.evaluate(() => document.getElementById('fs')?.value)) === '10'; }), 'reopened: the saved state comes back');
 
   console.log('— the sim exercise');
-  const card = async () => { await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e900']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300); };
+  const card = async () => { await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e900']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300); };
   const simFrame = async () => { let g = null; await until(async () => { g = actFrame(p, () => true); return g && (await g.evaluate(() => !!document.getElementById('goal')?.textContent)); }); return g; };
   await card();
   let g = await simFrame();
@@ -140,26 +140,26 @@ async function run(name) {
   await g.evaluate(() => { const r = document.getElementById('fs'); r.value = '5'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(250);
   await p.click('#T button:has-text("Check")'); await wait(300);
   ok(await p.evaluate(() => { const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.bad'); }), 'a wrong setting (5 Hz → 2 Hz) is graded wrong');
-  ok(await p.evaluate(() => S.att?.['ch01-e900']?.result?.passed === false && S.att['ch01-e900'].hints === 1 && S.att['ch01-e900'].events.length >= 1), 'the attempt is saved (result, hints, events)');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.att?.['ch01-e900']?.result?.passed === false && S.att['ch01-e900'].hints === 1 && S.att['ch01-e900'].events.length >= 1; }), 'the attempt is saved (result, hints, events)');
   await card(); g = await simFrame();
   await g.evaluate(() => { const r = document.getElementById('fs'); r.value = '10'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(250);
   await p.click('#T button:has-text("Check")'); await wait(300);
   ok(await p.evaluate(() => { const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.ok') && /10 Hz/.test(c.textContent); }), 'the right setting (10 Hz) is graded right, and the reveal is shown');
 
   console.log('— fallbacks, runaway, Restart');
-  const fb = await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'nope' })); return { text: m.textContent, img: !!m.querySelector('.act-fallback') }; });
+  const fb = await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'nope' })); return { text: m.textContent, img: !!m.querySelector('.act-fallback') }; });
   ok(fb.img && fb.text.length > 5, 'an activity that is not in the pack: a notice, no frame');
-  const off = await p.evaluate(() => { window.NOEMA_CONFIG.activities = { 'html-app@1': false }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'alias-lab' })); const r = { img: !!m.querySelector('.act-fallback img'), text: m.querySelector('.act-fbtext')?.textContent || '', frame: !!m.querySelector('iframe') }; delete window.NOEMA_CONFIG.activities; return r; });
+  const off = await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); window.NOEMA_CONFIG.activities = { 'html-app@1': false }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'alias-lab' })); const r = { img: !!m.querySelector('.act-fallback img'), text: m.querySelector('.act-fbtext')?.textContent || '', frame: !!m.querySelector('iframe') }; delete window.NOEMA_CONFIG.activities; return r; });
   ok(off.img && /3 Hz/.test(off.text) && !off.frame, 'runtime switched off: the fallback picture and text instead');
   // the subject read in a translation (SUBJ.language fr, sourceLanguage en): the fallback's words come from fallback.i18n.fr.text
-  const offFr = await p.evaluate(() => { const a = ACT.ITEMS['alias-lab'], was = [a.fallback, SUBJ.language, SUBJ.sourceLanguage]; a.fallback = { ...a.fallback, i18n: { fr: { text: 'Le repliement à 3 Hz (texte français)' } } };
+  const offFr = await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['alias-lab'], was = [a.fallback, SUBJ.language, SUBJ.sourceLanguage]; a.fallback = { ...a.fallback, i18n: { fr: { text: 'Le repliement à 3 Hz (texte français)' } } };
     window.NOEMA_CONFIG.activities = { 'html-app@1': false }; SUBJ.language = 'fr'; SUBJ.sourceLanguage = 'en';
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'alias-lab' })); const fr = m.querySelector('.act-fbtext')?.textContent || '';
     SUBJ.sourceLanguage = undefined; m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'alias-lab' })); const own = m.querySelector('.act-fbtext')?.textContent || '';
     [a.fallback, SUBJ.language, SUBJ.sourceLanguage] = was; delete window.NOEMA_CONFIG.activities; return { fr, own }; });
   ok(/texte français/.test(offFr.fr) && /3 Hz/.test(offFr.own) && !/texte français/.test(offFr.own), 'a translated subject shows fallback.i18n.<its language>.text; the pack in its own language keeps fallback.text ' + JSON.stringify(offFr));
   // a hostile twin: the same bundle with an endless loop after 1 s
-  await p.evaluate(() => {
+  await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act();
     const a = ACT.ITEMS['alias-lab'];
     ACT.ITEMS['alias-hog'] = { ...a, id: 'alias-hog', sha256: null, html: a.html.replace('</body>', '<script>setTimeout(function(){ var x = 0; while (true) { x++; } }, 800);</script></body>') };
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'alias-hog' }));
@@ -175,7 +175,7 @@ async function run(name) {
   ok(await until(() => p.evaluate(() => !!document.querySelector('main iframe.act-frame'))), 'Restart mounts it again');
   ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
   console.log('— code the loop guard never saw cannot run');
-  await p.evaluate(() => { const a = ACT.ITEMS['alias-lab'];
+  await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['alias-lab'];
     ACT.ITEMS['evade'] = { ...a, id: 'evade', sha256: null, html: a.html.replace('</body>', '<b id="x" data-k="1"></b><script>setTimeout(function(){ var s = document.createElement("script"); s.textContent = "document.body.dataset.dyn = 1"; document.body.append(s); var b = document.getElementById("x"); b.setAttribute("onclick", "document.body.dataset.inl = 1"); b.click(); try { eval("document.body.dataset.ev = 1"); } catch (e) {} try { (new Function("document.body.dataset.fn = 1"))(); } catch (e) {} document.body.dataset.done = 1; }, 200);</script></body>') };
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'evade' })); scrollTo(0, 0); });
   let ev = null; await until(async () => { const g = actFrame(p, () => true); ev = g && await g.evaluate(() => ({ ...document.body.dataset })); return ev && ev.done; });
@@ -185,7 +185,7 @@ async function run(name) {
   hits.length = 0;
   for (const [k, js] of Object.entries({ replace: `location.replace('${BEACON}?replace')`, href: `location.href='${BEACON}?href'`, anchor: `var a=document.createElement('a');a.href='${BEACON}?anchor';document.body.append(a);a.click()`,
     meta: `var m=document.createElement('meta');m.httpEquiv='refresh';m.content='0;url=${BEACON}?meta';document.head.append(m)`, open: `window.open('${BEACON}?open')`, data: `location.href='data:text/html,<img src=${BEACON}?data>'` })) {
-    await p.evaluate(([k, js]) => { const a = ACT.ITEMS['alias-lab']; ACT.ITEMS['nav-' + k] = { ...a, id: 'nav-' + k, sha256: null, html: a.html.replace('</body>', '<script>setTimeout(function(){' + js + '},300);</script></body>') };
+    await p.evaluate(([k, js]) => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['alias-lab']; ACT.ITEMS['nav-' + k] = { ...a, id: 'nav-' + k, sha256: null, html: a.html.replace('</body>', '<script>setTimeout(function(){' + js + '},300);</script></body>') };
       const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'nav-' + k })); scrollTo(0, 0); }, [k, js]);
     await wait(1800);
   }
@@ -216,7 +216,7 @@ async function appEngines(p, ctx, E) {
       terminate() { window.__wt++; return super.terminate(); } };
     window.__release = () => { window.__hold = false; for (const [w, data] of window.__held.splice(0)) { const e = new MessageEvent('message', { data }); e.__again = true; w.dispatchEvent(e); } }; });
   const mount = async (it) => {
-    await p.evaluate(it => { ACT.ITEMS[it.id] = it; const m = document.querySelector('main'); m.innerHTML = ''; ACT.sweep(); m.append(interactiveBlock({ t: 'interactive', activity: it.id })); scrollTo(0, 0); }, it);
+    await p.evaluate(it => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); ACT.ITEMS[it.id] = it; const m = document.querySelector('main'); m.innerHTML = ''; ACT.sweep(); m.append(interactiveBlock({ t: 'interactive', activity: it.id })); scrollTo(0, 0); }, it);
     if (!await until(() => p.evaluate(() => !!document.querySelector('main iframe.act-frame')), 3000)) { const b = p.locator('main .act-bar button'); if (await b.count()) await b.first().click({ timeout: 5000 }).catch(() => {}); }
     let g = null; await until(async () => { g = actFrame(p, () => true); return g && await g.evaluate(() => !!document.body.getAttribute('data-best')); }, 15000); return g;
   };
@@ -259,14 +259,14 @@ async function appEngines(p, ctx, E) {
   ok(codes.check.length >= 1 && codes.spec[0] === 'spec' && codes.spec[1] >= 1, 'check(spec) → the engine\'s own problems; run on a bad model is refused with code spec and the problems ' + JSON.stringify([codes.check, codes.spec]));
   ok(codes.undeclared[0] === 'undeclared' && codes.inputs[0] === 'inputs' && codes.clone[0] === 'spec', 'an engine the entry does not list, bad inputs and a spec that is not plain data are refused with their codes ' + JSON.stringify([codes.undeclared, codes.inputs, codes.clone]));
   ok(JSON.stringify(codes.queue) === '[5,"superseded",5]' && await p.evaluate(() => window.__wn) === 1, 'one run at a time and one waiting (the middle one is superseded); another model reuses the same Worker ' + JSON.stringify(codes.queue));
-  await p.evaluate(() => { document.querySelector('main').innerHTML = ''; ACT.sweep(); }); await wait(200);
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); document.querySelector('main').innerHTML = ''; ACT.sweep(); }); await wait(200);
   ok(await p.evaluate(() => window.__wt) >= 1, 'unmounted: the engine\'s Worker is ended');
-  await p.evaluate(it => { ACT.ITEMS['cr-warp'] = { ...it, id: 'cr-warp', engines: ['graph@1', 'warp@1'] }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'cr-warp' })); scrollTo(0, 0); }, item);
+  await p.evaluate(it => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); ACT.ITEMS['cr-warp'] = { ...it, id: 'cr-warp', engines: ['graph@1', 'warp@1'] }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'cr-warp' })); scrollTo(0, 0); }, item);
   ok(await until(() => p.evaluate(() => !document.querySelector('main iframe') && /A to G/.test(document.querySelector('main .act-fbtext')?.textContent || '')), 6000), 'a mini-app that needs an engine this app lacks shows its fallback');
   await p.setViewportSize({ width: 320, height: 800 });
   f = await mount({ ...item, id: 'cr-320' });
   ok(f && await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelectorAll('#moves button').length > 0), '320 px: the mini-game fits without sideways scrolling');
-  await p.evaluate(() => { document.querySelector('main').innerHTML = ''; ACT.sweep(); window.Worker = window.__W; });
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); document.querySelector('main').innerHTML = ''; ACT.sweep(); window.Worker = window.__W; });
   await p.setViewportSize({ width: 1280, height: 900 });
   ok(!E.length, 'no page errors ' + JSON.stringify(E.slice(0, 3)));
 }
@@ -287,10 +287,10 @@ async function wasmApp(p, ctx, E) {
   ok(/0[.,]05/.test((await ro())[0]) && /6\d[.,]\d\s*%/.test((await ro())[1]), `the start values: ζ = 0.05, about 61 % of the energy left (${(await ro()).join(' · ')})`);
   await p.evaluate(s => { const e = document.querySelector(s + ' [data-param="c"]'); e.value = '1.6'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, SEL);
   ok(await until(async () => /^2[.,][0-4]\s*%/.test((await ro())[1])), 'c = 1.6: the module recomputes — about 2 % left ' + (await ro())[1]);
-  ok(await until(() => p.evaluate(() => S.act?.['blk:ch01-s01:wasm-oscillator']?.data?.values?.c === 1.6)), 'the state is saved (S.act)');
+  ok(await until(() => p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.act?.['blk:ch01-s01:wasm-oscillator']?.data?.values?.c === 1.6; })), 'the state is saved (S.act)');
 
   console.log('— wasm-module@1: the sim exercise');
-  const card = async () => { await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e908']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300);
+  const card = async () => { await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e908']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300);
     return until(() => p.evaluate(() => !!document.querySelector('#T .sim-ro dd')?.textContent)); };
   const setC = v => p.evaluate(v => { const e = document.querySelector('#T [data-param="c"]'); e.value = String(v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
   ok(await card(), 'the exercise card mounts the module');
@@ -298,15 +298,15 @@ async function wasmApp(p, ctx, E) {
   ok(await p.evaluate(() => { const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.bad') && /1 of 2|1 \/ 2/.test(c.querySelector('.act-checks-sum')?.textContent || ''); }), 'c = 1 (about 8 % left) is graded wrong: 1 of 2 conditions met');
   await card(); await setC(1.6); await computed(p); await p.click('#T button:has-text("Check")'); await wait(300);
   ok(await p.evaluate(() => { const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.ok'); }), 'c = 1.6 is graded right');
-  ok(await p.evaluate(() => S.att?.['ch01-e908']?.result?.passed === true && S.att['ch01-e908'].events.length >= 1), 'the attempt is saved (S.att)');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.att?.['ch01-e908']?.result?.passed === true && S.att['ch01-e908'].events.length >= 1; }), 'the attempt is saved (S.att)');
 
   console.log('— wasm-module@1: refused and runaway modules');
   const bad = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'wasm', 'forbidden.wasm'));
-  await p.evaluate(([b64, sha]) => { const a = ACT.ITEMS['wasm-oscillator']; ACT.ITEMS['osc-bad'] = { ...a, id: 'osc-bad', wasm: b64, sha256: sha, bytes: atob(b64).length };
+  await p.evaluate(([b64, sha]) => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['wasm-oscillator']; ACT.ITEMS['osc-bad'] = { ...a, id: 'osc-bad', wasm: b64, sha256: sha, bytes: atob(b64).length };
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'osc-bad' })); scrollTo(0, 0); }, [bad.toString('base64'), require('crypto').createHash('sha256').update(bad).digest('hex')]);
   await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-fallback') && !document.querySelector('main .sim') && document.querySelector('main .act-note').textContent.length > 0 && !document.querySelector('main .act-bar button'))), 'a module that imports env.fetch_url: the fallback, no Restart (refused before it is instantiated)');
-  await p.evaluate(() => { const a = ACT.ITEMS['wasm-oscillator']; ACT.ITEMS['osc-spin'] = { ...a, id: 'osc-spin', spec: { ...a.spec, model: { ...a.spec.model, step: 'spin' } } };
+  await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['wasm-oscillator']; ACT.ITEMS['osc-spin'] = { ...a, id: 'osc-spin', spec: { ...a.spec, model: { ...a.spec.model, step: 'spin' } } };
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'osc-spin' })); scrollTo(0, 0); });
   await startIfParked(p, 'main .act');
   const t0 = Date.now();
@@ -320,11 +320,11 @@ async function wasmApp(p, ctx, E) {
 async function xapiApp(p, ctx, E) {
   console.log('— xAPI: the export');
   const E0 = E.length;
-  const item = await p.evaluate(() => { const it = NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.export')); return it ? { label: it.label, sub: it.sub } : null; });
+  const item = await p.evaluate(() => { const { tE } = NoemaCore.studyUi.subject(); const it = NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.export')); return it ? { label: it.label, sub: it.sub } : null; });
   ok(item && /xAPI/.test(item.label) && item.sub, 'the subject\'s ⋮ menu has the quiet item "Export learning record (xAPI)" ' + JSON.stringify(item));
   // a learner reading the subject in another language: SUBJ carries its translated name (subject.i18n), the chapters stay the pack's own
-  const own = await p.evaluate(() => { window.__subjTitle = SUBJ.title; SUBJ.title = 'Titre traduit (fr)'; return Noema.pack.subject.title; });
-  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.evaluate(() => NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.export')).run())]);
+  const own = await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); window.__subjTitle = SUBJ.title; SUBJ.title = 'Titre traduit (fr)'; return Noema.pack.subject.title; });
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.evaluate(() => { const { tE } = NoemaCore.studyUi.subject(); return NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.export')).run(); })]);
   const file = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
   ok(JSON.stringify(file).includes(own) && !JSON.stringify(file).includes('Titre traduit'), 'the record names the course as the pack does (its own title with its own chapters), not the translated name of the UI');
   ok(dl.suggestedFilename() === 'demo-activities.xapi.json' && file.format === 'noema.xapi-export/v1' && file.statements.length >= 5, `a JSON file is downloaded: ${dl.suggestedFilename()}, ${file.statements?.length} statements`);
@@ -333,9 +333,9 @@ async function xapiApp(p, ctx, E) {
   ok(file.statements.some(s => /passed|failed/.test(s.verb.id) && /ch01-e908/.test(s.object.id)) && file.statements.some(s => /answered/.test(s.verb.id) || /attempted/.test(s.verb.id)), 'the wasm exercise\'s result and the other attempts are in it');
   ok(await p.evaluate(async f => (await NoemaCore.xapi.load()).validateAll(f.statements).length === 0, file), 'the statements are valid xAPI 1.0.3 (NoemaCore.xapi validateAll)');
   console.log('— cmi5: the course package');
-  const c5 = await p.evaluate(() => { const it = NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.cmi5')); return it ? { sub: it.sub, icon: it.icon } : null; });
+  const c5 = await p.evaluate(() => { const { tE } = NoemaCore.studyUi.subject(); const it = NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.cmi5')); return it ? { sub: it.sub, icon: it.icon } : null; });
   ok(c5 && c5.sub && c5.icon === 'download', 'next to it, the quiet item "Course package for an LMS (cmi5)" ' + JSON.stringify(c5));
-  const [dz] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.evaluate(() => NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.cmi5')).run())]);
+  const [dz] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.evaluate(() => { const { tE } = NoemaCore.studyUi.subject(); return NoemaCore.studyUi.current().inspect.subjectMenu().find(x => x && x.label === tE('engine.xapi.cmi5')).run(); })]);
   const zbytes = require('fs').readFileSync(await dz.path());
   const xml = await p.evaluate(async b64 => { const z = await JSZip.loadAsync(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return { names: Object.keys(z.files), xml: await z.file('cmi5.xml')?.async('string') }; }, zbytes.toString('base64'));
   const base = file.pack.activityBase;
@@ -343,7 +343,7 @@ async function xapiApp(p, ctx, E) {
     && (xml.xml || '').includes(`<course id="${base}">`) && (xml.xml || '').includes(`<au id="${base}au/ch01"`) && /\?subject=demo-activities#\/ch\/ch01/.test(xml.xml || ''),
     `a .zip with cmi5.xml: the course and one AU per chapter, with the same ids as the xAPI record (${dz.suggestedFilename()}, ${xml.names})`);
   ok((xml.xml || '').includes(own) && !(xml.xml || '').includes('Titre traduit'), 'cmi5.xml names the course as the pack does, not the translated name');
-  await p.evaluate(() => { SUBJ.title = window.__subjTitle; });
+  await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); SUBJ.title = window.__subjTitle; });
   ok(E.length === E0, 'no page errors ' + JSON.stringify(E.slice(E0, E0 + 3)));
 }
 
@@ -353,16 +353,16 @@ async function xapiApp(p, ctx, E) {
 async function embedApp(p, ctx, E) {
   console.log('— external-embed@1: off by default');
   const E0 = E.length;
-  ok(await p.evaluate(async () => !(await ACT.runtime('external-embed@1')) && !ACT.hasRuntime('external-embed@1') && !ACT.caps().has('runtime:external-embed@1')), 'the runtime is off in config (the app lacks runtime:external-embed@1)');
+  ok(await p.evaluate(async () => { const ACT = NoemaCore.studyUi.act(); return !(await ACT.runtime('external-embed@1')) && !ACT.hasRuntime('external-embed@1') && !ACT.caps().has('runtime:external-embed@1'); }), 'the runtime is off in config (the app lacks runtime:external-embed@1)');
   const reqs = []; await ctx.route('https://phet.colorado.edu/**', r => { reqs.push(r.request().url()); r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>fake PhET</title><p id="sim">Ohm</p>' }); });
   await ctx.addInitScript(() => { let v; Object.defineProperty(window, 'NOEMA_CONFIG', { configurable: true, get: () => v, set: x => { v = x; if (x && typeof x === 'object') x.activities = Object.assign({}, x.activities, { 'external-embed@1': true }); } }); });
   await p.reload(); await wait(1500);
-  ok(await p.evaluate(async () => ACT.caps().has('runtime:external-embed@1') && !ACT.loadedRuntime('external-embed@1') && (await ACT.runtime('external-embed@1'))?.id === 'external-embed@1' && !!ACT.loadedRuntime('external-embed@1')), 'switched on (NOEMA_CONFIG.activities["external-embed@1"] = true): the app has runtime:external-embed@1, and ACT.runtime loads it (NoemaCore.runtimes, build/runtimes.js) and registers it');
+  ok(await p.evaluate(async () => { const ACT = NoemaCore.studyUi.act(); return ACT.caps().has('runtime:external-embed@1') && !ACT.loadedRuntime('external-embed@1') && (await ACT.runtime('external-embed@1'))?.id === 'external-embed@1' && !!ACT.loadedRuntime('external-embed@1'); }), 'switched on (NOEMA_CONFIG.activities["external-embed@1"] = true): the app has runtime:external-embed@1, and ACT.runtime loads it (NoemaCore.runtimes, build/runtimes.js) and registers it');
   const ITEM = { id: 'ohm-phet', runtime: 'external-embed@1', stateVersion: 1, provider: 'phet', url: 'https://phet.colorado.edu/sims/html/ohms-law/latest/ohms-law_all.html',
     credit: 'PhET Interactive Simulations, University of Colorado Boulder · Ohm’s Law · CC-BY-4.0 · https://phet.colorado.edu', license: 'CC-BY-4.0', height: 480,
     fallback: { media: 'alias-lab-still', text: 'Ohm’s law: the current through a resistor grows with the voltage and falls with the resistance, I = V / R.' }, strings: { en: { title: 'Ohm’s law simulation', why: 'Move V and R and watch I.' } } };
-  const mountBlk = () => p.evaluate(a => { ACT.ITEMS[a.id] = a; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: a.id })); scrollTo(0, 0); }, ITEM);
-  await p.evaluate(() => { const o = Object.assign({}, S.settings.embedOk); delete o.phet; S.settings.embedOk = o; save(); }); await mountBlk(); await startIfParked(p, 'main .act');
+  const mountBlk = () => p.evaluate(a => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); ACT.ITEMS[a.id] = a; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: a.id })); scrollTo(0, 0); }, ITEM);
+  await p.evaluate(() => { const { S, save } = NoemaCore.studyUi.subject(); const o = Object.assign({}, S.settings.embedOk); delete o.phet; S.settings.embedOk = o; save(); }); await mountBlk(); await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-embed-card'))), 'the card comes first');
   const cardT = await p.evaluate(() => document.querySelector('main .act-embed-card').textContent);
   ok(/needs the network/.test(cardT) && /cookies/.test(cardT) && /Open PhET/.test(cardT) && /CC-BY-4\.0/.test(cardT) && /terms/.test(cardT), 'the card: what opens, network and cookies, the credit and licence, the terms, Open PhET');
@@ -372,7 +372,7 @@ async function embedApp(p, ctx, E) {
   const fr = await p.$eval('main iframe.act-embed-frame', f => ({ sandbox: f.getAttribute('sandbox'), ref: f.getAttribute('referrerpolicy'), csp: (f.srcdoc.match(/frame-src [^;"]+/) || [''])[0], scripts: /<script/i.test(f.srcdoc), allow: f.getAttribute('allow') }));
   ok(fr.sandbox === 'allow-scripts allow-same-origin' && fr.ref === 'no-referrer' && fr.csp === 'frame-src https://phet.colorado.edu' && !fr.scripts && /camera 'none'/.test(fr.allow), 'the frames: the provider\'s tokens only, no referrer, the wrapper has no scripts and frames only the provider ' + JSON.stringify(fr));
   ok(reqs.every(u => u.startsWith('https://phet.colorado.edu/sims/html/ohms-law/')) && await p.evaluate(() => /PhET/.test(document.querySelector('main .act-embed-credit')?.textContent || '')), 'only the allowed URL is requested; the credit stays under the frame');
-  ok(await p.evaluate(() => !!S.settings.embedOk?.phet && Object.keys(S.settings.embedOk).includes('phet')), 'the choice is remembered (S.settings.embedOk, an account setting)');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return !!S.settings.embedOk?.phet && Object.keys(S.settings.embedOk).includes('phet'); }), 'the choice is remembered (S.settings.embedOk, an account setting)');
   await mountBlk(); await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main iframe.act-embed-frame') && !document.querySelector('main .act-embed-card'))), 'next time it opens without the card');
 
@@ -383,7 +383,7 @@ async function embedApp(p, ctx, E) {
   const row = await p.evaluate(() => { const r = document.querySelector('[data-embed-consent]'); return { text: r.textContent, tip: !!r.querySelector('.tip, [title], button[aria-label]'), btns: r.querySelectorAll('button').length }; });
   ok(/PhET/.test(row.text) && /Ask again/.test(row.text) && row.btns >= 1, 'the line names PhET, has its ⓘ and "Ask again" ' + JSON.stringify(row));
   await p.click('[data-embed-consent] button:has-text("Ask again")'); await wait(300);
-  ok(await p.evaluate(() => !document.querySelector('[data-embed-consent]') && Object.keys(S.settings.embedOk || {}).length === 0 && !S.settings.embedOk?.phet), '"Ask again" forgets the choice, and the line goes away');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return !document.querySelector('[data-embed-consent]') && Object.keys(S.settings.embedOk || {}).length === 0 && !S.settings.embedOk?.phet; }), '"Ask again" forgets the choice, and the line goes away');
   await mountBlk(); await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-embed-card'))), 'the card asks again');
   await p.evaluate(async () => { const m = document.querySelector('main'); m.innerHTML = ''; const b = document.createElement('div'); m.append(b); await NoemaCore.accountUi.view('backup', b, { close: () => { }, tutor: NoemaCore.studyUi.currentTutor() }); for (let i = 0; i < 60 && !b.querySelector('details.accsec'); i++) await new Promise(r => setTimeout(r, 50)); });
@@ -391,24 +391,24 @@ async function embedApp(p, ctx, E) {
 
   console.log('— external-embed@1: a card holds no live slot');
   // two simulations hold both live slots (1280 px: at most 2); the card (no frame yet) parks neither; Open makes it live, and then one is parked
-  await p.evaluate(a => { ACT.ITEMS[a.id] = a; const m = document.querySelector('main'); m.innerHTML = '';
+  await p.evaluate(a => { const ACT = NoemaCore.studyUi.act(); ACT.ITEMS[a.id] = a; const m = document.querySelector('main'); m.innerHTML = '';
     for (const id of ['s1', 's2', 'e1']) { const d = document.createElement('div'); d.id = 'live-' + id; m.append(d); }
     window.__live = { s1: ACT.mount(document.getElementById('live-s1'), 'rc-lowpass', { place: 'live-1', start: true }), s2: ACT.mount(document.getElementById('live-s2'), 'rc-lowpass', { place: 'live-2', start: true }) }; }, ITEM);
-  ok(await until(() => p.evaluate(() => document.querySelectorAll('main .sim').length === 2 && ACT.LIVE.length === 2)), 'two simulations run: both live slots are taken');
-  await p.evaluate(() => { window.__live.e1 = ACT.mount(document.getElementById('live-e1'), 'ohm-phet', { start: true }); });
+  ok(await until(() => p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return document.querySelectorAll('main .sim').length === 2 && ACT.LIVE.length === 2; })), 'two simulations run: both live slots are taken');
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); window.__live.e1 = ACT.mount(document.getElementById('live-e1'), 'ohm-phet', { start: true }); });
   ok(await until(() => p.evaluate(() => !!document.querySelector('#live-e1 .act-embed-card'))), 'the outside activity shows its card');
-  ok(await p.evaluate(() => ACT.LIVE.length === 2 && !ACT.LIVE.includes(__live.e1) && document.querySelectorAll('main .sim').length === 2 && !document.querySelector('#live-s1 .act-bar .btn.primary, #live-s2 .act-bar .btn.primary')),
+  ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.LIVE.length === 2 && !ACT.LIVE.includes(__live.e1) && document.querySelectorAll('main .sim').length === 2 && !document.querySelector('#live-s1 .act-bar .btn.primary, #live-s2 .act-bar .btn.primary'); }),
     'the card does not count toward the live activities: both simulations keep running (none parked)');
   await p.click('#live-e1 .act-embed-open');
-  ok(await until(() => p.evaluate(() => !!document.querySelector('#live-e1 iframe.act-embed-frame') && ACT.LIVE.includes(__live.e1) && ACT.LIVE.length === 2 && document.querySelectorAll('main .sim').length === 1)),
-    'Open: the frame is live now, and the older simulation is parked to make room ' + JSON.stringify(await p.evaluate(() => ({ live: ACT.LIVE.length, sims: document.querySelectorAll('main .sim').length }))));
-  await p.evaluate(() => { for (const s of Object.values(__live)) s.destroy(); document.querySelector('main').innerHTML = ''; { const o = Object.assign({}, S.settings.embedOk); delete o.phet; S.settings.embedOk = o; save(); } });
+  ok(await until(() => p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return !!document.querySelector('#live-e1 iframe.act-embed-frame') && ACT.LIVE.includes(__live.e1) && ACT.LIVE.length === 2 && document.querySelectorAll('main .sim').length === 1; })),
+    'Open: the frame is live now, and the older simulation is parked to make room ' + JSON.stringify(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ({ live: ACT.LIVE.length, sims: document.querySelectorAll('main .sim').length }); })));
+  await p.evaluate(() => { const { S, save } = NoemaCore.studyUi.subject(); for (const s of Object.values(__live)) s.destroy(); document.querySelector('main').innerHTML = ''; { const o = Object.assign({}, S.settings.embedOk); delete o.phet; S.settings.embedOk = o; save(); } });
 
   console.log('— external-embed@1: offline, and never graded');
   await ctx.setOffline(true); await mountBlk(); await startIfParked(p, 'main .act');
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-fallback') && /offline/i.test(document.querySelector('main .act-note').textContent) && /Restart/.test(document.querySelector('main .act-bar').textContent))), 'offline: the fallback, "needs the network", and Restart (to try again)');
   await ctx.setOffline(false);
-  await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; ACT.mount(m, 'ohm-phet', { ex: { id: 'ch01-e999', type: 'sim', activity: 'ohm-phet', grade: { mode: 'reported' } }, start: true }); });
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); const m = document.querySelector('main'); m.innerHTML = ''; ACT.mount(m, 'ohm-phet', { ex: { id: 'ch01-e999', type: 'sim', activity: 'ohm-phet', grade: { mode: 'reported' } }, start: true }); });
   ok(await until(() => p.evaluate(() => !!document.querySelector('main .act-fallback') && /not on the list/.test(document.querySelector('main .act-note').textContent) && !document.querySelector('main .act-bar button'))), 'mounted as an exercise: refused (explore only), the fallback, no Restart');
   await ctx.unroute('https://phet.colorado.edu/**');
   ok(E.length === E0, 'no page errors ' + JSON.stringify(E.slice(E0, E0 + 3)));
@@ -444,19 +444,19 @@ async function simSpec(p, ctx, E) {
   await p.locator(SEL + ' input.sim-num[data-param="R"]').fill('1600'); await p.locator(SEL + ' input.sim-num[data-param="R"]').press('Tab'); await wait(150);
   r0 = await ro();
   ok(/995\s*Hz/.test(r0[0]) && /0[.,]5\s*%/.test(r0[2]), `typing R = 1600 Ω: fc ≈ 995 Hz, 0.5 % from the target (${r0[0]} · ${r0[2]})`);
-  ok(await until(() => p.evaluate(() => S.act?.['blk:ch01-s01:rc-lowpass']?.data?.values?.R === 1600)), 'the values are saved (S.act)');
+  ok(await until(() => p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.act?.['blk:ch01-s01:rc-lowpass']?.data?.values?.R === 1600; })), 'the values are saved (S.act)');
   await p.reload(); await wait(1200);
   ok(await openSec() && /995\s*Hz/.test((await ro())[0]) && await p.locator(SEL + ' input.sim-num[data-param="R"]').inputValue() === '1600', 'after a reload the saved values come back');
   // Reset puts the defaults back
   await p.locator(SEL + ' .sim-foot button').click();
   ok(await until(async () => /339\s*Hz/.test((await ro())[0])), 'Reset brings back the defaults ' + JSON.stringify((await ro())[0]));
   // pause (the block left the screen): nothing is computed until resume
-  await p.evaluate(() => ACT.LIVE.find(s => s.act.id === 'rc-lowpass').send('pause'));
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.LIVE.find(s => s.act.id === 'rc-lowpass').send('pause'); });
   await p.locator(SEL + ' input.sim-num[data-param="R"]').fill('2000'); await p.locator(SEL + ' input.sim-num[data-param="R"]').press('Tab'); await wait(100);
   const paused = (await ro())[0];
-  await p.evaluate(() => ACT.LIVE.find(s => s.act.id === 'rc-lowpass').send('resume')); await wait(100);
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.LIVE.find(s => s.act.id === 'rc-lowpass').send('resume'); }); await wait(100);
   ok(/339\s*Hz/.test(paused) && /796\s*Hz/.test((await ro())[0]), `paused: no new results (${paused}); resumed: computed (${(await ro())[0]})`);
-  ok(await p.evaluate(() => ACT.LIVE.length <= 2), 'the live limit counts sim-spec activities too (at most 2 on a wide screen)');
+  ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.LIVE.length <= 2; }), 'the live limit counts sim-spec activities too (at most 2 on a wide screen)');
 
   console.log('— full screen: an app taller than the screen scrolls, never cut off (the two plots of rc-lowpass)');
   for (const [w, hh] of [[1280, 700], [320, 640]]) {
@@ -490,31 +490,31 @@ async function simSpec(p, ctx, E) {
   await p.emulateMedia({ colorScheme: 'light' }); await wait(200);
 
   console.log('— sim-spec@1: the sim exercise (checks grader)');
-  const card = async () => { await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e901']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await until(() => p.evaluate(() => !!document.querySelector('#T .sim .sim-ro dd')?.textContent)); };
+  const card = async () => { await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e901']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await until(() => p.evaluate(() => !!document.querySelector('#T .sim .sim-ro dd')?.textContent)); };
   const setR = async v => { const n = p.locator('#T input.sim-num[data-param="R"]'); await n.fill(String(v)); await n.press('Tab'); await computed(p); };
   const check = async () => { await p.click('#T button:has-text("Check")'); await wait(300); };
   await card();
-  ok(await p.evaluate(() => !!EX['ch01-e901'] && !document.querySelector('#T iframe')), 'the sim exercise with a sim-spec activity is shown');
+  ok(await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); return !!EX['ch01-e901'] && !document.querySelector('#T iframe'); }), 'the sim exercise with a sim-spec activity is shown');
   await check();
   ok(await p.evaluate(() => !document.getElementById('T')._locked()), 'Check before the learner changed anything does not grade');
   const hint = p.locator('#T .act-hints').locator('..').locator('button:has-text("Hint")');
   await hint.click(); ok(await p.locator('#T .act-hints .fb').count() === 1, 'a hint is shown');
   await setR(4710); await check();
-  const bad = await p.evaluate(() => { const c = document.getElementById('T'); return { locked: c._locked(), bad: !!c.querySelector('.explain.bad'), list: [...c.querySelectorAll('.act-checks li')].map(l => l.className + ':' + l.textContent), sum: c.querySelector('.act-checks-sum')?.textContent, att: S.att?.['ch01-e901'] }; });
+  const bad = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return { locked: c._locked(), bad: !!c.querySelector('.explain.bad'), list: [...c.querySelectorAll('.act-checks li')].map(l => l.className + ':' + l.textContent), sum: c.querySelector('.act-checks-sum')?.textContent, att: S.att?.['ch01-e901'] }; });
   ok(bad.locked && bad.bad && bad.list.length === 2 && /^bad:/.test(bad.list[0]) && /^ok:/.test(bad.list[1]) && /1 of 2 conditions/.test(bad.sum), `R = 4.71 kΩ (≈ 338 Hz) is graded wrong; the conditions are listed ${JSON.stringify(bad.list)} · ${bad.sum}`);
   ok(bad.att?.result?.passed === false && Math.abs(bad.att.result.score - 0.25 * 0.85) < 1e-6 && bad.att.hints === 1 && bad.att.events.length >= 1, `the attempt is saved: share 1/4 (weights 3 + 1) × 0.85 for the hint = ${bad.att?.result?.score}`);
   await card(); await setR(1600); await check();
-  let good = await p.evaluate(() => { const c = document.getElementById('T'); return { ok: !!c.querySelector('.explain.ok'), reveal: /995 Hz/.test(c.textContent), score: S.att?.['ch01-e901']?.result?.score }; });
+  let good = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return { ok: !!c.querySelector('.explain.ok'), reveal: /995 Hz/.test(c.textContent), score: S.att?.['ch01-e901']?.result?.score }; });
   ok(good.ok && good.reveal && good.score === 1, `R = 1.6 kΩ is graded right (score ${good.score}), and the reveal is shown`);
   await card(); await hint.click(); await setR(1600); await check();
   await wait(2300);   // the earlier cards' sessions are torn down meanwhile (the watchdog sees they left the page): they must not overwrite this attempt
-  good = await p.evaluate(() => ({ ok: !!document.querySelector('#T .explain.ok'), score: S.att?.['ch01-e901']?.result?.score, hints: S.att?.['ch01-e901']?.hints }));
+  good = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return ({ ok: !!document.querySelector('#T .explain.ok'), score: S.att?.['ch01-e901']?.result?.score, hints: S.att?.['ch01-e901']?.hints }); });
   ok(good.ok && Math.abs(good.score - 0.85) < 1e-9 && good.hints === 1, `right after one hint: passed, score × 0.85 = ${good.score}; the attempt stays the last one`);
   await card(); await p.locator('#T input.sim-num[data-param="C"]').fill('0.000001'); await p.locator('#T input.sim-num[data-param="C"]').press('Tab'); await wait(100); await setR(160); await check();
   ok(await p.evaluate(() => !!document.querySelector('#T .explain.bad') && /99\d\s*Hz/.test(document.querySelector('#T .sim-ro dd').textContent)), 'the right fc reached with another C fails the "C stays 100 nF" condition');
 
   console.log('— sim-spec@1: fallbacks and engines');
-  const mountItem = (id, change) => p.evaluate(([id, change]) => {
+  const mountItem = (id, change) => p.evaluate(([id, change]) => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act();
     const a = JSON.parse(JSON.stringify(ACT.ITEMS['rc-lowpass'])); a.id = id; (new Function('a', change))(a); ACT.ITEMS[id] = a;   // (test code in the app page, not pack content)
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: id })); scrollTo(0, 0);
   }, [id, change]);
@@ -529,7 +529,7 @@ async function simSpec(p, ctx, E) {
   st = await fbState(); await p.evaluate(() => { delete window.NOEMA_CONFIG.activities; });
   ok(!st.sim && st.fb, 'runtime sim-spec@1 switched off: the fallback');
   // registerEngine: a tiny test engine (exponential decay, a time series) in a worker; and one whose own check refuses the spec
-  await p.evaluate(() => {
+  await p.evaluate(() => { const ACT = NoemaCore.studyUi.act();
     window.__inline = 0;
     const src = "self.noemaEngine = { create: function (spec, o) { return { run: function (x) { var t = [], v = []; for (var i = 0; i <= 200; i++) { var tt = i * x.T / 200; t.push(tt); v.push(x.V0 * Math.exp(-tt / x.tau)); } return { t: t, v: v, vEnd: v[200], seed: o.seed }; } }; } };";
     ACT.registerEngine({ id: 'decay-test@1', workerSource: src, check: spec => spec.model && spec.model.kind === 'decay' ? [] : ['model.kind must be decay'],
@@ -539,13 +539,13 @@ async function simSpec(p, ctx, E) {
     " outputs: [{ id: 't', kind: 'series' }, { id: 'v', kind: 'series' }, { id: 'vEnd', kind: 'scalar' }], readouts: [{ label: 'voltage', expr: 'vEnd', digits: 3 }], plots: [{ kind: 'series', title: 'stepTitle', x: { series: 't', label: 'time', unit: 's' }, y: { min: 0, max: 5, label: 'voltage', unit: 'V' }, series: [{ y: 'v' }] }] };";
   await mountItem('decay', ENG);
   ok(await until(() => p.evaluate(() => /^0[.,]0337/.test(document.querySelector('main .sim-ro dd')?.textContent || ''))), 'an engine from registerEngine computes the outputs (5·e^−5 = 0.0337 V at the end)');
-  const dk2 = await p.evaluate(() => ({ d: document.querySelector('main .sim-plot path.sim-line')?.getAttribute('d') || '', inline: window.__inline, caps: ACT.caps().has('engine:decay-test@1') }));
+  const dk2 = await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ({ d: document.querySelector('main .sim-plot path.sim-line')?.getAttribute('d') || '', inline: window.__inline, caps: ACT.caps().has('engine:decay-test@1') }); });
   ok(dk2.d.split('L').length > 150 && dk2.caps, `its time series is plotted (${dk2.d.split('L').length} points); the app lists engine:decay-test@1 among its capabilities`);
   ok(dk2.inline === 0, `the engine with workerSource ran in a Worker (inline runs: ${dk2.inline})`);
   await p.locator('main input.sim-num[data-param="tau"]').fill('2.5'); await p.locator('main input.sim-num[data-param="tau"]').press('Tab');
   ok(await until(() => p.evaluate(() => /^0[.,]677/.test(document.querySelector('main .sim-ro dd')?.textContent || ''))), 'a new input runs the engine again (τ = 2.5 s → 0.677 V)');
   // the checks grader never reads older results: while the engine still computes the latest inputs, values() is null
-  const stale = await p.evaluate(async () => {
+  const stale = await p.evaluate(async () => { const ACT = NoemaCore.studyUi.act();
     const src = "self.noemaEngine = { create: function () { return { run: function (x) { var t0 = Date.now(); while (Date.now() - t0 < 400) { } return { vEnd: x.tau }; } }; } };";
     ACT.registerEngine({ id: 'slow-test@1', workerSource: src, create() { const f = {}; (new Function('self', src))(f); return f.noemaEngine.create(); } });
     const a = JSON.parse(JSON.stringify(ACT.ITEMS['rc-lowpass'])); a.id = 'slow';
@@ -587,10 +587,10 @@ async function circuit(p, ctx, E) {
   ok(await until(() => p.evaluate(s => /3[.,]1\d\s*V/.test(document.querySelector(s + ' .sim-ro')?.textContent || ''), RT)), 'R = 1 kΩ: the engine (in its worker) gives 3.16 V at 1 ms (63 %)');
   const t1 = await trace();
   ok(t1[1] !== t0[1] && t1[0] === t0[0], 'the slider changes the capacitor trace on the scope, not the input');
-  ok(await p.evaluate(() => ACT.caps().has('engine:circuit-mna@1') && !checkRequires().includes('engine:circuit-mna@1')), 'the app has engine:circuit-mna@1 (that part of pack.requires is met)');
+  ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.caps().has('engine:circuit-mna@1') && !ACT.lacks(Noema.pack.requires).includes('engine:circuit-mna@1'); }), 'the app has engine:circuit-mna@1 (that part of pack.requires is met)');
 
   console.log('— circuit-mna@1: the fault bench (an exercise)');
-  const card = async id => { await p.evaluate(id => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); scrollTo(0, 0); }, id); await until(() => p.evaluate(() => !!document.querySelector('#T .sim-bench'))); };
+  const card = async id => { await p.evaluate(id => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); scrollTo(0, 0); }, id); await until(() => p.evaluate(() => !!document.querySelector('#T .sim-bench'))); };
   const measure = async (m) => {
     const n0 = await p.evaluate(() => document.querySelectorAll('#T .sim-log li').length);
     await p.selectOption('#T [data-bench="instrument"]', m.i);
@@ -612,7 +612,7 @@ async function circuit(p, ctx, E) {
   await measure({ i: 'V', a: 'TP3', b: 'GND' }); await measure({ i: 'V', a: 'LK', b: 'GND' }); await measure({ i: 'V', a: 'LA', b: 'GND' }); await measure({ i: 'I', part: 0 });
   let L = await logs();
   // the same readings from the circuit engine itself (NoemaCore.engines.loaded('circuit-mna@1')): the netlist, the fault ledReversed, the seeded noise of the exercise (seed 7), the same order
-  const want = await p.evaluate(() => { const sp = ACT.ITEMS['led-bench'].spec, s = NoemaCore.engines.loaded('circuit-mna@1').create(sp.model.netlist, { faults: sp.bench.faults.find(f => f.id === 'ledReversed').apply, seed: 7, noise: { rel: sp.model.noise.rel, abs: 0, seed: 7 } });
+  const want = await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); const sp = ACT.ITEMS['led-bench'].spec, s = NoemaCore.engines.loaded('circuit-mna@1').create(sp.model.netlist, { faults: sp.bench.faults.find(f => f.id === 'ledReversed').apply, seed: 7, noise: { rel: sp.model.noise.rel, abs: 0, seed: 7 } });
     return [{ kind: 'V', a: 'TP3', b: 'gnd' }, { kind: 'V', a: '@D1.1', b: 'gnd' }, { kind: 'V', a: '@D1.0', b: 'gnd' }, { kind: 'I', element: 'R1' }].map(q => s.measure(q).value); });
   const close = L.length === 4 && L.every((t, i) => Math.abs(val(t) - want[i]) <= 0.005 * Math.abs(want[i]) + 1e-3);
   ok(close && val(L[0]) > 4.9 && val(L[1]) > 4.9 && Math.abs(val(L[2])) < 0.05, `the multimeter shows the engine's numbers: ${L.join(' · ')} (NoemaCircuit: ${want.map(v => +v.toPrecision(3)).join(' · ')})`);
@@ -621,17 +621,17 @@ async function circuit(p, ctx, E) {
   ok(await p.evaluate(() => !document.getElementById('T')._locked()), 'Check before a diagnosis does not grade');
   sc = await secret(); ok(!sc.id && !sc.verdict && !sc.reveal, 'still hidden after measuring and an early Check');
   await p.selectOption('#T [data-bench="diagnosis"]', '5'); await check();   // "the LED is open": tempting (the LED does not light) but the cathode leg is at 5 V
-  const bad = await p.evaluate(() => { const c = document.getElementById('T'); return { locked: c._locked(), bad: !!c.querySelector('.explain.bad'), dx: c.querySelector('.sim-dx-out')?.className + ': ' + c.querySelector('.sim-dx-out')?.textContent, list: [...c.querySelectorAll('.act-checks li')].map(l => l.className), att: S.att?.['ch01-e903'], dis: c.querySelector('[data-bench="measure"]').disabled }; });
+  const bad = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return { locked: c._locked(), bad: !!c.querySelector('.explain.bad'), dx: c.querySelector('.sim-dx-out')?.className + ': ' + c.querySelector('.sim-dx-out')?.textContent, list: [...c.querySelectorAll('.act-checks li')].map(l => l.className), att: S.att?.['ch01-e903'], dis: c.querySelector('[data-bench="measure"]').disabled }; });
   ok(bad.locked && bad.bad && /bad: Not this one\. The fault was: The LED is soldered the wrong way round/.test(bad.dx) && bad.list.join() === 'bad,ok' && bad.dis, `a wrong diagnosis is graded wrong; only now the bench says what the fault was (${bad.dx}); the bench is locked`);
   ok(bad.att?.result?.passed === false && bad.att.events.filter(e => e.name === 'measure').length === 4 && bad.att.events.some(e => e.name === 'diagnose' && e.data.option === 5), `the attempt keeps the measurements and the diagnosis as events (${bad.att?.events?.length})`);
   await card('ch01-e903');
   await measure({ i: 'V', a: 'TP3', b: 'GND' }); await measure({ i: 'V', a: 'LK', b: 'GND' });
   await p.selectOption('#T [data-bench="diagnosis"]', '6'); await check();
-  const good = await p.evaluate(() => { const c = document.getElementById('T'); return { ok: !!c.querySelector('.explain.ok'), dx: c.querySelector('.sim-dx-out')?.className + ': ' + c.querySelector('.sim-dx-out')?.textContent, score: S.att?.['ch01-e903']?.result?.score }; });
+  const good = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return { ok: !!c.querySelector('.explain.ok'), dx: c.querySelector('.sim-dx-out')?.className + ': ' + c.querySelector('.sim-dx-out')?.textContent, score: S.att?.['ch01-e903']?.result?.score }; });
   ok(good.ok && /ok: Right: The LED is soldered the wrong way round/.test(good.dx) && good.score === 1, `the right diagnosis with 2 measurements is graded right (score ${good.score}): ${good.dx}`);
 
   console.log('— circuit-mna@1: the real instruments (docs/INTERACTIVE_CIRCUIT.md §9.5): meter modes, the scope probe ground, the Bode analyser');
-  const ins0 = await p.evaluate(() => { const b = ACT.ITEMS['led-bench'].spec.bench, o = JSON.stringify(b.instruments);
+  const ins0 = await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); const b = ACT.ITEMS['led-bench'].spec.bench, o = JSON.stringify(b.instruments);
     b.instruments[0].modes = ['dc', 'ac', 'rms'];
     b.instruments.push({ kind: 'scope', tEnd: 0.001, leads: [{ label: 'tp3', lead: 1.5e-7 }, { label: 'gnd', lead: 2e-9 }] }, { kind: 'bode', source: 'V1', fStart: 10, fStop: 1e6, fPoints: 60 }); return o; });
   await card('ch01-e903');
@@ -650,7 +650,7 @@ async function circuit(p, ctx, E) {
   ok(gsel.shown && gsel.n === 2 && gsel.mode, `the scope offers its two ground leads (the voltmeter's modes hidden) ${JSON.stringify(gsel)}`);
   const rms = parseFloat((String(L2[0]).match(/(\d+[.,]\d+)\s*V true RMS/) || [])[1]?.replace(',', '.'));   // 5 V within the bench's noise (model.noise.rel = 0.5 %)
   ok(Math.abs(rms - 5) <= 5 * 0.005 + 0.005 && /\(gnd|GND\)|\(/.test(li[1]) && /dB/.test(L2[2]) && bode.svg && bode.line >= 50 && /Bode/.test(bode.cap), `the readings: RMS on the meter (${L2[0]}), the scope with its lead (${li[1]}), the Bode plot drawn (${bode.line} points): ${L2[2]}`);
-  await p.evaluate(o => { ACT.ITEMS['led-bench'].spec.bench.instruments = JSON.parse(o); }, ins0);
+  await p.evaluate(o => { const ACT = NoemaCore.studyUi.act(); ACT.ITEMS['led-bench'].spec.bench.instruments = JSON.parse(o); }, ins0);
 
   console.log('— circuit-mna@1: the bench as a theory block (explorer)');
   const LB = 'main .act-blk .act[data-activity="led-bench"]';
@@ -662,8 +662,8 @@ async function circuit(p, ctx, E) {
   await until(async () => { const l = await blog(); return l.length === 2 && !/…$/.test(l[1]); });
   const before = await blog();
   ok(before.length === 2 && /Ω|OL/.test(before[1]), `two measurements in the log: ${before.join(' | ')}`);
-  ok(await until(() => p.evaluate(() => (S.act?.['blk:ch01-s01:led-bench']?.data?.bench?.log || []).length === 2)), 'the bench is saved (its device, the log)');
-  const savedJ = await p.evaluate(() => JSON.stringify(S.act['blk:ch01-s01:led-bench'].data.bench));
+  ok(await until(() => p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return (S.act?.['blk:ch01-s01:led-bench']?.data?.bench?.log || []).length === 2; })), 'the bench is saved (its device, the log)');
+  const savedJ = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return JSON.stringify(S.act['blk:ch01-s01:led-bench'].data.bench); });
   ok(!/ledReversed|ledOpen|rOpen|rDrift|openTrace|"fault"/.test(savedJ), 'the saved state does not name the fault either');
   await p.reload(); await wait(1200);
   ok(await openSec(LB) && JSON.stringify(await blog()) === JSON.stringify(before), 'after a reload the same device comes back with its log');
@@ -691,7 +691,7 @@ async function circuit(p, ctx, E) {
   await p.emulateMedia({ colorScheme: 'light' }); await wait(200);
 
   console.log('— circuit-mna@1: the oscilloscope and the logic analyser (a modified item)');
-  await p.evaluate(() => {
+  await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act();
     const a = JSON.parse(JSON.stringify(ACT.ITEMS['rc-transient'])); a.id = 'rc-scope';
     a.spec.bench = { faults: [{ id: 'cOpen', apply: [{ element: 'C1', kind: 'open' }] }, { id: 'rDrift', apply: [{ element: 'R1', kind: 'drift', factor: 3 }] }],
       points: [{ id: 'IN', at: 'in', label: 'inLine' }, { id: 'OUT', at: 'out', label: 'outLine' }, { id: 'G', at: 'gnd', label: 'voltage' }],
@@ -728,12 +728,12 @@ async function p6engines(p, ctx, E) {
   const ro = (sel, i) => p.evaluate(([s, k]) => document.querySelectorAll(s + ' .sim-ro dd')[k]?.textContent || '', [sel, i]);
   const setNum = async (sel, id, v) => { await p.locator(sel + ` input.sim-num[data-param="${id}"]`).fill(String(v)); await p.locator(sel + ` input.sim-num[data-param="${id}"]`).press('Tab'); };
   // what the engine itself gives on the page for these values (the same spec, the app's NoemaCore.engines.expr): the reference for the worker's numbers
-  const direct = (aid, vals) => p.evaluate(([a, v]) => { const sp = ACT.ITEMS[a].spec, E = ACT.engine(sp.engine), env = { ...(sp.consts || {}) };
+  const direct = (aid, vals) => p.evaluate(([a, v]) => { const ACT = NoemaCore.studyUi.act(); const sp = ACT.ITEMS[a].spec, E = ACT.engine(sp.engine), env = { ...(sp.consts || {}) };
     for (const q of sp.params) env[q.id] = q.id in v ? v[q.id] : q.default; for (const d of sp.derived || []) env[d.id] = NoemaCore.engines.expr.compile(d.expr)(env);
     return E.create(sp, { seed: 1 }).run(E.prepare(sp, NoemaCore.engines.expr.compile)(env)); }, [aid, vals]);
   // the library's engines are known at once (caps, pack.requires) and loaded the first time an activity needs one (NoemaCore.engines.load)
-  const p6 = await p.evaluate(async () => { const ids = ['thermal@1', 'pid@1', 'rf@1', 'twin@1'], known = ids.every(e => ACT.caps().has('engine:' + e)), rep = await NoemaCore.engines.load(ids);
-    return { known, ok: rep.ok, failed: rep.failed, worker: ids.every(e => typeof ACT.engine(e)?.workerSource === 'string'), bench: ACT.engine('twin@1')?.bench === true, req: checkRequires(), met: checkRequires().every(x => x === 'runtime:py-module@1' && !ACT.enabled('py-module@1')) }; });
+  const p6 = await p.evaluate(async () => { const ACT = NoemaCore.studyUi.act(); const ids = ['thermal@1', 'pid@1', 'rf@1', 'twin@1'], known = ids.every(e => ACT.caps().has('engine:' + e)), rep = await NoemaCore.engines.load(ids);
+    return { known, ok: rep.ok, failed: rep.failed, worker: ids.every(e => typeof ACT.engine(e)?.workerSource === 'string'), bench: ACT.engine('twin@1')?.bench === true, req: ACT.lacks(Noema.pack.requires), met: ACT.lacks(Noema.pack.requires).every(x => x === 'runtime:py-module@1' && !ACT.enabled('py-module@1')) }; });
   ok(p6.known && p6.ok && p6.worker && p6.bench && p6.met,
     'the app has engine:thermal@1, engine:pid@1, engine:rf@1 and engine:twin@1 (each loads with a workerSource; twin@1 runs benches); pack.requires is met (but for Python where it cannot run) ' + JSON.stringify(p6));
 
@@ -768,7 +768,7 @@ async function p6engines(p, ctx, E) {
   ok(await until(async () => Math.abs(val(await ro(SN, 2)) - Math.round(sn.life / 86400)) < 1.5), `a wake every 15 minutes: ${await ro(SN, 2)} days of battery (engine ${(sn.life / 86400).toFixed(1)}), ${await ro(SN, 0)} readings a day`);
 
   console.log('— the P6 exercises: graded by their checks');
-  const card = async id => { await p.evaluate(id => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); scrollTo(0, 0); }, id); await until(() => p.evaluate(() => !!document.querySelector('#T .sim .sim-ro dd')?.textContent)); };
+  const card = async id => { await p.evaluate(id => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); scrollTo(0, 0); }, id); await until(() => p.evaluate(() => !!document.querySelector('#T .sim .sim-ro dd')?.textContent)); };
   const grade = async () => { await p.click('#T button:has-text("Check")'); await until(() => p.evaluate(() => document.getElementById('T')._locked())); return p.evaluate(() => { const c = document.getElementById('T'); return { ok: !!c.querySelector('.explain.ok'), bad: !!c.querySelector('.explain.bad'), list: [...c.querySelectorAll('.act-checks li')].map(l => l.className).join() }; }); };
   const tries = [
     ['ch01-e904', [['Rsa', 3.5]], true], ['ch01-e904', [['Rsa', 1]], false],
@@ -785,7 +785,7 @@ async function p6engines(p, ctx, E) {
   }
 
   console.log('— twin@1: the fault-finding bench (a modified sensor-node)');
-  await p.evaluate(() => {
+  await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act();
     const a = JSON.parse(JSON.stringify(ACT.ITEMS['sensor-node'])); a.id = 'node-bench';
     a.spec.bench = { faults: [{ id: 'antenna', apply: [{ kind: 'antenna-detached' }] }, { id: 'ageing', apply: [{ kind: 'battery-ageing' }] }, { id: 'wake', apply: [{ kind: 'wake-period', factor: 0.1 }] }],
       points: [{ id: 'VBAT', at: 'vbat', label: 'period' }, { id: 'VLOAD', at: 'vload', label: 'soc' }, { id: 'GND', at: 'gnd', label: 'time' }, { id: 'ISENSE', at: 'i', label: 'iAvgLabel' }],
@@ -814,7 +814,7 @@ async function p6engines(p, ctx, E) {
   const v = await p.evaluate(() => ({ cls: document.querySelector('main .sim-dx-out')?.className || '', txt: document.querySelector('main .sim-dx-out')?.textContent || '', dis: document.querySelector('main [data-bench="measure"]').disabled }));
   ok(/sim-dx-out (ok|bad)/.test(v.cls) && v.txt.length > 5 && v.dis, `"Check my diagnosis": the verdict (${v.txt}) and the bench locks`);
   // the readings are the engine's: the same device and fault, measured by NoemaTwin on the page
-  const want = await p.evaluate(() => { const sp = ACT.ITEMS['node-bench'].spec, E = ACT.engine('twin@1'), env = { ...(sp.consts || {}), period: 60, perDay: 1440 };
+  const want = await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); const sp = ACT.ITEMS['node-bench'].spec, E = ACT.engine('twin@1'), env = { ...(sp.consts || {}), period: 60, perDay: 1440 };
     return ['antenna', 'ageing', 'wake'].map(id => E.create(sp, { seed: 1, faults: sp.bench.faults.find(f => f.id === id).apply }).measure(E.prepare(sp, NoemaCore.engines.expr.compile)(env), { kind: 'I' }).value); });
   ok(want.some(w => Math.abs(val(L[1]) - w) <= 0.01 * w), `the ammeter shows the engine's average current for the drawn device (${L[1]}; NoemaTwin: ${want.map(w => (w * 1e6).toFixed(1) + ' µA').join(', ')})`);
   ok(E.length === E0, 'no page errors ' + JSON.stringify(E.slice(E0, E0 + 3)));
@@ -878,7 +878,7 @@ async function python(name) {
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.addInitScript(flagOn);
     let p = await page(ctx, URL0 + '/index.html');
-    ok(await p.evaluate(() => !!ACT.ITEMS['py-filter'] && NoemaCore.runtimes.available('py-module@1') && ACT.caps().has('runtime:py-module@1') && checkRequires().length === 0), 'on the website (http, the runtime on): the app has runtime:py-module@1, pack.requires is met');
+    ok(await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return !!ACT.ITEMS['py-filter'] && NoemaCore.runtimes.available('py-module@1') && ACT.caps().has('runtime:py-module@1') && ACT.lacks(Noema.pack.requires).length === 0; }), 'on the website (http, the runtime on): the app has runtime:py-module@1, pack.requires is met');
     // every text the quiet line shows (first use → loading → gone): from a local server Python loads in moments, so the
     // first-use note may be replaced by the progress before a poll would see it
     await p.evaluate(() => { window.__pyLines = []; new MutationObserver(() => { for (const l of document.querySelectorAll('.act-pyline')) { const x = l.textContent; if (x && window.__pyLines[window.__pyLines.length - 1] !== x) window.__pyLines.push(x); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
@@ -896,18 +896,18 @@ async function python(name) {
     ok(VH.some(u => /numpy/.test(u)) && !VH.some(u => /scipy|openblas/.test(u)), 'numpy only: no scipy file was fetched (' + VH.length + ' /vendor requests)');
 
     console.log('— py-module@1: the sim exercise (checks on Python\'s outputs)');
-    const card = async () => { await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e911']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await startIfParked(p, '#T'); return filled(p, '#T', 60000); };
+    const card = async () => { await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e911']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await startIfParked(p, '#T'); return filled(p, '#T', 60000); };
     const check = async () => { await p.click('#T button:has-text("Check")'); await wait(400); };
-    ok(await card(), 'the sim exercise ch01-e911 shows the Python activity ' + await p.evaluate(() => { const c = document.getElementById('T'); return JSON.stringify({ note: c?.querySelector('.act-note')?.textContent, line: c?.querySelector('.act-pyline')?.textContent, ro: [...(c?.querySelectorAll('.sim-ro dd') || [])].map(d => d.textContent), bar: c?.querySelector('.act-bar')?.textContent, live: ACT.LIVE.length }); }));
+    ok(await card(), 'the sim exercise ch01-e911 shows the Python activity ' + await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); const c = document.getElementById('T'); return JSON.stringify({ note: c?.querySelector('.act-note')?.textContent, line: c?.querySelector('.act-pyline')?.textContent, ro: [...(c?.querySelectorAll('.sim-ro dd') || [])].map(d => d.textContent), bar: c?.querySelector('.act-bar')?.textContent, live: ACT.LIVE.length }); }));
     await setN(p, '#T', 16); await until(async () => /5[.,]9/.test((await ro(p, '#T'))[1] || ''), 20000); await check();
-    const bad = await p.evaluate(() => { const c = document.getElementById('T'); return { bad: !!c.querySelector('.explain.bad'), list: [...c.querySelectorAll('.act-checks li')].map(l => l.className + ':' + l.textContent), att: S.att?.['ch01-e911']?.result }; });
+    const bad = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return { bad: !!c.querySelector('.explain.bad'), list: [...c.querySelectorAll('.act-checks li')].map(l => l.className + ':' + l.textContent), att: S.att?.['ch01-e911']?.result }; });
     ok(bad.bad && bad.list.length === 2 && /^ok:/.test(bad.list[0]) && /^bad:/.test(bad.list[1]) && bad.att?.passed === false, `N = 16 removes the tone but loses 6 dB at 300 Hz: graded wrong ${JSON.stringify(bad.list)}`);
     await card(); await setN(p, '#T', 8); await until(async () => /1[.,]3/.test((await ro(p, '#T'))[1] || ''), 20000); await check();
-    const good = await p.evaluate(() => ({ ok: !!document.querySelector('#T .explain.ok'), att: S.att?.['ch01-e911']?.result }));
+    const good = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return ({ ok: !!document.querySelector('#T .explain.ok'), att: S.att?.['ch01-e911']?.result }); });
     ok(good.ok && good.att?.passed === true && good.att.score === 1, `N = 8: graded right (score ${good.att?.score})`);
 
     console.log('— py-module@1: Settings › Prepare Python for offline (classic)');
-    await p.evaluate(() => openAccountMenu('backup'));
+    await p.evaluate(() => { const { openAccountMenu } = NoemaCore.studyUi.engine(); return openAccountMenu('backup'); });
     ok(await until(() => p.evaluate(() => [...document.querySelectorAll('.accbody details summary')].some(x => /Python for activities/.test(x.textContent))), 8000), 'the classic Backup tab has the Python section');
     const pyDet = p.locator('.accbody details', { has: p.locator('summary', { hasText: 'Python for activities' }) });
     await pyDet.locator('summary').click();
@@ -918,7 +918,7 @@ async function python(name) {
     const st1 = await pyDet.evaluate(d => ({ line: d.querySelector('.act-pyset .tiny')?.textContent, btn: d.querySelector('[data-py="prepare"]')?.hidden, tip: d.textContent }));
     ok(/numpy and scipy/.test(st1.line) && st1.btn === true, `after: what is on the device (${st1.line}); no button`);
     ok(VH.some(u => /scipy/.test(u)), 'Prepare fetched scipy too');
-    const status = await p.evaluate(() => ACT.runtime('py-module@1').then(rt => rt.py.status()));
+    const status = await p.evaluate(() => { const ACT = NoemaCore.studyUi.act(); return ACT.runtime('py-module@1').then(rt => rt.py.status()); });
     ok(status && status.groups && ['core', 'numpy', 'scipy'].every(k => status.groups[k]?.ready), 'the Python service status(): the groups Prepare keeps (core, numpy, scipy) are cached; the other packages (ADR 052) come on first use ' + JSON.stringify(Object.fromEntries(Object.entries(status?.groups || {}).map(([k, g]) => [k, g.ready]))));
     await p.evaluate(() => document.querySelectorAll('.modal').forEach(m => m.remove()));
 
@@ -934,7 +934,7 @@ async function python(name) {
     await p.close();
     const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await ctx3.addInitScript(flagOn);
     p = await page(ctx3, URL0 + '/index.html', true);
-    await p.evaluate(() => { S.settings.lang = 'el'; save(); }); await p.reload(); await wait(1200);
+    await p.evaluate(() => { const { S, save } = NoemaCore.studyUi.subject(); S.settings.lang = 'el'; save(); }); await p.reload(); await wait(1200);
     await p.evaluate(() => { location.hash = '#/me/data'; }); await wait(800); await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); await wait(300);
     const el = await until(() => p.evaluate(() => [...document.querySelectorAll('details summary')].some(x => /Python για τις δραστηριότητες/.test(x.textContent))), 8000);
     // the pill and the button are drawn once the section has read what is on the device (the Python service's need, over http)
@@ -977,7 +977,7 @@ async function h5p(p, ctx, E) {
     return h5pFrame(p);
   };
   console.log('— h5p@1: planets-quiz (an H5P package beside the pack)');
-  const it = await p.evaluate(() => { const a = ACT.ITEMS['planets-quiz']; return a && { fn: typeof a.h5p, keys: Object.keys(a).includes('h5p'), json: JSON.stringify(a).includes('"h5p"'), caps: ACT.caps().has('runtime:h5p@1'), req: (Noema.pack.requires || []).includes('runtime:h5p@1'), by: Object.keys(a.h5pByLocale || {}), lang: SUBJ.language }; });
+  const it = await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['planets-quiz']; return a && { fn: typeof a.h5p, keys: Object.keys(a).includes('h5p'), json: JSON.stringify(a).includes('"h5p"'), caps: ACT.caps().has('runtime:h5p@1'), req: (Noema.pack.requires || []).includes('runtime:h5p@1'), by: Object.keys(a.h5pByLocale || {}), lang: SUBJ.language }; });
   ok(it && it.fn === 'function' && !it.keys && !it.json && it.caps && it.req, `the item has its loader (never stored: not enumerable, not in JSON); the app runs runtime:h5p@1, which pack.requires names ${JSON.stringify(it)}`);
   let g = await openSec();
   ok(!!g, 'the H5P block plays: the question and its three answers ' + await p.evaluate(s => document.querySelector(s + ' .act-note')?.textContent || '', SEL));
@@ -988,45 +988,45 @@ async function h5p(p, ctx, E) {
     'the same sandbox as a mini-app: allow-scripts only, a wrapper with no scripts, scripts by hash (no unsafe-* in script-src; inline styles as for a mini-app), no network ' + JSON.stringify({ ...attrs, csp: attrs.csp.replace(/'sha256-[^']*' ?/g, '') }));
   ok(/Which planet is the largest/.test(await g.evaluate(() => document.querySelector('.h5p-question-introduction')?.textContent || '')), "its words in the pack's own language (the package's own content.json)");
   await h5pAnswer(g, 'Jupiter');
-  ok(await until(() => p.evaluate(() => !!S.act?.['blk:ch01-s01:planets-quiz']?.data?.h5p)), 'the state H5P reports is saved (S.act … data.h5p)');
+  ok(await until(() => p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return !!S.act?.['blk:ch01-s01:planets-quiz']?.data?.h5p; })), 'the state H5P reports is saved (S.act … data.h5p)');
   await p.reload(); await wait(1500);
   g = await openSec();
   ok(g && await until(() => g.evaluate(() => { const li = [...document.querySelectorAll('.h5p-answer')].find(x => x.textContent.trim() === 'Jupiter'); return !!li && li.getAttribute('aria-checked') === 'true'; })), 'after a reload the saved state comes back: Jupiter is still chosen');
 
   console.log('— h5p@1: the sim exercise (grade "reported": the score H5P reports)');
-  const card = async () => { await p.evaluate(() => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e910']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300); await h5pStart(p, '#T'); return h5pFrame(p); };
+  const card = async () => { await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX['ch01-e910']); c.id = 'T'; m.append(c); scrollTo(0, 0); }); await wait(300); await h5pStart(p, '#T'); return h5pFrame(p); };
   g = await card();
   ok(!!g, 'the exercise mounts the H5P item');
   await p.click('#T button:has-text("Check")'); await wait(200);
   ok(await p.evaluate(() => !document.getElementById('T')._locked()), 'Check before H5P reports a score does not grade');
   await h5pAnswer(g, 'Mars');
   await p.click('#T button:has-text("Check")'); await wait(300);
-  ok(await p.evaluate(() => { const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.bad') && S.att?.['ch01-e910']?.result?.passed === false; }), 'a wrong answer (Mars) is graded wrong, and the attempt saved');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'); return c._locked() && !!c.querySelector('.explain.bad') && S.att?.['ch01-e910']?.result?.passed === false; }), 'a wrong answer (Mars) is graded wrong, and the attempt saved');
   g = await card(); await h5pAnswer(g, 'Jupiter');
   await p.click('#T button:has-text("Check")'); await wait(300);
-  ok(await p.evaluate(() => { const c = document.getElementById('T'), r = S.att?.['ch01-e910']?.result; return c._locked() && !!c.querySelector('.explain.ok') && r?.passed === true && r.score === 1 && /11 times/.test(c.textContent); }), 'the right answer (Jupiter) is graded right (score 1), and the reveal is shown');
+  ok(await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); const c = document.getElementById('T'), r = S.att?.['ch01-e910']?.result; return c._locked() && !!c.querySelector('.explain.ok') && r?.passed === true && r.score === 1 && /11 times/.test(c.textContent); }), 'the right answer (Jupiter) is graded right (score 1), and the reveal is shown');
 
   console.log('— h5p@1: translations through h5pByLocale (French from the pack, Greek), fallbacks');
   for (const [loc, want] of [['fr', /Quelle est la plus grande planète/], ['el', /Ηλιακό Σύστημα/]]) {
-    await p.evaluate(([loc, el]) => { const a = ACT.ITEMS['planets-quiz'], b = { ...a, id: 'pq-' + loc, h5pByLocale: { ...a.h5pByLocale, ...(loc === 'el' ? { el: { content: el } } : {}) } };
+    await p.evaluate(([loc, el]) => { const { SUBJ } = NoemaCore.studyUi.subject(); const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['planets-quiz'], b = { ...a, id: 'pq-' + loc, h5pByLocale: { ...a.h5pByLocale, ...(loc === 'el' ? { el: { content: el } } : {}) } };
       Object.defineProperty(b, 'h5p', { value: a.h5p, enumerable: false, configurable: true, writable: true }); ACT.ITEMS['pq-' + loc] = b;
       window.__lang = SUBJ.language; SUBJ.language = loc;   // the pack read in that language
       const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'pq-' + loc })); scrollTo(0, 0); }, [loc, PQ_EL]);
     await h5pStart(p, 'main'); g = await h5pFrame(p);
     const gr = g && await g.evaluate(() => ({ text: document.querySelector('.h5p-question-introduction')?.textContent || '', lang: document.documentElement.lang }));
-    await p.evaluate(() => { SUBJ.language = window.__lang; });
+    await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); SUBJ.language = window.__lang; });
     ok(gr && want.test(gr.text) && gr.lang === loc, `read in ${loc}: the item's content.json in that language (h5pByLocale.${loc}${loc === 'fr' ? ', put in by make_pack.py' : ''}) ${JSON.stringify(gr)}`);
   }
-  const off = await p.evaluate(() => { window.NOEMA_CONFIG.activities = { 'h5p@1': false }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'planets-quiz' })); const r = { img: !!m.querySelector('.act-fallback img'), text: m.querySelector('.act-fbtext')?.textContent || '', frame: !!m.querySelector('iframe') }; delete window.NOEMA_CONFIG.activities; return r; });
+  const off = await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); window.NOEMA_CONFIG.activities = { 'h5p@1': false }; const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'planets-quiz' })); const r = { img: !!m.querySelector('.act-fallback img'), text: m.querySelector('.act-fbtext')?.textContent || '', frame: !!m.querySelector('iframe') }; delete window.NOEMA_CONFIG.activities; return r; });
   ok(off.img && /Jupiter/.test(off.text) && !off.frame, 'h5p@1 switched off: the fallback picture and text instead');
-  await p.evaluate(B => { const a = ACT.ITEMS['planets-quiz'], c = JSON.parse(JSON.stringify(a.h5pByLocale.fr.content)); c.question = '<p><img src="' + B + '?h5p-img"> ?</p>';
+  await p.evaluate(B => { const { SUBJ } = NoemaCore.studyUi.subject(); const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['planets-quiz'], c = JSON.parse(JSON.stringify(a.h5pByLocale.fr.content)); c.question = '<p><img src="' + B + '?h5p-img"> ?</p>';
     const b = { ...a, id: 'pq-link', h5pByLocale: { fr: { content: c } } }; Object.defineProperty(b, 'h5p', { value: a.h5p, enumerable: false, configurable: true, writable: true }); ACT.ITEMS['pq-link'] = b;
     window.__lang = SUBJ.language; SUBJ.language = 'fr';
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'pq-link' })); scrollTo(0, 0); }, BEACON);
   await h5pStart(p, 'main');
   ok(await until(() => p.evaluate(() => !document.querySelector('main iframe') && !!document.querySelector('main .act-fallback img')), 12000), 'a translation with an outside link is refused before any frame: the fallback');
-  await p.evaluate(() => { SUBJ.language = window.__lang; });
-  const bad = await p.evaluate(() => { const a = ACT.ITEMS['planets-quiz'], b = { ...a, id: 'pq-bad', sha256: 'f'.repeat(64) }; Object.defineProperty(b, 'h5p', { value: a.h5p, enumerable: false, configurable: true, writable: true }); ACT.ITEMS['pq-bad'] = b;
+  await p.evaluate(() => { const { SUBJ } = NoemaCore.studyUi.subject(); SUBJ.language = window.__lang; });
+  const bad = await p.evaluate(() => { const { interactiveBlock } = NoemaCore.studyUi.area(); const ACT = NoemaCore.studyUi.act(); const a = ACT.ITEMS['planets-quiz'], b = { ...a, id: 'pq-bad', sha256: 'f'.repeat(64) }; Object.defineProperty(b, 'h5p', { value: a.h5p, enumerable: false, configurable: true, writable: true }); ACT.ITEMS['pq-bad'] = b;
     const m = document.querySelector('main'); m.innerHTML = ''; m.append(interactiveBlock({ t: 'interactive', activity: 'pq-bad' })); scrollTo(0, 0); return true; });
   await h5pStart(p, 'main');
   ok(bad && await until(() => p.evaluate(() => !document.querySelector('main iframe') && !!document.querySelector('main .act-fallback img')), 12000), 'a package that is not the one the pack names (sha256) never plays: the fallback');

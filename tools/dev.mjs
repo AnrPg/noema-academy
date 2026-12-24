@@ -1,6 +1,6 @@
 /* noema-academy — npm run dev: the app on http://localhost:8080, rebuilt and reloaded while you edit.
 
-   1. python3 tools/build.py --no-validate: the generated files the page loads (engine.js, the UI catalogs, the packs, the registry …);
+   1. python3 tools/build.py --no-validate: the generated files the page loads (engine.css, the UI catalogs, the packs, the registry …);
    2. the TypeScript bundles (tools/esbuild.mjs) in watch mode;
    3. a change in engine/src, engine/lang or i18n rebuilds the engine (build.py engine), a change in library/ or accounts/ the
       packs (build.py --no-validate); every rebuild reloads the open page;
@@ -50,6 +50,6 @@ function rebuildOn(dirs, args, label) {
     catch (e) { console.warn(`dev: not watching ${d} (${e.message})`); }
   }
 }
-rebuildOn(['engine/src', 'engine/lang', 'i18n', 'src/features/activities/ui', 'src/features/study/ui/css', 'src/ui/styles'], ['engine'], 'engine');   // (the src/ folders: their .css is part of engine.css, tools/build.py ENGINE_CSS_AT)
+rebuildOn(['engine/lang', 'i18n', 'src/features/activities/ui', 'src/features/study/ui/css', 'src/ui/styles'], ['engine'], 'engine');   // (the src/ folders: their .css is part of engine.css, tools/build.py ENGINE_CSS)
 rebuildOn(['library/subjects', 'library/languages', 'accounts'], ['--no-validate'], 'packs');
 console.log(`dev: ${server.url}/  (Ctrl+C to stop)`);

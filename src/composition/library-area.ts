@@ -90,7 +90,6 @@ export interface LibraryGlobals {
   NoemaThemes?: { putSettings(o: Json): void; world?(): string };
   NOEMA_PACKS?: Record<string, Pack | undefined>;
   NOEMA_TRANSLATIONS?: Record<string, unknown>;
-  NOEMA_ENGINE_BASE?: string;
   NOEMA_VENDOR_BASE?: string;
   SUBJ?: { id?: string };
   COURSE?: unknown;
@@ -601,7 +600,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     }
   }
   let engineBoot: Promise<boolean> | null = null,
-    engineScript: Promise<void> | null = null; // engine.js being loaded or loaded (once per page)
+    engineStart: Promise<void> | null = null; // the subject's page opened and started (once per page)
   const offSplash = (): void => {
     document.body.classList.remove('noema-booting');
     document.getElementById('noema-splash')?.remove();
@@ -618,7 +617,7 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     const meta = meta0 as SubjectEntry;
     const C = core() as unknown as {
       contracts: { ready(): Promise<unknown> };
-      studyUi: { ready(): Promise<unknown> };
+      studyUi: { ready(): Promise<unknown>; openSubject(): unknown; start(): void };
       learning: { migrate(): Promise<unknown> };
     };
     await Promise.all([C.contracts.ready(), C.studyUi.ready()]); // the engine checks content: its checks come with the contracts' validators; the study pages are build/study.js
@@ -688,11 +687,11 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
     if (!shell.mounted) document.documentElement.lang = (subject['language'] as string | undefined) ?? 'en'; // correct capitals, hyphenation and fonts for the subject's language; in the frame each route sets it
     if (background) N.backgroundEngine = true;
     if ((subject['features'] as Json | undefined)?.['math']) await ensureMath();
-    // once per page: engine.js declares top-level constants, so a second copy would throw (a route that asks for the engine
-    // while the subject's own engine is still loading waits for that one: Noema.ensureEngine)
-    await (engineScript ??= loadScript((G().NOEMA_ENGINE_BASE ?? 'engine/') + 'engine.js').catch((e: unknown) => {
-      engineScript = null; // a failed load may be tried again
-      throw e;
+    // once per page: the subject's page opens and starts (src/composition/study-ui.ts; a route that asks for the engine
+    // while the subject's own engine is still starting waits for that one: Noema.ensureEngine)
+    await (engineStart ??= Promise.resolve().then(() => {
+      C.studyUi.openSubject();
+      C.studyUi.start();
     }));
     offSplash();
     if (background) return;
@@ -704,8 +703,8 @@ export function installLibrary(win: Window, N: LibraryNoema, shell: AreaShell): 
   /** The frame asks for an engine when none is open (see openEngine). Resolves true once it is there. */
   function ensureEngine(): Promise<boolean> {
     if (shell.engine) return Promise.resolve(true);
-    if (engineScript)
-      return engineScript.then(
+    if (engineStart)
+      return engineStart.then(
         () => !!shell.engine,
         () => false,
       ); // the subject's engine is already on its way

@@ -17,7 +17,7 @@ async function open(browser, viewport, opts = {}) {
 }
 /** Render one exercise card alone in <main>; returns a locator. */
 async function card(p, id) {
-  await p.evaluate(id => { const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); window.scrollTo(0, 0); }, id);
+  await p.evaluate(id => { const { EX } = NoemaCore.studyUi.subject(); const m = document.querySelector('main'); m.innerHTML = ''; const c = NoemaCore.studyUi.current().exerciseCard(EX[id]); c.id = 'T'; m.append(c); window.scrollTo(0, 0); }, id);
   await wait(250); return p.locator('#T');
 }
 /** Page coordinates of an image point (image units). */
@@ -36,7 +36,7 @@ const C = { fuel: [95, 125], boiler: [290, 125], turbine: [490, 125], generator:
   /* ======================= desktop, mouse ======================= */
   console.log('— desktop (1280×900, mouse)');
   const { p, E } = await open(browser, { width: 1280, height: 900 });
-  ok(await p.evaluate(() => MEDIA['power-station'].data.startsWith('data:image/svg+xml') && MEDIA['ek-graph'].origin === 'plot'), 'picture embedded in the pack as a data URI');
+  ok(await p.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); return MEDIA['power-station'].data.startsWith('data:image/svg+xml') && MEDIA['ek-graph'].origin === 'plot'; }), 'picture embedded in the pack as a data URI');
 
   // hotspot single: the last tap wins; right answer
   await card(p, 'ch01-e101');
@@ -125,9 +125,9 @@ const C = { fuel: [95, 125], boiler: [290, 125], turbine: [490, 125], generator:
   await card(p, 'ch01-e108');
   ok(await p.$$eval('#T .vx-mask.tile:not(.off)', x => x.length) === 6, 'reveal: 3×2 grid of covered tiles');
   await clickImg(p, 130, 70); await clickImg(p, 400, 300);
-  const xp0 = await p.evaluate(() => S.xp);
+  const xp0 = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.xp; });
   await p.click('#T .opt:has-text("A power station")'); await wait(200);
-  const gained = await p.evaluate(() => S.xp) - xp0;
+  const gained = await p.evaluate(() => { const { S } = NoemaCore.studyUi.subject(); return S.xp; }) - xp0;
   ok(await result(p) === 'ok' && gained === 4 + 2 * 4 + 4, `reveal: answered after 2/6 tiles → +${gained} XP (incl. +4 bonus)`);
   ok(await p.$$eval('#T .vx-mask.tile.off', x => x.length) === 6, 'reveal: everything uncovered after answering');
   await card(p, 'ch01-e108'); await p.keyboard.press('1'); await wait(150);
@@ -161,11 +161,11 @@ const C = { fuel: [95, 125], boiler: [290, 125], turbine: [490, 125], generator:
 
   // function graph (svgkit.Plot): curve bands + a point
   await card(p, 'ch01-e109');
-  const onCurve = await p.evaluate(() => { const m = MEDIA['ek-graph']; const r = m.regions.find(r => r.id === 'ek'); const n = r.points.length / 2; const a = r.points[Math.floor(n * 0.8)], b = r.points[r.points.length - 1 - Math.floor(n * 0.8)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; });
+  const onCurve = await p.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); const m = MEDIA['ek-graph']; const r = m.regions.find(r => r.id === 'ek'); const n = r.points.length / 2; const a = r.points[Math.floor(n * 0.8)], b = r.points[r.points.length - 1 - Math.floor(n * 0.8)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; });
   await clickImg(p, ...onCurve); await check(p);
   ok(await result(p) === 'ok', 'graph: tapping on the parabola selects the energy curve');
   await card(p, 'ch01-e109');
-  const onLine = await p.evaluate(() => { const r = MEDIA['ek-graph'].regions.find(r => r.id === 'mom'); const n = r.points.length / 2; const a = r.points[Math.floor(n * 0.9)], b = r.points[r.points.length - 1 - Math.floor(n * 0.9)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; });
+  const onLine = await p.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); const r = MEDIA['ek-graph'].regions.find(r => r.id === 'mom'); const n = r.points.length / 2; const a = r.points[Math.floor(n * 0.9)], b = r.points[r.points.length - 1 - Math.floor(n * 0.9)]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; });
   await clickImg(p, ...onLine); await check(p);
   ok(await result(p) === 'bad' && /doubling v doubles p/.test(await p.locator('#T').innerText()), 'graph: tapping the momentum line is wrong, with the reason');
   await card(p, 'ch01-e110'); await p.click('#T .vx-bank .vx-chip:text-is("Kinetic energy (J)")'); await p.click('#T .vx-drop[data-k="0"]'); await p.click('#T .vx-bank .vx-chip:text-is("Momentum (kg·m/s)")'); await p.click('#T .vx-drop[data-k="1"]'); await check(p);
@@ -205,7 +205,7 @@ const C = { fuel: [95, 125], boiler: [290, 125], turbine: [490, 125], generator:
   await p.evaluate(() => { location.hash = '#/ch/ch01/filters'; }); await wait(500);
   ok(/Drag the labels/.test(await p.locator('main').innerText()), 'practice filters show the visual types');
   // tutor context
-  ok(await p.evaluate(() => /Labeled parts: .*Boiler/.test(NoemaCore.studyUi.current().exerciseText(EX['ch01-e104'])) && /Correct order: Fuel → Boiler/.test(NoemaCore.studyUi.current().exerciseText(EX['ch01-e103']))), 'the tutor gets a text version of the picture and the answers');
+  ok(await p.evaluate(() => { const { EX } = NoemaCore.studyUi.subject(); return /Labeled parts: .*Boiler/.test(NoemaCore.studyUi.current().exerciseText(EX['ch01-e104'])) && /Correct order: Fuel → Boiler/.test(NoemaCore.studyUi.current().exerciseText(EX['ch01-e103'])); }), 'the tutor gets a text version of the picture and the answers');
   ok(!E.length, 'desktop: no page errors ' + JSON.stringify(E.slice(0, 3)));
 
   /* ======================= phone, touch ======================= */
@@ -237,7 +237,7 @@ const C = { fuel: [95, 125], boiler: [290, 125], turbine: [490, 125], generator:
   await card(q, 'ch01-e101'); await tapImg(q, ...C.boiler); await q.tap('#T button:has-text("Check")'); await wait(150);
   ok(await result(q) === 'ok', 'phone: hotspot with a touch tap');
   // figure labels run past the picture's edge (never cut by it) but always stay on screen
-  await q.evaluate(() => { for (const m of Object.values(MEDIA)) for (const r of m.regions || []) if (/fuel/i.test(r.id + ' ' + (r.label || ''))) r.note = 'A long note that is much wider than the part it names, to check that the label is not cut by the picture and stays on the screen.'; location.hash = '#/s/ch01-s01'; }); await wait(500);
+  await q.evaluate(() => { const { MEDIA } = NoemaCore.studyUi.engine(); for (const m of Object.values(MEDIA)) for (const r of m.regions || []) if (/fuel/i.test(r.id + ' ' + (r.label || ''))) r.note = 'A long note that is much wider than the part it names, to check that the label is not cut by the picture and stays on the screen.'; location.hash = '#/s/ch01-s01'; }); await wait(500);
   { const sa = await q.$('button:has-text("show all")'); if (sa) { await sa.click(); await wait(300); } }
   await q.evaluate(() => { document.querySelector('main .vx-fig').id = 'F1'; }); await q.locator('#F1 .vx-stage').scrollIntoViewIfNeeded(); await wait(200);
   await q.tap('#F1 button:has-text("Show labels")'); await wait(150);
