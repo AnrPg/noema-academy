@@ -11,7 +11,7 @@ import { err } from '../kernel/result.ts';
 import { memoryOutbox } from '../adapters/memory/dispatch.ts';
 import { memoryTenancy } from '../adapters/memory/tenancy.ts';
 import { fakeTool } from '../adapters/memory/tool.ts';
-import { memoryToolTasks } from '../adapters/storage/public-tool-tasks.ts';
+import { memoryToolTasks } from '../adapters/memory/tool-tasks.ts';
 import { memoryRateLimiter } from '../adapters/memory/rate-limiter.ts';
 import type { ToolTaskSource } from '../ports/tool.ts';
 import { createOperationBus, type CallContext } from '../features/platform/application/operation-bus.ts';

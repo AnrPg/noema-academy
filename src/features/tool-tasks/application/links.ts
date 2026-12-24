@@ -58,7 +58,7 @@ export interface ToolLinksDeps {
 }
 
 /** the service: ToolLinks for the screens, and what the gateway needs for one check */
-export interface ToolLinksService extends Omit<ToolLinks, 'manage'> {
+export interface ToolLinksService extends ToolLinks {
   /** the credential and the host and scope kept with it, for one check (never handed to a screen) */
   credential(tool: string): Promise<{ readonly credential: ToolCredential; readonly host?: string; readonly scope?: string } | null>;
   /** a check used the link: when, and for which task */

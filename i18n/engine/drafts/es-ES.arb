@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "Ocultar",
   "engine.act.tool.link.kept": "Se queda cifrada en este dispositivo. Solo se envía a nuestro servidor mientras dura una comprobación.",
   "engine.act.tool.link.keptShort": "Guardada en este dispositivo, cifrada.",
-  "engine.act.tool.link.keptTip": "Cifrada en este navegador con una clave que no puede salir de él y nunca sincronizada con tu cuenta. En una comprobación viaja por TLS hasta nuestro verificador, que solo hace lecturas y la olvida; nunca se guarda ni se registra en nuestro servidor.",
+  "engine.act.tool.link.keptTip": "Cifrada en este navegador con una clave que no puede salir de él y nunca sincronizada con tu cuenta. En una comprobación viaja por TLS hasta nuestro verificador, que solo lee lo que comprueba la tarea (en Databricks, con consultas SQL de solo lectura) y luego la olvida; nunca se guarda ni se registra en nuestro servidor.",
   "engine.act.tool.link.noServer": "Comprobar tu propia cuenta requiere el servidor de Noema, que aquí no está disponible.",
   "engine.act.tool.link.once": "Una vez por dispositivo.",
   "engine.act.tool.link.open": "Abrir {tool}",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "Último resultado ({time}) · comprobando de nuevo…",
   "engine.act.tool.staleError": "Último resultado ({time}), anterior a este error",
   "engine.act.tool.publishedRefused": "No se han podido leer las comprobaciones de este curso desde quien lo publica, así que Noema no puede comprobar esta tarea. Actualiza el curso o pregunta a su autor.",
+  "engine.act.tool.packOutdated": "Este curso tiene una versión más reciente: actualízalo para comprobar esta tarea.",
   "engine.act.tool.publishedNoSource": "Este servidor de Noema no puede leer cursos publicados, así que no puede comprobar las tareas de este curso. Avisa a quienes lo gestionan."
 }

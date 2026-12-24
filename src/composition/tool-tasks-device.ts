@@ -8,7 +8,8 @@
  *   · an account is checked through our API (learn.check_tool_task): the key, read from DeviceSecrets for that one call, goes in
  *     the Noema-Tool-Credential header, never in the input; the host and scope kept with it go in the input; so do the publisher
  *     and subject of the published pack the open course comes from (`published`, review T3), so that the server grades with the
- *     pack's checks, not the device's.
+ *     pack's checks, not the device's, and the version of the device's copy (packVersion, review 2 U6): an answer whose
+ *     pack.differs is set comes back as the report's `packDiffers`, and the runtime asks the learner to update the course.
  * A report keeps what the tool could not read (`partial`) and when it looked (`observedAt`), for the screens (review T9). A
  * refused key is told apart from a permission the key lacks (params.refused = 'key', review T10).
  * The other tools' adapters (Databricks, Fabric, Foundry) run on the server only: the device never calls their APIs itself.
@@ -32,6 +33,9 @@ export type RemoteCall = (input: Readonly<Record<string, unknown>>, headers: Rea
 export interface PublishedRef {
   readonly publisher: string;
   readonly subject: string;
+  /** the version of the device's copy of the pack (its "version"): the server answers pack.differs when the published one is
+      another (review 2 U6) */
+  readonly version?: string;
 }
 
 export interface DeviceToolsDeps {
@@ -59,7 +63,8 @@ export interface DeviceTools {
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const PUBLISHER_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** the report of learn.check_tool_task's answer, with what the tool could not read and when it looked; null when it is not one */
+/** the report of learn.check_tool_task's answer, with what the tool could not read, when it looked, and whether the published
+    pack it was graded with differs from the device's copy (`packDiffers`); null when it is not one */
 export function reportOf(v: unknown): ToolCheckReport | null {
   if (
     !isObj(v) ||
@@ -79,6 +84,8 @@ export function reportOf(v: unknown): ToolCheckReport | null {
     results: v.results as ToolCheckReport['results'],
     ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
     ...(typeof v.observedAt === 'string' ? { observedAt: v.observedAt } : {}),
+    // a published grade whose pack is not the device's copy (review 2 U6): the course has a newer version
+    ...(isObj(v.pack) && v.pack.differs === true ? { packDiffers: true } : {}),
   };
 }
 
@@ -100,11 +107,12 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
         const call = d.call;
         if (!call) return err(new NoemaError('dependency.unavailable', 'no API here'));
         // a link's test is a probe: never a course's task, so it names no published pack (the server refuses both)
-        const pub = req.probe
+        const pub: PublishedRef | null = req.probe
           ? null
           : req.publisher && req.subject
-            ? { publisher: req.publisher, subject: req.subject }
+            ? { publisher: req.publisher, subject: req.subject, ...(req.packVersion ? { version: req.packVersion } : {}) }
             : (d.published?.() ?? null);
+        const named = !!pub && PUBLISHER_RE.test(pub.publisher) && !!pub.subject;
         const input: Record<string, unknown> = {
           activityId: req.activityId,
           tool: req.tool,
@@ -115,7 +123,8 @@ export function createDeviceTools(d: DeviceToolsDeps): DeviceTools {
           ...(req.host ? { host: req.host } : {}),
           ...(req.scope ? { scope: req.scope } : {}),
           ...(req.queries?.length ? { queries: req.queries } : {}),
-          ...(pub && PUBLISHER_RE.test(pub.publisher) && pub.subject ? { publisher: pub.publisher, subject: pub.subject } : {}),
+          ...(named ? { publisher: pub.publisher, subject: pub.subject } : {}),
+          ...(named && pub.version ? { packVersion: pub.version } : {}),
           ...(req.pass !== undefined ? { pass: req.pass } : {}),
           ...(req.probe ? { probe: true } : {}),
         };

@@ -86,11 +86,14 @@ export interface LastCheck extends ToolCheckReport {
   readonly partial?: readonly PartialPart[];
   /** when the tool was read (epoch ms) */
   readonly at: number;
+  /** graded with a published pack that is not this device's copy of the course (review 2 U6): the course has a newer version,
+      and the learner is asked to update it; its results close no step (the steps and their checks are the copy's) */
+  readonly packDiffers?: true;
 }
 
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
-  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown };
+  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown; readonly packDiffers?: unknown };
   const partial = Array.isArray(x.partial)
     ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
     : [];
@@ -102,6 +105,7 @@ export function lastOf(r: ToolCheckReport, now: number): LastCheck {
     results: r.results,
     ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
     at: Number.isFinite(seen) ? seen : now,
+    ...(x.packDiffers === true ? { packDiffers: true as const } : {}),
   };
 }
 
@@ -132,6 +136,7 @@ function readLast(v: unknown): LastCheck | null {
     results,
     ...(partial.length ? { partial } : {}),
     at: typeof v.at === 'number' ? v.at : 0,
+    ...(v.packDiffers === true ? { packDiffers: true as const } : {}),
   };
 }
 
@@ -298,9 +303,13 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
         const seen = lastOf(r.value, now());
         last = seen;
         attempts = [...attempts, r.value.passed].slice(-ATTEMPTS_KEPT);
-        const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
-        const w = watchedSteps(task, environment);
-        closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
+        // a published pack that is not this copy graded other checks than the steps name (review 2 U6): the steps stay as they
+        // are until the learner updates the course
+        if (!seen.packDiffers) {
+          const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
+          const w = watchedSteps(task, environment);
+          closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
+        }
         return ok(seen);
       }),
     reset: () =>
@@ -335,6 +344,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
               })),
               ...(last.partial ? { partial: last.partial } : {}),
               at: last.at,
+              ...(last.packDiffers ? { packDiffers: true } : {}),
             },
           }
         : {}),

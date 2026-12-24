@@ -21,7 +21,7 @@
    styles put in by it (T22); the choice lands in the account's settings record on Noema.kv, other settings kept, the open
    lesson's copy told (T30); the page behind is inert, Tab stays inside, focus goes to the verdict after Check and the
    verdict is said in one aria-live region (T8, T24); no password field and no form, so no password manager offers to save
-   the key (T11); Esc asks before a typed key is dropped (T24); a check names the published pack (T3); a part that could
+   the key (T11); Esc asks before a typed key is dropped (T24); a check names the published pack (T3) and its copy's version, and a newer published course gets a note (U6); a part that could
    not be read is said next to its conditions (T9); a refused key is told from a missing permission, with Replace key
    inline (T10); LocalStack running but refusing this site gets the docker command with this site's origin (T5); the last
    result comes back with the saved state (T17).
@@ -104,7 +104,7 @@ window.KV = { 'noema1:acc-1:a:settings': JSON.stringify({ theme: 'dark' }) };
 window.S = { settings: { theme: 'dark' } };
 window.Noema = { account: { id: 'acc-1' },
   kv: { get: function (k) { return k in KV ? KV[k] : null; }, set: function (k, v) { KV[k] = String(v); }, accountKey: function (n) { return 'noema1:acc-1:a:' + n; } },
-  subject: { id: 'aws-course' }, subjectMeta: { id: 'aws-course', publicFrom: '${PUBLISHER}', publicId: 'aws-basics' } };
+  subject: { id: 'aws-course' }, subjectMeta: { id: 'aws-course', publicFrom: '${PUBLISHER}', publicId: 'aws-basics' }, pack: { version: '1.3.0' } };
 window.NoemaCloud = { token: function () { return Promise.resolve('tok-1'); } };</script>
 <script>${js('engine/vendor/intl-messageformat.iife.js')}</script>
 <script>${js('build/app.js')}</script>
@@ -203,7 +203,9 @@ async function routes(ctx) {
     const results = assertions.map(a => { const y = !!okAll && !unread(a); return { id: a.id, label: a.label ?? null, ok: y, weight: a.weight || 1, found: y ? 1 : 0, ...(y ? { got: a.value ?? 'alice' } : {}) }; });
     const held = results.filter(r => r.ok).length;
     const data = { score: assertions.length ? held / assertions.length : 0, passed: held === assertions.length, detail: results.map(r => (r.ok ? '+' : '-') + r.id).join(' '), results, observedAt: new Date().toISOString(), assertionsFrom: 'device',
-      ...(API.mode === 'partial' ? { partial: [{ key: 'iam', code: 'tool.denied' }] } : {}) };
+      ...(API.mode === 'partial' ? { partial: [{ key: 'iam', code: 'tool.denied' }] } : {}),
+      // newer: the course was published again since this copy was added (U6): graded with the published pack, which differs
+      ...(API.mode === 'newer' ? { assertionsFrom: 'published', pack: { sha256: 'f'.repeat(64), version: '1.4.0', differs: true } } : {}) };
     return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ data }) });
   });
 }
@@ -445,6 +447,7 @@ async function desktop(browser, base) {
   const call = API.calls[API.calls.length - 1];
   ok(/\/v1\/learn\/check-tool-task$/.test(call.url) && call.input.environment === 'real' && call.input.assertions.length === 4, 'the check goes to learn.check_tool_task with all 4 assertions (none watched)');
   ok(call.input.publisher === PUBLISHER && call.input.subject === 'aws-basics', 'with the published pack (T3)');
+  ok(call.input.packVersion === '1.3.0', 'and the version of this copy of the course (U6) — ' + call.input.packVersion);
   await shot(p, '/tt_desktop_account.png');
 
   // a part not read (T9): said above the list and next to its condition
@@ -456,6 +459,13 @@ async function desktop(browser, base) {
   ok(/Your key may not read iam/.test(t), 'a part not read: the note says which and what to do — ' + (await text(p, '.tt-live .tt-partial')).replace(/\s+/g, ' '));
   ok(await p.evaluate(() => [...document.querySelectorAll('.tt-live li.unread')].length === 1 && /Not allowed to read/.test(document.querySelector('.tt-live li.unread').innerText)), 'its condition says “Not allowed to read”, not just “does not hold”');
   await shot(p, '/tt_desktop_partial.png', true);
+
+  // the published course is newer than this copy (U6): a calm note above the list, update the course
+  API.mode = 'newer';
+  await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
+  await p.waitForSelector('.tt-live .tt-outdated', { timeout: 15000 });
+  ok(/This course has a newer version: update it to check this task\./.test(await text(p, '.tt-live .tt-outdated')), 'a published pack that differs from this copy: “This course has a newer version…” (U6)');
 
   // the key refused (T10): told apart from a missing permission, Replace key inline
   API.mode = 'refused';

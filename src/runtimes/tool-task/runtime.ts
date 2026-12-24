@@ -739,6 +739,7 @@ export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}
             // what a failed condition wants shows only after a hint of a step that closes it (the owner's pick, 2026-12-24)
             wantShown: id => task.steps.some(s => s.checks.includes(id) && (st.hints[s.id] ?? 0) > 0),
             ...(st.last.partial ? { partial: st.last.partial } : {}),
+            ...(st.last.packDiffers ? { outdated: true } : {}),
             ...(manageTools
               ? {
                   manage: () => {

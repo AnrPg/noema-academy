@@ -2195,7 +2195,7 @@
   "engine.act.tool.link.hide": "Verbergen",
   "engine.act.tool.link.kept": "Bleibt verschlüsselt auf diesem Gerät. Geht nur während einer Prüfung an unseren Server.",
   "engine.act.tool.link.keptShort": "Verschlüsselt auf diesem Gerät gespeichert.",
-  "engine.act.tool.link.keptTip": "In diesem Browser mit einem Schlüssel verschlüsselt, der ihn nicht verlassen kann, und nie mit Ihrem Konto synchronisiert. Bei einer Prüfung geht er per TLS an unseren Prüfdienst, der nur liest und ihn danach vergisst; auf unserem Server wird er nie gespeichert oder protokolliert.",
+  "engine.act.tool.link.keptTip": "In diesem Browser mit einem Schlüssel verschlüsselt, der ihn nicht verlassen kann, und nie mit Ihrem Konto synchronisiert. Bei einer Prüfung geht er per TLS an unseren Prüfdienst, der nur liest, was die Aufgabe prüft (bei Databricks mit schreibgeschützten SQL-Abfragen), und ihn danach vergisst; auf unserem Server wird er nie gespeichert oder protokolliert.",
   "engine.act.tool.link.noServer": "Zum Prüfen Ihres eigenen Kontos braucht es den Noema-Server, der hier nicht erreichbar ist.",
   "engine.act.tool.link.once": "Einmal pro Gerät.",
   "engine.act.tool.link.open": "{tool} öffnen",
@@ -2336,5 +2336,6 @@
   "engine.act.tool.staleChecking": "Letztes Ergebnis ({time}) · wird erneut geprüft…",
   "engine.act.tool.staleError": "Letztes Ergebnis ({time}), von vor diesem Fehler",
   "engine.act.tool.publishedRefused": "Die Prüfungen dieses Kurses konnten nicht von seinem Herausgeber gelesen werden, daher kann Noema diese Aufgabe nicht prüfen. Aktualisieren Sie den Kurs oder fragen Sie seinen Autor.",
+  "engine.act.tool.packOutdated": "Von diesem Kurs gibt es eine neuere Version: Aktualisieren Sie ihn, um diese Aufgabe zu prüfen.",
   "engine.act.tool.publishedNoSource": "Dieser Noema-Server kann keine veröffentlichten Kurse lesen und daher die Aufgaben dieses Kurses nicht prüfen. Sagen Sie es den Betreibern."
 }

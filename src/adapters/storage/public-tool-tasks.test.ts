@@ -1,11 +1,12 @@
 /// <reference types="node" />
-/** The published tool tasks: the contract on memory and on Supabase Storage's public bucket (a fake one), and its URL. */
+/** The published tool tasks: the contract on Supabase Storage's public bucket (a fake one), and its URL (the memory adapter's
+    contract: src/adapters/memory/tool-tasks.test.ts). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { toolTaskSourceContract } from '../../ports/contract/tool-task-source.contract.ts';
-import { MAX_PACK, memoryToolTasks, publicToolTasks, taskInPack, type PackResponse } from './public-tool-tasks.ts';
+import { MAX_PACK, publicToolTasks, taskInPack, type PackResponse } from './public-tool-tasks.ts';
 
 const BASE = 'https://project.supabase.co/storage/v1/object/public/noema-public';
 
@@ -23,7 +24,6 @@ const storage = (packs: Readonly<Record<string, unknown>>, urls: string[] = []) 
     },
   });
 
-toolTaskSourceContract('memory', memoryToolTasks);
 toolTaskSourceContract('Supabase Storage (public bucket, fake)', p => storage(p));
 
 test('the public pack’s URL is built from the checked publisher and subject only; a failing store is an error', async () => {

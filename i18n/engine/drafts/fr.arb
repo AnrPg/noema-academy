@@ -3203,7 +3203,7 @@
   "engine.act.tool.link.hide": "Masquer",
   "engine.act.tool.link.kept": "Reste chiffrée sur cet appareil. Envoyée à notre serveur seulement pendant une vérification.",
   "engine.act.tool.link.keptShort": "Conservée sur cet appareil, chiffrée.",
-  "engine.act.tool.link.keptTip": "Chiffrée dans ce navigateur avec une clé qui ne peut pas en sortir, jamais synchronisée avec votre compte. Lors d’une vérification, elle passe par TLS jusqu’à notre vérificateur, qui ne fait que lire puis l’oublie ; elle n’est jamais stockée ni journalisée sur notre serveur.",
+  "engine.act.tool.link.keptTip": "Chiffrée dans ce navigateur avec une clé qui ne peut pas en sortir, jamais synchronisée avec votre compte. Lors d’une vérification, elle passe par TLS jusqu’à notre vérificateur, qui ne lit que ce que la tâche vérifie (sur Databricks, avec des requêtes SQL en lecture seule) puis l’oublie ; elle n’est jamais stockée ni journalisée sur notre serveur.",
   "engine.act.tool.link.noServer": "Vérifier votre propre compte demande le serveur de Noema, qui n’est pas joignable ici.",
   "engine.act.tool.link.once": "Une fois par appareil.",
   "engine.act.tool.link.open": "Ouvrir {tool}",
@@ -3344,5 +3344,6 @@
   "engine.act.tool.staleChecking": "Dernier résultat ({time}) · nouvelle vérification…",
   "engine.act.tool.staleError": "Dernier résultat ({time}), antérieur à cette erreur",
   "engine.act.tool.publishedRefused": "Les vérifications de ce cours n'ont pas pu être lues chez son éditeur : Noema ne peut donc pas vérifier cette tâche. Mettez le cours à jour ou demandez à son auteur.",
+  "engine.act.tool.packOutdated": "Ce cours a une version plus récente : mettez-le à jour pour vérifier cette tâche.",
   "engine.act.tool.publishedNoSource": "Ce serveur Noema ne peut pas lire les cours publiés : il ne peut donc pas vérifier les tâches de ce cours. Prévenez les personnes qui le gèrent."
 }

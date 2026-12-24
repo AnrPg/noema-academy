@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "隱藏",
   "engine.act.tool.link.kept": "加密保存在這台裝置上。只在檢查進行時傳送到我們的伺服器。",
   "engine.act.tool.link.keptShort": "已加密保存在這台裝置上。",
-  "engine.act.tool.link.keptTip": "在這個瀏覽器裡用一把無法匯出的金鑰加密，從不同步到你的帳戶。檢查時它經 TLS 傳到我們的檢查服務，該服務只做讀取，用完即棄；我們的伺服器從不儲存或記錄它。",
+  "engine.act.tool.link.keptTip": "在這個瀏覽器裡用一把無法匯出的金鑰加密，從不同步到你的帳戶。檢查時它經 TLS 傳到我們的檢查服務，該服務只讀取任務要檢查的內容（在 Databricks 上用唯讀 SQL 查詢），用完即棄；我們的伺服器從不儲存或記錄它。",
   "engine.act.tool.link.noServer": "檢查你自己的帳戶需要 Noema 伺服器，而這裡無法連線。",
   "engine.act.tool.link.once": "每台裝置一次。",
   "engine.act.tool.link.open": "開啟 {tool}",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "上次結果（{time}）· 正在重新檢查…",
   "engine.act.tool.staleError": "上次結果（{time}），出現此錯誤之前的",
   "engine.act.tool.publishedRefused": "無法從發布者處讀取本課程的檢查，因此 Noema 無法檢查此任務。請更新課程，或詢問其作者。",
+  "engine.act.tool.packOutdated": "本課程有更新的版本：請更新後再檢查此任務。",
   "engine.act.tool.publishedNoSource": "此 Noema 伺服器無法讀取已發布的課程，因此無法檢查本課程的任務。請告知其維運人員。"
 }

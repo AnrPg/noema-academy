@@ -168,7 +168,8 @@ export type ToolPlace = 'emulator' | 'account';
 
 /** the learner's linked tools on this device and their choices (RuntimeHost.toolLinks; Settings › Accounts, docs/UI_MAP.md).
     The secrets stay in DeviceSecrets (src/ports/device-secrets.ts), encrypted; they leave the device only in the header of a
-    check through our API. */
+    check through our API. Opening Settings › Accounts is navigation, not a verb of this port: the runtime's own option
+    (createToolTaskRuntime's `manage`, src/composition/tools-piece.ts; review 2 U15). */
 export interface ToolLinks {
   list(): Promise<readonly ToolLinkInfo[]>;
   /** is there a link for this tool now (from what was read last; list() reads again) */
@@ -188,8 +189,6 @@ export interface ToolLinks {
   setPlace(subject: string, tool: string, place: ToolPlace | null): void;
   /** every course's choices: subject → tool → place */
   places(): Readonly<Record<string, Readonly<Record<string, ToolPlace>>>>;
-  /** opens Settings › Accounts (one tool's page), where the app has it */
-  manage?(tool?: string): void;
   /** can a check through our API run here at all (the deployment's API address)? */
   remote(): boolean;
 }

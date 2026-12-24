@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "Fshih",
   "engine.act.tool.link.kept": "Mbetet i enkriptuar në këtë pajisje. Dërgohet te serveri ynë vetëm gjatë një kontrolli.",
   "engine.act.tool.link.keptShort": "Ruhet në këtë pajisje, i enkriptuar.",
-  "engine.act.tool.link.keptTip": "Enkriptohet në këtë shfletues me një çelës që nuk mund të dalë prej tij dhe nuk sinkronizohet kurrë me llogarinë tuaj. Gjatë një kontrolli udhëton me TLS te kontrolluesi ynë, që bën vetëm lexime dhe pastaj e harron; në serverin tonë nuk ruhet e nuk regjistrohet kurrë.",
+  "engine.act.tool.link.keptTip": "Enkriptohet në këtë shfletues me një çelës që nuk mund të dalë prej tij dhe nuk sinkronizohet kurrë me llogarinë tuaj. Gjatë një kontrolli udhëton me TLS te kontrolluesi ynë, që lexon vetëm atë që kontrollon detyra (në Databricks me pyetje SQL vetëm për lexim) dhe pastaj e harron; në serverin tonë nuk ruhet e nuk regjistrohet kurrë.",
   "engine.act.tool.link.noServer": "Për të kontrolluar llogarinë tuaj duhet serveri i Noema-s, që këtu nuk arrihet.",
   "engine.act.tool.link.once": "Një herë për pajisje.",
   "engine.act.tool.link.open": "Hap {tool}",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "Rezultati i fundit ({time}) · po kontrollohet përsëri…",
   "engine.act.tool.staleError": "Rezultati i fundit ({time}), para këtij gabimi",
   "engine.act.tool.publishedRefused": "Kontrollet e këtij kursi nuk u lexuan dot nga botuesi i tij, prandaj Noema nuk mund ta kontrollojë këtë detyrë. Përditësoni kursin ose pyesni autorin e tij.",
+  "engine.act.tool.packOutdated": "Ky kurs ka një version më të ri: përditësojeni për ta kontrolluar këtë detyrë.",
   "engine.act.tool.publishedNoSource": "Ky server i Noema nuk mund të lexojë kurse të botuara, prandaj nuk mund të kontrollojë detyrat e këtij kursi. Njoftoni ata që e administrojnë."
 }

@@ -2169,7 +2169,7 @@
   "engine.act.tool.link.hide": "Gizle",
   "engine.act.tool.link.kept": "Bu cihazda şifreli olarak kalır. Sunucumuza yalnızca bir kontrol sırasında gönderilir.",
   "engine.act.tool.link.keptShort": "Bu cihazda şifreli olarak saklanır.",
-  "engine.act.tool.link.keptTip": "Bu tarayıcıda, tarayıcıdan çıkamayan bir anahtarla şifrelenir ve hesabınızla asla eşitlenmez. Bir kontrolde TLS ile denetleyicimize gider; denetleyici yalnızca okuma yapar ve sonra unutur. Sunucumuzda asla saklanmaz veya günlüğe yazılmaz.",
+  "engine.act.tool.link.keptTip": "Bu tarayıcıda, tarayıcıdan çıkamayan bir anahtarla şifrelenir ve hesabınızla asla eşitlenmez. Bir kontrolde TLS ile denetleyicimize gider; denetleyici yalnızca görevin kontrol ettiklerini okur (Databricks’te salt okunur SQL sorgularıyla) ve sonra unutur. Sunucumuzda asla saklanmaz veya günlüğe yazılmaz.",
   "engine.act.tool.link.noServer": "Kendi hesabınızı kontrol etmek için Noema sunucusu gerekir; burada ona ulaşılamıyor.",
   "engine.act.tool.link.once": "Her cihazda bir kez.",
   "engine.act.tool.link.open": "{tool} aç",
@@ -2310,5 +2310,6 @@
   "engine.act.tool.staleChecking": "Son sonuç ({time}) · yeniden kontrol ediliyor…",
   "engine.act.tool.staleError": "Son sonuç ({time}), bu hatadan önceki",
   "engine.act.tool.publishedRefused": "Bu kursun kontrolleri yayıncısından okunamadı, bu yüzden Noema bu görevi kontrol edemiyor. Kursu güncelleyin veya yazarına sorun.",
+  "engine.act.tool.packOutdated": "Bu kursun daha yeni bir sürümü var: bu görevi kontrol etmek için kursu güncelleyin.",
   "engine.act.tool.publishedNoSource": "Bu Noema sunucusu yayımlanmış kursları okuyamıyor, bu yüzden bu kursun görevlerini kontrol edemiyor. Sunucuyu işletenlere bildirin."
 }
