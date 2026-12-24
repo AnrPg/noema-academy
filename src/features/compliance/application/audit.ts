@@ -11,7 +11,7 @@
  */
 import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
-import type { AuditOutcome } from '../../../contracts/audit.ts';
+import type { AuditAnchor, AuditOutcome } from '../../../contracts/audit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { anchorHolds, signAnchor, verifyChain, type AuditEntry } from '../domain/audit.ts';
 import type { AuditAnchorQueue } from '../../../ports/audit.ts';
@@ -311,11 +311,24 @@ export function handleOversightOperations(bus: OperationBus, d: OversightDeps): 
 }
 
 /**
- * The worker's anchoring (hourly; S1-09): every tenant whose head has no anchor yet gets one, signed with the key. The
- * number anchored.
+ * The worker's anchoring (hourly; S1-09): every tenant whose head has no anchor yet gets one, signed with the key, and
+ * each anchor kept is told to `told` (the worker logs its MAC outside the database, so anchors deleted there can be
+ * found missing). The number anchored.
  */
-export async function anchorChains(q: AuditAnchorQueue, key: string, now: number, limit = 500): Promise<number> {
+export async function anchorChains(
+  q: AuditAnchorQueue,
+  key: string,
+  now: number,
+  limit = 500,
+  told: (a: AuditAnchor) => void = () => undefined,
+): Promise<number> {
   let n = 0;
-  for (const h of await q.unanchored(limit)) if (await q.put(signAnchor(key, { ...h, at: now }))) n++;
+  for (const h of await q.unanchored(limit)) {
+    const a = signAnchor(key, { ...h, at: now });
+    if (await q.put(a)) {
+      n++;
+      told(a);
+    }
+  }
   return n;
 }

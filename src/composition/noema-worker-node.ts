@@ -187,7 +187,13 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     {
       id: 'noema.worker.anchors',
       every: 3_600_000,
-      run: () => (anchorKey ? anchorChains(anchors, anchorKey, Date.now()) : Promise.resolve()),
+      // each anchor's MAC is also logged, a copy outside the database
+      run: () =>
+        anchorKey
+          ? anchorChains(anchors, anchorKey, Date.now(), 500, a => {
+              tracer.log('info', 'noema.audit.anchored', { 'noema.audit.seq': a.seq, 'noema.audit.mac': a.mac });
+            })
+          : Promise.resolve(),
     },
   ];
   const periodic = (async () => {

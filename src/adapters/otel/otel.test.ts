@@ -199,3 +199,10 @@ test('metrics are exported as cumulative totals per series, so Prometheus-style 
   assert.equal(sum.asDouble, 4);
   assert.equal(sum.startTimeUnixNano, '1000000000');
 });
+
+test('S1-09: an anchor leaves the process as its sequence number and MAC only', () => {
+  const mac = 'ab'.repeat(32);
+  const r = scrub({ 'noema.audit.seq': 7, 'noema.audit.mac': mac, 'noema.tenant': 'tn_x' });
+  assert.deepEqual(r.attributes, { 'noema.audit.seq': 7, 'noema.audit.mac': mac });
+  assert.equal(scrub({ 'noema.audit.mac': 'not hex' }).dropped, 1);
+});

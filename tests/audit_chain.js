@@ -274,9 +274,15 @@ const ok = (cond, what) => {
   const vNone = (await aBus.call('audit.verify_chain', { tenantId: id }, who('o'))).value.data;
   ok(vNone.ok && vNone.anchor === undefined, 'no anchor yet: the chain alone is checked');
   const anchors = memoryAuditAnchors(store);
+  const toldMacs = [];
   ok(
-    (await anchorChains(anchors, KEY, now)) === 1 && (await anchorChains(anchors, KEY, now + 1)) === 0,
+    (await anchorChains(anchors, KEY, now, 500, a => toldMacs.push(a.mac))) === 1 &&
+      (await anchorChains(anchors, KEY, now + 1, 500, a => toldMacs.push(a.mac))) === 0,
     'the worker anchors the head once',
+  );
+  ok(
+    toldMacs.length === 1 && store.db.t.anchors.at(-1).mac === toldMacs[0],
+    'each anchor kept is told once (the worker logs its MAC outside the database)',
   );
   const va = (await aBus.call('audit.verify_chain', { tenantId: id }, who('o'))).value.data;
   const headSeq = (await bus.call('audit.search', { tenantId: id, limit: 500 }, who('o'))).value.data.entries.at(-1).seq;
