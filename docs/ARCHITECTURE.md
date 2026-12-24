@@ -120,7 +120,7 @@ are the learning log (`src/composition/learning.ts`).
 |---|---|---|
 | `app.ts` → `browser.ts` | `build/app.js` (IIFE) | browser storage, clock, i18n and notifier; local reporter and telemetry; Worker Compute with the inline fallback; the Claude/Gemini factory; Supabase when `config.js` names a project; the engine library (`ENGINES`, on the bridge as `NoemaCore.engines`, its code in the lazy `build/engines.js`), the data contracts (`CONTRACTS`, `NoemaCore.contracts`, the validators in `build/contracts.js`; §6.1) and the content checks (`NoemaCore.content`, `src/features/content`). It wires `storage.onFull` to the reporter, which raises the learner's alert. |
 | `harness.ts` | `build/harness.js` (IIFE) | `NoemaCore = { version, contracts, engines, content }` for a page that hosts one activity without the app: the skill's activity harness (its zip carries it as `activity_host/noema-core.js`) and the test pages that do the same. Never loaded beside `build/app.js`. |
-| `noema-tools.ts` | `build/noema-tools.cjs` (Node, CommonJS) | the content checks with the contracts and the engine library, and the runtimes' package checkers (`engine/src/38`, `44`, `45`) run in a scope of their own: the one bridge of the Python tools and the skill's scripts (`tools/noema_core.py`; commands `validate`, `check-pack`, `rules`, `batch`) |
+| `noema-tools.ts` | `build/noema-tools.cjs` (Node, CommonJS) | the content checks with the contracts and the engine library, and the runtimes' package checkers (`src/runtimes/checks.ts`) run in a scope of their own: the one bridge of the Python tools and the skill's scripts (`tools/noema_core.py`; commands `validate`, `check-pack`, `rules`, `batch`) |
 | `ui.ts` → `ui-root.ts` | `build/ui.js` (IIFE, kind `dev`: not in the site) | the I18n port over `window.NoemaI18n` (`src/features/i18n`), the system clock, the device storage for the demo's appearance, the Notifier policy over the frame's toaster; defines the feature screens (the Roadmaps') and provides their data port (`roadmaps-ui.ts`); mounts the frame and the kit's demo for `#/ui-kit` (§6.3) |
 | `worker.ts` | `build/worker.js` | the job registry (`jobs.ts`) served over `worker-protocol.ts` |
 | `tools.ts` | (imported by Node scripts) | memory storage, the system clock, the given catalogs, a recording notifier and inline Compute; no network |
@@ -244,7 +244,7 @@ types: an activity's saved state, a section opened, a setting). On each open the
 the old places (`s:<subject>:state`, `a:stats`, the first time `a:settings`): the old texts are archived in the log's meta, the
 events are added (their ids are made from their content, so converting twice adds nothing), then the old keys leave the
 key-value store. `a:settings` stays the old screens' copy: what they write there becomes `setting.changed` events
-(the UI root (src/composition/ui-root.ts) and the areas (engine/app/*.js)) and the copy follows the log. Backups (version 3) carry the events. Cards and drills fold as the read
+(the UI root (src/composition/ui-root.ts) and the areas (src/composition/*-area.ts, engine/app/languages.js)) and the copy follows the log. Backups (version 3) carry the events. Cards and drills fold as the read
 models fold them (FSRS-6 replayed on the imported schedule with the learner's `fsrs` setting; a change of it schedules every
 card again). Events are stamped by the sync's device clock (`DEVICE_CLOCK`); the log fills the seams of the other features
 (`src/composition/learning.ts` `learningSeams`): `STUDY_EVENTS` (the read models' feed, which merges the imports the way the
@@ -378,9 +378,9 @@ bridge's UI half and starts the app:
 | `window.NoemaThemes` | `src/composition/shell/themes.ts` over `src/features/shell/domain/characters.ts` | the characters on the tokens: the 5-minute try, free changes for 15 days, then one every 5 days |
 | `window.NoemaArt` | `src/composition/art-door.ts` over `src/ui/art` (the piece `build/art.js`) | the characters' pictures for the older screens: MASCOTS · LANDS · I · svg · mascot · face · land · glyph · item · collection · has (ADR 067) |
 | `window.NoemaShell` | `src/composition/shell/host.ts`, `src/ui/screens/shell/` | the frame (`noema-shell-frame`), the router over every hash route (`routes.ts`), Today, Progress, Settings, the character gallery, the Me menu, the first-time questions, the profile picker; the toolkit the areas draw their pages with |
-| the areas | `engine/app/library.js`, `community.js`, `roadmaps.js`, `languages.js`, `study.js` | the older screens of each feature: they add their parts to `Noema`, their pages with `NoemaShell.registerPage` (the study area its pages of the open subject with `{ subject: true }`: the frame waits for the subject's engine; its host's frame part is `NoemaShell.studyFrame`), their steps of the start to `Noema.boot` (`openEngine`, `started`, `connectClaude`, `wanted`, `langBoot`, `startLanguage`); what one needs of another goes through `Noema.app` |
+| the areas | `engine/app/languages.js` and the typed areas of the two rows below | the older screens of each feature: they add their parts to `Noema`, their pages with `NoemaShell.registerPage` (the study area its pages of the open subject with `{ subject: true }`: the frame waits for the subject's engine; its host's frame part is `NoemaShell.studyFrame`), their steps of the start to `Noema.boot` (`openEngine`, `started`, `connectClaude`, `wanted`, `langBoot`, `startLanguage`); what one needs of another goes through `Noema.app` |
 | the Roadmaps and Claude area | `src/composition/roadmaps-area.ts`, `src/composition/claude-ui.ts`, the screens of `src/features/roadmaps/ui` (`claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts`) | TD-13 B: it replaced `engine/app/roadmaps.js` (deleted). The root installs it (`ui-root.ts`): Knowledge (`#/learn`) and a map (`#/map/<id>`), the classic overlays, ✨ Create with Claude, ❓ Set up Claude and the connector's OAuth consent; `Noema.curricula`, `Noema.curriculumMap`, `Noema.fromSources`, `Noema.claudeGuide`, `Noema.claudeSetupView`, `Noema.app.claudeGuide`, `Noema.app.reviewChanges` and `Noema.boot.connectClaude` keep their API |
-| the areas in typed code (TD-13 A/B) | `src/composition/library-area.ts`, `community-area.ts`, `study-area.ts` over `src/features/library`, `src/features/community`, `src/features/study` | the library (subjects, the Shelf and its chips, the subject picker, ✏️ edit, delete, hide, packs, their copies and translations, import and export), sharing, the 🔔 and 🌍 Explore, and the study area's adapter (its ⋮, the xAPI and cmi5 exports): the same parts of `Noema` and `Noema.app`, pages and steps of the start as the row above; `engine/app/library.js`, `community.js` and `study.js` are deleted, `roadmaps.js` and `languages.js` are the older areas left |
+| the areas in typed code (TD-13 A/B) | `src/composition/library-area.ts`, `community-area.ts`, `study-area.ts` over `src/features/library`, `src/features/community`, `src/features/study` | the library (subjects, the Shelf and its chips, the subject picker, ✏️ edit, delete, hide, packs, their copies and translations, import and export), sharing, the 🔔 and 🌍 Explore, and the study area's adapter (its ⋮, the xAPI and cmi5 exports): the same parts of `Noema` and `Noema.app`, pages and steps of the start as the row above; `engine/app/library.js`, `community.js` and `study.js` are deleted, `languages.js` is the older area left |
 | the activity author | `src/composition/shell/author-page.ts`, the piece `build/author.js` (`src/features/author`, `src/ui/screens/author`) | `#/author` (`NoemaShell.registerPage`; `Noema.app.author` for the classic router): `noema-schema-form`, a form from a JSON Schema, and `noema-author` (docs/activities-dev/authoring_ui.md) |
 
 `NoemaCore.notify` draws on the kit's toaster once the root has started (`NoemaCore.toasts.use`); what does not fit goes to
@@ -419,18 +419,16 @@ member's review of the owner's changes (`review.ts`, `Noema.app.reviewChanges`),
 and From your sources. A screen
 never reads a global: `src/composition/roadmaps-ui.ts` implements the port over the engine's scripts today, and the lead
 swaps that file, never the screens. The root (`ui-root.ts`) defines the elements and provides the port on `<body>`; the
-area `engine/app/roadmaps.js` mounts them: the Knowledge page (`#/learn`, the library) and the map page (`#/map/<id>`,
+area `src/composition/roadmaps-area.ts` mounts them: the Knowledge page (`#/learn`, the library) and the map page (`#/map/<id>`,
 its ⋮ holding the legend, the view, sharing, settings and export) with the frame, and the same elements in an overlay
 with `config.shell: false` (`Noema.curricula()`, `Noema.curriculumMap(id)`, `Noema.fromSources()`). What belongs to
 another screen (opening a subject, editing a step) a screen asks for by an event (`roadmap-study`, `roadmap-edit-step` …);
-the page that mounts it answers. The dialogs not yet in Lit (a new Roadmap, import, a step's editor, attaching subjects,
-the Roadmap's settings) stay in `engine/curmap.js`. Since phase P3 (helper S1, 2026-12-24) that file is gone: the
-Roadmap dialogs are Lit elements in the light DOM of an overlay (`src/features/roadmaps/ui/dialogs`, the same markup and
+the page that mounts it answers. The Roadmap dialogs (a new Roadmap, import, a step's editor, attaching subjects,
+the Roadmap's settings) are Lit elements in the light DOM of an overlay (`src/features/roadmaps/ui/dialogs`, the same markup and
 classes as before), their rules in `src/features/roadmaps/domain/dialogs.ts` and `application/attach.ts`, the app's
 globals behind their port (`src/composition/roadmap-dialogs.ts`, `data.dialogs`); they are the lazy piece
 `build/roadmap-dialogs.js`, opened through `NoemaShell.roadmaps` (`src/composition/roadmap-dialogs-door.ts`;
-`window.NoemaCurMap` is its alias while `engine/app/*.js` call it by that name).
-Since TD-13 B that area is `src/composition/roadmaps-area.ts` (the file `engine/app/roadmaps.js` is gone).
+`window.NoemaCurMap` is its alias while the browser suites call it by that name).
 
 ### 6.4 The activity runtimes
 
@@ -604,7 +602,7 @@ What every older screen of an open subject shared (formerly `engine/src/05_i18n.
   `ENGINE_SCOPE`, a line tools/build.py writes from that list; the boot that ran in `90_boot.js` is one call,
   `NoemaCore.studyUi.start()` (`ENGINE_BOOT` in tools/build.py).
 
-**What it publishes, until no caller is left** (the rest of engine/src, `engine/app/study.js` and the browser suites read
+**What it publishes, until no caller is left** (`src/composition/study-area.ts` and the browser suites read
 them by name): `t`, `tE`, `uiLang`, `errText`, `nf`, `COURSE`, `SUBJ`, `ACCOUNT`, `TUTOR`, `APP_TITLE`, `CH`, `SEC`, `EX`,
 `PB`, `ALL_EX`, `$`, `$$`, `h`, `fmt`, `LOG`, `S`, `learnt`, `save`, `flushSave`, `seeSettings`, `touchStreak`, `toast`,
 `modal`, `confirmBox`, `beep`, `confetti`, `applyTheme`, `sectionText`, `chapterOutline`, `locateItem`, `tip`, `GUIDES`,

@@ -17,25 +17,22 @@ mastery and unlocking, the chapter plans of two copies, translations, levels and
 `src/features/roadmaps/domain` (pure TypeScript, every time a `now` argument), with its services in
 `src/features/roadmaps/application` (the way up the ladder, an approved restructuring) and the 文A bridges' lookup in
 `src/features/bridges/domain`. The older screens and the connector reach it as `NoemaCore.roadmaps` / `NoemaCore.bridges`
-(the phase bridge; the connector imports it directly); `engine/curriculum.js`, `curjobs.js`, `curshare.js`, `curimport.js`
-and `sourceplan.js` keep the agents' prompts and checks and the app's side, and call the domain for the rest.
+(the phase bridge; the connector imports it directly); `src/features/roadmaps/application` (the services over
+`src/ports/roadmap-world.ts`: `NoemaCore.roadmaps.curriculum`, `.jobs`, `.share`, `.import` and `.sourcePlan`, the older
+names `NoemaCurriculum`, `NoemaCurJobs`, `NoemaCurShare`, `NoemaCurImport`, `NoemaSourcePlan` kept) keeps the agents'
+prompts and checks and the app's side, and calls the domain for the rest.
 The Roadmap builder that was `engine/curriculum.js` (the four agents, the step generator, the map editor) is typed code
 now: `src/features/roadmaps/application` (`curriculum.ts`, `generation.ts`, `editing.ts`, with the domain's
 `curriculum.ts` and `editing.ts`) over its ports (`curriculum-ports.ts`), which `src/adapters/roadmaps-legacy` meets over
 the older scripts. The page has it as `NoemaCore.roadmaps.curriculum` (alias `window.NoemaCurriculum`, the same API); the
 connector hands it to its engine files under that name (`src/connector/engine/index.ts`).
-**Moved (P3, TD-13).** The Claude app's tasks and inbox, sharing, importing a map and From your sources are typed code now:
-`src/features/roadmaps/domain` (`jobs.ts`, `share.ts`, `import.ts`, `source-plan.ts`) and `src/features/roadmaps/application`
-(the services over `src/ports/roadmap-world.ts`), published as `NoemaCore.roadmaps.jobs`, `.share`, `.import` and
-`.sourcePlan` (the older names `NoemaCurJobs`, `NoemaCurShare`, `NoemaCurImport`, `NoemaSourcePlan` kept); the connector
-imports them. Where this document names `engine/curjobs.js`, `curshare.js`, `curimport.js` or `sourceplan.js`, read those.
 
 ## 1. Building a curriculum (four agents)
 
 Subject picker → **🧭 Curricula** → **➕ New curriculum**. You give the goal, the language, your
 starting point (optional), the depth (standard 12–20 / **deep 20–40** / exhaustive 40+ steps for
 the goal) and the number of applications. Then four agents run, one after the other (prompts in
-`engine/curriculum.js`, adapted from the curriculum design brief):
+`src/features/roadmaps/application`, adapted from the curriculum design brief):
 
 | # | agent | does | output contract |
 |---|---|---|---|
@@ -148,7 +145,7 @@ mastered-by-test step can be undone. A step **opens** when all its prerequisites
 Prepared steps are hidden from the 📚 Subjects list (they live in their curriculum). Backups include
 everything.
 
-## 6b. 📥 Importing a map you already have (`engine/curimport.js`)
+## 6b. 📥 Importing a map you already have (`src/features/roadmaps/domain/import.ts`)
 Subject picker → 🧭 Curricula → **📥 Import a map**. The map becomes the curriculum **as it is**: no DAG creator, auditor or
 goal expander runs. Only the chapter planner (agent 3) plans the steps that have no chapters yet.
 
@@ -212,7 +209,7 @@ Steps **without** files are researched as before.
 **✨ Let the AI read it** — for anything else (prose, an unusual JSON): the same structure (`S_IMPORT`), checked like every
 agent answer: titles only from the map, none missing, refs valid, acyclic; file names / pages it finds are kept.
 
-## 7. 💬 With the Claude app — the learner's Claude plan (`engine/curjobs.js`)
+## 7. 💬 With the Claude app — the learner's Claude plan (`src/features/roadmaps/domain/jobs.ts`)
 
 Choose **💬 Claude app — with your Claude plan** when creating or importing a curriculum (preselected for cloud accounts,
 marked *recommended, usually cheaper*), or switch a curriculum in ⚙️, or send single steps with **💬 In my Claude app
@@ -228,7 +225,7 @@ usage limits may spread a big one over days).
 | **step** | a step in the queue: `pack.status = 'app'` (sent from the map, or *prepare ahead* for a Claude-app curriculum) | the brief, the subject id (`packId`), signed links to the learner's files (big files in parts) | the pack, saved with `noema_start_upload` → `noema_finish_upload` |
 
 * **One code path.** Tasks, the checks of an answer (JSON Schema + the agents' semantic rules) and how an answer changes the
-  curriculum are `engine/curjobs.js` + `engine/curriculum.js`; the connector bundles the same files, so a Claude-app answer
+  curriculum are `src/features/roadmaps/application` (`jobs.ts`, `curriculum.ts`); the connector bundles the same files, so a Claude-app answer
   is held to exactly the rules of an in-app agent, and wrong answers go back to Claude with the list of problems.
 * **The inbox.** The connector never writes the curriculum record (the app may be changing it). Each accepted answer is a KV
   row `a:curin:<cid>:<seq>`; the connector works on the curriculum *as it will be* (the record + its inbox, in order).
@@ -271,7 +268,7 @@ usage limits may spread a big one over days).
 material. The chapter plan's check counts these pages like a chat file's: every page of the step is in a chapter. Roadmaps
 drafted from a corpus (docs/CORPUS_ROADMAP.md) are prepared only after their coverage audit and the learner's approval.
 
-## 8. 👥 Shared curricula — together, each with their own progress (`engine/curshare.js`)
+## 8. 👥 Shared curricula — together, each with their own progress (`src/features/roadmaps/domain/share.ts`)
 
 The owner shares a curriculum (🧭 Curricula → **👥** on its card, or 👥 in the map's top bar; needs a ☁️ cloud account):
 **🌍 public** (anyone finds it in 🧭 Curricula → **🌍 Explore curricula** and joins) or **👥 with people** (by the e-mail they

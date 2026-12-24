@@ -5,32 +5,32 @@ Short rules with a strong word (never, must, refuse, always, only, first) inside
 | # | Id | Where | Block chars | Rule | First words |
 |---:|---|---|---:|---|---|
 | 1 | `briefs/foundations:33834259` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | N) — never a later word (the learner would not know it). … |
-| 2 | `API_SERVER:6c30c506` | `docs/API_SERVER.md:67` | 12,313 | — | `030_review_fixes.sql` (a shared daily total is replaced only by a newer one) … |
-| 3 | `briefs/foundations:de5c665a` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | RULE: a sentence of lesson N uses only words of the lessons … |
-| 4 | `API_SERVER:6426cac1` | `docs/API_SERVER.md:67` | 12,313 | — | Apply that file after `001_platform.sql`, as the database's owner, with the `noema_app` … |
-| 5 | `API_SERVER:843d902c` | `docs/API_SERVER.md:67` | 12,313 | — | `class.create_space`, `class.list_spaces`, `class.get_space`, `class.post`, `class.get_stream` and `class.attach_roadmap` run a class: a learner … |
-| 6 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 4,323 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
-| 7 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
-| 8 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:113` | 2,896 | — | Never rename a correct term to get past the checker. … |
-| 9 | `briefs/core:ffcfd6fa` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | Never edit core/, tools/, engine/, tests/, _typology/ or another language's files. … |
-| 10 | `protocol:5729d1f4` | `src/connector/protocol.ts:9` | 5,231 | Q5d | A picture exercise exists only if its picture decides the answer: each … |
-| 11 | `TECH_DEBT:4dad2428` | `docs/TECH_DEBT.md:153` | 1,824 | — | Read docs/LANGUAGE_RULES.md first. … |
-| 12 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 5,231 | — | For any content work call noema_pipeline first (action detect): it names the … |
-| 13 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
-| 14 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 4,323 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
-| 15 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:691` | 1,400 | — | Other languages only when the user asks. … |
-| 16 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:103` | 1,328 | — | Never invent levels the material lacks. … |
-| 17 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,231 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
-| 18 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
-| 19 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:233` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
-| 20 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:364` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
-| 21 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,323 | — | The upload is never a prerequisite: if the network blocks it, go … |
-| 22 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
-| 23 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:245` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
-| 24 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
-| 25 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
-| 26 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
-| 27 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
-| 28 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:15` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
-| 29 | `ARCHITECTURE:c286593a` | `docs/ARCHITECTURE.md:237` | 2,216 | — | The log only grows: an undo is itself an event (`log.restored` for … |
-| 30 | `TECH_DEBT:5f56fdb7` | `docs/TECH_DEBT.md:231` | 1,265 | — | Start an adapter only when the owner subscribes to its vendor. … |
+| 2 | `briefs/foundations:de5c665a` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | RULE: a sentence of lesson N uses only words of the lessons … |
+| 3 | `prompts:6a602f41` | `src/connector/prompts.ts:23` | 4,323 | — | Call noema_pipeline first (action detect) and follow its steps in order. … |
+| 4 | `briefs/core:51b4c182` | `tools/lang_sources/briefs/core.txt:6` | 3,239 | — | English is only the language the master is written in. … |
+| 5 | `CONTENT_SPEC:82b95815` | `tools/CONTENT_SPEC.md:113` | 2,896 | — | Never rename a correct term to get past the checker. … |
+| 6 | `briefs/core:ffcfd6fa` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | Never edit core/, tools/, engine/, tests/, _typology/ or another language's files. … |
+| 7 | `protocol:5729d1f4` | `src/connector/protocol.ts:9` | 5,231 | Q5d | A picture exercise exists only if its picture decides the answer: each … |
+| 8 | `protocol:069c5942` | `src/connector/protocol.ts:9` | 5,231 | — | For any content work call noema_pipeline first (action detect): it names the … |
+| 9 | `briefs/foundations:bc117672` | `tools/lang_sources/briefs/foundations.txt:19` | 5,394 | — | Numbers: pos NUM, with their forms where they inflect (add cells/classes/extraTags in … |
+| 10 | `prompts:fa8b8753` | `src/connector/prompts.ts:23` | 4,323 | — | Use the noema-pack-builder skill if you have it; otherwise call noema_get_toolkit and … |
+| 11 | `CONTENT_SPEC:30437fa1` | `tools/CONTENT_SPEC.md:691` | 1,400 | — | Other languages only when the user asks. … |
+| 12 | `noema-pack-builder/SKILL:5befe54f` | `skill/noema-pack-builder/SKILL.md:103` | 1,328 | — | Never invent levels the material lacks. … |
+| 13 | `protocol:e3b543b3` | `src/connector/protocol.ts:9` | 5,231 | — | ONE Roadmap over a large corpus of indexed sources (several books, papers, … |
+| 14 | `INTERACTIVE_LIBRARY:0758ccb1` | `docs/INTERACTIVE_LIBRARY.md:172` | 1,212 | — | Pure, bounded, never throws. … |
+| 15 | `CURRICULUM:00e27b83` | `docs/CURRICULUM.md:230` | 1,402 | — | Inbox rows are never mirrored into the device's KV. … |
+| 16 | `CONTENT_SPEC:a63879fb` | `tools/CONTENT_SPEC.md:364` | 1,442 | — | Kind `acronym` only when its letters stand for words. … |
+| 17 | `prompts:051d9445` | `src/connector/prompts.ts:23` | 4,323 | — | The upload is never a prerequisite: if the network blocks it, go … |
+| 18 | `briefs/field:a7138c40` | `tools/lang_sources/briefs/field.txt:10` | 2,146 | D15 | Check D15 first (an existing lexeme may already carry the concept as … |
+| 19 | `CURRICULUM:e0cde47b` | `docs/CURRICULUM.md:242` | 1,258 | — | Claim rows are never mirrored into the device's KV. … |
+| 20 | `blind_solve:45b895e4` | `skill/noema-pack-builder/references/steps/blind_solve.md:4` | 1,839 | — | A sub-agent that solves blind gets `build/blind/` and `build/visual/` only. … |
+| 21 | `LANGUAGE_RULES:320bcfdd` | `docs/LANGUAGE_RULES.md:143` | 1,640 | — | Never list the reading (`translit`, `pinyin`): it is under the word. … |
+| 22 | `briefs/core:05a9169d` | `tools/lang_sources/briefs/core.txt:10` | 4,352 | — | WRITE ONLY THESE FILES of your language: A. lang/{CODE}/lexicon/<lesson>.json for each lesson: … |
+| 23 | `noema-pack-builder/SKILL:2cd25338` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | Q0 | **THE FIRST RULE — gradual introduction (Q0, `references/CONTENT_SPEC.md`). … |
+| 24 | `tools/create_roadmap:6af76498.1` | `src/connector/tools/create_roadmap.ts:15` | 1,597 | — | A prerequisite never sits at a higher level than the step that … |
+| 25 | `LANGUAGES:6498383b` | `docs/LANGUAGES.md:855` | 1,409 | D23 | In S00–S18 sentences and exercises use only words taught so far (D23). … |
+| 26 | `briefs/field:006efb34` | `tools/lang_sources/briefs/field.txt:6` | 3,239 | R2 | (R2) Every note, pitfall, subtlety, fun fact and feeling is STRUCTURED in … |
+| 27 | `GLOSSARY:6b4bebdc` | `docs/GLOSSARY.md:291` | 1,416 | — | Cards that already have their own words are filled only with `--replace`. … |
+| 28 | `glossary:001cda58` | `skill/noema-pack-builder/references/steps/glossary.md:4` | 2,204 | — | Kind `acronym` only when the letters stand for words — say what … |
+| 29 | `noema-pack-builder/SKILL:353ca7f1` | `skill/noema-pack-builder/SKILL.md:14` | 1,602 | — | It comes before every other rule.** The learner meets every idea for … |
+| 30 | `LANGUAGES:54b55acb` | `docs/LANGUAGES.md:1221` | 1,214 | — | No secret is stored anywhere; only the learner's own storage is used. … |

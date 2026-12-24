@@ -185,8 +185,8 @@ the engine's modals):
   `src/composition/roadmaps-area.ts` (Knowledge, a map's page and its classic overlays, the boot steps) with the Lit screens
   `src/features/roadmaps/ui/claude-guide.ts`, `claude-connect.ts`, `overlay-parts.ts` over `application/claude-guide.ts` and
   `domain/claude-guide.ts` (unit tests) and the Claude port `src/composition/claude-ui.ts`; the old file is deleted.
-- `engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
-  import and the Shelf still drawn by hand;
+- ~~`engine/app/library.js` and `engine/app/community.js`: the parts of the library, the subject picker, the Subjects page,
+  import and the Shelf still drawn by hand;~~ **✅ closed:** replaced by `src/features/library` and `src/features/community` (TD-13 A/B below);
 - ~~`engine/viewer.js` (the file viewer), `engine/bridge.js` (the 文A bridge's UI) and `engine/mt.js` (the translation
   toggles and marks): their logic to typed `src` code, their UI to Lit.~~ **TD-13 C ✅ closed (2026-11-17):** replaced by
   `src/features/viewer`, `src/features/bridges` and `src/features/translation` (domain + application with unit tests, Lit

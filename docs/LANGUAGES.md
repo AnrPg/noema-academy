@@ -998,7 +998,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
     of 12–22 px between blocks; colours only from `--bg --paper --ink --ink2 --ink3 --line --acc --acc-ink --acc-soft --t1…--t4`
     (+ the colour of each language, §9.5); `--acc` is a fill, border or line — the accent as text (a link, a step's label) is
     `--acc-text`, which reads at 4.5:1 on the character's surfaces (`--acc-ink` is the text *on* the accent).
-  * **The character's own look** reaches the course like every page of main: the `[data-m]` rules of `95_shell.css` for icons, pills,
+  * **The character's own look** reaches the course like every page of main: the `[data-m]` rules of `src/ui/screens/shell/css` for icons, pills,
     buttons and panels apply to the course's rows (they are the same components), and the course's own cards, lists and labels follow
     the same rules (the bear's dashed lines, the robot's and knight's square labels, round switches for the axolotl, alien, berry and
     candy, each character's display font).
@@ -1051,7 +1051,7 @@ Input: due reviews (per language), next batches of open nodes, one trainable fun
 * **Word card — across your languages** (P6): the word's bridges to the other course languages (root, etymology, shared source; ⚠️ false friends first, with the sentence that says so) and the links to the learner's own languages from its etymology.
 * **A colour per language** (§9.5): every language has one fixed colour (by code, the same in every course) on its chips, flags, rail buttons and the underline of its words (`[lang|=xx]`); exercises that ask *which* language hide it until answered. Hovering an underlined word or phrase names its language; wherever it appears (explanations, notes, examples, word cards, lists — every `.lx-w`), every word of it that the course knows opens its card on tap (meaning on hover; `splitRun` / `linkRuns`, `engine/lang/00_base.js`, one place for all of them), but never inside an exercise's prompt or options.
 * **Field map**: the whole field (e.g. 200 vegetables) as a picture grid grouped by subgroup, coloured by state in the chosen language; tier dividers; tap an item for its card.
-* **Vocabulary DAG view**: reuses the curriculum map component (`curmap`), with node states for the chosen language.
+* **Vocabulary DAG view**: reuses the curriculum map component (`src/features/roadmaps/ui/map.ts`), with node states for the chosen language.
 * **Grammar function page**: realization in the chosen language (summary, blocks, paradigm, "ask yourself", traps, examples), the flag rail for the other languages, comparison strip at the bottom, the feasibility light and its exercises.
 * **📐 Grammar lane** (home and `#/grammar/<lang>`): per language, the functions of the learner's open lessons with their state (new · practising · solid · mastered) and feasibility light; ▶ practise runs a block of mixed items of one function (or of all the open functions not mastered) and records the answers (`practiceFunction`).
 * **Text rendering**: `lang` and `dir` on every foreign span; fonts Noto Naskh Arabic, Noto Sans Hebrew, Noto Sans SC/TC; vowel-mark level per language; transliteration toggle; zh pinyin ruby above characters (toggle).

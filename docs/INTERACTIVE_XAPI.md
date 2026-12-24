@@ -28,7 +28,7 @@ The tests are `src/adapters/xapi/xapi.test.ts` (with the old engine's outputs as
 * The shell's **My subjects** ⋮ has the same two items for every subject: the record is made from the learning log
   (`NoemaCore.learning.xapi(subject)`) and the subject's pack, so it needs no open subject; the shell loads
   the lazy piece `build/xapi.js` on its own (once: `src/composition/xapi-door.ts`). Both menus call
-  `NoemaXAPI.subjectRecord` / `subjectCmi5` / `zip`, so the files are the same.
+  `NoemaCore.xapi` `subjectRecord` / `subjectCmi5` / `zip`, so the files are the same.
 * **The actor is the account, never an e-mail:** `{account: {homePage: <site>/, name: <account id>}}`. `mbox`,
   `mbox_sha1sum` and `openid` are never written, a `name` with `@` is dropped, an actor without an account throws.
 * `activityBase` = `<site>/xapi/<subject id>/`; the registration is a UUID v5 of the account and the subject, so a re-export

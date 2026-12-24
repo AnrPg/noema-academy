@@ -6,7 +6,7 @@ gives that learner the words of *this* pack, in the meaning they have *in it*, i
 the pack and without a dictionary of the whole language.
 
 Code: `src/features/bridges/domain/words.ts` (finding words in a page), `src/features/bridges` (the service and everything the learner sees; `NoemaCore.bridges`, `NoemaShell.bridge`),
-`engine/src/36_bridge.css`, `checkBridge` in `src/features/content/domain/bridge.ts` (`NoemaCore.content`, shared with the connector and `tools/bridge.py`), the tool
+`src/features/bridges/ui/bridge.css`, `checkBridge` in `src/features/content/domain/bridge.ts` (`NoemaCore.content`, shared with the connector and `tools/bridge.py`), the tool
 `tools/bridge.py`, words `i18n/bridge/` (en; drafts el, ru, fr, ar-EG). Test: `tests/bridge.js`. Pilot: Databricks (English) →
 Greek, Russian, Arabic, chapter 1 complete; test packs in Greek, Russian, Arabic, German and French (`tests/fixtures/bridges/`), each with
 bridges into the other five, so **every direction among English, Greek, Russian, Arabic, German and French** that a pack

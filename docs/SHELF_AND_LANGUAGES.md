@@ -14,7 +14,7 @@ keep working as they are. The only work is resolving three small merge conflicts
 * `pickSubject` keeps its contract: it returns a Promise that resolves with the chosen subject's meta (or `null`), and
   inside the overlay the names `close` and `resolve` are still in scope. So the 🌍 Languages button works there unchanged:
   `pickLanguage(acc, s => { close(); resolve(s); })`.
-* **`.cm-modes`** in `engine/src/30_shell.css` (and the generated `engine/engine.css`) gets exactly the rule the languages
+* **`.cm-modes`** in `src/features/roadmaps/ui/css/curricula.css` (and the generated `engine/engine.css`) gets exactly the rule the languages
   branch already has: `grid-template-columns:repeat(auto-fit,minmax(130px,1fr))`. Identical on both sides, so it merges cleanly.
 * New: `Noema.shelf(acc)`, `Noema.openShelf(acc)`, `Noema.loadSubject(acc, id)`, `NoemaCurriculum.stepsOf(acc, id)`,
   `NoemaCurriculum.Edit.assign / detach / refreshAssigned`.
