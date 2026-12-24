@@ -672,7 +672,8 @@ Using a word correctly inside a grammar or production exercise counts as a revie
 **Under FSRS-6 (the learning log, ADR 053, 2026-12-24).** A track scheduled by FSRS-6 is known only after a right answer on a
 later day than its first right one (no same-day learning steps): its streak counts the days with a right answer in a row, and a
 streak of 2 makes it known (`known_r` for R, `known_p` for P) whatever its interval; two right answers on the day a word is
-learned leave it `learning`. SM-2 tracks (no log) keep the rule above; `mastered` stays P ivl ≥ 21 d.
+learned leave it `learning`. SM-2 tracks (no log) keep the rule above; `mastered` stays P ivl ≥ 21 d. The owner decided this
+rule on 2026-12-24 (ADR 053).
 
 ### 5.2 Nodes (per language)
 `locked → open → learning → known → mastered`.
@@ -737,6 +738,10 @@ Without a hook (Node, the connector, the parity harness) SM-2 schedules in L alo
 `prefs.<field>`: a click on a flag records `prefs.lang`, not the AI notes with it). The fold puts the imported records under
 what the learner set on the log, so a record that arrives late never rolls back a choice made there; one written after that
 choice (its own time) wins.
+
+**While the log cannot be opened (ADR 053, review P1-R2-01).** The page works on this device's copy of the records and keeps
+every change it makes then as the event it would have recorded. The next good open records those events on top of the log,
+so the stale copy never rolls back the log's history or the learner's settings; the `s:lang:` keys are not written over.
 
 ---
 

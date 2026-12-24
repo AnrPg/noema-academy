@@ -401,6 +401,19 @@ test('compaction forgets only superseded "latest" events', () => {
   assert.deepEqual(Projection.fold(kept).settings(), Projection.fold(evs).settings());
 });
 
+test("a language course's imported settings are never compacted; the learner's own stay latest per key (P1-R2-02)", () => {
+  const L = 'lang:poly';
+  const evs = [
+    ev({ type: 'setting.changed', subject: L, data: { key: 'settings', value: { expl: 'fr' } } }, T0 + 1),
+    ev({ type: 'setting.changed', subject: L, data: { key: 'settings', value: { expl: 'en', batch: 5 } }, origin: 'migration' }, T0 + 2),
+    ev({ type: 'setting.changed', subject: L, data: { key: 'settings', value: { expl: 'en', batch: 7 } }, origin: 'migration' }, T0 + 3),
+    ev({ type: 'setting.changed', subject: L, data: { key: 'settings', value: { expl: 'de' } } }, T0 + 4),
+    ev({ type: 'setting.changed', subject: S, data: { key: 'x', value: 1 }, origin: 'migration' }, T0 + 5),
+    ev({ type: 'setting.changed', subject: S, data: { key: 'x', value: 2 }, origin: 'migration' }, T0 + 6),
+  ];
+  assert.deepEqual(compactable(evs), [evs[0]?.id, evs[4]?.id], 'the imports of the course stay (the fold merges them all)');
+});
+
 test('the xAPI input: every attempt (latest version per attempt id) and every answer at its own time, only what counts', () => {
   const a1 = { id: 'att-1', t0: T0, t: T0 + 10, hints: 0, result: null };
   const evs = [

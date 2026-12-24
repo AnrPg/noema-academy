@@ -242,13 +242,18 @@ const STATE_LABEL = new Proxy({}, { get: (o, s) => s === 'na' ? '—' : typeof s
    Every change the runtime makes to UI.L (review, introduce, recordCheck, recordStep, practiceFunction, reviewGlyph,
    introduceGlyph) is recorded as an event at once through the runtime's progress hook; save() records the course's settings
    and the screens' preferences. The old records (one key per (language, node) and per (language, function), §5.6) were moved
-   into the log once and stay in the KV as a backup; without the log (it could not be opened) they are still read and written. */
+   into the log once and stay in the KV as a backup; without the log (it could not be opened) the page works on this device's
+   copy (the old records with what was saved since over them) and every change made then is kept for the next open, which
+   records it on top of the log (P1-R2-01) — the s:lang: rows are never written over, so a stale copy never wins there. */
 const P = () => `noema1:${UI.acc}:s:lang:${UI.id}:`;
 /** The progress on the learning log when it is open on this account (null: the KV records, as before the log). */
 const LP = () => { const p = window.NoemaCore?.languages?.progress; return p && UI.acc && p.isOpen(UI.acc) ? p : null; };
+/** The progress while it is not open on this account: its offline copy (null: no progress in this page, the KV rows). */
+const OFF = () => { const p = window.NoemaCore?.languages?.progress; return p && p.offlineRecords && !LP() ? p : null; };
 /** The course's stored records as langcore toKV wrote them, prefs included (a copy). */
 function storedRecords() {
   const lp = LP(); if (lp) return lp.records(UI.id);
+  const off = OFF(); if (off) return off.offlineRecords(UI.acc, UI.id);
   const kv = {}, p = P();
   for (const k of NoemaCore.storage.kv.keys(p)) { try { kv[k.slice(p.length)] = JSON.parse(NoemaCore.storage.kv.get(k)); } catch (e) { } }
   return kv;
@@ -267,6 +272,7 @@ function save(now = false) {
   const go = () => {
     saveTimer = null;
     const kv = N.toKV(UI.C, UI.L); kv.prefs = UI.prefs;
+    const off = OFF(); if (off) { off.offlineSave(UI.acc, UI.id, kv); return; }   // this device's copy, its changes kept for the next open
     for (const [k, v] of Object.entries(kv)) {
       const key = P() + k, val = JSON.stringify(v);
       if (window.Noema?.kv) Noema.kv.set(key, val); else NoemaCore.storage.kv.set(key, val);   // Noema.kv marks the key for cloud sync
@@ -307,7 +313,7 @@ function foldRemoteKV(e) {
 }
 addEventListener('noema:remote', foldRemoteKV);
 if (window.NoemaCore?.languages?.progress) {
-  NoemaCore.languages.progress.live(L => L === UI.L);   // only the open course's learner is recorded (not a copy for a what-if)
+  NoemaCore.languages.progress.live(L => L === UI.L, () => UI.acc);   // only the open course's learner is recorded (not a copy for a what-if)
   NoemaCore.languages.progress.onChange(foldRemote);
 }
 const today = () => N.dayNumber();
@@ -320,7 +326,7 @@ const activeLangs = () => (UI.L.settings.languages || UI.C.languages).filter(c =
    table and bridge knows only them; the progress of the others stays stored (one key per language and node, §5.6) and is back as
    soon as they are chosen again. Before the learner answers, a course teaches what it taught before (its settings.languages, else all). */
 /** The stored settings of the open course (before the learner state is loaded). */
-const storedCourseSettings = () => { const lp = LP(); if (lp) return lp.records(UI.id).settings || {}; try { return JSON.parse(NoemaCore.storage.kv.get(P() + 'settings') || '{}') || {}; } catch (e) { return {}; } };
+const storedCourseSettings = () => { const lp = LP(); if (lp) return lp.records(UI.id).settings || {}; const off = OFF(); if (off) return off.offlineRecords(UI.acc, UI.id).settings || {}; try { return JSON.parse(NoemaCore.storage.kv.get(P() + 'settings') || '{}') || {}; } catch (e) { return {}; } };
 /** The account's answer (codes) or null when the learner has not answered yet. */
 const studyAnswer = () => { const s = accSettings().studyLangs; return Array.isArray(s) ? s : null; };
 /** N.studyLangs for the open course: {langs, chosen, none}. */

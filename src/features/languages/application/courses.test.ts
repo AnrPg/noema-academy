@@ -165,7 +165,8 @@ describe('the service over the device keys', () => {
   test('with the progress on the learning log open on the account: read from it, preferences written to it (ADR 053)', () => {
     const day = Math.floor(NOW / 864e5),
       kv = mapKv(),
-      saved: unknown[] = [];
+      saved: unknown[] = [],
+      offline: unknown[] = [];
     const records: Record<string, unknown> = {
       settings: { languages: ['de'] },
       prefs: { translit: true },
@@ -187,6 +188,12 @@ describe('the service over the device keys', () => {
           saved.push([course, settings, prefs]);
           return fail ? err(new NoemaError('events.closed', 'closed')) : ok(1);
         },
+        // closed: this device's copy (the KV rows, with what was saved while closed over them — P1-R2-01)
+        offlineRecords: () => ({ 'lang:de:node:x': { items: { old: {} } }, prefs: { lang: 'zh' } }),
+        offlineSave: (_acc, course, records) => {
+          offline.push([course, records]);
+          return ok(0);
+        },
       }),
     });
     kv.set('noema1:anr:s:lang:poly:lang:de:node:x', JSON.stringify({ items: { old: {} } })); // the backup: not read
@@ -201,7 +208,11 @@ describe('the service over the device keys', () => {
     fail = true; // a refused write is reported, not dropped (P1-R1-07)
     svc.setCourseLang('anr', 'poly', 'de');
     assert.deepEqual(errors.where, ['languages.courses.setCourseLang']);
-    open = false; // closed (or another account): the KV records, as before the log
+    open = false; // closed (or another account): this device's copy, and a change kept for the next open (P1-R2-01)
     assert.equal(svc.progress('anr', poly).words, 1);
+    svc.setCourseLang('anr', 'poly', 'el');
+    assert.deepEqual(offline, [['poly', { prefs: { lang: 'el' } }]]);
+    const pr2 = kv.get('noema1:anr:s:lang:poly:prefs');
+    assert.ok(pr2.ok && pr2.value === null, 'never the s:lang: row the next open would take for newer');
   });
 });

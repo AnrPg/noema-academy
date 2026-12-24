@@ -333,6 +333,35 @@ test('the streak of an FSRS track counts days with a right answer (ADR 053: know
   assert.equal(known({ reps: 2, ivl: 3, ease: 2.5, lapses: 0, streak: 2, due: 13, last: 10 }), 'known_r', 'SM-2: as before');
 });
 
+test('an imported SM-2 track without its last day: that day still counted (P1-R2-05); reviews replayed in day order (P1-R2-06)', () => {
+  const at = (xs: ReadonlyArray<readonly [number, 1 | 2 | 3 | 4]>) => xs.map(([day, rating], i) => ({ day, rating, hlc: `h${i}` }));
+  const known = (t: Json): string => N.glyphTrackState({ seen: 1, r: t as never });
+  // an older record with no last: its day is due − ivl, as fromSm2 reads it — a right answer that same day is not a later day
+  const noLast = { reps: 1, ivl: 1, ease: 2.5, lapses: 0, streak: 1, due: 11 };
+  const same = replayTrack(noLast, at([[10, 3]]));
+  assert.equal(same.streak, 1);
+  assert.equal(known(same as unknown as Json), 'learning', 'not known the same day (the owner’s rule)');
+  assert.equal(replayTrack(noLast, at([[11, 3]])).streak, 2, 'the next day: known');
+  assert.equal(known(replayTrack(noLast, at([[11, 3]])) as unknown as Json), 'known_r');
+  // a review that reaches the log after a later day's: answered on its own day, last and ivl measured from the latest day
+  const late = replayTrack(
+    undefined,
+    at([
+      [11, 3],
+      [10, 3],
+    ]),
+  );
+  const inOrder = replayTrack(
+    undefined,
+    at([
+      [10, 3],
+      [11, 3],
+    ]),
+  );
+  assert.equal(late.last, 11);
+  assert.deepEqual(late, inOrder, 'the same schedule as the answers in day order');
+});
+
 test('one more answer replays one track, not the course (P1-R1-04): the same records as a whole fold', () => {
   const subject = 'lang:' + COURSE;
   const review = (key: string, track: 'r' | 'p', day: number, i: number): LearningEvent =>
