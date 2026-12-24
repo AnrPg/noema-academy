@@ -84,7 +84,8 @@ def build_contracts():
 
 # the light-DOM components' sheets in src/ (ported from engine/src) → the place in engine.css of the file each replaced
 ENGINE_CSS_AT = {'32_activities.css': 'src/features/activities/ui/activities.css', '35_visual.css': 'src/features/study/ui/css/visual.css',
-                 '38_media.css': 'src/features/study/ui/css/media.css'}
+                 '38_media.css': 'src/features/study/ui/css/media.css',
+                 '10_base.css': 'src/ui/styles/base.css', '97_rtl.css': 'src/ui/styles/rtl.css', '98_fit.css': 'src/ui/styles/fit.css'}
 
 def build_engine():
     wt(os.path.join(ENGINE, 'activity_author_schemas.js'), author_schemas_js())

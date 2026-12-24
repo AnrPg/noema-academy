@@ -118,6 +118,8 @@ export interface BaseTokens {
   readonly space: Readonly<Record<'1' | '2' | '3' | '4' | '5' | '6' | '7', Length>>;
   readonly radius: { readonly r: Length; readonly rSm: Length };
   readonly shadow: { readonly light: string; readonly dark: string };
+  /** colours that stay the same under every character and scheme: the AI gradient (white text on it), the streak's orange */
+  readonly brand: { readonly ai: string; readonly streak: Colour };
   /** durations and easings */
   readonly motion: Readonly<Record<'fast' | 'base' | 'slow' | 'view', string>> & { readonly ease: string; readonly spring: string };
   /** the stacking layers, bottom to top */

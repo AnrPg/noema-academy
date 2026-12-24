@@ -1,7 +1,7 @@
 /**
  * What the tutor's screens get from the composition (src/composition/tutor.ts): the session, the words, the character,
  * the frame's menus when the page has the frame, the markdown, the 🗣 language choice and the downloads. The screens are
- * Lit elements in the page's own DOM (light DOM), like the shell's: the drawer's styles (engine/src/10_base.css,
+ * Lit elements in the page's own DOM (light DOM), like the shell's: the drawer's styles (src/ui/styles/base.css, engine/src/
  * 20_sources_convos.css, 95_shell.css) and the browser suites address their parts by class.
  */
 import { LitElement } from 'lit';

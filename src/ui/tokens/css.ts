@@ -46,6 +46,8 @@ export function baseCss(): string {
     ['r-sm', b.radius.rSm],
     ['font', b.typography.font],
     ['mono', b.typography.mono],
+    ['grad-ai', b.brand.ai],
+    ['streak', b.brand.streak],
     ...Object.entries(b.space).map(([k, v]): [string, string] => ['space-' + k, v]),
     ...(['fast', 'base', 'slow', 'view'] as const).map((k): [string, string] => ['motion-' + k, b.motion[k]]),
     ['ease', b.motion.ease],

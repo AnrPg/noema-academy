@@ -214,6 +214,7 @@ weekly usage; start only when the owner says so (suggested split: three helpers 
 `src/features/study/application/learning-record.ts`, `NoemaCore.xapi` and the lazy piece `build/xapi.js`, which the subject menus of `src/composition/study-area.ts` and
 `library-area.ts` call (no window.NoemaXAPI).
 - **P4 (2026-12-24):** the activity host `engine/src/32_activities.js` (with `32_activities.css`, `35_visual.css`, `38_media.css`) is replaced by `src/features/activities` (domain, application with ports, Lit `noema-activity` / `noema-sim-exercise`; ADR 070); its sheets moved beside their components.
+- **P4 (2026-12-24):** the classic sheets `engine/src/10_base.css`, `97_rtl.css` and `98_fit.css` are replaced by `src/ui/styles/base.css`, `rtl.css` and `fit.css` on the design tokens (spacing, motion, z-index, and the new `--grad-ai` / `--streak`), written into `engine/engine.css` at the same places (`tools/build.py` `ENGINE_CSS_AT`).
 
 ### TD-14 · Point-in-time recovery for the database — ⏸ postponed by the owner (2026-12-22)
 Phase 2's plan (decision Δ7) proposed continuous backups of the self-hosted Supabase Postgres (pgBackRest or WAL-G:

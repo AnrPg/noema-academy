@@ -61,6 +61,7 @@ export const BASE: BaseTokens = {
     light: '0 1px 2px rgba(31,35,48,.05),0 8px 24px -12px rgba(31,35,48,.18)',
     dark: '0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6)',
   },
+  brand: { ai: 'linear-gradient(135deg,#7859f7,#456ee2)', streak: '#e8590c' },
   motion: { fast: '.15s', base: '.2s', slow: '.3s', view: '.45s', ease: 'cubic-bezier(.2,.8,.2,1)', spring: 'cubic-bezier(.2,.9,.3,1.2)' },
   z: { tabs: 30, bar: 31, sticky: 35, top: 40, fx: 45, drawer: 60, modal: 80, toast: 90, tip: 95, popover: 96, confetti: 99, overlay: 300 },
 };

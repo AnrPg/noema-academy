@@ -345,6 +345,12 @@ connector, whose root imports `src/engines/node.ts` (`tools/connector_bundle.mjs
 
 `src/ui/tokens/` holds the typed token sets (the base set and the 29 characters). `tools/esbuild.mjs` writes them on every build
 as `engine/tokens.css` (`tools/tokens.mjs`; generated, never committed), which `index.html` links after `engine/engine.css`.
+The page-wide sheets read them too: `src/ui/styles/base.css` (the elements, the classic screens' classes, the drawer, windows,
+toasts), `rtl.css` (what logical properties cannot say in a right-to-left interface) and `fit.css` (every screen fits down to
+320 px). `tools/build.py` writes them into `engine/engine.css` at the places of the `engine/src` files they replaced
+(`ENGINE_CSS_AT`: first, and after the shell's sheets), so the cascade is unchanged. A value becomes a token only where the token
+never changes with a character (spacing, motion, z-index, `--grad-ai`, `--streak`): radii, colours and shadows that a character
+redraws stay as they were written.
 
 Contrast is part of the tokens, not of each rule: `contrast.ts` names which text token is read on which surface and derives
 the text-safe colours — `--acc-text` (the accent as text), and for a colour used as a fill under text, `--<name>-fill` and

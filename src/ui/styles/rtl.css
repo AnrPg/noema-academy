@@ -1,0 +1,141 @@
+/* ---------- part of engine/engine.css at the place of the former engine/src/97_rtl.css (tools/build.py ENGINE_CSS_AT) ---------- */
+/* ---------- right-to-left interfaces (docs/i18n.md §5: logical properties everywhere; here what they cannot say) ---------- */
+/* the Han font follows the UI locale (the font stacks end in var(--noema-cjk, 'Noto Sans SC'); fonts/scripts.css) */
+:root[data-ui-locale='zh-Hant'] {
+  --noema-cjk: 'Noto Sans TC';
+}
+:root[data-ui-locale='ja'] {
+  --noema-cjk: 'Noto Sans JP';
+}
+/* left-to-right islands: formulas, code and pictures drawn in coordinates keep their direction in an RTL page */
+.katex,
+code,
+kbd,
+samp {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.katex-display,
+pre,
+.pre,
+.codelines,
+.cloze.code,
+textarea.answer.code,
+.diagram,
+.cm-mini,
+.vx-stage {
+  direction: ltr;
+}
+/* glyphs that point somewhere (← → ▸ ➤ are not mirrored by the bidi algorithm; › ‹ are) */
+.ns-back:dir(rtl),
+.arrow:dir(rtl),
+.lx-arrow:dir(rtl),
+.lx-md-arrow:dir(rtl),
+.flow .ar:dir(rtl),
+.chev:dir(rtl),
+.composer .send:dir(rtl) {
+  scale: -1 1;
+}
+.pitem .chev:dir(rtl) {
+  scale: none;
+}
+.cg-way > summary:dir(rtl)::before {
+  scale: -1 1;
+}
+.ns-dom[open] > summary .ns-domchev:dir(rtl),
+.ns-chgrp[open] > summary .ns-domchev:dir(rtl) {
+  transform: rotate(-90deg);
+}
+/* movements along the line */
+.drawer:not(.open):dir(rtl) {
+  transform: translateX(-105%);
+}
+.drawer:dir(rtl) {
+  box-shadow: 20px 0 50px -20px rgba(0, 0, 0, 0.35);
+}
+body.ns-on .drawer:dir(rtl) {
+  box-shadow: 20px 0 50px -24px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 759px) {
+  body.ns-on .drawer:not(.open):dir(rtl) {
+    transform: translateY(105%);
+  }
+}
+.switch input:checked + i:dir(rtl)::after {
+  transform: translateX(-18px);
+}
+.node:hover:dir(rtl) {
+  transform: translateX(-4px);
+}
+.opt:hover:dir(rtl) {
+  transform: translateX(-2px);
+}
+.starters button:hover:dir(rtl) {
+  transform: translateX(-3px);
+}
+/* a hidden ⓘ tooltip takes no room (shrunk once it has faded out): next to the left edge of a right-to-left page it would
+   stick out and make the page scroll sideways (Me › Data) */
+summary:not(:focus-visible) > .htip:not(:hover, :focus, .show) .htipbox,
+:not(summary) > .htip:not(:hover, :focus, .show) .htipbox {
+  width: 0;
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  transition:
+    opacity 0.18s,
+    transform 0.18s,
+    width 0s 0.18s,
+    height 0s 0.18s,
+    padding 0s 0.18s;
+}
+/* a pack's own text (its language, not the interface's): every paragraph takes the direction of its first letter, so an
+   English pack reads left to right in an Arabic interface and a Hebrew pack right to left in an English one */
+:is(.blk, .mdx, .drawer .msg, .ns-cvmsg),
+:is(.blk, .mdx, .drawer .msg, .ns-cvmsg) :is(p, li, h2, h3, h4, h5, td, th, dt, dd, blockquote, figcaption, summary),
+.mantra,
+.herohead,
+.hook,
+.sechead h1,
+.chhead h1,
+.subjhead h1,
+.ns-item b,
+.ns-crumbs button {
+  unicode-bidi: plaintext;
+}
+/* … the same for the pack's text elsewhere: exercises (prompt, options, chips, pairs, groups, gaps, explanations),
+   flashcards, the chapter pages, the crumbs and Today's card, the Roadmap's titles. Only elements that hold the pack's
+   (or the learner's) text and nothing else: a message of the interface keeps the interface's direction, even when it
+   begins with a Latin name ("Claude …"). On an inline element: isolated, in the direction of its own first letter. */
+.ex .q,
+.ex .opt > span:not(.k),
+.ex .why,
+.ex .chipx,
+.ex .chipx > span:not(.no),
+.ex .mitem,
+.ex .bucket h4,
+.ex .cloze:not(.code),
+.ex .calcrow > b,
+.ex .fb li,
+.ex .explain > div:not(.hd),
+.ex .explain > span,
+.ex .explain > label,
+.scstep .sp > span:not(.pill),
+.blk .callout > :not(.ci),
+.flash .face > div:not(.tiny),
+.chcard :is(h3, p),
+.chhead p,
+.mantrabox,
+.mantrabox > span,
+.obj li,
+.path .node :is(b, small),
+.pb .grow > b,
+.runner > .tiny,
+.ns-crumbs b,
+.ns-go:not(.lx-fgo) :is(h2, .rm),
+.ns-cvgrp > summary .grow,
+.ns-cvstep > summary .grow {
+  unicode-bidi: plaintext;
+}
+.scstep .fb:not(:has(b)) {
+  unicode-bidi: plaintext;
+} /* a scenario step's feedback (✅/❌ + the pack's text) */
