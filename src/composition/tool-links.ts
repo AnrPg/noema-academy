@@ -1,7 +1,8 @@
 /**
  * The learner's linked tools as the screens get them (src/ports/tool.ts ToolLinks): the application service
- * (src/features/tool-tasks/application/links.ts, over DeviceSecrets, ToolPlaces and the check through our API) with what only
- * the composition knows — how to open Settings › Linked tools (`manage`, an address of the frame).
+ * (src/features/tool-tasks/application/links.ts, over DeviceSecrets, ToolPlaces and the check through our API). How to open
+ * Settings › Accounts (an address of the frame) is not the port's: the runtime gets it as its own option (review T15,
+ * src/composition/tools-piece.ts).
  */
 import { createToolLinksService, type ToolLinksDeps, type ToolLinksService } from '../features/tool-tasks/application/links.ts';
 
@@ -17,11 +18,8 @@ export {
   tokenExpiry,
 } from '../features/tool-tasks/application/links.ts';
 
-export interface ToolLinksImpl extends ToolLinksService {
-  manage?(tool?: string): void;
-}
+export type ToolLinksImpl = ToolLinksService;
 
-export function createToolLinks(d: ToolLinksDeps & { readonly manage?: (tool?: string) => void }): ToolLinksImpl {
-  const s = createToolLinksService(d);
-  return d.manage ? { ...s, manage: d.manage } : s;
+export function createToolLinks(d: ToolLinksDeps): ToolLinksImpl {
+  return createToolLinksService(d);
 }

@@ -75,14 +75,15 @@ export function indexedDbBackend(idb: IDBFactory): SecretsBackend {
 
 export function browserDeviceSecrets(o: { readonly backend?: SecretsBackend; readonly subtle?: SubtleCrypto } = {}): DeviceSecrets {
   const backend = o.backend ?? indexedDbBackend(indexedDB);
-  const subtle = o.subtle ?? crypto.subtle;
+  // read when a value is sealed or opened: removeAll works on a page without WebCrypto too
+  const sub = (): SubtleCrypto => o.subtle ?? crypto.subtle;
   let key: Promise<CryptoKey> | null = null;
   /** the device's key: the one kept, or a new non-extractable one (made once) */
   const theKey = (): Promise<CryptoKey> =>
     (key ??= (async () => {
       const have = await backend.get(KEYS, KEY_ID);
       if (have && typeof have === 'object' && (have as CryptoKey).type === 'secret') return have as CryptoKey;
-      const k = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const k = await sub().generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       await backend.put(KEYS, KEY_ID, k);
       return k;
     })().catch((e: unknown) => {
@@ -95,7 +96,7 @@ export function browserDeviceSecrets(o: { readonly backend?: SecretsBackend; rea
     async put(name, value) {
       const k = await theKey();
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const data = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(value)));
+      const data = new Uint8Array(await sub().encrypt({ name: 'AES-GCM', iv }, k, enc.encode(value)));
       await backend.put(SECRETS, name, { iv, data } satisfies Sealed);
     },
     async get(name) {
@@ -104,7 +105,7 @@ export function browserDeviceSecrets(o: { readonly backend?: SecretsBackend; rea
       try {
         const k = await theKey();
         return dec.decode(
-          await subtle.decrypt({ name: 'AES-GCM', iv: v.iv as Uint8Array<ArrayBuffer> }, k, v.data as Uint8Array<ArrayBuffer>),
+          await sub().decrypt({ name: 'AES-GCM', iv: v.iv as Uint8Array<ArrayBuffer> }, k, v.data as Uint8Array<ArrayBuffer>),
         );
       } catch {
         return null; // made under a key that is gone (the site's data was partly cleared): unreadable, link again
@@ -114,14 +115,13 @@ export function browserDeviceSecrets(o: { readonly backend?: SecretsBackend; rea
     async names(prefix) {
       return (await backend.keys(SECRETS)).filter(k => k.startsWith(prefix)).sort();
     },
+    // without the key (nothing is read or decrypted, and no key is made): an account's records when it logs out of a shared
+    // device (src/composition/shell/tools-page.ts, docs/adr/057 "The token rule")
+    async removeAll(prefix) {
+      if (!prefix) return 0; // never everything
+      const gone = (await backend.keys(SECRETS)).filter(k => k.startsWith(prefix));
+      for (const n of gone) await backend.delete(SECRETS, n);
+      return gone.length;
+    },
   };
-}
-
-/** removes every value whose name starts with a prefix, without the key (nothing is decrypted): an account's records when it
-    logs out of a shared device (src/composition/shell/tools-page.ts, docs/adr/057 "The token rule") → how many were removed */
-export async function forgetDeviceSecrets(prefix: string, backend: SecretsBackend = indexedDbBackend(indexedDB)): Promise<number> {
-  if (!prefix) return 0; // never everything
-  const names = (await backend.keys(SECRETS)).filter(k => k.startsWith(prefix));
-  for (const n of names) await backend.delete(SECRETS, n);
-  return names.length;
 }

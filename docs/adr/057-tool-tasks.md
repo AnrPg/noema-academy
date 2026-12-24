@@ -1,6 +1,7 @@
 # ADR 057 · Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions
 
-* **Status:** proposed (2026-12-24; revised the same day after the first review of phase 3, findings T1–T30); PR 3 of the
+* **Status:** proposed (2026-12-24; revised the same day after the first review of phase 3, findings T1–T30, and after the
+  second, findings U1–U18 and T26, T28); PR 3 of the
   plan "teach software tools inside the app" (plan doc "Πλάνο: κώδικας και εργαλεία", the strategy matrix of tools; design
   doc of the Tool port). The screens follow the owner's picks 1 C, 2 C, 3 B, 4 A (below); the runtime stays opt-in until the
   owner accepts them, and this ADR is accepted with it.
@@ -78,8 +79,11 @@ assertions that hold over the total, times **0.85 per hint used** (at least ×0.
 A `matches` pattern is never run with JavaScript's `RegExp`: a backtracking engine takes polynomial or exponential time on
 patterns such as `^\w*\w*\w*\w*\w*!$`, and one such check froze the API's event loop for minutes (and a pack's pattern the
 learner's tab). `src/contracts/tool-pattern.ts` parses the pattern into a small language and runs it with a Thompson NFA (a
-Pike VM without captures): time ≤ the value's length × the program's size, plus a step budget shared by every value one
-assertion selects (a match out of budget fails). The language: literals, `.`, `\d \D \w \W \s \S`, classes `[…]`, the anchors
+Pike VM without captures): time ≤ the value's length × the program's size, plus a step budget (a match out of budget fails).
+**One budget per check** (review U2: a budget per assertion let one legal check of 40 patterns take 2.2 s of the event loop):
+all the matches of one `evaluate` share `PATTERN_LIM.checkSteps` (1 000 000 steps) and, where the caller gives its clock (the
+server does), `PATTERN_LIM.checkMs` (25 ms); a match that would start after either is spent fails. A task has at most
+`TOOL_LIM.patterns` (10) `matches` checks, refused by the validator and by the operation. The language: literals, `.`, `\d \D \w \W \s \S`, classes `[…]`, the anchors
 `^ $ \b \B`, the quantifiers `? * + {n} {n,} {n,m}` (n, m ≤ 100) on one atom, groups `(…)` `(?:…)` with `|`, never quantified.
 Refused: back-references, look-arounds, named groups, `\p{…}`, a quantified group, a quantifier after a quantifier. The pattern
 must also compile as a `RegExp` with the `u` flag (only compiled, never run), and both say the same yes or no on the subset
@@ -99,25 +103,32 @@ must also compile as a `RegExp` with the `u` flag (only compiled, never run), an
 A command of the registry (ADR 011), context C13, audience learner, runs on the server, not on MCP:
 
 - input: `activityId`, `subject?`, `tenantId?`, `tool`, `environment` (real or free-account), `region?`, `host?`, `scope?`,
-  `queries?`, `publisher?`, `assertions`, `hintsUsed`, `pass?`, `probe?`; output: the report and `observedAt`, `partial?`,
-  `assertionsFrom`, `probe?`;
+  `queries?`, `publisher?`, `packVersion?`, `assertions`, `hintsUsed`, `pass?`, `probe?`; output: the report and `observedAt`,
+  `partial?`, `assertionsFrom`, `pack?` (`{sha256, version?, differs}`, a published grade: review U6), `probe?`;
 - **the token is not in the input**: it comes in the HTTP header `Noema-Tool-Credential` (base64url JSON, `aws-keys`, `token`
-  or `entra-client`; at most 12 288 characters, a secret ≤ 6 144 and a session token ≤ 4 096, which fits a delegated Entra
-  token and an AWS SSO session token — review T13; the Node server's own header limit is 16 KB in all), accepted only for operations listed in `TOOL_CREDENTIAL_OPERATIONS`, put in the call's context
+  or `entra-client`; a secret ≤ 6 144, a session token ≤ 4 096, an id ≤ 256 and a tenant ≤ 253, each printable ASCII without a
+  space, `"` or `\`, which fits a delegated Entra token and an AWS SSO session token — review T13; the header's cap, 14 503
+  characters, is derived from the fields' at their largest, so a credential whose fields pass always fits — review U18; the
+  Node server takes 32 KB of request headers in all, `maxHeaderSize` in `src/composition/api-node.ts`, as Node's default 16 KB
+  leaves too little room beside the JWT), accepted only for operations listed in `TOOL_CREDENTIAL_OPERATIONS`, put in the call's context
   (`CallContext.toolCredential`) and dropped with the call. So the operation bus's idempotency receipt, the audit log, the
   event and the logs never hold it;
 - idempotent: a repeated `Idempotency-Key` answers the first receipt without a second observation;
 - emits `ToolTaskChecked` (ids and counts only, and `assertionsFrom`); an institution's task (`tenantId`) also writes an entry
   in the tenant's audit log, a failed check too (its reason code only), and only from the published checks (below); the
   snapshot is not kept, only its sha256 in the provenance;
-- the idempotency receipt is the answer, so it holds each result's `got` (the first value read, ≤ 200 characters: a bucket or
-  table name, a query's cell) for the bus's receipt time (24 h, in the API's memory). Review T28 asks that a receipt keep only
-  ok/fail per assertion and the snapshot hash; that needs the operation bus to store a reduced copy (a `receipt` field of the
-  handler's output), which is open;
+- the idempotency receipt keeps **no value read from the learner's account** (review T28): the handler gives the operation bus
+  a reduced `replayData`, the answer with ok and found per assertion and without `got` (the first value read: a bucket or table
+  name, a query's cell), and the bus keeps only that for its receipt time (24 h, in the API's memory), marked
+  `receipt.reduced: true`. The first answer, and a concurrent duplicate that waited for it, get `got`; a later replay does not.
+  The provenance keeps the snapshot's hash;
 - the adapter reads only the top-level parts the assertions' paths name (`ToolSession.parts`), a few at once, each within
   its share of the deadline (`ToolSession.until`); the snapshot is capped at 2 MB of JSON; a part not read in time, or over
   the cap, is `partial` (`dependency.timeout`, `snapshot.too_large`); Databricks keeps ≤ 100 columns a table and gives each
-  query the time left (its wait 5–10 s) — review T7;
+  query the time left (its wait 5–10 s) — review T7. Each reader gets its part's own deadline (`until` of its session): the
+  Databricks queries budget against it, and when the time runs out the finished ones stay and the rest are `NOT_RUN`; AWS reads
+  its services four at a time, in a real account too, and one at a time only in the tests that replay recorded answers in
+  order (`awsTool({concurrency: 1})`) — review U11;
 - a person may run 30 checks a minute and two at a time (`rate.limited` with `retryAfterMs`), beside the API's global limit
   (review T29);
 - a link test (`probe: true`, Linked tools) has one assertion, observes the part it names only, emits no event, writes no
@@ -131,6 +142,12 @@ A learner's key is kept **only on the device, encrypted** (the vault and its scr
 the header of one check call over HTTPS, never in a request body, a query, a receipt, an event, an audit entry, a log or a
 snapshot. The contract tests check that no secret appears in a snapshot, a receipt or a report (`holdsNoSecret`). The key
 should be read-only (the docs give the AWS policy: `ReadOnlyAccess` or the list/describe actions the plugin calls).
+
+**What the device's encryption does not do** (review T12, T26). The browser's AES-GCM key is non-extractable: no script can
+read or copy the key itself, and a copy of IndexedDB taken off the device does not decrypt. But a script that runs on our
+origin (an XSS, a compromised dependency of the page) can still ask WebCrypto to decrypt with that key, and so read every
+linked key on this device while it runs. The defence against that is the page's: a strict Content-Security-Policy, no
+third-party scripts on the app's origin, and escaping everything a tool or a pack shows. Unlink and log out wipe the records.
 
 ### Offline and fallback
 
@@ -243,7 +260,14 @@ task's `checks`, `pass` and `queries` and never with the device's list: an insti
 tenant's audit log) and any task that names its pack (`publisher` and `subject`). If the pack, or the task in it, cannot be
 read — no `NOEMA_PACKS_URL`, no such pack or task, the store failing — the check is **refused** (`input.constraint`, rule
 `tool.published`, or `dependency.unavailable`), with a `failed` audit entry for a tenant; a published task for another tool is
-refused too. `hintsUsed` is clamped to the hints the published task has. The answer says `assertionsFrom: "published"`, with
+refused too. **The refusal says why** (review U5): `params.reason` is `unnamed`, `no-source` (no `NOEMA_PACKS_URL`),
+`unreadable` (over 8 MB, not JSON, refused by the store), `no-task` or `other-tool`, and it is never retryable, so the device
+says "update the course or ask its author", not "Try again"; only a store that is down for now answers `dependency.unavailable`,
+retryable. The API warns at start when it checks tool tasks without `NOEMA_PACKS_URL`.
+**A copy that drifted** (review U6). A learner keeps the copy of a course they added from Explore, and its author may publish
+another version. The device sends its copy's `packVersion`; a published grade answers `pack: {sha256, version?, differs}`, and
+`differs` is true when that version, or the device's list of checks without their labels, is not the published one. The device
+then asks the learner to update the course, since its steps, labels and "want" come from the older copy. `hintsUsed` is clamped to the hints the published task has. The answer says `assertionsFrom: "published"`, with
 the pack's sha256 in the provenance.
 
 **A learner's own pack.** A check with neither `tenantId` nor `publisher` (an unpublished or locally imported pack) is graded
@@ -272,10 +296,11 @@ The owner chose among the mockups of the tool-task screens (`mockups/tool-tasks/
    the score's tooltip shows the sum. The ⋮ menu changes the place, opens Linked tools and starts over.
 2. **C · Linking both inline and in Settings.** The first time a task needs the learner's own account it shows a two-step
    helper inside the task (1 get the key, with the vendor's steps; 2 paste and test). The key is kept only when a test call
-   succeeds. Afterwards **Settings › Data and sync › Linked tools** (`#/me/tools`, `#/me/tools/<tool>`) lists AWS, Databricks,
+   succeeds. Afterwards **Settings › Accounts** (`#/me/tools`, `#/me/tools/<tool>`; an own item, the owner's pick of the
+   first review, where it was Data and sync › Linked tools) lists AWS, Databricks,
    Fabric and Foundry with the masked key, host, scope, tenant, expiry when the token says it, last use and the tasks that used
-   it; each can be tested again, replaced or unlinked (asked first). The row sits in Data and sync because Settings has no
-   accounts section; no other control moved. It shows when tool-task@1 is switched on; the page answers its address always.
+   it; each can be tested again, replaced or unlinked (asked first). No other control moved. The words of the item, the page's
+   title and the ⋮ entry ("Accounts", "Linked tools") are still to be made one (review U4, the owner's question). It shows when tool-task@1 is switched on; the page answers its address always.
 3. **B · LocalStack or my AWS, chosen once per course.** The first AWS task of a course asks where its AWS tasks run:
    LocalStack (recommended; it says how many of the course's tasks run fully there, counted from the pack's tasks) or the
    learner's own account (it lists the authors' cost notes, never a figure of its own). The choice is kept per subject in the
@@ -311,7 +336,8 @@ headers) belongs to `src/adapters/http-ops/transport.ts`.
 answer at <address>. Is LocalStack running?". A LocalStack pod in the learner's cluster workspace is left for PR 4.
 
 **Wiring.** `src/composition/tool-tasks-device.ts` builds the gateway and the links of a device. `src/composition/tools-piece.ts`
-does it once per page in `build/runtimes.js`, wraps the tool-task@1 plugin so its host carries `tools` and `toolLinks`, and
+does it once per page in `build/tools.js` (a lazy piece that `build/runtimes.js` loads the first time a tool task or
+`#/me/tools` needs it, review T22), wraps the tool-task@1 plugin so its host carries `tools` and `toolLinks`, and
 lends the settings view to the shell's `#/me/tools` (`src/composition/shell/tools-page.ts`). `RuntimeHost` gained
 `toolLinks?` and `subject?()`. An API environment needs no adapter on the device (only device environments do), so the gateway
 works for Databricks, Fabric and Foundry with only the remote call. The runtime stays opt-in until the owner accepts the
@@ -327,7 +353,8 @@ screens.
   keeps the learner's host and scope (with the key); which assertions the server grades ("Assertions from the published pack":
   the published ones whenever a grade counts for someone else, the device's only for a learner's own pack).
 - Open: how a browser on our https site reaches `http://localhost:4566` (Private Network Access, LocalStack's own CORS
-  allowlist: review T5); a LocalStack in the learner's workspace (PR 4); a receipt without `got` (T28, the operation bus).
+  allowlist: review T5); a LocalStack in the learner's workspace (PR 4). Closed since: a receipt without `got` (T28: the bus
+  keeps the handler's `replayData`).
 - Databricks, Fabric and Foundry are tested against answers hand-built from the vendors' documented example responses
   (`src/adapters/<tool>/fixtures/docs-examples.json`, marked so), not recorded from live accounts: before they leave opt-in, a
   run against a Free Edition workspace, a Fabric trial and a Developer Tier stack should confirm the shapes (Foundry's folder

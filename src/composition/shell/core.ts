@@ -25,6 +25,7 @@ import {
 } from './kv.ts';
 import { h, type Kid } from './dom.ts';
 import { makeModal, type Modal } from './modal.ts';
+import { forgetAccountTools } from './tools-page.ts';
 import { LogStats, phase2 } from './learning.ts';
 import { legacy, type AreaBoot, type Convos, type NoemaAreas, type SubjectMeta } from './legacy.ts';
 import { OLD_FORMATS, oldData } from './migrate.ts';
@@ -716,7 +717,8 @@ export function createCore(core0: NoemaCoreBridge) {
     wipeAccountData(id: string): Promise<unknown> {
       for (const k of kv.keys(`${P}${id}:`)) kv.delete(k);
       kv.delete(notices.key(id));
-      return core.learning.clear(id);
+      // and its linked tools' keys on this device (docs/adr/057 "The token rule"; review 2 U1)
+      return Promise.all([core.learning.clear(id), forgetAccountTools(id)]);
     },
     /** while a switch reloads the page, the subject still open must not take its place back */
     setCurrent(acc: string, subj: string | null): void {

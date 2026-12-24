@@ -1,6 +1,7 @@
 /**
  * How an adapter reads the parts of a snapshot (docs/adr/057, review T7): only the parts the task's assertions name
- * (ToolSession.parts), a few at a time, each within its share of the deadline (ToolSession.until), and the whole snapshot
+ * (ToolSession.parts), a few at a time, each within its share of the deadline (ToolSession.until; the reader's session carries
+ * its part's own `until`), and the whole snapshot
  * within a byte cap. A part that cannot be read in time, or would make the snapshot too large, is left out and listed in
  * `partial` (dependency.timeout, snapshot.too_large) — the rest stays exact; a part the key may not read is `partial`
  * (tool.denied); a refused key, or the whole call stopped, fails the observation.
@@ -79,19 +80,19 @@ export async function readParts(
         results[i] = TIMEOUT;
         continue;
       }
-      const c = child(s.signal, Math.min(PART_MS, left));
+      const share = Math.min(PART_MS, left);
+      const c = child(s.signal, share);
       let timer: ReturnType<typeof setTimeout> | undefined;
       // the race returns in time even when a fetch does not listen to its signal
       const late = new Promise<typeof TIMEOUT>(res => {
-        timer = setTimeout(
-          () => {
-            res(TIMEOUT);
-          },
-          Math.min(PART_MS, left) + 50,
-        );
+        timer = setTimeout(() => {
+          res(TIMEOUT);
+        }, share + 50);
       });
       try {
-        const r = await Promise.race([read({ ...s, signal: c.signal }), late]);
+        // the reader gets its part's own deadline (review U11): what it runs inside (a part's queries) budgets against it, so
+        // it can stop in time and keep what finished
+        const r = await Promise.race([read({ ...s, signal: c.signal, until: o.now() + share }), late]);
         results[i] =
           r === TIMEOUT || (!r.ok && ((c.signal.aborted && !s.signal?.aborted) || r.error.code === 'dependency.timeout')) ? TIMEOUT : r;
       } finally {

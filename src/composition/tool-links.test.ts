@@ -15,7 +15,7 @@ const remote = () => Promise.resolve(ok({ score: 1, passed: true, detail: '+link
 /** a store whose every call fails, as IndexedDB in a private window or with the quota full */
 const failing = (name: string): DeviceSecrets => {
   const no = (): Promise<never> => Promise.reject(Object.assign(new Error('blocked'), { name }));
-  return { put: no, get: no, remove: no, names: no };
+  return { put: no, get: no, remove: no, names: no, removeAll: no };
 };
 
 test('a store that fails: link answers storage.unavailable or storage.quota, list rejects with it', async () => {
@@ -30,7 +30,19 @@ test('a store that fails: link answers storage.unavailable or storage.quota, lis
     const t = await s.test('aws@1');
     assert.ok(!t.ok && t.error.code === code);
   }
-  assert.equal(storageError(new Error('x')).code, 'storage.unavailable');
+  // only a store's own refusals are storage errors; a bug is internal.unexpected, never "this browser does not keep keys" (U13)
+  assert.equal(storageError(new TypeError('x')).code, 'internal.unexpected');
+  assert.equal(storageError(Object.assign(new Error('x'), { name: 'SecurityError' })).code, 'storage.unavailable');
+  assert.equal(storageError(new TypeError('x'), 'storage.unavailable').code, 'storage.unavailable');
+  const bug = createToolLinksService({
+    secrets: memoryDeviceSecrets(),
+    account: () => 'a',
+    now: () => 1,
+    remote: () => Promise.reject(new TypeError('a bug')),
+    places: memoryToolPlaces(),
+  });
+  const r = await bug.link('aws@1', { credential: KEY });
+  assert.ok(!r.ok && r.error.code === 'internal.unexpected', 'a bug in a link is not a storage error');
 });
 
 test('records are named by the account; wipe removes one account’s, the LocalStack address too', async () => {

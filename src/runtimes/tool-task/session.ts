@@ -78,15 +78,15 @@ export interface PartialPart {
   readonly code: string;
 }
 
-/** the last check as the state keeps it (review T17): the report, what the tool could not read, and when (epoch ms) */
+/** the last check as the state keeps it (review T17): the report, what the tool could not read, and when (epoch ms). The state is
+    the account's (synced, backed up, exported), so it keeps per condition only whether it held, how many values were there and
+    the score — never the values read from the learner's own account (`got`, review 2 U7): those live in the page's memory only,
+    and a result read back from the state shows what the task wants without "found …" */
 export interface LastCheck extends ToolCheckReport {
   readonly partial?: readonly PartialPart[];
   /** when the tool was read (epoch ms) */
   readonly at: number;
 }
-
-/** a value kept in the state is cut to this many characters (found values are shown, not graded again) */
-const GOT_KEPT = 120;
 
 /** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
 export function lastOf(r: ToolCheckReport, now: number): LastCheck {
@@ -117,7 +117,7 @@ function readLast(v: unknown): LastCheck | null {
             label: typeof r.label === 'string' ? r.label : null,
             weight: typeof r.weight === 'number' && r.weight > 0 ? r.weight : 1,
             found: typeof r.found === 'number' ? r.found : 0,
-            ...(typeof r.got === 'string' ? { got: r.got } : {}),
+            // a `got` an older version kept is dropped: the next save leaves it out (review 2 U7)
           },
         ]
       : [],
@@ -331,7 +331,7 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
                 label: r.label,
                 weight: r.weight,
                 found: r.found,
-                ...(r.got !== undefined ? { got: r.got.length > GOT_KEPT ? r.got.slice(0, GOT_KEPT - 1) + '…' : r.got } : {}),
+                // never `got`: a value read from the learner's own account stays in this page (review 2 U7)
               })),
               ...(last.partial ? { partial: last.partial } : {}),
               at: last.at,

@@ -15,5 +15,11 @@ export function memoryDeviceSecrets(): DeviceSecrets {
       return Promise.resolve();
     },
     names: prefix => Promise.resolve([...m.keys()].filter(k => k.startsWith(prefix)).sort()),
+    removeAll(prefix) {
+      if (!prefix) return Promise.resolve(0); // never everything
+      const gone = [...m.keys()].filter(k => k.startsWith(prefix));
+      for (const k of gone) m.delete(k);
+      return Promise.resolve(gone.length);
+    },
   };
 }

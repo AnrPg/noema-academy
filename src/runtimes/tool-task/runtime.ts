@@ -4,7 +4,7 @@
           a wide screen, across the top on a phone) with Check as its last stop, hints (each × 0.85, the score's maths in a tooltip)
           and Back to the lesson;
      2 C  the first time a tool needs the learner's own account, a two-step helper inside the task (get the key, then paste and
-          test); afterwards ⋮ › Linked tools opens Settings › Data and sync › Linked tools (link.ts, settings.ts);
+          test); afterwards ⋮ › Linked tools opens Settings › Accounts at the tool's page (link.ts, settings.ts);
      3 B  for AWS, where the course's tasks run (LocalStack or my AWS) is asked once per subject (course.ts), shown as a chip, and
           changed from ⋮ or Settings; on LocalStack the steps that need a real account are watched (their text and the result to
           expect, out of the score: session.ts watchedSteps);
@@ -25,7 +25,7 @@ import { asksPlace, courseTasks, environmentFor } from './course.ts';
 import { icon } from './icons.ts';
 import { btn, chip, spinner, tile, timeText, toolName, tooltips, type T } from './kit.ts';
 import { keyRefused, linkError, linkHelper, localstackHelp, typedIn } from './link.ts';
-import { resultList, verdictWords } from './result.ts';
+import { resultList, scoreWords, verdictWords } from './result.ts';
 import { createTaskSession, gradedChecks, readTask } from './session.ts';
 import type { ToolLinkInfo } from '../../ports/tool.ts';
 
@@ -39,6 +39,12 @@ export const ERROR_WORDS: Readonly<Record<string, string>> = {
   'tool.denied': 'engine.act.tool.denied',
   'tool.credential_missing': 'engine.act.tool.credentialMissing',
 };
+/** the words of a check refused because the course's published checks cannot be read (input.constraint, rule tool.published,
+    params.reason: src/features/tool-tasks/application/check.ts; review 2 U5). Never "Try again": trying again cannot help — the
+    learner updates the course or asks its author, or, where this server reads no published courses, knows that it cannot */
+export const publishedWords = (e: NoemaError): string =>
+  e.params.reason === 'no-source' ? 'engine.act.tool.publishedNoSource' : 'engine.act.tool.publishedRefused';
+
 /** the chip of where the learner works */
 const ENV_CHIP: Readonly<Record<ToolEnvironment, string>> = {
   localstack: 'engine.act.tool.chip.localstack',
@@ -56,7 +62,14 @@ type View =
 /** a token that expires within this time is announced before Check (Entra tokens last about an hour) */
 const EXPIRES_SOON_MS = 10 * 60_000;
 
-export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
+/** what only the app that hosts the runtime knows (not a port's: review T15) */
+export interface ToolTaskOptions {
+  /** opens Settings › Accounts at one tool's page (an address of the frame), where the app has it */
+  readonly manage?: (tool: string) => void;
+}
+
+export function createToolTaskRuntime(host: RuntimeHost, o: ToolTaskOptions = {}): ActivityRuntime {
+  const manageTools = o.manage ?? null;
   function mount(box: HTMLElement, ctx: MountContext): RuntimePort {
     const tools = host.tools;
     const task = readTask(ctx.act);
@@ -162,6 +175,10 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
     let view: View = { kind: 'step', i: 0 };
     let dropTips: (() => void) | null = null;
     let checking = false;
+    /** the ⋮ menu is open: a redraw (a check that ends) keeps it open, and the focus on its item (review 2 U3) */
+    let menuOpen = false;
+    /** while a redraw swaps the nodes: the old menu losing the focus does not close the menu */
+    let redrawing = false;
     let pick: 'emulator' | 'account' = 'emulator';
     const firstView = (): View =>
       asksPlace(task) && !place() && subject && links
@@ -235,6 +252,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       fs = null;
       live = null;
       asking = false;
+      menuOpen = false;
       for (const x of inerted) x.inert = false;
       inerted = [];
       box.ownerDocument.removeEventListener('keydown', onDocKey, true);
@@ -303,7 +321,9 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
               ? 'engine.act.tool.hostRefused'
               : e.code === 'input.constraint' && e.params.rule === 'watched'
                 ? 'engine.act.tool.allWatched'
-                : (ERROR_WORDS[e.code] ?? null);
+                : e.code === 'input.constraint' && e.params.rule === 'tool.published'
+                  ? publishedWords(e)
+                  : (ERROR_WORDS[e.code] ?? null);
         error = words
           ? t(words)
           : e.code === 'dependency.unavailable' || e.code === 'auth.not_signed_in' || e.code.startsWith('storage.')
@@ -341,7 +361,12 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       b.setAttribute('aria-expanded', 'false');
       const list = h('div', { class: 'tt-menu', role: 'menu', hidden: true });
       const item = (words: string, ico: string, run: () => void): HTMLButtonElement => {
-        const i = h('button', { type: 'button', role: 'menuitem', class: 'tt-mi' }, icon(document, ico), words);
+        const i = h(
+          'button',
+          { type: 'button', role: 'menuitem', class: 'tt-mi', 'data-k': `mi-${String(list.childElementCount)}` },
+          icon(document, ico),
+          words,
+        );
         i.addEventListener('click', () => {
           close();
           run();
@@ -354,12 +379,12 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
             go({ kind: 'place' });
           }),
         );
-      if (links?.manage) {
-        const l = links;
+      if (manageTools) {
+        const m = manageTools;
         list.append(
           item(t('engine.act.tool.manage'), 'gear', () => {
             shut();
-            l.manage?.(task.tool);
+            m(task.tool);
           }),
         );
       }
@@ -380,14 +405,23 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
             });
           }),
         );
+      b.dataset.k = 'menu';
       const close = (): void => {
+        menuOpen = false;
         list.hidden = true;
         b.setAttribute('aria-expanded', 'false');
       };
+      const show = (): void => {
+        menuOpen = true;
+        list.hidden = false;
+        b.setAttribute('aria-expanded', 'true');
+      };
+      if (menuOpen) show();
       b.addEventListener('click', () => {
-        list.hidden = !list.hidden;
-        b.setAttribute('aria-expanded', String(!list.hidden));
-        if (!list.hidden) list.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+        if (list.hidden) {
+          show();
+          list.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+        } else close();
       });
       list.addEventListener('keydown', e => {
         const items = [...list.querySelectorAll<HTMLElement>('[role=menuitem]')];
@@ -402,10 +436,14 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         }
       });
       wrap.addEventListener('focusout', e => {
+        if (redrawing || !wrap.isConnected) return; // the redraw's copy of the menu takes over
         if (!(e.relatedTarget instanceof Node && wrap.contains(e.relatedTarget))) close();
       });
       wrap.append(b, list);
-      if (!list.childElementCount) return h('span');
+      if (!list.childElementCount) {
+        menuOpen = false;
+        return h('span');
+      }
       return wrap;
     };
 
@@ -478,9 +516,18 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       else if (view.kind === 'step') drawStep(main, foot, view.i);
       else drawCheck(main, foot);
       fs.className = 'tt-fs' + (railHidden ? ' norail' : '');
-      const tips = [...fs.querySelectorAll<HTMLElement>('.tt-tip')];
-      for (const x of tips) x.hidden = true;
-      fs.replaceChildren(top, railHidden ? '' : rail, main, foot, ...tips, ...(live ? [live] : []));
+      // the drawn parts are replaced; the tooltip and the one live region stay where they are, never detached (review 2 U17:
+      // a region removed and put back is dropped by some screen readers)
+      const stay = new Set<Element>([...fs.querySelectorAll(':scope > .tt-tip'), ...(live ? [live] : [])]);
+      for (const x of stay) if (x.classList.contains('tt-tip')) (x as HTMLElement).hidden = true;
+      redrawing = true;
+      try {
+        for (const x of [...fs.children]) if (!stay.has(x)) x.remove();
+        fs.prepend(top, ...(railHidden ? [] : [rail]), main, foot);
+        if (live && live.parentNode !== fs) fs.append(live);
+      } finally {
+        redrawing = false;
+      }
       // on a phone the rail scrolls sideways: the current stop in view
       rail.querySelector<HTMLElement>('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (moveFocus) (main.querySelector<HTMLElement>('h3') ?? main).focus();
@@ -656,15 +703,32 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
           out('result', { score: r.value.score, passed: r.value.passed, detail: r.value.detail });
           saveState();
           draw(false);
-          // the verdict's heading takes the focus; the live region says it
-          fs?.querySelector<HTMLElement>(`#tt-v-${task.id}`)?.focus();
-          say(verdictWords(t, num, r.value));
+          // the verdict's heading takes the focus, so a screen reader reads it: the live region adds only the score (review 2
+          // U17: never the verdict twice); a learner who left the check meanwhile (the ⋮ menu) hears the whole verdict
+          const head = view.kind === 'check' && !menuOpen ? fs?.querySelector<HTMLElement>(`#tt-v-${task.id}`) : null;
+          if (head) {
+            head.focus();
+            say(scoreWords(t, num, r.value));
+          } else say(verdictWords(t, num, r.value));
         });
       });
       main.append(h('div', { class: 'tt-acts' }, go2));
       const eb = errorBox();
       if (eb) main.append(eb);
-      const res = h('div', { class: 'tt-live' });
+      // the last result while a check runs, or beside an error: dimmed and named as the earlier one, so the screen never shows two
+      // diagnoses as if they were one (review 2 U3)
+      const stale = !!st.last && (checking || !!error);
+      const res = h('div', { class: 'tt-live' + (stale ? ' stale' : '') });
+      if (stale) res.setAttribute('aria-busy', String(checking));
+      if (st.last && stale)
+        res.append(
+          h(
+            'p',
+            { class: 'tt-stale' },
+            icon(document, checking ? 'refresh' : 'clock'),
+            t(checking ? 'engine.act.tool.staleChecking' : 'engine.act.tool.staleError', { time: at(st.last.at) }),
+          ),
+        );
       if (st.last) {
         res.append(
           resultList(t, num, st.last, gradedChecks(task, env()), label, {
@@ -673,15 +737,15 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
             hintsUsed: Object.values(st.hints).reduce((a, b) => a + b, 0),
             attempts: st.attempts,
             ...(st.last.partial ? { partial: st.last.partial } : {}),
-            ...(links?.manage
+            ...(manageTools
               ? {
                   manage: () => {
                     shut();
-                    links.manage?.(task.tool);
+                    manageTools(task.tool);
                   },
                 }
               : {}),
-            headingId: `tt-v-${task.id}`,
+            ...(stale ? {} : { headingId: `tt-v-${task.id}` }),
           }),
         );
       }

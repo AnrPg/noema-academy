@@ -16,4 +16,7 @@ export interface DeviceSecrets {
   remove(name: string): Promise<void>;
   /** the names that start with a prefix, sorted */
   names(prefix: string): Promise<readonly string[]>;
+  /** forgets every name that starts with a prefix, without reading a value (so without the device's key: an account's records
+      when it logs out of a shared device) → how many went; an empty prefix forgets nothing, never everything */
+  removeAll(prefix: string): Promise<number>;
 }

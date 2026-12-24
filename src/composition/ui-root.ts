@@ -34,7 +34,7 @@ import type { TodayData, TodayModel } from '../ui/screens/shell/today.ts';
 import type { NoemaCoreBridge } from './bridge.ts';
 import { registerAuthorPage } from './shell/author-page.ts';
 import { registerWorkshopPage, type WorkshopDoor } from './shell/workshop-page.ts';
-import { toolTasksOn, toolsPage } from './shell/tools-page.ts';
+import { forgetAccountTools, toolTasksOn, toolsPage } from './shell/tools-page.ts';
 import { createCore, sha256, type NoemaCoreObject } from './shell/core.ts';
 import { guardDom, h, type MenuEntry } from './shell/dom.ts';
 import { createHost, type Host, type HostCore, type Recent } from './shell/host.ts';
@@ -710,6 +710,8 @@ export function createApp(win: Window = window): App {
       // false: the person chose to stay signed in (hand-ins still waiting on this device: NoemaCore.cloud signOut, src/composition/cloud.ts)
       if ((await C?.signOut().catch(core.errors.catcher('shell.logout.signout', { severity: 'info' }))) === false) return;
     }
+    // the account's linked tools leave this device with it, a local profile's too (Settings › Accounts says so; review 2 U1)
+    if (a?.id) await forgetAccountTools(a.id);
     N.jset(P + 'current', { loggedOut: true });
     history.replaceState(null, '', location.pathname);
     location.reload();

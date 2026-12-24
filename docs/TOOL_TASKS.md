@@ -49,6 +49,12 @@ Git…) and checks it by looking at the program's state, never at a picture of i
   (`src/features/content/domain/activities/tool-task.ts`) checks all of the above.
 - **`needs` is one string** (review T26): the environment the step needs, such as `"needs": "free-account"`, never
   `localstack`; the list in the example above is refused by the validator.
+- **The example's step, as the validator takes it** (review 2, T26): the `lambda` step with `needs` as one string, and the
+  `expected` key that tells a learner on LocalStack what the step's result looks like:
+
+```json
+{ "id": "lambda", "text": "…", "hints": ["…"], "checks": ["fn", "fn-role"], "needs": "free-account", "expected": "engine.lessons.aws1.lambdaExpected" }
+```
 - A built pack holds the activities as the registry `{format, items, parts?}`; the item of a tool task is its
   `activities.json` entry with `task.json` merged in. This is the shape the server reads for §14.
 
@@ -383,3 +389,43 @@ Settings, unlink; screenshots at 320 px and on a desktop).
 - A refused key (wrong, revoked, expired: AWS credential codes or HTTP 401) is told apart from a missing permission and offers Replace key inline. For Fabric the Entra app (client credentials) is preferred; a pasted token lasts about an hour, and its expiry is shown.
 - The page behind the task is inert. Focus goes to the verdict after Check. One aria-live region per task says verdicts and errors. Esc asks before a typed key is discarded. Key fields are text fields drawn as dots, never a form or a password field.
 - The HTTP transport adds a call's own headers but never lets them replace the ones it sets (accept, accept-language, authorization, content-type, idempotency-key, if-none-match), in any spelling.
+
+## 18. Since the second review (the server's side)
+
+- **One pattern budget per check** (review U2). All the `matches` of one check share one budget: 1 000 000 steps of the pattern
+  VM in all (`PATTERN_LIM.checkSteps`), and 25 ms of the server's clock (`PATTERN_LIM.checkMs`); a match that would start
+  after either is spent fails, as a match out of budget always did. One match alone may take at most 1 000 000 steps. A task
+  has at most 10 checks with `op: "matches"` (`TOOL_LIM.patterns`): the validator and `learn.check_tool_task` refuse more, the
+  device's list and the published one alike. The review's probe (40 patterns of 118 characters over 200 values of 1024
+  characters) took 2242 ms; one check of 10 such patterns now takes a few tens of milliseconds at most.
+- **A check refused for its published pack says why** (review U5). The sentence in §14 that a deployment without
+  `NOEMA_PACKS_URL` grades with the device's list no longer holds: a check that names its pack, or an institution's check, is
+  then refused. Every such refusal is `input.constraint` with rule `tool.published` and `params.reason`: `unnamed` (an
+  institution's task without its pack), `no-source` (the server cannot read published packs: no `NOEMA_PACKS_URL`),
+  `unreadable` (the pack is over 8 MB, not JSON or refused by the store), `no-task` (no such pack, or no such task in it: the
+  course was renamed or unpublished) or `other-tool`. None is retryable, so the device tells the learner to update the course
+  or ask its author instead of "Try again". Only a store that is down for now answers `dependency.unavailable`, retryable. The
+  API logs a warning at start (`noema.api.tool_tasks`, `packs_url_unset`) when it checks tool tasks without `NOEMA_PACKS_URL`.
+- **The device's copy of a course and the published pack** (review U6). The device may send `packVersion`, the `version` of
+  its copy of the pack. A published grade answers `pack`: `{sha256, version?, differs}`. `differs` is true when the device's
+  `packVersion` is not the published pack's, or its list of checks (labels left out, since a translated copy words them
+  otherwise) is not the published one. Then the steps, labels and "want" the device shows come from an older copy, and the
+  device asks the learner to update the course.
+- **The receipt keeps no values** (review T28). A replay of the same `Idempotency-Key` answers ok and found per assertion and
+  never `got`: the operation bus keeps the handler's reduced `replayData` in the receipt, marked `receipt.reduced: true`. The
+  first answer, and a duplicate that waited for it, still show `got`. The sentence on the receipt in §7 no longer holds.
+- **The header's size** (review U18). A credential's fields are printable ASCII without a space, `"` or `\`; the header's cap
+  is derived from them: every field at its largest (secret 6 144, session 4 096, id 256, tenant 253) plus the JSON around them,
+  in base64url, is 14 503 characters, so a credential whose fields pass is never refused as a whole. The API server takes
+  32 KB of request headers in all (`src/composition/api-node.ts`, Node's default is 16 KB), room for the header, a Supabase
+  JWT in `Authorization` and the browser's own headers.
+- **The SQL guard** (review U8). `list_secrets()` and any function whose name holds `secret` are refused, and so is a quoted
+  text called like a function or next to `.` (`"secret"(…)`, `json."s3://…"`): where a workspace reads `"…"` as a name it would
+  be a call or a path, and with string literals it is never valid.
+- **How the parts are read** (review U11). AWS reads S3, IAM, Lambda and DynamoDB at once (four at a time) in a real account and
+  on LocalStack; only the tests that replay recorded LocalStack answers read one at a time, to keep the calls' order. Each part
+  gets its own deadline (`ToolSession.until` of the reader): the Databricks queries budget against their part's, and when the
+  time runs out the queries that finished stay; the rest are listed with the state `NOT_RUN`.
+- **Where the linked tools are.** The page is **Settings › Accounts** (`#/me/tools`, docs/UI_MAP.md), the owner's pick of an
+  own item; the sentences above that say "Settings › Data and sync › Linked tools" name where it was before. Its code is in
+  build/tools.js, loaded by build/runtimes.js.

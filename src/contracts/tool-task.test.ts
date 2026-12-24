@@ -157,6 +157,19 @@ test('the credential header takes real tokens (T13): a 3.5 KB Entra JWT, an AWS 
   assert.equal(decodeToolCredential('A'.repeat(TOOL_CREDENTIAL_LIM.header + 1)), null);
 });
 
+test('review U18: a credential whose every field is at its largest fits the header cap, its fields only', async () => {
+  const { decodeToolCredential, encodeToolCredential, TOOL_CREDENTIAL_LIM: L } = await import('./tool-task.ts');
+  const fill = (n: number): string => 'k'.repeat(n);
+  const tenant = `${'t'.repeat(60)}.${'u'.repeat(60)}.${'v'.repeat(60)}.${'w'.repeat(60)}.example`.slice(0, L.tenant);
+  const max = { kind: 'entra-client' as const, id: fill(L.id), secret: fill(L.secret), session: fill(L.session), tenant };
+  const h = encodeToolCredential(max);
+  assert.ok(h.length <= L.header, `${String(h.length)} > ${String(L.header)}`);
+  assert.deepEqual(decodeToolCredential(h), max);
+  // a field outside printable ASCII, or with " or \ (which JSON would lengthen), is no key of any vendor
+  for (const secret of ['a b', 'a"b', 'a\\b', 'a\u00e9b'])
+    assert.equal(decodeToolCredential(encodeToolCredential({ kind: 'token', secret })), null, secret);
+});
+
 test('hostProblem: a learner’s own host is a bare DNS name under one of the tool’s domains', async () => {
   const { hostProblem } = await import('./tool-task.ts');
   const dbx = TOOL_CATALOG['databricks@1']?.apiHosts ?? [];

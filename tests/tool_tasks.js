@@ -9,10 +9,14 @@
        of conditions, found · want, the score bar, a dot per attempt, an aria-live region), Back to the lesson and the card;
      B ⋮ › where I do the tasks → my AWS → the inline linking helper (1 get the key, 2 paste and test): a wrong key id refused, a
        key tested and kept, the check through the API with the key in the header only, never in the body;
-     C Settings › Linked tools: the list, the AWS page (masked key, last use, used by), the LocalStack address, the course's place,
+     C Settings › Accounts (its section Linked tools): the list, the AWS page (masked key, last use, used by), the LocalStack address, the course's place,
        unlink (asked first, Keep then Remove) → not linked; the key never lies in IndexedDB as plain text;
      D at 320 px nothing scrolls sideways (card, place, step, result, link, Settings); the rail shows the current stop's
-       label only, each stop keeps its own name.
+       label only, each stop keeps its own name; where the browser cannot draw a text field as dots, the key is a password
+       field outside any form, with the managers' opt-outs (review 2 U9);
+     E the app's own shell (index.html, tests/serve.js): Settings › Accounts through #/me and #/me/tools, its crumbs and the
+       tool's page (review T23); the linked tools of an account leave the device on a real sign-out (engine/cloud.js's
+       noema:signout, records named u_<uid>|…), on Log out of a local profile and when a profile is deleted (review 2 U1).
    Review phase 3 (reviews/tool-tasks/phase3-review-1.md) also: build/tools.js is loaded only when a tool task needs it, its
    styles put in by it (T22); the choice lands in the account's settings record on Noema.kv, other settings kept, the open
    lesson's copy told (T30); the page behind is inert, Tab stays inside, focus goes to the verdict after Check and the
@@ -21,6 +25,11 @@
    not be read is said next to its conditions (T9); a refused key is told from a missing permission, with Replace key
    inline (T10); LocalStack running but refusing this site gets the docker command with this site's origin (T5); the last
    result comes back with the saved state (T17).
+   Review 2 (reviews/tool-tasks/phase3-review-2.md) also: while a check runs, or beside an error, the earlier result is dimmed
+   and named as the earlier one; an open ⋮ menu stays open when a check ends; the live region is never detached and the
+   verdict is said once (the focused heading; the region adds the score) (U3, U17); the kept result holds no value read from
+   the account (U7); the hidden key's field says so and cannot be copied (U9); a published course's refused check has its own
+   words, without "Try again" (U5). Every wait after a check waits for the check to end first (the flake of U3).
    Screenshots in $SHOTS (default /tmp/noema_shots): tt_desktop_*.png and tt_320_*.png. The fake tool (src/adapters/fake) is
    covered by src/composition/tool-tasks-device.test.ts: a task of the runtime names a tool of TOOL_CATALOG. */
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
@@ -42,7 +51,7 @@ const keyOf = (method, url, target, body) => {
 const table = exchanges => { const m = new Map(); for (const e of exchanges) if (/^(GET|POST)$/.test(e.method)) m.set(keyOf(e.method, e.url, e.target, e.body), e); return m; };
 // test 1: a fresh LocalStack (nothing there); test 4: a bucket noema-logs with versioning on, a table orders and a user alice
 const EMPTY = table(REC[1]), DONE = table(REC[4].slice(5));
-let LS = { state: EMPTY, calls: 0, up: true, cors: true };
+let LS = { state: EMPTY, calls: 0, up: true, cors: true, delay: 0 };
 /* token-shaped strings are made at run time (GitHub's push protection refuses AKIA… literals) */
 const KID = ['AK', 'IA', 'IOSFODNN7EXAMPLE'].join('');
 const PUBLISHER = '0f8fad5b-d9cb-469f-a165-70867728950e';
@@ -163,6 +172,7 @@ async function routes(ctx) {
     // LocalStack running, but this site is not among its allowed origins: the browser refuses the answer, and the page sees
     // only a TypeError, as for a CORS refusal (a routed answer is not CORS-checked, so the request fails here)
     if (!LS.cors) return route.abort('failed');
+    if (LS.delay) await sleep(LS.delay);
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     LS.calls++;
     const u = new URL(q.url());
@@ -183,6 +193,9 @@ async function routes(ctx) {
     // AWS refused the key itself (InvalidClientTokenId), or the key works but lacks a permission (AccessDenied)
     if (API.mode === 'refused') return problem(403, 'tool.denied', { service: 's3', aws: 'InvalidClientTokenId' });
     if (API.mode === 'denied') return problem(403, 'tool.denied', { service: 's3', aws: 'AccessDenied' });
+    // the course's published checks cannot be read (src/features/tool-tasks/application/check.ts, rule tool.published: U5)
+    if (API.mode === 'unpublished') return problem(422, 'input.constraint', { rule: 'tool.published', reason: 'no-task' });
+    if (API.mode === 'no-source') return problem(422, 'input.constraint', { rule: 'tool.published', reason: 'no-source' });
     const assertions = input.assertions || [];
     const okAll = !API.fail && cred && cred.kind === 'aws-keys' && cred.id === KID;
     // partial: IAM could not be read (the key may not list users): its condition is not read, the others hold
@@ -211,6 +224,10 @@ const clickText = async (p, sel, words) => {
 const idle = p => p.waitForFunction(() => !document.querySelector('.tt-fs [aria-disabled="true"], .tt-box [aria-disabled="true"]'), null, { timeout: 20000 });
 /** a screenshot with the pointer out of the way (a hovered button shows its tooltip) */
 const shot = async (p, name, full) => { await p.mouse.move(2, 2); await sleep(60); await p.screenshot({ path: SHOTS + name, ...(full ? { fullPage: true } : {}) }); };
+/** a check has ended: its button is no longer busy (a wait for result text alone can see the previous result: U3) */
+const checkEnded = p => p.waitForFunction(() => !document.querySelector('.tt-fs [data-k=check][aria-disabled=true]') && !document.querySelector('.tt-live[aria-busy=true]'), null, { timeout: 15000 });
+/** after a click on Check: the check ended, then its result (or error) */
+const afterCheck = async (p, fn) => { await checkEnded(p); await p.waitForFunction(fn, null, { timeout: 15000 }); };
 const resultsOf = p => p.evaluate(() => LOG.filter(l => l.type === 'result').map(l => ({ ok: l.ok, ...l.payload })));
 
 async function desktop(browser, base) {
@@ -282,8 +299,10 @@ async function desktop(browser, base) {
   ok(/found/.test(t) && /want/.test(t), 'each condition says found · want');
   const live = await p.evaluate(() => [...document.querySelectorAll('.tt-fs [aria-live]')].map(e => e.className + '|' + e.getAttribute('aria-live')));
   ok(live.length === 1 && /tt-announce\|polite/.test(live[0]), 'one aria-live region in the task (T8) — ' + live.join(', '));
-  await p.waitForFunction(() => /0 of 3|checks? pass/.test(document.querySelector('.tt-announce')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
-  ok(/of 3/.test(await p.evaluate(() => document.querySelector('.tt-announce').textContent)), 'the verdict is said in it — ' + (await p.evaluate(() => document.querySelector('.tt-announce').textContent)));
+  await p.waitForFunction(() => /Score/.test(document.querySelector('.tt-announce')?.textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  const said = await p.evaluate(() => document.querySelector('.tt-announce').textContent);
+  ok(/Score 0/.test(said) && !/of 3/.test(said), 'the verdict is said once: the focused heading reads it, the region adds only the score (U17) — ' + said);
+  await p.evaluate(() => { window.__live = document.querySelector('.tt-announce'); });
   ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'tt-v-tt-logs' && document.activeElement.closest('.tt-fs')), 'after Check the focus is on the verdict, inside the task (T8)');
   // Tab stays inside the task
   let outside = 0;
@@ -296,8 +315,21 @@ async function desktop(browser, base) {
 
   // the learner does the work; the check passes
   LS.state = DONE;
+  LS.delay = 1200;
   await clickText(p, '.tt-main button', 'Check again');
+  // while it runs: the earlier result is dimmed and named as the earlier one (U3)
+  await p.waitForSelector('.tt-live.stale[aria-busy=true]', { timeout: 3000 }).catch(() => {});
+  const during = await p.evaluate(() => ({ stale: !!document.querySelector('.tt-live.stale[aria-busy=true]'), line: document.querySelector('.tt-live .tt-stale')?.innerText || '', heading: !!document.querySelector('.tt-live #tt-v-tt-logs') }));
+  ok(during.stale && /Last result \(.+\) · checking again/.test(during.line) && !during.heading, 'while a check runs, the earlier result is dimmed under “Last result (…) · checking again…” (U3) — ' + JSON.stringify(during));
+  // the ⋮ menu opened while it runs stays open when the check ends (U3: the redraw closed it, and the test's click timed out)
+  await p.click('.tt-menuwrap button');
+  await checkEnded(p);
+  const menu = await p.evaluate(() => ({ open: !!document.querySelector('.tt-menu:not([hidden])'), expanded: document.querySelector('.tt-menuwrap button')?.getAttribute('aria-expanded'), focus: !!document.activeElement?.closest('.tt-menu') }));
+  ok(menu.open && menu.expanded === 'true' && menu.focus, 'a ⋮ menu opened during the check is still open, its item focused, when the check ends (U3) — ' + JSON.stringify(menu));
+  await p.keyboard.press('Escape');
+  LS.delay = 0;
   await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
+  ok(await p.evaluate(() => window.__live === document.querySelector('.tt-announce') && window.__live.isConnected), 'the live region is the same node after every redraw (U17)');
   res = await resultsOf(p);
   const last = res[res.length - 1];
   ok(last.passed === true && Math.abs(last.score - 0.85) < 1e-9 && last.detail === '+bucket +versioned +table', 'the work done: passed, score 1 × 0.85 for the hint, the watched check left out — ' + JSON.stringify(last));
@@ -323,6 +355,7 @@ async function desktop(browser, base) {
   ok(await p.evaluate(() => !document.querySelector('[inert]')), 'the page behind is given back (no inert left)');
   const saved = await p.evaluate(() => lastState());
   ok(saved && saved.last && saved.last.passed === true && typeof saved.last.at === 'number', 'the last result is saved with the task’s state (T17)');
+  ok(!/"got"|Enabled|PAY_PER_REQUEST/.test(JSON.stringify(saved)) && saved.last.results.every(r => typeof r.ok === 'boolean' && typeof r.found === 'number'), 'the kept result holds ok and found per condition, no value read from the account (U7)');
   await p.evaluate(([a, st]) => window.mount(a, st), [TASK, saved]);
   await p.waitForSelector('.tt-card');
   const again = await text(p, '.tt-card');
@@ -333,12 +366,18 @@ async function desktop(browser, base) {
   await clickText(p, '.tt-card button', 'Continue');
   await p.waitForSelector('.tt-fs');
   await clickText(p, '.tt-rail button', 'Check');
+  t = await text(p, '.tt-live');
+  ok(/All checks pass/.test(t) && !/Enabled|PAY_PER_REQUEST/.test(t), 'the result read back from the state: what held, without the values (U7) — ' + t.replace(/\s+/g, ' ').slice(0, 120));
   await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
   await p.waitForSelector('.tt-err', { timeout: 15000 });
+  const beside = await p.evaluate(() => ({ stale: !!document.querySelector('.tt-live.stale:not([aria-busy=true])'), line: document.querySelector('.tt-live .tt-stale')?.innerText || '' }));
+  ok(beside.stale && /from before this error/.test(beside.line), 'beside an error the earlier result is dimmed and named “… from before this error” (U3) — ' + JSON.stringify(beside));
   ok(/LocalStack does not answer at http:\/\/localhost:4566\. Is LocalStack running\?/.test(await text(p, '.tt-err')), 'LocalStack down: “LocalStack does not answer at http://localhost:4566. Is LocalStack running?”');
   ok(await p.evaluate(() => !!document.querySelector('.tt-err .tt-lshelp')), 'with how to start it next to the error');
   LS.up = true; LS.cors = false;
   await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
   await p.waitForFunction(() => /refuses this site/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 }).catch(async () => console.log('    (the error: ' + (await text(p, '.tt-err')) + ')'));
   await p.evaluate(() => { const d = document.querySelector('.tt-err .tt-lshelp'); if (d) d.open = true; });
   const cmd = await text(p, '.tt-err .tt-cmd');
@@ -378,6 +417,17 @@ async function desktop(browser, base) {
   await p.getByLabel('Secret access key').click();
   const shown = await p.evaluate(() => { const i = document.querySelector('.tt-linkhelp input.tt-secret'); return !!i && i.type === 'text'; });
   ok(shown, 'the secret is a text field drawn as dots (not a password field)');
+  const hid = await p.evaluate(() => {
+    const i = document.querySelector('.tt-linkhelp input.tt-secret');
+    const copy = new Event('copy', { bubbles: true, cancelable: true }), cut = new Event('cut', { bubbles: true, cancelable: true });
+    i.dispatchEvent(copy); i.dispatchEvent(cut);
+    return { name: i.getAttribute('aria-label') || '', copy: copy.defaultPrevented, cut: cut.defaultPrevented };
+  });
+  ok(/^Secret access key \(hidden\)$/.test(hid.name) && hid.copy && hid.cut, 'while hidden, the field’s name says so and the key cannot be copied or cut (U9) — ' + JSON.stringify(hid));
+  await p.locator('.tt-linkhelp .tt-in button').last().click();
+  const open = await p.evaluate(() => { const i = document.querySelectorAll('.tt-linkhelp .tt-in input')[1]; const e = new Event('copy', { bubbles: true, cancelable: true }); i.dispatchEvent(e); return { name: i.getAttribute('aria-label'), dots: i.classList.contains('tt-secret'), copy: e.defaultPrevented }; });
+  ok(open.name === null && !open.dots && !open.copy, 'Show: plain text, named by its label, copyable — ' + JSON.stringify(open));
+  await p.locator('.tt-linkhelp .tt-in button').last().click();
   await clickText(p, '.tt-linkhelp button', 'Test and link');
   await p.waitForSelector('.tt-rail', { timeout: 15000 });
   ok(API.calls.length === 1 && API.calls[0].cred && API.calls[0].cred.id === KID, 'the key is tested once through the API, in the header');
@@ -388,7 +438,7 @@ async function desktop(browser, base) {
   ok(rail2 === 0, 'in the learner’s own account no step is watched');
   await clickText(p, '.tt-rail button', 'Check');
   await clickText(p, '.tt-main button', 'Check');
-  await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
+  await afterCheck(p, () => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''));
   const call = API.calls[API.calls.length - 1];
   ok(/\/v1\/learn\/check-tool-task$/.test(call.url) && call.input.environment === 'real' && call.input.assertions.length === 4, 'the check goes to learn.check_tool_task with all 4 assertions (none watched)');
   ok(call.input.publisher === PUBLISHER && call.input.subject === 'aws-basics', 'with the published pack (T3)');
@@ -397,6 +447,7 @@ async function desktop(browser, base) {
   // a part not read (T9): said above the list and next to its condition
   API.mode = 'partial';
   await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
   await p.waitForSelector('.tt-live .tt-partial', { timeout: 15000 });
   t = await text(p, '.tt-live');
   ok(/Your key may not read iam/.test(t), 'a part not read: the note says which and what to do — ' + (await text(p, '.tt-live .tt-partial')).replace(/\s+/g, ' '));
@@ -406,6 +457,7 @@ async function desktop(browser, base) {
   // the key refused (T10): told apart from a missing permission, Replace key inline
   API.mode = 'refused';
   await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
   await p.waitForSelector('.tt-err', { timeout: 15000 });
   ok(/Your key was refused: it is wrong, revoked or has expired/.test(await text(p, '.tt-err')) && (await p.locator('.tt-err button', { hasText: 'Replace key' }).count()) === 1, 'a refused key: said so, with Replace key');
   // the live region is cleared, then set on the next frame (the same words twice are announced twice): wait for it
@@ -413,10 +465,21 @@ async function desktop(browser, base) {
   await shot(p, '/tt_desktop_refused.png');
   API.mode = 'denied';
   await clickText(p, '.tt-main button', 'Check again');
-  await p.waitForFunction(() => /may not read what this task needs/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 });
+  await afterCheck(p, () => /may not read what this task needs/.test(document.querySelector('.tt-err')?.innerText || ''));
   ok((await p.locator('.tt-err button', { hasText: 'Replace key' }).count()) === 0, 'a missing permission: “Your key works, but it may not read…”, no Replace key');
+  // a published course whose checks cannot be read: its own words, never "Try again" (U5)
+  API.mode = 'unpublished';
+  await clickText(p, '.tt-main button', 'Check again');
+  await afterCheck(p, () => /could not be read from its publisher/.test(document.querySelector('.tt-err')?.innerText || ''));
+  t = await text(p, '.tt-err');
+  ok(/Update the course, or ask its author/.test(t) && !/Try again/i.test(t) && (await p.locator('.tt-err button').count()) === 0, 'a course whose published checks cannot be read: “… Update the course, or ask its author.”, no Try again (U5) — ' + t);
+  API.mode = 'no-source';
+  await clickText(p, '.tt-main button', 'Check again');
+  await afterCheck(p, () => /cannot read published courses/.test(document.querySelector('.tt-err')?.innerText || ''));
+  ok(!/Try again/i.test(await text(p, '.tt-err')), 'a server that reads no published courses says so, no Try again (U5)');
   API.mode = 'refused';
   await clickText(p, '.tt-main button', 'Check again');
+  await checkEnded(p);
   await p.waitForSelector('.tt-err button:has-text("Replace key")', { timeout: 15000 });
   await clickText(p, '.tt-err button', 'Replace key');
   await p.waitForSelector('.tt-linkhelp');
@@ -429,11 +492,12 @@ async function desktop(browser, base) {
   ok(true, 'the new key tested: back at Check');
   await p.keyboard.press('Escape');
 
-  console.log('C · Settings › Data and sync › Linked tools');
+  console.log('C · Settings › Accounts (its section Linked tools)');
   await p.evaluate(() => window.settingsPage(null));
   await p.waitForSelector('.tt-set .tt-tl');
   t = await text(p, '#set');
   ok(/AWS/.test(t) && /Databricks/.test(t) && /Fabric/.test(t) && /Foundry/.test(t), 'the list: AWS, Databricks, Fabric, Foundry — ' + t.replace(/\s+/g, ' ').slice(0, 160));
+  ok((await text(p, '.tt-set h2.tt-sech')) === 'Linked tools' && (await p.evaluate(() => document.querySelector('.tt-tl').getAttribute('aria-labelledby') === 'tt-set-linked')), 'its section heading is “Linked tools”, which names the list (U4)');
   ok(/Linked · AKIA…MPLE/.test(t) || /AKIA…/.test(t), 'AWS is linked, its key masked');
   ok(/Logging out removes them from this device/.test(t), 'the list says logging out removes the keys from this device (T12)');
   ok(!/wJalrXUtnFEMI/.test(await p.content()), 'the secret is nowhere in the page');
@@ -482,6 +546,7 @@ async function phone(browser, base) {
   console.log('D · 320 px');
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, hasTouch: true });
   await routes(ctx);
+  await ctx.addInitScript(() => { const was = CSS.supports.bind(CSS); CSS.supports = (a, b) => (/text-security/.test(String(a)) ? false : b === undefined ? was(a) : was(a, b)); });
   const p = await ctx.newPage();
   await p.goto(base + '/host.html');
   await p.evaluate(() => window.READY);
@@ -512,18 +577,18 @@ async function phone(browser, base) {
   await shot(p, '/tt_320_fail.png');
   LS.state = DONE;
   await clickText(p, '.tt-main button', 'Check again');
-  await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
+  await afterCheck(p, () => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''));
   ok(await noSideways(p), 'the passed result fits 320 px');
   await shot(p, '/tt_320_pass.png');
   LS.cors = false;
   await clickText(p, '.tt-main button', 'Check again');
-  await p.waitForFunction(() => /refuses this site/.test(document.querySelector('.tt-err')?.innerText || ''), null, { timeout: 15000 });
+  await afterCheck(p, () => /refuses this site/.test(document.querySelector('.tt-err')?.innerText || ''));
   await p.evaluate(() => { const d = document.querySelector('.tt-err .tt-lshelp'); if (d) d.open = true; });
   ok(await noSideways(p), 'LocalStack refusing this site, with the command open, fits 320 px (the command scrolls in its own box)');
   await shot(p, '/tt_320_ls_cors.png', true);
   LS.cors = true;
   await clickText(p, '.tt-main button', 'Check again');
-  await p.waitForFunction(() => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''), null, { timeout: 15000 });
+  await afterCheck(p, () => /All checks pass/.test(document.querySelector('.tt-live')?.innerText || ''));
   await p.click('.tt-menuwrap button');
   await clickText(p, '.tt-menu [role=menuitem]', 'Where I do the AWS tasks');
   await p.click('.tt-pc:has(input[value=account])');
@@ -531,12 +596,92 @@ async function phone(browser, base) {
   await p.waitForSelector('.tt-linkhelp');
   await clickText(p, '.tt-linkhelp button', 'I have it');
   ok(await noSideways(p), 'the linking helper fits 320 px');
+  // this context's browser "cannot" draw a text field as dots (CSS.supports answers no, as older Firefox): a password field (U9)
+  const fb = await p.evaluate(() => { const i = document.querySelectorAll('.tt-linkhelp .tt-in input'); const s = [...i].find(x => x.type === 'password'); return { pw: [...i].filter(x => x.type === 'password').length, form: !!(s && s.closest('form')), ign: !!s && s.getAttribute('autocomplete') === 'off' && s.getAttribute('data-1p-ignore') === 'true' && s.getAttribute('data-lpignore') === 'true', name: s ? s.getAttribute('aria-label') : null }; });
+  ok(fb.pw === 1 && !fb.form && fb.ign && /\(hidden\)/.test(fb.name || ''), 'without -webkit-text-security the key is a password field, in no form, with the managers’ opt-outs (U9) — ' + JSON.stringify(fb));
+  await p.locator('.tt-linkhelp .tt-in button').last().click();
+  ok(await p.evaluate(() => document.querySelectorAll('.tt-linkhelp .tt-in input[type=password]').length === 0), 'Show turns it into a text field');
   await shot(p, '/tt_320_link.png');
   await p.keyboard.press('Escape');
   await p.evaluate(() => { document.getElementById('box').remove(); window.settingsPage('aws@1'); });
   await p.waitForSelector('.tt-set');
-  ok(await noSideways(p), 'Settings › Linked tools › AWS fits 320 px');
+  ok(await noSideways(p), 'Settings › Accounts › AWS fits 320 px');
   await shot(p, '/tt_320_settings.png', true);
+  await ctx.close();
+}
+
+/* ---------- E · the app's own shell ---------- */
+const UID = '3f1c2b9e-6d1a-4c55-9f00-00000000abcd';
+/** the device's store of secrets as the page sees it: put raw records (sealed values are opaque: their shape is enough here) */
+const putRecords = (p, names) => p.evaluate(names => new Promise((res, rej) => {
+  const q = indexedDB.open('noema-device-secrets', 1);
+  q.onupgradeneeded = () => { q.result.createObjectStore('key'); q.result.createObjectStore('secrets'); };
+  q.onerror = () => rej(q.error);
+  q.onsuccess = () => { const tx = q.result.transaction('secrets', 'readwrite'); for (const n of names) tx.objectStore('secrets').put({ iv: new Uint8Array(12), data: new Uint8Array(8) }, n); tx.oncomplete = () => { q.result.close(); res(true); }; };
+}), names);
+const recordNames = p => p.evaluate(() => new Promise(res => {
+  const q = indexedDB.open('noema-device-secrets', 1);
+  q.onupgradeneeded = () => { q.result.createObjectStore('key'); q.result.createObjectStore('secrets'); };
+  q.onsuccess = () => { const c = q.result.transaction('secrets').objectStore('secrets').getAllKeys(); c.onsuccess = () => { q.result.close(); res(c.result.map(String).sort()); }; };
+  q.onerror = () => res(null);
+}));
+const untilNames = async (p, test, ms = 8000) => { const t = Date.now(); let n = null; while (Date.now() - t < ms) { n = await recordNames(p); if (n && test(n)) return n; await sleep(150); } return n; };
+
+async function shellApp(browser) {
+  console.log('E · the app shell: Settings › Accounts (#/me/tools), and the linked tools leaving the device with their account');
+  const { appUrl } = require('./serve');
+  const url = await appUrl(ROOT);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 } });
+  // tool tasks on (opt-in, ADR 057) and no first-time questions, as a deployment's config.local.js would say
+  await ctx.route('**/config.local.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.NOEMA_CONFIG.onboarding = false; window.NOEMA_CONFIG.activities = Object.assign({}, window.NOEMA_CONFIG.activities, { 'tool-task@1': true });" }));
+  // the auth server's log out (engine/cloud.js signOut posts /auth/v1/logout)
+  await ctx.route('**/auth/v1/logout', r => r.fulfill({ status: 204, body: '' }));
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.goto(url); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('noema-test:newUI', '1'); }); await p.reload();
+  await p.waitForFunction(() => !!(window.Noema && Noema.account && Noema.account.id), null, { timeout: 20000 });
+  const local = await p.evaluate(() => Noema.account.id);
+  await p.goto(url + '#/me');
+  const item = p.locator('.ns-view a, .ns-view button', { hasText: 'Accounts' }).first();
+  await item.waitFor({ timeout: 15000 });
+  ok(/Your own accounts for tool tasks/.test(await item.innerText()), 'Settings has its own Accounts item (the owner’s pick) — ' + (await item.innerText()).replace(/\s+/g, ' '));
+  await item.click();
+  await p.waitForSelector('.tt-set .tt-tl', { timeout: 20000 });
+  const page = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('.ns-view h1')?.textContent.trim(), h2: document.querySelector('.tt-set h2.tt-sech')?.textContent.trim(), crumbs: [...document.querySelectorAll('.ns-crumbs > *')].map(x => x.textContent.trim()).filter(x => x && x !== '›') }));
+  ok(page.hash === '#/me/tools' && page.h1 === 'Accounts' && page.h2 === 'Linked tools', 'the Accounts item opens #/me/tools: the page “Accounts”, its section “Linked tools” (U4, T23) — ' + JSON.stringify(page));
+  ok(page.crumbs.join(' › ') === 'Settings › Accounts', 'its crumbs: Settings › Accounts — ' + page.crumbs.join(' › '));
+  await p.click('.tt-tl a[href="#/me/tools/aws%401"]');
+  await p.waitForSelector('.tt-set .tt-setbody', { timeout: 15000 });
+  const tool = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector('.ns-view h1')?.textContent.trim(), crumbs: [...document.querySelectorAll('.ns-crumbs > *')].map(x => x.textContent.trim()).filter(x => x && x !== '›') }));
+  ok(tool.hash === '#/me/tools/aws%401' && tool.h1 === 'AWS' && tool.crumbs.join(' › ') === 'Settings › Accounts › AWS', 'a tool’s page: Settings › Accounts › AWS — ' + JSON.stringify(tool));
+  await shot(p, '/tt_shell_accounts_aws.png');
+
+  // a real sign-out (engine/cloud.js signOut: its noema:signout names the raw uid; the records are named u_<uid>|…)
+  await putRecords(p, [`u_${UID}|tool:aws@1`, `u_${UID}|pref:localstack`, `u_${UID}0|tool:aws@1`, `${local}|tool:aws@1`, `${local}|pref:localstack`, 'p-other|tool:aws@1']);
+  const detail = await p.evaluate(async uid => {
+    NoemaCore.storage.kv.set('noema1:cloud:session', JSON.stringify({ access_token: 'x.e30.y', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: uid, email: 'a@example.org', user_metadata: {} } }));
+    let seen = null;
+    addEventListener('noema:signout', e => { seen = e.detail; }, { once: true });
+    await NoemaCloud.signOut();
+    return seen;
+  }, UID);
+  ok(detail && detail.person === UID && detail.account === 'u_' + UID, 'the sign-out event names the person and the account id — ' + JSON.stringify(detail));
+  let names = await untilNames(p, n => !n.some(x => x.startsWith(`u_${UID}|`)));
+  ok(names && !names.some(x => x.startsWith(`u_${UID}|`)) && names.includes(`u_${UID}0|tool:aws@1`) && names.includes('p-other|tool:aws@1') && names.includes(`${local}|tool:aws@1`), 'signing out removes that account’s key and LocalStack address, and no one else’s (U1) — left: ' + (names || []).join(', '));
+  ok(await p.evaluate(() => localStorage.getItem('noema-tools-wipe') === null), 'nothing is left noted to remove');
+
+  // a deleted profile (Noema.wipeAccountData) takes its linked tools with it
+  await p.evaluate(() => Noema.wipeAccountData('p-other'));
+  names = await untilNames(p, n => !n.includes('p-other|tool:aws@1'));
+  ok(names && !names.includes('p-other|tool:aws@1') && names.includes(`${local}|tool:aws@1`), 'deleting a profile removes its linked tools (U1) — left: ' + (names || []).join(', '));
+
+  // Log out of the local profile (Settings › Log out): its linked tools leave the device too; the page then reloads
+  await p.goto(url + '#/me');
+  await p.locator('.ns-logout').first().click();
+  await p.waitForLoadState('load');
+  names = await untilNames(p, n => !n.some(x => x.startsWith(`${local}|`)));
+  ok(names && !names.some(x => x.startsWith(`${local}|`)), 'Log out of a local profile removes its key and LocalStack address — the promise on the page holds (U1) — left: ' + (names || []).join(', '));
+  ok(errs.length === 0, 'no page errors in the shell' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
 }
 
@@ -544,7 +689,7 @@ async function phone(browser, base) {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await pw.chromium.launch();
-  try { await desktop(browser, base); await phone(browser, base); }
+  try { await desktop(browser, base); await phone(browser, base); await shellApp(browser); }
   catch (e) { fails++; console.log('  ✗ ' + (e && e.stack || e)); }
   finally { await browser.close(); server.close(); }
   console.log(fails ? `✖ tool_tasks: ${fails} failed` : '✔ tool_tasks: all passed' + ` (screenshots in ${SHOTS})`);

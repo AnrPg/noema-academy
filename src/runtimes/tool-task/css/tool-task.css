@@ -850,7 +850,7 @@ html.tt-open {
   gap: 4px;
 }
 
-/* linking (pick 2 C): the helper inside a task, the form, Settings › Linked tools */
+/* linking (pick 2 C): the helper inside a task, the form, Settings › Accounts */
 .tt-linkhelp {
   display: grid;
   gap: 10px;
@@ -1190,4 +1190,32 @@ html.tt-open {
   padding: 10px 12px;
   display: grid;
   gap: 8px;
+}
+
+/* review round 2 (U3, U4) */
+/* the earlier result while a check runs or beside an error: dimmed, under a line that says which one it is */
+.tt-live.stale .tt-res {
+  opacity: 0.55;
+}
+.tt-stale {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink3);
+}
+.tt-live[aria-busy='true'] .tt-stale svg {
+  animation: tt-sp 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-live[aria-busy='true'] .tt-stale svg {
+    animation: none;
+  }
+}
+/* Settings › Accounts: the heading of its section "Linked tools" */
+.tt-set .tt-sech {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
 }

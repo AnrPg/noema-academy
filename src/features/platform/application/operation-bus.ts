@@ -53,6 +53,13 @@ export interface HandlerOutput<T = unknown> {
    * emits no event; the bus then answers the reason `noop` instead of invariant.failed (phase-2 review R2-S1-11).
    */
   readonly noop?: boolean;
+  /**
+   * What a replay of this call answers instead of `data`: a reduced copy without what was read from someone's account
+   * (learn.check_tool_task: ok and found per assertion, never `got`; docs/adr/057 "The token rule", review T28). The first
+   * answer, and a concurrent duplicate waiting on it, get `data`; the receipt kept for replays holds only this, marked
+   * `receipt.reduced`. Absent: a replay answers `data`.
+   */
+  readonly replayData?: unknown;
 }
 export type OperationHandler = (input: never, ctx: CallContext) => AsyncResult<HandlerOutput>;
 
@@ -111,7 +118,9 @@ export function createOperationBus(deps: {
       receipts.delete(oldest.value);
     }
   };
-  const running = new Map<string, { readonly input: string; readonly done: AsyncResult<OperationResult> }>();
+  /** a call's answer, and what its receipt keeps for a replay (the same, or reduced: HandlerOutput.replayData) */
+  type Answered = { readonly result: OperationResult; readonly kept: OperationResult };
+  const running = new Map<string, { readonly input: string; readonly done: AsyncResult<Answered> }>();
   const replay = <T>(r: OperationResult): OperationResult<T> => ({ ...r, receipt: { ...r.receipt, replayed: true } }) as OperationResult<T>;
   return {
     handle(name, handler) {
@@ -143,10 +152,10 @@ export function createOperationBus(deps: {
         if (first) {
           if (first.input !== body) return conflict();
           const r = await first.done;
-          return r.ok ? ok(replay<T>(r.value)) : r;
+          return r.ok ? ok(replay<T>(r.value.result)) : r;
         }
       }
-      const attempt = async (): AsyncResult<OperationResult> => {
+      const attempt = async (): AsyncResult<Answered> => {
         const handler = handlers.get(name);
         if (!handler) return err(new NoemaError('dependency.unavailable', `${name} is not available here`, { params: { name } }));
         if (deps.guard) {
@@ -192,30 +201,41 @@ export function createOperationBus(deps: {
           warnings: out.value.warnings ?? [],
           provenance: out.value.provenance ?? {},
         });
+        const reduce = (r: OperationResult): Answered =>
+          out.value.replayData === undefined
+            ? { result: r, kept: r }
+            : {
+                result: r,
+                kept: Object.freeze({ ...r, data: out.value.replayData, receipt: Object.freeze({ ...r.receipt, reduced: true }) }),
+              };
         if (deps.guard) {
           // the handler's change is committed: a failing after-step must not answer an error for it
           try {
             await deps.guard.after(d, input, ctx, result);
           } catch {
-            return ok(Object.freeze({ ...result, warnings: [...result.warnings, { code: 'oversight.not_recorded' }] }));
+            return ok(reduce(Object.freeze({ ...result, warnings: [...result.warnings, { code: 'oversight.not_recorded' }] })));
           }
         }
-        return ok(result);
+        return ok(reduce(result));
       };
-      const run = async (): AsyncResult<OperationResult> => {
+      const run = async (): AsyncResult<Answered> => {
         try {
           return await attempt();
         } catch (thrown) {
           return err(NoemaError.from(thrown));
         }
       };
-      if (!key) return (await run()) as Result<OperationResult<T>>;
+      if (!key) {
+        const r = await run();
+        return (r.ok ? ok(r.value.result) : r) as Result<OperationResult<T>>;
+      }
       const done = run();
       running.set(key, { input: body, done });
       try {
         const r = await done;
-        if (r.ok) keep(key, body, r.value);
-        return r as Result<OperationResult<T>>;
+        // the receipt map keeps the reduced answer only (never what was read from someone's account)
+        if (r.ok) keep(key, body, r.value.kept);
+        return (r.ok ? ok(r.value.result) : r) as Result<OperationResult<T>>;
       } finally {
         running.delete(key);
       }

@@ -67,6 +67,7 @@ const WRITE_WORDS = new Set([
 const OUTSIDE_FUNCTIONS = new Set([
   'secret',
   'try_secret',
+  'list_secrets',
   'http_request',
   'cloud_files_state',
   'vector_search',
@@ -78,8 +79,13 @@ const OUTSIDE_FUNCTIONS = new Set([
   'identifier',
   'stream',
 ]);
+/** …and any function whose name holds "secret" (review U8: list_secrets() lists the scopes and keys of the learner's secrets) */
 const outsideFunction = (name: string): boolean =>
-  OUTSIDE_FUNCTIONS.has(name) || name.startsWith('ai_') || name.startsWith('read_') || name.startsWith('try_read_');
+  OUTSIDE_FUNCTIONS.has(name) ||
+  name.includes('secret') ||
+  name.startsWith('ai_') ||
+  name.startsWith('read_') ||
+  name.startsWith('try_read_');
 
 interface Token {
   readonly kind: 'word' | 'text' | 'number' | 'symbol';
@@ -147,9 +153,17 @@ export function sqlProblem(sql: unknown): string | null {
   const first = body[0];
   if (!(first?.kind === 'word' && (first.v === 'select' || first.v === 'with'))) return 'sql starts with SELECT or WITH';
   for (const [k, t] of body.entries()) {
-    if (t.kind !== 'word') continue;
     const before = body[k - 1];
     const after = body[k + 1];
+    // a quoted text is a string literal only: one called or next to "." would be a name where a workspace reads "…" as an
+    // identifier (ansi.doubleQuotedIdentifiers: "secret"(…), json."s3://…"), and it is never valid SQL otherwise (review U8)
+    if (t.kind === 'text') {
+      if (after?.kind === 'symbol' && (after.v === '(' || after.v === '.'))
+        return 'sql: a quoted text is a value, never a name (no "…"( or "…".)';
+      if (before?.kind === 'symbol' && before.v === '.') return 'sql: a quoted text is a value, never a name (no ."…")';
+      continue;
+    }
+    if (t.kind !== 'word') continue;
     const qualified = before?.kind === 'symbol' && before.v === '.';
     const called = after?.kind === 'symbol' && after.v === '(';
     if (called && outsideFunction(t.v)) return `sql only reads tables: ${t.v}() is not allowed`;

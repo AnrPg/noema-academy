@@ -275,6 +275,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     return kind === 'agent' || kind === 'service' ? kind : 'person';
   };
   let bus = parts.bus;
+  /** the server checks tool tasks but cannot read published packs: every check of a course from Explore is refused (U5) */
+  let packsUnread = false;
   if (!bus) {
     // tenants and memberships (I1-TEN): row-level security in Postgres, the same rules in memory
     const tenancy =
@@ -358,6 +360,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)
+    packsUnread = !parts.toolTasks && !env.NOEMA_PACKS_URL;
     handleToolTaskOperations(own, {
       transact: tenancy,
       now,
@@ -419,6 +422,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
           random: randomFill,
         })
       : discardTracer(now, randomFill));
+  // said once at start (review U5): without NOEMA_PACKS_URL, a check of a published course's tool task is refused
+  // (input.constraint, rule tool.published, reason no-source); only a learner's own local pack can be checked
+  if (packsUnread) tracer.log('warn', 'noema.api.tool_tasks', { 'error.type': 'packs_url_unset' });
   const limit = Number(env.NOEMA_RATE_LIMIT ?? '600');
   const limiter =
     parts.limiter ?? memoryRateLimiter({ name: 'person', limit: Number.isFinite(limit) && limit > 0 ? limit : 600, windowSec: 60 }, now);
