@@ -172,6 +172,11 @@ of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file,
 teacher's own, and the tenant's switch `tdev.enabled`) runs after `032_features_r2.sql` and before `090_policies.sql`,
 with `006_retention.sql` and `028_iam.sql` again (erasure and export of the runs); the `tdev.*` operations need the
 scopes `tdev:read` and `tdev:write`, which every person's token carries.
+`035_pedagogy_runtime.sql` (a tenant's pedagogy bindings and published policies, and teachers' predictions for a
+class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy.list_bindings`, `pedagogy.get_coverage`,
+`pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
+`pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
+the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/063).
 
 ## noema-worker
 

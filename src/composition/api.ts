@@ -35,6 +35,8 @@ import { handleDashboardOperations } from '../features/analytics/application/das
 import { catalogReader, handlePedagogyOperations } from '../features/pedagogy/application/catalog.ts';
 import { handlePlanDraftOperations } from '../features/planning/application/draft.ts';
 import { handleLessonPlanOperations } from '../features/planning/application/lesson.ts';
+import { handlePolicyOperations } from '../features/planning/application/policy/policy.ts';
+import { handlePredictionOperations } from '../features/planning/application/policy/predictions.ts';
 import { handleToolTaskOperations } from '../features/tool-tasks/application/check.ts';
 import { handleTrainingOperations } from '../features/teacher-dev/application/training.ts';
 import { teachingEngines } from '../engines/teaching/index.ts';
@@ -160,6 +162,7 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
+  // lesson planning: a teacher's own predictions (docs/adr/063), reteaching lessons
   'plan:read',
   'plan:write',
   'library:read',
@@ -349,6 +352,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     // teacher development: rehearsals, simulations on the teaching engines (plugins of kind simulation), diagnoses of
     // virtual learners and private training suggestions (docs/adr/061, 062)
     handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
+    // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/063)
+    handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
+    handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack
     // must be of the vendor's domains and resolve to a public address: pinnedFetch), no redirect, the key for that call only;
     // the checks of a published task come from its public pack where the deployment can read packs (NOEMA_PACKS_URL)

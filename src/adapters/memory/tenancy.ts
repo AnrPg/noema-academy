@@ -53,6 +53,8 @@ import type { PeerReview } from '../../contracts/peer.ts';
 import { dropPeerReviews, peerFor } from './peer.ts';
 import { dropClients, tutoringFor } from './tutoring.ts';
 import { orgFor } from './org.ts';
+import { policyStoreFor, predictionStoreFor } from './pedagogy-runtime.ts';
+import type { ClassPrediction, PublishedPolicy, SavedBinding } from '../../contracts/pedagogy-runtime.ts';
 import type { OrgSettings } from '../../contracts/org.ts';
 import { ledgerFor } from './ledger.ts';
 import { gradebookFor } from './gradebook.ts';
@@ -162,6 +164,10 @@ interface Tables {
   tdevRehearsals: Rehearsal[];
   tdevSimulations: Simulation[];
   orgSettings: Map<string, OrgSettings>;
+  /** pedagogy at run time (LX-PED): key tenant|term */
+  pedagogyBindings: Map<string, SavedBinding>;
+  pedagogyPolicies: PublishedPolicy[];
+  classPredictions: ClassPrediction[];
   extensions: Extension[];
   submissions: Map<string, Submission>;
   parts: SubmissionPart[];
@@ -233,6 +239,9 @@ const copy = (t: Tables): Tables => ({
   tdevRehearsals: [...t.tdevRehearsals],
   tdevSimulations: [...t.tdevSimulations],
   orgSettings: new Map(t.orgSettings),
+  pedagogyBindings: new Map(t.pedagogyBindings),
+  pedagogyPolicies: [...t.pedagogyPolicies],
+  classPredictions: [...t.classPredictions],
   extensions: [...t.extensions],
   submissions: new Map(t.submissions),
   parts: [...t.parts],
@@ -1186,6 +1195,20 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           db.t.tdevSwitches.set(t, { ...sw, setBy: anon });
           anonymised['tdev_switches_set_by'] = 1;
         }
+        // pedagogy at run time (LX-PED): a teacher's predictions are theirs alone and go; the bindings they saved and the
+        // policies they published stay for the tenant, anonymised
+        [db.t.classPredictions, erased['class_predictions']] = count(db.t.classPredictions, x => x.tenantId === t && x.madeBy === who);
+        let bound = 0;
+        for (const [k, x] of db.t.pedagogyBindings)
+          if (x.tenantId === t && x.savedBy === who) {
+            db.t.pedagogyBindings.set(k, { ...x, savedBy: anon });
+            bound++;
+          }
+        let published = 0;
+        db.t.pedagogyPolicies = db.t.pedagogyPolicies.map(x =>
+          x.tenantId === t && x.publishedBy === who ? (published++, { ...x, publishedBy: anon }) : x,
+        );
+        Object.assign(anonymised, { pedagogy_bindings_saved_by: bound, pedagogy_policies_published_by: published });
         // tutoring: the person's clients, as a learner or as a tutor. A client with money on record (ledger entries or
         // packages) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports and
         // the bookings no entry charges; the rest waits for the retention category tutor_ledger. Any other client goes
@@ -1489,6 +1512,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         class_reteach: t.classReteach.filter(x => inT(x) && x.learners.includes(s)).map(x => ({ ...x, learners: [s] })),
         tdev_rehearsals: rows(t.tdevRehearsals, x => inT(x) && x.personId === s),
         tdev_simulations: rows(t.tdevSimulations, x => inT(x) && x.personId === s),
+        class_predictions: rows(t.classPredictions, x => inT(x) && x.madeBy === s),
       };
       return Promise.resolve(out);
     },
@@ -2444,6 +2468,9 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     tdevRehearsals: [],
     tdevSimulations: [],
     orgSettings: new Map(),
+    pedagogyBindings: new Map(),
+    pedagogyPolicies: [],
+    classPredictions: [],
     extensions: [],
     submissions: new Map(),
     parts: [],
@@ -2499,6 +2526,8 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             quality: itemStatsFor(db, factsFor(db, person)),
             org: orgFor(db, factsFor(db, person)),
             tdev: trainingFor(db, factsFor(db, person)),
+            policy: policyStoreFor(db, factsFor(db, person)),
+            predictions: predictionStoreFor(db, factsFor(db, person)),
             outbox: buffered,
           });
           if (pending.length) await outbox.append(pending);

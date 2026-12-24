@@ -217,5 +217,7 @@ export const EXPORT_PARTS = [
   // C18 teacher development: the person's own rehearsals and runs
   'tdev_rehearsals',
   'tdev_simulations',
+  // C5 a teacher's predictions (LX-PED)
+  'class_predictions',
 ] as const;
 export type ExportPart = (typeof EXPORT_PARTS)[number];

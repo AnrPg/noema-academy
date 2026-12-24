@@ -1,0 +1,364 @@
+/**
+ * Pedagogy at run time on the operation bus (plan LX-PED, docs/adr/027, docs/adr/063): pedagogy.list_bindings,
+ * pedagogy.get_coverage, pedagogy.save_binding, pedagogy.publish_policy, pedagogy.preview_plan and
+ * pedagogy.explain_decision, in the caller's tenancy unit of work; the catalogue is read in its own (docs/adr/055).
+ *
+ *  · A tenant runs on the catalogue's bindings with the priorities of «noema self-study» (LX-PED0) until its managers save
+ *    their own; publishing freezes the draft as name@version, checked against a release of the catalogue, never changed.
+ *  · A myth is never bound or chosen; the law's rules never run; every refusal names its rule (a reason code), is audited
+ *    and changes nothing. Events carry ids only.
+ *  · The preview runs the selector (src/features/planning/domain/policy/selector.ts): the teacher's choices stay as they
+ *    are, and the answer says so (teacherChoicesKept, checked every time). Nothing of a preview is stored.
+ */
+import { NoemaError } from '../../../../kernel/errors.ts';
+import { err, ok } from '../../../../kernel/result.ts';
+import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import {
+  POLICY_ID_PATTERN,
+  SELF_STUDY_POLICY_ID,
+  SELF_STUDY_POLICY_NAME,
+  TERM_STANDINGS,
+  type PedagogyBinding,
+  type PublishedPolicy,
+  type RuntimeCoverage,
+  type SavedBinding,
+} from '../../../../contracts/pedagogy-runtime.ts';
+import type { PedagogyUnitOfWork } from '../../../../ports/pedagogy.ts';
+import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
+import { audited } from '../../../identity/application/access.ts';
+import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
+import { indexRelease, type CatalogIndex } from '../../../pedagogy/domain/catalog.ts';
+import { mayChangePolicy, mayPreview, mayReadPolicy, type PolicyRefusal } from '../../domain/policy/access.ts';
+import {
+  bindingProblem,
+  compareSemver,
+  coverageCounts,
+  defaultBindings,
+  draftBindings,
+  frozen,
+  standingOf,
+  type EffectiveBinding,
+  type TermLookup,
+} from '../../domain/policy/bindings.ts';
+import { explain, keepsTeacherChoices, selectPlan, type PlanInput } from '../../domain/policy/selector.ts';
+
+export interface PolicyDeps {
+  readonly transact: TenancyUnitOfWork;
+  /** the pedagogy catalogue's store (read only here) */
+  readonly catalog: PedagogyUnitOfWork;
+  readonly now: () => number;
+  readonly newId: () => string;
+}
+
+const iso = (t: number): string => new Date(t).toISOString();
+const rule = (r: string, message: string): NoemaError => new NoemaError('input.constraint', message, { params: { rule: r } });
+const notFound = (entity: string, message: string): NoemaError => new NoemaError('state.not_found', message, { params: { entity } });
+
+export const bindingView = (b: PedagogyBinding & { origin?: string; revision?: number; savedAt?: number }): Record<string, unknown> => ({
+  term: b.term,
+  rules: b.rules,
+  priority: b.priority,
+  coverage: b.coverage,
+  ...(b.pendingReason !== undefined ? { pendingReason: b.pendingReason } : {}),
+  ...(b.origin !== undefined ? { origin: b.origin } : {}),
+  ...(b.revision !== undefined ? { revision: b.revision } : {}),
+  ...(b.savedAt !== undefined ? { savedAt: iso(b.savedAt) } : {}),
+});
+const policyBrief = (p: PublishedPolicy): Record<string, unknown> => ({
+  id: p.id,
+  release: p.release,
+  coverage: p.coverage,
+  complete: p.complete,
+  publishedAt: iso(p.publishedAt),
+});
+
+const lookupOf = (i: CatalogIndex): TermLookup => ({ term: id => i.term(id), selection: axis => i.axis(axis)?.selection });
+
+interface Which {
+  readonly tenantId: string;
+  readonly policy?: string;
+  readonly release?: string;
+}
+type PlanCall = Which & PlanInput & { readonly plan?: string };
+
+export function handlePolicyOperations(bus: OperationBus, d: PolicyDeps): void {
+  const indexes = new Map<string, CatalogIndex>();
+  /** a release of the catalogue, indexed once (the newest unless one is named) */
+  const release = (version: string | undefined): Promise<CatalogIndex | NoemaError> =>
+    d.catalog(async tx => {
+      const list = await tx.catalog.releases();
+      const info = version === undefined ? list[list.length - 1] : list.find(r => r.version === version);
+      if (!info)
+        return notFound('pedagogy_release', version === undefined ? 'no pedagogy catalogue is imported yet' : `no release ${version}`);
+      const had = indexes.get(info.version);
+      if (had && had.hash === info.hash) return had;
+      const body = await tx.catalog.release(info.version);
+      if (!body) return notFound('pedagogy_release', `no release ${info.version}`);
+      const i = indexRelease(body, info.hash);
+      indexes.set(info.version, i);
+      return i;
+    });
+
+  const denied = (tx: TenancyTx, ctx: CallContext, now: number, tenantId: string, action: string, target: string | null, reason: string) =>
+    tx.audit.append({ tenantId, action, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null }, now);
+  const refusal = (action: string, no: PolicyRefusal): NoemaError =>
+    no === 'not_member'
+      ? notFound('tenant', 'no tenant')
+      : new NoemaError('auth.forbidden', `${action} refused (${no})`, { params: { action, reason: no } });
+  /** the person's standing, checked by `may`; a refusal is audited */
+  const gate = async (
+    tx: TenancyTx,
+    ctx: CallContext,
+    now: number,
+    action: string,
+    tenantId: string,
+    may: typeof mayReadPolicy,
+  ): Promise<NoemaError | null> => {
+    const [tenant, m] = await Promise.all([tx.tenancy.getTenant(tenantId), tx.tenancy.myMembership(tenantId)]);
+    const no = may(ctx.principal.id, tenant, m);
+    if (!no) return null;
+    if (no !== 'not_member') await denied(tx, ctx, now, tenantId, action, null, no);
+    return refusal(action, no);
+  };
+
+  /** the bindings named: the tenant's draft, the platform's default, or one of its published policies */
+  const bindingsOf = async (
+    tx: TenancyTx,
+    i: CatalogIndex,
+    w: Which,
+  ): Promise<{ id: string; bindings: EffectiveBinding[]; release?: string } | NoemaError> => {
+    const defaults = defaultBindings(i.release.bindings);
+    if (w.policy === undefined) return { id: 'draft', bindings: draftBindings(defaults, await tx.policy.bindings(w.tenantId)) };
+    if (w.policy === SELF_STUDY_POLICY_ID)
+      return { id: SELF_STUDY_POLICY_ID, bindings: defaults.map(b => ({ ...b, origin: 'default' as const })) };
+    const p = (await tx.policy.policies(w.tenantId)).find(x => x.id === w.policy);
+    if (!p) return notFound('pedagogy_policy', `no policy ${w.policy}`);
+    return { id: p.id, bindings: p.bindings.map(b => ({ ...b, origin: 'tenant' as const })), release: p.release };
+  };
+
+  /** read: the gate, the release (a published policy's own unless one is named), the bindings */
+  const reading = async (tx: TenancyTx, ctx: CallContext, action: string, w: Which, may: typeof mayReadPolicy) => {
+    const no = await gate(tx, ctx, d.now(), action, w.tenantId, may);
+    if (no) return no;
+    let i = await release(w.release);
+    if (i instanceof NoemaError) return i;
+    const b = await bindingsOf(tx, i, w);
+    if (b instanceof NoemaError) return b;
+    if (w.release === undefined && b.release !== undefined && b.release !== i.release.version) {
+      const own = await release(b.release);
+      if (own instanceof NoemaError) return own;
+      i = own;
+    }
+    return { i, ...b };
+  };
+
+  bus.handle('pedagogy.list_bindings', async (input: Which, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const r = await reading(tx, ctx, 'pedagogy.list_bindings', input, mayReadPolicy);
+      if (r instanceof NoemaError) return err(r);
+      const published = await tx.policy.policies(input.tenantId);
+      return ok({
+        data: {
+          policy: r.id,
+          base: SELF_STUDY_POLICY_ID,
+          release: r.i.release.version,
+          bindings: r.bindings.map(bindingView),
+          published: published.map(policyBrief),
+        },
+      });
+    }),
+  );
+
+  bus.handle('pedagogy.get_coverage', async (input: Which & { axis?: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const r = await reading(tx, ctx, 'pedagogy.get_coverage', input, mayReadPolicy);
+      if (r instanceof NoemaError) return err(r);
+      const c = lookupOf(r.i);
+      const byTerm = new Map<string, PedagogyBinding>(r.bindings.map(b => [b.term, b]));
+      const counts: Record<string, number> = Object.fromEntries(TERM_STANDINGS.map(s => [s, 0]));
+      for (const t of r.i.release.terms) {
+        const s = standingOf(t.id, byTerm, c);
+        counts[s] = (counts[s] ?? 0) + 1;
+      }
+      const listed = input.axis !== undefined ? r.i.termsOn(input.axis) : r.i.release.terms.filter(t => byTerm.has(t.id));
+      const terms = listed.map(t => {
+        const b = byTerm.get(t.id);
+        return {
+          term: t.id,
+          axis: t.axis,
+          standing: standingOf(t.id, byTerm, c),
+          ...(b ? { rules: b.rules, priority: b.priority } : {}),
+          ...(b?.pendingReason !== undefined ? { pendingReason: b.pendingReason } : {}),
+        };
+      });
+      return ok({ data: { policy: r.id, release: r.i.release.version, counts, complete: (counts['pending'] ?? 0) === 0, terms } });
+    }),
+  );
+
+  bus.handle(
+    'pedagogy.save_binding',
+    async (
+      input: {
+        tenantId: string;
+        term: string;
+        rules: readonly string[];
+        priority: number;
+        coverage: RuntimeCoverage;
+        pendingReason?: string;
+        expectedRevision: number;
+        release?: string;
+      },
+      ctx,
+    ) => {
+      const person = ctx.principal.id;
+      const now = d.now();
+      const i = await release(input.release);
+      if (i instanceof NoemaError) return err(i);
+      return d.transact(person, async tx => {
+        const no = await gate(tx, ctx, now, 'pedagogy.save_binding', input.tenantId, mayChangePolicy);
+        if (no) return err(no);
+        if (!(await tx.classroom.writable(input.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
+        const pendingReason = input.pendingReason?.trim();
+        const b: PedagogyBinding = {
+          term: input.term,
+          rules: [...input.rules],
+          priority: input.priority,
+          coverage: input.coverage,
+          ...(pendingReason ? { pendingReason } : {}),
+        };
+        const problem = bindingProblem(b, lookupOf(i));
+        if (problem) {
+          await denied(tx, ctx, now, input.tenantId, 'pedagogy.save_binding', input.term, problem);
+          return err(rule(problem, `the binding of ${input.term} is refused (${problem})`));
+        }
+        const stored = (await tx.policy.bindings(input.tenantId)).find(x => x.term === input.term);
+        if ((stored?.revision ?? 0) !== input.expectedRevision)
+          return err(
+            new NoemaError('state.stale_revision', `the binding of ${input.term} is at revision ${String(stored?.revision ?? 0)}`, {
+              params: { revision: stored?.revision ?? 0 },
+            }),
+          );
+        const saved: SavedBinding = { ...b, tenantId: input.tenantId, savedBy: person, savedAt: now, revision: input.expectedRevision + 1 };
+        if (!(await tx.policy.saveBinding(saved, input.expectedRevision)))
+          return err(
+            new NoemaError('state.stale_revision', `the binding of ${input.term} moved on`, {
+              params: { revision: input.expectedRevision },
+            }),
+          );
+        await audited(tx, ctx, now, input.tenantId, 'pedagogy.save_binding', input.term);
+        const e: CloudEvent = {
+          specversion: '1.0',
+          id: d.newId(),
+          source: '/noema/pedagogy',
+          type: 'noema.pedagogy.PedagogyBindingSaved.v1',
+          subject: input.term,
+          time: iso(now),
+          datacontenttype: 'application/json',
+          tenantid: input.tenantId,
+          ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+          data: { tenantId: input.tenantId, term: input.term, revision: saved.revision },
+        };
+        await tx.outbox.append([e]);
+        return ok({ data: bindingView({ ...saved, origin: 'tenant' }), events: [e.id] });
+      });
+    },
+  );
+
+  bus.handle('pedagogy.publish_policy', async (input: { tenantId: string; name: string; version: string; release?: string }, ctx) => {
+    const person = ctx.principal.id;
+    const now = d.now();
+    const id = `${input.name}@${input.version}`;
+    if (input.name === SELF_STUDY_POLICY_NAME) return err(rule('reserved_name', `${SELF_STUDY_POLICY_NAME} is the platform’s own policy`));
+    if (!new RegExp(POLICY_ID_PATTERN).test(id)) return err(rule('policy_id', `${id} is not name@version`));
+    const i = await release(input.release);
+    if (i instanceof NoemaError) return err(i);
+    return d.transact(person, async tx => {
+      const no = await gate(tx, ctx, now, 'pedagogy.publish_policy', input.tenantId, mayChangePolicy);
+      if (no) return err(no);
+      if (!(await tx.classroom.writable(input.tenantId))) return err(rule('erasing', 'your data in this tenant is being erased'));
+      const earlier = (await tx.policy.policies(input.tenantId)).filter(p => p.name === input.name);
+      if (earlier.some(p => compareSemver(input.version, p.version) <= 0)) {
+        await denied(tx, ctx, now, input.tenantId, 'pedagogy.publish_policy', id, 'version_not_newer');
+        return err(rule('version_not_newer', `${id} does not come after the tenant’s earlier ${input.name}`));
+      }
+      const bindings = draftBindings(defaultBindings(i.release.bindings), await tx.policy.bindings(input.tenantId)).map(frozen);
+      // checked against the release again: a term may be gone, or have become a myth, since it was saved
+      const c = lookupOf(i);
+      const bad = bindings.map(b => [b.term, bindingProblem(b, c)] as const).find(([, p]) => p !== null);
+      if (bad) {
+        await denied(tx, ctx, now, input.tenantId, 'pedagogy.publish_policy', id, bad[1] ?? 'binding');
+        return err(rule(bad[1] ?? 'binding', `the binding of ${bad[0]} is refused (${String(bad[1])})`));
+      }
+      const coverage = coverageCounts(bindings);
+      const p: PublishedPolicy = {
+        tenantId: input.tenantId,
+        id,
+        name: input.name,
+        version: input.version,
+        release: i.release.version,
+        bindings,
+        coverage,
+        complete: coverage.pending === 0,
+        publishedBy: person,
+        publishedAt: now,
+      };
+      if (!(await tx.policy.publish(p))) return err(rule('version_not_newer', `${id} is published already`));
+      await audited(tx, ctx, now, input.tenantId, 'pedagogy.publish_policy', id);
+      const e: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/pedagogy',
+        type: 'noema.pedagogy.PedagogyPolicyPublished.v1',
+        subject: id,
+        time: iso(now),
+        datacontenttype: 'application/json',
+        tenantid: input.tenantId,
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { tenantId: input.tenantId, policy: id, release: p.release, complete: p.complete },
+      };
+      await tx.outbox.append([e]);
+      return ok({ data: policyBrief(p), events: [e.id] });
+    });
+  });
+
+  /** run the selector for a plan */
+  const decide = async (tx: TenancyTx, ctx: CallContext, action: string, input: PlanCall, may: typeof mayReadPolicy) => {
+    const r = await reading(tx, ctx, action, input, may);
+    if (r instanceof NoemaError) return r;
+    const c = lookupOf(r.i);
+    const plan: PlanInput = {
+      choices: input.choices,
+      ...(input.constraints ? { constraints: input.constraints } : {}),
+      ...(input.suggestions ? { suggestions: input.suggestions } : {}),
+      ...(input.preferences ? { preferences: input.preferences } : {}),
+    };
+    const decision = selectPlan(plan, r.bindings, c);
+    return { policy: r.id, release: r.i.release.version, decision, kept: keepsTeacherChoices(plan, decision, c) };
+  };
+
+  bus.handle('pedagogy.preview_plan', async (input: PlanCall, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const r = await decide(tx, ctx, 'pedagogy.preview_plan', input, mayPreview);
+      if (r instanceof NoemaError) return err(r);
+      return ok({
+        data: {
+          policy: r.policy,
+          release: r.release,
+          ...(input.plan !== undefined ? { plan: input.plan } : {}),
+          ...r.decision,
+          teacherChoicesKept: r.kept,
+        },
+      });
+    }),
+  );
+
+  bus.handle('pedagogy.explain_decision', async (input: PlanCall & { term?: string; rule?: string }, ctx) => {
+    if ((input.term === undefined) === (input.rule === undefined)) return err(rule('about', 'ask about one term or one rule'));
+    return d.transact(ctx.principal.id, async tx => {
+      const r = await decide(tx, ctx, 'pedagogy.explain_decision', input, mayReadPolicy);
+      if (r instanceof NoemaError) return err(r);
+      const about = input.term !== undefined ? { term: input.term } : { rule: input.rule ?? '' };
+      return ok({ data: { policy: r.policy, release: r.release, ...explain(r.decision, about) } });
+    });
+  });
+}

@@ -17,6 +17,7 @@ import { feedbackContract } from '../../ports/contract/feedback.contract.ts';
 import { peerContract } from '../../ports/contract/peer.contract.ts';
 import { tutoringContract } from '../../ports/contract/tutoring.contract.ts';
 import { orgContract } from '../../ports/contract/org.contract.ts';
+import { pedagogyRuntimeContract } from '../../ports/contract/pedagogy-runtime.contract.ts';
 import { ledgerContract } from '../../ports/contract/ledger.contract.ts';
 import { gradebookContract } from '../../ports/contract/gradebook.contract.ts';
 import { pendingContract } from '../../ports/contract/pending.contract.ts';
@@ -98,6 +99,7 @@ feedbackContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact)
 peerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 tutoringContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 orgContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+pedagogyRuntimeContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 ledgerContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 gradebookContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 pendingContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);

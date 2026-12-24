@@ -298,6 +298,37 @@ create policy lesson_plans_read on inst.lesson_plans for select using (made_by =
 create policy lesson_plans_create on inst.lesson_plans for insert with check (made_by = inst.current_person() and status = 'draft' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (class_id is null or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 create policy lesson_plans_change on inst.lesson_plans for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin']))) with check (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) and (made_by = inst.current_person() or inst.person_in_class(tenant_id, class_id, true) or inst.person_holds(tenant_id, array['owner', 'admin'])));
 
+-- pedagogy_bindings
+alter table inst.pedagogy_bindings enable row level security;
+drop policy if exists pedagogy_bindings_read on inst.pedagogy_bindings;
+drop policy if exists pedagogy_bindings_create on inst.pedagogy_bindings;
+drop policy if exists pedagogy_bindings_change on inst.pedagogy_bindings;
+drop policy if exists pedagogy_bindings_remove on inst.pedagogy_bindings;
+drop policy if exists pedagogy_bindings_own on inst.pedagogy_bindings;
+create policy pedagogy_bindings_read on inst.pedagogy_bindings for select using (inst.person_holds(tenant_id));
+create policy pedagogy_bindings_create on inst.pedagogy_bindings for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and saved_by = inst.current_person());
+create policy pedagogy_bindings_change on inst.pedagogy_bindings for update using (inst.person_holds(tenant_id, array['owner', 'admin'])) with check (inst.person_holds(tenant_id, array['owner', 'admin']) and saved_by = inst.current_person());
+
+-- pedagogy_policies
+alter table inst.pedagogy_policies enable row level security;
+drop policy if exists pedagogy_policies_read on inst.pedagogy_policies;
+drop policy if exists pedagogy_policies_create on inst.pedagogy_policies;
+drop policy if exists pedagogy_policies_change on inst.pedagogy_policies;
+drop policy if exists pedagogy_policies_remove on inst.pedagogy_policies;
+drop policy if exists pedagogy_policies_own on inst.pedagogy_policies;
+create policy pedagogy_policies_read on inst.pedagogy_policies for select using (inst.person_holds(tenant_id));
+create policy pedagogy_policies_create on inst.pedagogy_policies for insert with check (inst.person_holds(tenant_id, array['owner', 'admin']) and published_by = inst.current_person());
+
+-- class_predictions
+alter table inst.class_predictions enable row level security;
+drop policy if exists class_predictions_read on inst.class_predictions;
+drop policy if exists class_predictions_create on inst.class_predictions;
+drop policy if exists class_predictions_change on inst.class_predictions;
+drop policy if exists class_predictions_remove on inst.class_predictions;
+drop policy if exists class_predictions_own on inst.class_predictions;
+create policy class_predictions_read on inst.class_predictions for select using (made_by = inst.current_person());
+create policy class_predictions_create on inst.class_predictions for insert with check (made_by = inst.current_person() and inst.person_in_class(tenant_id, class_id, true));
+
 -- notify_prefs
 alter table inst.notify_prefs enable row level security;
 drop policy if exists notify_prefs_read on inst.notify_prefs;

@@ -195,3 +195,11 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   picture (P10) of the teacher's own classes and are not stored.
 - **Recipients:** the teacher alone; no manager, no head teacher. **Retention:** while the person is a member; erased with
   the person (erasure context `enrolment`), carried in their export.
+
+### P18 · Pedagogy policy and teacher predictions
+
+- **Tasks:** LX-PED.
+- **Subjects and data:** staff who save a binding or publish a policy (their id); teachers' predictions for a class
+  (subject or exercise, basis points, from when), compared with the class's shared answers each time, never stored.
+- **Retention:** a policy is kept while its tenant exists; after an erasure its author stays anonymised. A teacher's
+  predictions go with the teacher's erasure and are part of their export.

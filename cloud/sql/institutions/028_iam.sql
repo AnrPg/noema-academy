@@ -279,7 +279,8 @@ begin
     ('grade_entries',         'select to_jsonb(t) from inst.grade_entries t where t.tenant_id = $1 and t.learner_id = $2'),
     ('class_reteach',         'select to_jsonb(t) || jsonb_build_object(''learners'', jsonb_build_array($2)) from inst.class_reteach t where t.tenant_id = $1 and $2 = any(t.learners)'),
     ('tdev_rehearsals',       'select to_jsonb(t) from inst.tdev_rehearsals t where t.tenant_id = $1 and t.person_id = $2'),
-    ('tdev_simulations',      'select to_jsonb(t) from inst.tdev_simulations t where t.tenant_id = $1 and t.person_id = $2')
+    ('tdev_simulations',      'select to_jsonb(t) from inst.tdev_simulations t where t.tenant_id = $1 and t.person_id = $2'),
+    ('class_predictions',     'select to_jsonb(t) from inst.class_predictions t where t.tenant_id = $1 and t.made_by = $2')
   ) as p(name, q) loop
     execute format('select coalesce(jsonb_agg(r), ''[]''::jsonb) from (%s) as x(r)', part.q) into v using p_tenant, p_subject;
     out := out || jsonb_build_object(part.name, v);

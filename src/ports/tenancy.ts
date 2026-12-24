@@ -23,6 +23,7 @@ import type { LessonPlanStore } from './planning.ts';
 import type { ItemStatsStore } from './quality.ts';
 import type { OrgStore } from './org.ts';
 import type { TrainingStore } from './tdev.ts';
+import type { PedagogyPolicyStore, PredictionStore } from './pedagogy-runtime.ts';
 import type { EnrolmentStore } from './enrolment.ts';
 import type { Membership, Role, Tenant } from '../contracts/tenancy.ts';
 import type { AccessStore } from './access.ts';
@@ -147,6 +148,9 @@ export interface TenancyTx {
   readonly org: OrgStore;
   /** a teacher's own rehearsals and runs, and the tenant's switch for teacher development (TD0-BASE, LX-TDX) */
   readonly tdev: TrainingStore;
+  /** a tenant's pedagogy bindings and policies; a teacher's predictions (LX-PED) */
+  readonly policy: PedagogyPolicyStore;
+  readonly predictions: PredictionStore;
   readonly outbox: ServerOutbox;
 }
 

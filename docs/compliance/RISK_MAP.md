@@ -55,6 +55,7 @@ tasks here in the same way before it closes.
 | PD2-AI | not high-risk | yes | low | P16 |
 | TD0-BASE | no AI system | yes | medium | P17 |
 | LX-TDX | no AI system | yes | medium | P17 |
+| LX-PED | not high-risk | yes | low | P18 |
 
 ## Tasks
 
@@ -204,6 +205,20 @@ tasks here in the same way before it closes.
 - **Risk:** high. A wrong picture labels learners in front of their teacher; groups may stigmatise.
 - **Oversight:** the teacher decides what the class does; a learner sees and may disagree with what is said about them;
   counter-evidence and a re-estimate correct a state. Sections Ξ22 and Ξ23 of the technical file.
+
+### LX-PED
+
+- **AI Act:** not high-risk. Pedagogy at run time (ADR 063, Ξ21, Ξ24): the automatic selector is a fixed order of seven
+  priority levels over the teacher's own choices, the tenant's bindings and the learner's stated preferences; it
+  evaluates nobody and changes no teacher's choice (every rejection has a reason code and is shown). It infers no
+  emotion: the law's rules (emotion, biometrics, mood from camera or voice, proctoring, public ranking) are refused at
+  binding and dropped at run time. A teacher's prediction is the teacher's own reflection, compared with counts of the
+  class's shared answers (at least 5 learners), never a grade.
+- **Personal data:** yes. Who saved a binding or published a policy (staff); a teacher's predictions for a class and
+  the comparison with the class's shared answers, worked out each time and never stored.
+- **Risk:** low. A prediction read by others could judge a teacher; only that teacher reads it (row-level security).
+- **Oversight:** the teacher decides the plan's pedagogy; the tenant's owner or admins decide its policy
+  (`pedagogy.save_binding` and `pedagogy.publish_policy` are `approve`).
 
 ### LX-QUAL
 

@@ -251,6 +251,17 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 - **Residual:** medium. **Decision:** go with conditions: Ξ22 is built; Ξ23 (observations, counter-evidence,
   disagreement) and its tests of what a learner sees are built before the gate closes (GATE.md G2).
 
+### LX-PED
+
+- **Processing:** a tenant's pedagogy bindings and policies; the automatic selector's preview of a plan; teachers'
+  predictions for a class, compared with the class's shared answers.
+- **Risks:** a selector that overrides a teacher unseen; a myth or an emotion inference presented as pedagogy;
+  predictions used to judge a teacher. **Measures:** the teacher's choices are kept and checked on every answer
+  (`teacherChoicesKept`), every rejection carries a reason code and is explained; myths and the law's rules are refused
+  with a reason code; predictions are read by their teacher alone, compared only over at least 5 learners, never a
+  grade (ADR 063).
+- **Residual:** low. **Decision:** go.
+
 ### LX-QUAL
 
 - **Processing:** counts per exercise and option from the answers learners share with their class (ADR 048).

@@ -301,6 +301,16 @@ begin
       execute 'update inst.tdev_switches set set_by = $3 where tenant_id = $1 and set_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; if n > 0 then a := a || jsonb_build_object('tdev_switches_set_by', n); end if;
     end if;
+    -- pedagogy at run time (035_pedagogy_runtime.sql): a teacher's predictions are theirs alone and go; the bindings
+    -- they saved and the policies they published stay for the tenant, anonymised
+    if to_regclass('inst.class_predictions') is not null then
+      execute 'delete from inst.class_predictions where tenant_id = $1 and made_by = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('class_predictions', n);
+      execute 'update inst.pedagogy_bindings set saved_by = $3 where tenant_id = $1 and saved_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('pedagogy_bindings_saved_by', n);
+      execute 'update inst.pedagogy_policies set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('pedagogy_policies_published_by', n);
+    end if;
     if to_regclass('inst.grade_entries') is not null then
       -- the gradebook (022): the learner's entries go; who recorded others', set a gradebook or made a scale stays, anonymised
       execute 'delete from inst.grade_entries where tenant_id = $1 and learner_id = $2' using r.tenant_id, r.subject_id;
