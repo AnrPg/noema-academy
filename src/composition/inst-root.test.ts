@@ -58,25 +58,36 @@ describe('the area', () => {
     const p = page(DEMO.teacher);
     const chrome = p.mount('#/inst');
     assert.deepEqual(chrome.crumbs, [{ label: 'Institutions' }]);
-    const pick = await until(() => p.host.querySelector<HTMLSelectElement>('select.ia-tenant-pick'));
+    // the switcher sits in the title: a ⋮ menu of the person's tenants, the one chosen marked
+    await until(() => p.host.querySelector('.ia-tenant-pick'));
+    const opts = (): HTMLButtonElement[] => [...p.host.querySelectorAll<HTMLButtonElement>('.ia-tenant-pick .ia-tenant-opt')];
     assert.deepEqual(
-      [...pick.options].map(o => o.textContent),
+      opts().map(o => o.textContent.trim()),
       ['Demo School', 'Demo Tutoring'],
     );
     const h1 = await until(() => p.host.querySelector('noema-inst-home h1'));
     const first = h1.textContent;
-    const other = [...pick.options].find(o => o.textContent !== first)?.value ?? '';
-    pick.value = other;
-    pick.dispatchEvent(new Event('change'));
+    assert.equal(
+      opts()
+        .find(o => o.getAttribute('aria-current') === 'true')
+        ?.textContent.trim(),
+      first,
+    );
+    opts()
+      .find(o => o.textContent.trim() !== first)
+      ?.click();
     await until(() => p.host.querySelector('noema-inst-home h1')?.textContent !== first);
+    const other = p.area().tenant?.id ?? '';
     assert.equal(p.kept.get(DEMO.teacher), other);
-    assert.equal(p.area().tenant?.id, other);
+    assert.notEqual(p.area().tenant?.name, first);
     // the home lists the role's pills and, with no area screens yet, what each role will find
     const pills = [...p.host.querySelectorAll('noema-inst-home .ia-role')].map(x => x.textContent);
     assert.ok(pills.length >= 1);
-    // the nav: the overview first for every role, then the areas' entries the role sees
+    // the title leads to the overview; the nav holds the areas' entries the role sees
+    assert.equal(p.host.querySelector('.ia-title')?.getAttribute('href'), '#/inst');
+    assert.equal(p.host.querySelector('.ia-title')?.getAttribute('aria-current'), 'page');
     const hrefs = [...p.host.querySelectorAll('nav a')].map(a => a.getAttribute('href') ?? '');
-    assert.equal(hrefs[0], '#/inst');
+    assert.ok(!hrefs.includes('#/inst'));
     assert.ok(hrefs.every(h => h.startsWith('#/inst')));
   });
 
@@ -84,7 +95,7 @@ describe('the area', () => {
     const p = page(DEMO.learners[2] ?? 'p_chloe');
     p.mount('#/inst/nowhere');
     await until(() => p.area().tenant);
-    assert.equal(p.host.querySelector('select.ia-tenant-pick'), null);
+    assert.equal(p.host.querySelector('.ia-tenant-pick'), null);
     assert.equal(p.area().tenant?.name, 'Demo School');
     assert.match(p.host.textContent, /does not exist/);
   });
@@ -149,7 +160,13 @@ describe('the frame (phase-2 review S3)', () => {
     p.mount('#/inst');
     await until(() => p.host.querySelector('nav.ia-top a'));
     const areas = [...p.host.querySelectorAll('nav.ia-top a')].map(a => a.getAttribute('data-area'));
-    assert.deepEqual(areas, ['home', 'class', 'assign', 'grades', 'admin', 'notify']);
+    assert.deepEqual(areas, ['class', 'assign', 'grades', 'admin', 'notify']);
+    // a phone's bottom bar: three sections and More, which holds the rest
+    const tabs = [...p.host.querySelectorAll('nav.ia-top .ia-tabs a')].map(a => a.getAttribute('data-area'));
+    assert.deepEqual(tabs, ['class', 'assign', 'grades']);
+    assert.ok(p.host.querySelector('nav.ia-top .ia-tabs button.ia-menu'));
+    const more = [...p.host.querySelectorAll('nav.ia-top .ia-more a')].map(a => a.getAttribute('data-area'));
+    assert.deepEqual(more, ['admin', 'notify']);
     p.mount(`#/inst/assign/c/${demo.classId}/${demo.assignmentId}/work`);
     await until(() => p.host.querySelector('nav.ia-top a[data-area="assign"]:is([aria-current="page"], .ia-here)'));
     p.mount(`#/inst/grades/class/${demo.classId}/record`);

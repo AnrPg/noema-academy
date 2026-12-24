@@ -1,9 +1,11 @@
 /**
  * The teacher's screens of the area "assign" (docs/adr/035, 037, 039, 040, 041):
- *   AssignClasses  #/inst/assign?class=<id>          a class's assignments (the class chosen in a list), New
+ *   AssignClasses  #/inst/assign?class=<id>          every class's assignments in one table with hand-in progress, a
+ *                  filter by class (none: all classes), New (in the class chosen, else it asks which class)
  *   AssignNew      #/inst/assign/new/:classId         a new draft: from items of a bank or a study pack, due time, points, late policy
  *   AssignItem     #/inst/assign/c/:classId/:assignmentId   one assignment: Claude's draft to review, publish (a person's
- *                  publish approves an AI draft), the rubric, the late policy, groups, peer review, the hand-ins
+ *                  publish approves an AI draft), the rubric, the late policy, groups, peer review, the hand-ins;
+ *                  Publish on top, then the tabs Details · Rubric · Rules (late, groups, peer review) · Hand-ins
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -14,57 +16,165 @@ import { AsgScreen, localIn, maybe, toIso, type Assignment, type Rubric } from '
 type Policy = Assignment['latePolicy'];
 const DAY = 86_400_000;
 
+/** how many hand-in lists are read at once (one assign.list_submissions per published assignment) */
+const POOL = 6;
+
+/** each item through `fn`, at most POOL at a time, in order */
+async function pooled<T, R>(items: readonly T[], fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array<R>(items.length);
+  let next = 0;
+  const run = async (): Promise<void> => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i] as T);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(POOL, items.length) }, run));
+  return out;
+}
+
+/** an assignment of the table with its class and its hand-ins (handed in of all not excused; null: not published or not read) */
+interface Row {
+  readonly a: Assignment;
+  readonly cls: string;
+  readonly handed: { readonly n: number; readonly all: number } | null;
+}
+
 export class AssignClasses extends AsgScreen {
   #data = new InstLoad(this, async ctx => {
-    const { spaces } = await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id });
-    const cls = spaces.find(s => s.id === ctx.query['class']) ?? spaces[0];
-    const list = cls ? (await ctx.ops.assignListForClass({ tenantId: ctx.tenant.id, classId: cls.id })).assignments : [];
-    return { spaces, cls, list: [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
+    const tenantId = ctx.tenant.id;
+    const { spaces } = await ctx.ops.classListSpaces({ tenantId });
+    const cls = spaces.find(s => s.id === ctx.query['class']) ?? null;
+    const lists = await Promise.all(
+      (cls ? [cls] : spaces).map(async s =>
+        (await ctx.ops.assignListForClass({ tenantId, classId: s.id })).assignments.map(a => ({ a, cls: s.title })),
+      ),
+    );
+    const all = lists.flat().sort((x, y) => y.a.createdAt.localeCompare(x.a.createdAt));
+    // the hand-ins of each published assignment (a learner excused from it is not counted, ADR 054); a list that cannot be read shows "—"
+    const rows: Row[] = await pooled(all, async r => {
+      if (r.a.status !== 'published') return { ...r, handed: null };
+      try {
+        const { submissions } = await ctx.ops.assignListSubmissions({ tenantId, assignmentId: r.a.id });
+        return {
+          ...r,
+          handed: {
+            n: submissions.filter(s => s.status === 'submitted').length,
+            all: submissions.filter(s => !s.excused || s.status === 'submitted').length,
+          },
+        };
+      } catch {
+        return { ...r, handed: null };
+      }
+    });
+    return { spaces, cls, rows };
   });
+
+  #new(spaces: readonly { id: string; title: string }[], cls: { id: string } | null): TemplateResult | typeof nothing {
+    const c = this.ctx;
+    if (!c || !spaces.length) return nothing;
+    const one = cls ?? (spaces.length === 1 ? spaces[0] : undefined);
+    const label = html`${icon('plus')}<span>${this.t('inst.assign.classes.newShort')}</span>`;
+    if (one)
+      return html`<a
+        class="ia-btn asg-main"
+        aria-label=${this.t('inst.assign.classes.new')}
+        href=${c.href('assign.new', { classId: one.id })}
+        >${label}</a
+      >`;
+    // every class at once: New asks which class first
+    return html`<details class="asg-menu">
+      <summary class="ia-btn asg-main" aria-label=${this.t('inst.assign.classes.new')}>${label}</summary>
+      <div class="asg-pop">
+        <p class="ia-muted">${this.t('inst.assign.classes.pickClass')}</p>
+        <ul class="ia-list">
+          ${spaces.map(s => html`<li><a class="ia-item" href=${c.href('assign.new', { classId: s.id })}>${s.title}</a></li>`)}
+        </ul>
+      </div>
+    </details>`;
+  }
+
+  #table(rows: readonly Row[], many: boolean): TemplateResult {
+    const c = this.ctx;
+    if (!c) return html``;
+    const h = {
+      title: this.t('inst.assign.classes.colTitle'),
+      phase: this.t('inst.assign.classes.colPhase'),
+      due: this.t('inst.assign.classes.colDue'),
+      handed: this.t('inst.assign.classes.colHanded'),
+    };
+    return html`<table class="asg-t">
+      <thead>
+        <tr>
+          <th scope="col">${h.title}</th>
+          <th scope="col">${h.phase}</th>
+          <th scope="col">${h.due}</th>
+          <th scope="col">
+            <span class="ia-row">${h.handed}<noema-tip topic=${h.handed}>${this.t('inst.assign.classes.handedTip')}</noema-tip></span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(({ a, cls, handed }) => {
+          const pct = handed && handed.all ? Math.round((handed.n / handed.all) * 100) : 0;
+          return html`<tr>
+            <th scope="row">
+              <a href=${c.href('assign.item', { classId: a.classId, assignmentId: a.id })}>${a.title}</a
+              >${many ? html`<span class="ia-muted">${cls}</span>` : nothing}
+            </th>
+            <td data-l=${h.phase}><span class="ia-row">${this.pills(a)}</span></td>
+            <td data-l=${h.due}>${this.when(a.dueAt)}</td>
+            <td data-l=${h.handed}>
+              ${
+                handed
+                  ? html`<span class="asg-prog"
+                      ><span class="asg-meter" aria-hidden="true"><i style="inline-size:${pct}%"></i></span
+                      ><span aria-label=${this.t('inst.assign.work.count', { n: handed.n, all: handed.all })}
+                        >${this.t('inst.assign.classes.handed', { n: handed.n, all: handed.all })}</span
+                      ></span
+                    >`
+                  : html`<span class="ia-muted" aria-label=${this.t('inst.assign.classes.noHanded')}>—</span>`
+              }
+            </td>
+          </tr>`;
+        })}
+      </tbody>
+    </table>`;
+  }
 
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
+    const d = this.#data.value;
     return html`<section class="ia-page ia-asg">
-      <h1>${this.t('inst.assign.classes.title')}</h1>
-      ${this.#data.render(
-        this.i18n,
-        d =>
-          html`<div class="ia-head">
-              ${this.field(
-                'asg-class',
-                this.t('inst.assign.classes.class'),
-                html`<select
-                  id="asg-class"
+      <div class="ia-head">
+        <h1>${this.t('inst.assign.classes.title')}</h1>
+        ${
+          d?.spaces.length
+            ? html`<div class="ia-actions">
+                <select
+                  class="asg-filter"
+                  aria-label=${this.t('inst.assign.classes.class')}
                   @change=${(e: Event) => {
-                    c.go(c.href('assign.classes', {}, { class: (e.target as HTMLSelectElement).value }));
+                    const v = (e.target as HTMLSelectElement).value;
+                    c.go(c.href('assign.classes', {}, v ? { class: v } : {}));
                   }}
                 >
+                  <option value="" ?selected=${!d.cls}>${this.t('inst.assign.classes.all')}</option>
                   ${d.spaces.map(s => html`<option value=${s.id} ?selected=${s.id === d.cls?.id}>${s.title}</option>`)}
-                </select>`,
-              )}
-              ${d.cls ? html`<a class="ia-btn asg-main" href=${c.href('assign.new', { classId: d.cls.id })}>${icon('plus')}<span>${this.t('inst.assign.classes.new')}</span></a>` : nothing}
-            </div>
-            ${
-              d.list.length
-                ? html`<ul class="ia-list">
-                    ${d.list.map(
-                      a =>
-                        html`<li>
-                          <a class="ia-item" href=${c.href('assign.item', { classId: a.classId, assignmentId: a.id })}
-                            ><b>${a.title}</b
-                            ><span class="ia-row"
-                              >${this.pills(a)}<span class="ia-muted"
-                                >${this.t('inst.assign.due', { when: this.when(a.dueAt) })}</span
-                              ></span
-                            ></a
-                          >
-                        </li>`,
-                    )}
-                  </ul>`
-                : html`<p class="ia-muted ia-state">${this.t('inst.assign.classes.empty')}</p>`
-            }`,
-        { when: d => !d.spaces.length, text: this.t('inst.assign.classes.noClass') },
+                </select>
+                ${this.#new(d.spaces, d.cls)}
+              </div>`
+            : nothing
+        }
+      </div>
+      ${this.#data.render(
+        this.i18n,
+        v =>
+          v.rows.length
+            ? this.#table(v.rows, !v.cls && v.spaces.length > 1)
+            : html`<p class="ia-muted ia-state">${this.t(v.cls ? 'inst.assign.classes.empty' : 'inst.assign.classes.emptyAll')}</p>`,
+        { when: v => !v.spaces.length, text: this.t('inst.assign.classes.noClass') },
       )}
     </section>`;
   }
@@ -194,6 +304,7 @@ export class AssignNew extends AsgScreen {
 interface Item {
   readonly a: Assignment;
   readonly rubric: Rubric | null;
+  readonly handed: { readonly n: number; readonly all: number } | null;
 }
 type Crit = { id: string; title: string; levels: { id: string; label: string; points: number }[] };
 
@@ -205,6 +316,7 @@ export class AssignItem extends AsgScreen {
   #per = 2;
   #anon = true;
   #reviews: number | null = null;
+  #tab = 'details';
   #data = new InstLoad(this, async (ctx): Promise<Item> => {
     const id = ctx.params['assignmentId'] ?? '',
       classId = ctx.params['classId'] ?? '';
@@ -215,7 +327,18 @@ export class AssignItem extends AsgScreen {
     const a = assignments.find(x => x.id === id);
     if (!a) throw Object.assign(new Error('not found'), { code: 'state.not_found', params: { entity: 'assignment' } });
     this.policyOf = a.latePolicy;
-    return { a, rubric };
+    // the Hand-ins tab's count (a learner excused from it is not counted); not read: the tab only links to the list
+    const handed =
+      a.status === 'published'
+        ? await ctx.ops.assignListSubmissions({ tenantId: ctx.tenant.id, assignmentId: id }).then(
+            ({ submissions }) => ({
+              n: submissions.filter(s => s.status === 'submitted').length,
+              all: submissions.filter(s => !s.excused || s.status === 'submitted').length,
+            }),
+            () => null,
+          )
+        : null;
+    return { a, rubric, handed };
   });
 
   protected override willUpdate(ch: PropertyValues): void {
@@ -404,17 +527,182 @@ export class AssignItem extends AsgScreen {
     </div>`;
   }
 
+  #late(c: NonNullable<AssignItem['ctx']>): TemplateResult {
+    return html`<div class="ia-card">
+      <div class="ia-head">
+        <h2>${this.t('inst.assign.late.title')}</h2>
+      </div>
+      ${this.lateFields('asg-late', this.policyOf, p => {
+        this.policyOf = p;
+        this.requestUpdate();
+      })}
+      <div class="ia-actions">
+        ${this.btn(
+          'late',
+          this.t('inst.assign.save'),
+          () =>
+            void this.act(
+              'late',
+              key => c.ops.assignSetLatePolicy({ ...this.#input(), policy: this.policyOf }, { idempotencyKey: key }),
+              'inst.assign.saved',
+              this.policyOf,
+            ),
+        )}
+      </div>
+      ${this.errOf('late')}
+    </div>`;
+  }
+
+  #groupsCard(c: NonNullable<AssignItem['ctx']>): TemplateResult {
+    return html`<div class="ia-card">
+      <div class="ia-head">
+        <h2>${this.t('inst.assign.groups.title')}</h2>
+        <noema-tip topic=${this.t('inst.assign.groups.title')}>${this.t('inst.assign.groups.tip')}</noema-tip>
+      </div>
+      ${this.field(
+        'asg-size',
+        this.t('inst.assign.groups.size'),
+        html`<input
+          id="asg-size"
+          type="number"
+          min="1"
+          max="10"
+          .value=${String(this.#size)}
+          @change=${(e: Event) => {
+            this.#size = Math.max(1, Math.min(10, Math.round(Number((e.target as HTMLInputElement).value) || 1)));
+          }}
+        />`,
+      )}
+      <div class="ia-actions">
+        ${this.btn(
+          'groups',
+          this.t('inst.assign.groups.form'),
+          async () => {
+            const r = await this.act(
+              'groups',
+              key => c.ops.assignFormGroups({ ...this.#input(), size: this.#size }, { idempotencyKey: key }),
+              'inst.assign.saved',
+              this.#size,
+            );
+            if (r) {
+              await c.people.load(r.groups.flatMap(g => g.members));
+              this.#groups = r.groups;
+            }
+          },
+          { icon: 'people' },
+        )}
+        ${this.btn('ungroup', this.t('inst.assign.groups.end'), async () => {
+          const r = await this.act(
+            'ungroup',
+            key => c.ops.assignFormGroups({ ...this.#input(), groups: [] }, { idempotencyKey: key }),
+            'inst.assign.saved',
+          );
+          if (r) this.#groups = r.groups;
+        })}
+      </div>
+      ${this.errOf('groups')}${this.errOf('ungroup')}
+      ${
+        this.#groups
+          ? html`<ul class="ia-list">
+              ${this.#groups.map(g => html`<li class="ia-muted"><b>${g.name ?? this.t('inst.assign.groups.n', { n: g.number })}</b> ${this.i18n.format.list(g.members.map(m => personName(c, this.t.bind(this), m)))}</li>`)}
+            </ul>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  #peer(c: NonNullable<AssignItem['ctx']>, draft: boolean): TemplateResult {
+    const head = html`<div class="ia-head">
+      <h2>${this.t('inst.assign.peer.title')}</h2>
+      <noema-tip topic=${this.t('inst.assign.peer.title')}>${this.t('inst.assign.peer.tip')}</noema-tip>
+    </div>`;
+    // peer reviews are assigned among hand-ins: only once the assignment is published
+    if (draft)
+      return html`<div class="ia-card">
+        ${head}
+        <p class="ia-muted">${this.t('inst.assign.peer.later')}</p>
+      </div>`;
+    return html`<div class="ia-card">
+      ${head}
+      <div class="asg-grid">
+        ${this.field(
+          'asg-per',
+          this.t('inst.assign.peer.perWork'),
+          html`<select id="asg-per" @change=${(e: Event) => (this.#per = Number((e.target as HTMLSelectElement).value))}>
+            ${[1, 2, 3, 4, 5].map(n => html`<option value=${n} ?selected=${n === this.#per}>${this.i18n.format.number(n)}</option>`)}
+          </select>`,
+        )}
+        <label class="asg-check"
+          ><input
+            type="checkbox"
+            .checked=${this.#anon}
+            @change=${(e: Event) => (this.#anon = (e.target as HTMLInputElement).checked)}
+          />${this.t('inst.assign.peer.anonymous')}</label
+        >
+      </div>
+      <div class="ia-actions">
+        ${this.btn(
+          'peer',
+          this.t('inst.assign.peer.assign'),
+          async () => {
+            const r = await this.act(
+              'peer',
+              key =>
+                c.ops.assignAssignPeerReviews({ ...this.#input(), perWork: this.#per, anonymous: this.#anon }, { idempotencyKey: key }),
+              undefined,
+              [this.#per, this.#anon],
+            );
+            if (r) this.#reviews = r.reviews;
+          },
+          { icon: 'people' },
+        )}
+      </div>
+      ${this.errOf('peer')}
+      ${this.#reviews !== null ? html`<p role="status">${this.t('inst.assign.peer.done', { n: this.#reviews })}</p>` : nothing}
+    </div>`;
+  }
+
+  #work(c: NonNullable<AssignItem['ctx']>, a: Assignment, handed: Item['handed']): TemplateResult {
+    if (a.status === 'draft') return html`<p class="ia-muted ia-state">${this.t('inst.assign.item.workLater')}</p>`;
+    const pct = handed && handed.all ? Math.round((handed.n / handed.all) * 100) : 0;
+    return html`<div class="ia-card">
+      ${
+        handed
+          ? html`<p class="asg-prog">
+              <span class="asg-meter" aria-hidden="true"><i style="inline-size:${pct}%"></i></span
+              ><span>${this.t('inst.assign.work.count', { n: handed.n, all: handed.all })}</span>
+            </p>`
+          : nothing
+      }
+      <div class="ia-actions">
+        <a class="ia-btn asg-main" href=${c.href('assign.work', { classId: a.classId, assignmentId: a.id })}
+          >${icon('list')}<span>${this.t('inst.assign.item.openWork')}</span></a
+        >
+      </div>
+    </div>`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
     return html`<section class="ia-page ia-asg">
-      ${this.#data.render(this.i18n, ({ a, rubric }) => {
+      ${this.#data.render(this.i18n, ({ a, rubric, handed }) => {
         const draft = a.status === 'draft';
         const ai = !!a.aiDraft && !a.aiDraft.approvedAt;
+        const tabs = [
+          { id: 'details', label: this.t('inst.assign.item.tabDetails') },
+          { id: 'rubric', label: this.t('inst.assign.rubric.title') },
+          { id: 'rules', label: this.t('inst.assign.item.tabRules') },
+          { id: 'work', label: this.t('inst.assign.item.work') },
+        ];
         return html`<div class="ia-head">
-            <h1>${a.title}</h1>
-            <span class="ia-row">${this.pills(a)}</span>
+            <div class="asg-title">
+              <h1>${a.title}</h1>
+              <span class="ia-row">${this.pills(a)}</span>
+            </div>
+            ${draft ? this.btn('publish', this.t(ai ? 'inst.assign.ai.approve' : 'inst.assign.item.publish'), () => void this.#publish(), { icon: 'send', main: true }) : nothing}
           </div>
+          ${this.errOf('publish')}
           ${
             ai
               ? html`<div class="ia-card asg-aicard" role="note">
@@ -423,148 +711,25 @@ export class AssignItem extends AsgScreen {
                 </div>`
               : nothing
           }
-          <div class="ia-card">
-            <p>${this.t('inst.assign.due', { when: this.when(a.dueAt) })}</p>
-            ${a.points ? html`<p class="ia-muted">${this.t('inst.assign.points', { n: a.points })}</p>` : nothing}
-            <p class="ia-muted">${this.t('inst.assign.item.items', { n: a.source.items.length })}</p>
-            ${a.instructions ? html`<p class="asg-quote">${a.instructions}</p>` : nothing}
-            <div class="ia-actions">
-              ${draft ? this.btn('publish', this.t(ai ? 'inst.assign.ai.approve' : 'inst.assign.item.publish'), () => void this.#publish(), { icon: 'send', main: true }) : nothing}
-              ${
-                draft
-                  ? nothing
-                  : html`<a class="ia-btn" href=${c.href('assign.work', { classId: a.classId, assignmentId: a.id })}
-                      >${icon('list')}<span>${this.t('inst.assign.item.work')}</span></a
-                    >`
-              }
+          <noema-tabs
+            class="asg-tabs"
+            label=${this.t('inst.assign.item.tabs')}
+            .tabs=${tabs}
+            selected=${this.#tab}
+            @noema-change=${(e: CustomEvent<{ id: string }>) => {
+              this.#tab = e.detail.id;
+            }}
+          >
+            <div slot="details" class="ia-card">
+              <p>${this.t('inst.assign.due', { when: this.when(a.dueAt) })}</p>
+              ${a.points ? html`<p class="ia-muted">${this.t('inst.assign.points', { n: a.points })}</p>` : nothing}
+              <p class="ia-muted">${this.t('inst.assign.item.items', { n: a.source.items.length })}</p>
+              ${a.instructions ? html`<p class="asg-quote">${a.instructions}</p>` : nothing}
             </div>
-            ${this.errOf('publish')}
-          </div>
-          ${this.#rubric(rubric)}
-          <div class="ia-card">
-            <h2>${this.t('inst.assign.late.title')}</h2>
-            ${this.lateFields('asg-late', this.policyOf, p => {
-              this.policyOf = p;
-              this.requestUpdate();
-            })}
-            <div class="ia-actions">
-              ${this.btn(
-                'late',
-                this.t('inst.assign.save'),
-                () =>
-                  void this.act(
-                    'late',
-                    key => c.ops.assignSetLatePolicy({ ...this.#input(), policy: this.policyOf }, { idempotencyKey: key }),
-                    'inst.assign.saved',
-                    this.policyOf,
-                  ),
-              )}
-            </div>
-            ${this.errOf('late')}
-          </div>
-          <div class="ia-card">
-            <div class="ia-head">
-              <h2>${this.t('inst.assign.groups.title')}</h2>
-              <noema-tip topic=${this.t('inst.assign.groups.title')}>${this.t('inst.assign.groups.tip')}</noema-tip>
-            </div>
-            ${this.field(
-              'asg-size',
-              this.t('inst.assign.groups.size'),
-              html`<input
-                id="asg-size"
-                type="number"
-                min="1"
-                max="10"
-                .value=${String(this.#size)}
-                @change=${(e: Event) => {
-                  this.#size = Math.max(1, Math.min(10, Math.round(Number((e.target as HTMLInputElement).value) || 1)));
-                }}
-              />`,
-            )}
-            <div class="ia-actions">
-              ${this.btn(
-                'groups',
-                this.t('inst.assign.groups.form'),
-                async () => {
-                  const r = await this.act(
-                    'groups',
-                    key => c.ops.assignFormGroups({ ...this.#input(), size: this.#size }, { idempotencyKey: key }),
-                    'inst.assign.saved',
-                    this.#size,
-                  );
-                  if (r) {
-                    await c.people.load(r.groups.flatMap(g => g.members));
-                    this.#groups = r.groups;
-                  }
-                },
-                { icon: 'people' },
-              )}
-              ${this.btn('ungroup', this.t('inst.assign.groups.end'), async () => {
-                const r = await this.act(
-                  'ungroup',
-                  key => c.ops.assignFormGroups({ ...this.#input(), groups: [] }, { idempotencyKey: key }),
-                  'inst.assign.saved',
-                );
-                if (r) this.#groups = r.groups;
-              })}
-            </div>
-            ${this.errOf('groups')}${this.errOf('ungroup')}
-            ${
-              this.#groups
-                ? html`<ul class="ia-list">
-                    ${this.#groups.map(g => html`<li class="ia-muted"><b>${g.name ?? this.t('inst.assign.groups.n', { n: g.number })}</b> ${this.i18n.format.list(g.members.map(m => personName(c, this.t.bind(this), m)))}</li>`)}
-                  </ul>`
-                : nothing
-            }
-          </div>
-          ${
-            draft
-              ? nothing
-              : html`<div class="ia-card">
-                  <div class="ia-head">
-                    <h2>${this.t('inst.assign.peer.title')}</h2>
-                    <noema-tip topic=${this.t('inst.assign.peer.title')}>${this.t('inst.assign.peer.tip')}</noema-tip>
-                  </div>
-                  <div class="asg-grid">
-                    ${this.field(
-                      'asg-per',
-                      this.t('inst.assign.peer.perWork'),
-                      html`<select id="asg-per" @change=${(e: Event) => (this.#per = Number((e.target as HTMLSelectElement).value))}>
-                        ${[1, 2, 3, 4, 5].map(n => html`<option value=${n} ?selected=${n === this.#per}>${this.i18n.format.number(n)}</option>`)}
-                      </select>`,
-                    )}
-                    <label class="asg-check"
-                      ><input
-                        type="checkbox"
-                        .checked=${this.#anon}
-                        @change=${(e: Event) => (this.#anon = (e.target as HTMLInputElement).checked)}
-                      />${this.t('inst.assign.peer.anonymous')}</label
-                    >
-                  </div>
-                  <div class="ia-actions">
-                    ${this.btn(
-                      'peer',
-                      this.t('inst.assign.peer.assign'),
-                      async () => {
-                        const r = await this.act(
-                          'peer',
-                          key =>
-                            c.ops.assignAssignPeerReviews(
-                              { ...this.#input(), perWork: this.#per, anonymous: this.#anon },
-                              { idempotencyKey: key },
-                            ),
-                          undefined,
-                          [this.#per, this.#anon],
-                        );
-                        if (r) this.#reviews = r.reviews;
-                      },
-                      { icon: 'people' },
-                    )}
-                  </div>
-                  ${this.errOf('peer')}
-                  ${this.#reviews !== null ? html`<p role="status">${this.t('inst.assign.peer.done', { n: this.#reviews })}</p>` : nothing}
-                </div>`
-          }`;
+            <div slot="rubric">${this.#rubric(rubric)}</div>
+            <div slot="rules" class="asg-stack">${this.#late(c)}${this.#groupsCard(c)}${this.#peer(c, draft)}</div>
+            <div slot="work">${this.#work(c, a, handed)}</div>
+          </noema-tabs>`;
       })}
     </section>`;
   }

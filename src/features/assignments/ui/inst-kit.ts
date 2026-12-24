@@ -434,4 +434,118 @@ export const ASG_CSS = css`
   .ia-asg .ia-row a {
     color: var(--ia-acc);
   }
+  .ia-asg .asg-t {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ia-asg .asg-t th,
+  .ia-asg .asg-t td {
+    padding: 10px 8px;
+    border-block-end: 1px solid var(--ia-line);
+    background: none;
+    color: inherit;
+    text-align: start;
+    vertical-align: top;
+  }
+  .ia-asg .asg-t thead th {
+    color: var(--ia-ink2);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .ia-asg .asg-t tbody th {
+    display: grid;
+    gap: 2px;
+    font-weight: 600;
+  }
+  .ia-asg .asg-t a {
+    color: var(--ia-acc);
+  }
+  .ia-asg .asg-prog {
+    display: grid;
+    gap: 4px;
+    min-width: 7em;
+  }
+  .ia-asg .asg-meter {
+    display: block;
+    height: 6px;
+    border: 1px solid var(--ia-line);
+    border-radius: 9px;
+    background: var(--ia-soft);
+    overflow: hidden;
+  }
+  .ia-asg .asg-meter i {
+    display: block;
+    height: 100%;
+    background: var(--ia-acc);
+    opacity: 0.6;
+  }
+  @media (max-width: 600px) {
+    .ia-asg .asg-t thead {
+      display: none;
+    }
+    .ia-asg .asg-t tr {
+      display: grid;
+      gap: 4px;
+      padding-block: 10px;
+      border-block-end: 1px solid var(--ia-line);
+    }
+    .ia-asg .asg-t th,
+    .ia-asg .asg-t td {
+      padding: 0;
+      border: 0;
+    }
+    .ia-asg .asg-t td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ia-asg .asg-t td::before {
+      content: attr(data-l);
+      flex: none;
+      min-width: 6.5em;
+      color: var(--ia-ink2);
+      font-size: 0.9rem;
+    }
+    .ia-asg .asg-t td .asg-prog {
+      flex: 1;
+    }
+  }
+  .ia-asg .asg-filter {
+    width: auto;
+    max-width: 100%;
+  }
+  .ia-asg .asg-menu {
+    position: relative;
+  }
+  .ia-asg .asg-menu > summary {
+    list-style: none;
+  }
+  .ia-asg .asg-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ia-asg .asg-pop {
+    position: absolute;
+    inset-inline-end: 0;
+    z-index: 5;
+    display: grid;
+    gap: 8px;
+    width: max-content;
+    max-width: min(280px, 90vw);
+    margin-block-start: 6px;
+    padding: 10px;
+    border: 1px solid var(--ia-line);
+    border-radius: 12px;
+    background: var(--ia-paper);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.08);
+  }
+  .ia-asg .asg-title {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ia-asg .asg-stack {
+    display: grid;
+    gap: 14px;
+  }
 `;

@@ -297,6 +297,8 @@ The rows **Notifications** and **Webhooks** of the table above; `tests/inst_noti
 
 `tests/inst_admin.js` checks every admin screen at 320 px (no sideways scroll, axe), their main actions, a learner's view and the words in five languages.
 
+The owner's chosen layouts (ADR 054): Settings are read-only rows with Edit per row; Consent & DPA has the tabs Agreement and Learners, the learners in a table with a mark per purpose; Data is one retention table with one Save and the erasure folded with a typed word; the Audit log is a timeline by day with outcome chips; Oversight is a review card per item.
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

@@ -224,10 +224,6 @@
   "@inst.class.invite.make": {
     "description": "Button that makes an invitation."
   },
-  "inst.class.invite.ready": "Your invitation is ready",
-  "@inst.class.invite.ready": {
-    "description": "Heading of the invitation just made."
-  },
   "inst.class.invite.copy": "Copy link",
   "@inst.class.invite.copy": {
     "description": "Button that copies the invitation link."
@@ -287,22 +283,6 @@
   "inst.class.share.lead": "Your learning log stays on your device. A class sees only what you agree to share, and you can stop any time.",
   "@inst.class.share.lead": {
     "description": "Lead of the sharing page."
-  },
-  "inst.class.share.group.waiting": "Waiting for your answer",
-  "@inst.class.share.group.waiting": {
-    "description": "Heading of proposals not answered yet."
-  },
-  "inst.class.share.group.sharing": "Shared now",
-  "@inst.class.share.group.sharing": {
-    "description": "Heading of agreements that share now."
-  },
-  "inst.class.share.group.over": "Over",
-  "@inst.class.share.group.over": {
-    "description": "Heading of declined or ended agreements."
-  },
-  "inst.class.share.summary": "{kinds, plural, one {# kind of activity} other {# kinds of activity}} from {date}",
-  "@inst.class.share.summary": {
-    "description": "One line of an agreement. {kinds}: how many kinds of events; {date}: from when."
   },
   "inst.class.share.none": "No class has asked you to share anything.",
   "@inst.class.share.none": {
@@ -612,14 +592,6 @@
   "@inst.class.pic.knowsTip": {
     "description": "Tooltip of the knows heading."
   },
-  "inst.class.pic.stuck": "Where it gets stuck",
-  "@inst.class.pic.stuck": {
-    "description": "Heading: items mostly wrong."
-  },
-  "inst.class.pic.stuckTip": "Exercises at most 60 % got right last time, with the wrong option most of them gave.",
-  "@inst.class.pic.stuckTip": {
-    "description": "Tooltip of the stuck heading."
-  },
   "inst.class.pic.help": "Who may need help",
   "@inst.class.pic.help": {
     "description": "Heading: learners with few right answers. Never a ranking."
@@ -636,21 +608,9 @@
   "@inst.class.pic.helpLine.answers": {
     "description": "Why a learner may need help: share right over a number of answers (daily totals)."
   },
-  "inst.class.pic.again": "What to teach again",
-  "@inst.class.pic.again": {
-    "description": "Heading: wrong options a group still gives."
-  },
-  "inst.class.pic.againTip": "A wrong option that 5 learners or more still give, with that group.",
-  "@inst.class.pic.againTip": {
-    "description": "Tooltip of the teach-again heading."
-  },
   "inst.class.pic.againLine": "Option {choice}: {n, plural, one {# learner} other {# learners}}",
   "@inst.class.pic.againLine": {
     "description": "A group to teach again."
-  },
-  "inst.class.pic.map": "Wrong answers and misconceptions",
-  "@inst.class.pic.map": {
-    "description": "Heading of the misconception map."
   },
   "inst.class.pic.mapTip": "Per exercise, the wrong options and how many learners ever gave each; with the tags of the packs on this device, per misconception and kind of mistake.",
   "@inst.class.pic.mapTip": {
@@ -683,10 +643,6 @@
   "inst.class.pic.learners": "{n, plural, one {# learner} other {# learners}}",
   "@inst.class.pic.learners": {
     "description": "How many learners."
-  },
-  "inst.class.pic.commonWrong": "most wrong answers: option {choice} ({n, plural, one {# learner} other {# learners}})",
-  "@inst.class.pic.commonWrong": {
-    "description": "The wrong option most gave (after a dot, lower case)."
   },
   "inst.class.pic.nothing": "Nothing to show yet.",
   "@inst.class.pic.nothing": {
@@ -732,10 +688,6 @@
   "@inst.class.pic.plannedTitle": {
     "description": "Heading of planned lessons."
   },
-  "inst.class.pic.noPlanned": "No lesson planned yet.",
-  "@inst.class.pic.noPlanned": {
-    "description": "Empty planned lessons."
-  },
   "inst.class.pic.defaultTitle": "Again: {item}",
   "@inst.class.pic.defaultTitle": {
     "description": "Default title of a reteaching lesson. {item}: an exercise id."
@@ -759,5 +711,81 @@
   "inst.class.pic.hiddenOptions": "{n, plural, one {# more option hidden (fewer than 5 learners)} other {# more options hidden (fewer than 5 learners)}}",
   "@inst.class.pic.hiddenOptions": {
     "description": "Under a misconception: how many of its options are not shown because fewer than 5 learners gave them."
+  },
+  "inst.class.space.writeOpen": "Write to the class…",
+  "@inst.class.space.writeOpen": {
+    "description": "Folded writing box of the class stream: pressing it opens the box."
+  },
+  "inst.class.space.attachOpen": "Attach a Roadmap",
+  "@inst.class.space.attachOpen": {
+    "description": "Button that opens the form to attach a shared Roadmap to the class."
+  },
+  "inst.class.space.actions": "Class actions",
+  "@inst.class.space.actions": {
+    "description": "Name of the ⋮ menu of a class (Invite people, Class picture)."
+  },
+  "inst.class.invite.summary": "{role} · up to {max} · until {until}",
+  "@inst.class.invite.summary": {
+    "description": "What the invitation ready to share is. {role}: who joins (Learner …); {max}: how many people; {until}: a date."
+  },
+  "inst.class.invite.change": "Change",
+  "@inst.class.invite.change": {
+    "description": "Button that opens who joins, how many and for how long, to make another invitation."
+  },
+  "inst.class.invite.openCount": "Open invitations ({n})",
+  "@inst.class.invite.openCount": {
+    "description": "Folded list of the open invitations of this device for the class. {n}: how many."
+  },
+  "inst.class.share.leadShort": "Classes see only what you switch on.",
+  "@inst.class.share.leadShort": {
+    "description": "One line under the title of What I share; the details are in its ⓘ."
+  },
+  "inst.class.share.switch": "Share with {where}",
+  "@inst.class.share.switch": {
+    "description": "Name of the switch on a class’s card that starts or stops sharing. {where}: the class."
+  },
+  "inst.class.share.later": "Not now",
+  "@inst.class.share.later": {
+    "description": "Closes the question on a card without answering it."
+  },
+  "inst.class.share.short.raw": "Each activity",
+  "@inst.class.share.short.raw": {
+    "description": "Short form of how much detail a class sees: every event."
+  },
+  "inst.class.share.short.aggregate": "Daily totals only",
+  "@inst.class.share.short.aggregate": {
+    "description": "Short form of how much detail a class sees: daily totals."
+  },
+  "inst.class.share.details": "Details",
+  "@inst.class.share.details": {
+    "description": "Link on a card to the sharing agreement’s own page (its terms and what the class has seen)."
+  },
+  "inst.class.pic.filter": "Filter",
+  "@inst.class.pic.filter": {
+    "description": "Button that opens the class picture’s filter (course, answers from)."
+  },
+  "inst.class.pic.exercise": "Exercise",
+  "@inst.class.pic.exercise": {
+    "description": "Column of the class picture’s table: the exercise."
+  },
+  "inst.class.pic.right": "Right",
+  "@inst.class.pic.right": {
+    "description": "Column of the class picture’s table: the share of right answers."
+  },
+  "inst.class.pic.rightTip": "The share right last time, with its likely range, where the class knows an exercise (80 % or more) or gets stuck on it (60 % or less); — in between.",
+  "@inst.class.pic.rightTip": {
+    "description": "Tip of the Right column."
+  },
+  "inst.class.pic.wrong": "Wrong answers",
+  "@inst.class.pic.wrong": {
+    "description": "Column of the class picture’s table: the wrong options given, the most given first."
+  },
+  "inst.class.pic.lesson": "Lesson",
+  "@inst.class.pic.lesson": {
+    "description": "Column of the class picture’s table with Plan a lesson (read by screen readers)."
+  },
+  "inst.class.pic.withCount": "{title} ({n})",
+  "@inst.class.pic.withCount": {
+    "description": "A folded part of the class picture with how many rows it has. {title}: its name; {n}: a number."
   }
 }

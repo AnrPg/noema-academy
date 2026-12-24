@@ -68,5 +68,14 @@
   "inst.people.lost": "Κάποια ονόματα δεν φορτώθηκαν.",
   "inst.people.more": "Εμφανίζονται οι πρώτοι {n, number}. Αναζήτησε με όνομα για τους υπόλοιπους.",
   "inst.people.search": "Αναζήτηση με όνομα",
-  "inst.state.notFoundTitle": "Η σελίδα δεν βρέθηκε"
+  "inst.state.notFoundTitle": "Η σελίδα δεν βρέθηκε",
+  "inst.nav.more": "Περισσότερα",
+  "inst.tenant.switch": "Αλλαγή ιδρύματος",
+  "inst.tip": "Περισσότερες πληροφορίες",
+  "inst.home.sections": "Όλες οι ενότητες",
+  "inst.home.tile.next": "Επόμενο μάθημα",
+  "inst.home.tile.toGrade": "{n, plural, one {για βαθμό} other {για βαθμό}}",
+  "inst.home.tile.due": "{n, plural, one {να κάνεις} other {να κάνεις}}",
+  "inst.home.tile.late": "{n, plural, one {εκπρόθεσμη} other {εκπρόθεσμες}}",
+  "inst.home.tile.approve": "{n, plural, one {για έγκριση} other {για έγκριση}}"
 }

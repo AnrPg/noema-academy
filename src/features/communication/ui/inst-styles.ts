@@ -47,10 +47,61 @@ export const NOTIFY_CSS = css`
     padding: 0;
     border: 0;
   }
+  .ia-notify .nt-day {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ia-notify .nt-dayname {
+    color: var(--ia-ink2);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .ia-notify .nt-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--ia-line);
+    border-radius: 12px;
+    background: var(--ia-paper);
+  }
   .ia-notify .nt-item {
-    grid-template-columns: auto 1fr;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
     column-gap: 10px;
+    padding: 8px 6px 8px 12px;
+  }
+  .ia-notify .nt-item + .nt-item {
+    border-block-start: 1px solid var(--ia-line);
+  }
+  .ia-notify .nt-meta {
+    gap: 2px 8px;
+    font-size: 0.85rem;
+  }
+  .ia-notify .nt-plain-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-color: var(--ia-line);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .ia-notify .nt-plain-btn:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  .ia-notify .ia-btn.nt-read {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--ia-acc);
   }
   .ia-notify .nt-item > div {
     display: grid;
@@ -72,14 +123,24 @@ export const NOTIFY_CSS = css`
   }
   .ia-notify .nt-open {
     color: inherit;
+    text-decoration-color: var(--ia-line);
     text-underline-offset: 3px;
+  }
+  .ia-notify .nt-open:hover {
+    text-decoration-color: currentColor;
+  }
+  .ia-notify .nt-headrow {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .ia-notify .nt-headrow > .ia-row {
+    flex: 1 1 auto;
   }
   .ia-notify .nt-open:focus-visible {
     outline: 2px solid var(--ia-acc);
     outline-offset: 2px;
   }
   .ia-notify .nt-about {
-    display: block;
     color: var(--ia-ink);
   }
   .ia-notify .nt-kinds {

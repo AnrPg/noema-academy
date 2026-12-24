@@ -86,6 +86,9 @@ test('the inbox: the teacher’s notifications, mark one, mark all', async () =>
   await until(() => el.querySelectorAll('.nt-item').length === 6);
   assert.match(el.querySelector('h1')?.textContent ?? '', /Ειδοποιήσεις/);
   assert.match(el.querySelector('.nt-title')?.textContent ?? '', /πρόσκλησή σου/);
+  // grouped by day, each group named (Today, Yesterday or its date); the actions under the ⋮
+  assert.ok(el.querySelectorAll('.nt-day .nt-dayname').length >= 1);
+  assert.match(el.querySelector('.ia-menu-w > button')?.getAttribute('aria-label') ?? '', /Ενέργειες/);
   let asked = 0;
   el.parentElement?.addEventListener('noema-inst-badges', () => asked++);
   el.querySelector<HTMLButtonElement>('.nt-read')?.click();
