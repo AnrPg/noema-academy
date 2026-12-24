@@ -870,7 +870,7 @@ export class NoemaLangNewCourse extends NoemaScreen {
         if (e.target === e.currentTarget) this.close();
       }}
     >
-      <div class="noema-ovbox lj-box">${this.#box(P)}</div>
+      <div class="noema-ovbox lj-box" role="dialog" aria-modal="true">${this.#box(P)}</div>
     </div>`;
   }
 }

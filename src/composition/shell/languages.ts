@@ -23,7 +23,6 @@ import type { Chrome, Host, World } from './host.ts';
 import type { Account } from './kv.ts';
 import type { AreaBoot, SubjectMeta } from './legacy.ts';
 import type { MenuEntry } from './dom.ts';
-import { makeModal, type Modal } from './modal.ts';
 
 /** A language course as the start and the lists know it (a subject of kind 'language'). */
 export interface LangMeta extends SubjectMeta {
@@ -250,9 +249,8 @@ export function registerLanguages(shell: Host, N0: unknown): void {
   function openNewCourse(acc: string, onCreated: (r: { readonly id: string; readonly languages: readonly string[] }) => void): void {
     const host = h('div', { class: 'lj-host' });
     document.body.append(host);
-    /* a modal dialog of the page (shell/modal.ts): on the overlay stack, so Escape closes it before the 🌍 picker under it,
-       focus kept inside, given back to the opener */
-    let modal: Modal | null = null;
+    /* the dialog's box is aria-modal and closes itself on Escape: the overlay stack leaves that Escape to it (overlays.ts
+       foreignModal), so the 🌍 picker under it stays open */
     area5()
       .part(
         'lang-new-course',
@@ -261,26 +259,10 @@ export function registerLanguages(shell: Host, N0: unknown): void {
         {
           onCreated,
           onClose: () => {
-            modal?.release();
             host.remove();
           },
         },
       )
-      .then(async () => {
-        const el = host.firstElementChild as (HTMLElement & { updateComplete?: Promise<unknown>; close?(): void }) | null;
-        await el?.updateComplete;
-        const ov = host.querySelector<HTMLElement>('.lj-ov'),
-          box = host.querySelector<HTMLElement>('.lj-box');
-        if (el && ov && box && host.isConnected)
-          modal = makeModal(
-            ov,
-            box,
-            () => {
-              el.close?.();
-            },
-            true,
-          );
-      })
       .catch((e: unknown) => {
         host.remove();
         N.toast('⚠️ ' + N.errMsg(e), 4000);
