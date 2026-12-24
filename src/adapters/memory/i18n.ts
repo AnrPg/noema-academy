@@ -66,6 +66,13 @@ export function catalogI18n(catalogs: Catalogs, initialLocale = 'en'): I18n & { 
     relative: (v, unit) => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(v, unit),
     list: (items, o = { type: 'conjunction' }) => new Intl.ListFormat(locale, o).format([...items]),
     compare: (a, b) => new Intl.Collator(locale, { sensitivity: 'base', numeric: true }).compare(a, b),
+    language: code => {
+      try {
+        return new Intl.DisplayNames([locale, 'en'], { type: 'language' }).of(code) ?? code;
+      } catch {
+        return code; // a code Intl cannot name: shown as it is
+      }
+    },
   };
   return {
     t,

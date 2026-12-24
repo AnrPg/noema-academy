@@ -22,6 +22,7 @@ export function fakeI18n(m: Record<string, string> = {}): I18n {
       relative: n => String(n),
       list: l => l.join(', '),
       compare: (a, b) => a.localeCompare(b),
+      language: c => c,
     },
     onChange: () => () => undefined,
   };
