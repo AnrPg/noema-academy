@@ -270,6 +270,32 @@ says how much it downloads and shows the download's progress. A run or a trace t
 kept with its own project. In the memory picture, an item whose object is far down the column shows that object's number
 (→ 3) instead of an arrow, and "Show all arrows" draws those too.
 
+Since the second review of the workshop (`src/composition/workshop-store.ts` and its unit tests in
+`src/composition/workshop-store.test.ts`):
+* **Nothing typed is lost to a refused save.** When the store refuses a write (the account is in use on another device or was just
+  restored, or the device is full), the project as typed stays in the store's memory for the page load, per account. Opening any
+  project, the open one included, gives that copy back, and it is written as soon as the store takes it (every 5 s, on the next
+  change, when the page hides). Closing the tab while a copy waits asks first.
+* **Changes made elsewhere.** The page listens to the sync's pulls (`noema:remote`) and to the other tabs (the store's mirror). A
+  change to the open project is loaded at once when this page holds no change of its own. When both changed, this page's version
+  stays and is saved, the other version is kept in History ("From another device or tab"), and a notice offers "Load the other
+  version" and "Keep both". A project deleted elsewhere is closed with "Keep a copy", and a keystroke never writes it back. A
+  project's History is written only while the project exists.
+* **History's size.** A project's History key holds at most 1,000,000 characters, so the oldest snapshots go first. All the
+  account's Histories together hold at most 4,000,000. Past that budget a Run keeps fewer snapshots and says so.
+* **Under a Run.** The language question closes, and Bring back and "Take the exercise's code again" are off until the Run ends.
+* **Debug after an edit.** An edit makes the trace out of date: the Debug view says so, the step's line is no longer marked, and
+  "Debug again" traces the code as it is now.
+* **SQL.** Leaving an SQL project while its plan is asked, then coming back, asks for the plan again. "Stopped." shows only after
+  the learner's own Stop.
+* **Python packages.** The Python runner boots with every package asked for so far (up to 12), so switching between a free project
+  and an activity's numpy project starts Python once.
+* **The page.** With no project, the language list sits beside New with its label, Run is hidden, and the examples are listed once.
+  On a desktop the editor takes about half the window's height. On a touch screen the page's controls are at least 44 px. The
+  tutor's character shows only its small face on this page, without its name or greeting.
+* **Load failure.** When build/workshop.js cannot load (offline), the page says so with "Try again". An "Open in workshop" that
+  could not open is dropped, so a later visit does not open it.
+
 ### The Python step-through (Debug)
 
 Debug runs a Python project under `sys.settrace` (`src/runtimes/code/debug/`, the harness's `trace` step in
@@ -287,6 +313,10 @@ when the trace ends it drops everything it held and collects the cycles, so a la
 frame shows at most 60 variables (the rest counted). The picture is read without running the learner's code: names, attributes,
 items and sizes come from the built-in types' own slots, never from a class's `__repr__`, `__str__`, `__getattribute__` or
 properties, and an exception shows as its type's name and its arguments.
+
+Since the second review of the workshop, the trace does not keep the learner's objects alive. An object that can be weakly referenced (an instance of a Python class, a function, a class, a set) is held through a weak reference: it dies when the program lets go of it, so its `__del__`, `weakref.finalize` and weak-dictionary entries act, and print, at the same moments as in a Run. A new object that later gets a dead object's id is drawn as a new object. Only the builtin containers that cannot be weakly referenced (list, tuple, dict…, which have no `__del__`) are held for their id, within the bounds above. Names (variables, attributes, keys) are cut to 80 characters and a type's name to 60 before their repr, and an int of any type past 3,000 bits shows by its size (`≈10^n`), never through `str()`.
+
+An error of the tracer's own never becomes the program's: a value the tracer cannot read shows as `<Type object>`, a step it cannot record is left out, and the program goes on exactly as in a Run. Python switches a trace function off when it cannot call it (a program at its recursion limit leaves the tracer no room) or when the program sets its own. The trace then ends there with stop "cut", and the debugger says "The trace stopped here: Python stopped following the program (near its recursion limit, for example). The rest of the run was not followed." The output is still the whole run's.
 
 ### The SQL view (Result · Plan · Schema)
 

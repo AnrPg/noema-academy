@@ -74,6 +74,8 @@ interface PageWindow {
   NoemaCore?: {
     storage?: {
       kv?: { get(k: string): string | null; set(k: string, v: string): boolean; delete(k: string): void; keys(p?: string): string[] };
+      /** the keys another tab changed (the device store's mirror, src/composition/bridge.ts) */
+      onChange?(f: (keys: readonly string[]) => void): () => void;
     };
   };
   /** the learner's subjects now (engine/app/library.js subjectsFor: the hidden ones flagged) */
@@ -105,6 +107,27 @@ function workshopKv(kv: WorkshopApp['kv']): WorkshopKv {
       return d?.get(meta(name)) ?? null;
     },
     paused: key => kv.paused?.(key) ?? false,
+    // what changed elsewhere: a pull of the sync (engine/cloud.js noema:remote, full device keys), another tab (the store's
+    // mirror; localStorage's storage event where the account's keys live there)
+    watch(f) {
+      const remote = (e: Event): void => {
+        const keys = (e as CustomEvent<{ keys?: unknown } | null>).detail?.keys;
+        if (Array.isArray(keys)) f(keys.filter((x): x is string => typeof x === 'string'));
+      };
+      const storage = (e: StorageEvent): void => {
+        if (e.key) f([e.key]);
+      };
+      addEventListener('noema:remote', remote);
+      addEventListener('storage', storage);
+      const off = W().NoemaCore?.storage?.onChange?.(keys => {
+        f(keys);
+      });
+      return () => {
+        removeEventListener('noema:remote', remote);
+        removeEventListener('storage', storage);
+        off?.();
+      };
+    },
   };
 }
 
@@ -220,9 +243,13 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
     if (watching) return;
     watching = true;
     window.addEventListener('hashchange', () => {
-      if (!onPlayground() && screen) {
-        screen.destroy();
-        screen = null;
+      if (!onPlayground()) {
+        // "Open in workshop" belongs to the navigation it started: leaving before the page drew it drops it (review X10)
+        pending = null;
+        if (screen) {
+          screen.destroy();
+          screen = null;
+        }
       }
       recheck();
     });
@@ -242,10 +269,18 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
       piece = await load();
     } catch (e) {
       console.warn('[noema] workshop', e); // i18n-ignore (a console line)
-      box.replaceChildren(h('p', {}, tE('engine.workshop.loadFailed')));
+      pending = null; // not kept for a later visit (review X10)
+      const again = h('button', { type: 'button', class: 'btn small ws-retry' }, tE('engine.workshop.retry'));
+      again.addEventListener('click', () => {
+        void draw(box);
+      });
+      box.replaceChildren(h('div', { class: 'ws-failed', role: 'alert' }, h('p', {}, tE('engine.workshop.loadFailed')), again));
       return;
     }
-    if (!onPlayground() || !box.isConnected) return;
+    if (!onPlayground() || !box.isConnected) {
+      pending = null;
+      return;
+    }
     screen ??= piece.mount({
       kv: wkv,
       t: tE,
@@ -265,7 +300,8 @@ export function registerWorkshopPage(shell: WorkshopShell, app: WorkshopApp, scr
 
   shell.registerPage('playground', () => {
     const title = tE('engine.workshop.title');
-    // reading: the tutor shows as the small face, so the full character does not cover the editor and the output
+    // reading: the landscape behind the page is dimmed; the tutor's character keeps to its small face here by the page's own
+    // rule (engine/src/33_workshop.css), so it does not cover the examples, the editor or Run
     void draw(shell.page({ tab: 'workshop', crumbs: [[title]], cls: 'ns-workshop', reading: true }));
   });
 

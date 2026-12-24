@@ -32,8 +32,8 @@
                    and kit: the door in build/ui.js (src/composition/inst-door.ts) runs it the first time the page opens, only
                    when the site's config switches the area on.
      workshop.js   src/composition/workshop-piece.ts — the code workshop (#/playground, docs/adr/056), kind "lazy" with
-                   `shared: 'runtimes'`: the code@1 runners it reuses are read from build/runtimes.js (runtimesShared below), which the
-                   page runs first.
+                   `shared: 'runtimes'`: the code@1 modules it reuses are read from build/runtimes.js (runtimesShared below), which the
+                   page runs first; both carry the stamp of those modules, and the piece refuses another build's runtimes.js.
      viewer.js     src/composition/viewer.ts — 👁 the file viewer (src/features/viewer: its readers, libraries' loader and screen),
                    kind "lazy" on build/ui.js's Lit: NoemaCore.viewer loads it the first time a file is opened or read.
      roadmaps-node.cjs  src/composition/roadmaps-node.ts — the Roadmaps domain and the bridges' lookup, CommonJS, for the node
@@ -109,7 +109,7 @@ export const ENTRIES = [
   { name: 'pwa', in: 'src/composition/pwa.ts', kind: 'page', out: 'pwa.js', budgetKB: 16 },
   { name: 'worker', in: 'src/composition/worker.ts', kind: 'worker', out: 'worker.js', budgetKB: 600 },
   { name: 'sw', in: 'src/composition/sw.ts', kind: 'sw', out: 'sw.js', budgetKB: 24 },
-  { name: 'harness', in: 'src/composition/harness.ts', kind: 'harness', out: 'harness.js', budgetKB: 6336 }, // the contracts + the engine library (6336: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6272: code@1 — its runtime inline with sucrase, the TypeScript → JavaScript step, ADR 052; 5984: attempt v2, the learner-action events, the error tags and the misconception library, ADR 025–026; 5888: Q5d, the checks of picture exercises (visual.ts); 5856: the app's glossary; 5824: glossary.merge and the drill builder; 5792: the multimedia contracts and rules; 5760: the glossary rule and schema; 5696: tutor mode's tool contracts; 5664: the index of sources' tool contracts)
+  { name: 'harness', in: 'src/composition/harness.ts', kind: 'harness', out: 'harness.js', budgetKB: 6344 }, // the contracts + the engine library (6344: the debugger's guards and weak references, review 2 of the workshop X3/X4/X9; 6336: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6272: code@1 — its runtime inline with sucrase, the TypeScript → JavaScript step, ADR 052; 5984: attempt v2, the learner-action events, the error tags and the misconception library, ADR 025–026; 5888: Q5d, the checks of picture exercises (visual.ts); 5856: the app's glossary; 5824: glossary.merge and the drill builder; 5792: the multimedia contracts and rules; 5760: the glossary rule and schema; 5696: tutor mode's tool contracts; 5664: the index of sources' tool contracts)
   { name: 'ui', in: 'src/composition/ui.ts', kind: 'page', out: 'ui.js', budgetKB: 480 }, // (480: the code workshop's page, its Workshop tab and who sees it, and the Settings switch, src/composition/shell/workshop-page.ts, 2026-12-24 — its screen is build/workshop.js; 472: the learning loop on Today and Progress — the next step and why, the alternatives, the quiet helpers, the skills, mistakes and metacognition stages, src/ui/screens/shell/learning.ts; their operations are build/learner.js; 456: the 🔔 rows and news of lesson updates, src/composition/lesson-updates-door.ts, 2026-11-21; 448: the treasure map laid out across its room — measured titles, crossing minimisation, lanes for long paths; 440, TD-13 C: the 🌐 and 文A screens, NoemaShell.mt and .bridge, from the deleted engine/mt.js and engine/bridge.js) the app's UI root: Lit, the kit, the frame and the shell's screens (src/ui), the Roadmap screens (src/features/roadmaps/ui), the tutor's conversations window (src/features/tutor/ui/conversations.ts; 400 since it joined; 408: the public Roadmaps and the review of a shared Roadmap's changes, from engine/curmap.js)
   { name: 'ui-kit', in: 'src/composition/ui-kit.ts', kind: 'dev', out: 'ui-kit.js', budgetKB: 256 }, // the kit's demo; loaded only on #/ui-kit
   {
@@ -384,24 +384,48 @@ export function uiShared(root = ROOT) {
   };
 }
 
-/** The esbuild plugin of a lazy piece that reuses the runtimes' code (an entry with `shared: 'runtimes'`, build/workshop.js;
-    docs/adr/056-code-workshop.md): an import of a module that build/runtimes.js shares — the keys of RUNTIMES_SHARED in
-    src/composition/runtimes.ts, written `'src/…/x.ts': name,` one per line — reads it from globalThis.__noemaRuntimesShared, so the
-    page keeps one copy of the code@1 runners (the sandbox with sucrase, the Python harness, the py runner). The page runs
-    build/runtimes.js before such a piece (src/composition/shell/workshop-page.ts); a piece run without it fails at once with a clear
-    message. With no such table in runtimes.ts, nothing is shared and the piece holds its own copy, as before. */
-export function runtimesShared(root = ROOT) {
+/** The keys of RUNTIMES_SHARED in the text of src/composition/runtimes.ts: inside `export const RUNTIMES_SHARED = { … }`, one
+    `'src/…/x.ts': name,` per line (comments and blank lines aside). → the keys; null when the file has no such table. A line of the
+    table in any other shape fails (a reformat must not leave the table read as empty and the piece silently holding its own copy). */
+export function runtimesTableKeys(text) {
+  const at = text.search(/^export const RUNTIMES_SHARED\b/m);
+  if (at < 0) return null;
+  const open = text.indexOf('{', at),
+    close = text.indexOf('\n}', open);
+  if (open < 0 || close < 0)
+    throw new Error('src/composition/runtimes.ts: RUNTIMES_SHARED is not an object literal closed by `}` at the start of a line');
+  const keys = [];
+  for (const raw of text.slice(open + 1, close).split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('//')) continue;
+    const m = /^'(src\/[\w./-]+\.ts)': \w+,$/.exec(line);
+    if (!m)
+      throw new Error(
+        `src/composition/runtimes.ts: a line of RUNTIMES_SHARED the build cannot read (one \`'src/…/x.ts': name,\` per line): ${line}`,
+      );
+    keys.push(m[1]);
+  }
+  if (new Set(keys).size !== keys.length) throw new Error('src/composition/runtimes.ts: a module is listed twice in RUNTIMES_SHARED');
+  return keys;
+}
+
+/** What one build knows of build/runtimes.js's shared modules: the keys of RUNTIMES_SHARED, each module's exports, and the stamp
+    of them (a hash of the keys and of each module's bundled code). The stamp is put into build/runtimes.js (`define`) and into
+    every `shared: 'runtimes'` piece, which refuses to run beside a build/runtimes.js of another stamp. */
+export function runtimesTable(root = ROOT) {
   const file = path.join(root, 'src', 'composition', 'runtimes.ts');
-  const table = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  const keys = new Set([...table.matchAll(/^\s+'(src\/[\w./-]+\.ts)': \w+,$/gm)].map(m => m[1]));
-  const names = new Map(); // key → Promise<string[]> (the module's exports)
-  const exportsOf = (key, abs) => {
-    if (!names.has(key))
-      names.set(
+  const keys = (existsSync(file) && runtimesTableKeys(readFileSync(file, 'utf8'))) || [];
+  for (const k of keys)
+    if (!existsSync(path.join(root, k))) throw new Error(`src/composition/runtimes.ts: RUNTIMES_SHARED lists ${k}, which does not exist`);
+  const bundles = new Map(); // key → Promise<{ exports: string[], text: string }>
+  const bundle = key => {
+    if (!bundles.has(key))
+      bundles.set(
         key,
         esbuild
           .build({
-            stdin: { contents: `export * from ${JSON.stringify(abs)};`, resolveDir: root, loader: 'ts' },
+            stdin: { contents: `export * from ${JSON.stringify(path.join(root, key))};`, resolveDir: root, loader: 'ts' },
+            absWorkingDir: root,
             bundle: true,
             write: false,
             format: 'esm',
@@ -410,15 +434,58 @@ export function runtimesShared(root = ROOT) {
             tsconfig: path.join(root, 'tsconfig.json'),
             platform: 'browser',
           })
-          .then(r => Object.values(r.metafile.outputs)[0].exports),
+          .then(r => ({ exports: Object.values(r.metafile.outputs)[0].exports, text: r.outputFiles[0].text })),
       );
-    return names.get(key);
+    return bundles.get(key);
   };
+  let stamp = null;
+  return {
+    keys: new Set(keys),
+    exportsOf: key => bundle(key).then(b => b.exports),
+    /** → the stamp ('' with no table) */
+    stamp: () =>
+      (stamp ??= Promise.all(keys.map(bundle)).then(bs => {
+        if (!keys.length) return '';
+        const h = createHash('sha256');
+        keys.forEach((k, i) => h.update(k).update('\0').update(bs[i].text).update('\0'));
+        return h.digest('hex').slice(0, 16);
+      })),
+  };
+}
+
+/** The modules a `shared: 'runtimes'` piece bundles again although build/runtimes.js holds them (`duplicates`: the build fails), and
+    the keys of RUNTIMES_SHARED the piece does not import (`unused`: a warning). pieceInputs and runtimesInputs are the inputs of the
+    two outputs in esbuild's metafile; a shared module is an input `noema-runtimes-shared:<key>` of the piece. */
+export function runtimesOverlap(pieceInputs, runtimesInputs, keys) {
+  const NS = 'noema-runtimes-shared:';
+  const inRuntimes = new Set(runtimesInputs);
+  const piece = [...pieceInputs];
+  return {
+    duplicates: piece.filter(i => !i.startsWith(NS) && inRuntimes.has(i)).sort(),
+    unused: [...keys].filter(k => !piece.includes(NS + k)).sort(),
+  };
+}
+
+/** The esbuild plugin of a lazy piece that reuses the runtimes' code (an entry with `shared: 'runtimes'`, build/workshop.js;
+    docs/adr/056-code-workshop.md): an import of a module that build/runtimes.js shares — the keys of RUNTIMES_SHARED in
+    src/composition/runtimes.ts, written `'src/…/x.ts': name,` one per line — reads it from globalThis.__noemaRuntimesShared, so the
+    page keeps one copy of the code@1 modules (the sandbox with sucrase, the Python harness, the py runner, the editor door with its
+    one loading of build/editor.js). The page runs build/runtimes.js before such a piece (src/composition/shell/workshop-page.ts).
+    The piece checks first, once (the module `#check`), and throws an Error named NoemaError with the code 'compute.unavailable'
+    when build/runtimes.js has not run, when its stamp (globalThis.__noemaRuntimesStamp) is not this build's (a cached older file),
+    or when a shared module or one of its exports is missing; the page's loader then refuses the piece. build() fails when the piece
+    bundles again a module that build/runtimes.js holds but does not share (runtimesOverlap), and warns about a key the piece does
+    not import. With no such table in runtimes.ts, nothing is shared and the piece holds its own copy, as before. */
+export function runtimesShared(root = ROOT, table = runtimesTable(root), stamp = '', out = 'this piece') {
+  const NS = 'noema-runtimes-shared',
+    CHECK = '#check';
+  const say = text => JSON.stringify(`build/${out}: ${text}`);
   return {
     name: 'noema-runtimes-shared',
     setup(b) {
-      if (!keys.size) return;
+      if (!table.keys.size) return;
       b.onResolve({ filter: /.*/ }, async a => {
+        if (a.path === CHECK && a.namespace === NS) return { path: CHECK, namespace: NS };
         if (a.pluginData?.runtimesShared || a.kind === 'entry-point') return undefined;
         const r = await b.resolve(a.path, {
           resolveDir: a.resolveDir,
@@ -428,15 +495,29 @@ export function runtimesShared(root = ROOT) {
         });
         if (r.errors.length) return { errors: r.errors };
         const rel = path.relative(root, r.path).split(path.sep).join('/');
-        return keys.has(rel) ? { path: rel, namespace: 'noema-runtimes-shared', pluginData: { abs: r.path } } : r;
+        return table.keys.has(rel) ? { path: rel, namespace: NS, pluginData: { abs: r.path } } : r;
       });
-      b.onLoad({ filter: /.*/, namespace: 'noema-runtimes-shared' }, async a => {
-        const ex = await exportsOf(a.path, a.pluginData.abs);
-        const m = `globalThis.__noemaRuntimesShared?.[${JSON.stringify(a.path)}]`;
+      b.onLoad({ filter: /.*/, namespace: NS }, async a => {
+        if (a.path === CHECK)
+          return {
+            contents:
+              `export const fail = m => { const e = new Error(m); e.name = 'NoemaError'; e.code = 'compute.unavailable'; throw e; };\n` +
+              `const g = globalThis;\n` +
+              `if (!g.__noemaRuntimesShared) fail(${say('build/runtimes.js has not run on this page (the page runs it first)')});\n` +
+              `if (g.__noemaRuntimesStamp !== ${JSON.stringify(stamp)}) fail(${say(`build/runtimes.js on this page is of another build (stamp `)} + (g.__noemaRuntimesStamp || 'none') + ${JSON.stringify(`, this piece needs ${stamp}): reload the page`)});\n`,
+            loader: 'js',
+          };
+        const ex = await table.exportsOf(a.path);
         return {
           contents:
-            `const m = ${m};\nif (!m) throw new Error(${JSON.stringify('build/runtimes.js shares no ' + a.path + ': run it before this piece')});\n` +
-            (ex.length ? `export const { ${ex.join(', ')} } = m;\n` : ''),
+            `import { fail } from ${JSON.stringify(CHECK)};\n` +
+            `const m = globalThis.__noemaRuntimesShared[${JSON.stringify(a.path)}];\n` +
+            `if (!m) fail(${say('build/runtimes.js shares no ' + a.path)});\n` +
+            (ex.length
+              ? `const missing = ${JSON.stringify(ex)}.filter(n => !(n in m));\n` +
+                `if (missing.length) fail(${say(`build/runtimes.js's ${a.path} lacks `)} + missing.join(', '));\n` +
+                `export const { ${ex.join(', ')} } = m;\n`
+              : ''),
           loader: 'js',
         };
       });
@@ -494,7 +575,7 @@ export function collapseTemplates(root = ROOT) {
 }
 
 /** esbuild options of one entry */
-function options(e, workers) {
+function options(e, workers, shared = { table: runtimesTable(), stamp: '' }) {
   const common = {
     entryPoints: [path.join(ROOT, e.in)],
     outfile: path.join(OUT, e.out),
@@ -536,8 +617,10 @@ function options(e, workers) {
       : e.shared === 'ui'
         ? { plugins: [...common.plugins, uiShared(), ...(e.templates === 'collapse' ? [collapseTemplates()] : [])] }
         : e.shared === 'runtimes'
-          ? { plugins: [...common.plugins, runtimesShared()] }
-          : {}),
+          ? { plugins: [...common.plugins, runtimesShared(ROOT, shared.table, shared.stamp, e.out)] }
+          : e.name === 'runtimes'
+            ? { define: { __NOEMA_RUNTIMES_STAMP__: JSON.stringify(shared.stamp) } }
+            : {}),
   };
 }
 
@@ -554,9 +637,12 @@ export async function build({ quiet = false } = {}) {
     h = createHash('sha256');
   const workers = noemaWorkers();
   const tokens = writeTokensCss(); // engine/tokens.css (the page links it beside engine.css)
+  const table = runtimesTable(),
+    shared = { table, stamp: await table.stamp() }; // build/runtimes.js's shared modules and their stamp (runtimesShared)
+  manifest.runtimesStamp = shared.stamp;
   const results = await Promise.all(
     present.map(e =>
-      esbuild.build(options(e, workers)).then(
+      esbuild.build(options(e, workers, shared)).then(
         r => ({ e, r }),
         err => ({ e, err }),
       ),
@@ -591,6 +677,19 @@ export async function build({ quiet = false } = {}) {
     if (body.length > e.budgetKB * 1024) over.push(`${e.out}: ${kb(body.length)} KB > budget ${e.budgetKB} KB (tools/esbuild.mjs ENTRIES)`);
     if (r.warnings.length && !quiet) for (const w of r.warnings) console.warn(`  ⚠ ${e.in}: ${w.text}`);
   }
+  // a `shared: 'runtimes'` piece: no module of build/runtimes.js bundled again, no key of RUNTIMES_SHARED it does not need
+  const rt = results.find(x => x.e.name === 'runtimes');
+  const inputsOf = x => Object.keys(Object.entries(x.r.metafile.outputs).find(([o]) => o.endsWith(x.e.out))?.[1].inputs ?? {});
+  if (rt)
+    for (const x of results.filter(x => x.e.shared === 'runtimes')) {
+      const { duplicates, unused } = runtimesOverlap(inputsOf(x), inputsOf(rt), table.keys);
+      if (duplicates.length)
+        over.push(
+          `${x.e.out} bundles again what build/runtimes.js holds: ${duplicates.join(', ')} — add each to RUNTIMES_SHARED (src/composition/runtimes.ts) so the page keeps one copy`,
+        );
+      if (unused.length && !quiet)
+        console.warn(`  ⚠ ${x.e.in}: RUNTIMES_SHARED lists modules it does not import (src/composition/runtimes.ts): ${unused.join(', ')}`);
+    }
   manifest.hash = h.digest('hex').slice(0, 16);
   writeFileSync(path.join(OUT, 'meta.json'), JSON.stringify(meta));
   writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
@@ -601,7 +700,7 @@ export async function build({ quiet = false } = {}) {
       );
     for (const s of skipped) console.log(`esbuild: (not yet in the tree, skipped) ${s.in}`);
   }
-  if (over.length) throw new Error('size budget exceeded:\n  ' + over.join('\n  '));
+  if (over.length) throw new Error('size budget exceeded or a module bundled twice:\n  ' + over.join('\n  '));
   return manifest;
 }
 

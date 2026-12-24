@@ -88,7 +88,7 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
   .ws-act { flex: 1 1 100%; margin-inline-start: 0; }
   .ws-act .ws-lang { flex: 0 1 auto; min-width: 0; max-width: 45%; margin-inline-end: auto; }
   .ws-bar .ws-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ws-bar .btn.small.ws-back, .ws-bar .btn.small.ws-debug, .ws-bar .btn.small.ws-stop { flex: none; width: 36px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .ws-bar .btn.small.ws-back, .ws-bar .btn.small.ws-debug, .ws-bar .btn.small.ws-stop { flex: none; width: 36px; min-width: 36px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   .ws-back .ws-ic, .ws-debug .ws-ic, .ws-stop .ws-ic { width: 18px; height: 18px; }
   .ws-bar .btn.small.ws-run { padding: 6px 10px; }
 }
@@ -100,5 +100,34 @@ body.ns-on main#ns-main:has(> .ns-view.ns-workshop) { max-width: 1440px; }
   .ws-body { grid-template-columns: 210px minmax(0, 1fr); }
   .ws-side, .ws-sideopen .ws-side { display: grid; }
 }
-/* the tutor's character sits in the bottom corner on phones: keep the page's end and the Undo bar clear of it (as the glossary dock does) */
-@media (max-width: 759px) { .ws { padding-bottom: 88px; } .ws-undo { margin-inline-end: 72px; } }
+/* the tutor's character on this page: its small face only, without its name or its greeting, so it covers neither the examples
+   nor the editor nor Run (review W19; the reading pages of the language frame do the same, engine/langui.css) */
+body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-fab.full .nm,
+body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-say { display: none; }
+body.ns-on:has(#ns-main > .ns-view.ns-workshop) .ns-fab.full .ns-fabface { width: 44px; height: 40px; }
+/* the character sits in the bottom corner on phones: keep the page's end and the Undo bar clear of it (as the glossary dock does) */
+@media (max-width: 759px) { .ws { padding-bottom: 64px; } .ws-undo { margin-inline-end: 56px; } }
+/* no project: the language list beside New, labelled (review X12) */
+.ws-emptyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ws-emptylang { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink2); }
+/* the trace is older than the code: said above the picture, which is dimmed (review X6) */
+.ws-dbgold { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); font-size: 13px; color: var(--ink2); }
+.ws-dbgold .btn.small { padding: 4px 10px; font-size: 13px; }
+.ws-out.ws-stale > .ws-dbg, .ws-tl.ws-stale { opacity: .55; }
+/* the workshop could not be loaded (offline): what happened, and Try again */
+.ws-failed { display: grid; gap: 8px; justify-items: start; }
+.ws-failed p { margin: 0; }
+/* a desktop: the editor takes about half the window's height, so the page is not a short editor over an empty half (review X12) */
+@media (min-width: 760px) and (min-height: 560px) {
+  .ws-ed .code-area, .ws-ed .cm-scroller { min-height: max(16em, 50vh); }
+}
+/* touch screens: the page's controls are at least 44 px (review X12) */
+@media (pointer: coarse) {
+  .ws .ws-bar .btn.small, .ws .ws-lang, .ws .ws-emptynew.btn.small { min-height: 44px; }
+  .ws .ws-bar .btn.small.ws-back, .ws .ws-bar .btn.small.ws-debug, .ws .ws-bar .btn.small.ws-stop { min-width: 44px; }
+  .ws .ws-item, .ws .ws-rename { min-height: 44px; }
+  .ws .ws-add.ns-iconbtn, .ws .ws-more.ns-iconbtn { width: 44px; height: 44px; }
+  .ws .ws-tab { min-height: 44px; }
+  .ws .ws-ex summary { min-height: 44px; }
+  .ws .ws-runthis.btn.small, .ws .ws-restore.btn.small, .ws .ws-undo .btn.small, .ws .ws-ask .btn.small, .ws .ws-dbgold .btn.small { min-height: 44px; }
+}

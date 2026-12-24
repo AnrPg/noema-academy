@@ -14,6 +14,7 @@ import {
   deleteFile,
   duplicateFile,
   duplicateProject,
+  fitHistory,
   freeName,
   fromActivity,
   languageOf,
@@ -29,6 +30,7 @@ import {
   restoreSnapshot,
   runsIn,
   safeBack,
+  sameProject,
   setEntry,
   setFile,
   setLanguage,
@@ -225,6 +227,33 @@ test('what storage gives back is checked', () => {
   });
   assert.equal(h.activity?.sqlSetup, 'CREATE TABLE t(a);', 'the activity’s files as handed over are kept');
   assert.deepEqual(parseProject(JSON.parse(JSON.stringify(P0))), P0, 'a project round-trips');
+});
+
+test('another copy of a project: the same unless what the learner sees or runs differs; the other version as a snapshot', () => {
+  const a = newProject({ id: 'p', name: 'A', language: 'python', now: 1 });
+  assert.ok(sameProject(a, { ...a, updatedAt: 99 }), 'the times aside');
+  assert.ok(!sameProject(a, { ...a, files: { 'main.py': 'x' } }));
+  assert.ok(!sameProject(a, { ...a, files: { ...a.files, 'b.txt': '' } }));
+  assert.ok(!sameProject(a, { ...a, stdin: '5' }));
+  assert.ok(!sameProject(a, { ...a, name: 'B' }));
+  const h = addSnapshot(NO_HISTORY, { 'main.py': 'theirs' }, 3, 'other');
+  assert.equal(parseHistory(JSON.parse(JSON.stringify(h))).snapshots[0]?.label, 'other', 'kept as “from another device or tab”');
+});
+
+test('a history within a number of characters: the oldest snapshots go, the activity stays', () => {
+  let h = { snapshots: [], activity: { language: 'python', files: { 'main.py': 'a' }, entry: 'main.py' } } as Parameters<
+    typeof fitHistory
+  >[0];
+  for (let i = 0; i < 10; i++) h = addSnapshot(h, { 'main.py': 'y'.repeat(1000) + String(i) }, i);
+  const all = JSON.stringify({ v: 1, ...h }).length;
+  assert.deepEqual(fitHistory(h, all), { history: h, dropped: 0 }, 'exactly its size: nothing goes');
+  const f = fitHistory(h, all - 1);
+  assert.equal(f.dropped, 1);
+  assert.equal(f.history.snapshots[0]?.at, 1, 'the oldest went');
+  assert.ok(JSON.stringify({ v: 1, ...f.history }).length <= all - 1);
+  const none = fitHistory(h, 10);
+  assert.equal(none.history.snapshots.length, 0);
+  assert.ok(none.history.activity, 'the activity’s files stay');
 });
 
 test('who sees the Workshop tab', () => {

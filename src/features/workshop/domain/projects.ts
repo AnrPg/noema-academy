@@ -23,13 +23,19 @@ export const FILES_MAX = 16;
 export const PROJECT_CHARS_MAX = 200_000;
 /** the longest name of a project or a file */
 export const NAME_MAX = 60;
+/** the most characters a project's history key holds (its snapshots and the activity's files); the oldest snapshots go past it,
+    so a Run rewrites at most this much (review W3) */
+export const HISTORY_CHARS_MAX = 1_000_000;
+/** the most characters the histories of all the account's projects hold together; past it a Run keeps fewer snapshots and says so */
+export const HISTORY_TOTAL_MAX = 4_000_000;
 
 export interface Snapshot {
   /** when it was taken (ms) */
   readonly at: number;
   readonly files: Readonly<Record<string, string>>;
-  /** what took it: a run, the files put back from another snapshot, the activity's files brought in again */
-  readonly label: 'run' | 'restore' | 'activity';
+  /** what took it: a run, the files put back from another snapshot, the activity's files brought in again, or the version
+      another device or tab saved while this page held other changes (review X2) */
+  readonly label: 'run' | 'restore' | 'activity' | 'other';
 }
 
 /** where a project opened from a code@1 activity came from */
@@ -140,11 +146,27 @@ const size = (files: Readonly<Record<string, string>>): number => Object.entries
 /** the files fit a project's bounds (count and size) */
 export const filesFit = (files: Readonly<Record<string, string>>): boolean =>
   Object.keys(files).length <= FILES_MAX && size(files) <= PROJECT_CHARS_MAX;
-const sameFiles = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
+/** the same files, in the same order */
+export const sameFiles = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>): boolean => {
   const ka = Object.keys(a),
     kb = Object.keys(b);
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
 };
+/** two copies of a project hold the same (what the learner sees and runs; the times aside): a change that arrived from another
+    device or tab is a change only when this says no */
+export function sameProject(a: Project, b: Project): boolean {
+  return (
+    a.id === b.id &&
+    a.name === b.name &&
+    a.language === b.language &&
+    a.entry === b.entry &&
+    a.stdin === b.stdin &&
+    (a.setup ?? '') === (b.setup ?? '') &&
+    (a.packages ?? []).join(',') === (b.packages ?? []).join(',') &&
+    JSON.stringify(a.from ?? null) === JSON.stringify(b.from ?? null) &&
+    sameFiles(a.files, b.files)
+  );
+}
 
 /** the starting text of a new code file in a language: an empty program (no words: the learner writes them) */
 /* i18n-ignore-start (program text) */
@@ -336,6 +358,19 @@ export function addSnapshot(
   if (last && sameFiles(last.files, files)) return h;
   return { ...h, snapshots: [...h.snapshots, { at: now, files: { ...files }, label }].slice(-SNAPSHOTS_MAX) };
 }
+/** a history that fits in max characters as the store writes it (JSON with v: 1): the oldest snapshots go first; the activity's
+    files always stay. dropped: how many snapshots went (review W3) */
+export function fitHistory(h: ProjectHistory, max: number): { history: ProjectHistory; dropped: number } {
+  const base = JSON.stringify({ v: 1, ...h, snapshots: [] }).length;
+  const sizes = h.snapshots.map(s => JSON.stringify(s).length);
+  let total = base + sizes.reduce((n, x) => n + x, 0) + Math.max(0, sizes.length - 1);
+  let drop = 0;
+  while (drop < sizes.length && total > max) {
+    total -= (sizes[drop] ?? 0) + (drop < sizes.length - 1 ? 1 : 0);
+    drop++;
+  }
+  return drop ? { history: { ...h, snapshots: h.snapshots.slice(drop) }, dropped: drop } : { history: h, dropped: 0 };
+}
 /** puts back the files of a snapshot (the files of now are kept as a snapshot first, so the step can be taken back) */
 export function restoreSnapshot(
   p: Project,
@@ -423,7 +458,7 @@ export function parseHistory(raw: unknown): ProjectHistory {
   for (const s of Array.isArray(raw.snapshots) ? raw.snapshots : []) {
     const f = isObj(s) ? strRec(s.files) : null;
     if (!isObj(s) || !f || typeof s.at !== 'number') continue;
-    snaps.push({ at: s.at, files: f, label: s.label === 'restore' || s.label === 'activity' ? s.label : 'run' });
+    snaps.push({ at: s.at, files: f, label: s.label === 'restore' || s.label === 'activity' || s.label === 'other' ? s.label : 'run' });
   }
   const a = raw.activity;
   const files = isObj(a) ? strRec(a.files) : null;

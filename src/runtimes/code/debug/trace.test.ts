@@ -228,3 +228,9 @@ test('decodeTrace: a trace the harness stopped at its size keeps its steps and s
   assert.equal(t.stop, 'size');
   assert.equal(t.steps.length, 5);
 });
+
+test('decodeTrace: a trace Python turned off (the program at its recursion limit) keeps its steps and says it was cut', () => {
+  const t = decodeTrace({ ...RAW, stop: 'cut' });
+  assert.equal(t.stop, 'cut');
+  assert.ok(t.steps.length > 0);
+});

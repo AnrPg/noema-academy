@@ -194,7 +194,7 @@ export function mountDebugger(box: HTMLElement, trace: Trace, opts: DebuggerOpti
   /* ---------- the step's line, the picture, the output ---------- */
   const now = el('p', 'dbg-now');
   const stopNote = el('p', 'dbg-note');
-  const STOP_KEYS = { steps: 'stop_steps', time: 'stop_time', size: 'stop_size' } as const;
+  const STOP_KEYS = { steps: 'stop_steps', time: 'stop_time', size: 'stop_size', cut: 'stop_cut' } as const;
   if (trace.stop) stopNote.textContent = t(K + STOP_KEYS[trace.stop], { n: num(trace.maxSteps) });
 
   const mem = el('section', 'dbg-mem');

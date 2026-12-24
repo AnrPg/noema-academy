@@ -5,9 +5,16 @@
  * (the memory picture, src/runtimes/code/debug). The page runs the piece the first time #/playground opens
  * (src/composition/shell/workshop-page.ts); it hands over self.__noemaWorkshopPiece.
  *
- * The runners live here, once per page load, not per visit: one Pyodide service (one loader frame), one Python runner (made again
- * only when a project needs other packages) and one sandbox, in a hidden holder of the document's body, so "Open in workshop" →
- * Back to exercise → "Open in workshop" does not start Python again. They close a while after the learner left the page.
+ * The runners live here, once per page load, not per visit: one Pyodide service (one loader frame), one Python runner and one
+ * sandbox, in a hidden holder of the document's body, so "Open in workshop" → Back to exercise → "Open in workshop" does not start
+ * Python again. They close a while after the learner left the page. The Python runner boots with the packages it was asked for
+ * so far (their union, review X13): a project that needs fewer runs in it as it is, so going back and forth between a free project
+ * and an activity's numpy project starts Python once; it is made again only for a package it lacks (then with the union, up to
+ * PY_PACKAGES_MAX; past that, with the project's own).
+ *
+ * The store is kept for the page load too, so a project the store refused to write (the account in use on another device, the
+ * device full) stays in memory after the learner left the page and is written once it can be; a tab closed meanwhile asks first
+ * (beforeunload).
  */
 import { mountDebugger, traceRun } from '../runtimes/code/debug/index.ts';
 import { createPythonRunner } from '../runtimes/code/python.ts';
@@ -23,6 +30,7 @@ import {
   type WorkshopScreen,
 } from './workshop-screen.ts';
 import { workshopStore, type WorkshopKv } from './workshop-store.ts';
+import type { WorkshopStore } from './workshop-screen.ts';
 
 /** what the page hands the piece: the account's store, and the rest of the screen's needs but its plugins */
 export type WorkshopMount = Omit<WorkshopDeps, 'debugger' | 'sqlView' | 'store' | 'runners'> & { readonly kv: WorkshopKv };
@@ -58,6 +66,8 @@ const host = {
 } as const;
 
 const RUN_MS = 10_000;
+/** the most packages the Python runner boots with (the runner refuses more than 12: src/runtimes/py-module/runner.ts) */
+const PY_PACKAGES_MAX = 12;
 /** how long the runners stay after the learner left the page (ms) */
 const IDLE_MS = 5 * 60_000;
 
@@ -96,12 +106,15 @@ function pageRunners(): WorkshopRunners {
       }
     },
     python(packages) {
-      const key = [...packages].sort().join(',');
-      if (py?.key === key) return py.r;
+      const have = py?.key ? py.key.split(',') : [];
+      if (py && packages.every(p => have.includes(p))) return py.r; // it has them all already: no new start
+      const union = [...new Set([...have, ...packages])].sort();
+      const want = union.length <= PY_PACKAGES_MAX ? union : [...new Set(packages)].sort();
+      const key = want.join(',');
       py?.r.close();
       const r = createPythonRunner(
         service(),
-        { id: 'workshop', runtime: 'code@1', timeMs: RUN_MS, packages: [...packages] },
+        { id: 'workshop', runtime: 'code@1', timeMs: RUN_MS, packages: want },
         box(),
         p => listen?.(p),
         {
@@ -129,15 +142,22 @@ function pageRunners(): WorkshopRunners {
   };
 }
 let runners: WorkshopRunners | null = null;
+let store: WorkshopStore | null = null;
+/** projects the store could not write yet: closing the tab asks first */
+const leaving = (e: BeforeUnloadEvent): void => {
+  if (store?.unsaved().length) e.preventDefault();
+};
 
 const piece: WorkshopPiece = Object.freeze({
-  mount: ({ kv, ...deps }: WorkshopMount) =>
-    mountWorkshop({
+  mount: ({ kv, ...deps }: WorkshopMount) => {
+    if (!store) addEventListener('beforeunload', leaving);
+    return mountWorkshop({
       ...deps,
-      store: workshopStore({ kv }, deps.now),
+      store: (store ??= workshopStore({ kv }, deps.now)),
       runners: (runners ??= pageRunners()),
       debugger: debuggerPlugin,
       sqlView: mountSqlView,
-    }),
+    });
+  },
 });
 (globalThis as Record<string, unknown>)[WORKSHOP_PIECE_KEY] = piece;
