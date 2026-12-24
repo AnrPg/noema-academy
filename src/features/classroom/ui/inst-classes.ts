@@ -4,7 +4,6 @@
  * #/inst/class/join/<code> — an invitation before joining (enrol.get_invitation), then Join (enrol.accept_invitation).
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import type { EnrolAcceptInvitationOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import { btn, ClassScreen, field, linkBtn, muted, row } from './inst-base.ts';
 import { cleanCode } from './inst-model.ts';
@@ -64,7 +63,9 @@ export class ClassNew extends ClassScreen {
     const c = this.ctx;
     const title = ClassScreen.field(e.target as HTMLFormElement, 'title');
     if (!c || !title) return;
-    const made = await this.run('create', idempotencyKey => c.ops.classCreateSpace({ tenantId: c.tenant.id, title }, { idempotencyKey }));
+    const made = await this.run('create', title, idempotencyKey =>
+      c.ops.classCreateSpace({ tenantId: c.tenant.id, title }, { idempotencyKey }),
+    );
     if (made) {
       c.toast(this.t('inst.class.new.done', { title: made.title }));
       c.go(c.href('class.space', { classId: made.id }));
@@ -86,19 +87,33 @@ export class ClassNew extends ClassScreen {
 
 export class ClassJoin extends ClassScreen {
   #data = new InstLoad(this, ctx => ctx.ops.enrolGetInvitation({ code: cleanCode(ctx.params['code'] ?? '') }));
-  #done: EnrolAcceptInvitationOutput | null = null;
 
-  async #accept(e: Event): Promise<void> {
+  /**
+   * Join: the person's name in that institution goes with it (iam display name, S3-02); then the area reads the
+   * memberships again, chooses the institution joined, and opens the class (or the overview).
+   */
+  async #accept(e: Event, classId: string | undefined, p: Readonly<Record<string, string>>): Promise<void> {
     e.preventDefault();
     const c = this.ctx;
     if (!c) return;
-    const box = (e.target as HTMLFormElement).elements.namedItem('underAge');
+    const form = e.target as HTMLFormElement;
+    const box = form.elements.namedItem('underAge');
     const underAge = box instanceof HTMLInputElement && box.checked;
+    const displayName = ClassScreen.field(form, 'displayName');
     const code = cleanCode(c.params['code'] ?? '');
-    this.#done = await this.run('accept', idempotencyKey =>
-      c.ops.enrolAcceptInvitation({ code, ...(underAge ? { underAge: true } : {}) }, { idempotencyKey }),
+    const input = { code, ...(underAge ? { underAge: true } : {}), ...(displayName ? { displayName } : {}) };
+    const done = await this.run('accept', input, idempotencyKey => c.ops.enrolAcceptInvitation(input, { idempotencyKey }));
+    if (!done) return;
+    c.toast(
+      [
+        this.t(done.already ? 'inst.class.join.already' : 'inst.class.join.joined', p),
+        done.guardianNeeded ? this.t('inst.class.join.guardian') : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
     );
-    this.requestUpdate();
+    await c.refresh(done.tenantId);
+    c.go(classId && done.role !== 'guardian' ? c.href('class.space', { classId }) : '#/inst');
   }
 
   override render(): TemplateResult {
@@ -106,21 +121,16 @@ export class ClassJoin extends ClassScreen {
     if (!c) return html``;
     const body = this.#data.render(this.i18n, inv => {
       const p = { where: inv.tenantName ?? this.t('inst.class.join.someone'), role: this.t('inst.role.' + inv.role) };
-      const done = this.#done;
-      if (done)
-        return html`<div class="ia-card" role="status">
-          <p><b>${this.t(done.already ? 'inst.class.join.already' : 'inst.class.join.joined', p)}</b></p>
-          ${done.guardianNeeded ? muted(this.t('inst.class.join.guardian')) : nothing}
-          ${
-            done.tenantId === c.tenant.id && inv.classId
-              ? row(linkBtn(this.t('inst.class.join.toClass'), 'forward', c.href('class.space', { classId: inv.classId }), true))
-              : muted(this.t('inst.class.join.switch', p))
-          }
-        </div>`;
       if (inv.state !== 'active') return html`<p class="ia-card">${this.t('inst.class.join.state.' + inv.state)}</p>`;
-      return html`<form class="ia-card" @submit=${(e: Event) => void this.#accept(e)}>
+      return html`<form class="ia-card" @submit=${(e: Event) => void this.#accept(e, inv.classId, p)}>
         <p>${this.t(inv.classId ? 'inst.class.join.leadClass' : 'inst.class.join.lead', p)}</p>
         ${inv.expiresAt ? muted(this.t('inst.class.join.until', { date: this.day(inv.expiresAt) })) : nothing}
+        <span class="ia-row"
+          >${field(this.t('inst.class.join.name'), html`<input name="displayName" maxlength="80" autocomplete="name" required />`)}<noema-tip
+            topic=${this.t('inst.class.join.name')}
+            >${this.t('inst.class.join.nameTip')}</noema-tip
+          ></span
+        >
         ${
           inv.role === 'learner'
             ? html`${muted(this.t('inst.class.join.share'))}

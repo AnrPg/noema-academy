@@ -179,7 +179,9 @@ describe('the screens', () => {
     assert.match(text(el), /Pinned/);
     assert.match(text(el), /Fractions/);
     assert.match(text(el), /People \(\d+\)/);
-    assert.match(text(el), /p_ana/);
+    assert.match(text(el), /Ana Pappa/);
+    assert.match(text(el), /No name yet/);
+    assert.doesNotMatch(text(el), /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no id on the class page (S3-02)');
     const forms = el.querySelectorAll('form');
     fill(forms[0] as HTMLFormElement, { body: 'Test on Friday.' });
     submit(forms[0] ?? null);
@@ -211,23 +213,32 @@ describe('the screens', () => {
     const code = text(el.querySelector('.ia-card[role="status"] .ic-code') as Element).trim();
     assert.match(code, /^[A-Z0-9]{8}$/);
     assert.match(text(el), new RegExp(`#/inst/class/join/${code}`));
-    await until(() => el.querySelectorAll('#ic-open ~ ul li').length === 1);
+    await until(() => el.querySelectorAll('section[aria-labelledby="ic-open"] ul li').length === 1);
     button(el, /Withdraw/).click();
     await until(() => /No open invitation/.test(text(el)));
     const got = await fake.client(DEMO.learners[0] ?? '').enrolGetInvitation({ code });
     assert.equal(got.state, 'revoked');
   });
 
-  test('joining: the invitation before, then the class', async () => {
-    const { ctx } = await ctxOf(DEMO.learners[0] ?? '', { code: demo.physicsCode });
-    const el = await mountInstScreen('class.join', ctx);
-    await until(() => el.querySelector('form'));
+  test('joining: the invitation before, the name given with it, then the class (S3-01, S3-02)', async () => {
+    const { ctx, went, toasts } = await ctxOf(DEMO.learners[0] ?? '', { code: demo.physicsCode });
+    const refreshed: (string | undefined)[] = [];
+    const el = await mountInstScreen('class.join', {
+      ...ctx,
+      refresh: id => {
+        refreshed.push(id);
+        return Promise.resolve();
+      },
+    });
+    const form = await until(() => el.querySelector('form'));
     assert.match(text(el), /Demo School/);
     assert.match(text(el), /Learner/i);
-    submit(el.querySelector('form'));
-    await until(() => el.querySelector('[role="status"]'));
-    assert.match(text(el), /You joined Demo School/);
-    assert.ok(el.querySelector(`a[href="${ctx.href('class.space', { classId: demo.physicsId })}"]`));
+    fill(form, { displayName: 'Ana P.' });
+    submit(form);
+    await until(() => went.length);
+    assert.match(toasts.join(' '), /You joined Demo School/);
+    assert.deepEqual(refreshed, [demo.school.id]);
+    assert.deepEqual(went, [ctx.href('class.space', { classId: demo.physicsId })]);
     const spaces = await fake.client(DEMO.learners[0] ?? '').classListSpaces({ tenantId: demo.school.id });
     assert.ok(spaces.spaces.some(s => s.id === demo.physicsId));
   });
@@ -253,7 +264,7 @@ describe('the screens', () => {
     await until(() => /Keep sharing/.test(text(el)));
     const ana = await mountInstScreen(
       'class.contract',
-      (await ctxOf(DEMO.learners[0] ?? '', { contractId: demo.contracts['p_ana'] ?? '' })).ctx,
+      (await ctxOf(DEMO.learners[0] ?? '', { contractId: demo.contracts[DEMO.learners[0] ?? ''] ?? '' })).ctx,
     );
     await until(() => ana.querySelector('.ic-contract .ia-list li'));
     assert.match(text(ana), /7 times/);
@@ -270,10 +281,11 @@ describe('the screens', () => {
     assert.match(t, /5 of 6 learners share/);
     assert.match(t, /maths-s01 · q1/);
     assert.match(t, /100\s?%/);
-    assert.match(t, /option 1 \(5 learners\)/);
-    assert.match(t, /p_ana/);
+    assert.match(t, /option B \(5 learners\)/);
+    assert.match(t, /Ana P/);
+    assert.doesNotMatch(t, /[0-9a-f]{8}-[0-9a-f]{4}-/, 'no id on the picture (S3-02)');
     assert.match(t, /add-denominators/);
-    assert.match(t, /small groups are not shown/);
+    assert.match(t, /rows are hidden to protect privacy/);
     const again = el.querySelector('#ic-again')?.closest('section') as Element;
     button(again, /Plan a lesson/).click();
     await until(() => el.querySelector('.ic-plan'));

@@ -75,7 +75,8 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await axe(page, 'invitations with one made');
     await check(page, `#/inst/class/${C}/picture`, 'noema-inst-class-picture #ic-knows', 'the class picture');
     const t = await text(page);
-    ok(/5 of 6 learners share/.test(t) && /p_ana/.test(t) && /option 1/.test(t), 'the picture: who shares, who needs help, the wrong option');
+    ok(/5 of 6 learners share/.test(t) && /Ana Pappa/.test(t) && /option B/i.test(t), 'the picture: who shares, who needs help (by name), the wrong option (by letter)');
+    ok(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(t), 'the picture shows no raw id (S3-30)');
     await page.click('noema-inst-class-picture section:has(#ic-again) button');
     await page.waitForSelector('noema-inst-class-picture .ic-plan', { timeout: 10000 });
     ok(await noSideways(page), 'the lesson form fits');
@@ -92,8 +93,11 @@ const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(
     await check(page, `#/inst/class/${C}`, 'noema-inst-class-space h1', 'the class page of a learner');
     ok(!(await page.$('noema-inst-class-space form')) && !(await page.$('#ic-people')), 'no post, no attaching, no people for a learner');
     await check(page, `#/inst/class/join/${demo.physicsCode}`, 'noema-inst-class-join form', 'joining a class');
+    await page.fill('noema-inst-class-join input[name="displayName"]', 'Ana Pappa');
     await page.click('noema-inst-class-join button[type="submit"]');
-    ok(await page.waitForSelector('noema-inst-class-join [role="status"]', { timeout: 15000 }).then(() => true, () => false), 'joined');
+    // joined: the area says so (its status line) and opens the class (S3-01)
+    ok(await page.waitForFunction(() => /#\/inst\/class\//.test(location.hash) && !/join/.test(location.hash) && !!document.querySelector('noema-inst-class-space h1'), null, { timeout: 15000 }).then(() => true, () => false), 'joined: the class opens');
+    ok(/joined/i.test(await page.$eval('noema-inst-area .ia-flash', e => e.textContent).catch(() => '')), 'joined: said in the status line');
     await axe(page, 'joined');
     await ctx.close();
   }

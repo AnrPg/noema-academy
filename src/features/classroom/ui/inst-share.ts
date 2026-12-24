@@ -47,7 +47,9 @@ export class ShareList extends ShareBase {
 
   async #export(c: InstContext): Promise<void> {
     const win = this.ownerDocument.defaultView;
-    const out = await this.run('export', idempotencyKey => c.ops.enrolExportMyLearning({ tenantId: c.tenant.id }, { idempotencyKey }));
+    const out = await this.run('export', null, idempotencyKey =>
+      c.ops.enrolExportMyLearning({ tenantId: c.tenant.id }, { idempotencyKey }),
+    );
     if (!out || !win) return;
     const url = win.URL.createObjectURL(new win.Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
     const a = this.ownerDocument.createElement('a');
@@ -127,6 +129,7 @@ export class ShareContract extends ShareBase {
   async #set(c: InstContext, action: 'accept' | 'decline' | 'end'): Promise<void> {
     const done = await this.run(
       'answer',
+      action,
       idempotencyKey =>
         c.ops.learnSetShareContract({ tenantId: c.tenant.id, action, contractId: c.params['contractId'] ?? '' }, { idempotencyKey }),
       e => {
