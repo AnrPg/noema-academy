@@ -4,6 +4,8 @@ config.local.js
 # generated: written by `npm run build` (tools/esbuild.mjs) and `python3 tools/build.py` from their sources, never committed;
 # every consumer (npm run dev, the tests, CI, Netlify, the skill build, tools/db_sync.py) builds first
 /build/
+# a leftover of older builds (tools/build.py no longer writes it, and deletes one it finds)
+/engine/engine.js
 /engine/engine.css
 /engine/tokens.css
 /engine/langui.js

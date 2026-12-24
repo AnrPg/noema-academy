@@ -1,4 +1,4 @@
-/* ---------- part of engine/engine.css at the place of the former engine/src/98_fit.css, last of the engine's sheets (tools/build.py ENGINE_CSS_AT) ---------- */
+/* ---------- part of engine/engine.css at the place of the former engine/src/98_fit.css, last of the engine's sheets (tools/build.py ENGINE_CSS) ---------- */
 /* noema-academy: every screen fits its width, down to 320px phones — nothing scrolls sideways (docs/UI_MAP.md "Small screens").
    Strips of chips and tabs wrap, code and diagrams wrap their lines, tables wrap their cells, long formulas break at their operators.
    Only the Roadmap map and the PDF viewer pan, as pictures do. */

@@ -35,12 +35,15 @@ if (!mode || !sdirArg) { console.log(fs.readFileSync(__filename, 'utf8').split('
 const SDIR = path.resolve(sdirArg);
 
 /* the app's activity host: in the skill zip it is activity_host/ (noema-core.js: the protocol's checks, the engine library and the typed
-   runtimes, src/runtimes; activities.css: how the app draws them); in the repository, build/harness.js and src/features/activities/ui/activities.css
-   (srcDir is then engine/src: the other files are found beside it, ../vendor and ../../build) */
+   runtimes, src/runtimes; activities.css: how the app draws them); in the repository, build/harness.js and src/features/activities/ui/activities.css,
+   with the other files in BUILD (npm run build), VENDOR (engine/vendor) and the catalogs of i18n/ */
 const REPO = path.join(HERE, '..', '..', '..');
-const IN_ZIP = fs.existsSync(path.join(HERE, 'activity_host', 'noema-core.js'));
-const srcDir = IN_ZIP ? path.join(HERE, 'activity_host') : path.join(REPO, 'engine', 'src');
-const CSS = IN_ZIP ? path.join(srcDir, 'activities.css') : path.join(REPO, 'src', 'features', 'activities', 'ui', 'activities.css');
+const HOST_DIR = path.join(HERE, 'activity_host');   // the skill zip's copy of the host
+const IN_ZIP = fs.existsSync(path.join(HOST_DIR, 'noema-core.js'));
+const BUILD = path.join(REPO, 'build'), VENDOR = path.join(REPO, 'engine', 'vendor');   // the repository's (outside the zip)
+/** a file of the host: activity_host/<inZip> in the skill zip, else the repository's file */
+const hostFile = (inZip, inRepo) => (IN_ZIP ? path.join(HOST_DIR, inZip) : inRepo);
+const CSS = hostFile('activities.css', path.join(REPO, 'src', 'features', 'activities', 'ui', 'activities.css'));
 if (!IN_ZIP && !fs.existsSync(path.join(REPO, 'build', 'harness.js'))) { console.log('✗ the activity host (activity_host/noema-core.js) is missing from the toolkit'); process.exit(2); }
 const inl = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\x21--');   // a source inlined in the host page: "</script" must not end the <script>, nor "<!--" … "<script" make the parser skip its end (tools/build.py esc)
 
@@ -110,7 +113,7 @@ const THEMES = {
 // NoemaCore of an activity host (src/composition/harness.ts): the data contracts, the engine library (the expression language,
 // every engine of sim-spec@1, the catalogue) and the content checks (the spec check of sim-spec@1) — the skill's
 // activity_host/noema-core.js, or the repository's build/harness.js (npm run build)
-const corePath = [path.join(srcDir, 'noema-core.js'), path.join(srcDir, '..', '..', 'build', 'harness.js')].find(f => fs.existsSync(f));
+const corePath = [hostFile('noema-core.js', path.join(BUILD, 'harness.js'))].find(f => fs.existsSync(f));
 const SIMOK = !!corePath;   // html-app@1 and sim-spec@1 are typed runtimes of noema-core.js (NoemaCore.runtimes)
 // wasm-module@1 and the engine wasm@1 (P6): typed runtimes (src/runtimes) inside noema-core.js, made for this page by NoemaCore.attachRuntimes
 const WASMOK = SIMOK && /attachRuntimes/.test(fs.readFileSync(corePath, 'utf8'));
@@ -118,7 +121,7 @@ const WASMOK = SIMOK && /attachRuntimes/.test(fs.readFileSync(corePath, 'utf8'))
 const PYSITE = [process.env.NOEMA_PYODIDE_SITE, path.join(HERE, '..', '..', '..', 'dist', 'site')].filter(Boolean).map(d => path.resolve(d)).find(d => fs.existsSync(path.join(d, 'vendor', 'pyodide', 'manifest.json')));
 // the site's service worker (it keeps the Python files): the built site's /sw.js or the repository's build/sw.js (npm run build); served
 // with an empty app shell, so here it handles only the Python files
-const PYSW = [PYSITE && path.join(PYSITE, 'sw.js'), path.join(srcDir, '..', '..', 'build', 'sw.js')].find(f => f && fs.existsSync(f));
+const PYSW = [PYSITE && path.join(PYSITE, 'sw.js'), hostFile('sw.js', path.join(BUILD, 'sw.js'))].find(f => f && fs.existsSync(f));
 const pySw = () => 'self.NOEMA_SW = {"version":"harness","shell":[]};\n' + fs.readFileSync(PYSW, 'utf8').replace(/^self\.NOEMA_SW = .*;$/m, '');
 // py-module@1 (P4): a typed runtime (src/runtimes/py-module) inside noema-core.js, like wasm-module@1
 const PYOK = WASMOK && !!PYSITE && !!PYSW;
@@ -126,31 +129,31 @@ const isPy = a => a.runtime === 'py-module@1' || (a.runtime === 'code@1' && a.la
 const NEEDHTTP = PYOK && items.some(isPy);
 // code@1: the code editor (CodeMirror, build/editor.js; the skill's activity_host/editor.js), inlined as the app's one-file bundle does;
 // without it the editor door keeps its plain editor
-const EDITOR = (f => (f ? fs.readFileSync(f, 'utf8') : null))([path.join(srcDir, 'editor.js'), path.join(srcDir, '..', '..', 'build', 'editor.js')].find(f => fs.existsSync(f)));
+const EDITOR = (f => (f ? fs.readFileSync(f, 'utf8') : null))([hostFile('editor.js', path.join(BUILD, 'editor.js'))].find(f => fs.existsSync(f)));
 // code@1 sql items: the app's SQLite (sql.js) for the sandbox — the skill's activity_host/sqljs.json ({js, wasm: base64}) or the repository's engine/vendor/sqljs/
 const SQLJS = (() => {
   if (!items.some(a => a.runtime === 'code@1' && a.language === 'sql')) return null;
-  const j = path.join(srcDir, 'sqljs.json'), v = path.join(srcDir, '..', 'vendor', 'sqljs', '1.13.0');
-  if (fs.existsSync(j)) return rj(j);
+  const j = path.join(HOST_DIR, 'sqljs.json'), v = path.join(VENDOR, 'sqljs', '1.13.0');
+  if (IN_ZIP && fs.existsSync(j)) return rj(j);
   if (fs.existsSync(path.join(v, 'sql-wasm.wasm'))) return { js: fs.readFileSync(path.join(v, 'sql-wasm.js'), 'utf8'), wasm: fs.readFileSync(path.join(v, 'sql-wasm.wasm')).toString('base64') };
   return null;
 })();
 // h5p@1: a typed runtime (src/runtimes/h5p) inside noema-core.js, like wasm-module@1, and the app's own H5P player (skill zip:
 // activity_host/h5p/player.js; repository: engine/vendor/h5p/<version>/player.js)
-const playerPath = [path.join(srcDir, 'h5p', 'player.js'), path.join(srcDir, '..', 'vendor', 'h5p', '3.8.2', 'player.js')].find(f => fs.existsSync(f));
+const playerPath = [hostFile(path.join('h5p', 'player.js'), path.join(VENDOR, 'h5p', '3.8.2', 'player.js'))].find(f => fs.existsSync(f));
 const H5POK = WASMOK && !!playerPath;
 // the game kits of minigames ("kits", docs/INTERACTIVE_GAMEKIT.md): the app's own files (skill zip: activity_host/gamekit/;
 // repository: engine/vendor/gamekit/<version>/), inlined in the page; the runtime puts them in the frame
-const kitDir = [path.join(srcDir, 'gamekit'), path.join(srcDir, '..', 'vendor', 'gamekit', '1')].find(d => fs.existsSync(path.join(d, 'kit-game.js')));
+const kitDir = [hostFile('gamekit', path.join(VENDOR, 'gamekit', '1'))].find(d => fs.existsSync(path.join(d, 'kit-game.js')));
 const KITFILES = kitDir && items.some(a => Array.isArray(a.kits) && a.kits.length) ? ['game', 'physics2d', 'three', 'physics3d', 'jolt'].map(f => path.join(kitDir, `kit-${f}.js`)).filter(f => fs.existsSync(f)) : [];
 const OWN = (() => { try { return rj(path.join(SDIR, 'subject.json')).language || 'en'; } catch (e) { return 'en'; } })();
 // the host words of sim-spec@1 in the language of each run, as the app shows them: activity_host/host_words.json in the skill
 // (built from i18n/engine: every UI language, Claude's drafts where no reviewed word exists), the catalogs themselves in the
 // repository; English (below) where neither has the word
 const HOSTW = (() => {
-  const f = path.join(srcDir, 'host_words.json');
-  if (fs.existsSync(f)) try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { /* the English words */ }
-  const dir = path.join(srcDir, '..', '..', 'i18n', 'engine'), out = {};
+  const f = path.join(HOST_DIR, 'host_words.json');
+  if (IN_ZIP && fs.existsSync(f)) try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { /* the English words */ }
+  const dir = path.join(REPO, 'i18n', 'engine'), out = {};
   const msgs = g => { try { return Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(g, 'utf8'))).filter(([k]) => /^engine\.(act\.|common\.size)/.test(k))); } catch (e) { return {}; } };
   if (fs.existsSync(dir)) for (const g of fs.readdirSync(path.join(dir, 'drafts')).filter(x => x.endsWith('.arb'))) { const loc = g.slice(0, -4); out[loc] = { ...msgs(path.join(dir, 'drafts', g)), ...msgs(path.join(dir, g)) }; }
   return out;

@@ -2,7 +2,8 @@
  * The AI providers' adapters (src/adapters/claude, src/adapters/gemini) behind the app's AI port: their code is the lazy
  * piece build/ai.js (src/composition/ai-piece.ts), run the first time an AI is asked something (no first paint needs it;
  * P4 review 1 R5). The factory hands out an AI at once (its provider is known); its calls load the piece first, and a piece
- * that does not load answers `compute.unavailable` (a later call tries again).
+ * that does not load answers `piece.unavailable` (the learner reads loader.piece.unavailable; a later call tries again), or
+ * `piece.stale` when it is of another build than the page's build/app.js.
  */
 import type { ClaudeOptions } from '../adapters/claude/index.ts';
 import type { GeminiOptions } from '../adapters/gemini/index.ts';
@@ -45,7 +46,12 @@ export function lazyAiFactory(load: () => Promise<AiPiece>, o: LazyAiOptions): A
         a = await ai();
       } catch (e) {
         made = null; // a failed load may be tried again
-        return err(new NoemaError('compute.unavailable', 'the AI adapters (build/ai.js) did not load', { cause: e }));
+        const why = NoemaError.from(e, 'piece.unavailable');
+        return err(
+          why.code === 'piece.stale'
+            ? why
+            : new NoemaError('piece.unavailable', `the AI adapters (build/ai.js) did not load: ${why.message}`, { cause: e }),
+        );
       }
       return f(a);
     };

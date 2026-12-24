@@ -1,5 +1,5 @@
 /* the 👁 file preview (src/features/viewer/ui).
-   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
    in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
 /* 👁 file preview (src/features/viewer/ui) */
 .vw-ov {

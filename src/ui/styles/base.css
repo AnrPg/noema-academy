@@ -1,4 +1,4 @@
-/* ---------- the page's base styles: elements, the classic screens' classes, the drawer, windows and toasts. Part of engine/engine.css at the place of the former engine/src/10_base.css, first (tools/build.py ENGINE_CSS_AT) ---------- */
+/* ---------- the page's base styles: elements, the classic screens' classes, the drawer, windows and toasts. Part of engine/engine.css at the place of the former engine/src/10_base.css, first (tools/build.py ENGINE_CSS) ---------- */
 /* the tokens (colours, fonts, radius, shadow …) are engine/tokens.css, generated from src/ui/tokens/ (tools/tokens.mjs) */
 * {
   box-sizing: border-box;

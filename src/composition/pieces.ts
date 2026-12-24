@@ -11,7 +11,9 @@ const pieceUrlNextTo = (script: string | undefined, name: string): string | null
 
 /**
  * Runs the lazy piece build/<name>.js once (the file next to app.js or ui.js) and hands over what it
- * left on globalThis[key] (src/composition/engines.ts, src/composition/contracts.ts).
+ * left on globalThis[key] (src/composition/engines.ts, src/composition/contracts.ts). A piece that is not there answers
+ * `piece.unavailable`; a piece that refuses to run (its first lines threw: e.g. `piece.stale`, built for another build/app.js
+ * than the page's, tools/esbuild.mjs uiShared) answers with the error it threw.
  */
 export function pieceLoader<T>(script: string | undefined, name: string, key: string): () => Promise<T> {
   const url = pieceUrlNextTo(script, name),
@@ -21,28 +23,40 @@ export function pieceLoader<T>(script: string | undefined, name: string, key: st
   return () =>
     (loading ??= new Promise<T>((resolve, reject) => {
       const doc = (globalThis as { document?: Document }).document;
-      const settle = (): void => {
-        const p = left();
-        if (p) resolve(p);
-        else reject(new NoemaError('compute.unavailable', `${file} did not load`));
-      };
       if (left()) {
-        settle();
+        resolve(left() as T);
         return;
       }
       if (!doc) {
-        reject(new NoemaError('compute.unavailable', `no page to load ${file} into`));
+        reject(new NoemaError('piece.unavailable', `no page to load ${file} into`));
         return;
       }
       if (!url) {
-        reject(new NoemaError('compute.unavailable', `${file} cannot be located`));
+        reject(new NoemaError('piece.unavailable', `${file} cannot be located`));
         return;
       }
       const s = doc.createElement('script');
+      // what the piece's own code threw while it ran (the page's error event names the script it came from)
+      const page = globalThis as { addEventListener?: Window['addEventListener']; removeEventListener?: Window['removeEventListener'] };
+      let thrown: unknown = null;
+      const onError = (ev: ErrorEvent): void => {
+        if (ev.filename === s.src) thrown = ev.error ?? ev.message;
+      };
+      page.addEventListener?.('error', onError);
+      const settle = (): void => {
+        page.removeEventListener?.('error', onError);
+        const p = left();
+        if (p) resolve(p);
+        else
+          reject(
+            thrown == null ? new NoemaError('piece.unavailable', `${file} did not load`) : NoemaError.from(thrown, 'piece.unavailable'),
+          );
+      };
       s.src = url;
       s.onload = settle;
       s.onerror = () => {
-        reject(new NoemaError('compute.unavailable', `${file} could not be loaded`));
+        page.removeEventListener?.('error', onError);
+        reject(new NoemaError('piece.unavailable', `${file} could not be loaded`));
       };
       doc.head.append(s);
     }).catch((e: unknown) => {

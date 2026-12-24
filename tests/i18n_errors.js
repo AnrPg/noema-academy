@@ -1,5 +1,5 @@
 /* The error-code contract and the account e-mails (docs/i18n.md §6), in Node — no browser, no network, no real account:
-   • NoemaCloud and NoemaCore.sourceFiles (build/app.js: src/composition/cloud.ts, source-files.ts), NoemaCore.ai.llm / NoemaClaude (src/composition/ai.ts) throw errors with .code/.params whose English catalog
+   • NoemaCloud and NoemaCore.sourceFiles (build/app.js: src/composition/cloud.ts, source-files.ts), NoemaCore.ai.llm / NoemaClaude (src/composition/ai.ts; their adapters are the lazy build/ai.js, run here after build/app.js) throw errors with .code/.params whose English catalog
      text is exactly their .message, and NoemaI18n.err() turns them into the UI language;
    • Supabase Auth answers (new error_code, older messages, HTTP status, network) → err.auth.*; the UI language goes to
      user_metadata.locale at sign-up and once per page when it differs;
@@ -22,7 +22,7 @@ function boot({ languages = ['en'], files = [], route = () => J(404, {}) } = {})
   w.window = w; w.NOEMA_CONFIG = {}; w.store = store; w.sent = sent;
   w.fetch = async (url, init = {}) => { sent.push({ url: String(url), init }); const r = await route(String(url), init); if (r instanceof Error) throw r; return r; };
   vm.createContext(w);
-  for (const f of ['engine/vendor/intl-messageformat.iife.js', 'build/app.js', 'engine/i18n/en.js', 'engine/i18n/el.js', 'engine/i18n/ru.js', 'engine/i18n/fr.js', ...files]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
+  for (const f of ['engine/vendor/intl-messageformat.iife.js', 'build/app.js', 'build/ai.js', 'engine/i18n/en.js', 'engine/i18n/el.js', 'engine/i18n/ru.js', 'engine/i18n/fr.js', ...files]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
   return w;
 }
 const J = (status, body, headers = {}) => new Response(body === undefined ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -32,9 +32,12 @@ const catch_ = async p => { try { await p; return null; } catch (e) { return e; 
     enParams: params as an English reader gets them (a translated nested reason). */
 const seen = new Set();
 const SERVER_WORDS = new Set(['auth.session_expired', 'auth.server', 'cloud.schema_old', 'cloud.permission', 'cloud.too_large', 'cloud.rate_limit', 'cloud.server']);
+let aiSection = false;   // the AI cases: an unloaded piece (build/ai.js) must fail them, not pass as “no catalog entry”
+const NOT_LOADED = new Set(['compute.unavailable', 'piece.unavailable', 'piece.stale']);
 function contract(w, e, what, enParams) {
   const I = w.NoemaI18n, code = e && e.code;
   if (!code) return ok(false, what + ': no code (' + (e && e.message) + ')');
+  if (aiSection && NOT_LOADED.has(code)) return ok(false, `${what}: ${code} — the AI adapters did not load (${e.message})`);
   seen.add(code);
   const has = I.has('err.' + code, 'en'), en = has ? I.t('err.' + code, enParams || e.params || {}, 'en') : null;
   if (SERVER_WORDS.has(code)) return ok(has && I.err(e) === I.t('err.' + code, e.params || {}) && I.err(e) !== e.message, `${what}: ${code} → “${I.err(e)}” (.message keeps the server’s “${e.message}”)`);
@@ -113,7 +116,7 @@ function contract(w, e, what, enParams) {
   ok(puts().length === 2 && JSON.parse(puts()[1].init.body).data.locale === 'el', 'the UI language changes → sent once more (el)');
 
   console.log('AI providers → err.ai.* (NoemaCore.ai.llm, NoemaClaude: src/features/ai, src/adapters/claude, src/adapters/gemini)');
-  let ai = null;
+  let ai = null; aiSection = true;
   const w3 = boot({ languages: ['ru'], files: ['build/pack-builder.js'], route: (url, init) => ai(url, init) });
   const L = w3.NoemaCore.ai.llm, CL = w3.NoemaClaude;
   e = await catch_(L.json({ acc: 'a1', prompt: 'x', schema: {} })); contract(w3, e, 'no key at all');
@@ -139,6 +142,7 @@ function contract(w, e, what, enParams) {
   ai = () => J(415, { error: { code: 'img.no_main_picture', params: {}, message: 'this page has no main picture — give the image file url' } });
   e = await catch_(CL.webImage('https://pics.example.org/page')); ok(/no main picture/.test(e.message) && e.params.detail === w3.NoemaI18n.t('err.img.no_main_picture'), 'a picture through /api/img answering JSON');
 
+  aiSection = false;
   console.log('source files and packages → err.files.* (NoemaCore.sourceFiles: src/features/source-files)');
   w3.JSZip = { loadAsync: async () => { throw new Error('bad zip'); } };
   contract(w3, await catch_(w3.NoemaCore.sourceFiles.readBundle(new Blob(['x']))), 'not a zip');

@@ -15,7 +15,7 @@ function door(): { spec(): Promise<AuthoringSpec> } {
 
 test('NoemaCore.authoring.spec(): without the piece and without a page it fails with a coded error', async () => {
   Reflect.deleteProperty(g, AUTHORING_PIECE_KEY);
-  await assert.rejects(door().spec(), (e: unknown) => e instanceof NoemaError && e.code === 'compute.unavailable');
+  await assert.rejects(door().spec(), (e: unknown) => e instanceof NoemaError && e.code === 'piece.unavailable');
 });
 
 test('NoemaCore.authoring.spec(): the texts the piece left, the same object every time', async () => {

@@ -1,4 +1,4 @@
-/* Part of engine/engine.css at the place of the former engine/src/33_workshop.css (tools/build.py ENGINE_CSS_AT). */
+/* Part of engine/engine.css at the place of the former engine/src/33_workshop.css (tools/build.py ENGINE_CSS). */
 /* The code workshop (#/playground, src/composition/workshop-screen.ts; docs/UI_MAP.md "Code workshop"): pale and quiet. The side
    list of projects, files and examples beside the editor from 840 px of the page's width, folded into one button below it; the
    editor and the output side by side from 640 px, the output under the editor below it. Nothing scrolls sideways at 320 px: only

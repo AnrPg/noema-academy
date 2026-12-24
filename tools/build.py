@@ -133,9 +133,20 @@ ENGINE_CSS = (
     'src/ui/styles/rtl.css',
     'src/ui/styles/fit.css',
 )
+def engine_css_dirs():
+    """The folders whose files make `python3 tools/build.py engine`: every sheet of ENGINE_CSS and of the runtimes, the language
+    courses' UI (engine/lang, src/ui/screens/languages/css) and the catalogs (i18n) — what `npm run dev` watches (tools/dev.mjs)."""
+    dirs = {os.path.dirname(v) for v in ENGINE_CSS} | {'src/runtimes', 'engine/lang', 'src/ui/screens/languages/css', 'i18n'}
+    return sorted(dirs)
+
 ACTIVITIES_CSS = 'src/features/activities/ui/activities.css'   # also the skill's activity host's sheet (the pack builder's zip)
 
 def build_engine():
+    # older builds wrote engine/engine.js from engine/src/ (both gone, P4): a checkout built before keeps no stale copy
+    stale = os.path.join(ENGINE, 'engine.js')
+    if os.path.exists(stale): os.remove(stale)
+    old_src = os.path.join(ENGINE, 'src')
+    if os.path.isdir(old_src) and not os.listdir(old_src): os.rmdir(old_src)
     wt(os.path.join(ENGINE, 'activity_author_schemas.js'), author_schemas_js())
     # the UI catalogs: i18n/<component>/<locale>.arb → engine/i18n/<locale>.js (docs/i18n.md)
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'i18n', 'build.js')], check=True)
@@ -718,6 +729,7 @@ def build_img_function(out_dir):
     print('img →', os.path.relpath(out, ROOT))
 
 if __name__ == '__main__':
+    if '--engine-css-dirs' in args: print('\n'.join(engine_css_dirs())); sys.exit(0)   # (tools/dev.mjs: what to watch)
     if '--author-schemas' in args: sys.stdout.write(author_schemas_js()); sys.exit(0)   # (tests/activity_author.js: is the copy current?)
     build_contracts()   # first: src/contracts/validate.ts and the types are generated, and the TypeScript bundles import them
     run_esbuild()

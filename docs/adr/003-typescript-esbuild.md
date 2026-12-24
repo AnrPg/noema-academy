@@ -44,8 +44,7 @@ The new core must be type-checked strictly, so that a missing case, an unchecked
 
 - The tests need no transpiler, no Jest and no ts-node. A contributor needs Node ≥ 22.
 - A syntax that the type stripper cannot erase is rejected at test time, so the rules above are enforced in practice.
-- Generated files are in git. CI must check that `build/app.js` and `build/worker.js` match `npm run build`,
-  the same way it checks `engine/engine.js` (toolkit area).
+- Generated files are in git. CI must check that `build/app.js` and `build/worker.js` match `npm run build`.
 - esbuild does not type-check. `npm run typecheck` is a separate step of `npm run check` and CI.
 
 ## Alternatives

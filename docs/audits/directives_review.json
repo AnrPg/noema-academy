@@ -423,6 +423,8 @@
   "ARCHITECTURE:312867ee": "P4 review 1 R5 (owner rule: replace and delete old code, 2026-11-07): build/study.js reads Lit from build/ui.js now",
   "TECH_DEBT:1eb544b5": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
   "TECH_DEBT:4c0982de": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
-  "INTERACTIVE_H5P:6efdc6cf": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)"
+  "INTERACTIVE_H5P:6efdc6cf": "P4 review 1 R2 (owner rule: replace and delete old code, 2026-11-07)",
+  "TECH_DEBT:e201a07c": "P4 review 2 S8: the names of the current code",
+  "TECH_DEBT:2e732f73": "P4 review 2 S8: the names of the current code"
  }
 }

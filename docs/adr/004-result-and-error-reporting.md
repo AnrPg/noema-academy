@@ -42,6 +42,11 @@ nothing in the code held to it as a type.
   `storage.quota` report with `notify`. The reporter maps that code to the catalog key `loader.storage.full`, so the
   learner sees the same words as before, in the same live region `#noema-alert`. The DOM event and its listener are
   deleted.
+- **Internal codes the learner is told about** have a catalog key in `NOTICE_KEYS` (`src/kernel/errors.ts`): the reporter's
+  notice and `i18n.err(e)` both show it, and the English `.message` keeps the details for the journal. A lazy piece that
+  does not load is `piece.unavailable` (`loader.piece.unavailable`); a piece of another build than the page's
+  `build/app.js` or `build/ui.js` refuses to run with `piece.stale` (`loader.piece.stale`: reload the page). P4 review 2
+  S3, S4.
 - **No empty catch.** A caught failure is reported, or it carries a comment that says why ignoring it is right. Two
   examples of such comments:
   - "a language this browser cannot name: the code is shown instead";

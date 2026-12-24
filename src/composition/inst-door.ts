@@ -8,6 +8,7 @@
  * and the page, which signs its calls to noema-api with the Supabase session (NoemaCloud.token()).
  */
 import { pieceLoader } from './pieces.ts';
+import { shareTable } from './shared-stamps.ts';
 import { UI_SHARED, UI_SHARED_KEY } from './ui-shared.ts';
 
 /** Where build/inst.js leaves its module (src/composition/inst-piece.ts). */
@@ -64,7 +65,7 @@ export const instOn = (cfg: InstWindow['NOEMA_CONFIG']): boolean => cfg?.institu
 
 export function instDoor(win: InstWindow & Window, script: string | undefined, shell: InstShell): boolean {
   if (!instOn(win.NOEMA_CONFIG)) return false;
-  (globalThis as Record<string, unknown>)[UI_SHARED_KEY] ??= UI_SHARED;
+  shareTable(UI_SHARED_KEY, UI_SHARED);
   const load = pieceLoader<InstPiece>(script, 'inst', INST_PIECE_KEY);
   const T = (k: string): string => win.NoemaCore?.i18nRuntime?.t(k) ?? k;
   const person = (): string | null => win.NoemaCore?.cloud?.session?.()?.user?.id ?? null;

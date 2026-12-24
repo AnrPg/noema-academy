@@ -1,4 +1,4 @@
-/* ---------- part of engine/engine.css at the place of the former engine/src/97_rtl.css (tools/build.py ENGINE_CSS_AT) ---------- */
+/* ---------- part of engine/engine.css at the place of the former engine/src/97_rtl.css (tools/build.py ENGINE_CSS) ---------- */
 /* ---------- right-to-left interfaces (docs/i18n.md §5: logical properties everywhere; here what they cannot say) ---------- */
 /* the Han font follows the UI locale (the font stacks end in var(--noema-cjk, 'Noto Sans SC'); fonts/scripts.css) */
 :root[data-ui-locale='zh-Hant'] {

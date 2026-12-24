@@ -2,11 +2,12 @@
 
    1. python3 tools/build.py --no-validate: the generated files the page loads (engine.css, the UI catalogs, the packs, the registry …);
    2. the TypeScript bundles (tools/esbuild.mjs) in watch mode;
-   3. a change in engine/src, engine/lang or i18n rebuilds the engine (build.py engine), a change in library/ or accounts/ the
-      packs (build.py --no-validate); every rebuild reloads the open page;
+   3. a change in a folder of engine.css's sheets (tools/build.py ENGINE_CSS, the runtimes' sheets), engine/lang or i18n rebuilds
+      the engine (build.py engine; the folders: build.py --engine-css-dirs), a change in library/ or accounts/ the packs
+      (build.py --no-validate); every rebuild reloads the open page;
    4. serves the repo the way the website is served (tools/serve.mjs).
    Usage: npm run dev [-- --port 8080 --host 127.0.0.1] */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { watch as fsWatch } from 'node:fs';
 import path from 'node:path';
 import { ROOT, watch as esWatch } from './esbuild.mjs';
@@ -46,10 +47,13 @@ function rebuildOn(dirs, args, label) {
     if (again) { again = false; void run(); }
   };
   for (const d of dirs) {
-    try { fsWatch(path.join(ROOT, d), { recursive: true }, (ev, f) => { if (f && GENERATED.test(path.basename(f))) return; clearTimeout(timer); timer = setTimeout(run, 200); }); }
+    const cssOnly = d.startsWith('src/');   // (in src/, only the sheets: esbuild's watch rebuilds the TypeScript)
+    try { fsWatch(path.join(ROOT, d), { recursive: true }, (ev, f) => { if (f && (GENERATED.test(path.basename(f)) || (cssOnly && !f.endsWith('.css')))) return; clearTimeout(timer); timer = setTimeout(run, 200); }); }
     catch (e) { console.warn(`dev: not watching ${d} (${e.message})`); }
   }
 }
-rebuildOn(['engine/lang', 'i18n', 'src/features/activities/ui', 'src/features/study/ui/css', 'src/ui/styles'], ['engine'], 'engine');   // (the src/ folders: their .css is part of engine.css, tools/build.py ENGINE_CSS)
+// every folder that makes up engine.css (tools/build.py ENGINE_CSS and the runtimes' sheets), the language UI and the catalogs
+const ENGINE_DIRS = execFileSync(PY, [path.join(ROOT, 'tools', 'build.py'), '--engine-css-dirs'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+rebuildOn(ENGINE_DIRS, ['engine'], 'engine');
 rebuildOn(['library/subjects', 'library/languages', 'accounts'], ['--no-validate'], 'packs');
 console.log(`dev: ${server.url}/  (Ctrl+C to stop)`);

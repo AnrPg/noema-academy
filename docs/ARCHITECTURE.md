@@ -330,6 +330,11 @@ bundles use too). `build/ui.js` (`shared: 'app'`) and every lazy piece built wit
 those modules from there instead of bundling them again (the esbuild plugin `uiShared`), so an error made in a piece is
 `instanceof` the app's `NoemaError` and keeps its `retryable`; a `shared: 'ui'` piece (the study pages, the account pages, the
 screens' pieces) also reads Lit and the kit from `build/ui.js` (§6.5). A piece with its own Lit (`build/community.js`) keeps it.
+Each table carries the build's stamp (a hash of its keys and of each module's bundled code, `tools/esbuild.mjs`
+`sharedStamps`, `build/manifest.json` `sharedStamps`): its owner puts it beside the table (`globalThis.__noemaAppSharedStamp`,
+`src/composition/shared-stamps.ts`), and a piece refuses to run beside an owner of another stamp, a cached older `build/app.js`
+under a newer piece, with the code `piece.stale` (the learner reads "reload the page"), as `build/workshop.js` refuses
+another build's `build/runtimes.js`.
 
 The learning log checks every event it reads or makes, and it opens before the first screen: its contract
 (`noema.events.v1#event`, `tools/contracts.mjs` `START_CONTRACTS`) is compiled a second time into
@@ -339,6 +344,7 @@ The learning log checks every event it reads or makes, and it opens before the f
 A piece is a classic script: the page adds it as `<script src>` next to `build/app.js` (`pieceLoader` in
 `src/composition/pieces.ts`), always by URL. The piece hands its module over on
 `globalThis.__noema<Name>Piece`. A failed load (offline before the service worker has cached it) is tried again on the next ask.
+Such a load answers `piece.unavailable`, and a piece whose first lines threw (a refusal such as `piece.stale`) answers what it threw.
 `tools/esbuild.mjs` holds `build/app.js` to 480 KB, so a change that pulls the engines or the validators back into the start
 path fails the build. `build/harness.js` (one activity without the app) and the Node bundles keep the whole library inline.
 

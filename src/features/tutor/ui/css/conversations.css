@@ -1,5 +1,5 @@
 /* the conversations window (src/features/tutor/ui/conversations.ts).
-   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
    in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
 /* a window in the middle of the screen: the conversations with the tutor, every subject grouped by Roadmap and step (shell.js convos) */
 .ns-modal.ns-mdwin {

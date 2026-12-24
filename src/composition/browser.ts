@@ -48,6 +48,7 @@ import { LEARNER_PIECE, LEARNER_PIECE_KEY, learnerLoopBridge } from './learner-d
 import type { LearnerPiece } from './learner-loop.ts';
 import { ROADMAP_SERVICES_PIECE, ROADMAP_SERVICES_PIECE_KEY, type RoadmapServicesPiece } from './roadmap-services-door.ts';
 import { APP_SHARED, APP_SHARED_KEY } from './app-shared.ts';
+import { shareTable } from './shared-stamps.ts';
 import { registerRoadmapServices, ROADMAP_CURRICULUM, ROADMAP_EVENTS, ROADMAP_SERVICES, roadmapsSurface } from './roadmaps.ts';
 import { bridgesBridge } from './bridges.ts';
 import { mtBridge } from './translation.ts';
@@ -452,7 +453,7 @@ export function start(page: PageLike & object = globalThis as PageLike & object)
   if (existing) return existing;
   const script = page.document?.currentScript?.src;
   // the modules build/app.js shares with build/ui.js and the lazy pieces (src/composition/app-shared.ts): there before they run
-  if (!(APP_SHARED_KEY in page)) Object.defineProperty(page, APP_SHARED_KEY, { value: APP_SHARED, enumerable: false });
+  shareTable(APP_SHARED_KEY, APP_SHARED, page);
   const container = createAppContainer(page, workerUrlNextTo(script), [], script);
   const core = buildBridge(container, BRIDGE_EXTENSIONS);
   Object.defineProperty(page, 'NoemaCore', { value: core, writable: false, enumerable: false, configurable: false });

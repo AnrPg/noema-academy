@@ -1,5 +1,5 @@
 /* the tutor: the sheet / side panel, its conversation.
-   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   Part of engine/engine.css at the place of the former engine/src/95_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
    in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
 /* the tutor: a sheet (phones) / a side panel (wide), with the character's face */
 body.ns-on .drawer {

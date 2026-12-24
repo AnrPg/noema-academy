@@ -1,5 +1,5 @@
 /* help: the ⓘ tooltips, collapsible sections, guides, the setup banner.
-   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS_AT): one cascade, the rules
+   Part of engine/engine.css at the place of the former engine/src/30_shell.css (tools/build.py ENGINE_CSS): one cascade, the rules
    in their old order. Values that are the same for every character use the design tokens (src/ui/tokens). */
 /* ---------- help: tooltips, collapsible sections, guides, setup banner ---------- */
 /* the ⓘ: an 18 px disc in a 24 px target (WCAG 2.5.8): the transparent border is the extra room, the negative margin keeps the line as it was */

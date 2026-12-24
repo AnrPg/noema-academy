@@ -7,7 +7,7 @@
  *    UI shows `i18n.err(e)` — the words in the learner's language. The list below is that table; a unit test keeps them equal.
  *  • INTERNAL codes name failures the code handles itself (a full storage, a refused compare-and-swap, a timed-out job).
  *    They have no catalog entry and are never shown as they are: where the learner must hear about one, the ErrorReporter
- *    maps it to a catalog key (NOTICE_KEYS in src/adapters/local/error-reporter.ts).
+ *    maps it to a catalog key (NOTICE_KEYS below), and so does `i18n.err(e)`.
  * Rules (as for §6): a code is never renamed, removed or reused for another meaning; params may be added, never removed.
  */
 import { textOf } from './text.ts';
@@ -134,6 +134,8 @@ export const INTERNAL_ERROR_CODES = [
   'compute.failed', // the job's handler threw
   'compute.unavailable', // no Worker could be started (the inline fallback runs instead)
   'ui.unavailable', // a bundle of screens (build/lang-activities.js) could not be loaded into the page
+  'piece.unavailable', // a lazy piece of the page (build/<name>.js: the AI adapters, a screen) could not be loaded (offline, a blocked script)
+  'piece.stale', // a lazy piece of another build than the page's build/app.js or build/ui.js (a deploy while the tab was open): reload
   'ai.unsupported', // the provider cannot do what the request asks (e.g. tools on a model without tools)
   'hlc.drift', // a remote hybrid-clock time is too far ahead of this device's clock
   'hlc.invalid', // a hybrid-clock time stamp that cannot be read
@@ -178,6 +180,15 @@ export const INTERNAL_ERROR_CODES = [
   'tool.denied', // the tool (AWS…) refused the learner's credential or its permissions (docs/adr/057)
   'tool.unreachable', // the tool's endpoint did not answer (LocalStack not running, the network) (docs/adr/057)
 ] as const;
+
+/** Internal codes the learner may be told about, and the catalog key of the words (the ErrorReporter's notice and
+    `i18n.err(e)` both show it; the error's English `.message` keeps the details for the journal). */
+export const NOTICE_KEYS: Readonly<Partial<Record<string, string>>> = Object.freeze({
+  'storage.quota': 'loader.storage.full',
+  'languages.unavailable': 'loader.languages.unavailable',
+  'piece.unavailable': 'loader.piece.unavailable',
+  'piece.stale': 'loader.piece.stale',
+});
 
 export type UserErrorCode = (typeof USER_ERROR_CODES)[number];
 export type InternalErrorCode = (typeof INTERNAL_ERROR_CODES)[number];

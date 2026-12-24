@@ -154,16 +154,16 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `docs/INTERACTIVE_SIMEXPR.md` | 7,031 | 1,757 | when the agent reads it (skill references/, connector guide) | 69 | 31 |  |
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
-| `docs/ARCHITECTURE.md` | 80,362 | 20,090 | not shipped to agents (repository docs) | 474 | 213 |  |
-| `docs/i18n.md` | 62,104 | 15,526 | not shipped to agents (repository docs) | 432 | 257 |  |
+| `docs/ARCHITECTURE.md` | 81,019 | 20,254 | not shipped to agents (repository docs) | 476 | 215 |  |
+| `docs/i18n.md` | 62,428 | 15,607 | not shipped to agents (repository docs) | 434 | 258 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/UI_MAP.md` | 37,572 | 9,393 | not shipped to agents (repository docs) | 294 | 115 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,763 | 8,190 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TOOL_TASKS.md` | 31,073 | 7,768 | not shipped to agents (repository docs) | 241 | 124 |  |
-| `docs/TECH_DEBT.md` | 25,500 | 6,375 | not shipped to agents (repository docs) | 149 | 95 |  |
+| `docs/TECH_DEBT.md` | 25,494 | 6,373 | not shipped to agents (repository docs) | 149 | 95 |  |
 | `docs/API_SERVER.md` | 22,759 | 5,689 | not shipped to agents (repository docs) | 136 | 74 |  |
 | `docs/TUTOR_MODE.md` | 19,226 | 4,806 | not shipped to agents (repository docs) | 133 | 79 |  |
-| `docs/SYNC.md` | 17,148 | 4,287 | not shipped to agents (repository docs) | 125 | 71 |  |
+| `docs/SYNC.md` | 17,606 | 4,401 | not shipped to agents (repository docs) | 127 | 73 |  |
 | `docs/SEARCH.md` | 12,563 | 3,140 | not shipped to agents (repository docs) | 90 | 37 |  |
 | `docs/CONNECTOR_RULES.md` | 11,920 | 2,980 | not shipped to agents (repository docs) | 27 | 17 |  |
 | `docs/RAG.md` | 11,327 | 2,831 | not shipped to agents (repository docs) | 91 | 28 |  |

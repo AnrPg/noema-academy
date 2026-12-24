@@ -1,4 +1,4 @@
-/* Part of engine/engine.css at the place of the former engine/src/20_sources_convos.css (tools/build.py ENGINE_CSS_AT). */
+/* Part of engine/engine.css at the place of the former engine/src/20_sources_convos.css (tools/build.py ENGINE_CSS). */
 /* ---------- v3 additions: sources deck, new badges, filter bar, conversation history, rich markdown ---------- */
 .iconbtn.on {
   background: var(--violet-bg);
