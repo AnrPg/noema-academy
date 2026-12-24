@@ -23,6 +23,8 @@ export interface ExWord {
   readonly lex?: string;
   /** the reading under the word (default false) */
   readonly sub?: boolean;
+  /** a run inside prose (no 🔊 of its own) */
+  readonly inline?: boolean;
 }
 /** A run in a language that is not one of the course's (a note's Persian word): only its lang and dir. */
 export interface ExSpan {

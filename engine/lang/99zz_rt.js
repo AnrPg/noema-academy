@@ -19,12 +19,24 @@ window.NoemaLangUI.rt = Object.freeze({
   // 14_screens.js
   scopeLangs, langAspects, langTools, KNOWN_STATES, courseLang, planFor, COURSE_PORT, screenHash, screenFailed, screenHost,
   screenEl, screenPart,
-  // 50_session.js
-  nodePlan, runSession, addProfiles,
-  // 99_qa.js (until its port)
-  qaPartsDistractors,
+  // 50_session.js: the run on screen (lang-run.ts)
+  showRun, addProfiles,
   // 45_grammar.js: the widgets the other files register for their item types (until their ports)
   WIDGETS, exItem,
+  // 20_cards.js (until its port)
+  conceptTile,
+  // 46_notes.js (until its port)
+  mdView, notesSections, contrastView, contrastL, scriptRuns,
+  // 75_vocab2.js (until its port)
+  sessionDeep, deepenCount, DEEP_LABEL,
+  // 80_poly.js (until its port)
+  todayLangs, polyFnStrip,
+  // 85_prod.js (until its port)
+  tutorRow,
+  // 90_script.js (until its port)
+  scriptSessionSteps, scriptStep,
+  // 98_speech.js (until its port)
+  sessionSpeechItems,
   // 20_cards.js (until its port)
   paramsBlock,
   // 90_script.js (until its port)

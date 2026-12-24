@@ -8,6 +8,8 @@
  */
 import type { CoursePort } from './course.ts';
 import type { ExercisePort } from './exercises.ts';
+import type { GrammarPort } from './grammar.ts';
+import type { RunsPort } from './runs.ts';
 
 /** A course address parsed: #/fn/past/he → { name: 'fn', arg: 'past', arg2: 'he' }; the home is { name: 'home' }. */
 export interface CourseRoute {
@@ -20,6 +22,8 @@ export interface CourseRoute {
 export interface ViewAct {
   readonly label: string;
   readonly icon?: string;
+  /** a second line under the label (the frame's rows) */
+  readonly sub?: string;
   run(): void;
 }
 
@@ -32,4 +36,8 @@ export interface LangScreenPorts {
   readonly course: CoursePort;
   /** the exercises: a model per exercise, its checks (exercises.ts) */
   readonly exercises: ExercisePort;
+  /** the runs: today's session, a lesson's step, grammar practice (runs.ts) */
+  readonly runs: RunsPort;
+  /** the grammar: a function's page and card, the 📐 lanes (grammar.ts) */
+  readonly grammar: GrammarPort;
 }

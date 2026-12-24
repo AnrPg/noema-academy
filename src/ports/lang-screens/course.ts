@@ -319,17 +319,19 @@ export interface PeculiarPage {
   }[];
 }
 
-/** A lesson's page below its head; the course's own parts (grammar cards, the overview, word tiles) come as nodes. */
+/** A lesson's page below its head; the tiles of its words and the tutor's row are the course's own parts, handed over as nodes. */
 export interface LessonPage {
   readonly lang: CourseLang;
   readonly rail: RailModel | null;
-  /** D22: the theory, once the words are done (null: not yet) */
-  readonly theory: { readonly overview: Node | null; readonly cards: readonly Node[] } | null;
+  /** D22: the theory, once the words are done (null: not yet): the four types first (S00), then its points with their titles */
+  readonly theory: { readonly overview: boolean; readonly cards: readonly PointTile[] } | null;
   /** the points the other languages learn at the same step (D10) */
   readonly extra: readonly { readonly code: string; readonly flag: string; readonly fns: readonly PointTile[] }[];
   readonly words: { readonly n: string; readonly tiles: readonly Node[] } | null;
   /** the tutor's buttons for the lesson (engine/lang/85_prod.js), under its head */
   readonly tutor?: Node | null;
+  /** what waits in the frame's ⋮: Deepen, the line under foreign words */
+  readonly acts: readonly ViewAct[];
 }
 
 /** The end of a lesson's run. */

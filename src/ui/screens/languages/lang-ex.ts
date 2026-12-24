@@ -50,7 +50,14 @@ export function exText(port: WordPort | null, text: ExText): unknown[] {
     if (typeof p === 'string') return p;
     if (isNode(p)) return p;
     if ('w' in p)
-      return html`<noema-lang-word .port=${port} code=${p.lang} text=${p.w} lex=${p.lex ?? ''} .sub=${!!p.sub}></noema-lang-word>`;
+      return html`<noema-lang-word
+        .port=${port}
+        code=${p.lang}
+        text=${p.w}
+        lex=${p.lex ?? ''}
+        .sub=${!!p.sub}
+        data-inline=${p.inline ? '1' : nothing}
+      ></noema-lang-word>`;
     if ('span' in p) return html`<span lang=${p.lang} dir=${p.dir}>${p.span}</span>`;
     if ('b' in p) return html`<b>${p.b}</b>`;
     if ('open' in p)
@@ -632,7 +639,7 @@ export class NoemaLangEx extends NoemaScreen {
     if (m.task.startsWith('x-')) return this.#body(m);
     return html`<div
       class=${'lx-ex ' + m.cls}
-      data-kind=${m.kind}
+      data-kind=${this.data['kind'] ?? m.kind}
       data-lang=${m.lang}
       data-lex=${m.lex ?? nothing}
       data-given=${given}
