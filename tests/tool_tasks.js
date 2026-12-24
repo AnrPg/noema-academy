@@ -214,12 +214,13 @@ const noSideways = p => p.evaluate(() => {
 });
 const text = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText : ''; }, sel);
 const fsText = p => text(p, '.tt-fs');
-const clickText = async (p, sel, words) => {
+const clickText = async (p, sel, words, { during = false } = {}) => {
   const loc = p.locator(sel, { hasText: words }).first();
   await loc.click();
   // a check runs on: wait for it to end (its button is aria-disabled while it runs), so the next read is of its own result, not
-  // the one before it still on screen, and a redraw at its end cannot close a menu opened next (a busy CI runner showed both)
-  if (/^Check|Done, check/.test(words)) await idle(p);
+  // the one before it still on screen, and a redraw at its end cannot close a menu opened next (a busy CI runner showed both);
+  // `during` reads the screen while the check still runs (U3)
+  if (!during && /^Check|Done, check/.test(words)) await idle(p);
 };
 const idle = p => p.waitForFunction(() => !document.querySelector('.tt-fs [aria-disabled="true"], .tt-box [aria-disabled="true"]'), null, { timeout: 20000 });
 /** a screenshot with the pointer out of the way (a hovered button shows its tooltip) */
@@ -318,7 +319,7 @@ async function desktop(browser, base) {
   // the learner does the work; the check passes
   LS.state = DONE;
   LS.delay = 1200;
-  await clickText(p, '.tt-main button', 'Check again');
+  await clickText(p, '.tt-main button', 'Check again', { during: true });
   // while it runs: the earlier result is dimmed and named as the earlier one (U3)
   await p.waitForSelector('.tt-live.stale[aria-busy=true]', { timeout: 3000 }).catch(() => {});
   const during = await p.evaluate(() => ({ stale: !!document.querySelector('.tt-live.stale[aria-busy=true]'), line: document.querySelector('.tt-live .tt-stale')?.innerText || '', heading: !!document.querySelector('.tt-live #tt-v-tt-logs') }));
