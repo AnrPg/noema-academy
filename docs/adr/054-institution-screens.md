@@ -156,3 +156,23 @@ is at its 640 KB budget and `build/ui.js` within 3 KB of its 472 KB.
   packs in words; a grade's outcomes already used in the class are ticked, not typed again; a shared Roadmap is attached
   by pasting its share link (the code in it is taken).
 - A learner excused from an assignment reads "Excused" on the hand-ins and the board, and is not counted as missing.
+
+### The owner's chosen designs: admin (phase 2 screens)
+
+- Settings are read-only rows, each with its value in words; Edit opens that row alone, whose Save sends only that
+  setting at the revision read (a newer revision reads again). Defaults never saved are kept with one press, which
+  marks the setup's first step done.
+- Consent & DPA has two tabs, Agreement and Learners. The learners are a table with a mark per purpose (given, waits for
+  a guardian, withdrawn, none), a card per learner on a phone; their consents are read 50 learners at a time (one
+  `iam.get_consents` each, six at once) until the server lists them in one call. A learner's name opens their consents
+  and the request to a guardian below the table.
+- Retention is one table (what · days · usual, the bounds in an ⓘ) with one Save; the erasure of a member is folded on its
+  own and confirmed by typing a word in the interface language, with the receipt's lookup beside it.
+- The audit log is a timeline by local day, in the order the server pages it; each entry reads time · who · what → about
+  what, with its codes in an ⓘ. The outcome is a row of chips; person and operation are in a fold. The integrity check's
+  result is a pill beside the heading, its details in an ⓘ and said once to a screen reader. A person's name and an
+  action are laid side by side, not joined into a sentence, because a past tense in Greek and Russian agrees with a
+  gender the app does not know.
+- Oversight shows a review card per item: what will happen in words (`inst.admin.oversight.op.<operation>`, else "an
+  assistant's action"), for whom it was asked and when, what an approval changes (folded), and Approve / Reject; the
+  operation's code is in an ⓘ.

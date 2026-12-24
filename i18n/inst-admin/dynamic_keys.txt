@@ -24,3 +24,9 @@ inst.admin.why.code.*   # a reason of iam.explain_access (inst-members.ts)
 inst.admin.rel.kind.*   # a link's kind (inst-members.ts)
 inst.admin.me.correction.*   # a correction's status (inst-me.ts)
 inst.admin.audit.op.*   # an audited operation's words (inst-audit.ts)
+inst.admin.consent.mark.*   # a learner's mark per purpose in the consent table (inst-consent.ts)
+inst.admin.consent.tab.*
+inst.admin.retention.name.*   # a retention category in the table (inst-data.ts)
+inst.admin.audit.who.*   # who did an action in the audit log (inst-audit.ts)
+inst.admin.oversight.op.*   # what an assistant asks, in words (inst-oversight.ts)
+inst.admin.oversight.changes.*
