@@ -57,14 +57,14 @@ export function openTutor(doc: Document, port: PolyProdPort, course: CoursePort,
 }
 
 /** 🔑 how to add a key, where an AI button cannot work yet (the Gemini key stays on this device). */
-class KeyHelp {
+export class KeyHelp {
   saved = false;
-  private readonly host: PolyScreen & { requestUpdate(): void };
-  constructor(host: PolyScreen & { requestUpdate(): void }) {
+  private readonly host: { requestUpdate(): void };
+  constructor(host: { requestUpdate(): void }) {
     this.host = host;
   }
 
-  tpl(P: PolyProdPort, t: (k: string, p?: MessageParams) => string, onSaved?: () => void): TemplateResult {
+  tpl(P: Pick<PolyProdPort, 'saveKey'>, t: (k: string, p?: MessageParams) => string, onSaved?: () => void): TemplateResult {
     if (this.saved) return html`<div class="tiny lx-keyok">✅ ${t('lang.prod.keySaved')}</div>`;
     const how = t('lang.prod.keyHow', { link: '\u0000' }).split('\u0000');
     const save = (e: Event): void => {

@@ -6,7 +6,7 @@
  * draws (the words met before they were taught, a concept's picture: each says so).
  */
 import type { CourseLang, RailModel } from './course.ts';
-import type { ExercisePort } from './exercises.ts';
+import type { ExercisePort, ExModel, ExOwn } from './exercises.ts';
 import type { ViewAct } from './views.ts';
 
 /** Text in the explanation language with runs of a course language's script in it (Arabic, Hebrew, Chinese): each run in
@@ -157,6 +157,29 @@ export interface ConceptBridges {
   }[];
 }
 
+/** 🌐 across your languages, on a word's card: its bridges, and the words of the learner's languages linked to it. */
+export interface WordBridges {
+  /** how many, as the course writes numbers */
+  readonly n: string;
+  readonly bridges: readonly {
+    readonly kind: string;
+    readonly label: string;
+    readonly word: BridgeWord;
+    readonly via: readonly string[];
+    readonly note: Mixed | null;
+  }[];
+  readonly known: readonly {
+    readonly code: string;
+    readonly kind: string;
+    readonly badge: string;
+    /** the language's name */
+    readonly name: string;
+    readonly word: string;
+    readonly dir: 'ltr' | 'rtl';
+    readonly note: Mixed;
+  }[];
+}
+
 /** 🏋️ a polyglot drill (#/poly/<type>[/<function or frame>]). */
 export interface PolyDrill {
   readonly type: string;
@@ -220,6 +243,200 @@ export interface AiReadText {
   readonly kept: number;
   readonly n: number;
 }
+
+/* ---------- the exercises of the polyglot and production items (<noema-lang-polyex>, task x-polyprod of <noema-lang-ex>) ---------- */
+
+/** A piece of such an exercise: text, a word of a course language (its font, direction, reading with `sub`), a bank sentence
+    word by word, a text with runs of a course script, a span of the course sheet (a badge, a language, digits, a word of a
+    language outside the course), an analogue clock, a word to open (🆕), a concept's picture (a Node the course draws). */
+export type PxPiece =
+  | string
+  | { readonly word: string; readonly lang: string; readonly lex?: string; readonly sub?: boolean }
+  | { readonly sent: Sentence }
+  | { readonly mixed: Mixed }
+  | {
+      readonly span: string;
+      readonly text: PxText;
+      readonly lang?: string;
+      readonly dir?: 'ltr' | 'rtl';
+      readonly title?: string;
+      /** data-lang of the span */
+      readonly code?: string;
+    }
+  | { readonly clock: { readonly h: number; readonly m: number }; readonly digits?: string }
+  | { readonly open: string; readonly lang: string; readonly lex: string }
+  | { readonly pic: Node };
+export type PxText = readonly PxPiece[];
+
+/** A line of such an exercise: its class, its text, a small line under it. */
+export interface PxLine {
+  readonly cls: string;
+  readonly text: PxText;
+  readonly note?: PxText;
+  /** the colour of the languages is hidden until the answer (🔤 which language) */
+  readonly hide?: boolean;
+}
+
+/** The learner's AI (their own key on this device): can it answer now, and where the key goes. */
+export interface PxAi {
+  ready(): boolean;
+  saveKey(key: string): void;
+}
+
+/** An AI text checked against the course, and the words it uses. */
+export interface PxChecked {
+  readonly sentence: Sentence;
+  readonly note: WordsNote;
+}
+
+/** The AI could not answer: its message, and whether the key is the matter. */
+export interface PxFail {
+  readonly error: string;
+  readonly key: boolean;
+}
+
+/** The AI's verdict on an open answer (labelled "AI-judged"; the course's answer stays the reference). */
+export interface PxVerdict {
+  readonly verdict: 'correct' | 'acceptable' | 'wrong';
+  readonly feedback: Mixed | null;
+  readonly mistakes: readonly { readonly wrong: string; readonly right: string; readonly why: string }[];
+  readonly corrected: PxChecked | null;
+}
+
+/** The AI's rubric of a composition. */
+export interface PxRubric {
+  readonly aspects: readonly { readonly id: string; readonly score: number | null; readonly comment: string }[];
+  /** the learner's text with the corrections inline (null: none) */
+  readonly marked: readonly (string | { readonly from: string; readonly to: string; readonly why: string })[] | null;
+  readonly corrections: readonly { readonly from: string; readonly to: string; readonly why: string }[];
+  readonly corrected: PxChecked | null;
+  readonly feedback: Mixed | null;
+  /** the aspects average 3 of 5 or more */
+  readonly pass: boolean;
+}
+
+interface PxBase extends ExOwn {
+  readonly task: 'x-polyprod';
+}
+
+/** Choose one: 🔤 which language, 🌉 bridges, numbers, the clock, dates, register, dialogue, questions on a text. */
+export interface PxChoice extends PxBase {
+  readonly w: 'choice';
+  /** the question (lx-q) */
+  readonly ask: PxText | null;
+  readonly prompt: PxLine | null;
+  /** a dialogue: the turn said, its meaning; the learner's turn is the answer */
+  readonly dialog: { readonly turn: PxText; readonly gloss: string | null } | null;
+  /** questions on a text: the text above them, folded on a phone */
+  readonly reader: { readonly lang: string; readonly dir: 'ltr' | 'rtl'; readonly rows: readonly Sentence[] } | null;
+  readonly options: readonly { readonly label: PxText; readonly ok: boolean; readonly value: string }[];
+  readonly fb: { readonly text: PxText; readonly note: PxText | null; readonly list: readonly PxText[] | null };
+}
+
+/** 🔀 the same sentence in another language, built from tiles. */
+export interface PxParallel extends PxBase {
+  readonly w: 'parallel';
+  readonly q: string;
+  readonly source: Sentence;
+  readonly gloss: string;
+  readonly fresh: WordsNote['unlearned'];
+  readonly tiles: readonly string[];
+  readonly size: number;
+  readonly dir: 'ltr' | 'rtl';
+  /** the sentence built, shown after the answer */
+  readonly target: Sentence;
+  check(built: readonly string[]): boolean;
+  /** the tiles placed so far as the language joins them (full: with the end punctuation) */
+  text(built: readonly string[], full: boolean): string;
+}
+
+/** 🧷 the same sentence in several languages: tap the words that say the same. */
+export interface PxAlign extends PxBase {
+  readonly w: 'align';
+  readonly q: string;
+  /** the language whose words lead */
+  readonly pivot: string;
+  /** a line per language (lx-aline) */
+  readonly langLines: readonly {
+    readonly code: string;
+    readonly flag: string;
+    readonly label: string;
+    readonly dir: 'ltr' | 'rtl';
+    /** its tokens (p: punctuation); space: a space before it, as the language joins its words */
+    readonly toks: readonly { readonly i: number; readonly t: string; readonly p: boolean; readonly space: boolean }[];
+  }[];
+  readonly rows: readonly {
+    readonly pivot: number;
+    readonly hits: Readonly<Record<string, readonly number[]>>;
+    /** what the status line says while the row is asked, and after a wrong tap */
+    readonly ask: string;
+    readonly wrong: string;
+    readonly gloss: string;
+    /** the words of the row in every language (the list at the end) */
+    readonly shown: readonly { readonly flag: string; readonly word: PxPiece }[];
+  }[];
+  readonly gloss: string;
+}
+
+/** ⚖️ which of the languages a statement holds for. */
+export interface PxCompare extends PxBase {
+  readonly w: 'compare';
+  readonly q: string;
+  readonly multi: boolean;
+  readonly langs: readonly { readonly code: string; readonly flag: string; readonly label: string }[];
+  readonly statements: readonly { readonly text: Mixed; readonly holds: readonly string[] }[];
+  readonly title: string;
+  readonly why: Mixed;
+}
+
+/** A typed answer: the stored data decide first, the AI only what they do not. */
+export interface PxTypeBox {
+  readonly lang: string;
+  /** the language's name (the input's label) */
+  readonly name: string;
+  readonly dir: 'ltr' | 'rtl';
+  /** the answer: decided by the stored sentence (ok, how, the sentence to show; its words get a production review), or null */
+  answer(typed: string): { readonly how: string; readonly shown: string } | null;
+  /** the course's answer shown when the stored data do not decide (null: there is none) */
+  readonly ref: string | null;
+  /** the learner's words checked against the course (an open answer), or null */
+  readonly vocab: ((typed: string) => PxChecked) | null;
+  judge(typed: string): Promise<PxVerdict | PxFail>;
+  readonly ai: PxAi;
+}
+
+/** ✍️ translate (typed) or rewrite / expand a sentence. */
+export interface PxTyped extends PxBase {
+  readonly w: 'typed';
+  /** translate: data-mode typed */
+  readonly mode: 'translate' | 'rewrite';
+  readonly head: readonly PxLine[];
+  readonly box: PxTypeBox;
+}
+
+/** ✍️ translate with tiles (a beginner's), or type instead. */
+export interface PxTiles extends PxBase {
+  readonly w: 'tiles';
+  /** the tiles: a build exercise of <noema-lang-ex> */
+  readonly build: ExModel;
+  typed(): PxTyped;
+}
+
+/** 📝 guided writing: the words to use, the course's check, the AI's rubric. */
+export interface PxCompose extends PxBase {
+  readonly w: 'compose';
+  readonly prompt: string;
+  readonly pic: Node | null;
+  readonly required: WordsNote['unlearned'];
+  readonly dir: 'ltr' | 'rtl';
+  /** the language's name (the text box's label) */
+  readonly name: string;
+  check(text: string): PxChecked & { readonly used: readonly string[]; readonly missing: readonly string[]; readonly sentences: number };
+  grade(text: string): Promise<PxRubric | PxFail>;
+  readonly ai: PxAi;
+}
+
+export type PolyExModel = PxChoice | PxParallel | PxAlign | PxCompare | PxTyped | PxTiles | PxCompose;
 
 /** What the language tutor is about. */
 export interface TutorCtx {
@@ -304,6 +521,11 @@ export interface PolyProdPort extends PolyAiPort, TutorPort {
   conceptBridges(cid: string): ConceptBridges;
   /** the languages compared: two at least */
   toggleCmpLang(code: string): void;
+  comparedLangs(): readonly string[];
+  /** under a grammar point's page: its strip over every language of the course (null: fewer than two have it) */
+  fnStrip(fid: string): { readonly strip: CmpStrip | null; readonly n: number } | null;
+  /** null: no bridge and no linked word */
+  wordBridges(code: string, lex: string): WordBridges | null;
   /** the polyglot exercise types */
   polyTypes(): readonly string[];
   polyDrill(type: string, arg: string | null): PolyDrill;

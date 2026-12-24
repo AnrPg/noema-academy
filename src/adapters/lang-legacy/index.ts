@@ -6,6 +6,7 @@
  * and then goes.
  */
 import type { CoursePort, WordPort } from '../../ports/lang-screens/course.ts';
+import type { ExModel, ExSpec } from '../../ports/lang-screens/exercises.ts';
 import type { SpeechPort } from '../../ports/lang-screens/speech.ts';
 import type { LangScreenPorts, ViewAct } from '../../ports/lang-screens/views.ts';
 import { claudePageOf, legacyClaude } from './claude.ts';
@@ -14,6 +15,7 @@ import { legacyExercises } from './exercises.ts';
 import { legacyGrammar } from './grammar.ts';
 import { legacyLessons } from './lessons.ts';
 import { legacyPolyProd } from './polyprod.ts';
+import { legacyPolyEx } from './polyprod-ex.ts';
 import { legacyRuns } from './runs.ts';
 import { legacyRuntime, type LegacyLangRuntime } from './runtime.ts';
 import { legacyScript, legacyTyping } from './script.ts';
@@ -30,11 +32,14 @@ export function legacyLangPorts(rt: LegacyLangRuntime, win: Window = window): La
   if (have) return have;
   const base = rt.COURSE_PORT as CoursePort;
   let speech: SpeechPort | null = null; // made below (it needs the course port, which needs the runs, which need the exercises)
-  const exercises = Object.freeze({
-    ...wordPort(base),
-    ...legacyExercises(rt, (code, lex, box) => {
+  const ex = legacyExercises(rt, (code, lex, box) => {
       speech?.introduced(code, lex, box);
     }).port,
+    polyEx = legacyPolyEx(rt, win, ex); // the polyglot and production items (polyprod-ex.ts)
+  const exercises = Object.freeze({
+    ...wordPort(base),
+    ...ex,
+    exercise: (spec: ExSpec): ExModel => (spec.kind === 'item' ? polyEx(spec.it) : null) ?? ex.exercise(spec),
   });
   const runs = legacyRuns(rt, exercises);
   const course: CoursePort = Object.freeze({
