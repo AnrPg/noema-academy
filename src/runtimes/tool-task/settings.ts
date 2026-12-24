@@ -3,13 +3,14 @@
    it is linked; a tool's page: what is kept (the key shown only by its ends), its host, folder or tenant, when it expires (when
    the token says), when it was last used and by how many tasks, then Test again · Replace · Unlink (asked first). AWS also has
    LocalStack's endpoint on this device and the choice of each course (LocalStack or my AWS, pick 3 B). The keys stay on this
-   device, encrypted (DeviceSecrets); the page never shows one. Mounted by the frame's page (src/composition/shell/tools-page.ts)
-   from build/runtimes.js. */
+   device, encrypted (DeviceSecrets), for this account only, and leave it when the learner logs out; the page never shows one.
+   A device store that fails (a private window, IndexedDB blocked, a full disk) shows what to do and a Try again (review T18).
+   Mounted by the frame's page (src/composition/shell/tools-page.ts) from build/tools.js. */
 import type { ToolLinkInfo, ToolLinks, ToolPlace } from '../../ports/tool.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
 import { btn, chip, field, info, LINKABLE, lockLine, spinner, tile, toolName, tooltips, type T } from './kit.ts';
-import { linkError, linkForm, howTo } from './link.ts';
+import { linkError, linkForm, howTo, localstackHelp, thrownError } from './link.ts';
 
 export interface ToolSettingsDeps {
   readonly t: T;
@@ -33,6 +34,23 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
   const status = h('p', { class: 'tt-sr', role: 'status', 'aria-live': 'polite' });
   const say = (text: string): void => {
     status.textContent = text;
+  };
+  /** the store of keys failed: what to do, and Try again */
+  const broken = (thrown: unknown, again: () => void): void => {
+    const retry = btn(t('engine.act.tool.set.retry'), { cls: 'sm', ico: 'refresh', on: again });
+    root.replaceChildren(
+      h('div', { class: 'tt-err', role: 'alert' }, h('p', {}, linkError(t, thrownError(thrown))), h('div', { class: 'tt-acts' }, retry)),
+      status,
+      ...[...root.querySelectorAll('.tt-tip')],
+    );
+    retry.focus();
+  };
+  const run = (f: () => Promise<void>): void => {
+    f().catch((thrown: unknown) => {
+      broken(thrown, () => {
+        run(f);
+      });
+    });
   };
 
   const list = async (): Promise<void> => {
@@ -64,7 +82,7 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
     root.replaceChildren(
       h('p', { class: 'tt-ctx' }, t('engine.act.tool.set.intro'), ' ', info(t('engine.act.tool.link.keptTip'))),
       h('ul', { class: 'tt-tl' }, ...rows),
-      h('p', { class: 'tt-note' }, icon(document, 'lock'), t('engine.act.tool.set.perDevice')),
+      h('p', { class: 'tt-note' }, icon(document, 'lock'), t('engine.act.tool.set.perDevice'), ' ', t('engine.act.tool.set.logoutWipe')),
       status,
       ...[...root.querySelectorAll('.tt-tip')],
     );
@@ -88,7 +106,7 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
       tool,
       onLinked: () => {
         say(t('engine.act.tool.set.nowLinked', { tool: toolName(tool) }));
-        void page(tool);
+        run(() => page(tool));
       },
       ...(cancel ? { onCancel: cancel } : {}),
     });
@@ -123,7 +141,7 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
       void links.test(tool).then(r => {
         if (r.ok) {
           say(t('engine.act.tool.set.testOk'));
-          void page(tool);
+          run(() => page(tool));
         } else {
           test.disabled = false;
           test.replaceChildren(icon(document, 'refresh'), t('engine.act.tool.set.testAgain'));
@@ -134,7 +152,7 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
     const replace = btn(t('engine.act.tool.set.replace'), { cls: 'sm', ico: 'key' });
     replace.addEventListener('click', () => {
       const f = form(tool, () => {
-        void page(tool);
+        run(() => page(tool));
       });
       box2.replaceChildren(f);
       f.querySelector('input')?.focus();
@@ -156,10 +174,17 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
         unlink.focus();
       });
       remove.addEventListener('click', () => {
-        void links.unlink(tool).then(() => {
-          say(t('engine.act.tool.set.unlinked', { tool: toolName(tool) }));
-          void page(tool);
-        });
+        links.unlink(tool).then(
+          () => {
+            say(t('engine.act.tool.set.unlinked', { tool: toolName(tool) }));
+            run(() => page(tool));
+          },
+          (thrown: unknown) => {
+            broken(thrown, () => {
+              run(() => page(tool));
+            });
+          },
+        );
       });
       acts.replaceWith(ask);
       keep.focus();
@@ -181,13 +206,18 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
     const err = h('p', { class: 'tt-err', role: 'alert' });
     const save = btn(t('engine.act.tool.set.save'), { cls: 'sm' });
     save.addEventListener('click', () => {
-      void links.setLocalstack(f.input.value).then(okk => {
-        err.textContent = okk ? '' : t('engine.act.tool.set.lsBad');
-        if (okk) {
-          f.input.value = links.localstack();
-          say(t('engine.act.tool.set.saved'));
-        }
-      });
+      links.setLocalstack(f.input.value).then(
+        okk => {
+          err.textContent = okk ? '' : t('engine.act.tool.set.lsBad');
+          if (okk) {
+            f.input.value = links.localstack();
+            say(t('engine.act.tool.set.saved'));
+          }
+        },
+        (thrown: unknown) => {
+          err.textContent = linkError(t, thrownError(thrown));
+        },
+      );
     });
     return h(
       'section',
@@ -197,6 +227,7 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
       f.el,
       err,
       h('div', { class: 'tt-acts' }, h('span', { class: 'grow' }), save),
+      localstackHelp(t, box.ownerDocument.location.origin),
     );
   };
 
@@ -231,7 +262,8 @@ export function mountToolSettings(box: HTMLElement, d: ToolSettingsDeps): () => 
     return sec;
   };
 
-  if (d.tool && (LINKABLE as readonly string[]).includes(d.tool)) void page(d.tool);
-  else void list();
+  const tool = d.tool;
+  if (tool && (LINKABLE as readonly string[]).includes(tool)) run(() => page(tool));
+  else run(list);
   return drop;
 }

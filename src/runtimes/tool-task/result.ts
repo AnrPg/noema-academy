@@ -1,7 +1,10 @@
 /* The result of a check (the owner's pick 4 A): the list of the task's conditions, each ✓ or ✗ with what Noema found and, when it
    does not hold, what the task wants; the API call that read it in a tooltip; the score as a bar with its maths in a tooltip; a dot
-   for each attempt. Announced politely to screen readers (aria-live). */
+   for each attempt. When the tool could not read a part (a stopped SQL warehouse, no Foundry folder, a part the key may not
+   read: the snapshot's `partial`, review T9), a short note above the list says so and what to do, and each condition on that
+   part says "not read" with the reason, its detail in the tooltip. The runtime announces the verdict in its one live region. */
 import type { Assertion, ToolCheckReport } from '../../contracts/tool-task.ts';
+import type { PartialPart } from './session.ts';
 import { h } from '../dom.ts';
 import { icon } from './icons.ts';
 import { chip, type T } from './kit.ts';
@@ -44,6 +47,19 @@ export const apiOf = (path: string): string => API.find(([re]) => re.test(path))
 
 const json = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
 
+/** the words of a part the tool could not read: [short, what to do] (keys of i18n/engine) */
+export const PARTIAL_WORDS: Readonly<Record<string, readonly [string, string]>> = {
+  'warehouse.not_running': ['engine.act.tool.partial.warehouse', 'engine.act.tool.partial.warehouseDo'],
+  'scope.missing': ['engine.act.tool.partial.noScope', 'engine.act.tool.partial.noScopeDo'],
+  'scope.not_found': ['engine.act.tool.partial.scopeGone', 'engine.act.tool.partial.scopeGoneDo'],
+  'tool.denied': ['engine.act.tool.partial.denied', 'engine.act.tool.partial.deniedDo'],
+  'dependency.timeout': ['engine.act.tool.partial.timeout', 'engine.act.tool.partial.timeoutDo'],
+};
+const partialWords = (code: string): readonly [string, string] =>
+  PARTIAL_WORDS[code] ?? ['engine.act.tool.partial.unread', 'engine.act.tool.partial.unreadDo'];
+/** the part of the snapshot a path reads (its first key: "sql", "datasets", "s3") */
+export const partOf = (path: string): string => path.split(/[.[]/)[0] ?? path;
+
 /** what the task wants of a condition, in a few words */
 export function wantOf(t: T, a: Assertion | undefined): string {
   if (!a) return '';
@@ -76,11 +92,17 @@ export function wantOf(t: T, a: Assertion | undefined): string {
 }
 
 export interface ResultView {
-  /** the time it was read (HH:MM) and where ("your LocalStack") */
+  /** the time it was read (in the learner's language) and where ("your LocalStack") */
   readonly at: string;
   readonly where: string;
   readonly hintsUsed: number;
   readonly attempts: readonly boolean[];
+  /** the parts the tool could not read */
+  readonly partial?: readonly PartialPart[];
+  /** opens Linked tools (a Foundry folder to set), where the app has it */
+  readonly manage?: () => void;
+  /** the id of the verdict's heading (the runtime moves the focus there after a check) */
+  readonly headingId?: string;
 }
 
 /** the result of one check */
@@ -102,22 +124,27 @@ export function resultList(
     ? t('engine.act.tool.scoreMath', { held, total, share: num(share), hints: v.hintsUsed, score: num(pct) })
     : t('engine.act.tool.scoreMathNoHint', { held, total, share: num(share), score: num(pct) });
   const byId = new Map(assertions.map(a => [a.id, a] as const));
+  const unread = new Map((v.partial ?? []).map(p => [p.key, p] as const));
   const conds = h(
     'ul',
     { class: 'tt-conds' },
     ...report.results.map(r => {
       const a = byId.get(r.id);
+      const gap = !r.ok && a ? unread.get(partOf(a.path)) : undefined;
       // exists and absent ask whether something is there, not what it is: "present", not the whole object
-      const found =
-        r.found === 0 || r.got === undefined
+      const found = gap
+        ? t(partialWords(gap.code)[0])
+        : r.found === 0 || r.got === undefined
           ? t('engine.act.tool.foundNothing')
           : a?.op === 'exists' || a?.op === 'absent'
             ? t('engine.act.tool.want.exists')
             : r.got;
-      const api = t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') });
+      const api = gap
+        ? `${t(partialWords(gap.code)[1], { part: gap.key })} ${t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') })}`
+        : t('engine.act.tool.readWith', { api: apiOf(a?.path ?? '') });
       return h(
         'li',
-        { class: r.ok ? 'ok' : 'bad' },
+        { class: r.ok ? 'ok' : gap ? 'bad unread' : 'bad' },
         h('span', { class: 'tt-dot ' + (r.ok ? 'ok' : 'bad') }, icon(document, r.ok ? 'check' : 'x')),
         h(
           'div',
@@ -131,10 +158,9 @@ export function resultList(
           h(
             'span',
             { class: 'o' },
-            t('engine.act.tool.foundLabel'),
-            ' ',
-            h('span', { class: 'mono' }, found),
-            r.ok ? null : [' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
+            gap ? null : [t('engine.act.tool.foundLabel'), ' '],
+            h('span', { class: gap ? 'why' : 'mono' }, found),
+            r.ok || gap ? null : [' · ', t('engine.act.tool.wantLabel'), ' ', h('span', { class: 'mono want' }, wantOf(t, a))],
             ' ',
             h('button', { type: 'button', class: 'tt-infob', 'aria-label': api, 'data-tip': api }, icon(document, 'info')),
           ),
@@ -142,9 +168,27 @@ export function resultList(
       );
     }),
   );
+  // what the tool could not read: one short line per reason, what to do in it, before the list
+  const codes = [...new Set((v.partial ?? []).map(p => p.code))];
+  const notes = codes.length
+    ? h(
+        'div',
+        { class: 'tt-partial', role: 'note' },
+        ...codes.map(code => {
+          const parts = (v.partial ?? []).filter(p => p.code === code).map(p => p.key);
+          const [, todo] = partialWords(code);
+          const go =
+            v.manage && (code === 'scope.missing' || code === 'scope.not_found')
+              ? h('button', { type: 'button', class: 'tt-lnk' }, t('engine.act.tool.manage'))
+              : null;
+          if (go && v.manage) go.addEventListener('click', v.manage);
+          return h('p', {}, icon(document, 'alert'), h('span', {}, t(todo, { part: parts.join(', ') }), go ? ' ' : null, go));
+        }),
+      )
+    : null;
   const verdict = h(
-    'div',
-    { class: 'tt-verdict' },
+    'h4',
+    { class: 'tt-verdict', tabindex: '-1', ...(v.headingId ? { id: v.headingId } : {}) },
     h('span', { class: 'tt-dot ' + (all ? 'ok' : 'bad') }, icon(document, all ? 'check' : 'x')),
     h('span', {}, all ? t('engine.act.tool.allPass') : t('engine.act.tool.somePass', { n: held, total })),
     chip(v.at, { ico: 'clock', tip: t('engine.act.tool.readAt', { time: v.at, where: v.where }) }),
@@ -168,5 +212,13 @@ export function resultList(
         h('span', { 'aria-hidden': 'true' }, t('engine.act.tool.attempt', { n: v.attempts.length })),
       )
     : null;
-  return h('div', { class: 'tt-res' }, verdict, conds, score, attempts);
+  return h('div', { class: 'tt-res' }, verdict, notes, conds, score, attempts);
+}
+
+/** the words a screen reader hears after a check (the runtime's one live region): the verdict and the score */
+export function verdictWords(t: T, num: (n: number) => string, report: ToolCheckReport): string {
+  const held = report.results.filter(r => r.ok).length,
+    total = report.results.length;
+  const v = held === total && total > 0 ? t('engine.act.tool.allPass') : t('engine.act.tool.somePass', { n: held, total });
+  return `${v}. ${t('engine.act.tool.score', { score: num(Math.round(report.score * 100)) })}`;
 }

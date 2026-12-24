@@ -91,6 +91,14 @@ export const opPath = (operation: string): string => {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+/** a call's own headers, without the ones this transport sets itself (any spelling): it can add, never replace (ADR 057) */
+const RESERVED_HEADERS = new Set(['accept', 'accept-language', 'authorization', 'content-type', 'idempotency-key', 'if-none-match']);
+function ownHeaders(h: Readonly<Record<string, string>> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(h ?? {})) if (!RESERVED_HEADERS.has(k.toLowerCase())) out[k.toLowerCase()] = v;
+  return out;
+}
+
 export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
   const base = s.baseUrl.replace(/\/+$/, '');
   const sleep = s.sleep ?? ((ms: number): Promise<void> => new Promise(r => setTimeout(r, ms)));
@@ -169,7 +177,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
       }
       const ck = `${s.who?.() ?? token ?? ''} ${url}`;
       const kept = inUrl && !reload ? cache.get(ck) : undefined;
-      const headers: Record<string, string> = { ...(options?.headers ?? {}), accept: 'application/json, application/problem+json' };
+      const headers: Record<string, string> = { ...ownHeaders(options?.headers), accept: 'application/json, application/problem+json' };
       if (token) headers['authorization'] = `Bearer ${token}`;
       if (idem) headers['idempotency-key'] = idem;
       if (kept) headers['if-none-match'] = kept.etag;

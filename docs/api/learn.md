@@ -188,7 +188,7 @@ Check a tool task in the learner’s own account (AWS, Databricks, Fabric, Found
 | MCP | — |
 | Scopes | `learn:write` |
 | Emits | `ToolTaskChecked` |
-| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `plugin.unknown`, `rate.limited`, `tool.credential_missing`, `tool.denied`, `tool.unreachable` |
+| Errors | `auth.forbidden`, `dependency.timeout`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `plugin.unknown`, `rate.limited`, `tool.credential_missing`, `tool.denied`, `tool.unreachable` |
 | Runs | server |
 
 Input:
@@ -340,6 +340,10 @@ Input:
       "type": "number",
       "minimum": 0,
       "maximum": 1
+    },
+    "probe": {
+      "type": "boolean",
+      "description": "a link test (Linked tools): one assertion, only the part of the tool it names is read; no event and no audit entry, and never with tenantId or publisher"
     }
   },
   "required": [
@@ -437,7 +441,11 @@ Output:
         "published",
         "device"
       ],
-      "description": "where the checks graded came from: the published pack, or (an unpublished or local pack) the device"
+      "description": "where the checks graded came from: the published pack, or (a learner’s own unpublished or local pack) the device — a device grade proves nothing to anyone else and never reaches an audit log"
+    },
+    "probe": {
+      "type": "boolean",
+      "description": "the answer of a link test: nothing was recorded"
     }
   },
   "required": [

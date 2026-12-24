@@ -1,8 +1,9 @@
 # ADR 057 · Tool tasks (tool-task@1) and the Tool port: the learner's work in the real software, checked by exact assertions
 
-* **Status:** proposed (2026-12-24); the non-UI core of PR 3 of the plan "teach software tools inside the app" (plan doc
-  "Πλάνο: κώδικας και εργαλεία", the strategy matrix of tools; design doc of the Tool port). The screens wait for the owner's
-  picks among the UI mockups; the runtime stays opt-in until then.
+* **Status:** proposed (2026-12-24; revised the same day after the first review of phase 3, findings T1–T30); PR 3 of the
+  plan "teach software tools inside the app" (plan doc "Πλάνο: κώδικας και εργαλεία", the strategy matrix of tools; design
+  doc of the Tool port). The screens follow the owner's picks 1 C, 2 C, 3 B, 4 A (below); the runtime stays opt-in until the
+  owner accepts them, and this ADR is accepted with it.
 * **See:** ADR 001 (interactive activities, the protocol), ADR 011 (the operation registry), ADR 052 (code@1: hints ×0.85,
   the runtime as a plugin), ADR 056 (the code workshop), docs/TOOL_TASKS.md, docs/INTERACTIVE_CODE.md
 
@@ -33,7 +34,8 @@ One port per tool, implemented by an adapter (`src/adapters/<tool>/`), picked by
   (`TOOL_CATALOG`), so the pack validator knows the tools without importing an adapter.
 - `prepare(spec, session)` — creates the task's starting state (buckets, tables, users…) from a declarative spec, idempotently;
   returns a receipt of what it created.
-- `observe(session)` — a **read-only** JSON snapshot of the state (`ToolSnapshot`): the same state gives the same snapshot,
+- `observe(session)` — a JSON snapshot of the state (`ToolSnapshot`), read with calls that change nothing (list, get,
+  describe; for Databricks also the author's fixed SELECT statements, below): the same state gives the same snapshot,
   sorted, bounded (lists ≤ 200), with no secret in it. A part the account may not read is left out and the snapshot marked
   `partial`; a refused key fails the whole observation (`tool.denied`); a tool that does not answer fails with
   `tool.unreachable`.
@@ -55,8 +57,8 @@ An item of a pack with `runtime: "tool-task@1"` reads `activities/<id>/task.json
 - `steps` (1–20): each with its text, 1–5 hints, the ids of the checks it closes, and the environments it `needs` (a step that
   only works in a real account says so);
 - `checks` — **declarative assertions over the observed snapshot**, never code: `{id, label?, weight?, path, op, …}` with the
-  ops `exists`, `absent`, `equals`, `matches` (a bounded regular expression: no back-references, no repeated groups, ≤ 200
-  characters, matched against ≤ 1024 characters), `range` (numeric min/max), `count` (of the values a `[*]` or `[key=value]` path selects, with min/max), `includes`;
+  ops `exists`, `absent`, `equals`, `matches` (a pattern of a linear-time subset of regular expressions, ≤ 200 characters,
+  matched against ≤ 1024 characters: "Patterns run in linear time" below), `range` (numeric min/max), `count` (of the values a `[*]` or `[key=value]` path selects, with min/max), `includes`;
   paths are a small JSONPath-like language (`s3.buckets[name=logs].versioning`, `[0]`, `[-1]`, `[*]` with a quantifier
   `any` (every value by default));
 - `pass` — the share of weight that passes (default 1).
@@ -71,6 +73,18 @@ The same engine on the device and on the server (`evaluate` in `src/contracts/to
 assertions that hold over the total, times **0.85 per hint used** (at least ×0.5), as code@1. `passed` when the raw share reaches
 `pass`. The runtime reports `{score, passed, detail}` ("+id -id") to the core, which grades it as every reported activity.
 
+### Patterns run in linear time (added 2026-12-24, review T1)
+
+A `matches` pattern is never run with JavaScript's `RegExp`: a backtracking engine takes polynomial or exponential time on
+patterns such as `^\w*\w*\w*\w*\w*!$`, and one such check froze the API's event loop for minutes (and a pack's pattern the
+learner's tab). `src/contracts/tool-pattern.ts` parses the pattern into a small language and runs it with a Thompson NFA (a
+Pike VM without captures): time ≤ the value's length × the program's size, plus a step budget shared by every value one
+assertion selects (a match out of budget fails). The language: literals, `.`, `\d \D \w \W \s \S`, classes `[…]`, the anchors
+`^ $ \b \B`, the quantifiers `? * + {n} {n,} {n,m}` (n, m ≤ 100) on one atom, groups `(…)` `(?:…)` with `|`, never quantified.
+Refused: back-references, look-arounds, named groups, `\p{…}`, a quantified group, a quantifier after a quantifier. The pattern
+must also compile as a `RegExp` with the `u` flag (only compiled, never run), and both say the same yes or no on the subset
+(a differential test checks it). The pack validator and the operation refuse what the matcher refuses.
+
 ### Where it runs: the browser and our API
 
 - **LocalStack** (cost none): observed **on the device**. The browser talks to the learner's own LocalStack
@@ -84,17 +98,32 @@ assertions that hold over the total, times **0.85 per hint used** (at least ×0.
 
 A command of the registry (ADR 011), context C13, audience learner, runs on the server, not on MCP:
 
-- input: `activityId`, `subject?`, `tenantId?`, `tool`, `environment` (real or free-account), `region?`, `assertions`,
-  `hintsUsed`, `pass?`; output: the report and `observedAt`, `partial?`;
-- **the token is not in the input**: it comes in the HTTP header `Noema-Tool-Credential` (base64url JSON, `aws-keys` or
-  `token`), accepted only for operations listed in `TOOL_CREDENTIAL_OPERATIONS`, put in the call's context
+- input: `activityId`, `subject?`, `tenantId?`, `tool`, `environment` (real or free-account), `region?`, `host?`, `scope?`,
+  `queries?`, `publisher?`, `assertions`, `hintsUsed`, `pass?`, `probe?`; output: the report and `observedAt`, `partial?`,
+  `assertionsFrom`, `probe?`;
+- **the token is not in the input**: it comes in the HTTP header `Noema-Tool-Credential` (base64url JSON, `aws-keys`, `token`
+  or `entra-client`; at most 12 288 characters, a secret ≤ 6 144 and a session token ≤ 4 096, which fits a delegated Entra
+  token and an AWS SSO session token — review T13; the Node server's own header limit is 16 KB in all), accepted only for operations listed in `TOOL_CREDENTIAL_OPERATIONS`, put in the call's context
   (`CallContext.toolCredential`) and dropped with the call. So the operation bus's idempotency receipt, the audit log, the
   event and the logs never hold it;
 - idempotent: a repeated `Idempotency-Key` answers the first receipt without a second observation;
-- emits `ToolTaskChecked` (ids and counts only); an institution's task (`tenantId`) also writes an entry in the tenant's audit
-  log, a failed check too (its reason code only); the snapshot is not kept, only its sha256 in the provenance;
-- errors: `tool.credential_missing`, `tool.denied`, `tool.unreachable`, `plugin.unknown`, `input.constraint`,
-  `dependency.unavailable`, `rate.limited`; deadline 25 s under the operation's 30 s.
+- emits `ToolTaskChecked` (ids and counts only, and `assertionsFrom`); an institution's task (`tenantId`) also writes an entry
+  in the tenant's audit log, a failed check too (its reason code only), and only from the published checks (below); the
+  snapshot is not kept, only its sha256 in the provenance;
+- the idempotency receipt is the answer, so it holds each result's `got` (the first value read, ≤ 200 characters: a bucket or
+  table name, a query's cell) for the bus's receipt time (24 h, in the API's memory). Review T28 asks that a receipt keep only
+  ok/fail per assertion and the snapshot hash; that needs the operation bus to store a reduced copy (a `receipt` field of the
+  handler's output), which is open;
+- the adapter reads only the top-level parts the assertions' paths name (`ToolSession.parts`), a few at once, each within
+  its share of the deadline (`ToolSession.until`); the snapshot is capped at 2 MB of JSON; a part not read in time, or over
+  the cap, is `partial` (`dependency.timeout`, `snapshot.too_large`); Databricks keeps ≤ 100 columns a table and gives each
+  query the time left (its wait 5–10 s) — review T7;
+- a person may run 30 checks a minute and two at a time (`rate.limited` with `retryAfterMs`), beside the API's global limit
+  (review T29);
+- a link test (`probe: true`, Linked tools) has one assertion, observes the part it names only, emits no event, writes no
+  audit entry (the bus's `noop`), and takes no `tenantId` or `publisher` (review T19);
+- errors: `tool.credential_missing`, `tool.denied`, `tool.unreachable`, `dependency.timeout`, `plugin.unknown`,
+  `input.constraint`, `dependency.unavailable`, `rate.limited`; deadline 25 s under the operation's 30 s.
 
 ### The token rule
 
@@ -120,7 +149,9 @@ against signatures computed by botocore.
 
 Server-side request forgery is closed: the adapter calls only fixed hosts (`iam.amazonaws.com`,
 `<service>.<region>.amazonaws.com`, the bucket's virtual host), the region must match `^[a-z]{2}(-[a-z]+)+-\d{1,2}$`, and the server's
-fetch refuses redirects.
+fetch refuses redirects. The regions of AWS's other partitions (`cn-*`, `us-gov-*`, `us-iso*-`, `eu-iso*-`) are refused with a
+clear message (their hosts are not `amazonaws.com`), in the pack validator and the adapter; a bucket whose `GetBucketLocation`
+answers the legacy `EU` is read in `eu-west-1`, an empty answer in `us-east-1` (review T20).
 
 ### Tests
 
@@ -171,16 +202,26 @@ lower-case DNS name under one of the tool's `apiHosts` (`*.cloud.databricks.com`
 its REST client). The server's fetch for tools (`src/adapters/tool-http/pinned-fetch.ts`, the webhook sender's pattern) resolves
 the name, refuses it when any address is private, loopback, link-local, CGNAT or multicast, connects to the address it checked
 (so a name cannot be re-pointed between the check and the call), https on port 443 only, and follows no redirect. It replaces
-the platform fetch for every tool on the server, AWS included.
+the platform fetch for every tool on the server, AWS included. Since review T16 the check is IANA's special-purpose registries
+as CIDR ranges on the parsed bytes (`src/adapters/tool-http/addresses.ts`): beside the webhook sender's list, IPv4-compatible
+and IPv4-mapped IPv6 in every spelling, NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), 6to4 `2002::/16`, Teredo and the other IETF
+assignments `2001::/23`, `100::/64`, the documentation ranges (192.0.2/24, 198.51.100/24, 203.0.113/24, 2001:db8::/32,
+3fff::/20), 192.88.99/24, 198.18/15, 240/4 and site-local `fec0::/10`; a text that is not an address is refused. When every
+address of the name is public, they are tried in turn: an address that cannot be reached (`ENETUNREACH`, `ECONNREFUSED`…)
+gives way to the next checked one, any other failure does not.
 
 ### Author-declared queries (Databricks)
 
 A Databricks task may declare up to 5 fixed SQL queries whose results its checks read (`sql.results[id=…]`). They stay read-only
-and cheap by six guards: (1) only the author writes them, in the pack; (2) the validator (`src/contracts/tool-sql.ts`) accepts one
-statement starting with SELECT or WITH, with no comment, no inner `;`, no template, none of the words that write or change the
-session or catalogue (INSERT, UPDATE, DELETE, MERGE, CREATE, DROP, ALTER, SET, USE, COPY, CALL, EXECUTE, INTO, OPTIMIZE,
-VACUUM, GRANT…) outside quoted texts and names, and none of the functions that reach outside the tables (secret, http_request,
-read_files and the other streaming readers, the ai_ functions, vector_search, reflect, java_method); the same check runs in the
+and cheap by six guards: (1) only the author writes them, in the pack; (2) the validator (`src/contracts/tool-sql.ts`) tokenises
+the statement first (review T4: plain texts `'…'` `"…"`, ASCII words, numbers, symbols) and refuses outright a backslash
+anywhere, a raw or prefixed text (`r'…'`, `R"…"`, `x'…'`), a triple quote, a backtick-quoted name (which also closes path
+reads such as ``json.`s3://…` ``) and any non-ASCII character outside a text; it accepts one statement starting with SELECT
+or WITH, with no comment, no inner `;`, no template, none of the words that write (INSERT, UPDATE, DELETE, MERGE, CREATE,
+DROP, ALTER, COPY, CALL, EXECUTE, INTO, OVERWRITE, OPTIMIZE, VACUUM, GRANT…) as a bare word — a word inside a text, after a
+`.` or called as a function is not one, so `replace(…)` and a column `comment` are fine (review T21) — and no call of a
+function that reaches outside the tables (secret, try_secret, http_request, every `read_…`, the `ai_…` functions,
+vector_search, reflect, java_method, `IDENTIFIER(…)`, which names a function or table by a text); the same check runs in the
 pack validator, the operation and the adapter; (3) the server takes them from the published pack when it can (below); (4) they
 run only on a warehouse that is already RUNNING: Noema starts no compute, so no cost and no Free Edition quota comes from Noema;
 (5) each runs with `row_limit` ≤ 50, `byte_limit` 64 KB, `wait_timeout` 10 s and `on_wait_timeout` CANCEL; (6) the token's own
@@ -188,16 +229,37 @@ grants apply (the docs advise a principal with only USE and SELECT). What remain
 defined in their own workspace (it runs as the learner, in their account), and a warehouse may auto-stop between the check of
 its state and the statement, which would start it again (a seconds-wide window).
 
-### Assertions from the published pack
+### Assertions from the published pack (revised 2026-12-24, review T2, T3, T6)
 
 The server can read published packs: they are public files of Supabase Storage (`noema-public/<publisher>/<subject>.json`,
 cloud/supabase.sql §8). A new port, `ToolTaskSource` (`src/ports/tool.ts`; adapters `publicToolTasks` over the bucket's public
 URL, `NOEMA_PACKS_URL`, and `memoryToolTasks`; contract `src/ports/contract/tool-task-source.contract.ts`), finds the activity
-by publisher, subject and id. When the input names `publisher` and `subject` and the task is found, the server grades with its
-`checks`, `pass` and `queries` and answers `assertionsFrom: "published"` with the pack's sha256 in the provenance; a published
-task for another tool is refused. Otherwise (an unpublished or local pack, no `NOEMA_PACKS_URL`, or the store failing, marked
-`pack: unreadable`) it grades the device's list, answering `assertionsFrom: "device"`. Both go through the same validation.
-Institution packs given through assignments are not read yet (they do not live in the public bucket).
+by publisher, subject and id. A built pack's `activities` is the registry `{format, items, parts?}` that `tools/noema_lib.py`
+writes (an older pack's plain list is read too); the contract's fixture has that shape and a test reads a pack built by
+`noema_lib.load_activities`.
+
+**When the published checks are required.** Whenever a grade can count for someone else, the server grades with the published
+task's `checks`, `pass` and `queries` and never with the device's list: an institution's task (`tenantId`, which writes the
+tenant's audit log) and any task that names its pack (`publisher` and `subject`). If the pack, or the task in it, cannot be
+read — no `NOEMA_PACKS_URL`, no such pack or task, the store failing — the check is **refused** (`input.constraint`, rule
+`tool.published`, or `dependency.unavailable`), with a `failed` audit entry for a tenant; a published task for another tool is
+refused too. `hintsUsed` is clamped to the hints the published task has. The answer says `assertionsFrom: "published"`, with
+the pack's sha256 in the provenance.
+
+**A learner's own pack.** A check with neither `tenantId` nor `publisher` (an unpublished or locally imported pack) is graded
+with the assertions the device sends, through the same validation, and marked `assertionsFrom: "device"` in the answer and
+in the event. **A device grade proves nothing to anyone but the learner** (a script can send `exists` and pass): it never
+reaches an audit log, and nothing that reads `ToolTaskChecked` for someone else should count one.
+
+The device must send the pack's `publisher` and `subject` for a published pack (the runtime's host knows where the pack came
+from); a runtime that leaves them out of a published pack's task is graded as a local pack, which is why only `device`
+grades are trusted by no one.
+
+**Size and cache (T6).** The download stops past 8 MB (a declared `content-length` is not read at all, a stream is cancelled);
+the tool tasks of a pack (never the pack) are kept 5 minutes by publisher/subject and then asked again with `If-None-Match`
+(a 304 keeps them), "no such pack" for 1 minute; at most 200 packs are kept.
+Institution packs given through assignments are not read yet (they do not live in the public bucket), so an institution's
+task of such a pack cannot be checked through the API until they are.
 
 ### The screens: the owner's picks 1 C, 2 C, 3 B, 4 A (added 2026-12-24)
 
@@ -239,7 +301,10 @@ credential) stored with it, when it was linked, when it expires (a JWT's `exp`),
 A remote check sends host and scope in the input and the key only in `Noema-Tool-Credential`. This closes the open point
 "where the device keeps the learner's host and scope". Unlink removes the record. The screens see `ToolLinkInfo` only, never the
 secret. The HTTP transport gained `callWith(kind, input, {headers})` for the header; a query cannot carry headers, and a
-caller's header cannot replace `accept`, `authorization` or the idempotency key.
+caller's header cannot replace `accept`, `authorization` or the idempotency key when the transport sets them. Review T26
+found that a caller's `authorization` survives when there is no session token and that the names are not compared
+case-insensitively (`Authorization`); the callers are internal, and the fix (drop those names, in any case, from the caller's
+headers) belongs to `src/adapters/http-ops/transport.ts`.
 
 **Where LocalStack is.** An open decision of the owner. For now a setting under Linked tools › AWS gives the address
 (default `http://localhost:4566`, kept per account on the device), and a tool that does not answer says "LocalStack does not
@@ -258,15 +323,17 @@ screens.
   can use it as soon as the validator knows the descriptor.
 - The server never runs code of the learner or the author for a check: assertions are data, validated by the same rules on
   both sides.
-- Open: the encrypted vault and the account-linking screen; how a browser on our https site reaches `http://localhost:4566`
-  (Private Network Access); a LocalStack in the learner's workspace (PR 4); whether the server should accept assertions sent by
-  the device or load them from the published pack.
+- Decided since: the encrypted vault and the account-linking screen (`DeviceSecrets`, `ToolLinks`, above); where the device
+  keeps the learner's host and scope (with the key); which assertions the server grades ("Assertions from the published pack":
+  the published ones whenever a grade counts for someone else, the device's only for a learner's own pack).
+- Open: how a browser on our https site reaches `http://localhost:4566` (Private Network Access, LocalStack's own CORS
+  allowlist: review T5); a LocalStack in the learner's workspace (PR 4); a receipt without `got` (T28, the operation bus).
 - Databricks, Fabric and Foundry are tested against answers hand-built from the vendors' documented example responses
   (`src/adapters/<tool>/fixtures/docs-examples.json`, marked so), not recorded from live accounts: before they leave opt-in, a
   run against a Free Edition workspace, a Fabric trial and a Developer Tier stack should confirm the shapes (Foundry's folder
   type `FOLDER` and the 404 of a dataset never built are assumptions).
-- Open: where the device keeps the learner's host and scope beside the encrypted key (the account-linking screen); the
-  institution packs' tool tasks (read through the assignment, not the public bucket); other Foundry domains (government stacks).
+- Open: the institution packs' tool tasks (read through the assignment, not the public bucket); other Foundry domains
+  (government stacks).
 - The screens (added 2026-12-24) follow the owner's picks 1 C, 2 C, 3 B, 4 A. Still open: where LocalStack runs (the device's
   address for now; a pod in the cluster workspace in PR 4); whether the authors' cost notes should carry a number so they can be
   summed (they are listed now); a learner who changes device links again there (keys never leave the device).

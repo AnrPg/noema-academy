@@ -344,15 +344,23 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       tools: createToolRegistry({ fetch: parts.toolFetch ?? pinnedFetch(), now }),
       deadline: () => AbortSignal.timeout(25_000),
+      deadlineMs: 25_000,
+      // a check fans out to many vendor calls: a rate of its own per person, beside the global one (review T29)
+      limiter: memoryRateLimiter({ name: 'tool_checks', limit: 30, windowSec: 60 }, now),
       ...(parts.toolTasks
         ? { published: parts.toolTasks }
         : env.NOEMA_PACKS_URL
           ? {
               published: publicToolTasks({
                 baseUrl: env.NOEMA_PACKS_URL,
+                // streamed with a byte cap and cached a few minutes by publisher/subject + ETag (review T6)
                 fetch: async (u, init) => {
-                  const r = await fetch(u, { ...(init.signal ? { signal: init.signal } : {}), redirect: 'error' });
-                  return { status: r.status, text: () => r.text() };
+                  const r = await fetch(u, {
+                    ...(init.signal ? { signal: init.signal } : {}),
+                    ...(init.headers ? { headers: init.headers } : {}),
+                    redirect: 'error',
+                  });
+                  return { status: r.status, header: (n: string) => r.headers.get(n), body: r.body, text: () => r.text() };
                 },
               }),
             }

@@ -10,6 +10,9 @@
           expect, out of the score: session.ts watchedSteps);
      4 A  the result: the list of conditions, ✓/✗ with "found … · want …", the API call in a tooltip, a score bar, a dot per
           attempt (result.ts).
+   Accessibility (review T8, T24): the page behind the open task is inert; Tab stays inside; a redraw keeps the focus on the
+   control the learner used (the same data-k) and a check moves it to the verdict's heading; ONE live region per task (its text
+   changed in place) announces a check's verdict and errors; Esc asks before it throws away a key typed in the linking form.
    The session (session.ts) does the work; the result is reported like code@1's ({score, passed, detail}) and a sim exercise grades
    it with {"mode": "reported"}. Nothing here asks an AI or runs the learner's or the author's code. The runtime stays opt-in
    (config.js NOEMA_CONFIG.activities["tool-task@1"] = true) until the owner accepts these screens. */
@@ -20,10 +23,11 @@ import type { ActivityRuntime, FailText, MountContext, RuntimeHost, RuntimeModul
 import { h } from '../dom.ts';
 import { asksPlace, courseTasks, environmentFor } from './course.ts';
 import { icon } from './icons.ts';
-import { btn, chip, spinner, tile, toolName, tooltips, type T } from './kit.ts';
-import { linkError, linkHelper } from './link.ts';
-import { resultList } from './result.ts';
+import { btn, chip, spinner, tile, timeText, toolName, tooltips, type T } from './kit.ts';
+import { keyRefused, linkError, linkHelper, localstackHelp, typedIn } from './link.ts';
+import { resultList, verdictWords } from './result.ts';
 import { createTaskSession, gradedChecks, readTask } from './session.ts';
+import type { ToolLinkInfo } from '../../ports/tool.ts';
 
 export const RUNTIME = 'tool-task@1';
 type Obj = Readonly<Record<string, unknown>>;
@@ -44,7 +48,13 @@ const ENV_CHIP: Readonly<Record<ToolEnvironment, string>> = {
 
 /** the place in the full-screen task */
 type View =
-  { readonly kind: 'place' } | { readonly kind: 'link' } | { readonly kind: 'step'; readonly i: number } | { readonly kind: 'check' };
+  | { readonly kind: 'place' }
+  | { readonly kind: 'link'; readonly replace?: boolean }
+  | { readonly kind: 'step'; readonly i: number }
+  | { readonly kind: 'check' };
+
+/** a token that expires within this time is announced before Check (Entra tokens last about an hour) */
+const EXPIRES_SOON_MS = 10 * 60_000;
 
 export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
   function mount(box: HTMLElement, ctx: MountContext): RuntimePort {
@@ -67,7 +77,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
     const saveState = (): void => {
       out('state', { version: Number(ctx.act.stateVersion) || 1, data: session.save() });
     };
-    const session = createTaskSession(task, tools, init.state);
+    const session = createTaskSession(task, tools, init.state, () => host.now());
     const subject = host.subject?.() ?? null;
     const name = toolName(task.tool);
     const title = tt(task.title) || ctx.title || tt(task.goal);
@@ -84,8 +94,22 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
     const whereWords = (): string =>
       env() === 'localstack' ? t('engine.act.tool.whereLocalstack') : t('engine.act.tool.whereAccount', { tool: name });
     const label = (key: string | null, a: Assertion | undefined): string => tt(key) || a?.path || '';
-    let lastAt = '';
     let error = '';
+    /** the error's extra: an inline "Replace key", or how to start LocalStack for this site */
+    let errorFix: 'replace' | 'localstack' | 'localstack-cors' | null = null;
+    /** the link of this task's tool as Settings shows it (its expiry), read when the task opens and after a link */
+    let linkInfo: ToolLinkInfo | null = null;
+    const readLink = (): void => {
+      if (!links || !(whereOf(env())?.credential ?? false)) return;
+      links.list().then(
+        all => {
+          linkInfo = all.find(l => l.tool === task.tool) ?? null;
+          if (fs && view.kind === 'check') draw(false);
+        },
+        () => undefined,
+      );
+    };
+    const at = (ms: number): string => timeText(ms, host.now());
 
     /* ---------- the card in the lesson ---------- */
     const card = h('section', { class: 'tt-card', 'aria-label': title });
@@ -115,6 +139,9 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
             st.last.passed
               ? t('engine.act.tool.allPass')
               : t('engine.act.tool.somePass', { n: st.last.results.filter(r => r.ok).length, total: st.last.results.length }),
+            st.last.at
+              ? h('span', { class: 'tt-ctx' }, ' · ', h('time', { datetime: new Date(st.last.at).toISOString() }, at(st.last.at)))
+              : null,
           )
         : null;
       const started = st.attempts.length > 0 || Object.keys(st.hints).length > 0 || st.closed.length > 0;
@@ -142,63 +169,168 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         : needsLink()
           ? { kind: 'link' }
           : { kind: 'step', i: Math.min(session.state().step, task.steps.length - 1) };
+    /** the page behind the task, made inert while it is open (and given back as it was) */
+    let inerted: HTMLElement[] = [];
+    /** the one live region of the task: its text changes in place (a region made with its words in it is not announced) */
+    let live: HTMLElement | null = null;
+    const say = (words: string): void => {
+      if (!live) return;
+      // the same words twice are announced twice: clear first, then set on the next frame
+      live.textContent = '';
+      const set = (): void => {
+        if (live) live.textContent = words;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(set);
+      else set();
+    };
+    /** Esc in the linking form with a key typed in: asked first */
+    let asking = false;
+    const onDocKey = (e: KeyboardEvent): void => {
+      if (!fs) return;
+      if (e.key === 'Tab') trap(fs, e);
+    };
     const open = (): void => {
       if (fs) return;
       view = firstView();
+      const doc = box.ownerDocument;
       fs = h('div', { class: 'tt-fs', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `tt-t-${task.id}` });
       fs.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !(e.target instanceof HTMLElement && e.target.closest('.tt-menu'))) {
-          e.preventDefault();
-          shut();
-        } else if (e.key === 'Tab' && fs) trap(fs, e);
+        if (e.key !== 'Escape' || (e.target instanceof HTMLElement && e.target.closest('.tt-menu'))) return;
+        e.preventDefault();
+        if (asking) {
+          keepTyping();
+          return;
+        }
+        if (view.kind === 'link' && fs && typedIn(fs)) {
+          askDiscard();
+          return;
+        }
+        shut();
       });
-      (box.ownerDocument.body as HTMLElement | null)?.append(fs);
-      box.ownerDocument.documentElement.classList.add('tt-open');
+      live = h('div', { class: 'tt-sr tt-announce', 'aria-live': 'polite', 'aria-atomic': 'true' });
+      const body = doc.body as HTMLElement | null;
+      inerted = body ? [...body.children].filter((x): x is HTMLElement => x instanceof HTMLElement && !x.inert) : [];
+      for (const x of inerted) x.inert = true;
+      body?.append(fs);
+      doc.documentElement.classList.add('tt-open');
+      doc.addEventListener('keydown', onDocKey, true);
       dropTips = tooltips(fs);
+      readLink();
       draw(true);
-      // the starting state, where Noema may make it (LocalStack); a failure is shown and the task can still be checked
-      if (!session.state().receipt && task.prepare && whereOf(env())?.where === 'device')
-        void session.prepare().then(r => {
-          if (!r.ok) fail(r.error);
-          else saveState();
-        });
+      // the starting state, where Noema may make it (LocalStack), once the learner is where they work: never while the course's
+      // question is still open (review T14: no LocalStack call, no browser prompt, before the learner picked their own account)
+      if (view.kind !== 'place') prepareHere();
     };
-    const shut = (): void => {
+    const prepareHere = (): void => {
+      if (session.state().receipt || !task.prepare || whereOf(env())?.where !== 'device') return;
+      void session.prepare().then(r => {
+        if (!r.ok) fail(r.error);
+        else saveState();
+      });
+    };
+    const unmount = (): void => {
       if (!fs) return;
       dropTips?.();
       fs.remove();
       fs = null;
+      live = null;
+      asking = false;
+      for (const x of inerted) x.inert = false;
+      inerted = [];
+      box.ownerDocument.removeEventListener('keydown', onDocKey, true);
       box.ownerDocument.documentElement.classList.remove('tt-open');
+    };
+    const shut = (): void => {
+      if (!fs) return;
+      unmount();
       drawCard();
       startBtn?.focus();
+    };
+    /** "Throw away the key you typed?" — Keep typing · Discard */
+    const askDiscard = (): void => {
+      if (!fs || asking) return;
+      asking = true;
+      const keep = btn(t('engine.act.tool.link.keepTyping'), { cls: 'sm ghost' });
+      const drop = btn(t('engine.act.tool.link.discard'), { cls: 'sm danger', ico: 'trash' });
+      const ask = h(
+        'div',
+        { class: 'tt-confirm tt-ask', role: 'alertdialog', 'aria-labelledby': `tt-ask-${task.id}` },
+        h('div', { class: 'hd', id: `tt-ask-${task.id}` }, icon(document, 'key'), t('engine.act.tool.link.discardQ')),
+        h('div', { class: 'tt-acts' }, h('span', { class: 'grow' }), keep, drop),
+      );
+      keep.addEventListener('click', keepTyping);
+      drop.addEventListener('click', () => {
+        asking = false;
+        shut();
+      });
+      fs.querySelector('.tt-main')?.prepend(ask);
+      keep.focus();
+    };
+    const keepTyping = (): void => {
+      asking = false;
+      const ask = fs?.querySelector('.tt-ask');
+      ask?.remove();
+      fs?.querySelector<HTMLInputElement>('.tt-form input:not([hidden])')?.focus();
     };
     const go = (v: View): void => {
       view = v;
       error = '';
+      errorFix = null;
+      asking = false;
       draw(true);
     };
     const fail = (e: NoemaError): void => {
-      // an account's service, not LocalStack, did not answer; a workspace address that is not the tool's own
-      const words =
-        e.code === 'tool.unreachable' && env() !== 'localstack'
-          ? 'engine.act.tool.unreachableAccount'
-          : e.code === 'tool.unreachable'
-            ? null
+      const local = env() === 'localstack';
+      const url = typeof e.params.url === 'string' ? e.params.url : (links?.localstack() ?? 'http://localhost:4566');
+      errorFix = null;
+      if (e.code === 'tool.unreachable' && local) {
+        // LocalStack: not running, or running and refusing this site (its CORS origin check: review T5)
+        const cors = e.params.rule === 'cors';
+        error = t(cors ? 'engine.act.tool.lsRefused' : 'engine.act.tool.unreachableAt', { url });
+        errorFix = cors ? 'localstack-cors' : 'localstack';
+      } else if (keyRefused(e)) {
+        // the key itself was refused (wrong, revoked, expired): say so, and offer to replace it here (review T10)
+        error = t('engine.act.tool.keyRefused');
+        errorFix = links ? 'replace' : null;
+      } else if (e.code === 'tool.credential_missing') {
+        error = t('engine.act.tool.credentialMissing');
+        errorFix = links ? 'replace' : null;
+      } else {
+        const words =
+          e.code === 'tool.unreachable'
+            ? 'engine.act.tool.unreachableAccount'
             : e.code === 'input.invalid' && e.params.rule === 'tool.host'
               ? 'engine.act.tool.hostRefused'
               : e.code === 'input.constraint' && e.params.rule === 'watched'
                 ? 'engine.act.tool.allWatched'
                 : (ERROR_WORDS[e.code] ?? null);
-      error =
-        e.code === 'tool.unreachable' && env() === 'localstack'
-          ? t('engine.act.tool.unreachableAt', { url: links?.localstack() ?? 'http://localhost:4566' })
-          : words
-            ? t(words)
-            : e.code === 'dependency.unavailable' || e.code === 'auth.not_signed_in'
-              ? linkError(t, e)
-              : t('engine.act.tool.cannotCheck');
+        error = words
+          ? t(words)
+          : e.code === 'dependency.unavailable' || e.code === 'auth.not_signed_in' || e.code.startsWith('storage.')
+            ? linkError(t, e)
+            : t('engine.act.tool.cannotCheck');
+      }
       host.warn('[tool-task]', e.code);
-      if (fs) draw(false);
+      if (fs) {
+        draw(false);
+        say(error);
+      }
+    };
+    /** the error with what fixes it: an inline Replace key, or how to start LocalStack for this site */
+    const errorBox = (): HTMLElement | null => {
+      if (!error) return null;
+      const box2 = h('div', { class: 'tt-err', role: 'alert' }, h('p', {}, error));
+      if (errorFix === 'replace') {
+        const r = btn(t('engine.act.tool.replaceKey'), { cls: 'sm', ico: 'key' });
+        r.dataset.k = 'replace';
+        r.addEventListener('click', () => {
+          go({ kind: 'link', replace: true });
+        });
+        box2.append(h('div', { class: 'tt-acts' }, r));
+      } else if (errorFix === 'localstack' || errorFix === 'localstack-cors') {
+        box2.append(localstackHelp(t, box.ownerDocument.location.origin, errorFix === 'localstack-cors'));
+      }
+      return box2;
     };
 
     /** the ⋮ menu of the task */
@@ -281,6 +413,12 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       if (!fs) return;
       const st = session.state();
       const n = task.steps.length;
+      // the control the learner was on, to give the focus back to its new copy (a redraw replaces the nodes: review T8)
+      const was = fs.contains(box.ownerDocument.activeElement)
+        ? (box.ownerDocument.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-k]')?.dataset.k
+        : undefined;
+      const close = btn(t('engine.act.tool.backToLesson'), { cls: 'ghost', ico: 'close', iconOnly: true, on: shut });
+      close.dataset.k = 'close';
       const top = h(
         'div',
         { class: 'tt-fs-top' },
@@ -288,7 +426,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         h('h2', { class: 't', id: `tt-t-${task.id}` }, title),
         view.kind === 'place' ? null : envChip(),
         menu(),
-        btn(t('engine.act.tool.backToLesson'), { cls: 'ghost', ico: 'close', iconOnly: true, on: shut }),
+        close,
       );
       const railHidden = view.kind === 'place' || view.kind === 'link';
       const rail = h('nav', { class: 'tt-rail', 'aria-label': t('engine.act.tool.railLabel') });
@@ -300,7 +438,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
           const on = view.kind === 'step' && view.i === i;
           const b = h(
             'button',
-            { type: 'button', class: (on ? 'on ' : '') + (done ? 'done' : watched ? 'watch' : '') },
+            { type: 'button', class: (on ? 'on ' : '') + (done ? 'done' : watched ? 'watch' : ''), 'data-k': `rail-${String(i)}` },
             h('span', { class: 'rn' }, done ? icon(document, 'check') : watched ? icon(document, 'film') : String(i + 1)),
             h('span', { class: 'rl' }, tt(s.text)),
           );
@@ -323,7 +461,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         const on = view.kind === 'check';
         const c = h(
           'button',
-          { type: 'button', class: (on ? 'on ' : '') + (allOk ? 'done' : '') },
+          { type: 'button', class: (on ? 'on ' : '') + (allOk ? 'done' : ''), 'data-k': 'rail-check' },
           h('span', { class: 'rn' }, icon(document, allOk ? 'check' : 'flag')),
           h('span', { class: 'rl' }, t('engine.act.tool.checkStop')),
         );
@@ -336,14 +474,18 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       const main = h('div', { class: 'tt-main' });
       const foot = h('div', { class: 'tt-foot' });
       if (view.kind === 'place') drawPlace(main, foot);
-      else if (view.kind === 'link') drawLink(main, foot);
+      else if (view.kind === 'link') drawLink(main, foot, view.replace === true);
       else if (view.kind === 'step') drawStep(main, foot, view.i);
       else drawCheck(main, foot);
       fs.className = 'tt-fs' + (railHidden ? ' norail' : '');
       const tips = [...fs.querySelectorAll<HTMLElement>('.tt-tip')];
       for (const x of tips) x.hidden = true;
-      fs.replaceChildren(top, railHidden ? '' : rail, main, foot, ...tips);
+      fs.replaceChildren(top, railHidden ? '' : rail, main, foot, ...tips, ...(live ? [live] : []));
+      // on a phone the rail scrolls sideways: the current stop in view
+      rail.querySelector<HTMLElement>('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       if (moveFocus) (main.querySelector<HTMLElement>('h3') ?? main).focus();
+      else if (was) (fs.querySelector<HTMLElement>(`[data-k="${was}"]`) ?? main.querySelector<HTMLElement>('h3') ?? main).focus();
+      else if (!fs.contains(box.ownerDocument.activeElement)) (main.querySelector<HTMLElement>('h3') ?? main).focus();
     };
 
     const drawStep = (main: HTMLElement, foot: HTMLElement, i: number): void => {
@@ -414,25 +556,28 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
               ...shown.map(k => h('div', { class: 'tt-hint' }, icon(document, 'bulb'), h('span', {}, tt(k)))),
             ),
           );
-        const hint = btn(t('engine.act.tool.hint'), {
-          cls: 'ghost sm',
-          ico: 'bulb',
-          tip: t('engine.act.tool.hintTip', { n: hintsLeft }),
-        });
+        const hintTip = t('engine.act.tool.hintTip', { n: hintsLeft });
+        const hint = btn(t('engine.act.tool.hint'), { cls: 'ghost sm', ico: 'bulb', tip: hintTip });
+        // the tooltip's words (how many are left, × 0.85 each) are in the button's accessible name too (review T24)
+        hint.setAttribute('aria-label', `${t('engine.act.tool.hint')}. ${hintTip}`);
+        hint.dataset.k = 'hint';
         hint.disabled = hintsLeft <= 0;
         hint.addEventListener('click', () => {
           const k = session.hint(i);
           if (k) {
             saveState();
             draw(false);
-            fs?.querySelector<HTMLElement>('.tt-hint:last-child')?.setAttribute('tabindex', '-1');
-            fs?.querySelector<HTMLElement>('.tt-main .tt-hint:last-child')?.focus();
+            const last = fs?.querySelector<HTMLElement>('.tt-main .tt-hint:last-child');
+            last?.setAttribute('tabindex', '-1');
+            last?.focus();
+            say(tt(k));
           }
         });
         main.append(h('div', { class: 'tt-acts' }, hint));
       }
       if (i === 0) main.append(h('p', { class: 'tt-goalnote' }, t('engine.act.tool.goal', { goal: tt(task.goal) })));
-      if (error) main.append(h('p', { class: 'tt-err', role: 'alert' }, error));
+      const eb = errorBox();
+      if (eb) main.append(eb);
       const back = btn(t('engine.act.tool.back'), {
         cls: 'ghost',
         ico: 'back',
@@ -441,11 +586,13 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         },
       });
       back.disabled = i === 0;
+      back.dataset.k = 'back';
       const next = btn(t(i + 1 < n ? 'engine.act.tool.next' : 'engine.act.tool.toCheck'), {
         on: () => {
           go(i + 1 < n ? { kind: 'step', i: i + 1 } : { kind: 'check' });
         },
       });
+      next.dataset.k = 'next';
       next.append(icon(document, 'next'));
       foot.append(back, next);
     };
@@ -458,48 +605,87 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       );
       if (st.watched.length)
         main.append(h('p', { class: 'tt-note' }, icon(document, 'film'), t('engine.act.tool.watchedOut', { n: st.watched.length })));
+      // a token that has expired, or soon will (an Entra token lasts about an hour): said before Check, with Replace key
+      const exp = linkInfo?.expiresAt;
+      if (exp && exp - host.now() < EXPIRES_SOON_MS && whereOf(env())?.credential) {
+        const gone = exp <= host.now();
+        const r = btn(t('engine.act.tool.replaceKey'), { cls: 'sm', ico: 'key' });
+        r.dataset.k = 'replace-soon';
+        r.addEventListener('click', () => {
+          go({ kind: 'link', replace: true });
+        });
+        main.append(
+          h(
+            'div',
+            { class: 'tt-cost', role: 'note' },
+            h(
+              'div',
+              { class: 'hd' },
+              icon(document, 'clock'),
+              h('span', {}, t(gone ? 'engine.act.tool.expired' : 'engine.act.tool.expiresSoon', { time: at(exp) })),
+            ),
+            h('div', { class: 'tt-acts' }, r),
+          ),
+        );
+      }
       const go2 = btn(t(st.last ? 'engine.act.tool.checkAgain' : 'engine.act.tool.check'), {
         cls: 'pri',
         ico: st.last ? 'refresh' : 'check',
         tip: t('engine.act.tool.checkTip', { where: whereWords() }),
       });
+      go2.dataset.k = 'check';
       if (checking) {
-        go2.disabled = true;
+        // aria-disabled, not disabled: the button keeps the focus while the check runs (a disabled one drops it to the page)
+        go2.setAttribute('aria-disabled', 'true');
         go2.replaceChildren(spinner(), t('engine.act.tool.checking'));
       }
       go2.addEventListener('click', () => {
         if (checking) return;
         checking = true;
         error = '';
+        errorFix = null;
         draw(false);
+        say(t('engine.act.tool.checking'));
         void session.check().then(r => {
           checking = false;
           if (!r.ok) {
             fail(r.error);
             return;
           }
-          const d = new Date(host.now());
-          lastAt = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
           out('event', { name: 'tool.check', data: { passed: r.value.passed } });
           out('result', { score: r.value.score, passed: r.value.passed, detail: r.value.detail });
           saveState();
           draw(false);
-          fs?.querySelector<HTMLElement>('.tt-live')?.focus();
+          // the verdict's heading takes the focus; the live region says it
+          fs?.querySelector<HTMLElement>(`#tt-v-${task.id}`)?.focus();
+          say(verdictWords(t, num, r.value));
         });
       });
       main.append(h('div', { class: 'tt-acts' }, go2));
-      if (error) main.append(h('p', { class: 'tt-err', role: 'alert' }, error));
-      const live = h('div', { class: 'tt-live', 'aria-live': 'polite', tabindex: '-1' });
-      if (st.last)
-        live.append(
+      const eb = errorBox();
+      if (eb) main.append(eb);
+      const res = h('div', { class: 'tt-live' });
+      if (st.last) {
+        res.append(
           resultList(t, num, st.last, gradedChecks(task, env()), label, {
-            at: lastAt || '—',
+            at: at(st.last.at),
             where: whereWords(),
             hintsUsed: Object.values(st.hints).reduce((a, b) => a + b, 0),
             attempts: st.attempts,
+            ...(st.last.partial ? { partial: st.last.partial } : {}),
+            ...(links?.manage
+              ? {
+                  manage: () => {
+                    shut();
+                    links.manage?.(task.tool);
+                  },
+                }
+              : {}),
+            headingId: `tt-v-${task.id}`,
           }),
         );
-      main.append(live);
+      }
+      main.append(res);
       const back = btn(t('engine.act.tool.back'), {
         cls: 'ghost',
         ico: 'back',
@@ -507,10 +693,13 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
           go({ kind: 'step', i: task.steps.length - 1 });
         },
       });
-      foot.append(back, btn(t('engine.act.tool.backToLesson'), { on: shut }));
+      back.dataset.k = 'back';
+      const toLesson = btn(t('engine.act.tool.backToLesson'), { on: shut });
+      toLesson.dataset.k = 'lesson';
+      foot.append(back, toLesson);
     };
 
-    const drawLink = (main: HTMLElement, foot: HTMLElement): void => {
+    const drawLink = (main: HTMLElement, foot: HTMLElement, replace: boolean): void => {
       if (!links) return;
       main.append(
         h('h3', { tabindex: '-1', class: 'tt-sr' }, t('engine.act.tool.link.title', { tool: name })),
@@ -519,8 +708,11 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
           links,
           tool: task.tool,
           settingsWhere: t('engine.act.tool.link.settingsWhere'),
-          onLinked: () => {
-            go({ kind: 'step', i: Math.min(session.state().step, task.steps.length - 1) });
+          ...(replace ? { start: 2 as const } : {}),
+          onLinked: info => {
+            linkInfo = info;
+            say(t('engine.act.tool.set.nowLinked', { tool: name }));
+            go(replace ? { kind: 'check' } : { kind: 'step', i: Math.min(session.state().step, task.steps.length - 1) });
           },
         }),
       );
@@ -598,11 +790,9 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
         links.setPlace(subject, task.tool, pick);
         session.choose(environmentFor(task, pick));
         saveState();
+        readLink();
         go(firstView());
-        if (!session.state().receipt && task.prepare && whereOf(env())?.where === 'device')
-          void session.prepare().then(r => {
-            if (r.ok) saveState();
-          });
+        prepareHere();
       });
       foot.append(h('span', { class: 'tt-ctx grow' }, t('engine.act.tool.place.later')), cont);
     };
@@ -613,12 +803,7 @@ export function createToolTaskRuntime(host: RuntimeHost): ActivityRuntime {
       send: () => undefined,
       close: () => {
         closed = true;
-        if (fs) {
-          dropTips?.();
-          fs.remove();
-          fs = null;
-          box.ownerDocument.documentElement.classList.remove('tt-open');
-        }
+        unmount();
         card.remove();
       },
     };
@@ -648,7 +833,11 @@ function trap(root: HTMLElement, e: KeyboardEvent): void {
   const first = f[0],
     last = f[f.length - 1];
   if (!first || !last) return;
-  if (e.shiftKey && document.activeElement === first) {
+  if (!root.contains(document.activeElement)) {
+    // the focus fell out of the task (onto the page): back to its first control
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  } else if (e.shiftKey && document.activeElement === first) {
     e.preventDefault();
     last.focus();
   } else if (!e.shiftKey && document.activeElement === last) {

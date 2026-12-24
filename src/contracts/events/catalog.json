@@ -2988,7 +2988,8 @@
           "passed": { "type": "boolean" },
           "score": { "type": "number" },
           "held": { "type": "integer" },
-          "total": { "type": "integer" }
+          "total": { "type": "integer" },
+          "assertionsFrom": { "enum": ["published", "device"] }
         },
         "additionalProperties": false
       }

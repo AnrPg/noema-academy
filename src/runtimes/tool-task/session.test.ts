@@ -198,3 +198,36 @@ test('a task whose every step is watched here has nothing to check', async () =>
   const c = await s.check();
   assert.ok(!c.ok && c.error.code === 'input.constraint');
 });
+
+test('the last check is kept with the state (T17): its results, the parts not read and when; another place forgets it', async () => {
+  const task = readTask(ITEM);
+  assert.ok(task);
+  const { g, state } = gateway();
+  const partialGateway: ToolGateway = {
+    ...g,
+    check: async req => {
+      const r = await g.check(req);
+      return r.ok ? ok({ ...r.value, partial: [{ key: 'iam', code: 'tool.denied' }], observedAt: '2026-12-24T09:30:00.000Z' } as never) : r;
+    },
+  };
+  const s = createTaskSession(task, partialGateway, undefined, () => 42);
+  state.buckets.push({ name: 'logs', versioning: 'Enabled' });
+  const r = await s.check();
+  assert.ok(r.ok);
+  assert.equal(r.value.at, Date.parse('2026-12-24T09:30:00.000Z'), 'the time the tool was read');
+  assert.deepEqual(r.value.partial, [{ key: 'iam', code: 'tool.denied' }]);
+  const saved = JSON.parse(JSON.stringify(s.save())) as Record<string, unknown>;
+  assert.ok(saved.last, 'kept');
+  const again = createTaskSession(task, g, saved);
+  const last = again.state().last;
+  assert.ok(last && last.passed && last.results.length === 2 && last.at === r.value.at);
+  assert.deepEqual(last.partial, [{ key: 'iam', code: 'tool.denied' }]);
+  const elsewhere = createTaskSession(task, g, saved);
+  elsewhere.choose('real');
+  assert.equal(elsewhere.state().last, null, 'a result of LocalStack is not shown for the account');
+  assert.equal(createTaskSession(task, g, { ...saved, last: { score: 'x' } }).state().last, null, 'a broken one is dropped');
+  // without observedAt: the host's clock
+  const plain = createTaskSession(task, g, undefined, () => 7);
+  const p = await plain.check();
+  assert.ok(p.ok && p.value.at === 7);
+});

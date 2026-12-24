@@ -71,6 +71,70 @@ export function readTask(act: Obj & { readonly id: string }): TaskModel | null {
   };
 }
 
+/** what a check could not read: a part of the tool (its top key: "sql", "datasets") and why (warehouse.not_running, scope.missing,
+    scope.not_found, tool.denied…), as the tool's snapshot says */
+export interface PartialPart {
+  readonly key: string;
+  readonly code: string;
+}
+
+/** the last check as the state keeps it (review T17): the report, what the tool could not read, and when (epoch ms) */
+export interface LastCheck extends ToolCheckReport {
+  readonly partial?: readonly PartialPart[];
+  /** when the tool was read (epoch ms) */
+  readonly at: number;
+}
+
+/** a value kept in the state is cut to this many characters (found values are shown, not graded again) */
+const GOT_KEPT = 120;
+
+/** the report a gateway answered, with its partial parts and the time it was read (the gateway's or the host's now) */
+export function lastOf(r: ToolCheckReport, now: number): LastCheck {
+  const x = r as ToolCheckReport & { readonly partial?: unknown; readonly observedAt?: unknown };
+  const partial = Array.isArray(x.partial)
+    ? x.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
+    : [];
+  const seen = typeof x.observedAt === 'string' ? Date.parse(x.observedAt) : NaN;
+  return {
+    score: r.score,
+    passed: r.passed,
+    detail: r.detail,
+    results: r.results,
+    ...(partial.length ? { partial: partial.map(p => ({ key: p.key, code: p.code })) } : {}),
+    at: Number.isFinite(seen) ? seen : now,
+  };
+}
+
+/** a kept last check read back, or null when it is not one */
+function readLast(v: unknown): LastCheck | null {
+  if (!isObj(v) || typeof v.score !== 'number' || typeof v.passed !== 'boolean' || !Array.isArray(v.results)) return null;
+  const results = v.results.filter(isObj).flatMap(r =>
+    typeof r.id === 'string' && typeof r.ok === 'boolean'
+      ? [
+          {
+            id: r.id,
+            ok: r.ok,
+            label: typeof r.label === 'string' ? r.label : null,
+            weight: typeof r.weight === 'number' && r.weight > 0 ? r.weight : 1,
+            found: typeof r.found === 'number' ? r.found : 0,
+            ...(typeof r.got === 'string' ? { got: r.got } : {}),
+          },
+        ]
+      : [],
+  );
+  const partial = Array.isArray(v.partial)
+    ? v.partial.filter((p): p is PartialPart => isObj(p) && typeof p.key === 'string' && typeof p.code === 'string')
+    : [];
+  return {
+    score: v.score,
+    passed: v.passed,
+    detail: typeof v.detail === 'string' ? v.detail : '',
+    results,
+    ...(partial.length ? { partial } : {}),
+    at: typeof v.at === 'number' ? v.at : 0,
+  };
+}
+
 export interface TaskState {
   readonly environment: ToolEnvironment;
   /** the step the learner is on (the first not closed) */
@@ -80,7 +144,8 @@ export interface TaskState {
   /** the steps whose checks all held at the last check */
   readonly closed: readonly string[];
   readonly receipt: PrepareReceipt | null;
-  readonly last: ToolCheckReport | null;
+  /** the last check, kept with the state (the card and the check view show it after a reload) */
+  readonly last: LastCheck | null;
   /** each check so far: did it pass? (the last 20) */
   readonly attempts: readonly boolean[];
   /** the steps the learner only watches here (on LocalStack, a step that needs a real account): shown, not graded */
@@ -126,14 +191,14 @@ export interface TaskSession {
   /** make the task's starting state (LocalStack only: Noema creates nothing in a learner's own account) */
   prepare(): AsyncResult<PrepareReceipt>;
   /** observe the tool and grade every check: closes the steps whose checks hold and moves to the first open one */
-  check(): AsyncResult<ToolCheckReport>;
+  check(): AsyncResult<LastCheck>;
   /** remove what prepare made */
   reset(): AsyncResult<void>;
   /** the state to keep (the activity protocol's "state") and to start from again */
   save(): Readonly<Record<string, unknown>>;
 }
 
-export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: unknown): TaskSession {
+export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: unknown, now: () => number = Date.now): TaskSession {
   const s0 = isObj(saved) ? saved : {};
   let environment: ToolEnvironment =
     typeof s0.environment === 'string' && task.environments.includes(s0.environment as ToolEnvironment)
@@ -144,7 +209,9 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
   let closed = strs(s0.closed).filter(id => task.steps.some(s => s.id === id));
   let receipt: PrepareReceipt | null =
     isObj(s0.receipt) && Array.isArray(s0.receipt.created) ? (s0.receipt as unknown as PrepareReceipt) : null;
-  let last: ToolCheckReport | null = null;
+  let last: LastCheck | null = readLast(s0.last);
+  // a kept result of another environment, or of checks that are not the task's any more, is not shown
+  if (last && (s0.environment !== environment || last.results.some(r => !task.checks.some(c => c.id === r.id)))) last = null;
   let attempts: boolean[] = Array.isArray(s0.attempts)
     ? s0.attempts.filter((x): x is boolean => typeof x === 'boolean').slice(-ATTEMPTS_KEPT)
     : [];
@@ -228,12 +295,13 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
           ...(task.pass !== undefined ? { pass: task.pass } : {}),
         });
         if (!r.ok) return r;
-        last = r.value;
+        const seen = lastOf(r.value, now());
+        last = seen;
         attempts = [...attempts, r.value.passed].slice(-ATTEMPTS_KEPT);
         const held = new Set(r.value.results.filter(x => x.ok).map(x => x.id));
         const w = watchedSteps(task, environment);
         closed = task.steps.filter(st => !w.includes(st.id) && st.checks.every(c => held.has(c))).map(st => st.id);
-        return r;
+        return ok(seen);
       }),
     reset: () =>
       once(async () => {
@@ -251,6 +319,25 @@ export function createTaskSession(task: TaskModel, tools: ToolGateway, saved?: u
       closed: [...closed],
       ...(attempts.length ? { attempts: [...attempts] } : {}),
       ...(receipt ? { receipt } : {}),
+      ...(last
+        ? {
+            last: {
+              score: last.score,
+              passed: last.passed,
+              detail: last.detail,
+              results: last.results.map(r => ({
+                id: r.id,
+                ok: r.ok,
+                label: r.label,
+                weight: r.weight,
+                found: r.found,
+                ...(r.got !== undefined ? { got: r.got.length > GOT_KEPT ? r.got.slice(0, GOT_KEPT - 1) + '…' : r.got } : {}),
+              })),
+              ...(last.partial ? { partial: last.partial } : {}),
+              at: last.at,
+            },
+          }
+        : {}),
     }),
   };
 }
