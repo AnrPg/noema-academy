@@ -59,6 +59,7 @@ export interface OpsEnvelope {
 
 export interface HttpOpsTransport extends Transport {
   /** a call's data and the rest of its own envelope */
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as Transport.call<T>: the caller names the operation's output type
   callWithEnvelope<T>(
     operation: string,
     input: unknown,
@@ -125,6 +126,7 @@ export function httpOpsTransport(s: HttpOpsSettings): HttpOpsTransport {
     return Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 250 * 2 ** attempt;
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as Transport.call<T>: the caller names the operation's output type
   async function callWithEnvelope<T>(
     operation: string,
     input: unknown,

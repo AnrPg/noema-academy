@@ -146,7 +146,7 @@ test('S3-22: the copies are kept per person, so a refreshed token still sends th
   tok = 'tok2';
   assert.deepEqual(await t.call('report.get_x', {}), { n: 1 });
   assert.equal(seen[1]?.headers.get('if-none-match'), 'W/"e1"');
-  assert.equal(seen[1]?.headers.get('authorization'), 'Bearer tok2');
+  assert.equal(seen[1].headers.get('authorization'), 'Bearer tok2');
 });
 
 test('S3-22: a 304 with no copy kept is asked once more without a validator, past the caches', async () => {
@@ -154,14 +154,19 @@ test('S3-22: a 304 with no copy kept is asked once more without a validator, pas
   assert.deepEqual(await t.call('report.get_x', {}), { n: 7 });
   assert.equal(seen.length, 2);
   assert.equal(seen[1]?.headers.get('if-none-match'), null);
-  assert.equal(seen[1]?.cache, 'reload');
+  assert.equal(seen[1].cache, 'reload');
 });
 
 test('S3-22: each call has its own envelope, however the calls overlap', async () => {
   const later = (n: string) => () =>
-    new Promise<Response>(r =>
-      setTimeout(() => r(new Response(JSON.stringify({ data: n, nextActions: [n] }), { status: 200 })), n === 'a' ? 20 : 1),
-    );
+    new Promise<Response>(r => {
+      setTimeout(
+        () => {
+          r(new Response(JSON.stringify({ data: n, nextActions: [n] }), { status: 200 }));
+        },
+        n === 'a' ? 20 : 1,
+      );
+    });
   const { t } = setup([later('a'), later('b')]);
   const [a, b] = await Promise.all([t.callWithEnvelope('report.get_x', { x: 1 }), t.callWithEnvelope('report.get_x', { x: 2 })]);
   assert.deepEqual([a.data, a.envelope.nextActions, b.data, b.envelope.nextActions], ['a', ['a'], 'b', ['b']]);
