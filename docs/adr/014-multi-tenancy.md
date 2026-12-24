@@ -40,21 +40,17 @@ Supabase in a Hetzner Kubernetes cluster.
 
 ## Migrations (added 2026-12-24, phase-3 review S1R3-01)
 
-- **A migration that a release shipped is never edited.** Production and staging run each file of
-  `cloud/sql/institutions/` once, when it is new; they never run an applied file again. A change to a table, a function,
-  a trigger, a policy's source or a grant goes into a new file with a higher number, which redefines what it changes
-  (`create or replace`, `drop … if exists` then `create`, `alter … if not exists`). Each new file stays idempotent and
-  says in its header what it needs and what runs before it.
-- **The newest file that defines a thing wins.** An older file is never run again alone: to build or rebuild a database,
-  run every file in order (`001_platform.sql`, then `002` onwards by their names, then `090_policies.sql` last; 090 is
-  generated from `src/contracts/authz.ts` and is the one file that is run again whenever it changes).
-- A file a newer file depends on goes before it by its name: `036_plan_review_operations.sql` creates
-  `inst.plan_review_operations()`, which `038_phase3_r1.sql` needs, where it is missing (it was added to 033 in place
-  after v2.0.0). `042_upgrade_v2.sql` holds the final definitions of what round 2 of the phase-3 review changed in 006,
-  008, 018 and 033 after v2.0.0 had shipped them.
-- `tests/rls_isolation.py` checks the upgrade: a database built from the newest release tag's files (`v*`, fetched from
-  origin with depth 1 when a shallow CI checkout lacks it), then today's newer files in order and 090, must have exactly
-  the schema of a fresh build: every function's definition and rights, trigger, relation with its row-level security and
-  rights, column, index, constraint and policy. An erasure then runs to its end on the upgraded database. On a CI runner
-  the check cannot skip.
+- **Every file runs on every deploy.** The migrate Job of staging and production runs every file of
+  `cloud/sql/institutions/` on each run, in order (`001_platform.sql`, then `002` onwards by their names, then
+  `090_policies.sql` and `900_grants.sql`), with no table of applied migrations. Every file is therefore idempotent
+  (`create or replace`, `drop … if exists` then `create`, `alter … if not exists`, `insert … on conflict`), and a change
+  may go into the file that made the thing it changes: the next deploy runs it again. A file that a later file needs
+  must sort before it by its name. 090 is generated from `src/contracts/authz.ts` and stays last.
+- **An older file is never run alone** to apply a change: run every file in order, as the Job does, or a later file's
+  definition of the same function is lost.
+- `tests/rls_isolation.py` checks the upgrade the Job makes: a database built from the newest release tag's files (`v*`,
+  fetched from origin with depth 1 when a shallow CI checkout lacks it), then every one of today's files in order and
+  090 last, must have exactly the schema of a fresh build: every function's definition and rights, trigger, relation
+  with its row-level security and rights, column, index, constraint and policy. An erasure then runs to its end on the
+  upgraded database. On a CI runner the check cannot skip.
 - `.github/workflows/ci.yml` runs on a change to `cloud/sql/**`, so a migration alone gets the gate before it is merged.

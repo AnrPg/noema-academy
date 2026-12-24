@@ -14524,6 +14524,9 @@
         "archived": {
           "type": "boolean"
         },
+        "mine": {
+          "type": "boolean"
+        },
         "cursor": {
           "type": "string",
           "minLength": 1,

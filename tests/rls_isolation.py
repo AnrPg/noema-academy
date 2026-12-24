@@ -38,10 +38,10 @@ try:
     psql(platform)
     psql("grant usage on schema inst to noema_app; grant select, insert, update on inst.outbox to noema_app; grant usage on sequence inst.outbox_seq_seq to noema_app;")
     sql = lambda f: open(os.path.join(ROOT, 'cloud/sql/institutions', f), encoding='utf-8').read()
-    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '036_plan_review_operations.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '042_upgrade_v2.sql', '090_policies.sql')
+    FILES = ('002_tenancy.sql', '003_authz.sql', '004_audit.sql', '005_consent.sql', '006_retention.sql', '007_enrolment.sql', '008_classroom.sql', '009_share.sql', '010_notify.sql', '011_webhooks.sql', '012_push.sql', '013_assignments.sql', '014_submissions.sql', '015_feedback.sql', '016_groups.sql', '017_peer.sql', '018_ai_draft.sql', '019_tutoring.sql', '020_payments.sql', '021_reports.sql', '022_gradebook.sql', '023_pending.sql', '024_class_insight.sql', '025_quality.sql', '026_org.sql', '027_pedagogy.sql', '028_iam.sql', '029_features.sql', '030_review_fixes.sql', '031_platform_r2.sql', '032_features_r2.sql', '033_lesson_plans.sql', '034_teacher_dev.sql', '035_pedagogy_runtime.sql', '037_teacher_dev_plans.sql', '038_phase3_r1.sql', '039_feature_switches.sql', '040_org_terms.sql', '041_plan_archive.sql', '090_policies.sql')
     for _ in range(2):
         for f in FILES: psql(sql(f))
-    ok(True, '002_tenancy.sql to 042_upgrade_v2.sql and the generated 090_policies.sql run, and run again (idempotent)')
+    ok(True, '002_tenancy.sql to 041_plan_archive.sql and the generated 090_policies.sql run, and run again (idempotent)')
     ok(psql("select count(*) from pg_indexes where schemaname = 'inst' and indexname in ('enrolments_class_current', 'shared_events_contract_order')") == ['2'], 'a class’s current members and a contract’s events in order have their indexes (029, S2-15)')
     ok(psql("select count(*) from pg_trigger where tgname = 'shared_events_forward' and not tgisinternal") == ['1'], 'a shared daily total is replaced only by a newer one (030, S2-18)')
     ok(psql("select string_agg(tgname, ',' order by tgname) from pg_trigger where tgrelid = 'inst.shared_events'::regclass and tgname like 'item_stats_mark%'") == ['item_stats_mark_batch'], 'new answers mark their scopes once per statement (032, R2-S2-11)')
@@ -862,9 +862,9 @@ try:
     ok(psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pa') == ['true:true'] and psql("select subscribed || ':' || mine from inst.push_state('https://push.example/1')", 'pb') == ['true:false'], 'comm.get_push_state: the device pushes, for its own account only')
 
     # ── the upgrade from the newest release (phase-3 review S1R3-01; docs/adr/014 §Migrations) ──
-    # Production and staging run each file once, when it is new: a database built from the newest release tag's files,
-    # then today's newer files in their order and 090 last, must have exactly the schema of a fresh build from today's
-    # files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
+    # The migrate Job runs every file on every deploy (docs/adr/014 §Migrations): a database built from the newest release
+    # tag's files, then every one of today's files in their order and 090 last, must have exactly the schema of a fresh
+    # build from today's files. A shallow CI checkout has no tags: the newest v* tag is asked of origin and fetched (depth 1). On a CI runner
     # the check must run; elsewhere it skips itself when no tag can be had.
     SQLDIR = 'cloud/sql/institutions'
     ok(sorted(('001_platform.sql',) + FILES) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
@@ -891,7 +891,7 @@ try:
         rest = lambda names: [f for f in sorted(names) if f not in ('001_platform.sql', '090_policies.sql')] + ['090_policies.sql']
         build('noema_fresh', rest(('001_platform.sql',) + FILES), sql)
         build('noema_upgraded', rest(released), lambda f: git('show', f'{release}:{SQLDIR}/{f}'))
-        newer = rest(f for f in FILES if f not in released)
+        newer = rest(FILES)
         for f in newer: psql(sql(f), db='noema_upgraded')
         # the schema of inst: every function's definition and rights, trigger, relation (kind, row-level security, rights),
         # column (type, null, default, rights), index, constraint and policy
@@ -920,7 +920,7 @@ try:
         fresh, upgraded = psql(schema, db='noema_fresh'), psql(schema, db='noema_upgraded')
         only_fresh = [l for l in fresh if l not in set(upgraded)]; only_up = [l for l in upgraded if l not in set(fresh)]
         ok(len(fresh) > 1000 and not only_fresh and not only_up,
-           f'S1R3-01: a database built from {release} ({len(released)} files), then {", ".join(newer)}, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
+           f'S1R3-01: a database built from {release} ({len(released)} files), then all {len(newer)} of today’s files in order, has the schema of a fresh build ({len(fresh)} functions, triggers, relations, columns, indexes, constraints, policies, rights)'
            + ''.join(f'\n      only fresh:    {l[:220]}' for l in only_fresh[:30]) + ''.join(f'\n      only upgraded: {l[:220]}' for l in only_up[:30]))
         # and an erasure runs to its end on it (S1R3-01: v2.0.0's erase_step wrote to inst.tdev_switches, which 039 drops)
         U = lambda q, who=None, err=False: psql(q, who, err, db='noema_upgraded')

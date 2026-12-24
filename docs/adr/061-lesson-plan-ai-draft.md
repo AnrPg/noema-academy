@@ -46,59 +46,10 @@ structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an ag
   `inst.ai_review_rejected`): another member's item naming the ref, or a backdated one, decides nothing. Each function
   is defined once, in the file that made it (033, 018), so re-running any one file keeps the final version. Items that
   named no draft of their requester when 038 ran are closed as rejected by the migration (the app is unreleased).
-- **Superseded for upgrades (2026-12-24, phase-3 review S1R3-01, S1R3-05).** Production and staging never run an applied
-  file again (ADR 014 §Migrations): the final definitions of `lesson_plan_ai_settle` (and its trigger),
-  `assignment_ai_draft`, `assignment_ai_draft_settle` and `ai_review_rejected` are in `042_upgrade_v2.sql`, those of the
-  plan's guard and `plan_review_operations` in `041_plan_archive.sql`. The newest file that defines a function wins, and
-  an older file (018, 033, 038) is never run again alone, only every file in order.
-- **Approval is a person's publishing:** `plan.publish_lesson_plan` refuses an agent or a service (`person_publishes`,
-  audited) and a plan whose check has errors (`check_failed`); a person who publishes a marked plan approves it — the
-  database names them (`published_by` from the session's person, `published_at` from its clock: the API's role writes
-  neither) and settles the pending review items its maker's agent calls left under the plan's `aiRef`, those only
-  (`inst.lesson_plan_ai_settle`, owner's rights, as `018_ai_draft.sql`; the memory adapter alike); the audit
-  entry says `ai_draft_approved`. A class's learners read a plan only once it is published. A class's plan is published
-  (and changed) by a teacher of the class now or a manager, its author only while they teach it (phase-3 review S1-10).
-- **Who approves Claude's draft (decided 2026-12-24, phase-3 review S3-08):** a manager (owner, admin) may read, review
-  and change another teacher's AI draft, but **may not publish it**: only its author (who asked Claude for it) or a
-  teacher of its class now publishes an AI-marked plan (`mayPublishPlan`, src/features/planning/domain/lesson/plan.ts).
-  The approval belongs to the person who runs the lesson with that class: a manager publishing it would put another
-  teacher's AI work one tap away from their learners, without the review being theirs. A manager's own AI draft, or one
-  of a class they teach, is theirs to approve; a plan without the mark keeps the rule above. `plan.publish_lesson_plan`
-  (1.2.0) refuses with `auth.forbidden`, reason `ai_draft_author`, audited as denied; the rule is the use case's (no port
-  changed, so no adapter and no database function did). A manager who disagrees with a draft rejects its review item in
-  the oversight queue (below) or discards it (`plan.discard_draft`). The plan page shows no Approve and publish to such a
-  manager, with a line that says who publishes it.
-- **A manager's rejection stops the draft (phase-3 review S1-03):** rejecting the review item in the oversight queue
-  marks the plan (`aiRejected`, by the trigger `inst.oversight_rejects_plan`, owner's rights; the memory adapter alike);
-  `plan.publish_lesson_plan` refuses it (`ai_draft_rejected`, audited as denied) and so does the database. A person's
-  edit does not take the mark off: the draft is discarded and, if wanted, drafted again.
-- **`plan.discard_draft` (phase-3 review S1-11):** its author (while they may change it) or a manager discards a draft
-  from the revision read: status `discarded`, never published, out of the lists of plans unless asked for (it stays as
-  a record). Discarding an AI draft settles its pending review item as rejected by that person, so abandoned drafts do
-  not wait in the managers' queue for ever. A person's decision: an agent's call is refused (`person_discards`). Event
-  `LessonPlanDiscarded` (ids only).
-  Round 2 (S1R2-09, S1R2-11): it is not an MCP tool (every MCP call is an agent's, which it always refuses); version
-  1.1.0 answers `{ plan, already }`, and a retry from the revision read of a plan it discarded answers the first
-  discard (`already: true`, the event's id `ev_plan_discarded_<plan>`, nothing written again), as
-  `plan.publish_lesson_plan` does; `plan.publish_lesson_plan` declares its concurrency (`If-Match`) like its siblings
-  (S1R2-10).
-- **`plan.get_draft`** (query, 1.1.0): the draft, its check and its review — `awaiting_approval` (with the queue item
-  when the caller sees it), `approved` (by whom, when), `rejected` (a manager rejected it) or `discarded` — for its author, the teachers of its class and the managers; never a
-  learner; a plan without the mark is no draft (`state.not_found`).
-- **No new table:** a draft is a lesson plan with its mark; the review is the oversight queue's item and the plan's
-  publishing. No DecisionRecord of ADR 024 is made: those record a learning agent's choices on the learner's device;
-  here the decision is the teacher's, recorded in the audit log and the queue.
-- **A copy, a deletion and the plan compared (changed 2026-12-24, phase-3 review S3-05).** A person's copy of a plan
-  (`plan.duplicate_lesson_plan`, docs/adr/060) is theirs: it never carries the source's review items or its reteaching
-  lesson. A copy of Claude's draft that is not yet published stays Claude's draft, marked with the copy's own ref, so
-  the review comes first on the screen and its publisher approves it, as for the original (a copy is no way around the
-  review); a copy of a published plan is a plain plan of the person's; an
-  agent's copy is its writing, marked with the copy's own ref and queued for review (the operation is one of
-  `PLAN_REVIEW_OPERATIONS` and `inst.plan_review_operations()`). A draft a manager rejected is not copied
-  (`ai_draft_rejected`), so a rejection is not undone by a copy. Deleting an AI draft (`plan.delete_draft`) settles its
-  maker's pending review items as rejected by the person, as discarding does (`041_plan_archive.sql`). Once the review
-  of Claude's draft is saved, its screen offers in place to archive the person's plan it was compared with ("Archive
-  <title>", `plan.archive_lesson_plan`), so the two do not both stay in the lists, the Teaching tiles and the coverage.
+- **Upgrades (2026-12-24, phase-3 review S1R3-01, S1R3-05).** The migrate Job runs every file in order on every deploy
+  (ADR 014 §Migrations), so each function's definition is in force as its newest file has it: the plan's guard and
+  `plan_review_operations` as `041_plan_archive.sql` has them. Re-running one older file alone (018, 033, 038) is not
+  how a database is migrated.
 - **A copy of Claude's draft only once it is published (changed 2026-12-24, phase-3 review round 3: S2-3-01, S2-3-02,
   S2-3-03, S1R3-04, S3R3-01, S2-3-11, S1R3-09).** This supersedes the sentence above that a copy of Claude's draft not
   yet published stays Claude's draft. A copy made by the person who copies it had them as its author, so a manager who
