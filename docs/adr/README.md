@@ -69,7 +69,7 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [063](063-diagnostic-competence-and-training-suggestions.md) | Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions | accepted |
 | [064](064-pedagogy-policy-runtime.md) | Pedagogy policies at run time with the teacher: bindings per tenant, coverage per term, seven priority levels, reason codes; teacher predictions | accepted |
 | [065](065-text-runtimes-in-the-core.md) | The interface language, the conversations, word linking and the content contract in typed `src` | accepted |
-| [066](066-learners-ai-and-pack-builder.md) | The learner's own AI and the pack builder behind ports (engine/llm.js, claude.js, react.js) | accepted |
+| [066](066-learners-ai-and-pack-builder.md) | The learner's own AI and the pack builder behind ports (engine/llm.js, claude.js, react.js retired) | accepted |
 | [067](067-art-and-images-ported.md) | The characters' pictures and the picture finder in TypeScript (engine/art.js, engine/imglib.js retired) | accepted |
 | [068](068-cloud-files-and-packgen-in-src.md) | The account's cloud, the subject's files and the browser's pack generator in typed code | accepted |
 | [069](069-open-subject-page.md) | The open subject's page in TypeScript, reached by the older engine through one declared scope | accepted |

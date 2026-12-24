@@ -73,9 +73,10 @@ THREE_ENTRY = ("export * from './build/three.module.js';\n"
 
 
 def esbuild(src_dir, entry, glob_name, alias=None):
-    exe = os.path.join(ROOT, 'node_modules', '.bin', 'esbuild')
+    # Windows: the .bin shim cannot be started directly (WinError 193); node runs the package's JavaScript launcher (tools/build.py)
+    exe = ['node', os.path.join(ROOT, 'node_modules', 'esbuild', 'bin', 'esbuild')] if os.name == 'nt' else [os.path.join(ROOT, 'node_modules', '.bin', 'esbuild')]
     out = os.path.join(src_dir, '__out.js')
-    subprocess.run([exe, os.path.join(src_dir, entry), '--bundle', '--minify', '--format=iife', f'--global-name={glob_name}', '--platform=browser',
+    subprocess.run([*exe, os.path.join(src_dir, entry), '--bundle', '--minify', '--format=iife', f'--global-name={glob_name}', '--platform=browser',
                     '--legal-comments=none', '--target=es2020', f'--outfile={out}'] + [f'--alias:{k}={v}' for k, v in (alias or {}).items()],
                    check=True, capture_output=True)
     js = open(out, encoding='utf-8').read()
