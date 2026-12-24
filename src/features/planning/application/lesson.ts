@@ -1,5 +1,5 @@
 /**
- * Lesson plans on the operation bus (plan PD2-PLAN, docs/adr/059): learning outcomes and frameworks, their maps and
+ * Lesson plans on the operation bus (plan PD2-PLAN, docs/adr/060): learning outcomes and frameworks, their maps and
  * coverage; lesson plans, their pedagogy under a template, the dimension check and the lesson plan check, publishing;
  * and pedagogy suggested from the class picture. Every call runs as the signed-in person in one unit of work, so the
  * store's row-level security applies and a change commits with its event (ADR 013) and its audit entry.
@@ -11,7 +11,7 @@
  *    not belong to, or a plan they may not read, answers as not found. The tenant's switch (enabled) is the feature's:
  *    off, nothing is planned and only its managers read (the data stays).
  *  · Publishing is a person's decision: an agent's or a service's call is refused. What an agent writes into a plan
- *    marks it (`aiRef`, the call it came from); the person who publishes it approves it (docs/adr/060).
+ *    marks it (`aiRef`, the call it came from); the person who publishes it approves it (docs/adr/061).
  *  · Suggestions read the class picture (docs/adr/047) as its readers may, and are never applied.
  */
 import { NoemaError } from '../../../kernel/errors.ts';
@@ -205,7 +205,7 @@ export interface PlanInput {
 export interface MakeHow {
   readonly action: string;
   readonly event: string;
-  /** made from an AI's texts, whoever calls: marked as such (docs/adr/060) */
+  /** made from an AI's texts, whoever calls: marked as such (docs/adr/061) */
   readonly ai: boolean;
   /** the plan's pedagogy in its release (none: every axis open) */
   readonly pedagogy?: (i: CatalogIndex) => PlanPedagogy | NoemaError;
@@ -213,7 +213,7 @@ export interface MakeHow {
   readonly check?: boolean;
 }
 
-/** What the AI draft's operations (docs/adr/060, application/draft.ts) build on, so that nothing is done twice. */
+/** What the AI draft's operations (docs/adr/061, application/draft.ts) build on, so that nothing is done twice. */
 export interface PlanKit {
   /** make a draft plan as plan.create_lesson_plan does, under the action and event given */
   readonly make: (input: PlanInput, ctx: CallContext, how: MakeHow) => Promise<Result<{ plan: LessonPlan; findings: Finding[]; events: string[] }>>;
@@ -288,7 +288,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
     if (busy) return { error: busy } as const;
     return { plan: p } as const;
   };
-  /** what an agent writes into a plan marks it with the call it came from (docs/adr/060) */
+  /** what an agent writes into a plan marks it with the call it came from (docs/adr/061) */
   const marked = (ctx: CallContext, p: LessonPlan): string | null =>
     p.aiRef ?? (automated(ctx) ? (ctx.correlationId ?? `ai_${d.newId()}`) : null);
   /** save a draft and announce it */
@@ -540,7 +540,7 @@ export function handleLessonPlanOperations(bus: OperationBus, d: LessonPlanDeps)
 
   /* ---------- plans ---------- */
 
-  /** make a draft plan (plan.create_lesson_plan, and plan.draft_with_ai with Claude's texts, docs/adr/060) */
+  /** make a draft plan (plan.create_lesson_plan, and plan.draft_with_ai with Claude's texts, docs/adr/061) */
   const makePlan = async (input: PlanInput, ctx: CallContext, how: MakeHow) => {
     const now = d.now();
     const title = input.title.trim();

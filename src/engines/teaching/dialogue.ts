@@ -1,5 +1,5 @@
 /**
- * The engine `dialogue@1` (docs/adr/061): a short scenario of a few beats. Each beat opens with a situation in class (the
+ * The engine `dialogue@1` (docs/adr/062): a short scenario of a few beats. Each beat opens with a situation in class (the
  * seed picks one of its variants) and offers teaching moves (the seed orders them, so the best is never always first).
  * A move tells what happens next and leads to the next beat. The result scores each of the scenario's criteria from the
  * moves chosen, against the best and the worst move of every beat met: 0 … 10 000.

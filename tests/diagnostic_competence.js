@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan LX-TDX (docs/adr/062): diagnostic competence over the operation bus, in memory. A virtual learner holds a
+// Gate of plan LX-TDX (docs/adr/063): diagnostic competence over the operation bus, in memory. A virtual learner holds a
 // misconception, hidden, taken from the scenario's misconception library (docs/adr/026); the teacher asks probes,
 // diagnoses and is graded by the four criteria — accuracy, probing, reconstruction of the error and assessment of
 // assessment — by a rubric of what the probes discriminate, never by matching one expected probe: two different good

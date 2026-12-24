@@ -1,5 +1,5 @@
 /**
- * Pedagogy suggested from the class picture (plan PD2-PLAN, docs/adr/059; pedagogy.suggest_from_class_data): fixed rules
+ * Pedagogy suggested from the class picture (plan PD2-PLAN, docs/adr/060; pedagogy.suggest_from_class_data): fixed rules
  * read the picture the class's learners share with it (docs/adr/047, k-anonymous: only the cells it shows) and name
  * catalogue terms that answer what it shows. A suggestion is a suggestion: it is never applied; the teacher chooses with
  * plan.set_pedagogy. No AI, no inference about a person: counts of the picture and fixed thresholds. Pure.

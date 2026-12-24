@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan LX-TDX (docs/adr/062): from the class to training, over the operation bus, in memory. The class picture's
+// Gate of plan LX-TDX (docs/adr/063): from the class to training, over the operation bus, in memory. The class picture's
 // patterns (docs/adr/047, k-anonymous: a cell under 5 learners is never counted) in the classes a teacher teaches become
 // private training suggestions — which kinds of pattern, in how many classes, and the scenarios that practise them —
 // with the teacher's own diagnostic profile. A suggestion is worked out when asked and never stored: it reaches no third

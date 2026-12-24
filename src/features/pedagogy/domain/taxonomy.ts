@@ -1,5 +1,5 @@
 /**
- * Objective taxonomies (plan PD2-PLAN, docs/adr/059): the catalogue's sub-axis `objective-taxonomy` inside the planning
+ * Objective taxonomies (plan PD2-PLAN, docs/adr/060): the catalogue's sub-axis `objective-taxonomy` inside the planning
  * model (revised Bloom, SOLO, Webb's DOK, Fink, Marzano; docs/adr/055). A learning outcome placed on a taxonomy names a
  * level along each dimension the taxonomy's term declares (revised Bloom: a cognitive process and a kind of knowledge).
  * Pure: the release is passed in.

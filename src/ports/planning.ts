@@ -1,5 +1,5 @@
 /**
- * LessonPlanStore (plan PD2-PLAN, docs/adr/059): a tenant's learning outcomes, the frameworks they came with, their maps
+ * LessonPlanStore (plan PD2-PLAN, docs/adr/060): a tenant's learning outcomes, the frameworks they came with, their maps
  * to items and to other outcomes, and its lesson plans. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as
  * the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts) and the trigger of
  * cloud/sql/institutions/033_lesson_plans.sql decide: a tenant's members read its outcomes, frameworks and maps; its

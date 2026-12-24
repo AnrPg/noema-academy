@@ -166,9 +166,9 @@ statement-level answer marks, the recount that judges voided exercises afresh, a
 `033_lesson_plans.sql` (lesson plans, learning outcomes, outcome frameworks and their maps) runs after
 `032_features_r2.sql` and before `090_policies.sql`, with `006_retention.sql` again; the `plan.*` lesson-plan operations
 need the scopes `plan:read` and `plan:write`, `plan.import_framework` a manager, and `pedagogy.suggest_from_class_data`
-the scope `pedagogy:read` (docs/adr/059). Publishing a plan Claude drafted (`plan.draft_with_ai`) settles the review item
-of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file, docs/adr/060).
-`034_teacher_dev.sql` (teacher development, docs/adr/061 and 062: a teacher's rehearsals and simulation runs, each the
+the scope `pedagogy:read` (docs/adr/060). Publishing a plan Claude drafted (`plan.draft_with_ai`) settles the review item
+of its drafting call (the trigger `inst.lesson_plan_ai_settle` of the same file, docs/adr/061).
+`034_teacher_dev.sql` (teacher development, docs/adr/062 and 063: a teacher's rehearsals and simulation runs, each the
 teacher's own, and the tenant's switch `tdev.enabled`) runs after `032_features_r2.sql` and before `090_policies.sql`,
 with `006_retention.sql` and `028_iam.sql` again (erasure and export of the runs); the `tdev.*` operations need the
 scopes `tdev:read` and `tdev:write`, which every person's token carries.
@@ -176,7 +176,7 @@ scopes `tdev:read` and `tdev:write`, which every person's token carries.
 class) runs after `032_features_r2.sql` and before `090_policies.sql`; `pedagogy.list_bindings`, `pedagogy.get_coverage`,
 `pedagogy.preview_plan` and `pedagogy.explain_decision` need the scope `pedagogy:read`, `pedagogy.save_binding` and
 `pedagogy.publish_policy` the scope `pedagogy:write` (and the tenant's owner or an admin), `plan.record_class_prediction`
-the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/063).
+the scope `plan:write` and `plan.list_class_predictions` the scope `plan:read` (docs/adr/064).
 
 ## noema-worker
 

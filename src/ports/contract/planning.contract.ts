@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The LessonPlanStore contract (plan PD2-PLAN, docs/adr/059): every adapter passes it, with the same answers as
+ * The LessonPlanStore contract (plan PD2-PLAN, docs/adr/060): every adapter passes it, with the same answers as
  * cloud/sql/institutions/033_lesson_plans.sql and the generated policies. `make()` gives a fresh, empty unit of work.
  */
 import { describe, test } from 'node:test';

@@ -1,7 +1,7 @@
 /* The plugin manifest of the microkernel (docs/ARCHITECTURE.md "Microkernel"): what a plugin is, before any of its code is loaded.
    A manifest is data: the app reads every manifest at start (cheap), and loads a plugin's code only when something needs it. */
 
-/** what a plugin adds to the app (scale … provider: docs/adr/020, the contracts catalogue §4; simulation: docs/adr/061) */
+/** what a plugin adds to the app (scale … provider: docs/adr/020, the contracts catalogue §4; simulation: docs/adr/062) */
 export type PluginKind =
   | 'engine'
   | 'runtime'

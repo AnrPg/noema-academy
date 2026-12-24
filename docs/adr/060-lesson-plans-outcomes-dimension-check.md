@@ -1,4 +1,4 @@
-# ADR 059 · Lesson plans with outcomes, pedagogy per axis, templates and the dimension check
+# ADR 060 · Lesson plans with outcomes, pedagogy per axis, templates and the dimension check
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD2-PLAN (contexts C5, C17).
 * **See:** ADR 002 (hexagonal architecture), 010 (contracts), 024 (AI Act records and oversight), 047 (the class
@@ -58,7 +58,7 @@ strategy loadouts; nothing produced by AI reaches a learner without a teacher's 
   `applied: false`: nothing is applied; the teacher chooses with `plan.set_pedagogy`. They are fixed rules over counts,
   not AI.
 - **A write made by an agent** (an MCP tool call) marks the plan with `aiRef` (the call's correlation id), which is never
-  taken away; publishing stays a person's (PD2-AI, ADR 060, builds on this).
+  taken away; publishing stays a person's (PD2-AI, ADR 061, builds on this).
 - **Operations** (registry first): the twelve of the plan and five more the screens and agents need —
   `plan.update_lesson_plan` (event `LessonPlanUpdated`), `plan.get_lesson_plan`, `plan.list_lesson_plans`,
   `plan.list_outcomes`, `plan.list_templates`. Events: `FrameworkImported`, `LessonPlanCreated`, `LessonPlanUpdated`,

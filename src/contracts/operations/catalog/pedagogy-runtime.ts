@@ -1,6 +1,6 @@
 /**
  * Pedagogy at run time with the teacher, and teacher predictions (plan LX-PED, contexts C17, C5, C16; docs/adr/027,
- * docs/adr/063), on the server (noema-api): a tenant's bindings (what a term of the catalogue makes the app do) over the
+ * docs/adr/064), on the server (noema-api): a tenant's bindings (what a term of the catalogue makes the app do) over the
  * defaults of «noema self-study», their coverage per term, the policies it publishes, the automatic selector's preview of
  * a plan's pedagogy with every move's reason and every rejection's code, and a teacher's private predictions for a class.
  */

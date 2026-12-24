@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan PD2-AI (docs/adr/060): Claude drafts a lesson plan for a teacher, over the operation bus with human
+// Gate of plan PD2-AI (docs/adr/061): Claude drafts a lesson plan for a teacher, over the operation bus with human
 // oversight, in memory, with the committed catalogue release (library/pedagogy/). Claude writes only the texts and
 // proposes items and terms; the structure is checked by fixed rules (a term off its axis, a myth, an unknown id or a
 // template's locked axis is refused; the lesson plan check is answered with the draft). The draft is a proposal: it waits

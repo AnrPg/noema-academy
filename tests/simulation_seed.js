@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan TD0-BASE (docs/adr/061): teacher training over the operation bus, in memory. A scenario replays exactly
+// Gate of plan TD0-BASE (docs/adr/062): teacher training over the operation bus, in memory. A scenario replays exactly
 // from its seed: the same seed and the same actions give the same views and the same result, run after run, and
 // tdev.replay says so; another seed gives another run. The engines (src/engines/teaching, plugins of kind `simulation`)
 // draw on no clock and no random source but the seed. The scenarios are sound in the five languages and name terms of

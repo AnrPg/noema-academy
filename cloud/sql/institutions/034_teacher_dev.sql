@@ -1,4 +1,4 @@
--- noema-api: teacher development (plans TD0-BASE and LX-TDX, docs/adr/061, 062). A teacher's rehearsals and their
+-- noema-api: teacher development (plans TD0-BASE and LX-TDX, docs/adr/062, 063). A teacher's rehearsals and their
 -- simulations (one run of a scenario: its version, a seed and the teacher's actions; the state is folded again from
 -- them, never stored), and the tenant's switch (setting tdev.enabled: off hides teacher development, the data stays).
 -- A rehearsal or a run is its teacher's alone: no manager, no head teacher reads it (the generated policies,

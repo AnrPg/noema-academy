@@ -1,5 +1,5 @@
 /**
- * The automatic selector (plan LX-PED, docs/adr/027, docs/adr/063; learning experience §6.1–6.3): from a plan's pedagogy
+ * The automatic selector (plan LX-PED, docs/adr/027, docs/adr/064; learning experience §6.1–6.3): from a plan's pedagogy
  * (the teacher's choices per axis: locked, restricted or open), the constraints of the levels above it (law,
  * accommodations, the assessment's rules), the policy's bindings, what the learner model or the class's data suggest and
  * the learner's preferences, it works out which terms the plan uses and which moves (rule codes) the app makes, each with

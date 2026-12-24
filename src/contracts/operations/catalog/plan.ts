@@ -1,5 +1,5 @@
 /**
- * Lesson plans with their pedagogy and the dimension check (plan PD2-PLAN, contexts C5 and C17, docs/adr/059), on the
+ * Lesson plans with their pedagogy and the dimension check (plan PD2-PLAN, contexts C5 and C17, docs/adr/060), on the
  * server (noema-api): learning outcomes (one by one, or a framework imported whole) placed on an objective taxonomy and
  * mapped to items and to each other; lesson plans with phases, minutes, outcomes and catalogue terms per axis, under a
  * template (the catalogue's or «Αυτομελέτη noema») whose locked and restricted axes are kept or departed from by a
@@ -551,7 +551,7 @@ export const PLAN_OPERATIONS: readonly OperationDescriptor[] = [
     examples: example('Publish', { tenantId: 'tn_abc123', planId: 'lp_abc123', revision: 4 }),
     runs: 'server',
   }),
-  /* ---------- an AI draft for review (PD2-AI, docs/adr/060) ---------- */
+  /* ---------- an AI draft for review (PD2-AI, docs/adr/061) ---------- */
   command({
     name: 'plan.draft_with_ai',
     context: 'C5',

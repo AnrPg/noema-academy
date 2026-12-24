@@ -519,7 +519,7 @@ try:
     ok(psql("update inst.class_reteach set title = 'x' returning 1", 't', expect_error=True), 'a plan is never changed')
     ok(psql("select count(*) from inst.class_reteach", 't') == ['1'] and psql("select count(*) from inst.class_reteach", 'z') == ['0'], 'its teacher reads it; the learner does not')
 
-    # lesson plans and outcomes (033, ADR 059): a teacher writes outcomes and plans in their own name; the managers alone
+    # lesson plans and outcomes (033, ADR 060): a teacher writes outcomes and plans in their own name; the managers alone
     # import a framework; a plan is a draft its learners do not read, published once by a person and then never changed
     lo = "insert into inst.learning_outcomes (id, tenant_id, text, made_by, made_at) values ('{id}', '{tn}', 'Reads a graph', '{by}', 50)"
     ok(psql(lo.format(id='lo_rlsbyz01', tn='tn_b', by='z'), 'z', expect_error=True), 'a learner writes no outcome')
@@ -546,7 +546,7 @@ try:
     ok(psql("update inst.lesson_plans set title = 'x', revision = revision + 1 returning 1", 't', expect_error=True), 'a published plan is never changed')
     ok(psql("update inst.lesson_plans set title = 'x' returning 1", 'z') == [], 'a learner changes no plan')
 
-    # teacher development (034, docs/adr/061, 062): a rehearsal and a run are their teacher's alone — no manager, no other
+    # teacher development (034, docs/adr/062, 063): a rehearsal and a run are their teacher's alone — no manager, no other
     # teacher reads them; a run keeps its teacher and seed, only grows and ends once; only a manager sets the switch
     rh = "insert into inst.tdev_rehearsals (id, tenant_id, person_id, title, terms, scenarios, seed, created_at) values ('{id}', 'tn_b', '{who}', 'Falling bodies', '{{wait-time}}', '{{wait-time}}', 7, 1)"
     ok(psql(rh.format(id='rh_rlsbyz01', who='z'), 'z', expect_error=True), 'a learner rehearses nothing')
@@ -574,7 +574,7 @@ try:
     psql(sw.format(by='b'), 'b')
     ok(psql("select enabled from inst.tdev_switches", 't') == ['f'] and psql("select count(*) from inst.tdev_switches", 'a') == ['0'], 'every member reads the switch; another tenant does not')
 
-    # pedagogy at run time (035, docs/adr/063): the managers bind terms in their own name, never a rule of the law, the
+    # pedagogy at run time (035, docs/adr/064): the managers bind terms in their own name, never a rule of the law, the
     # revision moves on by one; a policy is published once and never changed; a teacher's prediction is theirs alone
     pb = "insert into inst.pedagogy_bindings (tenant_id, term, rules, priority, coverage, pending_reason, saved_by, saved_at, revision) values ('tn_b', '{term}', '{{{rules}}}', 20, '{cov}', {why}, '{by}', 40, 1)"
     ok(psql(pb.format(term='scaffolding', rules='graded_hints', cov='executable', why='null', by='t'), 't', expect_error=True), 'a teacher binds no term')

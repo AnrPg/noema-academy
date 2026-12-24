@@ -1,5 +1,5 @@
 /// <reference types="node" />
-/* The lesson plan's domain (plan PD2-PLAN, docs/adr/059): the dimension check over the committed catalogue release, the
+/* The lesson plan's domain (plan PD2-PLAN, docs/adr/060): the dimension check over the committed catalogue release, the
    templates («Αυτομελέτη noema» built from the run-time policy), the pedagogy rules and the lesson plan check, the
    objective taxonomies' levels, a framework's hash and the outcomes' coverage, and suggestions from a class picture. */
 import { test } from 'node:test';

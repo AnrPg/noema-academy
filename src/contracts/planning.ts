@@ -1,6 +1,6 @@
 /**
  * Lesson plans with their pedagogy, learning outcomes and the dimension check (plan PD2-PLAN, contexts C5 and C17,
- * docs/adr/059). Shared by the operations' schemas, the LessonPlanStore port and its adapters and the planning feature.
+ * docs/adr/060). Shared by the operations' schemas, the LessonPlanStore port and its adapters and the planning feature.
  *
  *  · A learning outcome is a tenant's: what a learner can do after a lesson, optionally placed on an objective taxonomy
  *    (the sub-axis `objective-taxonomy` of the catalogue's planning model, docs/adr/055) with a level per dimension the
@@ -159,7 +159,7 @@ export interface LessonPlan {
   readonly phases: readonly PlanPhase[];
   readonly pedagogy: PlanPedagogy;
   readonly status: PlanStatus;
-  /** what AI wrote into it: the ref of the drafting call (docs/adr/060); null: only people */
+  /** what AI wrote into it: the ref of the drafting call (docs/adr/061); null: only people */
   readonly aiRef: string | null;
   readonly madeBy: string;
   readonly madeAt: number;
@@ -170,7 +170,7 @@ export interface LessonPlan {
   readonly publishedAt: number | null;
 }
 
-/** A template as plans use it: the catalogue's, or noema-lite's own («Αυτομελέτη noema»). */
+/** A template as plans use it: the catalogue's, or Noema Academy's own («Αυτομελέτη noema»). */
 export interface PlanTemplate {
   readonly id: string;
   readonly name: Localized;
@@ -181,7 +181,7 @@ export interface PlanTemplate {
   readonly origin: 'catalogue' | 'noema';
 }
 
-/** the id of noema-lite's own template: the self-study policy as a template */
+/** the id of Noema Academy's own template: the self-study policy as a template */
 export const SELF_STUDY_TEMPLATE = 'noema-self-study';
 
 export const FINDING_SEVERITIES = ['error', 'warning', 'info'] as const;

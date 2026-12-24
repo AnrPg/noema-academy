@@ -51,7 +51,7 @@ before it closes; `tests/compliance_file.py` checks it.
   override is recorded.
 - An assignment Claude drafts from a lesson (ADR 041) reaches learners only when a person of the class publishes it,
   which approves it and settles its review item; Claude cannot publish it.
-- A lesson plan Claude drafts (ADR 060) is likewise a draft its class's learners do not read until a person publishes
+- A lesson plan Claude drafts (ADR 061) is likewise a draft its class's learners do not read until a person publishes
   it, after its check passes; that publishing approves it and settles its review item; Claude cannot publish it.
 
 ## 6. Accuracy, robustness, cybersecurity (art. 15)

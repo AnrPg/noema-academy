@@ -140,7 +140,7 @@ export interface TenancyTx {
   readonly gradebook: GradebookStore;
   readonly pending: PendingWorkStore;
   readonly insight: ClassInsightStore;
-  /** learning outcomes and lesson plans (docs/adr/059) */
+  /** learning outcomes and lesson plans (docs/adr/060) */
   readonly plans: LessonPlanStore;
   /** the quality statistics of exercises (LX-QUAL), read only */
   readonly quality: ItemStatsStore;

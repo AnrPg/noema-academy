@@ -1,4 +1,4 @@
-# ADR 063 · Pedagogy policies at run time with the teacher: bindings per tenant, coverage per term, seven priority levels, reason codes; teacher predictions
+# ADR 064 · Pedagogy policies at run time with the teacher: bindings per tenant, coverage per term, seven priority levels, reason codes; teacher predictions
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan LX-PED (contexts C17, C5, C16).
 * **See:** ADR 027 (pedagogy at run time; this ADR carries out its phase 3), ADR 055 (the pedagogy catalogue), ADR 047

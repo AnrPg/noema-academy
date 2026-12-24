@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan LX-PED, teacher predictions (docs/adr/063, learning experience §7.5): before a lesson a teacher of the
+// Gate of plan LX-PED, teacher predictions (docs/adr/064, learning experience §7.5): before a lesson a teacher of the
 // class predicts how many of the class will get an exercise or a subject; afterwards the prediction is compared with the
 // class's shared answers (waiting while fewer than 5 learners answered, as the class picture). It stays private to that
 // teacher: another teacher, the tenant's owner and the learners never read it; it is never a grade. The event names ids

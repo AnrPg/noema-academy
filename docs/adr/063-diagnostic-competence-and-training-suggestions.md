@@ -1,7 +1,7 @@
-# ADR 062 · Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions
+# ADR 063 · Diagnostic competence: virtual learners with a hidden misconception, four criteria, and private suggestions
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan LX-TDX (context C18).
-* **See:** ADR 061 (rehearsals and simulations), 026 (the misconception library and the error ontology), 028 (the
+* **See:** ADR 062 (rehearsals and simulations), 026 (the misconception library and the error ontology), 028 (the
   learning loops), 047 (the class picture, k-anonymous)
 
 ## Context
@@ -13,7 +13,7 @@ can point the teacher to training, but nobody else may learn from it what a teac
 
 ## Decision
 
-- **The engine `diagnosis@1`** (`src/engines/teaching/diagnosis.ts`, a `simulation` plugin, ADR 061): a scenario holds a
+- **The engine `diagnosis@1`** (`src/engines/teaching/diagnosis.ts`, a `simulation` plugin, ADR 062): a scenario holds a
   misconception library in the chapter shape of ADR 026 (misconceptions with concept, wrong and right ideas, rivals and
   remediation; multiple-choice exercises whose wrong options are tagged with a misconception and a failure subtype of
   the error ontology). The feature compiles what each misconception predicts (`compileLibrary`, via

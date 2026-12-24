@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan LX-PED (docs/adr/063, docs/adr/027): pedagogy at run time with the teacher, over the operation bus, in
+// Gate of plan LX-PED (docs/adr/064, docs/adr/027): pedagogy at run time with the teacher, over the operation bus, in
 // memory. A school runs on the defaults of «noema self-study» bound to terms of the imported catalogue; its owner binds
 // terms of its own (a myth, an unknown term or a rule of the law is refused with a reason code, and audited), sees the
 // coverage per term (executable, constraint, rationale, counterexample, pending, design label, myth) and publishes a

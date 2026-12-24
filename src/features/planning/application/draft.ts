@@ -1,5 +1,5 @@
 /**
- * Claude's draft of a lesson plan, for review (plan PD2-AI, docs/adr/060), on the operation bus. It builds on the lesson
+ * Claude's draft of a lesson plan, for review (plan PD2-AI, docs/adr/061), on the operation bus. It builds on the lesson
  * plans' use cases (application/lesson.ts) and on human oversight (docs/adr/024, 041) rather than beside them:
  *
  *  · plan.draft_with_ai makes a draft as plan.create_lesson_plan does, from the texts Claude wrote and the items,

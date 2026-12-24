@@ -1,4 +1,4 @@
--- noema-api: pedagogy at run time with the teacher, and teacher predictions (plan LX-PED, docs/adr/027, docs/adr/063).
+-- noema-api: pedagogy at run time with the teacher, and teacher predictions (plan LX-PED, docs/adr/027, docs/adr/064).
 -- A tenant's draft bindings (a term of the pedagogy catalogue → the rule codes it makes the app follow, a priority, its
 -- coverage) over the defaults of the policy «noema self-study»; the policies it publishes from them, never changed; and
 -- the predictions a teacher makes for a class before a lesson, theirs alone. No learner's data: a binding and a policy

@@ -1,5 +1,5 @@
 /**
- * The dimension check (plan PD2-PLAN, docs/adr/059; Specification): the terms a lesson chooses produce its item schema
+ * The dimension check (plan PD2-PLAN, docs/adr/060; Specification): the terms a lesson chooses produce its item schema
  * (itemSchema of the catalogue, docs/adr/055), and its items are checked against it. Each term's coverage rule is checked
  * on its own: `every_item` (each item gives a value), `each_value` (each allowed value is carried by at least `min`
  * items), `any_item` (at least `min` items give one). A finding is an error when the schema requires the dimension, a

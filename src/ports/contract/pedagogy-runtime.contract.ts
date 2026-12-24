@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The PedagogyPolicyStore and PredictionStore contract (plan LX-PED, docs/adr/063): every adapter passes it, with the same
+ * The PedagogyPolicyStore and PredictionStore contract (plan LX-PED, docs/adr/064): every adapter passes it, with the same
  * answers as cloud/sql/institutions/035_pedagogy_runtime.sql and the generated policies. `make()` gives a fresh, empty
  * unit of work.
  */

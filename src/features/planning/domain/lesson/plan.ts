@@ -1,5 +1,5 @@
 /**
- * Lesson plans (plan PD2-PLAN, docs/adr/059): who may do what, the pedagogy a plan chooses per axis under its template,
+ * Lesson plans (plan PD2-PLAN, docs/adr/060): who may do what, the pedagogy a plan chooses per axis under its template,
  * and the lesson plan check (Specification): the dimension check, the template's rules, time, outcomes. Pure.
  */
 import { holds, MANAGERS, type Membership, type Tenant } from '../../../../contracts/tenancy.ts';

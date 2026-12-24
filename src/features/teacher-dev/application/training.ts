@@ -1,5 +1,5 @@
 /**
- * Teacher development on the operation bus (plans TD0-BASE, docs/adr/061, and LX-TDX, docs/adr/062), in the caller's
+ * Teacher development on the operation bus (plans TD0-BASE, docs/adr/062, and LX-TDX, docs/adr/063), in the caller's
  * unit of work: rehearsals, simulations run by the engines (plugins of kind `simulation`, handed in by the composition
  * root), replay, diagnoses of virtual learners, the diagnostic profile, private training suggestions and the tenant's
  * switch.

@@ -1,5 +1,5 @@
 /**
- * The stores of pedagogy at run time (plan LX-PED, docs/adr/063). Both run inside a tenancy unit of work
+ * The stores of pedagogy at run time (plan LX-PED, docs/adr/064). Both run inside a tenancy unit of work
  * (src/ports/tenancy.ts), as the person named there; row-level security (TABLE_POLICIES in src/contracts/authz.ts,
  * cloud/sql/institutions/035_pedagogy_runtime.sql) decides:
  *  · PedagogyPolicyStore: a tenant's draft bindings and its published policies. Every member of the tenant reads them;

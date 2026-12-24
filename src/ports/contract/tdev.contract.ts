@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * The TrainingStore contract (plans TD0-BASE and LX-TDX, docs/adr/061, 062): every adapter passes it, with the same
+ * The TrainingStore contract (plans TD0-BASE and LX-TDX, docs/adr/062, 063): every adapter passes it, with the same
  * answers as cloud/sql/institutions/034_teacher_dev.sql and the generated policies. A teacher's rehearsals and runs are
  * theirs alone (no other teacher, no manager reads them); every member reads the switch, a manager sets it; a run keeps
  * its seed, only grows, and ends once. `make()` gives a fresh, empty unit of work.

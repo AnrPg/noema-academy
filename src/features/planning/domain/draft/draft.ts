@@ -1,5 +1,5 @@
 /**
- * An AI draft of a lesson plan, for review (plan PD2-AI, docs/adr/060). Claude writes only the texts and proposes the
+ * An AI draft of a lesson plan, for review (plan PD2-AI, docs/adr/061). Claude writes only the texts and proposes the
  * terms; what is kept is decided here by fixed rules, the same as a person's choices (the template applied first, then
  * each axis as plan.set_pedagogy checks it), and its review stands on the plan alone: it waits until a person publishes
  * it, and publishing it is the approval.

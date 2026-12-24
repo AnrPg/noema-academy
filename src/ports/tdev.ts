@@ -1,5 +1,5 @@
 /**
- * TrainingStore (plans TD0-BASE and LX-TDX, docs/adr/061, 062): a teacher's rehearsals and simulations, and the tenant's
+ * TrainingStore (plans TD0-BASE and LX-TDX, docs/adr/062, 063): a teacher's rehearsals and simulations, and the tenant's
  * switch for teacher development. It runs inside a tenancy unit of work (src/ports/tenancy.ts), as the person named
  * there; row-level security (TABLE_POLICIES in src/contracts/authz.ts, cloud/sql/institutions/034_teacher_dev.sql)
  * decides: a person reads and writes only their own rehearsals and runs (no manager, no head teacher, nobody else); every

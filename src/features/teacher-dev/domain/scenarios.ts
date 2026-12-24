@@ -1,5 +1,5 @@
 /**
- * The scenarios of teacher development (docs/adr/061, 062) as data (scenarios.json, format noema.tdev-scenarios/1): a
+ * The scenarios of teacher development (docs/adr/062, 063) as data (scenarios.json, format noema.tdev-scenarios/1): a
  * few short ones, each grounded in the pedagogy catalogue's terms and written in the five languages of the app. A
  * diagnosis keeps its misconception library in the shape a pack's chapter has (docs/adr/026): the misconceptions and
  * the exercises whose options are tagged with them; what each misconception predicts is read from the library by the

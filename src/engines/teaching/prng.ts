@@ -1,5 +1,5 @@
 /**
- * The seeded random numbers of the teaching simulations (docs/adr/061): mulberry32 over an unsigned 32-bit seed. No
+ * The seeded random numbers of the teaching simulations (docs/adr/062): mulberry32 over an unsigned 32-bit seed. No
  * clock and no random source but the seed: the same seed gives the same numbers, on every machine, so a run replays exactly.
  */
 import { seedOf } from '../../contracts/tdev.ts';

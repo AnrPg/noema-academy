@@ -71,7 +71,7 @@ export const correctionView = (c: Correction): Record<string, unknown> => ({
 
 /**
  * The releases kept, indexed once each (a version's content never changes, its hash names it): the release named, or
- * the newest. Shared with the features that read the catalogue (lesson plans, docs/adr/059).
+ * the newest. Shared with the features that read the catalogue (lesson plans, docs/adr/060).
  */
 export interface CatalogReader {
   open(tx: PedagogyTx, version: string | undefined): Promise<CatalogIndex | NoemaError>;

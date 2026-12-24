@@ -1,5 +1,5 @@
 /**
- * Teacher development (context C18; plan TD0-BASE, docs/adr/061, and LX-TDX, docs/adr/062), shared by the operations'
+ * Teacher development (context C18; plan TD0-BASE, docs/adr/062, and LX-TDX, docs/adr/063), shared by the operations'
  * schemas (src/contracts/operations/catalog/tdev.ts), the TrainingStore port and its adapters, the simulation engines
  * (src/engines/teaching, plugins of kind `simulation`) and the teacher-dev feature.
  *
@@ -40,7 +40,7 @@ export const MAX_REHEARSAL_SCENARIOS = 4;
 /** basis points: 10 000 is 1 */
 export const BP = 10_000;
 
-/** The four criteria of diagnostic competence (docs/adr/062). */
+/** The four criteria of diagnostic competence (docs/adr/063). */
 export const DIAGNOSTIC_CRITERIA = ['accuracy', 'probing', 'reconstruction', 'assessment'] as const;
 export type DiagnosticCriterion = (typeof DIAGNOSTIC_CRITERIA)[number];
 /** The hypothesis that the learner holds no misconception of the library (the right model). */

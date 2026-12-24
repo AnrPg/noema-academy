@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Gate of plan PD2-PLAN (docs/adr/059): lesson plans with their pedagogy and the dimension check, over the operation bus,
+// Gate of plan PD2-PLAN (docs/adr/060): lesson plans with their pedagogy and the dimension check, over the operation bus,
 // in memory, with the committed catalogue release (library/pedagogy/). A plan whose term requires an item dimension
 // that its items do not cover shows a clear message: a stable code and its i18n key, worded in en, el, ru, de and fr
 // (i18n/inst-plan). Publishing waits for a plan that passes its check and is a person's decision (an agent's call is

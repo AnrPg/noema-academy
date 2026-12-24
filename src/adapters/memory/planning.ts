@@ -194,7 +194,7 @@ export function planningFor(db: { t: PlanningTables }, f: RowFacts): LessonPlanS
       if (!changeable(old) || old.revision !== expectedRevision) return Promise.resolve(false);
       db.t.lessonPlans.set(id, { ...old, status: 'published', publishedBy: f.person, publishedAt: at, updatedAt: at, revision: old.revision + 1 });
       // an AI draft: publishing it is the person's approval, which settles the review item its drafting call left
-      // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/060)
+      // (the trigger inst.lesson_plan_ai_settle of 033_lesson_plans.sql; docs/adr/061)
       if (old.aiRef !== null)
         for (const [k, i] of db.t.oversight)
           if (i.tenantId === old.tenantId && i.kind === 'review' && i.status === 'pending' && i.resultRef === old.aiRef)

@@ -1,5 +1,5 @@
 /**
- * Teacher predictions on the operation bus (plan LX-PED, Ξ24, docs/adr/063): plan.record_class_prediction and
+ * Teacher predictions on the operation bus (plan LX-PED, Ξ24, docs/adr/064): plan.record_class_prediction and
  * plan.list_class_predictions, in the caller's tenancy unit of work.
  *
  *  · A teacher of the class predicts, before a lesson, how many of the class will get a subject or an exercise. The

@@ -1,5 +1,5 @@
 /**
- * Teacher predictions (plan LX-PED, Ξ24, docs/adr/063; learning experience §7.5): before a lesson the teacher predicts
+ * Teacher predictions (plan LX-PED, Ξ24, docs/adr/064; learning experience §7.5): before a lesson the teacher predicts
  * how many of the class will get a subject or an exercise; afterwards the prediction is compared with what the class's
  * shared answers show. It is the teacher's metacognition, a calibration of their picture of the class: theirs alone, never
  * a grade, never shown to a manager. Pure.

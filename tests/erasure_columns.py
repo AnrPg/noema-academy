@@ -90,7 +90,7 @@ NOT_EXPORTED = {
     'tutor_availability': "a tutor's own calendar, as staff",
     'pedagogy_releases': "imported by a platform operator",
     'pedagogy_corrections': "proposals about the catalogue, not about a person",
-    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/061)",
+    'tdev_switches': "a manager's setting (teacher development's switch, docs/adr/062)",
     'pedagogy_bindings': "saved as staff",
     'pedagogy_policies': "published as staff",
 }

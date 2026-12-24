@@ -1,5 +1,5 @@
 /**
- * The engine `diagnosis@1` (docs/adr/062): a virtual learner holds one misconception, hidden, taken from the scenario's
+ * The engine `diagnosis@1` (docs/adr/063): a virtual learner holds one misconception, hidden, taken from the scenario's
  * misconception library (the chapter-shaped library of docs/adr/026; the feature compiles what each misconception
  * predicts). The teacher asks probes from the bank and sees the learner's answers, then diagnoses: the hypothesis, the
  * error reconstructed (what the learner would answer on exercises kept back, and the failure subtype behind it) and an

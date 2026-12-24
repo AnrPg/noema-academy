@@ -1,5 +1,5 @@
 /**
- * Learning outcomes (plan PD2-PLAN, docs/adr/059): a framework imported once per name and version (its content hash
+ * Learning outcomes (plan PD2-PLAN, docs/adr/060): a framework imported once per name and version (its content hash
  * says whether it is the same), and the outcomes' coverage by published lesson plans and by the items mapped to them.
  * Pure.
  */

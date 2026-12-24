@@ -1,5 +1,5 @@
 /**
- * TrainingStore over cloud/sql/institutions/034_teacher_dev.sql (plans TD0-BASE and LX-TDX, docs/adr/061, 062), in the
+ * TrainingStore over cloud/sql/institutions/034_teacher_dev.sql (plans TD0-BASE and LX-TDX, docs/adr/062, 063), in the
  * tenancy transaction (row-level security names the person: their own rehearsals and runs only; the trigger keeps a run
  * growing forward). Statements are parameterised.
  */

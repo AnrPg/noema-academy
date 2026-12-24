@@ -438,7 +438,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       all: [{ self: 'made_by' }, { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] }],
     },
   },
-  // learning outcomes and lesson plans (docs/adr/059): a tenant's members read its outcomes, frameworks and maps; its
+  // learning outcomes and lesson plans (docs/adr/060): a tenant's members read its outcomes, frameworks and maps; its
   // teachers and managers define and map outcomes in their own name; only managers import frameworks; never changed
   {
     table: 'learning_outcomes',
@@ -482,7 +482,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
       ],
     },
   },
-  // pedagogy at run time (LX-PED, docs/adr/063): every member reads the tenant's draft bindings and published policies;
+  // pedagogy at run time (LX-PED, docs/adr/064): every member reads the tenant's draft bindings and published policies;
   // its owner and admins save and publish, in their own name; a published policy is never changed
   {
     table: 'pedagogy_bindings',
@@ -903,7 +903,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: manager('tenant_id'),
     insert: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }, { is: { column: 'replay', value: 'true' } }] },
   },
-  // teacher development (docs/adr/061, 062): a person's rehearsals and runs are theirs alone — no manager, no head
+  // teacher development (docs/adr/062, 063): a person's rehearsals and runs are theirs alone — no manager, no head
   // teacher reads them; the tenant's switch is read by every member and set by its managers
   {
     table: 'tdev_switches',

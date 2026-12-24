@@ -162,14 +162,14 @@ export const PERSON_SCOPES: readonly string[] = Object.freeze([
   'grade:read',
   'grade:write',
   'report:read',
-  // lesson planning: a teacher's own predictions (docs/adr/063), reteaching lessons
+  // lesson planning: a teacher's own predictions (docs/adr/064), reteaching lessons
   'plan:read',
   'plan:write',
   'library:read',
   // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
   'pedagogy:read',
   'pedagogy:write',
-  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/061, 062)
+  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
   'tdev:read',
   'tdev:write',
 ]);
@@ -347,12 +347,12 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     const pedagogy = parts.pedagogy ?? (!parts.outbox && db ? pgPedagogyTx(db) : memoryPedagogyTx(memoryPedagogyCatalog(), outbox));
     const catalog = catalogReader();
     handlePedagogyOperations(own, { transact: pedagogy, now, newId }, catalog);
-    // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/059)
+    // lesson plans with their pedagogy, learning outcomes and the dimension check (docs/adr/060)
     handlePlanDraftOperations(own, handleLessonPlanOperations(own, { transact: tenancy, catalog: pedagogy, reader: catalog, now, newId }));
     // teacher development: rehearsals, simulations on the teaching engines (plugins of kind simulation), diagnoses of
-    // virtual learners and private training suggestions (docs/adr/061, 062)
+    // virtual learners and private training suggestions (docs/adr/062, 063)
     handleTrainingOperations(own, { transact: tenancy, now, newId, engines: teachingEngines() });
-    // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/063)
+    // pedagogy at run time with the teacher, and a teacher's private predictions (docs/adr/064)
     handlePolicyOperations(own, { transact: tenancy, catalog: pedagogy, now, newId });
     handlePredictionOperations(own, { transact: tenancy, now, newId });
     // a tool task checked in the learner's own account (docs/adr/057): the tools' own hosts only (a learner's workspace or stack

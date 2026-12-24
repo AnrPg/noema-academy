@@ -1,5 +1,5 @@
 /**
- * Pedagogy at run time on the operation bus (plan LX-PED, docs/adr/027, docs/adr/063): pedagogy.list_bindings,
+ * Pedagogy at run time on the operation bus (plan LX-PED, docs/adr/027, docs/adr/064): pedagogy.list_bindings,
  * pedagogy.get_coverage, pedagogy.save_binding, pedagogy.publish_policy, pedagogy.preview_plan and
  * pedagogy.explain_decision, in the caller's tenancy unit of work; the catalogue is read in its own (docs/adr/055).
  *

@@ -1,5 +1,5 @@
 /**
- * Who trains (docs/adr/061): an active owner, admin or teacher of the tenant, for themselves only. The tenant's switch
+ * Who trains (docs/adr/062): an active owner, admin or teacher of the tenant, for themselves only. The tenant's switch
  * (setting `tdev.enabled`) off hides teacher development from everyone, its data kept; a suspended or switched-off tenant
  * still lets a trainer read their own runs back, but not start or change one. Only a manager sets the switch.
  */

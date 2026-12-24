@@ -1310,7 +1310,7 @@ flowchart TB
 
 - Φάση 3, πακέτο LX, ροή εργασίας `planning`, μέγεθος L, κίνδυνος M.
 - Προαπαιτεί: `PD2-PLAN`, `LX-PED0`.
-- Contexts: C17, C5, C16. ADR: 027, 063. Μοτίβα: Policy, Strategy, Abstract Factory.
+- Contexts: C17, C5, C16. ADR: 027, 064. Μοτίβα: Policy, Strategy, Abstract Factory.
 - Αρχεία: `src/engines/learning/pedagogy`, `src/features/planning`.
 - Λειτουργίες (8): `pedagogy.explain_decision`, `pedagogy.get_coverage`, `pedagogy.list_bindings`, `pedagogy.preview_plan`, `pedagogy.publish_policy`, `pedagogy.save_binding`, `plan.list_class_predictions`, `plan.record_class_prediction`.
 - Γεγονότα (3): `ClassPredictionRecorded`, `PedagogyBindingSaved`, `PedagogyPolicyPublished`.

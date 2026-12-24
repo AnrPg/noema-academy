@@ -1,5 +1,5 @@
 /**
- * A teacher's progress in training and their diagnostic profile (docs/adr/061, 062), worked out from their own runs
+ * A teacher's progress in training and their diagnostic profile (docs/adr/062, 063), worked out from their own runs
  * every time they ask; nothing of it is stored apart from the runs, and nobody else reads it.
  */
 import { DIAGNOSTIC_CRITERIA, type DiagnosticCriterion, type Scenario, type Simulation } from '../../../contracts/tdev.ts';

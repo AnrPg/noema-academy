@@ -1,6 +1,6 @@
 /**
  * PedagogyPolicyStore and PredictionStore over cloud/sql/institutions/035_pedagogy_runtime.sql (plan LX-PED,
- * docs/adr/063), in the tenancy transaction (row-level security names the person: every member reads the bindings and
+ * docs/adr/064), in the tenancy transaction (row-level security names the person: every member reads the bindings and
  * policies, managers save and publish; a prediction is its teacher's alone). A binding's save is a compare-and-swap on
  * its revision: the first inserts (a second first save meets the primary key and inserts nothing), later ones update the
  * row still at the expected revision. Statements are parameterised; a policy's bindings and coverage travel as JSON.

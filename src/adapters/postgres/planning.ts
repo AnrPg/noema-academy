@@ -1,5 +1,5 @@
 /**
- * LessonPlanStore over cloud/sql/institutions/033_lesson_plans.sql (plan PD2-PLAN, docs/adr/059), in the tenancy
+ * LessonPlanStore over cloud/sql/institutions/033_lesson_plans.sql (plan PD2-PLAN, docs/adr/060), in the tenancy
  * transaction (row-level security names the person; the trigger keeps a published plan as it is and names who published
  * it). Statements are parameterised.
  */

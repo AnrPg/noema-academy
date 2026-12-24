@@ -1,5 +1,5 @@
 /**
- * Private training suggestions (docs/adr/062): rules over patterns in the teacher's own classes (the class picture of
+ * Private training suggestions (docs/adr/063): rules over patterns in the teacher's own classes (the class picture of
  * docs/adr/047, worked out as they may read it, with its k-anonymity) and over their own training. Worked out when the
  * teacher asks, for them alone; never stored, never sent, never audited beyond the call. A suggestion names a pattern by
  * its code, how many of the teacher's classes and cells show it, and scenarios and catalogue terms to practise — never a

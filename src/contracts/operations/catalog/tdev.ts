@@ -1,5 +1,5 @@
 /**
- * Teacher development (context C18; plans TD0-BASE, docs/adr/061, and LX-TDX, docs/adr/062), on the server (noema-api):
+ * Teacher development (context C18; plans TD0-BASE, docs/adr/062, and LX-TDX, docs/adr/063), on the server (noema-api):
  * rehearsals before a lesson, short simulations of teaching run by engines from a seed (they replay exactly), the
  * teacher's progress, diagnoses of virtual learners with a hidden misconception graded by the four criteria of
  * diagnostic competence, and private training suggestions from patterns in the teacher's own classes. Everything is the

@@ -208,7 +208,7 @@ tasks here in the same way before it closes.
 
 ### LX-PED
 
-- **AI Act:** not high-risk. Pedagogy at run time (ADR 063, Ξ21, Ξ24): the automatic selector is a fixed order of seven
+- **AI Act:** not high-risk. Pedagogy at run time (ADR 064, Ξ21, Ξ24): the automatic selector is a fixed order of seven
   priority levels over the teacher's own choices, the tenant's bindings and the learner's stated preferences; it
   evaluates nobody and changes no teacher's choice (every rejection has a reason code and is shown). It infers no
   emotion: the law's rules (emotion, biometrics, mood from camera or voice, proctoring, public ranking) are refused at
@@ -278,7 +278,7 @@ tasks here in the same way before it closes.
 
 ### PD2-AI
 
-- **AI Act:** not high-risk. Claude's draft of a lesson plan (`plan.draft_with_ai`, `review`, ADR 060) is text a person
+- **AI Act:** not high-risk. Claude's draft of a lesson plan (`plan.draft_with_ai`, `review`, ADR 061) is text a person
   publishes; it evaluates nobody and steers no learner by itself. Its structure is checked by fixed rules.
 - **Personal data:** yes, minimal. The draft names the teacher whose agent made it and the call it came from.
 - **Risk:** low.
@@ -287,7 +287,7 @@ tasks here in the same way before it closes.
 
 ### PD2-PLAN
 
-- **AI Act:** no AI system. Lesson plans, learning outcomes and the dimension check (ADR 059): fixed rules over the
+- **AI Act:** no AI system. Lesson plans, learning outcomes and the dimension check (ADR 060): fixed rules over the
   catalogue release; the suggestions from the class picture are fixed rules over its counts and are never applied. The
   class picture they read is LX-CLASS's (high-risk); the teacher chooses what to use. What an agent writes into a plan is
   marked (`aiRef`) and only a person publishes it (PD2-AI).
@@ -305,7 +305,7 @@ tasks here in the same way before it closes.
 
 ### TD0-BASE
 
-- **AI Act:** no AI system. Rehearsals and short teaching simulations (ADR 061): engines fold a run from a scenario, a
+- **AI Act:** no AI system. Rehearsals and short teaching simulations (ADR 062): engines fold a run from a scenario, a
   seed and the teacher's moves by fixed rules; nothing is learnt from data and nothing reaches a learner.
 - **Personal data:** yes. A teacher's rehearsals and runs (their moves and scores) are data about how they teach.
 - **Risk:** medium. Practice watched by a manager would become an appraisal; the runs are the teacher's alone: row-level
@@ -316,7 +316,7 @@ tasks here in the same way before it closes.
 ### LX-TDX
 
 - **AI Act:** no AI system. Virtual learners hold a misconception of a fixed library and answer by its rules; the four
-  criteria of diagnostic competence are a fixed rubric (ADR 062). The training suggestions are counts of the class
+  criteria of diagnostic competence are a fixed rubric (ADR 063). The training suggestions are counts of the class
   picture's patterns mapped to scenarios; no emotion is inferred and nothing reaches a learner.
 - **Personal data:** yes. The diagnostic profile and the suggestions are about the teacher; the suggestions read the
   class picture of the teacher's own classes, k-anonymous (no cell under five learners), and name no learner.

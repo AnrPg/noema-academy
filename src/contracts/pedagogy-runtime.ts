@@ -1,6 +1,6 @@
 /**
  * Pedagogy at run time with the teacher, and teacher predictions (plan LX-PED, contexts C17, C5, C16; docs/adr/027,
- * docs/adr/063). Shared by the operations' schemas, the PedagogyPolicyStore and PredictionStore ports and their adapters,
+ * docs/adr/064). Shared by the operations' schemas, the PedagogyPolicyStore and PredictionStore ports and their adapters,
  * and the planning feature's domain (src/features/planning/domain/policy).
  *
  *  · A binding says what a term of the pedagogy catalogue makes the app do: rule codes, a priority (lower first) and its

@@ -1,5 +1,5 @@
 /**
- * A tenant's pedagogy bindings (plan LX-PED, docs/adr/063): the defaults of the catalogue (the policy «noema self-study»,
+ * A tenant's pedagogy bindings (plan LX-PED, docs/adr/064): the defaults of the catalogue (the policy «noema self-study»,
  * LX-PED0), the tenant's own draft over them, the checks of a binding (myths are never bound; the law's rules never
  * run), the coverage of every term and what publishing freezes. Pure.
  */

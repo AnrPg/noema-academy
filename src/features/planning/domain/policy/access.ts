@@ -1,5 +1,5 @@
 /**
- * Who reads and changes a tenant's pedagogy at run time (plan LX-PED, docs/adr/063). Pure.
+ * Who reads and changes a tenant's pedagogy at run time (plan LX-PED, docs/adr/064). Pure.
  *  · Read the bindings, the coverage and an explanation: an active member of an active tenant (once it is switched off,
  *    only a manager: the data stays, the feature hides — the plan's rollback).
  *  · Preview a plan: a teacher or a manager of the tenant, on the same terms.

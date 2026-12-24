@@ -1,8 +1,8 @@
-# ADR 061 · Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress
+# ADR 062 · Teacher training: rehearsals, short simulations from a seed, and the teacher's own progress
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan TD0-BASE (context C18).
 * **See:** ADR 020 (plugin kinds), 055 (the pedagogy catalogue), 016 (settings and per-tenant switches), 013 (the
-  outbox), 011 (the operation registry), 062 (diagnostic competence and training suggestions, built on this one)
+  outbox), 011 (the operation registry), 063 (diagnostic competence and training suggestions, built on this one)
 
 ## Context
 
@@ -19,7 +19,7 @@ nothing produced by AI reaching a learner.
   fold a run from its scenario, its **seed** and its **actions** every time; nothing of an engine's state is stored. The
   composition root hands the engines to the feature by id. Two engines: `dialogue@1` (a classroom situation in beats,
   one teaching move per beat; moves move the scenario's own criteria; the score per criterion is the share of the
-  distance from the worst to the best path, 0 … 10 000) and `diagnosis@1` (ADR 062).
+  distance from the worst to the best path, 0 … 10 000) and `diagnosis@1` (ADR 063).
 - **A seeded PRNG, and nothing else**: mulberry32 (`src/engines/teaching/prng.ts`), with a stream per purpose (the beat's
   variant, the order of its options, …) drawn from the seed and a label (FNV-1a). No clock and no `Math.random` in the
   engines; `tests/simulation_seed.js` checks the sources and that two runs with the same seed and actions give the same

@@ -1,8 +1,8 @@
-# ADR 060 · Claude's draft of a lesson plan, for review: a proposal that a person approves by publishing it
+# ADR 061 · Claude's draft of a lesson plan, for review: a proposal that a person approves by publishing it
 
 * **Status:** accepted (2026-12-24); phase 3 of docs/plan/INSTITUTIONS_PLAN.md, plan PD2-AI (context C5).
 * **See:** ADR 019 (learning agents: the LLM writes only text), 024 (AI Act decision records and oversight), 041 (an
-  assignment drafted from a lesson), 059 (lesson plans)
+  assignment drafted from a lesson), 060 (lesson plans)
 
 ## Context
 
@@ -10,7 +10,7 @@ A teacher wants Claude to draft a lesson plan: the phases and their texts, the i
 The owner's rule for the AI Act is that nothing produced by AI reaches a learner without a teacher's approval. ADR 041
 already settled how an AI draft of an assignment waits for a person (oversight `review`, a mark that names the
 drafting call, publishing as approval that settles the queue's item); ADR 019 that the LLM only writes text while
-structure is decided by fixed rules. Lesson plans (ADR 059) already refuse an agent's publish.
+structure is decided by fixed rules. Lesson plans (ADR 060) already refuse an agent's publish.
 
 ## Decision
 
@@ -21,7 +21,7 @@ structure is decided by fixed rules. Lesson plans (ADR 059) already refuse an ag
   twice or differently. The pedagogy is decided by fixed rules (`domain/draft/draft.ts`): the template's terms first,
   then each proposed axis as `plan.set_pedagogy` checks it — an unknown term, a myth, a term off its axis, a term on a
   locked or outside a restricted axis is refused with the same rule codes (a variant stays a person's declaration);
-  the template's own terms proposed again are accepted. The lesson plan check (ADR 059) is answered with the draft.
+  the template's own terms proposed again are accepted. The lesson plan check (ADR 060) is answered with the draft.
   Event `DraftProduced` (ids only). The texts are kept as written; the server writes none.
 - **A proposal, marked:** the plan is a draft whose `aiRef` is the drafting call's correlation id, the id the oversight
   guard's review item names. The mark is never taken off (033's trigger); a person's edits keep it. A person who calls

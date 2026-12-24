@@ -1,7 +1,7 @@
 /**
- * Templates of a lesson's pedagogy (plan PD2-PLAN, docs/adr/059; Template method): a rule per axis — `locked` (these
+ * Templates of a lesson's pedagogy (plan PD2-PLAN, docs/adr/060; Template method): a rule per axis — `locked` (these
  * terms, filled in), `restricted` (chosen among these) — and every other axis open. The catalogue's templates come from
- * its release (docs/adr/055); noema-lite's own, «Αυτομελέτη noema», is the self-study policy of the run time (LX-PED0,
+ * its release (docs/adr/055); Noema Academy's own, «Αυτομελέτη noema», is the self-study policy of the run time (LX-PED0,
  * docs/adr/027) read as a template: the catalogue terms bound to the rules the policy follows are locked on their axes,
  * and the terms the tutor questionnaire may add are restricted. It is built from the release and the policy every time,
  * so it never drifts from either. Pure.
@@ -60,7 +60,7 @@ export function selfStudyTemplate(release: PedagogyRelease, policy: PedagogyPoli
   };
 }
 
-/** Every template a plan may follow: noema-lite's own first, then the release's. */
+/** Every template a plan may follow: Noema Academy's own first, then the release's. */
 export function templatesOf(release: PedagogyRelease): readonly PlanTemplate[] {
   return [
     selfStudyTemplate(release),

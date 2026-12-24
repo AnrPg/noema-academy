@@ -84,7 +84,7 @@ of their own; publishing freezes them as a policy `name@version`. Every term has
 does (executable, constraint), only explains (rationale), shows what a thing is not (counterexample), is pending (with
 its reason), is only a design label (no binding) or is a myth (never bound, never chosen). The automatic selector
 previews a plan's pedagogy over seven priority levels — law, accommodation, locked, assessment, restricted, policy,
-learner preference — keeps every choice of the teacher and gives every rejection a reason code (docs/adr/063).
+learner preference — keeps every choice of the teacher and gives every rejection a reason code (docs/adr/064).
 
 | Operation | Who | What |
 | --- | --- | --- |

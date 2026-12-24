@@ -259,7 +259,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   predictions used to judge a teacher. **Measures:** the teacher's choices are kept and checked on every answer
   (`teacherChoicesKept`), every rejection carries a reason code and is explained; myths and the law's rules are refused
   with a reason code; predictions are read by their teacher alone, compared only over at least 5 learners, never a
-  grade (ADR 063).
+  grade (ADR 064).
 - **Residual:** low. **Decision:** go.
 
 ### LX-QUAL
@@ -312,7 +312,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 ### PD2-AI
 
-- **Processing:** Claude's draft of a lesson plan, kept as a draft plan marked with the call it came from (ADR 060).
+- **Processing:** Claude's draft of a lesson plan, kept as a draft plan marked with the call it came from (ADR 061).
 - **Risks:** AI text reaching learners unchecked; a teacher approving without reading. **Measures:** only a person
   publishes, after the plan's check passes; Claude's publish is refused and audited; the draft stays marked after any
   edit; learners read a plan only once published; the event carries ids only.
@@ -320,7 +320,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 ### PD2-PLAN
 
-- **Processing:** lesson plans and learning outcomes keep who made, changed and published them (ADR 059); the
+- **Processing:** lesson plans and learning outcomes keep who made, changed and published them (ADR 060); the
   suggestions read the class picture's counts as its readers may.
 - **Risks:** a plan published by an agent without a teacher; a suggestion taken as a decision. **Measures:** only a
   person publishes; suggestions are answered with `applied: false` and change nothing; a class's learners read a plan
@@ -336,7 +336,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 
 ### TD0-BASE
 
-- **Processing:** a teacher's rehearsals and simulation runs, their moves and scores (ADR 061).
+- **Processing:** a teacher's rehearsals and simulation runs, their moves and scores (ADR 062).
 - **Risks:** practice turned into appraisal; a run read by a manager. **Measures:** row-level security with no manager
   rule; no operation takes another person; events carry ids only; practice is not audited; the per-tenant switch keeps
   the data; erasure and export cover the runs.
@@ -345,7 +345,7 @@ approved it on 2026-12-23; the gate closes once its open items are done.
 ### LX-TDX
 
 - **Processing:** a teacher's diagnoses of virtual learners, graded by four criteria, their diagnostic profile, and
-  training suggestions from the class picture of their own classes (ADR 062).
+  training suggestions from the class picture of their own classes (ADR 063).
 - **Risks:** a teacher's weaknesses reaching a head teacher; a learner read off a suggestion. **Measures:** suggestions
   are worked out when asked and never stored; nobody but the teacher reads them or the profile; they carry counts of
   the k-anonymous picture only (no cell under five learners), never a learner, an exercise or a class; no event and no
