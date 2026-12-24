@@ -1,6 +1,6 @@
 /* Gate of UI-3's pedagogy catalogue (docs/adr/055, 054): its home, an axis, a term with its correction form and the
    person's proposals, and search — in a real browser over noema-api in memory (tests/inst_harness.js: the demo school,
-   with release 1.1.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
+   with release 1.2.0 imported as the platform operator does, src/composition/inst-pedagogy-seed.ts).
      1 · a teacher at 320 px: the home (four families, 20 axes), an axis (cards, a chip), a term (tabs, the ⋮, a correction
          proposed and listed under My proposals), search (suggestions, ↓ and Enter opens a term; Show all groups by axis;
          a filter alone); nothing scrolls sideways and axe finds no serious or critical violation (WCAG 2.2 AA) on each;

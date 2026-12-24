@@ -98,13 +98,32 @@ by axis, Greek-only ideas) are its own and must not become noema-academy's. The 
   (an approved one's text is in the release). The memory catalogue is not reached by the memory erasure step (it is a
   separate store); the Postgres function is the one that runs in production.
 - Little Kenling's later changes reach noema-academy only through a new import and a new version; the gate
-  (`tests/pedagogy_import.js`) re-imports from a checkout when one is there and reports when the source moved on.
-- **The gate runs in CI (phase-3 review S1-15).** The e2e job of `.github/workflows/ci.yml` checks Little Kenling out at
-  the commit `tools/pedagogy_import/sources.json` records for the newest release (into `.pedagogy-source`, passed as
-  `PEDAGOGY_SOURCE`); the repository is private, so it needs the secret `PEDAGOGY_SOURCE_TOKEN` (read-only). With
-  `CI=true` and no checkout, `tests/pedagogy_import.js` fails instead of skipping. The importer records only a commit
-  that is on a remote branch (so a check elsewhere can fetch it), and leaves no temporary folder behind when the archive
-  of a commit fails.
+  (`tests/pedagogy_import.js`) re-imports from a checkout when one is there.
+- **The gate runs in CI (phase-3 review S1-15; changed by the owner on 2026-12-24).** The catalogue is a one-off copy
+  of Little Kenling's pedagogy, so CI neither checks Little Kenling out nor needs a token for it (the secret
+  `PEDAGOGY_SOURCE_TOKEN` and the checkout step are gone from `.github/workflows/ci.yml`). What the ACL reads from the
+  source is committed once, `tools/pedagogy_import/source-snapshot.json` (the commit and the snapshot), and the gate makes
+  every release of that commit again from it and compares the bytes; `tools/pedagogy_import/sources.json` records each
+  release's commit and sha256, and the gate checks every release's soundness and hash. Only a local checkout (local
+  development) adds the fresh import from each recorded commit and the check that the snapshot is what the source gives;
+  its absence never fails a run. We chose a committed snapshot over the checkout because the source is copied once and a
+  private repository's token in CI is a secret to keep for nothing. The importer records only a commit that is on a
+  remote branch (so a check elsewhere can fetch it), and leaves no temporary folder behind when the archive of a commit
+  fails.
+- **Release 1.2.0 (phase-3 review round 2, 2026-12-24).** From the same source commit as 1.1.0, through a new layer of
+  `translations.json`: the summaries of the 397 terms that had English only, in Greek (the owner asked for Greek first)
+  and in Russian, German and French (written in the same pass, kept because they are complete; docs/TECH_DEBT.md asks a
+  native reviewer to read them), and corrected wording (S2-R2-08: French questions, the POE phase, cognitive
+  apprenticeship, humanities, several values and terms; S2-R2-09: `assessment-for-learning` is "Évaluation formative" in
+  French). A later layer's text replaces an earlier one's from its release on; 1.0.0 and 1.1.0 stay byte for byte. Its
+  warnings (`releaseWarnings`) now count a missing summary per language; 1.2.0 has none. Corrections name the first
+  release they belong to (`from`), so a correction never changes an older release. The demo seeds import 1.2.0.
+- **Known: scaffolding's axis (S2-R2-06).** `scaffolding` (Wood, Bruner & Ross 1976) is an instructional strategy, and
+  the zone of proximal development the theory; the release keeps it on `learning-theory`, as Little Kenling has it. The
+  importer can move a term's axis (`corrections.json`, field `axis`), but three templates (`cognitive-apprenticeship`,
+  `genre-based-approach`, `guided-discovery`) lock it on `learning-theory`, so moving it means deciding how each template
+  binds it on `instructional-strategy` (locked beside the template's own strategy, or restricted). That is the owner's
+  call; until then it stays where it is.
 - Five policy terms (wellbeing, hyper-correction, mastery learning, gradual introduction, quality) and two questionnaire
   answers have no catalogue term yet; they stay bound in the policy only, listed by the importer's notes.
 

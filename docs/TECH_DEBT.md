@@ -16,6 +16,7 @@ what to think about first, and status. Newest at the top.
 | TD-9 | UI translations for ar-EG, de, tr, zh-Hans, zh-Hant (and hi, ja, it, es-ES, sq, pt-PT) | ⏸ postponed by the owner | 2026-10-11 |
 | TD-14 | Point-in-time recovery for the database (backups, restore drill) | ⏸ postponed by the owner | 2026-12-22 |
 | TD-15 | Online payment vendors (adapters) behind the payments port | ⏸ waits for a vendor subscription | 2026-12-22 |
+| TD-16 | Pedagogy catalogue: the term summaries in ru, de and fr read by a native reviewer | 📋 known gap | 2026-12-24 |
 
 ---
 
@@ -246,3 +247,16 @@ vendor.
 Built in PR 15 (ADR 043): the port (`src/ports/payments.ts`, with `notification` for a vendor's signed messages), the
 registry, the `manual` adapter, the tutor's append-only ledger and refunds. The HTTP route that takes a vendor's
 notifications comes with the first vendor's adapter, since its signature scheme decides it.
+
+### TD-16 · Pedagogy catalogue: the term summaries in ru, de and fr read by a native reviewer — 📋 known gap (2026-12-24)
+The owner's decision (2026-12-24, phase-3 review round 2, S2-R2-03): the 397 term summaries of the pedagogy catalogue
+that were English only are translated into Greek now, and into Russian, German and French later. Release 1.2.0
+(`library/pedagogy/1.2.0.json`, layer 1.2.0 of `tools/pedagogy_import/translations.json`) has them in Greek, checked for this release (about
+a third read in full, all of them checked for recurring mistakes, such as the gender of «το ποιόν ενεργείας», and
+corrected); the owner or a Greek reader may still improve the wording of the rest. The Russian, German and French summaries were written by AI in the same pass and are
+complete, so they ship in 1.2.0 instead of the English fallback; nobody fluent in those languages has read them yet.
+What stays here: a reviewer fluent in each language (and in the pedagogy terms used there) reads the ru, de and fr
+summaries of these 397 terms (`releaseWarnings` lists none missing, so the gap is the reading, not the texts); a wrong
+text is corrected in a new layer of `translations.json` (`from`: the next release), never in 1.2.0 itself. The owner
+may instead drop them from a later release and keep the English fallback until the review is done. Every later summary
+that comes English-only from the source needs el first, then ru, de and fr, in the same way.
