@@ -128,7 +128,8 @@ const ok = (cond, what) => {
   // before the lesson (1 February): t predicts; nobody else may predict for t's class
   // one question (or a set of up to five) at a time; `one` is the answer's first prediction
   const predictSet = (asker, qs, more = {}, cls = classId) =>
-    call('plan.record_class_prediction', { tenantId, classId: cls, from: '2027-02-02T00:00:00Z', predictions: qs, ...more }, asker);
+    // the lesson begins on 2 February, or now if that has passed (a prediction is made before its lesson: S1-17)
+    call('plan.record_class_prediction', { tenantId, classId: cls, from: new Date(Math.max(now, Date.parse('2027-02-02T00:00:00Z'))).toISOString(), predictions: qs, ...more }, asker);
   const predict = (asker, { lessonRef, ...q }) =>
     predictSet(asker, [{ subject: 'phys-s01', ...q }], lessonRef ? { lessonRef } : {});
   const one = r => (r.ok ? { ...r, value: { ...r.value, data: r.value.data.predictions[0] } } : r);
@@ -243,6 +244,16 @@ const ok = (cond, what) => {
   ok((await list('t')).value?.data.items.length === 4, 't still reads their four');
   ok((await list('t', { lessonRef: 'lp_week1' })).value?.data.items.length === 4, 'one lesson’s predictions');
   ok((await list('t', { lessonRef: 'lp_other' })).value?.data.items.length === 0, 'another lesson has none');
+
+  // phase-3 review S1-04, S1-17: a prediction made is not in the audit log (the managers' reading), only a refusal is;
+  // a prediction is made before the lesson, never after it dated back to its start
+  const log = await store.transact('o', tx => tx.audit.search(tenantId, { limit: 500 }));
+  ok(!log.some(e => e.action === 'plan.record_class_prediction' && e.outcome !== 'denied'), 'no prediction made is in the audit log');
+  ok(log.some(e => e.action === 'plan.record_class_prediction' && e.outcome === 'denied'), 'a refused one is');
+  const late = await call('plan.record_class_prediction', { tenantId, classId, lessonRef: 'lp_late', from: new Date(now - 3_600_000).toISOString(), predictions: [{ subject: 'phys-s01', item: 'q7', predictedBp: 5000 }] }, 't');
+  ok(why(late) === 'from_past', 'a prediction dated an hour back is refused (from_past)');
+  const race = await Promise.all([0, 1].map(() => predict('t', { item: 'q8', predictedBp: 4000, lessonRef: 'lp_race' })));
+  ok(race.filter(r => code(r) === 'ok').length === 1, 'two submits of one question of a lesson at once: one is kept');
 
   console.log(fails ? `❌ teacher_prediction: ${fails} failed, ${passes} passed` : `✅ teacher_prediction: all ${passes} passed`);
   process.exit(fails ? 1 : 0);

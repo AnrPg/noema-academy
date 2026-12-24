@@ -82,7 +82,15 @@ before a lesson and to see afterwards how close they were.
   per prediction. A question is in a set once, and a question of a lesson (`lessonRef`) is predicted once: a second
   prediction of it is refused (rule `predicted`), since a prediction is never changed and a later one would no longer be
   made before the lesson. `plan.list_class_predictions` may name one lesson (`lessonRef`); the port's
-  `PredictionStore.mine` takes it in every adapter (memory, Postgres) and the contract tests check it.
+  `PredictionStore.mine` takes it in every adapter (memory, Postgres) and the contract tests check it. That input
+  replaced the single prediction (`subject`, `item`, `predictedBp`) incompatibly, so the operation is at version 2.0.0
+  (phase-3 review S1-08; the app is unreleased, so no 1.x is kept beside it).
+- **Before the lesson, once, and not audited (phase-3 review S1-04, S1-17).** A prediction's `from` may be at most
+  `PREDICTION_SLACK_MS` (5 minutes) before it is recorded (rule `from_past`; the database checks it too,
+  `class_predictions_before`), so nobody predicts after the lesson with its start as `from`. A question of a lesson is
+  predicted once per teacher also when two calls race (`class_predictions_once`, 038; the memory adapter alike). A
+  prediction made is not written to the audit log, which the managers read; only a refusal is. Its event never leaves
+  by webhook (ADR 034).
 - **Where the code lives.** The plan names `src/engines/learning/pedagogy`; the dependency rule (ADR 002, ADR 010, ESLint
   boundaries) lets a feature's application layer import no engine. So the runtime is
   `src/features/planning/domain/policy/` (bindings, selector, prediction, access) and

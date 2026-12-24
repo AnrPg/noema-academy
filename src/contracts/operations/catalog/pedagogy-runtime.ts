@@ -361,6 +361,9 @@ export const PEDAGOGY_RUNTIME_OPERATIONS: readonly OperationDescriptor[] = [
   }),
   command({
     name: 'plan.record_class_prediction',
+    // 2.0.0: a set of predictions (predictions: […], answered as { predictions }) instead of one (subject, item,
+    // predictedBp), phase-3 review S1-08; `from` at most a few minutes in the past (rule from_past, S1-17)
+    version: '2.0.0',
     context: 'C5',
     summary:
       'Before a lesson, a teacher of the class predicts how many of the class will get a subject or an exercise (basis points): a set of one to five questions of the lesson at once, each once (a question of the lesson already predicted is refused, rule predicted). After it, plan.list_class_predictions compares each prediction with the class’s shared answers. Private: only that teacher reads it, never a manager; never a grade.',

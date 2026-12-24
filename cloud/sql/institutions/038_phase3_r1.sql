@@ -180,3 +180,14 @@ do $$ begin
     execute 'grant update (title, subject, release, minutes, outcomes, phases, pedagogy, status, ai_ref, updated_at, revision) on inst.lesson_plans to noema_app';
   end if;
 end $$;
+
+-- ─── a teacher's prediction (S1-17; docs/adr/064) ──────────────────────────────────────────────────────────────────────
+-- made before the lesson (its `from` is at most five minutes before it is recorded: PREDICTION_SLACK_MS), and a question
+-- of a lesson once per teacher, also when two calls come at once
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'class_predictions_before') then
+    alter table inst.class_predictions add constraint class_predictions_before check (from_ms >= recorded_at - 300000) not valid;
+  end if;
+end $$;
+create unique index if not exists class_predictions_once on inst.class_predictions (tenant_id, made_by, lesson_ref, subject, coalesce(item, ''))
+  where lesson_ref is not null;

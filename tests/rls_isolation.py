@@ -623,6 +623,11 @@ try:
     ok(psql(cp.format(id='pr_rlsbyo01', by='b'), 't', expect_error=True), 'a teacher predicts only in their own name')
     psql(cp.format(id='pr_rls00001', by='t'), 't')
     ok(psql("update inst.class_predictions set predicted_bp = 1 returning 1", 't', expect_error=True), 'a prediction is never changed')
+    cpl = "insert into inst.class_predictions (id, tenant_id, class_id, made_by, lesson_ref, subject, item, predicted_bp, from_ms, recorded_at) values ('{id}', 'tn_b', 'cl_bclass1', 't', 'lp_w1', 'math', '{item}', 6000, {frm}, 4000000)"
+    ok(psql(cpl.format(id='pr_rlslate1', item='q1', frm=1), 't', expect_error=True), 'S1-17: a prediction is made before the lesson, not an hour into it (038)')
+    psql(cpl.format(id='pr_rlsonce1', item='q1', frm=4000000), 't')
+    ok(psql(cpl.format(id='pr_rlsonce2', item='q1', frm=4000000), 't', expect_error=True), 'S1-17: a question of a lesson once per teacher, also in a race (038)')
+    psql("delete from inst.class_predictions where id = 'pr_rlsonce1'")
     ok(psql("select count(*) from inst.class_predictions", 't') == ['1'] and all(psql("select count(*) from inst.class_predictions", p) == ['0'] for p in ('b', 'z', 'a')), 'only the teacher who predicted reads it; not the managers, the learners or the other tenant')
 
     # content quality (025): only the worker reads the shared answers and writes the statistics; the class's teacher and

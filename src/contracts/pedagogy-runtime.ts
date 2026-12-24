@@ -147,6 +147,11 @@ export const LESSON_REF_PATTERN = '^[A-Za-z0-9_.:-]{1,120}$';
  */
 export const MAX_PREDICTION_SET = 5;
 /** the most predictions a list returns */
+/**
+ * How long before it is recorded a prediction's lesson may have begun (clocks differ a little): a prediction is made before
+ * the lesson, never after it with the lesson's start as its `from` (phase-3 review S1-17)
+ */
+export const PREDICTION_SLACK_MS = 5 * 60_000;
 export const MAX_PREDICTIONS_LISTED = 100;
 /** the most predictions one teacher keeps for a class before the oldest are not listed */
 export const MAX_PREDICTION_CONCEPTS = 30;

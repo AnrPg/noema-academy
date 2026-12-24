@@ -140,7 +140,19 @@ export function pedagogyRuntimeContract(name: string, make: TenancyFactory): voi
         'bp ≤ 10 000',
       );
       await run('t', tx => tx.predictions.record(prediction('pr_first0001', 't')));
-      await run('t', tx => tx.predictions.record(prediction('pr_second001', 't', 'cl_tclass1', T0 + 30)));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_second001', 't', 'cl_tclass1', T0 + 30), item: 'q2' }));
+      // a question of a lesson once per teacher, whoever races (phase-3 review S1-17)
+      await assert.rejects(
+        run('t', tx => tx.predictions.record(prediction('pr_twice0001', 't', 'cl_tclass1', T0 + 31))),
+        'a question of the lesson once',
+      );
+      await assert.rejects(
+        run('t', tx => tx.predictions.record({ ...prediction('pr_late00001', 't', 'cl_tclass1', T0 + 3_600_000), item: 'q9' })),
+        'made before the lesson, not an hour into it',
+      );
+      // without a lesson, the same question may be asked again
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn01', 't', 'cl_tclass1', T0 + 32), lessonRef: null }));
+      await run('t', tx => tx.predictions.record({ ...prediction('pr_nolesn02', 't', 'cl_tclass1', T0 + 33), lessonRef: null }));
       await run('u', tx => tx.predictions.record(prediction('pr_ofuclass1', 'u', 'cl_uclass1')));
       await assert.rejects(
         run('t', tx => tx.predictions.record(prediction('pr_first0001', 't'))),
@@ -148,10 +160,12 @@ export function pedagogyRuntimeContract(name: string, make: TenancyFactory): voi
       );
       assert.deepEqual(
         (await run('t', tx => tx.predictions.mine(TN, null, 10))).map(p => p.id),
-        ['pr_second001', 'pr_first0001'],
+        ['pr_nolesn02', 'pr_nolesn01', 'pr_second001', 'pr_first0001'],
         'newest first',
       );
-      assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, null, 1)), [prediction('pr_second001', 't', 'cl_tclass1', T0 + 30)]);
+      assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, null, 1)), [
+        { ...prediction('pr_nolesn02', 't', 'cl_tclass1', T0 + 33), lessonRef: null },
+      ]);
       assert.deepEqual(await run('t', tx => tx.predictions.mine(TN, 'cl_uclass1', 10)), [], 'one class');
       await run('t', tx => tx.predictions.record({ ...prediction('pr_lesson002', 't', 'cl_tclass1', T0 + 40), lessonRef: 'lp_week2' }));
       assert.deepEqual(

@@ -9,6 +9,7 @@ import {
   ACTING_COVERAGE,
   FORBIDDEN_RULES,
   PREDICTION_ID_PATTERN,
+  PREDICTION_SLACK_MS,
   type ClassPrediction,
   type PublishedPolicy,
   type SavedBinding,
@@ -89,6 +90,20 @@ export function predictionStoreFor(db: { t: PedagogyRuntimeTables }, f: RowFacts
       if (!space || space.tenantId !== p.tenantId) return fails('no such class in the tenant');
       if (!rowAllowed(pc.insert, row(p), f)) return refused('this prediction');
       if (db.t.classPredictions.some(x => x.id === p.id)) return fails(`prediction ${p.id} exists`);
+      // a question of a lesson once per teacher, and before the lesson (038, phase-3 review S1-17)
+      if (p.from < p.recordedAt - PREDICTION_SLACK_MS) return fails('a prediction is made before the lesson');
+      if (
+        p.lessonRef !== null &&
+        db.t.classPredictions.some(
+          x =>
+            x.tenantId === p.tenantId &&
+            x.madeBy === p.madeBy &&
+            x.lessonRef === p.lessonRef &&
+            x.subject === p.subject &&
+            (x.item ?? '') === (p.item ?? ''),
+        )
+      )
+        return fails('this question of the lesson is predicted already');
       db.t.classPredictions = [...db.t.classPredictions, Object.freeze({ ...p })];
       return Promise.resolve();
     },

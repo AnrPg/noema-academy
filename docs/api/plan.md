@@ -7160,7 +7160,7 @@ Before a lesson, a teacher of the class predicts how many of the class will get 
 |---|---|
 | Kind | command |
 | Context | C5 |
-| Version | 1.0.0 |
+| Version | 2.0.0 |
 | HTTP | `POST /v1/plan/record-class-prediction` |
 | MCP | — |
 | Scopes | `plan:write` |

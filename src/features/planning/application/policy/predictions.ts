@@ -8,15 +8,15 @@
  *    other operation reads it. It is never a grade and never reaches a learner.
  *  · Listing compares each with the answers the class's learners shared since the lesson began (docs/adr/018, 047),
  *    k-anonymous: fewer than 5 learners leaves it waiting. The comparison is worked out each time; nothing is stored.
- *  · A refusal is audited; the event carries ids only.
+ *  · A refusal is audited, a prediction made is not (the audit log is the managers' reading: phase-3 review S1-04); the
+ *    event carries ids only and never leaves the tenant by webhook (src/contracts/webhooks.ts).
  */
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { MAX_INSIGHT_EVENTS } from '../../../../contracts/insight.ts';
-import { MAX_PREDICTIONS_LISTED, type ClassPrediction } from '../../../../contracts/pedagogy-runtime.ts';
+import { MAX_PREDICTIONS_LISTED, PREDICTION_SLACK_MS, type ClassPrediction } from '../../../../contracts/pedagogy-runtime.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
-import { audited } from '../../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../../platform/application/operation-bus.ts';
 import { calibration, compare, mayPredict, mayReadOwnPredictions, type Outcome } from '../../domain/policy/prediction.ts';
 
@@ -64,6 +64,8 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
       const now = d.now();
       const from = input.from !== undefined ? Date.parse(input.from) : now;
       if (!Number.isFinite(from)) return err(rule('from', 'from is a time'));
+      // made before the lesson: never after it with the lesson's start as `from` (phase-3 review S1-17; 038 alike)
+      if (from < now - PREDICTION_SLACK_MS) return err(rule('from_past', 'a prediction is made before the lesson begins'));
       // each question of the set once
       const key = (q: { subject: string; item?: string | null }): string => `${q.subject}\u0000${q.item ?? ''}`;
       if (new Set(input.predictions.map(key)).size !== input.predictions.length)
@@ -108,8 +110,8 @@ export function handlePredictionOperations(bus: OperationBus, d: PredictionDeps)
         }));
         const events: CloudEvent[] = [];
         for (const p of made) {
+          // the teacher's own: not in the audit log, which managers read (phase-3 review S1-04); only a refusal is audited
           await tx.predictions.record(p);
-          await audited(tx, ctx, now, p.tenantId, action, p.id);
           events.push({
             specversion: '1.0',
             id: d.newId(),

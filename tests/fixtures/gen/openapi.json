@@ -21472,7 +21472,6 @@
                         "ChildCredentialReset",
                         "ChildCredentialsIssued",
                         "ClassPostCreated",
-                        "ClassPredictionRecorded",
                         "ClassRoadmapAttached",
                         "ClassSpaceCreated",
                         "ClientAdded",
@@ -21489,7 +21488,6 @@
                         "CriterionMarked",
                         "CsvExportRequested",
                         "DeliveryConfigured",
-                        "DiagnosisSubmitted",
                         "DistractorFlagged",
                         "DistractorTagged",
                         "DomainVerified",
@@ -21556,8 +21554,6 @@
                         "MicroCredentialDefined",
                         "NormalisationApplied",
                         "NormalisationReverted",
-                        "ObservationRequested",
-                        "ObservationSubmitted",
                         "OfficeHoursPublished",
                         "OneRosterSynced",
                         "OralCheckRequested",
@@ -21583,7 +21579,6 @@
                         "PlanRoadmapAttached",
                         "PluginEnabled",
                         "PortfolioExportRequested",
-                        "PracticeGroupJoined",
                         "ProbeOffered",
                         "ProfilePublished",
                         "ProgressReportCreated",
@@ -21591,10 +21586,7 @@
                         "ProposalDecided",
                         "ProposalRaised",
                         "QaPackExportRequested",
-                        "ReflectionRecorded",
                         "RefundRecorded",
-                        "RehearsalCompleted",
-                        "RehearsalStarted",
                         "RelationAdded",
                         "RelationRemoved",
                         "RemediationStarted",
@@ -21619,10 +21611,6 @@
                         "ServicePrincipalDisabled",
                         "SessionPlanned",
                         "SettingChanged",
-                        "SimulationActionTaken",
-                        "SimulationCompleted",
-                        "SimulationReplayed",
-                        "SimulationStarted",
                         "SlotBooked",
                         "SlotCancelled",
                         "SsoConfigured",
@@ -21655,7 +21643,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 211
+                    "maxItems": 199
                   },
                   "description": {
                     "type": "string",
@@ -51501,7 +51489,7 @@
         ],
         "x-noema-kind": "command",
         "x-noema-context": "C5",
-        "x-noema-version": "1.0.0",
+        "x-noema-version": "2.0.0",
         "x-noema-emits": [
           "ClassPredictionRecorded"
         ],
