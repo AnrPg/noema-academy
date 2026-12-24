@@ -7,8 +7,15 @@ import { createErrorReporter } from '../adapters/local/error-reporter.ts';
 import { manualClock } from '../adapters/memory/clock.ts';
 import { memoryEventStore } from '../adapters/memory/event-store.ts';
 import { memoryStorage } from '../adapters/memory/storage.ts';
-import { LanguageProgress } from '../features/languages/application/progress.ts';
+import { LanguageProgress, progressHook, type ProgressLog } from '../features/languages/application/progress.ts';
+import type { Learner } from '../features/languages/domain/lang-types.ts';
+import { NoemaError } from '../kernel/errors.ts';
+import { err } from '../kernel/result.ts';
+import type { I18n } from '../ports/i18n.ts';
+import type { Notifier } from '../ports/notifier.ts';
+import type { KeyValueStore } from '../ports/storage.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
+import type { LearningEvent } from '../features/study/domain/events/index.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
 
 const T0 = Date.UTC(2026, 11, 20, 9);
@@ -31,7 +38,7 @@ function device(name: string) {
     errors,
   });
   const progress = new LanguageProgress({ log, kv: storage.kv, errors });
-  return { clock, kv: storage.kv, log, progress };
+  return { clock, kv: storage.kv, log, progress, errors };
 }
 const value = <T>(r: { ok: true; value: T } | { ok: false; error: Error }): T => {
   if (!r.ok) throw r.error;
@@ -105,4 +112,227 @@ test('answers are folded at once (FSRS-6) and another device reads the same prog
   assert.ok(value(await B.log.receive('anr', all as unknown as Record<string, unknown>[])) > 0);
   await B.progress.settled();
   assert.deepEqual(B.progress.records('poly'), recA);
+});
+
+/** The log as LanguageProgress sees it, with one of its reads failing (P1-R1-01). */
+function failing(log: LearningLog, o: { readonly events?: boolean; readonly record?: boolean }): ProgressLog {
+  return {
+    get account() {
+      return log.account;
+    },
+    record: d => log.record(d),
+    recordIn: (acc, ds) => (o.record ? Promise.resolve(err(new NoemaError('storage.failed', 'disk'))) : log.recordIn(acc, ds)),
+    eventsOf: acc => (o.events ? Promise.resolve(err(new NoemaError('storage.failed', 'idb'))) : log.eventsOf(acc)),
+    onChange: f => log.onChange(f),
+  };
+}
+const ITEM = { lang: 'de', kind: 'word' as const, key: 'de:hallo', node: 'fd.00', day: 20 };
+
+test('a progress that cannot be read stays closed: the KV path stays, nothing is recorded, the error is languages.unavailable', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const P = new LanguageProgress({ log: failing(A.log, { events: true }), kv: A.kv, errors: A.errors });
+  const r = await P.open('anr');
+  assert.ok(!r.ok && r.error.code === 'languages.unavailable', 'the failure is returned (the loader tells the learner)');
+  assert.equal(P.isOpen('anr'), false, 'not open: engine/lang/00_base.js keeps the KV records');
+  assert.equal(P.account, null);
+  assert.deepEqual(P.records('poly'), {});
+  assert.ok(!P.review('poly', ITEM, 'r', true).ok, 'nothing is recorded on an empty fold');
+  const hook = progressHook(P, () => true, A.errors);
+  assert.equal(hook.review({ course: 'poly' } as Learner, ITEM, 'r', true), null, 'the runtime schedules by SM-2 in L');
+  assert.ok(value(A.kv.get('noema1:anr:s:lang:poly:lang:de:node:fd.00')), 'the KV records are untouched');
+});
+
+test('a migration that fails at open leaves it closed; a later open moves everything; a later failure keeps it open', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const bad = new LanguageProgress({ log: failing(A.log, { record: true }), kv: A.kv, errors: A.errors });
+  const r = await bad.open('anr');
+  assert.ok(!r.ok && r.error.code === 'languages.unavailable');
+  assert.equal(bad.isOpen('anr'), false, 'an empty fold is never shown as the learner');
+
+  // the next start: everything moves in, and the page is told about every course the migration brought
+  const told: string[][] = [];
+  A.progress.onChange(cs => told.push([...cs]));
+  assert.equal(value(await A.progress.open('anr')).migrated, Object.keys(RECORDS).length);
+  assert.ok(A.progress.isOpen('anr'));
+  assert.deepEqual(A.progress.records('poly'), RECORDS);
+  assert.ok(told.flat().includes('poly'), 'the moved records are told to the open course');
+
+  // a remote batch whose migration fails: the progress stays open (the rows stay in the KV, a later run moves them)
+  const flags = { record: false };
+  const P = new LanguageProgress({ log: failing(A.log, flags), kv: A.kv, errors: A.errors });
+  value(await P.open('anr'));
+  value(A.kv.set('noema1:anr:s:lang:poly:lang:de:fn:fn.new', JSON.stringify({ log: [{ day: 30, c: 1, n: 1 }] })));
+  flags.record = true;
+  assert.ok(!(await P.migrate('anr')).ok, 'a failed write is returned, not swallowed');
+  assert.ok(P.isOpen('anr'), 'the fold is whole: it stays open');
+  flags.record = false;
+  assert.equal(value(await P.migrate('anr')).migrated, 1, 'the next run moves the row');
+  assert.ok(P.records('poly')['lang:de:fn:fn.new']);
+});
+
+test('the learner is told when the progress cannot be opened (languages.unavailable → loader.languages.unavailable)', () => {
+  const said: string[] = [];
+  const errors = createErrorReporter({
+    console: { debug() {}, info() {}, warn() {}, error() {} },
+    notifier: { alert: (t: string) => void said.push(t), toast: (t: string) => void said.push(t) } as unknown as Notifier,
+    i18n: { t: (k: string) => `[${k}]`, err: () => 'generic' } as unknown as I18n,
+  });
+  errors.report(new NoemaError('languages.unavailable', 'x'), { where: 'loader.languages.progress', notify: true });
+  assert.deepEqual(said, ['⚠️ [loader.languages.unavailable]']);
+});
+
+test('settings and prefs are recorded field by field: a flag chip records prefs.lang, not the whole prefs (P1-R1-05)', async () => {
+  const A = device('dA'),
+    B = device('dB');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  const notes = { 'de|fn.case': Array.from({ length: 50 }, (_, i) => ({ for: 'el', text: 'a long AI note ' + String(i) })) };
+  const prefs = { translit: false, aiNotes: notes, lang: 'de' };
+  const before = value(await A.log.events()).length;
+  assert.equal(value(A.progress.saveSettings('poly', undefined, prefs)), 2, 'two fields changed: aiNotes and lang');
+  assert.equal(value(A.progress.saveSettings('poly', undefined, { ...prefs, lang: 'zh' })), 1);
+  assert.equal(value(A.progress.saveSettings('poly', undefined, { ...prefs, lang: 'zh' })), 0, 'nothing changed: nothing recorded');
+  const noTranslit = { aiNotes: notes, lang: 'zh' };
+  assert.equal(value(A.progress.saveSettings('poly', undefined, noTranslit)), 1, 'a field removed');
+  const evs = value(await A.log.events()).slice(before);
+  assert.deepEqual(
+    evs.map(e => (e.type === 'setting.changed' ? e.data.key : e.type)),
+    ['prefs.aiNotes', 'prefs.lang', 'prefs.lang', 'prefs.translit'],
+  );
+  const flag = evs[2];
+  assert.ok(flag && JSON.stringify(flag.data).length < 60, 'the flag chip records a few bytes, not the AI notes');
+  assert.deepEqual(A.progress.records('poly')['prefs'], noTranslit);
+  value(A.progress.saveSettings('poly', { ...(RECORDS['settings'] as object), batch: 20 }, undefined));
+  assert.deepEqual(A.progress.records('poly')['settings'], { ...(RECORDS['settings'] as object), batch: 20 });
+  // another device folds the same
+  value(await B.log.open('anr'));
+  value(await B.progress.open('anr'));
+  value(await B.log.receive('anr', value(await A.log.events()) as unknown as Record<string, unknown>[]));
+  await B.progress.settled();
+  assert.deepEqual(B.progress.records('poly'), A.progress.records('poly'));
+});
+
+test('a settings record imported late never rolls back what the learner set on the log; a newer one wins (P1-R1-06)', async () => {
+  const A = device('dA');
+  const key = 'noema1:anr:s:lang:poly:settings';
+  value(A.kv.set(key, JSON.stringify({ languages: ['de', 'zh'], depth: { de: 3 }, batch: 12 })));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  A.clock.advance(60_000);
+  value(A.progress.saveSettings('poly', { languages: ['de'], depth: { de: 3 }, batch: 12 }, undefined)); // the learner's choice
+  const chosen = A.progress.records('poly')['settings'];
+  // an older app's row arrives later (the sync, or this page while the log was closed), written BEFORE the choice
+  A.clock.advance(60_000);
+  value(A.kv.set(key, JSON.stringify({ languages: ['de', 'zh', 'ar'], depth: { de: 3 }, batch: 12 })));
+  value(A.kv.set('noema1:anr:meta:mtime', JSON.stringify({ 's:lang:poly:settings': T0 + 30_000 })));
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 1, 'imported (kept in the log) …');
+  assert.deepEqual(A.progress.records('poly')['settings'], chosen, '… under the choice made on the log');
+  // a row without a known time: what the learner set on the log stays; a field they never set there follows the imports
+  // (as the old sync combined two copies: every field of both)
+  value(A.kv.set(key, JSON.stringify({ languages: ['ar'], depth: { de: 1 }, batch: 5 })));
+  value(A.kv.delete('noema1:anr:meta:mtime'));
+  value(await A.progress.migrate('anr'));
+  assert.deepEqual(A.progress.records('poly')['settings'], { languages: ['de'], depth: { de: 1 }, batch: 5 });
+  // a row written AFTER the choice (the cloud copy's time, meta:base): the learner's latest, it wins
+  A.clock.advance(60_000);
+  const newer = { languages: ['zh'], depth: { de: 2 }, batch: 8 };
+  value(A.kv.set(key, JSON.stringify(newer)));
+  value(A.kv.set('noema1:anr:meta:base', JSON.stringify({ 's:lang:poly:settings': new Date(T0 + 150_000).toISOString() })));
+  value(await A.progress.migrate('anr'));
+  assert.deepEqual(A.progress.records('poly')['settings'], newer);
+});
+
+test('a KV record that cannot be read is reported and stays for a later run (P1-R1-07)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const bad = 'noema1:anr:s:lang:poly:lang:de:fn:fn.case';
+  const kv: KeyValueStore = { ...A.kv, get: k => (k === bad ? err(new NoemaError('storage.failed', 'read')) : A.kv.get(k)) };
+  const P = new LanguageProgress({ log: A.log, kv, errors: A.errors });
+  assert.equal(value(await P.open('anr')).migrated, Object.keys(RECORDS).length - 1);
+  assert.ok(A.errors.journal().some(e => e.where === 'languages.migrate.read' && e.message.includes('lang:de:fn:fn.case')));
+  assert.equal(P.records('poly')['lang:de:fn:fn.case'], undefined);
+  const again = new LanguageProgress({ log: A.log, kv: A.kv, errors: A.errors });
+  assert.equal(value(await again.open('anr')).migrated, 1, 'readable again: moved then');
+});
+
+test('two reads of the log that end out of order: the later read’s fold stays (P1-R1-11)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  const waiting: Array<() => void> = [];
+  let hold = false;
+  const listen: { refold?: (events: readonly LearningEvent[], why: 'refold') => void } = {};
+  const log: ProgressLog = {
+    get account() {
+      return A.log.account;
+    },
+    record: d => A.log.record(d),
+    recordIn: (acc, ds) => A.log.recordIn(acc, ds),
+    eventsOf: async acc => {
+      const now = await A.log.eventsOf(acc); // what the log holds when the read starts
+      if (hold) await new Promise<void>(go => waiting.push(go));
+      return now;
+    },
+    onChange: f => {
+      listen.refold = f;
+      return A.log.onChange(f);
+    },
+  };
+  const P = new LanguageProgress({ log, kv: A.kv, errors: A.errors });
+  value(await P.open('anr'));
+  hold = true;
+  listen.refold?.([], 'refold'); // read 1 (a restore, say)
+  listen.refold?.([], 'refold'); // read 2, while read 1 is out
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(waiting.length, 2);
+  // an answer recorded while both reads are out (another tab of this device: not P's own)
+  value(
+    A.log.record({
+      type: 'lang.practised',
+      subject: 'lang:poly',
+      item: 'de:fn:fn.case',
+      data: { lang: 'de', fn: 'fn.case', correct: 1, total: 1, day: 30 },
+    }),
+  );
+  waiting[1]?.(); // the later read ends first …
+  await new Promise(r => setTimeout(r, 0));
+  waiting[0]?.(); // … the earlier one last
+  await new Promise(r => setTimeout(r, 0));
+  await P.settled();
+  const fn = P.records('poly')['lang:de:fn:fn.case'] as { log: unknown[] };
+  assert.equal(fn.log.length, 2, 'the later read’s fold is kept');
+});
+
+test('a record written with its keys in another order is not imported again; two migrations at once add each record once (P1-R1-12)', async () => {
+  const A = device('dA');
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(v)));
+  value(await A.log.open('anr'));
+  value(await A.progress.open('anr'));
+  const n0 = value(await A.log.events()).length;
+  // another device's merge wrote the same records, its keys in another order
+  const reorder = (x: unknown): unknown =>
+    Array.isArray(x)
+      ? x.map(reorder)
+      : x && typeof x === 'object'
+        ? Object.fromEntries(
+            Object.keys(x)
+              .reverse()
+              .map(k => [k, reorder((x as Record<string, unknown>)[k])]),
+          )
+        : x;
+  for (const [k, v] of Object.entries(RECORDS)) value(A.kv.set(`noema1:anr:s:lang:poly:${k}`, JSON.stringify(reorder(v))));
+  assert.equal(value(await A.progress.migrate('anr')).migrated, 0);
+  assert.equal(value(await A.log.events()).length, n0, 'the log did not grow');
+
+  // the open and a sync batch together: one new record, added once
+  value(A.kv.set('noema1:anr:s:lang:poly:lang:de:fn:fn.two', JSON.stringify({ log: [{ day: 31, c: 1, n: 2 }] })));
+  const [a, b] = await Promise.all([A.progress.migrate('anr'), A.progress.migrate('anr')]);
+  assert.equal(value(a).migrated + value(b).migrated, 1);
+  assert.equal(value(await A.log.events()).length, n0 + 1);
 });

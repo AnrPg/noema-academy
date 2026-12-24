@@ -1,8 +1,9 @@
 /**
  * A language course's progress on the learning log (event sourcing) and its scheduling by FSRS-6.
  *
- * The course runtime (engine/langcore.js) keeps a learner state L: per language its words' and letters' two tracks
- * (r recognition, p production), lesson checks, ladder steps and grammar functions. Until now it stored L as KV records
+ * The course runtime (src/features/languages/domain, lang-learner.ts) keeps a learner state L: per language its words'
+ * and letters' two tracks (r recognition, p production), lesson checks, ladder steps and grammar functions. Until now it
+ * stored L as KV records
  * (noema1:<account>:s:lang:<course>:<record>, langcore toKV / fromKV) scheduled by SM-2. Now every change is an event of
  * the log (subject lang:<course>; the types lang.* of noema.events/v1) and this fold gives back the same records, so the
  * runtime reads what it read before (records → langcore fromKV) and syncs like a knowledge subject (by event id).
@@ -18,7 +19,11 @@
  *  • lang.checked / lang.stepped / lang.practised — a lesson check, a ladder step, a block of answers on a grammar function,
  *    with langcore's own rules (recordCheck, recordStep, practiceFunction).
  *  • setting.changed (subject lang:<course>, keys settings and prefs) — the learner's settings of the course and the
- *    screens' preferences; the latest wins.
+ *    screens' preferences, each in two layers (SettingCell): what came over from the KV records (origin migration: merged
+ *    field by field, a later import's fields first, as the old sync combined two copies) under what the learner set on
+ *    the log (any other origin: the whole value, the latest wins, then one field at a time — keys settings.<field> and
+ *    prefs.<field>, so a click on a flag records the field it changed, not the whole object). A record imported late (an
+ *    older app, another device) therefore never rolls back a choice recorded on the log.
  * Restores and a reset of the course (subject.reset of lang:<course>) count as for every subject (windows.ts).
  *
  * Pure: no I/O, no clock (days are the runtime's day numbers, carried in the events).
@@ -103,10 +108,11 @@ export function fromSm2(track: unknown): CardMemory | null {
 }
 
 /** A track scheduled by FSRS, in the shape the runtime reads (days) plus the memory. */
-export interface ScheduledTrack {
+export type ScheduledTrack = {
   reps: number;
   lapses: number;
-  /** Right answers in a row (a wrong one: 0); the runtime's states read it (langcore trackOk). */
+  /** Days in a row with a right answer (a wrong one: 0; more right answers the same day count once): the runtime's states
+      read it (lang-learner.ts trackKnown — a word is known only after a right answer on a later day than its first one). */
   streak: number;
   ease: number;
   ivl: number;
@@ -115,7 +121,7 @@ export interface ScheduledTrack {
   /** FSRS stability (days) and difficulty (1–10). */
   s: number;
   d: number;
-}
+};
 
 interface Review {
   readonly day: number;
@@ -129,10 +135,21 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
   let m = fromSm2(seed),
     streak = isObj(seed) ? nat(seed['streak']) : 0,
     day = 0;
+  // the days a right answer counted since the last wrong one (an imported streak counted its last day already); a set, so
+  // reviews that reach the log out of day order (another device's clock, a back-dated answer) count each day once too
+  const okDays = new Set<number>();
+  const seedDay = streak > 0 && isObj(seed) ? num(seed['last']) : null;
+  if (seedDay !== null) okDays.add(seedDay);
   for (const r of reviews) {
     const at = dayMs(r.day);
     m = f.review(m ?? newCard(at), r.rating, at);
-    streak = r.rating > 1 ? streak + 1 : 0;
+    if (r.rating === 1) {
+      streak = 0;
+      okDays.clear();
+    } else if (!okDays.has(r.day)) {
+      streak++; // the first right answer of another day: FSRS has no same-day learning steps, so neither does the streak
+      okDays.add(r.day);
+    }
     day = r.day;
   }
   if (!m) throw new Error('replayTrack: nothing to replay'); // a caller replays only a track with a review
@@ -151,6 +168,32 @@ export function replayTrack(seed: unknown, reviews: readonly Review[], fsrs: Fsr
 }
 
 /* ---------------- the merge rules of two stored copies (engine/cloud.js mergeLang) ---------------- */
+
+/**
+ * An imported SM-2 track as the runtime may read it (P1-R1-09): a number field an older or damaged record holds as text
+ * ("3") read as that number, one that is no number its default (reps, lapses, streak, ivl 0; ease 2.5; last: due − ivl);
+ * a field it lacks stays out, the other fields are kept, and a sound track is returned as it is. undefined: no track (not
+ * an object, or no due day to schedule from).
+ */
+export function sm2Track(v: unknown): Json | undefined {
+  if (!isObj(v)) return undefined;
+  const n = (x: unknown): number | null => {
+    const y = typeof x === 'string' && x.trim() !== '' ? Number(x) : x;
+    return typeof y === 'number' && Number.isFinite(y) ? y : null;
+  };
+  const due = n(v['due']);
+  if (due === null) return undefined;
+  const fix: Json = {};
+  if (v['due'] !== due) fix['due'] = due;
+  for (const [k, d] of Object.entries(SM2_DEFAULTS)) {
+    if (v[k] === undefined) continue; // a field the record does not have stays out (the runtime reads it as before)
+    const x = n(v[k]) ?? d;
+    if (x !== v[k]) fix[k] = x;
+  }
+  if (v['last'] !== undefined && n(v['last']) !== v['last']) fix['last'] = n(v['last']) ?? due - (n(v['ivl']) ?? 0);
+  return Object.keys(fix).length ? { ...v, ...fix } : v;
+}
+const SM2_DEFAULTS: Readonly<Record<string, number>> = { reps: 0, lapses: 0, streak: 0, ivl: 0, ease: EASE_MID };
 
 /** Of two copies of a track, the one reviewed later (the same day: the one with more answers). */
 export function laterTrack(x: unknown, y: unknown): unknown {
@@ -183,6 +226,15 @@ interface TrackCell {
   seed: unknown;
   seedAt: string;
   reviews: Review[];
+  /** The track as last read, for as long as nothing of it changed (its reviews, its seed, the FSRS settings): one answer
+      replays one track, not every track of the course. */
+  memo?: {
+    readonly n: number;
+    readonly seedAt: string;
+    readonly fsrs: FsrsSettings;
+    readonly v: unknown;
+    readonly replayed: ScheduledTrack | null;
+  };
 }
 interface ItemCell {
   /** The first-seen day (null: not met yet) — a non-number from an import kept as it was. */
@@ -204,10 +256,42 @@ interface LangCell {
   /** The script record's fields other than items (null: none imported). */
   script: Json | null;
 }
+/** The course's settings or prefs: the imported value under the learner's own (whole, then field by field). */
+interface SettingCell {
+  /** The KV records' value (origin migration), merged field by field (undefined: none). */
+  imported: unknown;
+  /** The latest whole value recorded on the log (removed: none, the imports hidden too). */
+  own: { readonly value: unknown; readonly removed: boolean; readonly at: string } | null;
+  /** One field recorded on the log (keys <setting>.<field>): applied over the whole value it is later than. */
+  fields: Map<string, { readonly value: unknown; readonly removed: boolean; readonly at: string }>;
+}
+export type SettingKey = 'settings' | 'prefs';
 interface CourseCell {
   langs: Map<string, LangCell>;
-  settings: { value: unknown; at: string } | null;
-  prefs: { value: unknown; at: string } | null;
+  settings: SettingCell;
+  prefs: SettingCell;
+}
+const emptySetting = (): SettingCell => ({ imported: undefined, own: null, fields: new Map() });
+/** A setting.changed key of a course → its setting and field (null: not the course's). */
+export function settingKeyOf(key: string): { setting: SettingKey; field: string | null } | null {
+  const dot = key.indexOf('.'),
+    head = dot < 0 ? key : key.slice(0, dot);
+  if (head !== 'settings' && head !== 'prefs') return null;
+  return { setting: head, field: dot < 0 ? null : key.slice(dot + 1) || null };
+}
+/** The value the runtime reads (undefined: none). */
+function settingValue(c: SettingCell): unknown {
+  if (c.own?.removed) return undefined;
+  let v: unknown = c.own ? c.own.value : c.imported;
+  const after = c.own?.at ?? '';
+  for (const [f, x] of c.fields) {
+    if (x.at <= after) continue;
+    const o = new Map(Object.entries(isObj(v) ? v : {}));
+    if (x.removed) o.delete(f);
+    else o.set(f, x.value);
+    v = Object.fromEntries(o);
+  }
+  return v;
 }
 
 const emptyLang = (): LangCell => ({
@@ -247,6 +331,9 @@ export class LanguageFold {
   #lastId = '';
   #count = 0;
   readonly #cache = new Map<string, CourseRecords>();
+  /** The values the KV records were imported with, by course and item (kept by reference): a migration asks whether a
+      record is in the log already in any key order (P1-R1-12). */
+  readonly #imports = new Map<string, unknown[]>();
 
   /** The whole log folded (in any order: sorted here). Events of other features are passed over. */
   static fold(events: Iterable<LearningEvent>): LanguageFold {
@@ -291,9 +378,18 @@ export class LanguageFold {
     const course = courseOf(e.subject);
     if (course === null || !countsForSubject(e, this.#x)) return;
     if (e.type === 'setting.changed') {
-      if (e.data.key !== 'settings' && e.data.key !== 'prefs') return;
-      const c = this.#course(course);
-      c[e.data.key] = e.data.removed ? null : { value: e.data.value, at: e.hlc };
+      const k = settingKeyOf(e.data.key);
+      if (!k) return;
+      const c = this.#course(course)[k.setting],
+        removed = e.data.removed === true;
+      if (k.field !== null) {
+        const had = c.fields.get(k.field);
+        if (!had || had.at < e.hlc) c.fields.set(k.field, { value: e.data.value, removed, at: e.hlc });
+      } else if (e.origin === 'migration') {
+        this.#imported(course, 'setting:' + k.setting, e.data.value);
+        // a KV record from before the log: under what the learner set on the log, its fields over the earlier imports'
+        if (!removed) c.imported = isObj(c.imported) && isObj(e.data.value) ? { ...c.imported, ...e.data.value } : e.data.value;
+      } else if (!c.own || c.own.at < e.hlc) c.own = { value: e.data.value, removed, at: e.hlc };
     } else if (isLanguageEvent(e)) this.#language(course, e);
     else return;
     this.#cache.delete(course);
@@ -302,7 +398,7 @@ export class LanguageFold {
   #course(course: string): CourseCell {
     let c = this.#courses.get(course);
     if (!c) {
-      c = { langs: new Map(), settings: null, prefs: null };
+      c = { langs: new Map(), settings: emptySetting(), prefs: emptySetting() };
       this.#courses.set(course, c);
     }
     return c;
@@ -371,6 +467,7 @@ export class LanguageFold {
         return;
       }
       case 'lang.imported':
+        if (e.subject !== undefined && e.item !== undefined) this.#imported(courseOf(e.subject) ?? '', e.item, e.data.value);
         this.#import(L, e);
         return;
     }
@@ -448,10 +545,11 @@ export class LanguageFold {
     if (node !== null) it.node = node;
     if (seen !== undefined && seen !== null)
       it.seen = typeof seen === 'number' && typeof it.seen === 'number' ? Math.min(seen, it.seen) : it.seen === null ? seen : it.seen;
-    for (const [t, v] of [
+    for (const [t, raw] of [
       ['r', r],
       ['p', p],
     ] as const) {
+      const v = sm2Track(raw);
       if (v === undefined) continue;
       const cell = (it[t] ??= { seed: undefined, seedAt: '', reviews: [] });
       if (cell.seed === undefined || laterTrack(v, cell.seed) === v) {
@@ -461,16 +559,36 @@ export class LanguageFold {
     }
   }
 
+  #imported(course: string, item: string, value: unknown): void {
+    const k = course + '\u0000' + item,
+      list = this.#imports.get(k);
+    if (list) list.push(value);
+    else this.#imports.set(k, [value]);
+  }
+  /** Was this record imported already, its keys in any order (another device's merge writes them in another)? */
+  hasImport(course: string, item: string, value: unknown): boolean {
+    const list = this.#imports.get(course + '\u0000' + item);
+    if (!list) return false;
+    const want = canonicalJson(value);
+    return list.some(v => canonicalJson(v) === want);
+  }
+
   /* ---------------- reading ---------------- */
 
-  /** A track as the runtime reads it: the imported state as it was while no answer followed it, else FSRS's schedule. */
+  /** A track as the runtime reads it: the imported state as it was while no answer followed it, else FSRS's schedule
+      (memoized per track: replayed only when it changed). */
   #track(cell: TrackCell): unknown {
+    return this.#memo(cell).v;
+  }
+  #memo(cell: TrackCell): NonNullable<TrackCell['memo']> {
+    const m = cell.memo;
+    if (m && m.n === cell.reviews.length && m.seedAt === cell.seedAt && m.fsrs === this.#fsrs) return m;
     const seedLast = isObj(cell.seed) ? num(cell.seed['last']) : null;
     // the answers given after the imported state: a later day, or the same day once it was in the log
     const since =
       cell.seed === undefined ? cell.reviews : cell.reviews.filter(r => seedLast === null || r.day > seedLast || r.hlc > cell.seedAt);
-    if (!since.length) return cell.seed;
-    return replayTrack(cell.seed, since, this.#fsrs);
+    const replayed = since.length ? replayTrack(cell.seed, since, this.#fsrs) : null;
+    return (cell.memo = { n: cell.reviews.length, seedAt: cell.seedAt, fsrs: this.#fsrs, v: replayed ?? cell.seed, replayed });
   }
   #itemOut(it: ItemCell): Json {
     const o: Json = { ...it.extra };
@@ -485,12 +603,35 @@ export class LanguageFold {
     return o;
   }
 
-  /** One track of an item now (undefined: never answered). */
+  /** One track of an item now (undefined: never answered) — a copy, the caller may keep it. */
   track(course: string, lang: string, kind: ItemKind, key: string, track: TrackId): unknown {
     const L = this.#courses.get(course)?.langs.get(lang),
       it = (kind === 'word' ? L?.words : L?.glyphs)?.get(key),
       cell = it?.[track];
-    return cell ? this.#track(cell) : undefined;
+    const v = cell ? this.#track(cell) : undefined;
+    return isObj(v) ? { ...v } : v;
+  }
+
+  /** A track FSRS-6 scheduled (it has an answer after its seed) — a copy; null: none (never answered, or only imported). */
+  scheduled(course: string, lang: string, kind: ItemKind, key: string, track: TrackId): ScheduledTrack | null {
+    const L = this.#courses.get(course)?.langs.get(lang),
+      cell = (kind === 'word' ? L?.words : L?.glyphs)?.get(key)?.[track];
+    const t = cell ? this.#memo(cell).replayed : null;
+    return t ? { ...t } : null;
+  }
+
+  /** The course's settings or prefs as stored (undefined: none) — without building its records. */
+  setting(course: string, key: SettingKey): unknown {
+    const c = this.#courses.get(course)?.[key];
+    return c ? settingValue(c) : undefined;
+  }
+  /** When the learner last set the course's settings or prefs on the log (an hlc; null: never — only imports, or nothing). */
+  settingSetAt(course: string, key: SettingKey): string | null {
+    const c = this.#courses.get(course)?.[key];
+    if (!c) return null;
+    let at = c.own?.at ?? '';
+    for (const x of c.fields.values()) if (x.at > at) at = x.at;
+    return at || null;
   }
 
   /** The course's records, as langcore toKV writes them (with prefs): `langcore.fromKV(C, records)` is the learner. */
@@ -500,8 +641,10 @@ export class LanguageFold {
     const c = this.#courses.get(course),
       out: CourseRecords = {};
     if (!c) return out;
-    if (c.settings) out['settings'] = c.settings.value;
-    if (c.prefs) out['prefs'] = c.prefs.value;
+    for (const key of ['settings', 'prefs'] as const) {
+      const v = settingValue(c[key]);
+      if (v !== undefined) out[key] = v;
+    }
     for (const [code, L] of c.langs) {
       const node = (nid: string): Json => {
         const k = `lang:${code}:node:${nid}`;
@@ -531,6 +674,19 @@ export class LanguageFold {
   learner(course: string): LearnerState {
     return learnerOf(this.records(course));
   }
+}
+
+/** JSON with every object's keys sorted: one text per logical value, whatever order its keys were written in. */
+export function canonicalJson(x: unknown): string {
+  return JSON.stringify(x, (_k, v: unknown) =>
+    isObj(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map(k => [k, v[k]]),
+        )
+      : v,
+  );
 }
 
 /** langcore fromKV without the course (every language kept, the settings as stored). */

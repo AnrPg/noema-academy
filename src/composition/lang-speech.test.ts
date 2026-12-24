@@ -48,6 +48,13 @@ describe('speech service: voices', () => {
     assert.deepEqual(await q, []);
   });
 
+  test('loadVoices over a port that calls its listener at once: no error, the list it has (P1-R1-14)', async () => {
+    const { port, clock } = setup([]);
+    const eager = { ...port, onVoicesChanged: (f: () => void) => (f(), () => undefined) };
+    const svc = speechService({ port: eager, clock, core: () => LANG });
+    assert.deepEqual(await svc.loadVoices(1000), []);
+  });
+
   test('caps: a voice per language, recognizer, microphone, “not today”', () => {
     const { svc, C } = setup(VOICES, { recognize: false });
     const caps = svc.caps(C, { noListen: 7 }, 7);

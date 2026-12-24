@@ -192,6 +192,27 @@ describe('claude service: the course’s queue', () => {
     assert.equal(reports.filter(r => r[0] === 'langjobs.refused').length, 1);
   });
 
+  test('pollInbox: a poll that only refuses answers still pushes the records before the rows go (P1-R1-16)', async () => {
+    const { svc, inbox } = setup(stubCore());
+    const recs = new Map<string, LangRecord>([['c1', record('c1', [{ id: 't1' }])]]);
+    const store: InboxStore<{ data: LangCourseData }> = {
+      record: id => recs.get(id) ?? null,
+      putRecord: () => {},
+      content: () => Promise.resolve({ data: DATA }),
+      peers: () => Promise.resolve([]),
+      apply: () => Promise.resolve(),
+    };
+    inbox.table.set('a:langin:c1:0001', {
+      key: 'a:langin:c1:0001',
+      value: JSON.stringify({ task: 't1', data: { good: false } }),
+      updatedAt: new Date(NOW).toISOString(),
+    });
+    assert.equal(await svc.pollInbox('u_1', store), 0);
+    assert.equal(recs.get('c1')?.tasks?.[0]?.status, 'refused');
+    assert.equal(inbox.log[0], 'push', 'the refusal reaches the cloud before the row is deleted');
+    assert.equal(inbox.table.size, 0);
+  });
+
   test('pollInbox: only one course; nothing for an account that is not signed in; one poll at a time', async () => {
     const { svc, inbox } = setup(stubCore());
     const recs = new Map<string, LangRecord>([

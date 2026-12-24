@@ -6,11 +6,8 @@
  * Node and the skill's scripts use build/langcore-node.cjs.
  */
 import { noemaLang, type NoemaLang } from './langcore-api.ts';
-import { pageLangTexts } from './langcore-texts.ts';
-import { setLangTexts } from '../features/languages/domain/lang-text.ts';
-import { setProgressHook } from '../features/languages/domain/lang-learner.ts';
 import { pageProgressHook } from './langcore-progress.ts';
+import { pageLangTexts } from './langcore-texts.ts';
 
-setLangTexts(pageLangTexts());
-setProgressHook(pageProgressHook()); // ADR 053: the learner's changes go to the learning log (NoemaCore.languages.progress)
-(globalThis as { NoemaLang?: NoemaLang }).NoemaLang = noemaLang();
+// ADR 053: the learner's changes go to the learning log (NoemaCore.languages.progress)
+(globalThis as { NoemaLang?: NoemaLang }).NoemaLang = noemaLang({ texts: pageLangTexts(), hook: pageProgressHook() });

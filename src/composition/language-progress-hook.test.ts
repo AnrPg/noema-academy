@@ -13,10 +13,11 @@ import { memoryEventStore } from '../adapters/memory/event-store.ts';
 import { memoryStorage } from '../adapters/memory/storage.ts';
 import { LanguageProgress, progressHook } from '../features/languages/application/progress.ts';
 import * as N from '../features/languages/domain/lang-api.ts';
-import { setProgressHook } from '../features/languages/domain/lang-learner.ts';
+import { setProgressHook, type Grade, type ProgressHook } from '../features/languages/domain/lang-learner.ts';
 import type { Course, Learner } from '../features/languages/domain/lang-types.ts';
 import { LearningLog } from '../features/study/application/learning-log.ts';
 import { deviceClock } from '../features/sync/application/device.ts';
+import { noemaLang } from './langcore-api.ts';
 import { pageProgressHook } from './langcore-progress.ts';
 import { progressBoth } from './languages.ts';
 
@@ -221,4 +222,196 @@ test('saveSettings keeps a copy: the runtime changing its settings object in pla
   assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 2);
   assert.deepEqual(A.progress.records(C.id)['settings'], { languages: ['de'], speaker: 'el' });
   assert.equal(value(A.progress.saveSettings(C.id, settings, prefs)), 0);
+});
+
+/* P1-R1-02 (ADR 053, on purpose): under FSRS-6 a word is known only after a right answer on a later day than its first right
+   one; the same answers without the log (SM-2) keep the old rule (an interval of 3 days and 2 right answers in a row). */
+test('known after a right answer on a later day (FSRS-6); two right answers the same day are not enough; SM-2 as before', async () => {
+  const A = device('dA');
+  value(await A.log.open(ACC));
+  value(await A.progress.open(ACC));
+  const de = Object.keys(C.lang['de']?.lex ?? {}),
+    lesson = (id: string): string => String(C.lang['de']?.lex[id]?.node);
+  /** a scripted session: [word, [grade, day]…] answered on the r track → the word's state */
+  const run = (L: Learner, id: string, answers: ReadonlyArray<readonly [Grade, number]>): string => {
+    for (const [g, day] of answers) N.review(C, L, 'de', id, 'r', g, day);
+    return N.itemState(C, L, 'de', id, { [lesson(id)]: 'open' });
+  };
+  const scripts: ReadonlyArray<readonly [string, ReadonlyArray<readonly [Grade, number]>, string, string]> = [
+    // what, answers, FSRS-6 (the hook), SM-2 (no hook)
+    [
+      'good twice the same day',
+      [
+        ['good', 10],
+        ['good', 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+    [
+      'easy twice the same day',
+      [
+        ['easy', 10],
+        ['easy', 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+    [
+      'good, then good the next day',
+      [
+        ['good', 10],
+        ['good', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'hard, then hard the next day',
+      [
+        ['hard', 10],
+        ['hard', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'again, good the same day, good the next day',
+      [
+        ['again', 10],
+        ['good', 10],
+        ['good', 11],
+      ],
+      'known_r',
+      'known_r',
+    ],
+    [
+      'good, good the next day, then again',
+      [
+        ['good', 10],
+        ['good', 11],
+        ['again', 12],
+      ],
+      'learning',
+      'learning',
+    ],
+    [
+      'four right answers the same day',
+      [
+        [true, 10],
+        [true, 10],
+        [true, 10],
+        [true, 10],
+      ],
+      'learning',
+      'known_r',
+    ],
+  ];
+  setProgressHook(progressHook(A.progress, () => true, A.errors));
+  try {
+    for (const [i, [what, answers, fsrs]] of scripts.entries()) {
+      const L = N.newLearner(C);
+      assert.equal(run(L, de[i] ?? '', answers), fsrs, 'FSRS-6: ' + what);
+      assert.equal(typeof L.langs['de']?.items[de[i] ?? '']?.r?.['s'], 'number', 'scheduled by the hook');
+    }
+  } finally {
+    setProgressHook(null);
+  }
+  for (const [i, [what, answers, , sm2]] of scripts.entries())
+    assert.equal(run(N.newLearner(C), de[i] ?? '', answers), sm2, 'SM-2: ' + what);
+
+  // what follows: the known set P (production) and the node states read the same rule
+  setProgressHook(progressHook(A.progress, () => true, A.errors));
+  try {
+    const L = N.newLearner(C),
+      id = de[scripts.length] ?? '';
+    run(L, id, [
+      ['good', 20],
+      ['good', 20],
+    ]);
+    assert.ok(!N.known(C, L, 'de').P.has(id), 'not asked in production on the day it was learned');
+    run(L, id, [['good', 21]]);
+    assert.ok(N.known(C, L, 'de').P.has(id), 'asked in production from the next day');
+  } finally {
+    setProgressHook(null);
+  }
+});
+
+/* The golden of the FSRS-6 hook path (tools/lang_golden.mjs runs the runtime without a hook): a scripted course of answers
+   through the runtime, the progress hook and the learning log, and the tracks it gives — pinned. A change of these numbers is
+   a change of the learner's schedule: deliberate, with its ADR. */
+test('golden: a scripted session through the hook gives the pinned FSRS-6 tracks and states', async () => {
+  const A = device('dA');
+  value(await A.log.open(ACC));
+  value(await A.progress.open(ACC));
+  const de = Object.keys(C.lang['de']?.lex ?? {}),
+    id = de[0] ?? '';
+  const UI = { L: N.newLearner(C) };
+  setProgressHook(progressHook(A.progress, L => L === UI.L, A.errors));
+  const seen: unknown[] = [];
+  try {
+    const script: ReadonlyArray<readonly ['r' | 'p', Grade, number]> = [
+      ['r', 'good', 100],
+      ['r', 'good', 100],
+      ['p', 'hard', 100],
+      ['r', 'good', 102],
+      ['p', 'again', 102],
+      ['p', 'good', 103],
+      ['r', 'easy', 109],
+      ['p', 'good', 106],
+      ['p', 'good', 115],
+    ];
+    for (const [track, g, day] of script) {
+      N.review(C, UI.L, 'de', id, track, g, day);
+      const it = UI.L.langs['de']?.items[id];
+      seen.push([track, plain(it?.[track]), N.itemState(C, UI.L, 'de', id, { [String(C.lang['de']?.lex[id]?.node)]: 'open' })]);
+    }
+  } finally {
+    setProgressHook(null);
+  }
+  assert.deepEqual(seen, GOLDEN_HOOK);
+  // the log's fold reads the same learner
+  assert.deepEqual(plain(N.fromKV(C, plain(A.progress.records(C.id))).langs['de']?.items[id]), plain(UI.L.langs['de']?.items[id]));
+});
+/** [track, the track after the answer, the word's state] per answer of the script */
+const GOLDEN_HOOK: unknown[] = [
+  ['r', { reps: 1, lapses: 0, streak: 1, ease: 3.192, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1181 }, 'learning'],
+  ['r', { reps: 2, lapses: 0, streak: 1, ease: 3.193, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1112 }, 'learning'],
+  ['p', { reps: 1, lapses: 0, streak: 1, ease: 2.473, ivl: 1, due: 101, last: 100, s: 1.2931, d: 5.1122 }, 'learning'],
+  ['r', { reps: 3, lapses: 0, streak: 2, ease: 3.195, ivl: 11, due: 113, last: 102, s: 10.971, d: 2.1043 }, 'known_r'],
+  ['p', { reps: 2, lapses: 1, streak: 0, ease: 1.689, ivl: 1, due: 103, last: 102, s: 0.4072, d: 8.3786 }, 'known_r'],
+  ['p', { reps: 3, lapses: 1, streak: 1, ease: 1.692, ivl: 2, due: 105, last: 103, s: 1.5919, d: 8.3655 }, 'known_r'],
+  ['r', { reps: 4, lapses: 0, streak: 3, ease: 3.46, ivl: 58, due: 167, last: 109, s: 58.1298, d: 1 }, 'known_r'],
+  ['p', { reps: 4, lapses: 1, streak: 2, ease: 1.695, ivl: 5, due: 111, last: 106, s: 4.7704, d: 8.3523 }, 'known_p'],
+  ['p', { reps: 5, lapses: 1, streak: 3, ease: 1.699, ivl: 13, due: 128, last: 115, s: 12.7485, d: 8.3392 }, 'known_p'],
+];
+
+test('noemaLang({ hook }) is where a root hands the hook over; another root of the realm does not take it away (P1-R1-08)', () => {
+  const seen: string[] = [];
+  const hook: ProgressHook = {
+    introduce: (_L, ref) => void seen.push(ref.key),
+    review: () => null,
+    check: () => {},
+    step: () => {},
+    practise: () => {},
+  };
+  try {
+    const R = noemaLang({ hook });
+    noemaLang(); // e.g. the connector next to a page
+    const L = R.newLearner(C),
+      id = Object.keys(C.lang['de']?.lex ?? {})[0] ?? '';
+    R.introduce(C, L, 'de', id, 3);
+    assert.deepEqual(seen, [id]);
+  } finally {
+    setProgressHook(null);
+  }
+});
+
+test('SM-2 takes an FSRS track back without its derived ease (the progress closed meanwhile, P1-R1-10)', () => {
+  const fsrs = { reps: 1, lapses: 0, streak: 1, ease: 3.192, ivl: 2, due: 102, last: 100, s: 2.3065, d: 2.1181 };
+  const t = N.sm2(fsrs, 'good', 102);
+  assert.equal(t.ease, 2.5, 'the ease clamped to SM-2’s start');
+  assert.equal(t.ivl, 3, 'reps 2: SM-2’s 3 days, not 2 × 3.19');
+  assert.ok(!('s' in t) && !('d' in t), 'an SM-2 track again (its states by SM-2’s rule)');
+  assert.equal(N.sm2({ ...fsrs, s: undefined, d: undefined, ease: 2.7 }, 'good', 102).ease, 2.7, 'an SM-2 track keeps its ease');
 });
